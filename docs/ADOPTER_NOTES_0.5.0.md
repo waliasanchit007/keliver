@@ -92,7 +92,8 @@ How a 0.4 app moves (by hand today, in this order; the reference app's port is t
    for the new version, then publish to a new channel and move users over host by host.
 5. **The system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template is; a 0.4 host padded
    the root. Either keep each screen clear of the bars as in Compose (`Modifier.safeDrawingPadding()` on its root,
-   or a `Scaffold`'s `innerPadding`, plus `imePadding()` for a keyboard), or keep the padded root:
+   or in a `Scaffold` `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()`,
+   `imePadding()` for a screen with a keyboard), or keep the padded root:
    `keliver.padRoot=true` in `host-android/gradle.properties`, `const val PAD_ROOT: Boolean = true` in the iOS
    host's `HostConfig.kt`. With neither, content sits under the status and navigation bars. New screens from
    `keliver-init` and `keliver-new-screen.sh` already keep clear. An embedded module follows its app's activity.

@@ -7,7 +7,7 @@
 #
 # What it does, from this checkout, prototype modules only (nothing is published), as
 # scripts/keliver-gateb-ios-sim.sh does for Gate B:
-#   1. builds the gate A sample guest as a SIGNED Zipline bundle (a scratch key) and the Kotlin-only
+#   1. builds the sample guest (core group) as a SIGNED Zipline bundle (a scratch key) and the Kotlin-only
 #      simulator app (keliver-compose-gatea-sample-ios, -Pkeliver.gatebIos), release by default;
 #   2. serves the bundle from 127.0.0.1:PORT (default 8495; never 8077, 8096 or 8478);
 #   3. CREATES a simulator (the newest iOS runtime, an iPhone), boots it, installs the app;

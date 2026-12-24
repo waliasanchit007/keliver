@@ -308,6 +308,16 @@ jobs:
           :portal-compose-render:wasmJsTest \
           -DRELEASE_SIGNING_ENABLED=false
 
+      # NF5 B1's 58 host tests (and the two frame benchmarks) live in the bench, which the build holds only with
+      # -Pkeliver.guestProfile (MS4-40 S2), so they need their own Gradle call. It stays until keliver-nav's own
+      # tests replace them (docs/MS4_40_RETIRE_PROTOTYPE.md, section 3).
+      - name: Test (NF5 B1 spike, the bench)
+        run: >
+          ./gradlew
+          -Pkeliver.guestProfile
+          :keliver-compose-bench:jvmTest
+          -DRELEASE_SIGNING_ENABLED=false
+
       # Compiled component preview: the dogfood editor's adapters file must be
       # what the relay would write (docs/COMPILED_COMPONENT_PREVIEW.md).
       - name: Compiled component adapters are fresh
@@ -405,7 +415,9 @@ jobs:
       # this job's dependency cache (GRADLE_RO_DEP_CACHE, inherited by the test JVM). It is made
       # here, between two Gradle runs, so nothing is writing to the cache while it is copied.
       - name: Dependency cache for the nested test builds
-        run: bash scripts/keliver-seed-ro-dep-cache.sh "${GRADLE_USER_HOME:-$HOME/.gradle}" "$RUNNER_TEMP/ro-dep-cache"
+        run: |
+          ./gradlew :keliver-gradle-plugin:resolveNestedTestBuildExtras
+          bash scripts/keliver-seed-ro-dep-cache.sh "${GRADLE_USER_HOME:-$HOME/.gradle}" "$RUNNER_TEMP/ro-dep-cache"
 
       - name: Test + API check
         env:
@@ -427,6 +439,7 @@ jobs:
           list="$RUNNER_TEMP/nested-downloads.txt"
           if [ -d "$home/caches/modules-2" ]; then find "$home/caches/modules-2" -path '*/files-*' -type f > "$list"; else : > "$list"; fi
           echo "nested test builds downloaded $(wc -l < "$list") files (TestKit home: $home)"
+          if [ -s "$list" ]; then echo "::warning::the nested test builds still download files: name them in resolveNestedTestBuildExtras (keliver-gradle-plugin/build.gradle)"; fi
           sed -e 's|.*/files-[^/]*/||' "$list" | head -200
 
       # The `test` aggregate above only reaches projects that HAVE a `test`
@@ -725,10 +738,10 @@ jobs:
       # linux-build). keliver-bridge's guard runs on the iOS simulator too
       # (docs/BRIDGE_CODEGEN_DESIGN.md, section 6). keliver-bridge-fixture is not published, so no
       # publish compiles its iOS klib: the compile task is named. keliver-http-fixtures and
-      # keliver-http-replay-debug run on every target they have. keliver-compose-gatea-composeui's
+      # keliver-http-replay-debug run on every target they have. keliver-compose-core-composeui's
       # iOS test is Gate B part c's same-source pixel test (native Compose against the generated
-      # guest through the real protocol, 0 differing pixels), and keliver-compose-core-composeui
-      # runs the product's copy (MS4-01) with NF1's host tests (MS4-03). keliver-image's iOS test
+      # guest through the real protocol, 0 differing pixels; MS4-01's copy) with NF1's host tests
+      # (MS4-03) and the Hindi corpus (MS4-40 S3; the prototype's iOS test left CI with it). keliver-image's iOS test
       # loads an image through Coil's ktor3 fetcher (compiled against an older Ktor than iOS
       # resolves; Kotlin/Native reports a missing symbol only when it is reached) and sends a
       # request through the real Darwin engine.
@@ -744,7 +757,6 @@ jobs:
           :keliver-bridge-fixture:iosSimulatorArm64Test
           :keliver-http-fixtures:iosSimulatorArm64Test
           :keliver-http-replay-debug:iosSimulatorArm64Test
-          :keliver-compose-gatea-composeui:iosSimulatorArm64Test
           :keliver-compose-core-composeui:iosSimulatorArm64Test
           :keliver-compose-calls-composeui:iosSimulatorArm64Test
           :keliver-image:iosSimulatorArm64Test

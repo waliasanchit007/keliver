@@ -30,6 +30,8 @@ import androidx.compose.ui.test.runComposeUiTest
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.items
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
@@ -183,7 +185,8 @@ class KindEntryEpochTest {
       assertEquals(1, list.contentEpoch)
       r.nav.navigate(Route.List)
       r.sync(this)
-      assertEquals(listOf(ENTRY_STATE_PREPARED, ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN), r.entries().map { it.state })
+      // The stack first, then what is prepared (the container shows the entry declared Shown, wherever it is).
+      assertEquals(listOf(ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN, ENTRY_STATE_PREPARED), r.entries().map { it.state })
       assertEquals(listOf(1, 1, 1), r.entries().map { it.contentEpoch })
     } finally {
       r.host.close()
@@ -265,6 +268,119 @@ class KindEntryEpochTest {
       val parked = r.entries().single { it.state == ENTRY_STATE_PREPARED }
       assertEquals(3, parked.epoch)
       assertEquals(3, parked.contentEpoch)
+    } finally {
+      r.host.close()
+    }
+  }
+
+  // The content is told of a park one frame after the pop. In that frame and until it, whichever recomposer runs first,
+  // the entry is Pending: declared at the new epoch over content of the old one.
+
+  @Test
+  fun aParkIsToldToTheContentAFrameLateWithTheMainRecomposerFirst() = lateParkIsNeverDrawn(mainFirst = true)
+
+  @Test
+  fun aParkIsToldToTheContentAFrameLateWithTheEntrysRecomposerFirst() = lateParkIsNeverDrawn(mainFirst = false)
+
+  private fun lateParkIsNeverDrawn(mainFirst: Boolean) = runComposeUiTest {
+    val r = Rig()
+    try {
+      r.start(this)
+      r.nav.navigate(Route.Detail(7))
+      r.sync(this)
+      val entry = r.entries().single { it.state == ENTRY_STATE_SHOWN }
+      r.nav.pop()
+      val clocks = listOf(r.host.mainClock, r.host.entryClocks.single()).let { if (mainFirst) it else it.reversed() }
+      // The back's frame.
+      clocks.forEach {
+        r.host.pump(it)
+        waitForIdle()
+      }
+      assertEquals(ENTRY_STATE_PREPARED to 3, entry.state to entry.epoch)
+      assertEquals(2, entry.contentEpoch, "the content was not composed in the back's frame")
+      assertDrawn("list")
+      assertNoNode("detail 7", "detail null")
+      // The next one tells the content, and the one after it composes it at the latest.
+      repeat(2) {
+        clocks.forEach {
+          r.host.pump(it)
+          waitForIdle()
+        }
+        assertDrawn("list")
+        assertNoNode("detail 7", "detail null")
+      }
+      assertEquals(3, entry.contentEpoch)
+      assertDrawn("list")
+      assertNoNode("detail 7", "detail null")
+    } finally {
+      r.host.close()
+    }
+  }
+
+  // Another row tapped in the frame after the back, before the content was told of the park: the tap composes the park and binds the
+  // same entry. The host draws the list until item 8's content is there, whichever recomposer's changes come first.
+
+  @Test
+  fun aTapRightAfterABackBindsTheKeptEntryWithTheMainRecomposerFirst() = quickTapShowsOnlyTheNewItem(mainFirst = true)
+
+  @Test
+  fun aTapRightAfterABackBindsTheKeptEntryWithTheEntrysRecomposerFirst() = quickTapShowsOnlyTheNewItem(mainFirst = false)
+
+  private fun quickTapShowsOnlyTheNewItem(mainFirst: Boolean) = runComposeUiTest {
+    val r = Rig()
+    try {
+      r.start(this)
+      r.nav.navigate(Route.Detail(7))
+      r.sync(this)
+      val entry = r.entries().single { it.state == ENTRY_STATE_SHOWN }
+      r.nav.pop()
+      val clocks = listOf(r.host.mainClock, r.host.entryClocks.single()).let { if (mainFirst) it else it.reversed() }
+      clocks.forEach {
+        r.host.pump(it)
+        waitForIdle()
+      }
+      assertDrawn("list")
+      assertEquals(2, entry.contentEpoch, "the content has not been told of the park")
+      r.nav.navigate(Route.Detail(8))
+      r.host.pump(clocks[0])
+      waitForIdle()
+      assertDrawn("list")
+      assertNoNode("detail 7", "detail null", "detail 8")
+      r.host.pump(clocks[1])
+      waitForIdle()
+      assertDrawn("detail 8")
+      assertNoNode("list", "detail 7", "detail null")
+      r.sync(this)
+      assertDrawn("detail 8")
+      assertEquals(ENTRY_STATE_SHOWN to 4, entry.state to entry.epoch, "the kept entry itself")
+      assertEquals(4, entry.contentEpoch)
+      assertEquals(listOf("load 7", "load 8"), r.effects, "the shell's own effect never ran")
+      assertEquals(1, r.host.entryClocks.size, "no other entry was composed")
+    } finally {
+      r.host.close()
+    }
+  }
+
+  @Test
+  fun aGuestLazyListInAHeldEntryComposesItsFirstWindowWithoutAnEffect() = runComposeUiTest {
+    // Ported from the B1 spike's `aGuestLazyListInAHeldEntryNeedsNoEffect`. A prepared entry's effects are held until the bind,
+    // and the guest's LazyColumn sizes its window from the host's viewport report (an event that writes state): its first
+    // window needs no effect, so the rows reach the host while the entry is only prepared.
+    val r = RevealRig(
+      marked = false,
+      detail = { _, route ->
+        LazyColumn {
+          items((0 until 100).toList()) { GuestText("row $it of ${route?.id}") }
+        }
+      },
+    )
+    try {
+      r.start(this)
+      assertTrue("row 0 of null" in r.wireText(), "the prepared entry's first window reached the host")
+      assertNoNode("row 0 of null")
+      r.nav.navigate(RevealRoute.Detail(7))
+      r.sync(this)
+      assertDrawn("row 0 of 7")
     } finally {
       r.host.close()
     }
@@ -352,7 +468,7 @@ class KindEntryEpochTest {
       r.nav.navigate(Route.Detail(7)) // the detail entry is BOUND; the second kind's is still PREPARED
       r.sync(this)
       assertDrawn("detail 7")
-      assertEquals(listOf(ENTRY_STATE_PREPARED, ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN), r.entries().map { it.state })
+      assertEquals(listOf(ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN, ENTRY_STATE_PREPARED), r.entries().map { it.state })
       disposed.clear()
       r.host.close() // the guest is closed (a code swap's first half)
       assertTrue(r.host.uncaught.isEmpty(), "nothing was reported: ${r.host.uncaught}")
@@ -366,7 +482,7 @@ class KindEntryEpochTest {
       val r = Rig(twoKinds = true, disposed = disposed)
       try {
         r.start(this)
-        assertEquals(listOf(ENTRY_STATE_PREPARED, ENTRY_STATE_PREPARED, ENTRY_STATE_SHOWN), r.entries().map { it.state })
+        assertEquals(listOf(ENTRY_STATE_SHOWN, ENTRY_STATE_PREPARED, ENTRY_STATE_PREPARED), r.entries().map { it.state })
         r.nav.navigate(Route.Detail(7))
         r.sync(this)
         assertDrawn("detail 7")

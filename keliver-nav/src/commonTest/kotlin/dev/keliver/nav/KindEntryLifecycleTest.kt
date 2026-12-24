@@ -16,7 +16,13 @@
 package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,6 +33,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+
+private val LocalDynamic = compositionLocalOf { "none" }
+private val LocalStatic = staticCompositionLocalOf { "none" }
 
 /**
  * The life of a prepared simple kind's entry on the real controller and host (NF5 B2 S1, docs/nf5-b2/DESIGN.md 2.3, 3.2):
@@ -52,13 +61,56 @@ class KindEntryLifecycleTest {
   }
 
   @Test
+  fun aCompositionLocalThatChangesReachesAPreparedEntry() = runTest {
+    // Ported from the B1 spike's `compositionLocalsReachTheSubCompositionAndFollowTheMain`: the entry's own composition reads
+    // the main composition's locals, and follows a change of them while it is still only prepared. A static local too: its
+    // change reaches the entry only if the entry's copy of the locals is taken again.
+    var value by mutableStateOf("1")
+    val r = KindRig(
+      this,
+      around = { content -> CompositionLocalProvider(LocalDynamic provides value, LocalStatic provides value, content = content) },
+    ) { _ -> Leaf("profile:${LocalDynamic.current}:${LocalStatic.current}") }
+    try {
+      r.prepare()
+      assertTrue("profile:1:1" in r.dump, r.dump)
+      value = "2"
+      r.h.settle()
+      assertTrue("profile:2:2" in r.dump, r.dump)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aPreparedEntryRecomposesOnlyWhenItReadsWhatChanged() = runTest {
+    // The controller's debug counter for a prepared entry that pays for changes it does not show (the spike's
+    // `preparedEntriesRecomposeOnlyWhenTheyReadWhatChanges`).
+    for (reads in listOf(false, true)) {
+      var ticker by mutableStateOf(0)
+      val r = KindRig(this) { _ -> Leaf(if (reads) "profile:$ticker" else "profile") }
+      try {
+        r.prepare()
+        r.h.settle()
+        val before = r.nav.kindController.preparedRecompositions()
+        repeat(3) {
+          ticker++
+          r.h.settle()
+        }
+        assertEquals(if (reads) 3L else 0L, r.nav.kindController.preparedRecompositions() - before, "reads=$reads")
+      } finally {
+        r.close()
+      }
+    }
+  }
+
+  @Test
   fun preparingTakesOneCallPerFrame() = runTest {
     val r = rig()
     try {
       assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump)
       r.prepare()
       // Frame 1 ran C0 (the entry's start), frame 2 C1 (its content), and nothing after.
-      assertEquals("root[stack[entry[P1][epoch(1)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump)
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P1][epoch(1)[profile:null]]]]", r.dump)
     } finally {
       r.close()
     }
@@ -72,9 +124,9 @@ class KindEntryLifecycleTest {
       r.h.runTasks()
       assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump, "nothing is composed before a frame")
       r.h.frame()
-      assertEquals("root[stack[entry[P1],entry[S1][epoch(1)[home]]]]", r.dump, "C0: the entry's node, no content")
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P1]]]", r.dump, "C0: the entry's node, no content")
       r.h.frame()
-      assertEquals("root[stack[entry[P1][epoch(1)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump, "C1: its content")
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P1][epoch(1)[profile:null]]]]", r.dump, "C1: its content")
     } finally {
       r.close()
     }
@@ -109,7 +161,7 @@ class KindEntryLifecycleTest {
       r.h.settle()
       assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S2][epoch(2)[profile:7]]]]", r.dump)
       val shown = r.h.root.all("entry").last()
-      assertSame(node, shown, "the same host node: moved to the top, not recreated (I4b)")
+      assertSame(node, shown, "the same host node: already after the stack, so not moved and not recreated (I4b)")
       assertSame(profileLeaf, shown.all("profile:7").single(), "the content's nodes are the prepared ones, updated: no insert, no remove")
     } finally {
       r.close()
@@ -126,7 +178,7 @@ class KindEntryLifecycleTest {
       r.h.settle()
       assertTrue(r.nav.pop())
       r.h.settle()
-      assertEquals("root[stack[entry[P3][epoch(3)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump)
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P3][epoch(3)[profile:null]]]]", r.dump)
       assertEquals(1, r.nav.kindController.parks)
       assertEquals(0, r.nav.kindController.leakedParks)
       assertEquals(id, r.nav.kindController.prepared.single().nav.id, "the entry's id survives the park")
@@ -213,8 +265,9 @@ class KindEntryLifecycleTest {
   }
 
   @Test
-  fun aTapBeforeTheParkComposedComposesFreshNotARebind() = runTest {
-    // B1's "coalesced park": the pop and the tap in one task would rebind Profile(7) straight into Profile(8).
+  fun aTapBeforeTheParkComposedComposesTheParkAndThenBinds() = runTest {
+    // B1's "coalesced park": the pop and the tap in one task would rebind Profile(7) straight into Profile(8). The tap composes
+    // the park first, so the entry is bound (KindQuickRetapTest has what a visit remembered, the leak check and the reveal).
     val r = rig(content = { route ->
       Leaf("profile:${route?.id}")
     })
@@ -226,16 +279,12 @@ class KindEntryLifecycleTest {
       r.nav.pop()
       r.nav.navigate(KRoute.Profile(8))
       r.h.settle()
-      assertNotNullLog(r)
-      assertTrue(r.nav.entries.last().id != id, "composed fresh, not rebound")
-      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S1][epoch(1)[profile:8]]]]", r.dump)
+      assertEquals(emptyList(), r.recorded.events.filter { it.startsWith("dropped") })
+      assertEquals(id, r.nav.entries.last().id, "the kept entry, rebound")
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S4][epoch(4)[profile:8]]]]", r.dump)
     } finally {
       r.close()
     }
-  }
-
-  private fun assertNotNullLog(r: KindRig) {
-    assertEquals(1, r.recorded.events.count { it.startsWith("dropped profile Tap") }, "${r.recorded.events}")
   }
 
   @Test
