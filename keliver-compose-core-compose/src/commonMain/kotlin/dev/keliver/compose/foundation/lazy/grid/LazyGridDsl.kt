@@ -22,6 +22,7 @@ import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.compose.runtime.remember
 import dev.keliver.compose.foundation.lazy.ItemIntervals
 import dev.keliver.compose.foundation.lazy.LazyWindow
+import dev.keliver.compose.foundation.lazy.rememberLazyItemStates
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -169,6 +170,7 @@ public fun rememberLazyGridWindow(state: LazyGridState, content: LazyGridScope.(
     val initial = state.remote.peek(LAZY_GRID_FIRST_VISIBLE_ITEM_INDEX)?.jsonPrimitive?.intOrNull ?: 0
     LazyWindow(initial, { null }, { _, _, _ -> }, site)
   }
-  window.update(GridIntervals().apply(content))
+  window.itemStates = rememberLazyItemStates()
+  window.update(content) { GridIntervals().apply(content) }
   return window
 }

@@ -18,11 +18,14 @@
 package dev.keliver.compose.foundation.lazy
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.currentCompositeKeyHash
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.core.compose.ExtraLazyItem
@@ -31,8 +34,8 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 /*
  * The guest's `LazyListScope` (docs/COMPOSE_GENERATOR_DESIGN.md §16), written by hand: Compose's
  * DSL, with Compose's signatures, behind which the generated `LazyColumn` and `LazyRow` compose only
- * a window of items through the lazy-layout windowing (the loading strategy in LoadingStrategy.kt,
- * copied from keliver-lazylayout-compose by MS4-03). Each composed item travels as one
+ * a window of items through the lazy-layout windowing (the loading strategy in LoadingStrategy.kt).
+ * Each composed item travels as one
  * `ExtraLazyItem` node whose children the host renders inside the real `LazyListScope.items`
  * lambda, so several root composables in one item and `LazyItemScope` modifiers
  * (`fillParentMaxWidth`, `animateItem`) behave as in Compose.
@@ -196,27 +199,56 @@ public class LazyWindow internal constructor(
   private var largestFullReport = 0
 
   /**
-   * Counts the host's reports that the loaded window does not cover. [update] reads it, so such a report recomposes the list (U66): the
-   * strategy's own state does not change when the report equals what it assumed for the first window (`lastVisibleIndex` = the end of the
-   * preload), and the report is then the only thing that says an item is missing. A covered report changes nothing and recomposes nothing.
-   * Bumped only from [onViewport] (never from [update]), so loading cannot loop.
+   * Counts the host's reports that can move the window: the viewport is another one, or the loaded window does not cover it (U66: the
+   * first report can equal what the strategy assumed for the first window, whose last item it did not load). [update] reads it, so such a
+   * report recomposes the list, once; any other report recomposes nothing. It is the only state of the window: the strategy's own fields
+   * are plain, because it writes them while the list composes. Bumped only from [onViewport] (never from [update]), so loading cannot loop.
    */
-  private var uncoveredReports by mutableIntStateOf(0)
+  private var reports by mutableIntStateOf(0)
+
+  /** What the items save, where a list composes them ([rememberLazyItemStates]); null outside a composition (the window's own tests). */
+  internal var itemStates: LazyItemStates? = null
+
+  /** The content block the intervals were collected from, and how many items it was collected for (a pager's pages). */
+  private var content: Any? = null
+  private var contentCount = 0
+  private var collected: State<ItemIntervals>? = null
+
+  /** What [items] shows. */
+  private var shown: ItemIntervals? = null
+  private var shownStates: LazyItemStates? = null
 
   /**
    * The window's items, as the list's children: one `ExtraLazyItem` per item in the window, in
-   * order. A new value whenever the list recomposes (its items or its window changed), so the
-   * children recompose with it: a lambda that only captured this window would be skipped.
+   * order. A new value when the items or the window changed, so the children recompose with it (a
+   * lambda that only captured this window would be skipped), and the same value otherwise.
    */
   public var items: @Composable () -> Unit = {}
     private set
 
   internal fun update(content: LazyListScope.() -> Unit) {
-    update(Intervals().apply(content))
+    update(content) { Intervals().apply(content) }
+  }
+
+  /**
+   * [collect] runs again only when [content] is another instance, or [count] another number, or snapshot state it read changed, as
+   * Compose collects a list's content: a scroll alone leaves the intervals, and with them the rows already composed, as they are.
+   */
+  internal fun update(content: Any, count: Int = 0, collect: () -> ItemIntervals) {
+    val known = collected
+    val state = if (known != null && content === this.content && count == contentCount) {
+      known
+    } else {
+      derivedStateOf(referentialEqualityPolicy(), collect)
+    }
+    this.content = content
+    contentCount = count
+    collected = state
+    update(state.value)
   }
 
   internal fun update(intervals: ItemIntervals) {
-    uncoveredReports // read: see its KDoc
+    reports // read: see its KDoc
     pendingScroll()?.let { c ->
       if (c.id != lastCommand) {
         lastCommand = c.id
@@ -225,8 +257,12 @@ public class LazyWindow internal constructor(
     }
     val range = window.loadRange(intervals.count)
     this.count = intervals.count
+    val states = itemStates
+    if (intervals === shown && range == this.range && states === shownStates) return
+    shown = intervals
+    shownStates = states
     this.range = range
-    items = { Items(intervals, range) }
+    items = { Items(intervals, range, states) }
   }
 
   /** Items before the window, which the host shows as placeholders. */
@@ -253,11 +289,15 @@ public class LazyWindow internal constructor(
       if (full) largestFullReport = maxOf(largestFullReport, rows)
       viewports.measured(site, rows = if (full) largestFullReport else rows, full = full)
     }
+    val moved = firstIndex != strategy.firstVisibleIndex || lastIndex != strategy.lastVisibleIndex
+    // The first report ends the measured cap, if there is one: the rows past it load now.
+    val uncapped = strategy.capped
     strategy.hostReported = true
     window.onUserScroll(firstIndex, lastIndex)
-    // The host shows items the loaded window lacks: ask for a load even if the strategy's own state did not change.
-    val shown = firstIndex..minOf(lastIndex, count - 1)
-    if (!shown.isEmpty() && (shown.first < range.first || shown.last > range.last)) uncoveredReports++
+    // The host shows items the loaded window lacks: ask for a load even if the viewport is the one the strategy assumed.
+    val visible = firstIndex..minOf(lastIndex, count - 1)
+    val uncovered = !visible.isEmpty() && (visible.first < range.first || visible.last > range.last)
+    if (moved || uncapped || uncovered) reports++
   }
 }
 
@@ -269,7 +309,7 @@ internal fun pagerPreload(): LoadingStrategy = ScrollOptimizedLoadingStrategy(
   defaultPreloadItemCount = 2,
   scrollInProgressPreloadItemCount = 1,
   primaryPreloadItemCount = 3,
-  secondaryPreloadItemCount = 1,
+  slowStepItemCount = 0,
 )
 
 /**
@@ -304,17 +344,15 @@ internal class ViewportSizedStrategy(
   private val delegate: LoadingStrategy,
   private val measuredRows: Int?,
 ) : LoadingStrategy by delegate {
-  /**
-   * Snapshot state, read by [loadRange]: the host's first report must recompose the list even when
-   * it leaves the delegate's own state as it was (a first report of exactly the delegate's first
-   * window), or the rows past the hint would stay placeholders until the next scroll.
-   */
-  var hostReported by mutableStateOf(false)
+  /** Set by the host's first report; [LazyWindow.onViewport] recomposes the list for it while the window is [capped]. */
+  var hostReported = false
+
+  /** Whether the measured hint decides the window's size: the rows past it stay placeholders until the host's first report. */
+  val capped: Boolean get() = measuredRows != null && !hostReported
 
   override fun loadRange(itemCount: Int): IntRange {
     // The delegate always runs, so its scroll history is the same as without the cap.
     val range = delegate.loadRange(itemCount)
-    // Read only while the cap applies: a list without a hint does not recompose for the report.
     if (measuredRows == null || range.isEmpty() || hostReported) return range
     val last = minOf(range.last, range.first + measuredRows + VIEWPORT_MARGIN_ROWS - 1)
     return range.first..last
@@ -362,19 +400,41 @@ internal class MeasuredViewports(private val capacity: Int = 64) {
 }
 
 @Composable
-private fun Items(intervals: ItemIntervals, range: IntRange) {
+private fun Items(intervals: ItemIntervals, range: IntRange, states: LazyItemStates?) {
   val sent = HashMap<String, Any>()
+  val stateKeys = HashSet<Any>()
   for (index in range) {
     val interval = intervals.locate(index)
     val local = index - interval.start
     val itemKey = interval.key?.invoke(local)
-    val content = interval.content
     val wire = itemKey?.let(::wireKey)
-    if (wire != null) checkWireKey(sent, wire, itemKey)
+    // An equal key twice has no state of its own: the host reports it, as Compose does.
+    val again = wire != null && checkWireKey(sent, wire, itemKey)
+    if (!again) stateKeys += wire ?: index
     key(itemKey ?: index) {
-      ExtraLazyItem(key = wire, content = { content(local) })
+      Item(interval, local, wire, unkeyed = if (wire == null) index else -1, states = if (again) null else states)
     }
   }
+  if (states != null) SideEffect { states.onComposed(stateKeys) }
+}
+
+/**
+ * One item. A composable of its own, so that an item whose arguments are the ones it was composed with is skipped when the window moves:
+ * the arguments are an interval (by instance), numbers and a String for that reason.
+ */
+@Composable
+private fun Item(interval: ItemIntervals.Interval, local: Int, wire: String?, unkeyed: Int, states: LazyItemStates?) {
+  ExtraLazyItem(
+    key = wire,
+    content = {
+      if (states == null) {
+        interval.content(local)
+      } else {
+        // As Compose, by the item's key, or its index without one. The wire's form of a key is a String: it can always be saved.
+        states.holder.SaveableStateProvider(wire ?: unkeyed) { interval.content(local) }
+      }
+    },
+  )
 }
 
 /**
@@ -391,19 +451,21 @@ internal fun wireKey(key: Any): String = when (key) {
   else -> "o:${key::class.simpleName}:$key"
 }
 
-internal fun checkWireKey(sent: MutableMap<String, Any>, wire: String, key: Any) {
-  val earlier = sent.put(wire, key) ?: return
+/** Returns whether [key] is in the window already. An equal key twice is Compose's own error, which the host reports as Compose does. */
+internal fun checkWireKey(sent: MutableMap<String, Any>, wire: String, key: Any): Boolean {
+  val earlier = sent.put(wire, key) ?: return false
   require(earlier == key) {
     "Keliver: the lazy list keys $earlier and $key differ but have the same toString(), which is how a key " +
       "that is not a String, Int or Long reaches the host. Use a String, Int or Long key, or give the key type a distinct toString()."
   }
-  // An equal key twice is Compose's own error, which the host reports as Compose does.
+  return true
 }
 
 @Composable
 public fun rememberLazyWindow(state: LazyListState, content: LazyListScope.() -> Unit): LazyWindow {
   val site = currentCompositeKeyHash
   val window = remember(state) { LazyWindow(state, site) }
+  window.itemStates = rememberLazyItemStates()
   window.update(content)
   return window
 }
