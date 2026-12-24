@@ -23,16 +23,20 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.keliver.treehouse.GuestBundle
 import dev.keliver.treehouse.GuestStateKeeper
 import dev.keliver.treehouse.KeliverGuestStateApi
 import dev.keliver.treehouse.RunningGuest
 import dev.keliver.treehouse.StateSnapshot
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import okio.ByteString.Companion.encodeUtf8
 
 /**
@@ -83,16 +87,35 @@ public fun rememberBroughtBack(): Boolean {
 internal fun rememberGuestStateSaver(shown: Boolean): GuestStateSaver {
   val registry = LocalSaveableStateRegistry.current
   val owner = LocalGuestStateOwner.current
+  val saves = LocalGuestSaves.current
   // A fixed key, not `rememberSaveable`'s: that one hashes every `key(…)` around the content, and a host's `key(app)` hashes by identity,
   // so after a process death it would find nothing. Two contents on one screen are told apart by their order, as Compose does.
   val saver = remember(registry) {
-    GuestStateSaver(if (shown) registry?.consumeRestored(GUEST_STATE_KEY) as? ByteArray else null, owner)
+    GuestStateSaver(if (shown) registry?.consumeRestored(GUEST_STATE_KEY) as? ByteArray else null, owner, saves, registry)
   }
   SideEffect { saver.owner = owner }
   if (registry != null && shown) {
     DisposableEffect(registry, saver) {
       val entry = registry.registerProvider(GUEST_STATE_KEY) { saver.save() }
-      onDispose { entry.unregister() }
+      saves.add(saver)
+      onDispose {
+        entry.unregister()
+        saves.remove(saver)
+        saver.showingAgain() // An answer it still waits for is nobody's any more.
+      }
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, saver) {
+      val observer = LifecycleEventObserver { _, event ->
+        when (event) {
+          Lifecycle.Event.ON_PAUSE -> saver.pausing()
+          Lifecycle.Event.ON_STOP -> saver.stopping()
+          Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> saver.showingAgain()
+          else -> Unit
+        }
+      }
+      lifecycle.addObserver(observer)
+      onDispose { lifecycle.removeObserver(observer) }
     }
   }
   return saver
@@ -102,14 +125,19 @@ internal fun rememberGuestStateSaver(shown: Boolean): GuestStateSaver {
  * Keeps one content's guest's state as bytes the platform saves: a header that says what it belongs to, then the guest's own text. Main
  * thread only.
  *
+ * The guest is asked as its screen pauses, which waits for nothing, and once more as it stops. [save], which the platform calls right
+ * after, waits only for what is still missing ([GuestSaves.ANSWER_LIMIT], for all contents together). For a guest that does not answer in
+ * time its answer from the pause is saved if there is one: as old as the pause that led to this save, never from an earlier showing.
+ *
  * [restored]: what the platform gave back. It is given to the first guest that starts, and to no later one: a guest that starts again (a
  * crash, a newer bundle) starts clean, so a state that crashes its guest cannot crash the next one too.
  */
 internal class GuestStateSaver(
   restored: ByteArray?,
   var owner: () -> GuestStateOwner,
-  /** Waits for a job at most that many milliseconds, and returns whether it ended; a test passes its own. */
-  private val waitFor: (Job, Long) -> Boolean = ::blockFor,
+  private val saves: GuestSaves,
+  /** The contents of one registry are saved in one go. */
+  private val registry: SaveableStateRegistry? = null,
 ) : GuestStateKeeper {
   /** What the platform gave back, until a guest has taken it. */
   private var pending: ByteArray? = restored
@@ -118,8 +146,19 @@ internal class GuestStateSaver(
   /** [GuestStateOwner.personChanges] when [guest] started. */
   private var startedAfterChanges: Int = 0
 
+  /** The question that is open or whose answer nobody has used, and the answer from the pause once the guest has been asked again. */
+  private var asked: Deferred<StateSnapshot?>? = null
+  private var pauseAnswer: StateSnapshot? = null
+
+  /** Stopped, and not started again: the platform may save at any moment. */
+  private var stopped = false
+  private var settled: Settled? = null
+
+  private class Settled(val bytes: ByteArray?)
+
   override fun guestStarting(guest: RunningGuest): StateSnapshot? {
     if (this.guest?.started == true) pending = null
+    forgetAnswers()
     this.guest = guest
     val owner = owner()
     startedAfterChanges = owner.personChanges
@@ -137,30 +176,97 @@ internal class GuestStateSaver(
 
   override fun guestStopped(guest: RunningGuest) {
     if (this.guest !== guest) return // A newer bundle's guest has started in its place.
+    forgetAnswers()
     this.guest = null
     pending = null
   }
 
+  fun pausing() {
+    forgetAnswers()
+    ask()
+  }
+
+  fun stopping() {
+    stopped = true
+    val answer = asked
+    if (answer?.isCompleted == true) {
+      // Asked again: the person can have used the screen while it was paused (two windows side by side).
+      pauseAnswer = if (answer.isCancelled) null else runBlocking { answer.await() }
+      asked = null
+    }
+    ask()
+  }
+
+  /** On show again, or gone for good: an answer from before is not this showing's. */
+  fun showingAgain() {
+    stopped = false
+    forgetAnswers()
+  }
+
+  private fun forgetAnswers() {
+    asked?.cancel()
+    asked = null
+    pauseAnswer = null
+    settled = null
+  }
+
   /** What the platform is to save now, or null for nothing. */
   fun save(): ByteArray? {
+    if (settled == null) saves.settle(this)
+    val bytes = settled?.bytes
+    if (!stopped) settled = null // Still on show (a host's own tab goes away, for one): the next save asks again.
+    return bytes
+  }
+
+  val isSettled: Boolean get() = settled != null
+  val settledSize: Int get() = settled?.bytes?.size ?: 0
+
+  fun savesWith(other: GuestStateSaver): Boolean = (stopped && other.stopped) || (registry != null && registry === other.registry)
+
+  /** Asks the guest unless it has been asked. Waits for nothing. */
+  fun ask() {
+    val guest = guest ?: return
+    if (asked != null || !guest.started || guest.bundle == null || owner().personChanges != startedAfterChanges) return
+    asked = guest.requestSnapshot()
+  }
+
+  /** Decides what [save] returns. [waitFor] returns whether the job ended in time. */
+  fun settle(waitFor: (Job) -> Boolean) {
+    settled = Settled(answer(waitFor))
+  }
+
+  fun dropSettled(reason: String) {
+    settled = Settled(null)
+    guest?.stateNotSaved(reason)
+  }
+
+  private fun answer(waitFor: (Job) -> Boolean): ByteArray? {
     val guest = guest ?: return pending
     // Its code is loading, or it composes for the first time: nobody has touched it, so what it was given is still what it is.
     if (!guest.started) return pending
-    pending = null
+    val asked = asked
+    val fromPause = pauseAnswer
+    this.asked = null
+    pauseAnswer = null
     val owner = owner()
     if (owner.personChanges != startedAfterChanges) {
+      asked?.cancel()
+      pending = null
       guest.stateNotSaved(PERSON_REPLACED)
       return null
     }
     val bundle = guest.bundle ?: return null.also { guest.stateNotSaved("the guest's code was not loaded from a manifest") }
+    if (asked == null) return pending // Its first composition ended between the question and this line: as above.
+    pending = null
     val snapshot = try {
-      val answer = guest.requestSnapshot()
-      if (!waitFor(answer, ANSWER_LIMIT_MILLIS)) {
-        answer.cancel()
-        guest.stateNotSaved("the guest did not answer within $ANSWER_LIMIT_MILLIS ms: it was busy")
-        return null
+      if (waitFor(asked)) {
+        runBlocking { asked.await() } ?: return null
+      } else {
+        asked.cancel() // An answer that comes later is of no use to this save, and too old for the next one.
+        val late = "the guest did not answer within ${GuestSaves.ANSWER_LIMIT.inWholeMilliseconds} ms: it was busy"
+        guest.stateNotSaved(if (fromPause == null) late else "$late; what it held as the app paused is saved instead")
+        fromPause ?: return null
       }
-      runBlocking { answer.await() } ?: return null
     } catch (_: CancellationException) {
       return null // It is being unloaded.
     } catch (failure: Exception) {
@@ -180,24 +286,10 @@ internal class GuestStateSaver(
   }
 
   companion object {
-    /**
-     * The most a content may save. Android passes the whole activity's saved state in one Binder transaction, whose buffer is 1 MB for
-     * the whole process and half of that for a one-way call such as this one; past it the process crashes
-     * (`TransactionTooLargeException`), and Google's advice is about 50 KB. An eighth of the buffer leaves room for the app's own native
-     * screens and for a second content.
-     */
+    /** The most one content may save: half of what all of them may ([GuestSaves.ALL_CONTENTS_LIMIT_BYTES]). Google's advice is about 50 KB. */
     const val SIZE_LIMIT_BYTES: Int = 128 * 1024
-
-    /**
-     * The longest the main thread waits for the guest's answer, which takes a few milliseconds unless the guest is in the middle of
-     * something long. Below 700 ms, from where Android counts a frame as frozen, and far below the 5 s of an ANR. The app is leaving the
-     * screen as it waits.
-     */
-    const val ANSWER_LIMIT_MILLIS: Long = 500
   }
 }
-
-private fun blockFor(job: Job, millis: Long): Boolean = job.isCompleted || runBlocking { withTimeoutOrNull(millis) { job.join() } } != null
 
 internal sealed interface GuestStateRead {
   class Restore(val text: String) : GuestStateRead
@@ -244,5 +336,5 @@ private fun Map<String, String?>.ownerLine(): String = entries
 private const val PERSON_REPLACED =
   "the person signed in was replaced while this guest ran, so it may hold the one before's data; the next guest to start saves again"
 
-private const val GUEST_STATE_KEY ="dev.keliver.guestState"
+private const val GUEST_STATE_KEY = "dev.keliver.guestState"
 private const val BROUGHT_BACK_KEY = "dev.keliver.broughtBack"

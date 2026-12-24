@@ -39,6 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.cash.zipline.Zipline
 import dev.keliver.Modifier as RedwoodModifier
 import dev.keliver.compose.ExperimentalKeliverBackApi
@@ -77,6 +81,9 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,16 +115,22 @@ class SavedStateTest {
   private var personChanges = 0
   private val source = TreehouseContentSource<FakeAppService> { error("the fake content makes its own UI") }
 
-  private fun ComposeUiTest.show(app: () -> GuestApp, backEnabled: () -> Boolean = { true }) {
+  private fun ComposeUiTest.show(
+    app: () -> GuestApp,
+    backEnabled: () -> Boolean = { true },
+    around: @Composable (@Composable () -> Unit) -> Unit = { it() },
+  ) {
     setContent {
-      key(activity.saved) {
-        CompositionLocalProvider(
-          LocalSaveableStateRegistry provides activity.saved,
-          LocalGuestStateOwner provides { GuestStateOwner(mapOf("session" to session, "route" to null), personChanges) },
-        ) {
-          // As the host templates have it: `key(app)` hashes by identity, so nothing under it finds its own key in another process.
-          val shown = app()
-          key(shown) { TreehouseContent(shown, NoWidgets, source, backEnabled()) }
+      around {
+        key(activity.saved) {
+          CompositionLocalProvider(
+            LocalSaveableStateRegistry provides activity.saved,
+            LocalGuestStateOwner provides { GuestStateOwner(mapOf("session" to session, "route" to null), personChanges) },
+          ) {
+            // As the host templates have it: `key(app)` hashes by identity, so nothing under it finds its own key in another process.
+            val shown = app()
+            key(shown) { TreehouseContent(shown, NoWidgets, source, backEnabled()) }
+          }
         }
       }
     }
@@ -339,11 +352,13 @@ class SavedStateTest {
 
   private val bundle = GuestBundle("7", "digest")
 
-  private class Asked(override val bundle: GuestBundle?, val answer: Deferred<StateSnapshot?>) : RunningGuest {
+  /** Gives its [answers] one after the other; [requests] counts how often it was asked. */
+  private class Asked(override val bundle: GuestBundle?, private vararg val answers: Deferred<StateSnapshot?>) : RunningGuest {
     override var started = true
+    var requests = 0
     val reports = mutableListOf<String>()
 
-    override fun requestSnapshot() = answer
+    override fun requestSnapshot() = answers[requests++]
 
     override fun stateNotSaved(reason: String) {
       reports += reason
@@ -354,63 +369,199 @@ class SavedStateTest {
     }
   }
 
-  private fun saver(waitFor: (kotlinx.coroutines.Job, Long) -> Boolean = { _, _ -> error("the answer is there: no wait") }) =
-    GuestStateSaver(null, { GuestStateOwner(emptyMap()) }) { job, millis -> job.isCompleted || waitFor(job, millis) }
+  private fun answer(text: String, vararg notSaved: String) = CompletableDeferred<StateSnapshot?>(StateSnapshot(text, notSaved.toList()))
+
+  /** How long the main thread was ready to wait, each time it had to; a guest that is waited for takes [answersAfter]. */
+  private val waits = mutableListOf<Duration>()
+  private var answersAfter = Duration.INFINITE
+  private val time = TestTimeSource()
+  private val saves = GuestSaves(time) { job, limit ->
+    if (!job.isCompleted) {
+      waits += limit
+      time += minOf(limit, answersAfter)
+      if (answersAfter <= limit) (job as CompletableDeferred<StateSnapshot?>).complete(StateSnapshot("in time"))
+    }
+    job.isCompleted
+  }
+
+  /** On show with [guest] running. */
+  private fun saver(guest: RunningGuest, saves: GuestSaves = this.saves) =
+    GuestStateSaver(null, { GuestStateOwner(emptyMap()) }, saves).also {
+      saves.add(it)
+      it.guestStarting(guest)
+    }
+
+  private fun ByteArray?.text(): String? = this?.decodeToString()?.substringAfterLast('\n')
 
   @Test
   fun aStateOverTheLimitIsNotSavedAndIsReported() {
     val limit = GuestStateSaver.SIZE_LIMIT_BYTES
-    assertTrue(limit < 512 * 1024 / 2, "two contents fit in a one-way Binder transaction (half of the process's 1 MB)")
 
-    val atLimit = Asked(bundle, CompletableDeferred(StateSnapshot("x".repeat(limit))))
-    assertTrue(saver().also { it.guestStarting(atLimit) }.save()!!.size > limit)
+    val atLimit = Asked(bundle, answer("x".repeat(limit)))
+    assertTrue(saver(atLimit).save()!!.size > limit)
     assertEquals(emptyList(), atLimit.reports)
 
     // Counted in bytes, not in letters.
-    val over = Asked(bundle, CompletableDeferred(StateSnapshot("हि".repeat(limit / 6 + 1))))
-    assertEquals(null, saver().also { it.guestStarting(over) }.save())
+    val over = Asked(bundle, answer("हि".repeat(limit / 6 + 1)))
+    assertEquals(null, saver(over).save())
     assertContains(over.reports.single(), "over the limit of $limit")
   }
 
+  /** The contents of an activity share one transaction: past the limit the largest go, and the others are kept. */
   @Test
-  fun aGuestThatDoesNotAnswerIsNotWaitedForLongerThanTheLimit() {
-    val busy = Asked(bundle, CompletableDeferred())
-    val waited = mutableListOf<Long>()
-    val saver = saver { _, millis ->
-      waited += millis
-      false
-    }
-    saver.guestStarting(busy)
+  fun contentsThatAreTooMuchTogetherLoseTheLargestOnes() {
+    assertTrue(GuestSaves.ALL_CONTENTS_LIMIT_BYTES <= 512 * 1024 / 2, "half of a one-way Binder transaction is the app's own")
+    val guests = listOf(100, 120, 90, 110).map { Asked(bundle, answer("x".repeat(it * 1024))) }
+    val savers = guests.map { saver(it) }
+    savers.forEach { it.stopping() }
+
+    assertEquals(listOf(true, false, true, false), savers.map { it.save() != null })
+    assertContains(guests[1].reports.single(), "over the limit of ${GuestSaves.ALL_CONTENTS_LIMIT_BYTES}")
+    assertContains(guests[3].reports.single(), "the largest of them")
+    assertEquals(emptyList(), guests[0].reports + guests[2].reports)
+  }
+
+  @Test
+  fun theGuestIsAskedAsTheScreenPausesAndTheSaveWaitsForNothing() {
+    val guest = Asked(bundle, answer("at the pause"), answer("at the stop"))
+    val saver = saver(guest)
+    saver.pausing()
+    assertEquals(1, guest.requests)
+    saver.stopping()
+    assertEquals("at the stop", saver.save().text())
+    assertEquals("at the stop", saver.save().text(), "the platform may save twice")
+    assertEquals(2, guest.requests)
+    assertEquals(emptyList(), waits)
+  }
+
+  /** In the middle of a long frame at the pause, and done with it within the limit. */
+  @Test
+  fun theSaveWaitsForTheRestOfAnAnswer() {
+    answersAfter = 30.milliseconds
+    val guest = Asked(bundle, CompletableDeferred())
+    val saver = saver(guest)
+    saver.pausing()
+    saver.stopping()
+    assertEquals(emptyList(), waits, "nothing waits before the save")
+    assertEquals("in time", saver.save().text())
+    assertEquals(1, guest.requests)
+  }
+
+  @Test
+  fun aGuestThatStaysBusyIsWaitedForNoLongerThanTheLimit() {
+    val late = CompletableDeferred<StateSnapshot?>()
+    val busy = Asked(bundle, late, answer("the next showing's"))
+    val saver = saver(busy)
+    saver.pausing()
+    saver.stopping()
     assertEquals(null, saver.save())
-    assertEquals(listOf(500L), waited)
-    assertContains(busy.reports.single(), "did not answer")
-    assertTrue(busy.answer.isCancelled, "its late answer is of no use")
+    assertEquals(null, saver.save(), "and is not waited for again")
+    assertEquals(listOf(200.milliseconds), waits)
+    assertContains(busy.reports.single(), "did not answer within 200 ms")
+
+    // Its answer comes after the save: no later save takes it.
+    assertFalse(late.complete(StateSnapshot("late")))
+    saver.showingAgain()
+    assertEquals("the next showing's", saver.save().text())
+  }
+
+  @Test
+  fun aGuestThatIsBusyAtTheSaveKeepsWhatItHeldAtThePause() {
+    val busy = Asked(bundle, answer("at the pause"), CompletableDeferred(), CompletableDeferred())
+    val saver = saver(busy)
+    saver.pausing()
+    saver.stopping()
+    assertEquals("at the pause", saver.save().text())
+    assertContains(busy.reports.single(), "what it held as the app paused is saved instead")
+
+    // Back on show: that answer is another showing's now.
+    saver.showingAgain()
+    assertEquals(null, saver.save())
+  }
+
+  @Test
+  fun anAnswerIsDroppedWhenTheScreenResumes() {
+    val guest = Asked(bundle, answer("before the dialog"), answer("after it"))
+    val saver = saver(guest)
+    saver.pausing()
+    saver.showingAgain()
+    assertEquals("after it", saver.save().text())
+  }
+
+  @Test
+  fun allContentsShareOneWait() {
+    answersAfter = 150.milliseconds
+    val guests = List(3) { Asked(bundle, CompletableDeferred()) }
+    val savers = guests.map { saver(it) }
+    savers.forEach { it.stopping() }
+    savers.first().save()
+    assertEquals(listOf(1, 1, 1), guests.map { it.requests }, "all are asked before the first wait")
+    savers.forEach { it.save() }
+    assertEquals(listOf(200.milliseconds, 50.milliseconds, Duration.ZERO), waits)
+    assertEquals(1, guests.count { it.reports.isEmpty() })
+  }
+
+  /** The platform's own events, through the content: paused, then busy as the app goes away. */
+  @Test
+  fun theContentFollowsItsActivitysLifecycle() = runComposeUiTest {
+    val owner = object : LifecycleOwner {
+      val registry = LifecycleRegistry.createUnsafe(this).also { it.currentState = Lifecycle.State.RESUMED }
+      override val lifecycle: Lifecycle get() = registry
+    }
+    val app = GuestApp()
+    show({ app }, around = { content ->
+      CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalGuestSaves provides saves, content = content)
+    })
+    app.screen.typed.value = "typed before the pause"
+    runOnIdle {
+      owner.registry.currentState = Lifecycle.State.STARTED
+      app.busy = true
+      owner.registry.currentState = Lifecycle.State.CREATED
+      activity.recreate()
+    }
+    waitForIdle()
+    assertEquals("typed before the pause", app.screen.typed.value)
+    assertContains(app.reports.single(), "did not answer")
+
+    app.busy = false
+    app.screen.typed.value = "shown again"
+    runOnIdle {
+      owner.registry.currentState = Lifecycle.State.RESUMED
+      owner.registry.currentState = Lifecycle.State.STARTED
+    }
+    app.screen.typed.value = "typed beside another window"
+    runOnIdle {
+      owner.registry.currentState = Lifecycle.State.CREATED
+      activity.recreate()
+    }
+    waitForIdle()
+    assertEquals("typed beside another window", app.screen.typed.value)
   }
 
   @Test
   fun anOlderGuestThatCannotSayIsReportedAndNeverCrashesTheHost() {
     val failing = Asked(bundle, CompletableDeferred<StateSnapshot?>().apply { completeExceptionally(IllegalStateException("secret text")) })
-    assertEquals(null, saver().also { it.guestStarting(failing) }.save())
+    assertEquals(null, saver(failing).save())
     assertContains(failing.reports.single(), "IllegalStateException")
     assertFalse("secret" in failing.reports.single())
   }
 
   @Test
   fun aTypeThatCouldNotBeSavedIsNamedAndTheRestIsSaved() {
-    val guest = Asked(bundle, CompletableDeferred(StateSnapshot("{}", listOf("Tab"))))
-    assertTrue(saver().also { it.guestStarting(guest) }.save() != null)
+    val guest = Asked(bundle, answer("{}", "Tab"))
+    assertTrue(saver(guest).save() != null)
     assertContains(guest.reports.single(), "Tab")
   }
 
   @Test
   fun anotherFormatStartsClean() {
-    val guest = Asked(bundle, CompletableDeferred())
+    val guest = Asked(bundle)
+    fun starting(bytes: String) = GuestStateSaver(bytes.encodeToByteArray(), { GuestStateOwner(emptyMap()) }, saves).guestStarting(guest)
     for (bytes in listOf("keliver-state 2\n7\ndigest\n\n{}", "", "keliver-state 1\n7")) {
-      val saver = GuestStateSaver(bytes.encodeToByteArray(), { GuestStateOwner(emptyMap()) })
-      assertEquals(null, saver.guestStarting(guest))
+      assertEquals(null, starting(bytes))
       assertContains(guest.reports.last(), "another format")
     }
-    assertEquals("{\n}", GuestStateSaver("keliver-state 1\n7\ndigest\n\n{\n}".encodeToByteArray(), { GuestStateOwner(emptyMap()) }).guestStarting(guest)?.content)
+    assertEquals("{\n}", starting("keliver-state 1\n7\ndigest\n\n{\n}")?.content)
   }
 }
 
@@ -438,6 +589,9 @@ private class GuestApp(
   val screens = mutableListOf<AddressScreen>()
   val screen: AddressScreen get() = screens.last()
   val reports = mutableListOf<String>()
+
+  /** Its guest is in the middle of something long, and answers nothing. */
+  var busy = false
 
   private var view: TreehouseView<*>? = null
   private var running: Running? = null
@@ -472,7 +626,7 @@ private class GuestApp(
       ui.close()
     }
 
-    override fun requestSnapshot(): Deferred<StateSnapshot?> = CompletableDeferred(ui.snapshotState())
+    override fun requestSnapshot(): Deferred<StateSnapshot?> = if (busy) CompletableDeferred() else CompletableDeferred(ui.snapshotState())
 
     override fun stateNotSaved(reason: String) {
       reports += "not saved: $reason"
