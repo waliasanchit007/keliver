@@ -106,6 +106,11 @@ class OwnIconsHostTest {
     assertEquals(listOf("the app's own icon 'Bad' has a path that could not be read; a placeholder instead"), reports)
   }
 
+  @Test fun anIconWithNoNameIsReportedByWhatItSays() {
+    OwnIcons.get(read("""{"s":[24],"p":["M1 2 then 3"]}"""), black, Color.Unspecified)
+    assertTrue("with no name" in reports.single() && "M1 2 then 3" in reports.single(), "$reports")
+  }
+
   @Test fun anIconTheDecoderRefusedIsReportedOnceAndNotAgainWhenDrawn() {
     val refused = read("""{"s":[24],"n":"Big"}""")
     repeat(3) { assertSame(Icons.Filled.Info, namedIcon(refused.name)) }

@@ -58,7 +58,7 @@ import kotlinx.serialization.json.put
  *   miter, `t0`, `t1` and `to` the trim. A group is an object with `g`: what is in it, `n` its name, `r` its rotation, `px`, `py`
  *   its pivot, `sx`, `sy` its scale, `tx`, `ty` its translation, and `clip` its clip path's text.
  *
- * An icon over the limits ([MAX_NODES], [MAX_DEPTH], [MAX_PATH_TEXT], [MIN_SIZE_DP], [MAX_SIZE_DP]) or with a number no icon can have is
+ * An icon over the limits ([MAX_NODES], [MAX_DEPTH], [MAX_PATH_TEXT], [MAX_GRADIENT_COLORS], [MIN_SIZE_DP], [MAX_SIZE_DP]) or with a number no icon can have is
  * refused: the host draws its placeholder and says why, once. So is a key or a value this version does not know, on the icon, a
  * group, a path or a brush: a newer guest's icon is never drawn as something else in silence.
  *
@@ -81,6 +81,9 @@ public object ImageVectorCodec : JsonCodec<ImageVector>("dev.keliver.compose.Ima
 
   /** The characters of all its paths and clips together. */
   internal const val MAX_PATH_TEXT = 100_000
+
+  /** The colours of all its gradients together: a host resolves each, and a platform's gradient holds them. */
+  internal const val MAX_GRADIENT_COLORS = 1_000
 
   internal const val MAX_SIZE_DP = 4096f
 
@@ -177,9 +180,14 @@ private fun writePath(path: VectorPath): JsonElement {
 
 /** Reads an own icon, or throws a [RefusedForm] with the reason. */
 private class OwnIconReader(private val json: JsonObject) {
-  private val label = "the app's own icon '${(json["n"] as? JsonPrimitive)?.content.orEmpty().take(40)}'"
+  // An icon with no name is told apart by what it says: its size and the start of its first path.
+  private val label by lazy {
+    val name = (json["n"] as? JsonPrimitive)?.content.orEmpty().take(40)
+    if (name.isEmpty()) "the app's own icon with no name (${json.toString().take(60)})" else "the app's own icon '$name'"
+  }
   private var nodes = 0
   private var characters = 0
+  private var gradientColors = 0
 
   fun read(): ImageVector = try {
     json.closed(IconKeys)
@@ -277,6 +285,8 @@ private class OwnIconReader(private val json: JsonObject) {
     if (json.size != length) unknown(key)
     if (kind == "s") return SolidColor(color(json[1], key))
     val colors = json[1] as? JsonArray ?: unknown(key)
+    gradientColors += colors.size
+    if (gradientColors > ImageVectorCodec.MAX_GRADIENT_COLORS) refuse("has more than ${ImageVectorCodec.MAX_GRADIENT_COLORS} gradient colours")
     if (json[2] !is JsonNull && json[2] !is JsonArray) unknown(key)
     fun point(e: JsonElement) {
       if ((e as? JsonArray)?.size != 2) unknown(key)

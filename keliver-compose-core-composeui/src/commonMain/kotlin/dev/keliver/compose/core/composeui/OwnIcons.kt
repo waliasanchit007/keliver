@@ -100,7 +100,10 @@ internal object OwnIcons {
     val icon = try {
       builder.build(key.icon, key.tint)
     } catch (e: RuntimeException) {
-      reportMismatchOnce("the app's own icon '${key.icon.name.take(40)}' has a path that could not be read; a placeholder instead")
+      // As the decoder names it: an icon with no name by its size and the start of its first path.
+      val name = key.icon.name.take(40)
+      val which = if (name.isEmpty()) "with no name (${ImageVectorCodec.toJson(key.icon).toString().take(60)})" else "'$name'"
+      reportMismatchOnce("the app's own icon $which has a path that could not be read; a placeholder instead")
       Icons.Filled.Info
     }
     return Built(icon, builder.pathText)
