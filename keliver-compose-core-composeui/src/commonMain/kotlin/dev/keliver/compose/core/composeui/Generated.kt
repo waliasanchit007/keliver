@@ -4000,7 +4000,7 @@ internal class ComposeUiGenTextField3 : GenTextField3<@Composable (Modifier) -> 
       val isError = (p_isError as kotlin.Boolean?) ?: false
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code));p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
       val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
@@ -4109,7 +4109,7 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
       val isError = (p_isError as kotlin.Boolean?) ?: false
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code));p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
       val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
@@ -4218,7 +4218,7 @@ internal class ComposeUiGenOutlinedTextField3 : GenOutlinedTextField3<@Composabl
       val isError = (p_isError as kotlin.Boolean?) ?: false
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code));p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
       val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
@@ -4327,7 +4327,7 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
       val isError = (p_isError as kotlin.Boolean?) ?: false
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code));p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
       val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
@@ -4660,7 +4660,7 @@ internal class ComposeUiGenBasicTextField3 : GenBasicTextField3<@Composable (Mod
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code));p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
       val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
@@ -4735,7 +4735,7 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code));p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
       val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
