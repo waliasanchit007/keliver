@@ -35,6 +35,7 @@ public interface KeliverComposeCoil
 public data class GenAsyncImage1(
   @Property(1) @Url val model: kotlin.String?,
   @Property(2) val contentDescription: kotlin.String?,
+  @Property(5) val onState: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?,
   @Property(6) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
   @Property(7) @StyleToken val contentScale: dev.keliver.compose.ui.layout.ContentScale,
   @Property(8) @NotData val alpha: kotlin.Float?,
@@ -52,6 +53,9 @@ public data class GenAsyncImage2(
   @Property(2) val contentDescription: kotlin.String?,
   @Property(4) @StyleToken val placeholder: dev.keliver.compose.ui.graphics.painter.Painter?,
   @Property(5) @StyleToken val error: dev.keliver.compose.ui.graphics.painter.Painter?,
+  @Property(7) val onLoading: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?,
+  @Property(8) val onSuccess: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?,
+  @Property(9) val onError: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?,
   @Property(10) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
   @Property(11) @StyleToken val contentScale: dev.keliver.compose.ui.layout.ContentScale,
   @Property(12) @NotData val alpha: kotlin.Float?,

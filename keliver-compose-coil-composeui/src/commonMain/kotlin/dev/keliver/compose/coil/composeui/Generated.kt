@@ -35,6 +35,8 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
   override fun model(model: kotlin.String?) { if (p_model != model) { p_model = model; version++ } }
   private var p_contentDescription: Any? = Unset
   override fun contentDescription(contentDescription: kotlin.String?) { if (p_contentDescription != contentDescription) { p_contentDescription = contentDescription; version++ } }
+  private var p_onState: Any? = null
+  override fun onState(onState: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?) { if (p_onState != onState) { p_onState = onState; version++ } }
   private var p_alignment: Any? = null
   override fun alignment(alignment: dev.keliver.compose.ui.Alignment) { if (p_alignment != alignment) { p_alignment = alignment; version++ } }
   private var p_contentScale: Any? = null
@@ -53,6 +55,7 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
     if (p_model !== Unset && p_contentDescription !== Unset) {
       val model = frameReplayImage((p_model as kotlin.String?))
       val contentDescription = (p_contentDescription as kotlin.String?)
+      val onState = (p_onState as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State -> send(a.toWire()) } }
       val alignment = (p_alignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.Center
       val contentScale = (p_contentScale as dev.keliver.compose.ui.layout.ContentScale?)?.toCompose() ?: ContentScale.Fit
       val alpha = (p_alpha as kotlin.Float?) ?: DefaultAlpha
@@ -63,6 +66,7 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
         model = model,
         contentDescription = contentDescription,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAsyncImage1),
+        onState = onState,
         alignment = alignment,
         contentScale = contentScale,
         alpha = alpha,
@@ -93,6 +97,12 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
   override fun placeholder(placeholder: dev.keliver.compose.ui.graphics.painter.Painter?) { if (p_placeholder != placeholder) { p_placeholder = placeholder; version++ } }
   private var p_error: Any? = null
   override fun error(error: dev.keliver.compose.ui.graphics.painter.Painter?) { if (p_error != error) { p_error = error; version++ } }
+  private var p_onLoading: Any? = null
+  override fun onLoading(onLoading: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?) { if (p_onLoading != onLoading) { p_onLoading = onLoading; version++ } }
+  private var p_onSuccess: Any? = null
+  override fun onSuccess(onSuccess: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?) { if (p_onSuccess != onSuccess) { p_onSuccess = onSuccess; version++ } }
+  private var p_onError: Any? = null
+  override fun onError(onError: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?) { if (p_onError != onError) { p_onError = onError; version++ } }
   private var p_alignment: Any? = null
   override fun alignment(alignment: dev.keliver.compose.ui.Alignment) { if (p_alignment != alignment) { p_alignment = alignment; version++ } }
   private var p_contentScale: Any? = null
@@ -113,6 +123,9 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
       val contentDescription = (p_contentDescription as kotlin.String?)
       val placeholder = (p_placeholder as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
       val error = (p_error as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
+      val onLoading = (p_onLoading as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Loading -> send(a.toWire()) } }
+      val onSuccess = (p_onSuccess as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Success -> send(a.toWire()) } }
+      val onError = (p_onError as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Error -> send(a.toWire()) } }
       val alignment = (p_alignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.Center
       val contentScale = (p_contentScale as dev.keliver.compose.ui.layout.ContentScale?)?.toCompose() ?: ContentScale.Fit
       val alpha = (p_alpha as kotlin.Float?) ?: DefaultAlpha
@@ -125,6 +138,9 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAsyncImage2),
         placeholder = placeholder,
         error = error,
+        onLoading = onLoading,
+        onSuccess = onSuccess,
+        onError = onError,
         alignment = alignment,
         contentScale = contentScale,
         alpha = alpha,
