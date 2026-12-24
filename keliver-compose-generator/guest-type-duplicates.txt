@@ -18,7 +18,7 @@ compose.animation.core.RepeatMode values
 compose.animation.core.StartOffset values
 compose.animation.core.StartOffsetType values
 compose.foundation.BorderStroke values
-compose.foundation.Indication core-compose
+compose.foundation.Indication values
 compose.foundation.IndicationNodeFactory stub
 compose.foundation.MarqueeAnimationMode stub
 compose.foundation.MarqueeSpacing stub
@@ -84,7 +84,7 @@ compose.material3.Shapes values
 compose.material3.SheetValue material3-overlays-compose
 compose.material3.ShortNavigationBarArrangement stub
 compose.material3.SliderColors values
-compose.material3.SnackbarDuration stub
+compose.material3.SnackbarDuration core-compose
 compose.material3.SnackbarResult core-compose
 compose.material3.SwipeToDismissBoxValue core-compose
 compose.material3.SwitchColors values

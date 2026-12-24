@@ -346,7 +346,7 @@ internal fun reportMismatchOnce(message: String) = GeneratedMismatches.report(me
 /** An icon outside the host's icon groups renders a neutral placeholder, never a crash. An app's own icon is core's (§47), not Gate A's. */
 @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
 internal fun K_ImageVector.toCompose(): ImageVector = (if (isOwn) null else iconByName(name))
-  ?:Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
+  ?: Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
 
 /**
  * Host-owned state (§10): the real ScrollState lives where the scroll modifier renders (Compose's own

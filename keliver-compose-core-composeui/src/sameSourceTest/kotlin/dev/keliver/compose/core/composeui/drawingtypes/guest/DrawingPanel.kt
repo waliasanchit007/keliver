@@ -66,6 +66,7 @@ fun DrawingPanel() {
       drawRect(Color.Cyan, topLeft = Offset(90f, 5f), size = Size(20f, 20f), colorFilter = ColorFilter.tint(Color.Red, BlendMode.SrcIn))
       drawRoundRect(Color.Gray, topLeft = Offset(62f, 5f), size = Size(24f, 20f), cornerRadius = CornerRadius(6f))
       drawRect(Color.Black, topLeft = Offset(5f, 95f), size = Size(30f, 20f), style = Stroke(width = 2f, pathEffect = PathEffect.cornerPathEffect(8f)))
+      drawRect(Color.Blue, topLeft = Offset(40f, 95f), size = Size(30f, 20f), style = Stroke(pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 5f))))
       inset(4f) { dot(Color.Magenta, Offset(8f, 8f)) }
       translate(left = 60f, top = 80f) { rotate(degrees = 20f) { drawRect(Color.Black, size = Size(20f, 8f), blendMode = BlendMode.SrcOver) } }
       withTransform({ translate(left = 90f, top = 80f) }) { dot(Color.Yellow, Offset.Zero) }
