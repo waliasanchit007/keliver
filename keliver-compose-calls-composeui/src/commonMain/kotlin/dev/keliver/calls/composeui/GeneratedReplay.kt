@@ -487,6 +487,7 @@ public object GeneratedReplay {
       417 -> c417(a, on) // androidx.compose.ui.graphics.PaintingStyle.Companion#Stroke
       418 -> c418(a, on) // androidx.compose.ui.graphics.PathEffect.Companion#chainPathEffect(outer:PathEffect,inner:PathEffect)
       419 -> c419(a, on) // androidx.compose.ui.graphics.PathEffect.Companion#cornerPathEffect(radius:Float)
+      960 -> c960(a, on) // androidx.compose.ui.graphics.PathEffect.Companion#dashPathEffect(intervals:FloatArray,phase:Float)
       420 -> c420(a, on) // androidx.compose.ui.graphics.PathFillType.Companion#EvenOdd
       421 -> c421(a, on) // androidx.compose.ui.graphics.PathFillType.Companion#NonZero
       422 -> c422(a, on) // androidx.compose.ui.graphics.PathOperation.Companion#Difference
@@ -2373,6 +2374,10 @@ public object GeneratedReplay {
     )
   private fun c419(a: JsonObject, on: Any?): Any = androidx.compose.ui.graphics.PathEffect.cornerPathEffect(
       radius = a.getValue("radius").let { decodeFloat(it) }
+    )
+  private fun c960(a: JsonObject, on: Any?): Any = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+      intervals = a.getValue("intervals").jsonArray.map { decodeFloat(it) }.toFloatArray(),
+      phase = a["phase"]?.let { decodeFloat(it) } ?: (0f)
     )
   private fun c420(a: JsonObject, on: Any?): Any = androidx.compose.ui.graphics.PathFillType.EvenOdd
   private fun c421(a: JsonObject, on: Any?): Any = androidx.compose.ui.graphics.PathFillType.NonZero

@@ -18,12 +18,7 @@
 
 package dev.keliver.compose.ui.focus
 
-import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.setValue
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.core.compose.ExtraFocusPropertiesImpl
@@ -35,6 +30,8 @@ import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.internal.ModifierFeatureElement
 import dev.keliver.compose.internal.ModifierRemoteElement
 import dev.keliver.compose.internal.ModifierWordsEventElement
+import dev.keliver.compose.internal.channelId
+import dev.keliver.compose.remote.CommandGate
 import dev.keliver.compose.remote.RemoteCommandException
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.Modifier
@@ -286,17 +283,36 @@ public interface FocusManager {
 }
 
 internal class FocusManagerProxy : FocusManager {
-  val remote: RemoteObject = RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.FocusManager, "FocusManager")
+  val remote: RemoteObject = RemoteObject(channelId(RemoteObject.nextId()), HandWrittenRemoteTypes.FocusManager, "FocusManager")
+    .also {
+      it.queueLimit = CHANNEL_QUEUE_LIMIT
+      it.memberNames = { m -> if (m == FocusRemoteMembers.ClearFocus) "clearFocus" else "moveFocus" }
+    }
   val reports = FocusReports("FocusManager")
 
-  override fun clearFocus(force: Boolean) {
-    sendOrSay(remote, reports, FocusRemoteMembers.ClearFocus, buildJsonObject { put("force", force) })
+  override fun clearFocus(force: Boolean) = clearFocus(force, null)
+
+  override fun moveFocus(focusDirection: FocusDirection) = moveFocus(focusDirection, null)
+
+  fun clearFocus(force: Boolean, gate: CommandGate?) {
+    send(FocusRemoteMembers.ClearFocus, buildJsonObject { put("force", force) }, gate)
   }
 
-  override fun moveFocus(focusDirection: FocusDirection) {
-    sendOrSay(remote, reports, FocusRemoteMembers.MoveFocus, buildJsonObject { put("direction", focusDirection.value) })
+  fun moveFocus(focusDirection: FocusDirection, gate: CommandGate?) {
+    send(FocusRemoteMembers.MoveFocus, buildJsonObject { put("direction", focusDirection.value) }, gate)
+  }
+
+  private fun send(member: Int, args: kotlinx.serialization.json.JsonObject, gate: CommandGate?) {
+    try {
+      remote.send(member, args, gate)
+    } catch (e: RemoteCommandException) {
+      reports.say("the command was not sent: ${e.message}")
+    }
   }
 }
+
+/** How many commands a composition's channel holds while no widget carries it, or its screen is not seen. */
+internal const val CHANNEL_QUEUE_LIMIT: Int = 64
 
 /** Sends a command; before any widget carries the object it cannot reach a host, which is said once, not thrown into a click handler. */
 private fun sendOrSay(remote: RemoteObject, reports: FocusReports, member: Int, args: kotlinx.serialization.json.JsonObject) {
@@ -307,73 +323,13 @@ private fun sendOrSay(remote: RemoteObject, reports: FocusReports, member: Int, 
   }
 }
 
-/**
- * A guest composition's `FocusManager` (one per composition: [FocusManagerHolder.scope], keyed by the
- * composition's composer). The widget that carries its wire is chosen by
- * [dev.keliver.compose.internal.rememberModifierEvents] ([FocusScope.carrier]). Reset between tests with
- * [FocusManagerHolder.reset].
- */
-internal object FocusManagerHolder {
-  /** The scopes by composition key (the composition's composer), made when a screen asks for `LocalFocusManager`. */
-  // A plain map on purpose: this runs in a guest, and every composition of one guest runs on the guest's
-  // single dispatcher (Zipline's JS thread; a jvm test is one thread too), so access is confined to one
-  // thread. (`published` is snapshot state, as the stubs read it from their compositions.)
-  private val scopes = HashMap<Any, FocusScope>()
-
-  /** The scopes whose manager is published (set once composed): the stubs of that composition read this. */
-  val published = mutableStateMapOf<Any, FocusScope>()
-
-  fun scope(key: Any): FocusScope = scopes.getOrPut(key) { FocusScope(key) }
-
-  fun publish(scope: FocusScope) {
-    scopes[scope.key] = scope
-    published[scope.key] = scope
-  }
-
-  fun drop(scope: FocusScope) {
-    scopes.remove(scope.key)
-    published.remove(scope.key)
-  }
-
-  fun reset() {
-    scopes.clear()
-    published.clear()
-  }
-
-  /** A widget's claim to carry its composition's manager. */
-  class Claim(private val scope: FocusScope) : RememberObserver {
-    override fun onRemembered() {}
-    override fun onForgotten() = leave()
-    override fun onAbandoned() = leave()
-    private fun leave() {
-      if (scope.carrier === this) {
-        scope.carrier = null
-        scope.epoch++
-      }
-    }
-  }
-}
-
-/** One guest composition's focus manager: its proxy, and the widget that carries its wire. */
-internal class FocusScope(val key: Any) {
-  val proxy = FocusManagerProxy()
-
-  /** The claim of the widget carrying the manager now (plain: set in composition, cleared when it leaves). */
-  var carrier: FocusManagerHolder.Claim? = null
-  var epoch: Int by mutableIntStateOf(0)
-  var users = 0
-
-  /** Said once for this composition: a host without `keliver.focus@1`. */
-  var missingFeatureSaid = false
-}
-
 /** A problem with a focus command, said once per object (the report channel; a command has no caller to throw to). */
 internal class FocusReports(private val what: String) {
-  private var said = false
+  // Once per distinct message (a command's name is in it), so one failure does not hide another; bounded.
+  private val said = HashSet<String>()
 
   fun say(message: String) {
-    if (said) return
-    said = true
+    if (said.size >= 32 || !said.add(message)) return
     println("keliver: $what: $message")
   }
 }

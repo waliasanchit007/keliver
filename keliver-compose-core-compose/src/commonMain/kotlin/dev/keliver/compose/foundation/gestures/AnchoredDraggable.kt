@@ -34,6 +34,7 @@ import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.internal.ModifierRemoteElement
+import dev.keliver.compose.internal.interactionReport
 import dev.keliver.compose.remote.PerFrameField
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.Modifier
@@ -620,11 +621,12 @@ private fun <T> Modifier.anchored(
   enabled: Boolean,
   reverse: Int,
   fling: AnchoredFlingBehavior<T>?,
+  interactionSource: MutableInteractionSource?,
 ): Modifier {
   require(fling == null || fling.state === state) {
     "Keliver: the AnchoredDraggableDefaults.flingBehavior given to Modifier.anchoredDraggable was made for another AnchoredDraggableState."
   }
-  return then(
+  return then(interactionReport(interactionSource)).then(
     ModifierRemoteElement(
       feature = null,
       what = "Modifier.anchoredDraggable",
@@ -647,8 +649,8 @@ private fun <T> Modifier.anchored(
 
 /**
  * Compose's `Modifier.anchoredDraggable(state, orientation, enabled, …)`: the gesture and the settle are Compose's own on the host.
- * [interactionSource] is NOT sent: a guest `collectIsDraggedAsState()` on it is never true (U64 (14)). [overscrollEffect] and [flingBehavior] can only be null here (their types have no guest value); the
- * host's default fling applies.
+ * [interactionSource] is told the host's drag (`collectIsDraggedAsState`, design §46b). [overscrollEffect] and [flingBehavior] can only
+ * be null here (their types have no guest value); the host's default fling applies.
  */
 public fun <T> Modifier.anchoredDraggable(
   state: AnchoredDraggableState<T>,
@@ -657,7 +659,7 @@ public fun <T> Modifier.anchoredDraggable(
   interactionSource: MutableInteractionSource? = null,
   overscrollEffect: OverscrollEffect? = null,
   flingBehavior: FlingBehavior? = null,
-): Modifier = anchored(state, orientation, enabled, -1, null)
+): Modifier = anchored(state, orientation, enabled, -1, null, interactionSource)
 
 /** As above with [reverseDirection] given (otherwise horizontal drags reverse in a right-to-left layout). */
 public fun <T> Modifier.anchoredDraggable(
@@ -668,7 +670,7 @@ public fun <T> Modifier.anchoredDraggable(
   interactionSource: MutableInteractionSource? = null,
   overscrollEffect: OverscrollEffect? = null,
   flingBehavior: FlingBehavior? = null,
-): Modifier = anchored(state, orientation, enabled, if (reverseDirection) 1 else 0, null)
+): Modifier = anchored(state, orientation, enabled, if (reverseDirection) 1 else 0, null, interactionSource)
 
 /**
  * As the first overload with the guest's [AnchoredDraggableDefaults.flingBehavior] (its thresholds go to the host with the modifier;
@@ -682,7 +684,7 @@ public fun <T> Modifier.anchoredDraggable(
   interactionSource: MutableInteractionSource? = null,
   overscrollEffect: OverscrollEffect? = null,
   flingBehavior: AnchoredFlingBehavior<T>,
-): Modifier = anchored(state, orientation, enabled, -1, flingBehavior)
+): Modifier = anchored(state, orientation, enabled, -1, flingBehavior, interactionSource)
 
 /** As above with [reverseDirection] given. */
 public fun <T> Modifier.anchoredDraggable(
@@ -693,7 +695,7 @@ public fun <T> Modifier.anchoredDraggable(
   interactionSource: MutableInteractionSource? = null,
   overscrollEffect: OverscrollEffect? = null,
   flingBehavior: AnchoredFlingBehavior<T>,
-): Modifier = anchored(state, orientation, enabled, if (reverseDirection) 1 else 0, flingBehavior)
+): Modifier = anchored(state, orientation, enabled, if (reverseDirection) 1 else 0, flingBehavior, interactionSource)
 
 @Deprecated(START_DRAG_IMMEDIATELY, level = DeprecationLevel.ERROR)
 public fun <T> Modifier.anchoredDraggable(

@@ -55,6 +55,9 @@ public object HandWrittenRemoteTypes {
 
   /** MS4-47 slice 3: `androidx.compose.foundation.gestures.AnchoredDraggableState` (its wire rides `Modifier.anchoredDraggable`). */
   public const val AnchoredDraggableState: Int = 1005
+
+  /** The platform locals (design §45.8): a guest composition's keyboard, link, clipboard and haptic commands, one object (keliver-compose-core-compose's `PlatformCommandsProxy`). */
+  public const val PlatformCommands: Int = 1006
 }
 
 /** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */
