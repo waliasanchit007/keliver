@@ -138,7 +138,7 @@ The public surface, in ten lines:
 6. `KeliverNavKind.Destination(route)`, the inline path
 7. `KeliverNavPrepare(controller, kind)`, `controller.discard(kind)`
 8. `KeliverNavPreparationGate` and `controller.preparationGate` (B3's hook, 3.4)
-9. `rememberPerVisit {}`, `rememberSaveablePerVisit {}`, `rememberPerVisitLazyListState()` and the per-visit show counts
+9. `rememberPerVisit {}`, `rememberSaveablePerVisit {}` and the per-visit show counts
 10. `KeliverNavListener.parked(kind)`, `.disposed(kind, leaked)`, `.prepareCall(kind, index, ms)`, `.preparedDropped(kind, reason)`
 
 Nothing in it names a schema type: keliver-nav stays schema-free (5.4 says where the stock frame lives).
@@ -863,7 +863,7 @@ choice is the reveal for list screens, not the bind.
 
 **Gate slice status (2026-12-22): built, draft PR `feat/nf5-b2-s4-gate`** (option (b)'s 0.5-day "public gate and driver", with the listener): `KeliverNavPreparationGate`, `controller.preparationGate`, `pendingCalls`, `discardAll(reason: KeliverNavDiscardReason)` (memory pressure or background only), `KeliverNavListener` (a throwing listener is caught and reported once in debug) (replaces the internal `log`), `tooSlow` (a call over 2 x the limit); all behind `ExperimentalKeliverNavApi`, api dumps additions only. A closed gate waits on a snapshot read of its own answer (it does not poll frames); the gate may be asked more than once per call, never during one. B3 can start against it.
 
-**S4 status (2026-12-22): built for the simple kind, same PR:** the per-visit show counts (`LaunchedOnceShown` and `LaunchedWhileVisible` per visit, `LaunchedOnReturn` after a visit's first show; the three are keyed on the entry's epoch, which is also what stops them being a park-check leak) and the docs half (the KDoc of the three and of `KeliverNavPrepare`, `SCREEN_ARCHITECTURE.md`'s "Style B in a prepared kind"). **Not in it, still S4's:** `dataArrives`' check (S5's generated test), the per-visit helpers (`rememberPerVisit`, `rememberSaveablePerVisit`, `rememberPerVisitLazyListState`: public API over the epoch local this PR adds internally, about 0.5 day), and the host-side `nav.parked` / `nav.disposed` counts of 3.5 (templates, S10: the guest listener here is the guest's view, the host's counters come from the container's wire).
+**S4 status (2026-12-22): built for the simple kind, same PR:** the per-visit show counts (`LaunchedOnceShown` and `LaunchedWhileVisible` per visit, `LaunchedOnReturn` after a visit's first show; the three are keyed on the entry's epoch, which is also what stops them being a park-check leak) and the docs half (the KDoc of the three and of `KeliverNavPrepare`, `SCREEN_ARCHITECTURE.md`'s "Style B in a prepared kind"). **Not in it, still S4's:** `dataArrives`' check (S5's generated test), the per-visit helpers (`rememberPerVisit`, `rememberSaveablePerVisit`: public API over the epoch local this PR adds internally, about 0.5 day), and the host-side `nav.parked` / `nav.disposed` counts of 3.5 (templates, S10: the guest listener here is the guest's view, the host's counters come from the container's wire).
 
 **S10 status (2026-12-22): built except the host counts and I4b's host side, draft PR `feat/nf5-b2-s10-templates`** (stacked on #546).
 - **The reference app did not use keliver-nav** (the brief's fact, with the lines): `app/.../logic/InventoryApp.kt:10-17` switches on
