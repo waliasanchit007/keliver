@@ -74,16 +74,12 @@ internal fun legacyIosZiplineCacheDirectory(name: String): Path = userDirectory(
 
 /**
  * [iosZiplineCacheDirectory], created and excluded from the user's backups (the bundles come back from the network). An install
- * updated from a version that kept it in `Library/Caches` keeps its bundles: that directory is moved here, once.
+ * updated from a version that kept it in `Library/Caches` keeps its bundles: that directory is moved here, once, and is itself the
+ * answer at a start that cannot move it (iOS does not back up `Library/Caches`).
  */
-internal fun prepareIosZiplineCacheDirectory(name: String): Path {
-  val directory = iosZiplineCacheDirectory(name)
-  moveDirectoryOnce(FileSystem.SYSTEM, from = legacyIosZiplineCacheDirectory(name), to = directory)
-  // Application Support, unlike Caches, may not exist yet.
-  FileSystem.SYSTEM.createDirectories(directory)
-  excludeFromBackup(directory)
-  return directory
-}
+internal fun prepareIosZiplineCacheDirectory(name: String, fileSystem: FileSystem = FileSystem.SYSTEM): Path =
+  directoryMovedOnce(fileSystem, from = legacyIosZiplineCacheDirectory(name), to = iosZiplineCacheDirectory(name))
+    .also { excludeFromBackup(it) }
 
 /** Marks what is at [path] as not to be backed up to iCloud or a computer. */
 @OptIn(ExperimentalForeignApi::class)

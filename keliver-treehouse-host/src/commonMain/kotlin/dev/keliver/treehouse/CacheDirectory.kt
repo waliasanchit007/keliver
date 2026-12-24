@@ -20,17 +20,27 @@ import okio.IOException
 import okio.Path
 
 /**
- * Moves the directory an earlier version of the host kept at [from] to [to], once: nothing happens when there is none, or when
- * [to] is already there (this version's own). One rename, so call it before anything in [from] is open. True if it moved. A move
- * that fails leaves [from] as it is and the host starts with an empty [to], as a fresh install does.
+ * The directory to use for what an earlier version of the host kept at [from] and this one keeps at [to]: [to], where what was at
+ * [from] is moved, once, if [to] is not there yet. A move that fails (a full disk) leaves [from] as it is, and [from] is then the
+ * directory of this start; [to] is not made, so the next start tries the move again. No file system error comes out of here: a
+ * directory that cannot be made is for its user to report (ZiplineCache then goes without a cache). The move is one rename, so
+ * call this before anything in [from] is open.
  */
-internal fun moveDirectoryOnce(fileSystem: FileSystem, from: Path, to: Path): Boolean {
-  if (fileSystem.exists(to) || !fileSystem.exists(from)) return false
-  return try {
-    to.parent?.let { fileSystem.createDirectories(it) }
-    fileSystem.atomicMove(from, to)
-    true
+internal fun directoryMovedOnce(fileSystem: FileSystem, from: Path, to: Path): Path {
+  val moves = try {
+    !fileSystem.exists(to) && fileSystem.exists(from)
   } catch (_: IOException) {
     false
   }
+  try {
+    if (moves) {
+      to.parent?.let { fileSystem.createDirectories(it) }
+      fileSystem.atomicMove(from, to)
+    } else {
+      fileSystem.createDirectories(to)
+    }
+  } catch (_: IOException) {
+    if (moves) return from
+  }
+  return to
 }

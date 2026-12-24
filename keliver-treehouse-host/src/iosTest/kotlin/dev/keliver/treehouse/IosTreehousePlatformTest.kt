@@ -23,6 +23,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.IOException
+import okio.Path
 import okio.Path.Companion.toPath
 import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSURL
@@ -90,5 +93,17 @@ class IosTreehousePlatformTest {
     // The next start moves nothing and keeps what is there.
     assertEquals(dir, prepareIosZiplineCacheDirectory(name))
     assertTrue(fs.exists(dir / "zipline.db"))
+  }
+
+  @Test
+  fun aStartThatCannotMoveTheBundlesUsesThemWhereTheyAre() {
+    val old = legacyIosZiplineCacheDirectory(name)
+    fs.createDirectories(old)
+    val noMove = object : ForwardingFileSystem(fs) {
+      override fun atomicMove(source: Path, target: Path): Unit = throw IOException("No space left on device")
+    }
+
+    assertEquals(old, prepareIosZiplineCacheDirectory(name, noMove))
+    assertEquals(iosZiplineCacheDirectory(name), prepareIosZiplineCacheDirectory(name))
   }
 }
