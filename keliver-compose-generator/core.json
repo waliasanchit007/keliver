@@ -302,6 +302,10 @@
     "androidx.compose.ui.window"
   ],
   "stubMessages": [
+    {"match": ["androidx.compose.ui.window.Dialog"], "kind": "curated",
+     "message": "a bare dialog window has no wire form. Use AlertDialog or BasicAlertDialog of dev.keliver.compose.material3 (the overlays group, which the host must ship): BasicAlertDialog takes any content."},
+    {"match": ["androidx.compose.ui.window.Popup"], "kind": "curated",
+     "message": "a bare popup window has no wire form. Use DropdownMenu of dev.keliver.compose.material3 (the overlays group, which the host must ship), which is anchored to the Box around it; BasicAlertDialog for content over the whole screen."},
     {"match": ["androidx.compose.ui.input.key.*"], "kind": "never",
      "message": "a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element."},
     {"match": ["androidx.compose.material3.ProvideTextStyle"], "kind": "curated",

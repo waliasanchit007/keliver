@@ -9,15 +9,15 @@ package dev.keliver.compose.ui.window
 @dev.keliver.compose.KeliverErrorStub
 public fun AwtWindow(visible: Any? = null, create: Any?, dispose: Any?, update: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Dialog` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a bare dialog window has no wire form. Use AlertDialog or BasicAlertDialog of dev.keliver.compose.material3 (the overlays group, which the host must ship): BasicAlertDialog takes any content.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Dialog(onCloseRequest: Any?, state: Any? = null, visible: Any? = null, title: Any? = null, icon: Any? = null, undecorated: Any? = null, transparent: Any? = null, resizable: Any? = null, enabled: Any? = null, focusable: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'create': `()->androidx.compose.ui.awt.ComposeDialog` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a bare dialog window has no wire form. Use AlertDialog or BasicAlertDialog of dev.keliver.compose.material3 (the overlays group, which the host must ship): BasicAlertDialog takes any content.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Dialog(visible: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, create: Any?, dispose: Any?, update: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Dialog` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a bare dialog window has no wire form. Use AlertDialog or BasicAlertDialog of dev.keliver.compose.material3 (the overlays group, which the host must ship): BasicAlertDialog takes any content.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Dialog(onDismissRequest: Any?, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
@@ -41,19 +41,19 @@ public fun DialogWindow(onCloseRequest: Any?, state: Any? = null, visible: Any? 
 @dev.keliver.compose.KeliverErrorStub
 public fun DialogWindow(visible: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, create: Any?, dispose: Any?, update: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Popup` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a bare popup window has no wire form. Use DropdownMenu of dev.keliver.compose.material3 (the overlays group, which the host must ship), which is anchored to the Box around it; BasicAlertDialog for content over the whole screen.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Popup(alignment: Any? = null, offset: Any? = null, focusable: Any? = null, onDismissRequest: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Popup` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a bare popup window has no wire form. Use DropdownMenu of dev.keliver.compose.material3 (the overlays group, which the host must ship), which is anchored to the Box around it; BasicAlertDialog for content over the whole screen.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Popup(popupPositionProvider: Any?, onDismissRequest: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, focusable: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Popup` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a bare popup window has no wire form. Use DropdownMenu of dev.keliver.compose.material3 (the overlays group, which the host must ship), which is anchored to the Box around it; BasicAlertDialog for content over the whole screen.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Popup(alignment: Any? = null, offset: Any? = null, onDismissRequest: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Popup` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a bare popup window has no wire form. Use DropdownMenu of dev.keliver.compose.material3 (the overlays group, which the host must ship), which is anchored to the Box around it; BasicAlertDialog for content over the whole screen.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Popup(popupPositionProvider: Any?, onDismissRequest: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 

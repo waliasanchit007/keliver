@@ -142,6 +142,9 @@ class ErrorStubsTest {
       Snippet("ptr.detectTransformGestures(onGesture = 1)", listOf("dev.keliver.compose.foundation.gestures.detectTransformGestures"), gestures),
       Snippet("val c = LocalContext", listOf("$ui.platform.LocalContext"), "LocalContext is an Android Context, $android"),
       Snippet("val c = LocalView", listOf("$ui.platform.LocalView"), "LocalView is an Android View, $android"),
+      // §47: a dialog or popup window names what a screen can use instead.
+      Snippet("Dialog(onDismissRequest = 1, content = 1)", listOf("$ui.window.Dialog"), "Use AlertDialog or BasicAlertDialog"),
+      Snippet("Popup(onDismissRequest = 1, content = 1)", listOf("$ui.window.Popup"), "Use DropdownMenu"),
       Snippet("val c = LocalActivity", listOf("dev.keliver.activity.compose.LocalActivity"), "LocalActivity is Android's, $android"),
       Snippet("stringResource(id = 1)", listOf("$ui.res.stringResource"), "stringResource reads Android resources, $resources"),
       Snippet("painterResource(id = 1)", listOf("$ui.res.painterResource"), "painterResource reads Android resources, $resources"),

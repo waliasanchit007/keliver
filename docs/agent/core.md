@@ -472,7 +472,9 @@ These names exist in the guest so that using one fails to compile with a message
 
 ### curated
 
+- `Dialog`: a bare dialog window has no wire form. Use AlertDialog or BasicAlertDialog of dev.keliver.compose.material3 (the overlays group, which the host must ship): BasicAlertDialog takes any content.
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
+- `Popup`: a bare popup window has no wire form. Use DropdownMenu of dev.keliver.compose.material3 (the overlays group, which the host must ship), which is anchored to the Box around it; BasicAlertDialog for content over the whole screen.
 - `ProvideTextStyle`: a guest cannot provide a text style yet: the host's widgets read it where they draw (a Button sets its own inside it), so one kept in the guest would draw differently. Pass the style to each text: `Text(..., style = style)`.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
 
