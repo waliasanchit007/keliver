@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.HostSignalHub
 import dev.keliver.compose.KeliverHostFeatures
@@ -214,6 +215,13 @@ internal class KHarness(val scope: TestScope, isolated: Boolean = false) {
     scope.testScheduler.advanceTimeBy(millis)
     scope.runCurrent()
     Snapshot.sendApplyNotifications()
+    scope.runCurrent()
+  }
+
+  /** Runs [block] in the next frame's callback, after the callbacks that wait for that frame already. */
+  fun inNextFrame(block: () -> Unit) {
+    runTasks()
+    scope.backgroundScope.launch(clock) { withFrameNanos { block() } }
     scope.runCurrent()
   }
 

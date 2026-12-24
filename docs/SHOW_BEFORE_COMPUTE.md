@@ -1091,7 +1091,7 @@ navigation, `Pending` until its content lands, and then drawn in its content's f
 click is in the ack's own batch, `e_ack` is still e+2 (the epoch right after the cancel, L1), the
 host applies e+3 with it, so `Cancelled` ends, and item 8 is drawn, in the frame item 8's content is
 applied (a batch later if its content lags: `Pending` until then): no extra frame either way.
-**Correction (S6, round 6):** this holds when the entry the cancel parked has composed its park before item 8's click; with no frame between cancel and click (one task) the park has not composed, so keliver-nav composes item 8 **fresh** (S1's rule for a park that has not composed) and disposes the revealed entry, and the ack lists the revealed entry at e+2 all the same; item 8 is then a plain navigation to a new entry, not `(Shown, e+3)` of the revealed one. B4's I13 timed test must cover both orders.
+**With no frame between cancel and click** (one task; corrected in S6, round 6, and again 2026-12-24): the park has not composed when item 8's click runs, so the click composes it first and then binds the same entry at e+3 (nf5-b2/DESIGN.md 2.3); the ack still lists it at e+2. Until 2026-12-24 keliver-nav composed item 8 fresh here and disposed the revealed entry; it still does when the park's check finds a leak: item 8 is then a plain navigation to a new entry. B4's I13 timed test covers both orders.
 
 **If the revealed entry disappears** while `Revealed` or `Binding` (M2: the guest dropped it on
 memory pressure or in the background, reset its navigation on a logout, or the click bound a fresh
