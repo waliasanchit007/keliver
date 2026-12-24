@@ -370,7 +370,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   /**
    * `<specs>`: each `fq` or `fq#factoryFunction`. `fq#<init>` (MS4-39: `SnackbarHostState`, which Compose
    * makes with `remember { SnackbarHostState() }` and has no `remember*` function) is the public no-argument
-   * constructor in a `remember`, and a guest factory named `remember<Class>`.
+   * constructor: the guest's proxy has it too, so a screen writes Compose's own line, and there is no factory
+   * function Compose does not have.
    */
   fun generate(specs: List<String>): Result {
     usedEnums.clear()
@@ -405,7 +406,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       require(!ctor || restore.isEmpty()) { "$spec: a constructor-made state has no factory arguments to restore" }
       val entry = lock.remote(fq, crossing.map { it.key }, wireTypes(fq, crossing, factory))
       val tag = { m: Member -> entry.params.getValue(m.key) }
-      val factoryFunction = factory?.name ?: "remember${simple(fq)}"
+      val factoryFunction = factory?.name ?: simple(fq)
       classes += ClassReport(fq, entry.tag, members, factoryFunction)
 
       val pkg = packageOf(fq)
@@ -423,7 +424,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
           typeKey(p.type).removeSuffix("?") to entryName
         }.toMap()
       }
-      guestClass(g, fq, sn, entry.tag, members, tag, factoryFunction)
+      guestClass(g, fq, sn, entry.tag, members, tag, factoryFunction, ctor)
       val restoreTags = restore.mapValues { (param, field) ->
         val m = members.firstOrNull { it.kind == Member.Kind.OBSERVED && it.name == field } ?: error("$spec: restore `$param=$field`: $sn has no observed field `$field`")
         val p = factory!!.valueParameters.firstOrNull { it.name == param && crosses(it.type) } ?: error("$spec: restore `$param=$field`: ${factory.name} has no crossing parameter `$param`")
@@ -435,7 +436,11 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         val m = members.first { it.key == member }
         "r.perFrame(${tag(m)}, dev.keliver.compose.remote.PerFrameField(\"$sn.$member\", ${r.lo}f, ${r.hi}f, ${r.usualLo}f, ${r.usualHi}f))"
       }
-      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines)
+      if (ctor) {
+        require(perFrameLines.isEmpty()) { "$spec: a constructor-made state has no per-frame fields yet" }
+      } else {
+        guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines)
+      }
       hostBodies += hostDispatcher(fq, sn, members, tag, commands)
       creatorBranches += "    ${entry.tag} -> ${creatorName(sn)}(wire, report)\n"
       registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg)
@@ -495,12 +500,20 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     "kotlinx.serialization.json.longOrNull",
   ).joinToString("") { "import $it\n" }
 
-  private fun guestClass(g: StringBuilder, fq: String, sn: String, typeTag: Int, members: List<Member>, tag: (Member) -> Int, factoryName: String) {
-    g.append("/**\n * The guest's proxy of the host's `$fq`: a field is read from the host's last report (and observed from its\n * first read), a command is sent to the host. Created by the factory below. Class tag $typeTag.\n */\n")
+  private fun guestClass(g: StringBuilder, fq: String, sn: String, typeTag: Int, members: List<Member>, tag: (Member) -> Int, factoryName: String, ctor: Boolean) {
+    val made = if (ctor) "by `remember { $sn() }`, as in Compose" else "by the factory below"
+    g.append("/**\n * The guest's proxy of the host's `$fq`: a field is read from the host's last report (and observed from its\n * first read), a command is sent to the host. Created $made. Class tag $typeTag.\n */\n")
     g.append("@Stable\npublic class $sn(public val remote: RemoteObject) {\n")
-    // MS4-07: `$sn()` in a guest cannot work (the state lives on the host): a compile error that names the factory.
-    g.append("  @Deprecated(\"Keliver: `$sn()` cannot be constructed in a guest: the state lives on the host. Use `$factoryName()` (a composable that creates it).\", level = DeprecationLevel.ERROR)\n")
-    g.append("  public constructor() : this(error(\"not remote\"))\n\n")
+    if (ctor) {
+      // Compose's public constructor: the state it names is made on the host when the widget that takes it is composed. A command
+      // sent before that waits for the widget, as Compose's `showSnackbar` waits for a SnackbarHost.
+      g.append("  /** As Compose's constructor. The host makes its state where the widget that takes this one is; a command sent before that waits for it. */\n")
+      g.append("  public constructor() : this(RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", waitsForWidget = true))\n\n")
+    } else {
+      // MS4-07: `$sn()` in a guest cannot work (the state lives on the host): a compile error that names the factory.
+      g.append("  @Deprecated(\"Keliver: `$sn()` cannot be constructed in a guest: the state lives on the host. Use `$factoryName()` (a composable that creates it).\", level = DeprecationLevel.ERROR)\n")
+      g.append("  public constructor() : this(error(\"not remote\"))\n\n")
+    }
     g.append("  /** The property the state's widget sends. */\n  public val wire: RemoteObjectWire get() = remote.wire\n\n")
     g.append("  /** The widget's event: the host's report. */\n  public fun onHostReport(report: RemoteReport) {\n    remote.onHostReport(report)\n  }\n")
     val commands = commandsOf(fq)

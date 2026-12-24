@@ -8,3 +8,23 @@ package dev.keliver.compose.foundation.gestures.snapping
 /** Placeholder: Compose's `SnapPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class SnapPosition private constructor()
 
+@Deprecated("Keliver: `SnapLayoutInfoProvider` (function in `androidx.compose.foundation.gestures.snapping`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SnapLayoutInfoProvider(lazyGridState: Any?, snapPosition: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberSnapFlingBehavior` (composable function in `androidx.compose.foundation.gestures.snapping`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberSnapFlingBehavior(lazyGridState: Any?, snapPosition: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberSnapFlingBehavior` (composable function in `androidx.compose.foundation.gestures.snapping`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberSnapFlingBehavior(snapLayoutInfoProvider: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `snapFlingBehavior` (function in `androidx.compose.foundation.gestures.snapping`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun snapFlingBehavior(snapLayoutInfoProvider: Any?, decayAnimationSpec: Any?, snapAnimationSpec: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `SnapLayoutInfoProvider` (class in `androidx.compose.foundation.gestures.snapping`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface SnapLayoutInfoProvider
+

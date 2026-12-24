@@ -701,7 +701,7 @@ public interface ColumnScope {
     return then(GenColumnScopeAlign1Impl(alignment = alignment))
   }
   
-  @Deprecated("Keliver: `alignBy` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline.", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun dev.keliver.compose.ui.Modifier.alignBy(alignmentLine: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -757,11 +757,11 @@ public interface RowScope {
     return then(GenRowScopeAlign1Impl(alignment = alignment))
   }
   
-  @Deprecated("Keliver: `alignBy` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline.", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun dev.keliver.compose.ui.Modifier.alignBy(alignmentLine: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-  @Deprecated("Keliver: `alignByBaseline` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline.", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun dev.keliver.compose.ui.Modifier.alignByBaseline(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -779,6 +779,21 @@ public class FlowColumnOverflow private constructor()
 
 /** Placeholder: Compose's `FlowRowOverflow` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FlowRowOverflow private constructor()
+
+/** As Compose's `androidx.compose.foundation.layout.ExperimentalFlexBoxApi`: the marker only, so a screen's `@OptIn(ExperimentalFlexBoxApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalFlexBoxApi
+
+/** As Compose's `androidx.compose.foundation.layout.ExperimentalGridApi`: the marker only, so a screen's `@OptIn(ExperimentalGridApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalGridApi
+
+/** As Compose's `androidx.compose.foundation.layout.ExperimentalLayoutApi`: the marker only, so a screen's `@OptIn(ExperimentalLayoutApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalLayoutApi
 
 @Deprecated("Keliver: 'content': `@Composable androidx.compose.foundation.layout.ContextualFlowColumnScope.(kotlin.Int)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -839,14 +854,6 @@ public fun PaddingValues(horizontal: Any?, vertical: Any? = null): Nothing = thr
 @Deprecated("Keliver: `PaddingValues` (function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PaddingValues(start: Any?, top: Any? = null, end: Any? = null, bottom: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `absoluteOffset` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.absoluteOffset(x: Any? = null, y: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `absolutePadding` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.absolutePadding(left: Any? = null, top: Any? = null, right: Any? = null, bottom: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `calculateEndPadding` (function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -911,18 +918,6 @@ public interface ContextualFlowRowOverflowScope
 @Deprecated("Keliver: `ContextualFlowRowScope` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface ContextualFlowRowScope
-
-@Deprecated("Keliver: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalFlexBoxApi
-
-@Deprecated("Keliver: `ExperimentalGridApi` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalGridApi
-
-@Deprecated("Keliver: `ExperimentalLayoutApi` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalLayoutApi
 
 @Deprecated("Keliver: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

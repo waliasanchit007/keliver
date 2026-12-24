@@ -4303,7 +4303,7 @@ public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hi
 @dev.keliver.compose.KeliverErrorStub
 public fun PrimaryScrollableTabRow(selectedTabIndex: Any?, modifier: Any? = null, scrollState: Any? = null, containerColor: Any? = null, contentColor: Any? = null, edgePadding: Any? = null, indicator: Any? = null, divider: Any? = null, minTabWidth: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ProvideTextStyle` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a guest cannot provide a text style yet: the host's widgets read it where they draw (a Button sets its own inside it), so one kept in the guest would draw differently. Pass the style to each text: `Text(..., style = style)`.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ProvideTextStyle(value: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 

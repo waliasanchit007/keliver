@@ -124,7 +124,7 @@ public class RemoteCommandException(message: String) : RuntimeException(message)
  * - [wire] reads Compose state (the observed set, the pending commands, [init]), so the binding
  *   that reads it recomposes, and re-sends the property, when any of them changes.
  * - Without a widget bound ([bind] composed) a command cannot reach any host state: it fails at once
- *   with a message saying so, where it would otherwise wait for ever.
+ *   with a message saying so, where it would otherwise wait for ever (an object made with `waitsForWidget` waits, as Compose's does).
  * - One proxy belongs to one widget at a time. Passed to two widgets at once (or toggled between two
  *   widgets that take the same class), each widget's renderer makes its own host state, and a command
  *   the guest takes off the wire when one host finishes it is cancelled partway on the other. Pass the
@@ -150,6 +150,12 @@ public class RemoteObject(
    * report also sets the field), so `onClick = { next(state.currentPage + 1) }` is right once a scroll ends.
    */
   observeAtStart: List<Int> = emptyList(),
+  /**
+   * A command sent while no widget is bound waits on the wire for one instead of failing: Compose's own behaviour for a state a
+   * screen makes with its public constructor (`SnackbarHostState()` in a state holder: `showSnackbar` before the first `SnackbarHost`
+   * is composed shows its message there).
+   */
+  private val waitsForWidget: Boolean = false,
   private val init: RemoteObject.() -> JsonObject = { JsonObject(emptyMap()) },
 ) {
   private val fields = mutableStateMapOf<Int, JsonElement>()
@@ -314,7 +320,7 @@ public class RemoteObject(
   }
 
   private fun enqueue(member: Int, args: JsonObject): Int {
-    if (bound == 0) {
+    if (bound == 0 && !waitsForWidget) {
       throw RemoteCommandException(
         "$name is not bound to a widget in this host: a state works through the widget it is passed to " +
           "(pass it to the composable that takes it, and call it from there or after it). " +

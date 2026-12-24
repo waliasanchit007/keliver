@@ -8,6 +8,11 @@ package dev.keliver.compose.ui.graphics
 /** Placeholder: Compose's `ColorProducer` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class ColorProducer private constructor()
 
+/** As Compose's `androidx.compose.ui.graphics.ExperimentalGraphicsApi`: the marker only, so a screen's `@OptIn(ExperimentalGraphicsApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalGraphicsApi
+
 @Deprecated("Keliver: `BlurEffect` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun BlurEffect(radiusX: Any?, radiusY: Any?, edgeTreatment: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -214,10 +219,6 @@ public class ColorMatrix private constructor()
 @Deprecated("Keliver: `ColorMatrixColorFilter` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ColorMatrixColorFilter private constructor()
-
-@Deprecated("Keliver: `ExperimentalGraphicsApi` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalGraphicsApi
 
 @Deprecated("Keliver: `GraphicsContext` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

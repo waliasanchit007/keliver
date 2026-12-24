@@ -94,11 +94,6 @@ public val LocalInputModeManager: Any?
 public val LocalInspectionMode: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LocalLayoutDirection` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalLayoutDirection: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LocalLifecycleOwner` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalLifecycleOwner: Any?
@@ -172,11 +167,6 @@ public val LocalUriHandler: Any?
 @Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalViewConfiguration: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalWindowInfo: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `NoInspectorInfo` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
@@ -349,10 +339,6 @@ public class ValueElementSequence private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public interface ViewConfiguration
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface WindowInfo
-
 @Deprecated("Keliver: LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalContext: Any?
@@ -361,10 +347,5 @@ public val LocalContext: Any?
 @Deprecated("Keliver: LocalView is an Android View, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalView: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: LocalConfiguration is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalConfiguration: Any?
   get() = throw UnsupportedOperationException()
 

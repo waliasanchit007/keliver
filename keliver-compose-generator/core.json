@@ -252,7 +252,9 @@
   ],
   "includePackages": [
     "androidx.compose.foundation",
+    "androidx.compose.foundation.draganddrop",
     "androidx.compose.foundation.gestures",
+    "androidx.compose.foundation.gestures.snapping",
     "androidx.compose.foundation.interaction",
     "androidx.compose.foundation.layout",
     "androidx.compose.foundation.lazy",
@@ -260,27 +262,51 @@
     "androidx.compose.foundation.lazy.staggeredgrid",
     "androidx.compose.foundation.pager",
     "androidx.compose.material3.carousel",
+    "androidx.compose.material3.pulltorefresh",
+    "androidx.compose.foundation.relocation",
     "androidx.compose.foundation.selection",
     "androidx.compose.foundation.shape",
     "androidx.compose.foundation.style",
     "androidx.compose.foundation.text",
+    "androidx.compose.foundation.text.input",
     "androidx.compose.foundation.text.selection",
     "androidx.compose.animation",
     "androidx.compose.animation.core",
     "androidx.compose.material3",
     "androidx.compose.ui",
+    "androidx.compose.ui.draganddrop",
     "androidx.compose.ui.draw",
     "androidx.compose.ui.focus",
     "androidx.compose.ui.graphics",
+    "androidx.compose.ui.graphics.layer",
+    "androidx.compose.ui.graphics.painter",
+    "androidx.compose.ui.graphics.shadow",
+    "androidx.compose.ui.graphics.vector",
+    "androidx.compose.ui.hapticfeedback",
+    "androidx.compose.ui.input.key",
     "androidx.compose.ui.input.pointer",
     "androidx.compose.ui.layout",
     "androidx.compose.ui.node",
     "androidx.compose.ui.platform",
     "androidx.compose.ui.semantics",
     "androidx.compose.ui.text",
-    "androidx.compose.ui.unit"
+    "androidx.compose.ui.text.input",
+    "androidx.compose.ui.unit",
+    "androidx.compose.ui.window"
   ],
   "stubMessages": [
+    {"match": ["androidx.compose.ui.input.key.*"], "kind": "never",
+     "message": "a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element."},
+    {"match": ["androidx.compose.material3.ProvideTextStyle"], "kind": "curated",
+     "message": "a guest cannot provide a text style yet: the host's widgets read it where they draw (a Button sets its own inside it), so one kept in the guest would draw differently. Pass the style to each text: `Text(..., style = style)`."},
+    {"match": ["androidx.compose.foundation.layout.alignBy", "androidx.compose.foundation.layout.alignByBaseline", "androidx.compose.ui.layout.FirstBaseline", "androidx.compose.ui.layout.LastBaseline", "androidx.compose.ui.layout.*AlignmentLine"], "kind": "notYet",
+     "message": "not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline."},
+    {"match": ["androidx.compose.foundation.relocation.*"], "kind": "notYet",
+     "message": "not yet (0.5.x): bringing an element into view is a command to the host's scroller. A focused text field is brought into view by itself; for a list use LazyListState.animateScrollToItem."},
+    {"match": ["androidx.compose.ui.graphics.painter.BitmapPainter"], "kind": "never",
+     "message": "an ImageBitmap does not cross to the host. Use AsyncImage with a URL, an icon of the icon group, or an app component."},
+    {"match": ["androidx.compose.ui.draganddrop.*", "androidx.compose.foundation.draganddrop.*"], "kind": "never",
+     "message": "drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen."},
     {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "never",
      "message": "this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
     {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "never",
@@ -314,8 +340,8 @@
     {"match": ["androidx.compose.ui.node.*"],
      "types": ["androidx.compose.ui.node.ModifierNodeElement", "androidx.compose.ui.Modifier.Node", "androidx.compose.ui.node.DelegatableNode", "androidx.compose.ui.node.LayoutModifierNode", "androidx.compose.ui.node.DrawModifierNode", "androidx.compose.ui.node.PointerInputModifierNode", "androidx.compose.ui.node.CompositionLocalConsumerModifierNode", "androidx.compose.ui.node.ObserverModifierNode"], "kind": "never",
      "message": "a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component."},
-    {"match": ["androidx.compose.ui.platform.ViewConfiguration", "androidx.compose.ui.platform.WindowInfo", "androidx.compose.ui.unit.Density"],
-     "types": ["androidx.compose.ui.unit.Density", "androidx.compose.ui.platform.ViewConfiguration", "androidx.compose.ui.platform.WindowInfo"], "kind": "never",
+    {"match": ["androidx.compose.ui.platform.ViewConfiguration", "androidx.compose.ui.unit.Density"],
+     "types": ["androidx.compose.ui.unit.Density", "androidx.compose.ui.platform.ViewConfiguration"], "kind": "never",
      "message": "this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component."},
     {"match": ["androidx.compose.ui.layout.findRootCoordinates", "androidx.compose.ui.layout.positionOnScreen"], "kind": "never",
      "message": "the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component."},
@@ -326,9 +352,12 @@
   "extraStubs": [
     {"name": "androidx.compose.ui.platform.LocalContext", "kind": "val", "message": "LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
     {"name": "androidx.compose.ui.platform.LocalView", "kind": "val", "message": "LocalView is an Android View, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
-    {"name": "androidx.compose.ui.platform.LocalConfiguration", "kind": "val", "message": "LocalConfiguration is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
     {"name": "androidx.activity.compose.LocalActivity", "kind": "val", "message": "LocalActivity is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
     {"name": "androidx.lifecycle.compose.LocalLifecycleOwner", "kind": "val", "message": "LocalLifecycleOwner is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
+    {"name": "androidx.lifecycle.viewmodel.compose.viewModel", "kind": "fun", "params": ["viewModelStoreOwner", "key", "factory", "extras"], "message": "an Android ViewModel does not exist in a guest. Keep the screen's state in a class of your own, held by remember { ... } or given to the screen as a parameter, with rememberCoroutineScope() for its work."},
+    {"name": "androidx.activity.compose.PredictiveBackHandler", "kind": "fun", "params": ["enabled", "onBack"], "message": "the progress of a back gesture stays on the host, which animates it itself. Use BackHandler, which runs when the gesture ends."},
+    {"name": "androidx.activity.compose.rememberLauncherForActivityResult", "kind": "fun", "params": ["contract", "onResult"], "message": "an activity result (a permission, a picked file) is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
+    {"name": "androidx.activity.compose.LocalOnBackPressedDispatcherOwner", "kind": "val", "message": "the back dispatcher's owner is Android's, and a guest has no Android. Use BackHandler { } for the back press; to go back, call your navigation's own back."},
     {"name": "androidx.compose.ui.res.stringResource", "kind": "fun", "params": ["id", "vararg formatArgs"], "message": "stringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host."},
     {"name": "androidx.compose.ui.res.pluralStringResource", "kind": "fun", "params": ["id", "count", "vararg formatArgs"], "message": "pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host."},
     {"name": "androidx.compose.ui.res.painterResource", "kind": "fun", "params": ["id"], "message": "painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers."},
@@ -338,8 +367,7 @@
     {"name": "org.jetbrains.compose.resources.stringResource", "kind": "fun", "params": ["resource", "vararg formatArgs"], "message": "Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host."},
     {"name": "org.jetbrains.compose.resources.painterResource", "kind": "fun", "params": ["resource"], "message": "Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers."},
     {"name": "androidx.compose.ui.text.font.Font", "kind": "fun", "params": ["resId", "weight", "style"], "message": "Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a font the host registers."},
-    {"name": "androidx.compose.ui.viewinterop.AndroidView", "kind": "fun", "params": ["factory", "modifier", "update", "onReset", "onRelease"], "message": "AndroidView embeds a native View, and a guest has no Android. Use an app component (a widget the host registers) instead."},
-    {"name": "androidx.activity.compose.BackHandler", "kind": "fun", "params": ["enabled", "onBack"], "message": "use dev.keliver.compose.BackHandler, which the host routes. androidx.activity's runs on the Android back dispatcher."}
+    {"name": "androidx.compose.ui.viewinterop.AndroidView", "kind": "fun", "params": ["factory", "modifier", "update", "onReset", "onRelease"], "message": "AndroidView embeds a native View, and a guest has no Android. Use an app component (a widget the host registers) instead."}
   ],
   "typeMessages": {
     "androidx.compose.ui.text.TextLayoutResult": "a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.",
@@ -355,7 +383,7 @@
     "androidx.compose.foundation.text.input.InputTransformation": "an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers).",
     "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation)."
   },
-  "handWrittenFunctions": ["androidx.compose.foundation.layout.WindowInsets", "androidx.compose.foundation.layout.add", "androidx.compose.foundation.layout.exclude", "androidx.compose.foundation.layout.union", "androidx.compose.foundation.layout.only", "androidx.compose.foundation.layout.asPaddingValues", "androidx.compose.animation.AnimatedContent","androidx.compose.animation.SharedTransitionLayout","androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior", "androidx.compose.foundation.gestures.anchoredDraggable", "androidx.compose.foundation.gestures.DraggableAnchors", "androidx.compose.ui.text.TextRange"],
+  "handWrittenFunctions": ["androidx.compose.foundation.layout.WindowInsets", "androidx.compose.foundation.layout.add", "androidx.compose.foundation.layout.exclude", "androidx.compose.foundation.layout.union", "androidx.compose.foundation.layout.only", "androidx.compose.foundation.layout.asPaddingValues", "androidx.compose.animation.AnimatedContent","androidx.compose.animation.SharedTransitionLayout","androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior", "androidx.compose.foundation.gestures.anchoredDraggable", "androidx.compose.foundation.gestures.DraggableAnchors", "androidx.compose.ui.text.TextRange", "androidx.compose.foundation.isSystemInDarkTheme", "androidx.compose.foundation.layout.absolutePadding", "androidx.compose.foundation.layout.absoluteOffset", "androidx.compose.foundation.layout.size", "androidx.compose.foundation.layout.requiredSize", "androidx.compose.ui.unit.DpOffset", "androidx.compose.ui.unit.DpSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.TextUnit", "androidx.compose.ui.unit.lerp", "androidx.compose.ui.unit.takeOrElse", "androidx.compose.ui.unit.toOffset", "androidx.compose.ui.unit.toSize", "androidx.compose.ui.text.rememberTextMeasurer"],
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade", "InlineContent", "SharedTransitionLayout", "ContentEpoch", "EntrySection"],
   "scopeWrappers": {"androidx.compose.animation.AnimatedVisibilityScope": "dev.keliver.compose.animation.WithAnimatedVisibilityScope"},
   "remoteObjects": [
@@ -591,11 +619,11 @@
       },
       {
         "spec": "androidx.compose.material3.SnackbarHostState",
-        "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`. SnackbarHost (MS4-18) takes it as a remote object: ContainersTest drives the pair"
+        "reason": "a screen makes it as in Compose (`remember { SnackbarHostState() }`), but it draws only in a SnackbarHost after a `showSnackbar`, which a still sample does not call: ContainersTest's M3SnackbarCommands, M3SnackbarDismissed, M3SnackbarBeforeItsHost and M3ScaffoldComplete are the same-source samples"
       },
       {
         "spec": "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)",
-        "reason": "its required `hostState` is a remote object (SnackbarHostState) the guest registers with `rememberSnackbarHostState()`, which a generated sample cannot build as a native twin (`remember { SnackbarHostState() }`, see the exempt entry above); ContainersTest's M3SnackbarCommands is the same-source sample, a guest `showSnackbar` reaching the host's real SnackbarHost"
+        "reason": "a host with no message draws nothing, so a still sample proves nothing: ContainersTest's M3SnackbarCommands, M3SnackbarDismissed, M3SnackbarBeforeItsHost and M3ScaffoldComplete are the same-source samples, a guest `showSnackbar` reaching the host's real SnackbarHost"
       },
       {
         "spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)",

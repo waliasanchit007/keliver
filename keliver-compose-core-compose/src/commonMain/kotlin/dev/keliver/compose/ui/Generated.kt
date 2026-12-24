@@ -5,6 +5,21 @@
 package dev.keliver.compose.ui
 
 
+/** As Compose's `androidx.compose.ui.ExperimentalComposeUiApi`: the marker only, so a screen's `@OptIn(ExperimentalComposeUiApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalComposeUiApi
+
+/** As Compose's `androidx.compose.ui.ExperimentalIndirectPointerApi`: the marker only, so a screen's `@OptIn(ExperimentalIndirectPointerApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalIndirectPointerApi
+
+/** As Compose's `androidx.compose.ui.ExperimentalMediaQueryApi`: the marker only, so a screen's `@OptIn(ExperimentalMediaQueryApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalMediaQueryApi
+
 @Deprecated("Keliver: 'factory': `@Composable androidx.compose.ui.Modifier.()->androidx.compose.ui.Modifier` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.composed(inspectorInfo: Any? = null, factory: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
@@ -90,18 +105,6 @@ public interface ComposeDesktopEntryPoint
 @Deprecated("Keliver: `ComposeUiFlags` (class in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object ComposeUiFlags
-
-@Deprecated("Keliver: `ExperimentalComposeUiApi` (class in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalComposeUiApi
-
-@Deprecated("Keliver: `ExperimentalIndirectPointerApi` (class in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalIndirectPointerApi
-
-@Deprecated("Keliver: `ExperimentalMediaQueryApi` (class in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalMediaQueryApi
 
 @Deprecated("Keliver: `FrameRateCategory` (class in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

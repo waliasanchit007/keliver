@@ -5,6 +5,11 @@
 package dev.keliver.compose.ui.unit
 
 
+/** As Compose's `androidx.compose.ui.unit.ExperimentalUnitApi`: the marker only, so a screen's `@OptIn(ExperimentalUnitApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalUnitApi
+
 @Deprecated("Keliver: `Constraints` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Constraints(minWidth: Any? = null, maxWidth: Any? = null, minHeight: Any? = null, maxHeight: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -13,67 +18,17 @@ public fun Constraints(minWidth: Any? = null, maxWidth: Any? = null, minHeight: 
 @dev.keliver.compose.KeliverErrorStub
 public fun Density(density: Any?, fontScale: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `DpOffset` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DpOffset(x: Any?, y: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DpSize` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DpSize(width: Any?, height: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `IntOffset` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun IntOffset(x: Any?, y: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `IntRect` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun IntRect(offset: Any?, size: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `IntSize` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun IntSize(width: Any?, height: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `TextUnit` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TextUnit(value: Any?, type: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `Velocity` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Velocity(x: Any?, y: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `lerp` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: 'block': `()->androidx.compose.ui.unit.Dp` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Where the widget has an overload that takes the value itself (`block = 8.dp`), pass that; an animated value (`animateDpAsState`) comes with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.Dp.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: 'block': `()->androidx.compose.ui.unit.TextUnit` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`block = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.TextUnit.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `toIntRect` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.unit.IntSize.toIntRect(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `toOffset` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.IntOffset.toOffset(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `toSize` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.IntSize.toSize(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `center` (property in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val dev.keliver.compose.ui.unit.IntSize.center: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `isFinite` (property in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val dev.keliver.compose.ui.unit.Dp.isFinite: Any?
-  get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `ComposeUiUnitFlags` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -87,21 +42,9 @@ public class Constraints private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class DpInsets private constructor()
 
-@Deprecated("Keliver: `DpOffset` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DpOffset private constructor()
-
 @Deprecated("Keliver: `DpRect` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DpRect private constructor()
-
-@Deprecated("Keliver: `DpSize` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DpSize private constructor()
-
-@Deprecated("Keliver: `ExperimentalUnitApi` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalUnitApi
 
 @Deprecated("Keliver: `FontScalingLinear` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

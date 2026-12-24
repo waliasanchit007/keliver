@@ -78,6 +78,16 @@ internal fun pack(type: TextUnitType, value: Float): TextUnit =
 
 @Stable public val TextUnit.isUnspecified: Boolean get() = type == TextUnitType.Unspecified
 
+public inline fun TextUnit.takeOrElse(block: () -> TextUnit): TextUnit = if (isSpecified) this else block()
+
+/** Compose's `lerp`: both ends must be specified and of one type (`sp` or `em`). */
+@Stable
+public fun lerp(start: TextUnit, stop: TextUnit, fraction: Float): TextUnit {
+  require(start.isSpecified && stop.isSpecified) { "Cannot perform operation for Unspecified type." }
+  require(start.type == stop.type) { "Cannot perform operation for ${start.type} and ${stop.type}" }
+  return pack(start.type, lerp(start.value, stop.value, fraction))
+}
+
 @Stable public val Int.sp: TextUnit get() = pack(TextUnitType.Sp, toFloat())
 
 @Stable public val Float.sp: TextUnit get() = pack(TextUnitType.Sp, this)

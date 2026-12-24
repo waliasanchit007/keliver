@@ -16,13 +16,14 @@
 package dev.keliver.compose.ui.tooling.preview
 
 /**
- * MS4-05b stand-in for Compose's `@Preview` in the guest copy (the native copy uses the real one from
- * ui-tooling-preview): the guest API has no generated `@Preview` yet (MS4-07). No behaviour; delete
- * this stand-in when the generated one lands (both declare the same name).
+ * As `androidx.compose.ui.tooling.preview.Preview`, so a screen file's previews compile in the guest. The annotation only: Android
+ * Studio does not preview a guest's composables (the portal's editor does, docs/PORTAL_USAGE.md).
  */
+@MustBeDocumented
+@Retention(AnnotationRetention.BINARY)
+@Target(AnnotationTarget.ANNOTATION_CLASS, AnnotationTarget.FUNCTION)
 @Repeatable
-@Retention(AnnotationRetention.SOURCE)
-annotation class Preview(
+public annotation class Preview(
   val name: String = "",
   val group: String = "",
   val apiLevel: Int = -1,
@@ -35,5 +36,5 @@ annotation class Preview(
   val backgroundColor: Long = 0,
   val uiMode: Int = 0,
   val device: String = "",
-  val wallpaper: Int = 0,
+  val wallpaper: Int = -1,
 )

@@ -453,6 +453,7 @@ class Emitter(
       val roots = group.map { it.removePrefix("$pkg.") }
       sb.append(placeholderClasses(roots))
     }
+    for (m in generic?.markers().orEmpty()) out(m.pkg).append(m.text)
     // MS4-07: a stub for every public declaration of an included package the group does not generate (design §11).
     val topStubs = generic?.stubs().orEmpty()
     for ((pkg, group) in topStubs.groupBy { it.pkg }) {

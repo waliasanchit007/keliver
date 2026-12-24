@@ -10,7 +10,16 @@ package dev.keliver.activity.compose
 public val LocalActivity: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: use dev.keliver.compose.BackHandler, which the host routes. androidx.activity's runs on the Android back dispatcher.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the progress of a back gesture stays on the host, which animates it itself. Use BackHandler, which runs when the gesture ends.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun BackHandler(enabled: Any? = null, onBack: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun PredictiveBackHandler(enabled: Any? = null, onBack: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: an activity result (a permission, a picked file) is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberLauncherForActivityResult(contract: Any? = null, onResult: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: the back dispatcher's owner is Android's, and a guest has no Android. Use BackHandler { } for the back press; to go back, call your navigation's own back.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val LocalOnBackPressedDispatcherOwner: Any?
+  get() = throw UnsupportedOperationException()
 

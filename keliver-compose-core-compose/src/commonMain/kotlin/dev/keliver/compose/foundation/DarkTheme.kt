@@ -13,14 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package androidx.compose.material3
+package dev.keliver.compose.foundation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.ReadOnlyComposable
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.LocalHostDarkMode
 
 /**
- * Test-only: the native twin of the guest's `rememberSnackbarHostState()` (Compose builds the state with
- * `remember { SnackbarHostState() }`, which a guest cannot call), so one same-source sample serves both sides.
+ * As `androidx.compose.foundation.isSystemInDarkTheme`: the host's answer (the system's setting, not the app's theme), as
+ * `UiConfiguration.darkMode` carries it. The caller is composed again when the user changes the setting, and for no other
+ * change of the configuration.
  */
+@OptIn(RedwoodCodegenApi::class)
 @Composable
-fun rememberSnackbarHostState(): SnackbarHostState = remember { SnackbarHostState() }
+@ReadOnlyComposable
+public fun isSystemInDarkTheme(): Boolean = LocalHostDarkMode.current

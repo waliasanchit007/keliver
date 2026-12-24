@@ -156,12 +156,12 @@ public fun onVisibilityChangedNode(minDurationMs: Any? = null, minFractionVisibl
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.layout.LayoutCoordinates.positionOnScreen(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `FirstBaseline` (property in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val FirstBaseline: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LastBaseline` (property in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LastBaseline: Any?
   get() = throw UnsupportedOperationException()
@@ -176,7 +176,7 @@ public val LocalPinnableContainer: Any?
 public val ModifierLocalBeyondBoundsLayout: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AlignmentLine` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class AlignmentLine private constructor()
 
@@ -204,7 +204,7 @@ public interface BeyondBoundsLayoutProviderModifierNode
 @dev.keliver.compose.KeliverErrorStub
 public class FixedScale private constructor()
 
-@Deprecated("Keliver: `HorizontalAlignmentLine` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class HorizontalAlignmentLine private constructor()
 
@@ -332,7 +332,7 @@ public interface SubcomposeSlotReusePolicy
 @dev.keliver.compose.KeliverErrorStub
 public class TestModifierUpdater private constructor()
 
-@Deprecated("Keliver: `VerticalAlignmentLine` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet (0.5.x): an alignment line is measured on the host, and its modifier has no wire form. Use Modifier.align (Alignment.Bottom, CenterVertically) in a Row, or one Text with spans of two sizes, which share a baseline.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class VerticalAlignmentLine private constructor()
 

@@ -16,6 +16,7 @@
 package dev.keliver.compose.core.composeui.samples.guest
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import dev.keliver.compose.material3.NavigationDrawerItem
 import dev.keliver.compose.material3.NavigationDrawerItemDefaults
 import dev.keliver.compose.material3.Scaffold
 import dev.keliver.compose.material3.SnackbarHost
+import dev.keliver.compose.material3.SnackbarHostState
 import dev.keliver.compose.material3.SwipeToDismissBox
 import dev.keliver.compose.material3.SwipeToDismissBoxValue
 import dev.keliver.compose.material3.Text
@@ -45,7 +47,6 @@ import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
 import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults
 import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState
 import dev.keliver.compose.material3.rememberDrawerState
-import dev.keliver.compose.material3.rememberSnackbarHostState
 import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
@@ -87,7 +88,7 @@ fun M3DrawerCommands() {
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun M3SnackbarCommands() {
-  val host = rememberSnackbarHostState()
+  val host = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
   var result by remember { mutableStateOf("none") }
   Column {
@@ -98,13 +99,29 @@ fun M3SnackbarCommands() {
 }
 
 /**
+ * A message sent before any `SnackbarHost` is composed (a state holder made the state with its public constructor): the call waits, and
+ * the message shows when the host appears, as in Compose.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3SnackbarBeforeItsHost() {
+  val host = remember { SnackbarHostState() }
+  var ready by remember { mutableStateOf(false) }
+  LaunchedEffect(host) { host.showSnackbar("Early", actionLabel = "Undo") }
+  Column {
+    Button(onClick = { ready = true }) { Text("Show") }
+    if (ready) SnackbarHost(hostState = host)
+  }
+}
+
+/**
  * MS4-18: a snackbar with a dismiss action and no action label times out (Short), and `showSnackbar` returns `Dismissed`,
  * which the page shows.
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun M3SnackbarDismissed() {
-  val host = rememberSnackbarHostState()
+  val host = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
   var result by remember { mutableStateOf("none") }
   Column {
@@ -307,7 +324,7 @@ fun M3PullToRefreshBranching() {
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun M3ScaffoldComplete() {
-  val host = rememberSnackbarHostState()
+  val host = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
   Scaffold(
     topBar = { CenterAlignedTopAppBar(title = { Text("Inbox") }) },

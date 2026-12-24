@@ -136,20 +136,16 @@ class ErrorStubsTest {
       Snippet("ptr.detectTransformGestures(onGesture = 1)", listOf("dev.keliver.compose.foundation.gestures.detectTransformGestures"), gestures),
       Snippet("val c = LocalContext", listOf("$ui.platform.LocalContext"), "LocalContext is an Android Context, $android"),
       Snippet("val c = LocalView", listOf("$ui.platform.LocalView"), "LocalView is an Android View, $android"),
-      Snippet("val c = LocalConfiguration", listOf("$ui.platform.LocalConfiguration"), "LocalConfiguration is Android's, $android"),
       Snippet("val c = LocalActivity", listOf("dev.keliver.activity.compose.LocalActivity"), "LocalActivity is Android's, $android"),
       Snippet("stringResource(id = 1)", listOf("$ui.res.stringResource"), "stringResource reads Android resources, $resources"),
       Snippet("painterResource(id = 1)", listOf("$ui.res.painterResource"), "painterResource reads Android resources, $resources"),
       Snippet("vectorResource(id = 1)", listOf("$ui.res.vectorResource"), "vectorResource reads Android resources, $resources"),
       Snippet("AndroidView(factory = 1)", listOf("$ui.viewinterop.AndroidView"), "AndroidView embeds a native View, and a guest has no Android. Use an app component"),
-      Snippet("BackHandler(true, 1)", listOf("dev.keliver.activity.compose.BackHandler"), "use dev.keliver.compose.BackHandler, which the host routes"),
       Snippet("FlexBox(config = null, content = 1)", listOf("dev.keliver.compose.foundation.layout.FlexBox"), "not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x"),
       Snippet("Grid(config = 1, content = 1)", listOf("dev.keliver.compose.foundation.layout.Grid"), "not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x"),
       Snippet("val s = Style(1, 2)", listOf("dev.keliver.compose.foundation.style.Style"), "not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x"),
       Snippet("SelectionContainer(content = 1)", listOf("dev.keliver.compose.foundation.text.selection.SelectionContainer"), "text selection is not available in the guest"),
       // L1: the Android-only calls keep their message with no arguments, a trailing lambda, or Compose's vararg.
-      Snippet("BackHandler { }", listOf("dev.keliver.activity.compose.BackHandler"), "use dev.keliver.compose.BackHandler, which the host routes"),
-      Snippet("BackHandler()", listOf("dev.keliver.activity.compose.BackHandler"), "use dev.keliver.compose.BackHandler, which the host routes"),
       Snippet("stringResource(1, 2, 3)", listOf("$ui.res.stringResource"), "stringResource reads Android resources, $resources"),
       Snippet("pluralStringResource(1, 2, 3, 4)", listOf("$ui.res.pluralStringResource"), "pluralStringResource reads Android resources, $resources"),
       Snippet("AndroidView()", listOf("$ui.viewinterop.AndroidView"), "AndroidView embeds a native View"),
@@ -333,9 +329,17 @@ class ErrorStubsTest {
    * arguments cannot pick it: the stub of Compose's `absoluteOffset(x = 0.dp, y = 0.dp)` keeps its defaults and
    * `Modifier.absoluteOffset()` reaches Keliver's message instead of "no value passed for parameter 'x'". A name whose generated
    * declaration is callable with no arguments, or one the guest hand-writes (`fadeIn`), still has its first parameter required.
+   * The product writes `absoluteOffset(x, y)` by hand since §47, so the rule is run on the group as it is without that function.
    */
   @Test fun absoluteOffsetWithNoArgumentsReachesTheStubsMessage() {
-    val stub = core.errorStubs.single { !it.member && it.name == "absoluteOffset" }
+    val listed = "\"androidx.compose.foundation.layout.absoluteOffset\", "
+    val text = File("core.json").readText()
+    assertTrue(listed in text, "core.json lists absoluteOffset as hand-written")
+    val without = File.createTempFile("core", ".json").apply { writeText(text.replace(listed, "")) }
+    val lock = lockJson.decodeFromString(Lock.serializer(), File("core.lock.json").readText())
+    val output = generate(loadConfig(without), lock, classpath, sources, guestRoots = emptyList(), valuesRoots = listOf(valuesRoot), callsRoots = listOf(callsRoot))
+    without.delete()
+    val stub = output.errorStubs.single { !it.member && it.name == "absoluteOffset" }
     assertTrue(Regex("""fun dev\.keliver\.compose\.ui\.Modifier\.absoluteOffset\(x: Any\? = null, y: Any\? = null\)""").containsMatchIn(stub.text), stub.text)
     withStubsCompiled(
       """

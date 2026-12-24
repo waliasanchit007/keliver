@@ -158,7 +158,7 @@ class CorpusEmitTest {
     // two TimePickerDefaults.colors whose only consumer, TimeInput, moved to material3-pickers (SIZE_OPTIONS step 3).
     val none = rows.filter { it[2] == "none" }
     val snackbar = none.single { it[0] == "SnackbarHostState" }
-    assertTrue("rememberSnackbarHostState()" in snackbar[4], snackbar[4])
+    assertTrue("remember { SnackbarHostState() }" in snackbar[4] && "ContainersTest" in snackbar[4], snackbar[4])
     val colors = none.filter { it[0].startsWith("TimePickerDefaults.colors(") }
     assertEquals(2, colors.size, none.toString())
     assertTrue(colors.all { "material3-pickers" in it[4] }, colors.toString())
@@ -390,13 +390,13 @@ class CorpusEmitTest {
     assertTrue("SwipeToDismissBoxValue.Settled" in swipe && "entries.first()" !in swipe.substringAfter("currentValue").substringBefore("\n\n"), swipe)
   }
 
-  /** Item 7: `SnackbarHostState()` in a guest is a compile error that names `rememberSnackbarHostState()`. */
+  /** Item 7: `DrawerState()` in a guest is a compile error that names `rememberDrawerState()`. */
   @Test fun constructingAProxyInAGuestIsAnErrorThatNamesItsFactory() {
     val remote = generatedText(core, "guest", "GeneratedRemote.kt")
-    val snackbar = remote.substringAfter("class SnackbarHostState(").substringBefore("\n}\n")
-    assertTrue("level = DeprecationLevel.ERROR" in snackbar.substringBefore("public constructor()"), snackbar)
-    assertTrue("Use `rememberSnackbarHostState()`" in snackbar, snackbar)
-    assertTrue("public constructor() : this(" in snackbar, snackbar)
+    val drawer = remote.substringAfter("class DrawerState(").substringBefore("\n}\n")
+    assertTrue("level = DeprecationLevel.ERROR" in drawer.substringBefore("public constructor()"), drawer)
+    assertTrue("Use `rememberDrawerState()`" in drawer, drawer)
+    assertTrue("public constructor() : this(" in drawer, drawer)
   }
 
   /** Each constructor stub names the factory that really returns that proxy, and the factory builds it through the primary constructor. */
@@ -414,7 +414,8 @@ class CorpusEmitTest {
         assertTrue("return remember(remote) { $cls(remote) }" in remote, "$cls: the factory constructs through the primary constructor")
       }
     }
-    assertEquals(17, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
+    // Not SnackbarHostState: its constructor is public in Compose, and the guest's works (§47).
+    assertEquals(16, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
   }
 
   /** Item 11: a factory argument that was not sent and has no default (a Boolean `enabled`) still runs Compose's factory. */

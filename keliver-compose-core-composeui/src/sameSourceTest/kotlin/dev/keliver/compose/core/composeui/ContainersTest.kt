@@ -55,6 +55,7 @@ import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefresh as Guest
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshBranching as GuestM3PullToRefreshBranching
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshIndicator as GuestM3PullToRefreshIndicator
 import dev.keliver.compose.core.composeui.samples.guest.M3ScaffoldComplete as GuestM3ScaffoldComplete
+import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarBeforeItsHost as GuestM3SnackbarBeforeItsHost
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands as GuestM3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarDismissed as GuestM3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismiss as GuestM3SwipeToDismiss
@@ -68,6 +69,7 @@ import dev.keliver.compose.core.composeui.samples.native.M3PullToRefresh as Nati
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefreshBranching as NativeM3PullToRefreshBranching
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefreshIndicator as NativeM3PullToRefreshIndicator
 import dev.keliver.compose.core.composeui.samples.native.M3ScaffoldComplete as NativeM3ScaffoldComplete
+import dev.keliver.compose.core.composeui.samples.native.M3SnackbarBeforeItsHost as NativeM3SnackbarBeforeItsHost
 import dev.keliver.compose.core.composeui.samples.native.M3SnackbarCommands as NativeM3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.native.M3SnackbarDismissed as NativeM3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.native.M3SwipeToDismiss as NativeM3SwipeToDismiss
@@ -160,6 +162,35 @@ class ContainersTest {
       guest += snackbarSteps(host)
     }
     assertEquals(expected, guest, "the guest's steps, through the generated SnackbarHost and the host's real SnackbarHostState")
+  }
+
+  /** The steps of `M3SnackbarBeforeItsHost`: the message waits for the host, and shows when it is composed. */
+  private fun ComposeUiTest.earlySnackbarSteps(host: GuestOnHost?): List<String> {
+    fun shown() = onAllNodesWithText("Early").fetchSemanticsNodes().isNotEmpty()
+    val steps = mutableListOf<String>()
+    settle(host)
+    steps += "before the host: ${shown()}"
+    onNodeWithText("Show").performSemanticsAction(SemanticsActions.OnClick)
+    settle(host)
+    steps += "with the host: ${shown()}"
+    return steps
+  }
+
+  @Test fun aSnackbarSentBeforeItsHostIsComposedShowsWhenItIs() {
+    val expected = listOf("before the host: false", "with the host: true")
+    val native = mutableListOf<String>()
+    runComposeUiTest {
+      setContent { Theme { NativeM3SnackbarBeforeItsHost() } }
+      native += earlySnackbarSteps(null)
+    }
+    assertEquals(expected, native, "the native sample's steps")
+    val guest = mutableListOf<String>()
+    runComposeUiTest {
+      val host = guestOnHost { GuestM3SnackbarBeforeItsHost() }.also { hosts += it }
+      setContent { Theme { Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } } }
+      guest += earlySnackbarSteps(host)
+    }
+    assertEquals(expected, guest, "the guest's steps")
   }
 
   /** A snackbar with a dismiss action and no action label times out; `showSnackbar` returns `Dismissed` (the clock runs past Short's 4 s). */

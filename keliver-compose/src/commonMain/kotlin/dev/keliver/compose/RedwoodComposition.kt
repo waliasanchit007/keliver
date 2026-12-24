@@ -175,10 +175,14 @@ private class WidgetRedwoodComposition<W : Any>(
       // MS4-51b slice 2b: a per-frame lambda converts units at the host's density (UiConfiguration.hostDensity's doc).
       hostDensity = uiConfiguration.density.toFloat()
       hostFontScale = uiConfiguration.fontScale.toFloat()
+      hostLayoutDirection = uiConfiguration.layoutDirection
       CompositionLocalProvider(
         LocalOnBackPressedDispatcher provides onBackPressedDispatcher,
         LocalSaveableStateRegistry provides savedStateRegistry,
         LocalUiConfiguration provides uiConfiguration,
+        LocalHostDarkMode provides uiConfiguration.darkMode,
+        LocalHostLayoutDirection provides uiConfiguration.layoutDirection,
+        LocalHostViewportSize provides uiConfiguration.viewportSize,
         content = content,
       )
     }

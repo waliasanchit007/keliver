@@ -99,3 +99,7 @@ public object PullToRefreshDefaults {
   }
 }
 
+@Deprecated("Keliver: `pullToRefresh` (modifier in `androidx.compose.material3.pulltorefresh`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.Modifier.pullToRefresh(isRefreshing: Any?, state: Any?, enabled: Any? = null, threshold: Any? = null, onRefresh: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+
