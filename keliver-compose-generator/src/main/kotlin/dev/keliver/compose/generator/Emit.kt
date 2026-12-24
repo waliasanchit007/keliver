@@ -1418,7 +1418,9 @@ class Emitter(
    * released host cannot be patched, so the host clamps what a bundle sent. `minLines` follows `maxLines` in every declaration.
    */
   private fun countRange(d: DeclInfo, t: TypeRef, n: String): String = when {
-    config.group == "gatea" -> ""
+    // Only Compose's own declarations: an app component's `maxLines` means what the app says (0 for unlimited, or `Int?`).
+    // Not `config.base`, which the pickers and overlays groups set too.
+    config.group == "gatea" || !d.pkg.startsWith("androidx.compose.") -> ""
     // A negative line height throws in Compose's ParagraphStyle; letter spacing and the rest may be negative.
     n == "lineHeight" && t.fq == "androidx.compose.ui.unit.TextUnit" -> ".asLineHeight()"
     t.fq != "kotlin.Int" -> ""
