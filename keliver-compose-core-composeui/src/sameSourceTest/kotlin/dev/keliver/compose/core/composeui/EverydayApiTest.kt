@@ -23,6 +23,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -167,6 +168,15 @@ class EverydayApiTest {
   private fun configuration(width: Int, height: Int, dark: Boolean = false, bottomInset: Int = 0) =
     UiConfiguration(darkMode = dark, viewportSize = HostSize(width.dp, height.dp), density = 2.0, fontScale = 1.5, safeAreaInsets = Margin(bottom = bottomInset.dp))
 
+  /** As an app writes them: Compose's `current` of both is `@ReadOnlyComposable`, so these compile natively, and must in the guest. */
+  @Composable
+  @ReadOnlyComposable
+  private fun isTablet(): Boolean = LocalConfiguration.current.screenWidthDp >= 600
+
+  @Composable
+  @ReadOnlyComposable
+  private fun isWideWindow(): Boolean = GuestLocalWindowInfo.current.containerDpSize.width.value >= 600f
+
   /** Android's `LocalConfiguration` has no desktop twin to compare with: its numbers are the host's, and it follows a rotation. */
   @Test fun theConfigurationIsTheHostsSizeOrientationAndFontScale() = runComposeUiTest {
     val flow = MutableStateFlow(UiConfiguration(density = 2.0))
@@ -179,6 +189,7 @@ class EverydayApiTest {
           else -> "undefined"
         }
         GuestText("${configuration.screenWidthDp} ${configuration.screenHeightDp} ${configuration.fontScale} $orientation", modifier = GuestModifier.guestTestTag("text"))
+        GuestText("${isTablet()} ${isWideWindow()}", modifier = GuestModifier.guestTestTag("tablet"))
       }
     }.also { hosts += it }
     setContent { host.root.Render(null) }
@@ -191,6 +202,7 @@ class EverydayApiTest {
     flow.value = configuration(640, 360)
     settle(host)
     assertEquals("640 360 1.5 landscape", textOf("text"))
+    assertEquals("true true", textOf("tablet"))
   }
 
   /** A host that sends a configuration per frame (its insets, while the keyboard moves) does not compose these readers again. */

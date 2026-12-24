@@ -17,6 +17,7 @@ package dev.keliver.compose.ui.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.android.content.res.Configuration
 import dev.keliver.compose.LocalHostViewportSize
@@ -66,7 +67,9 @@ private data class HostWindowInfo(
 @OptIn(RedwoodCodegenApi::class)
 public object LocalWindowInfo {
   public val current: WindowInfo
-    @Composable get() {
+    @Composable
+    @ReadOnlyComposable
+    get() {
       val size = LocalHostViewportSize.current ?: return HostWindowInfo(IntSize.Zero, DpSize.Zero)
       val density = hostDensity
       return HostWindowInfo(
@@ -86,7 +89,9 @@ public object LocalWindowInfo {
 @OptIn(RedwoodCodegenApi::class)
 public object LocalConfiguration {
   public val current: Configuration
-    @Composable get() {
+    @Composable
+    @ReadOnlyComposable
+    get() {
       val size = LocalHostViewportSize.current
       // Android's are whole dp, cut and not rounded (`WindowMetrics` over the density).
       return Configuration(
