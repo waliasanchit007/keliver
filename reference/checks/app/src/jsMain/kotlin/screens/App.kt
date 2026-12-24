@@ -26,6 +26,7 @@ import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.safeDrawingPadding
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Button
@@ -100,6 +101,8 @@ val WAITING: List<String> = listOf(
   "TextFieldValue chat, and a phone field that keeps its caret: waits for #585",
   "Opening a link from a button, hiding the keyboard, haptics: waits for #581",
   "Dialog and Popup (ui.window): waits for #601",
+  "Long and double click, a click with no ripple: waits for #584",
+  "Scroll positions reported as Compose reports them: waits for #580 (Reports shows what main reports)",
   "Right-to-left on one screen (LocalLayoutDirection): no pull request yet",
   "The screen and its text back after the process was killed: waits for #596",
 )
@@ -173,7 +176,7 @@ private fun MenuScreen() {
   val state = LocalChecks.current
   val nav = LocalNav.current
   Surface(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
       Text("Keliver checks", fontSize = 24.sp)
       Text("Bundle $BUNDLE_LABEL")
       Row(verticalAlignment = Alignment.CenterVertically) {
@@ -198,7 +201,7 @@ fun Screen(
 ) {
   val nav = LocalNav.current
   Surface(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = { nav.pop() }) { Text("‹ Back") }
         Text(title, fontSize = 20.sp)

@@ -56,6 +56,7 @@ fun TypingScreen() {
       PhoneField()
       DigitsFields()
       CaseAndCapFields()
+      LongField()
       ChipField()
       TagField()
       BlurField()
@@ -84,6 +85,22 @@ private fun FlowChat() {
     sent.add(flow.value)
     flow.value = ""
   }
+}
+
+/** Step 8 is for the eye: no jump, no lost letter while editing in the middle. */
+@Composable
+private fun LongField() {
+  val state = LocalChecks.current
+  var text by rememberSaveable { mutableStateOf("The quick brown fox jumps over the lazy dog, then naps.") }
+  TextField(
+    value = text,
+    onValueChange = {
+      state.work()
+      text = it
+    },
+    modifier = Modifier.fillMaxWidth(),
+    label = { Text("Step 8, edit in the middle") },
+  )
 }
 
 /** A slow app, whatever the switch says: every change takes 300 ms. */
