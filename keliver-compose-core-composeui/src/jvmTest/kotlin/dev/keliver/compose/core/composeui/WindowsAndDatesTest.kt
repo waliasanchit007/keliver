@@ -28,6 +28,7 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,18 +38,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.window.Dialog
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.keliver.compose.core.composeui.windows.guest.AnotherMonth as GuestAnotherMonth
 import dev.keliver.compose.core.composeui.windows.guest.FullWidthViewer as GuestFullWidthViewer
 import dev.keliver.compose.core.composeui.windows.guest.PlainDialog as GuestPlainDialog
@@ -146,15 +146,23 @@ class WindowsAndDatesTest {
     assertEquals(0, tapOutside { GuestPopup(alignment = centre, onDismissRequest = it, properties = stays) { inside() } }, "Popup that stays")
   }
 
-  /** Back on the desktop is Escape, pressed in the window on top. */
+  /**
+   * Back, as a real window gives it: to the scene's navigation event dispatcher, where Compose's `Dialog` and `Popup` listen (the
+   * desktop's window turns Escape into it; a test's scene has no window, so an Escape sent to it closes not even a native dialog).
+   */
   private fun pressBack(content: @Composable () -> Unit) = runComposeUiTest {
-    setContent { CorpusTheme { Box(Modifier.fillMaxSize()) { content() } } }
+    val back = DirectNavigationEventInput()
+    setContent {
+      val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
+      DisposableEffect(dispatcher) {
+        dispatcher.addInput(back)
+        onDispose { dispatcher.removeInput(back) }
+      }
+      CorpusTheme { Box(Modifier.fillMaxSize()) { content() } }
+    }
     waitForIdle()
     onNodeWithText("inside").assertExists()
-    onAllNodes(isRoot()).onLast().performKeyInput {
-      keyDown(Key.Escape)
-      keyUp(Key.Escape)
-    }
+    runOnIdle { back.backCompleted() }
     waitForIdle()
   }
 
