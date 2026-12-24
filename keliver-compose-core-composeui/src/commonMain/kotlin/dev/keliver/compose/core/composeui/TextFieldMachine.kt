@@ -30,7 +30,7 @@ import androidx.compose.ui.text.input.TextFieldValue
  * 4. The base of an answer is what the guest itself last had: its last drawn text ([guest], an adopted one included), and for an answer to a new
  *    event that event's text too.
  * 5. Text both had and the guest dropped (a clear on Send) leaves the field at once, and stays away although events sent before bring it back
- *    to the guest.
+ *    to the guest. An empty text after a key of the keyboard (Send) is a clear also for a guest that has drawn nothing yet.
  * 6. A guest's text that may be its rule (a formatter, a filter, a cap) changes nothing until rule 3; if the guest then echoes a later event as it
  *    was, it was no rule but a text set once (a chip), and it is put into the field.
  * 7. A field changed by 5 or 6 is [merged]: it is sent only when the last event is answered, or right before another event of the field.
@@ -153,13 +153,13 @@ internal class TextFieldMachine(
   /** The guest drew an event's own characters with its answer to it. */
   private var prompt = false
 
-  /** The number of the last event sent before the field's own other event (a keyboard action), or -1. */
-  private var actionAt = -1
+  /** The numbers of the last events sent before each key of the keyboard that may have been a Send, until a later event is answered. */
+  private val actions = LinkedHashSet<Int>()
 
   /** An answer has waited long enough: [settle] adopts it when the field is drawn next. */
   val due: Boolean get() = suspect?.frames == 0
 
-  /** Whether [flush] has something to do on the next frame. */
+  /** Whether [frame] has something to do. */
   val waiting: Boolean
     get() = suspect?.let { it.frames > 0 } ?: (answered >= sent && (merged || selectionHeld))
 
@@ -179,16 +179,18 @@ internal class TextFieldMachine(
   }
 
   /**
-   * The next frame, or with [now] right before another event of the field, or before it leaves. Returns the values to send. What is shown does
-   * not change here: a key can be pressed before the field is drawn again.
+   * Right before another event of the field (a key of the keyboard, [action], or one of a modifier: a size, the focus), or before it leaves.
+   * Returns the values to send.
    */
-  fun flush(now: Boolean): List<TextFieldValue> {
-    if (now) {
-      val out = if (merged || (selectionHeld && shown != agreed)) send() else emptyList()
-      if (values) caretMoved = false
-      actionAt = sent
-      return out
-    }
+  fun flush(action: Boolean): List<TextFieldValue> {
+    val out = if (merged || (selectionHeld && shown != agreed)) send() else emptyList()
+    if (values) caretMoved = false
+    if (action) actions += sent
+    return out
+  }
+
+  /** The next frame. Returns the values to send. What is shown does not change here: a key can be pressed before the field is drawn again. */
+  fun frame(): List<TextFieldValue> {
     suspect?.let { if (it.frames > 0) it.frames-- }
     if (answered < sent) return emptyList()
     if (merged && suspect == null) return send()
@@ -260,7 +262,7 @@ internal class TextFieldMachine(
     // The very text it had not drawn when it answered that event: no rule makes that either.
     val caughtUp = older && g.text != guest.text && (lagging || (wasSet && !echo)) && before?.text == g.text
     // Cleared by a keyboard action sent before this event: a guest that draws at once shows the event's text, or drew the clear without it.
-    val clearedLate = moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() && actionAt in answered until count
+    val clearedLate = moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() && actions.any { it in answered until count }
     if (overtaken || foreign || caughtUp || clearedLate) late = true
     if (moved && echo && !older) late = false
     if (late) {
@@ -274,8 +276,10 @@ internal class TextFieldMachine(
     val landed = settled && overtaken && outwaited && lagging && doubt == null
     outwaited = false
     wasSet = moved && !behind && !echo && g.text.isNotEmpty() && strange(g, event)
-    val action = if (moved && actionAt in answered..count) events[actionAt] else null
-    val sentAway = action != null && !late && actionAt > answered && (g.text == guest.text || g.text.isEmpty())
+    val actionAt = if (moved) actions.lastOrNull { it in answered..count } else null
+    val sentAway = actionAt != null && !late && actionAt > answered && g.text.isEmpty()
+    // Nothing was typed since: the empty text is the field's.
+    val sentAll = sentAway && settled && actionAt == count
     lagging = behind && !sentAway
     echoed = echo || (echoed && !moved)
     suspect = null
@@ -286,16 +290,16 @@ internal class TextFieldMachine(
     }
 
     val brought = late && behind && g.ids.any { it in adoptedAway && it !in shownIds }
-    val judged = !settled || (overtaken && !landed) || brought || sentAway || (echo && doubt != null) ||
+    val judged = !settled || (overtaken && !landed) || brought || (sentAway && !sentAll) || (echo && doubt != null) ||
       (late && moved && !echo && dropped(g, event).isNotEmpty())
-    if (judged) judge(count, g, event, moved, echo, overtaken, behind, action, sentAway)
+    if (judged) judge(count, g, event, moved, echo, overtaken, behind, actionAt?.let { events[it] }, sentAway)
     if (settled && overtaken && !landed) {
       last = event
       merged = true
     }
     if (merged && shownIds.contentEquals(last.ids)) merged = false
     if (count >= sent && (!merged || (!late && shown.text == g.text))) {
-      val oldText = g.text != shown.text && (behind || (late && moved && !echo))
+      val oldText = g.text != shown.text && !sentAll && (behind || (late && moved && !echo))
       val oldSelection = values && moved && echo && value != agreed && (late || older)
       if (oldText || oldSelection) {
         val frames = if (prompt) {
@@ -319,7 +323,8 @@ internal class TextFieldMachine(
       events[count] = g
       echoed = true
     }
-    if (!moved && !echo && actionAt <= count) actionAt = -1
+    if (!moved && !echo) actions.removeAll { it <= count }
+    actions.removeAll { it < count }
     guestValue = value
     guest = g
     answered = count
@@ -377,7 +382,11 @@ internal class TextFieldMachine(
           apply(taken, earlier.doc) { it in earlier.own && it !in now }
         }
       }
-      sentAway -> apply(action!! - g, g) { false }
+      sentAway -> {
+        // A guest that has drawn nothing yet may only be late, and can still bring them.
+        if (behind) (action!! - g).filterTo(adoptedAway) { it in now }
+        apply(action!! - g, g) { false }
+      }
       behind && g.text == guest.text -> Unit
       behind -> {
         if (setBefore) {
@@ -390,7 +399,7 @@ internal class TextFieldMachine(
         val dropped = dropped(g, event)
         val all = event - g
         // What the guest had not drawn goes too, but a guest that turns out to be late can still bring it.
-        if (!late && action == null && (dropped.isNotEmpty() || g.text.isEmpty())) (all - dropped).filterTo(adoptedAway) { it in now }
+        if (!late && (dropped.isNotEmpty() || (g.text.isEmpty() && action == null))) (all - dropped).filterTo(adoptedAway) { it in now }
         when {
           g.text.isEmpty() && action != null -> apply((action - g) + dropped, g) { false }
           dropped.isNotEmpty() -> apply(if (late) dropped else all, g) { true }

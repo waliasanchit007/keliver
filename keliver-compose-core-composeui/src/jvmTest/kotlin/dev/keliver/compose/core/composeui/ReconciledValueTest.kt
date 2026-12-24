@@ -288,10 +288,10 @@ class ReconciledValueTest {
     assertEquals(listOf(TextRange(3), TextRange(1)), sent.map { it.selection })
     // Held again, then flushed by the field's own event (a keyboard action, a focus change) or by leaving.
     f.type("abc", caret = 2)
-    f.flushHeld()
+    f.flushHeld(action = true)
     assertEquals(TextRange(2), sent.last().selection)
     assertEquals(3, sent.size)
-    f.flushHeld()
+    f.flushHeld(action = false)
     assertEquals(3, sent.size, "nothing left to send")
   }
 

@@ -99,15 +99,18 @@ internal class ReconciledText private constructor(
     flushScheduled = true
     frames.onNextFrame {
       flushScheduled = false
-      machine.flush(now = false).forEach { send(it) }
+      machine.frame().forEach { send(it) }
       if (machine.due) tick++
       if (machine.waiting) scheduleFlush()
     }
   }
 
-  /** Sends what is held back now, whatever the guest has answered: before the field's other events and when it leaves. */
-  fun flushHeld() {
-    machine.flush(now = true).forEach { send(it) }
+  /**
+   * Sends what is held back now, whatever the guest has answered: before the field's other events and when it leaves. [action]: before a key of
+   * the keyboard (Send, Done, Next), which is what empties a field; a size, the focus or a key event of a modifier is not one.
+   */
+  fun flushHeld(action: Boolean) {
+    machine.flush(action).forEach { send(it) }
   }
 
   /** Whether a selection move waits to be sent (for tests). */
@@ -122,7 +125,7 @@ internal class ReconciledText private constructor(
 internal fun rememberReconciledText(value: String, answered: Int, onValueChange: (String) -> Unit): ReconciledFieldValue {
   val frames = rememberFrames()
   val text = remember { ReconciledText(value, answered, frames) }
-  DisposableEffect(text) { onDispose { text.flushHeld() } }
+  DisposableEffect(text) { onDispose { text.flushHeld(action = false) } }
   return ReconciledFieldValue(text.current(value, answered, onValueChange), text.onValueChange, text::flushHeld)
 }
 
@@ -148,7 +151,7 @@ private fun rememberFrames(): FrameScheduler {
 internal fun rememberReconciledValue(value: TextFieldValue, answered: Int, onValueChange: (TextFieldValue) -> Unit): ReconciledFieldValue {
   val frames = rememberFrames()
   val text = remember { ReconciledText(value, answered, frames) }
-  DisposableEffect(text) { onDispose { text.flushHeld() } }
+  DisposableEffect(text) { onDispose { text.flushHeld(action = false) } }
   return ReconciledFieldValue(text.currentValue(value, answered, onValueChange), text.onValueChange, text::flushHeld)
 }
 
@@ -158,4 +161,4 @@ internal fun interface FrameScheduler {
 }
 
 /** What the renderer passes to the `TextFieldValue` overload: the generated code reads `value`, `onValueChange` and `flush`. */
-internal class ReconciledFieldValue(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit, val flush: () -> Unit)
+internal class ReconciledFieldValue(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit, val flush: (action: Boolean) -> Unit)

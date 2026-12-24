@@ -116,7 +116,9 @@ class CallRecordParamTest {
     assertEquals(6, Regex("""val keyboardActionsEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
     assertEquals(6, Regex("""val keyboardActionsBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionsBinding\(keyboardActions\)""").findAll(guest).count())
     assertEquals(6, Regex("""keyboardActions = keyboardActionsBinding\.wire,\n {4}keyboardActionsEvent = keyboardActionsBinding::onEvent,""").findAll(guest).count())
-    assertEquals(6, Regex("""val keyboardActions = rememberHostKeyboardActions\(p_keyboardActions as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> flushHeld\(\); p_keyboardActionsEvent\?\.invoke\(code\) \}""").findAll(host).count())
+    assertEquals(6, Regex("""val keyboardActions = rememberHostKeyboardActions\(p_keyboardActions as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> flushHeld\(true\); p_keyboardActionsEvent\?\.invoke\(code\) \}""").findAll(host).count())
+    // A modifier's event (a size, the focus) is not a key of the keyboard: it sends the held text, and says nothing of a Send.
+    assertEquals(6, Regex("""\{ handle -> flushHeld\(false\); send\(handle\) \}""").findAll(host).count())
     // No `String` field's stub fails on it any more, and the placeholder class is gone (the hand-written one replaces it).
     assertTrue("'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross" !in guest)
     assertTrue("public class KeyboardActions private constructor()" !in guest)

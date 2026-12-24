@@ -260,7 +260,7 @@ internal class DelayedRun(
     val new = edited(shown, a)
     if (a == Act.Leave) {
       // The composition's end: what is held is sent, and no frame calls back.
-      host.flushHeld()
+      host.flushHeld(action = false)
       frames.clear()
       away = true
       stale = false
@@ -269,7 +269,7 @@ internal class DelayedRun(
       host = field(last.value, last.answered)
       compose()
     } else if (new == null) {
-      if ((a is Act.Send && a.keyboard) || a == Act.Next || a == Act.Field) host.flushHeld()
+      if ((a is Act.Send && a.keyboard) || a == Act.Next || a == Act.Field) host.flushHeld(action = a != Act.Field)
       uplink += a
     } else if (new != shown) {
       host.onValueChange(new)

@@ -1004,8 +1004,8 @@ class Emitter(
       }
       if (d.spec in config.reconcileStringValue) {
         // U76: every event of the field's modifiers (focus, keys, a tap) goes after what the field holds back.
-        body.append("  private var flushHeld: () -> Unit = {}\n")
-        body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(); send(handle) } } }\n")
+        body.append("  private var flushHeld: (action: Boolean) -> Unit = {}\n")
+        body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(false); send(handle) } } }\n")
       } else {
         body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
       }
@@ -1497,8 +1497,9 @@ class Emitter(
     // (an old guest): Compose's default.
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.actionBinding) {
       val factory = TypeMap.actionBinding.getValue(t.fq).second
-      // U76: a text field sends what it holds back (a caret move, a merged text) before the action, so the guest's handler reads it.
-      val flush = if (d.spec in config.reconcileStringValue) "flushHeld(); " else ""
+      // U76: a text field sends what it holds back (a caret move, a merged text) before the action, so the guest's handler reads it; an action,
+      // unlike a modifier's event, may be a Send that empties the field.
+      val flush = if (d.spec in config.reconcileStringValue) "flushHeld(true); " else ""
       return "val $n = $factory(p_$n as ${TypeMap.bindingWire(t.fq)}?) { code -> ${flush}p_${n}Event?.invoke(code) }"
     }
     // MS4-51b (§37): a lambda Compose reads in its own phase, evaluating the form against the host's input each frame.
