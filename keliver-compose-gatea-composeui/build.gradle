@@ -83,6 +83,10 @@ kotlin {
         implementation libs.coil.network.okhttp
       }
     }
+    // The converters read the wire plumbing: codecs, AnimationSpecWire.
+    configureEach {
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
+    }
   }
 }
 
