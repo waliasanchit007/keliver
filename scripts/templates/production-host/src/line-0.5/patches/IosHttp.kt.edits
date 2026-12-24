@@ -8,6 +8,7 @@ import dev.keliver.http.HttpResponse
 @@@WITH
 import dev.keliver.http.HttpResponse
 import dev.keliver.http.bodyBytes
+import dev.keliver.http.hostHttpIdleTimeout
 import dev.keliver.http.queryPairs
 import dev.keliver.http.responseOf
 import dev.keliver.http.servingRefusal
@@ -16,6 +17,7 @@ import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
 import dev.keliver.capabilities.HOST_HTTP_MAX_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
+import kotlin.time.DurationUnit
 import platform.Foundation.valueForHTTPHeaderField
 @@@END
 
@@ -114,9 +116,15 @@ request -> inTime { exchange(request, prefetchable = false) } }
 @@@END
 
 @@@FIND
-throw IOException("HostHttp: not a URL: $url"),
+    val call = NSMutableURLRequest(
+      uRL = NSURL(string = url) ?: throw IOException("HostHttp: not a URL: $url"),
+      cachePolicy = NSURLRequestReloadIgnoringLocalCacheData,
+      timeoutInterval = 30.0,
+    ).apply {
+      setHTTPMethod(method)
 @@@WITH
-throw HostHttpFailed(HostHttpFailureKind.Other, "the API base and the path make no URL"),
+    val body = request.bodyBytes()
+    val call = hostHttpCall(url, method, body).apply {
 @@@END
 
 @@@FIND
@@ -136,11 +144,8 @@ throw HostHttpFailed(HostHttpFailureKind.Other, "the API base and the path make 
 @@@FIND
       request.body?.let { setHTTPBody((it as NSString).dataUsingEncoding(NSUTF8StringEncoding)) }
 @@@WITH
-      request.bodyBytes()?.let { bytes ->
-        setHTTPBody(bytes.toNSData())
-        // A body with no type is bytes of no type, and says so, as on Android: left alone, NSURLSession calls it a form's.
-        if (valueForHTTPHeaderField("Content-Type") == null) setValue("application/octet-stream", forHTTPHeaderField = "Content-Type")
-      }
+      // A body with no type is bytes of no type, and says so, as on Android: left alone, NSURLSession calls it a form's.
+      if (body != null && valueForHTTPHeaderField("Content-Type") == null) setValue("application/octet-stream", forHTTPHeaderField = "Content-Type")
 @@@END
 
 @@@FIND
@@ -198,6 +203,8 @@ public class HostHttpRefused(why: String) : HostHttpFailed(HostHttpFailureKind.R
         HTTPCookieAcceptPolicy = NSHTTPCookieAcceptPolicy.NSHTTPCookieAcceptPolicyNever
         HTTPCookieStorage = null
 @@@WITH
+      // The longest idle limit of any request here; each has its own, which is no longer than this (hostHttpCall).
+      timeoutIntervalForRequest = hostHttpIdleTimeout(HOST_HTTP_MAX_BODY_BYTES).toDouble(DurationUnit.SECONDS)
       // No cookie is kept, as on Android, with or without requestHeaders: without them a response's Set-Cookie still
       // reaches the guest, which may send Cookie itself.
       HTTPShouldSetCookies = false

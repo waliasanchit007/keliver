@@ -21,6 +21,9 @@ import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HttpPair
 import kotlin.io.encoding.Base64
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // What a host's HostHttpProvider needs to serve every field of a request, and to answer as Keliver's own hosts do.
 
@@ -60,6 +63,15 @@ public fun HttpRequest.servingRefusal(maxBodyBytes: Int = HOST_HTTP_MAX_BODY_BYT
     else -> null
   }
 }
+
+/**
+ * How long a host lets a request with a body of [bodyBytes] bytes go with nothing moving, for its HTTP client's idle limit:
+ * 30 s, and for a body the time its last part takes at 32 KiB per second. A phone's system takes up to 4 MiB of a body
+ * from the client at once and sends it by itself, so an upload on a slow network ends in a silence that is none. So it is
+ * 30 s with no body and 158 s at most.
+ */
+public fun hostHttpIdleTimeout(bodyBytes: Int): Duration =
+  30.seconds + (minOf(bodyBytes, SEND_BUFFER_BYTES) * 1000L / SLOWEST_UPLOAD_BYTES_PER_SECOND).milliseconds
 
 /**
  * The answer to this request, in the form it asked for: the bytes when it [wantsBytes][HttpRequest.wantsBytes], else text.
@@ -136,7 +148,10 @@ private fun ByteArray.utf16(from: Int, high: Int): String {
 
 private fun List<HttpPair>.toPairs(): List<Pair<String, String>> = map { it.name to it.value }
 
-private const val SET_COOKIE = "set-cookie"
+private const val SEND_BUFFER_BYTES = 4 * 1024 * 1024
+private const val SLOWEST_UPLOAD_BYTES_PER_SECOND = 32 * 1024
+
+private const val SET_COOKIE ="set-cookie"
 private val BETWEEN_COOKIES = Regex(""",\s*(?=[!#$%&'*+.^_`|~0-9A-Za-z-]+=)""")
 private val TOKEN = Regex("""[!#$%&'*+.^_`|~0-9A-Za-z-]+""")
 private val METHOD = Regex("""[A-Za-z]{1,16}""")

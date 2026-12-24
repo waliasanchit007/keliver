@@ -8,6 +8,7 @@ import dev.keliver.http.HttpResponse
 @@@WITH
 import dev.keliver.http.HttpResponse
 import dev.keliver.http.bodyBytes
+import dev.keliver.http.hostHttpIdleTimeout
 import dev.keliver.http.queryPairs
 import dev.keliver.http.responseOf
 import dev.keliver.http.servingRefusal
@@ -197,7 +198,13 @@ withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } 
     }
   }
 @@@WITH
-    val sent = client.newCall(call)
+    // With no client of yours, an upload may be silent for longer than 30 s (hostHttpIdleTimeout says why).
+    val inItsTime = if (appOwnsCredentials || bytes == null) {
+      client
+    } else {
+      client.newBuilder().readTimeout(hostHttpIdleTimeout(bytes.size).inWholeMilliseconds, TimeUnit.MILLISECONDS).build()
+    }
+    val sent = inItsTime.newCall(call)
     return suspendCancellableCoroutine { continuation ->
       continuation.invokeOnCancellation { sent.cancel() }
       // Blocking, so in a thread of its own: this coroutine then ends as soon as it is cancelled.

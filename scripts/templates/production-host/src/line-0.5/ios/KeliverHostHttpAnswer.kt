@@ -9,6 +9,8 @@ package @@PACKAGE@@
 
 import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
+import dev.keliver.http.hostHttpIdleTimeout
+import kotlin.time.DurationUnit
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -27,8 +29,11 @@ import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableData
+import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSString
+import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
+import platform.Foundation.NSURLRequestReloadIgnoringLocalCacheData
 import platform.Foundation.NSURLResponse
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionDataDelegateProtocol
@@ -39,10 +44,23 @@ import platform.Foundation.NSURLSessionResponseDisposition
 import platform.Foundation.NSURLSessionTask
 import platform.Foundation.appendData
 import platform.Foundation.create
+import platform.Foundation.setHTTPBody
+import platform.Foundation.setHTTPMethod
 import platform.darwin.NSObject
 
 /** An answer as the server sent it; [headers] as NSURLSession gives them, one value per name. */
 internal class HostHttpAnswer(val status: Int, val headers: List<Pair<String, String>>, val body: ByteArray)
+
+/** A guest's request before its headers. Its timeoutInterval, an idle limit, is longer with a [body] ([hostHttpIdleTimeout]). */
+internal fun hostHttpCall(url: String, method: String, body: ByteArray?): NSMutableURLRequest =
+  NSMutableURLRequest(
+    uRL = NSURL(string = url) ?: throw HostHttpFailed(HostHttpFailureKind.Other, "the API base and the path make no URL"),
+    cachePolicy = NSURLRequestReloadIgnoringLocalCacheData,
+    timeoutInterval = hostHttpIdleTimeout(body?.size ?: 0).toDouble(DurationUnit.SECONDS),
+  ).apply {
+    setHTTPMethod(method)
+    body?.let { setHTTPBody(it.toNSData()) }
+  }
 
 /**
  * Sends [request] in [session]. No redirect is followed. An answer over [maxBytes] fails, and is logged: at its

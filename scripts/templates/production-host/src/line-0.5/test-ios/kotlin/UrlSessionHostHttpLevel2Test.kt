@@ -201,6 +201,13 @@ class UrlSessionHostHttpLevel2Test {
     assertEquals("HostHttp timeout: no whole answer within 300ms", why)
   }
 
+  @Test fun anUploadMayBeSilentForLongerThanARequestWithNoBody() {
+    fun idleSeconds(body: ByteArray?) = hostHttpCall("http://127.0.0.1/api", "POST", body).timeoutInterval
+    assertEquals(30.0, idleSeconds(null))
+    assertEquals(62.0, idleSeconds(ByteArray(1024 * 1024)))
+    assertEquals(158.0, idleSeconds(ByteArray(10 * 1024 * 1024)))
+  }
+
   @Test fun theHostsLimitOnTimeMayBeTenMinutesAndNoMore() {
     val base = "http://127.0.0.1:${server.port}/api"
     NSURLSessionHostHttp(base, timeout = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds)

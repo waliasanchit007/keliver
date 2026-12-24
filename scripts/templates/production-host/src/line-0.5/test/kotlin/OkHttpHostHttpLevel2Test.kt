@@ -185,6 +185,25 @@ class OkHttpHostHttpLevel2Test {
     }
   }
 
+  @Test fun anUploadMayBeSilentForLongerThanARequestWithNoBody() {
+    val limits = mutableListOf<Pair<Int, Int>>()
+    val client = OkHttpClient.Builder().readTimeout(7, TimeUnit.SECONDS).addInterceptor { chain ->
+      limits += chain.readTimeoutMillis() to chain.writeTimeoutMillis()
+      chain.proceed(chain.request())
+    }.build()
+    fun limitsOf(body: ByteArray?, appOwnsCredentials: Boolean = false): Pair<Int, Int> {
+      answer()
+      val http = OkHttpHostHttp(client, server.url("/api/"), appOwnsCredentials = appOwnsCredentials)
+      send(HttpRequest.of("POST", "/photos", body = body), http)
+      return limits.last()
+    }
+    assertEquals(30_000 to 30_000, limitsOf(null))
+    assertEquals(62_000 to 30_000, limitsOf(ByteArray(1024 * 1024)))
+    assertEquals(158_000 to 30_000, limitsOf(ByteArray(5 * 1024 * 1024)))
+    // An app's own client keeps its own (OkHttp's 10 s to write).
+    assertEquals(7_000 to 10_000, limitsOf(ByteArray(1024 * 1024), appOwnsCredentials = true))
+  }
+
   @Test fun theHostsLimitOnTimeMayBeTenMinutesAndNoMore() {
     OkHttpHostHttp(OkHttpClient(), server.url("/api/"), timeout = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds)
     assertThrows(IllegalArgumentException::class.java) {

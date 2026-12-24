@@ -17,6 +17,7 @@
 
 package dev.keliver.http
 
+import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
 import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HostHttpRequest
@@ -85,6 +86,11 @@ class HostHttpTimeoutTest {
     withRequestTimeout(5.minutes) {
       withRequestTimeout(1.seconds) { timesOutAfter(1.seconds) { KeliverHttp(host).get<Int>("/n") } }
     }
+  }
+
+  @Test fun aHostsIdleLimitGrowsWithTheBodyUpToWhatAPhoneHoldsUnsent() {
+    val limits = listOf(0, 32 * 1024, 1024 * 1024, 4 * 1024 * 1024, HOST_HTTP_MAX_BODY_BYTES).map { hostHttpIdleTimeout(it) }
+    assertEquals(listOf(30.seconds, 31.seconds, 62.seconds, 158.seconds, 158.seconds), limits)
   }
 
   @Test fun aCallersOwnWithTimeoutEndsAsItsOwn() = runTest {

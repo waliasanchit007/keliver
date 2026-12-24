@@ -35,7 +35,8 @@ import kotlinx.coroutines.withContext
  * Each request has the whole of [timeout] to itself; coroutines' `withTimeout` instead bounds the block as a whole, and
  * can only shorten. Past the limit the request is stopped and fails as [HostHttpFailureKind.Timeout]. A host has limits
  * of its own that this does not raise: Keliver's stop any request at [HOST_HTTP_MAX_TIMEOUT_SECONDS], and one in which
- * nothing moves for 30 s. Inside nested blocks the innermost one counts.
+ * nothing moves for 30 s, or with a body for as long as its last 4 MiB take at 32 KiB per second (158 s at most). Inside
+ * nested blocks the innermost one counts.
  */
 public suspend fun <T> withRequestTimeout(timeout: Duration, block: suspend CoroutineScope.() -> T): T {
   require(timeout.isPositive()) { "A request's timeout must be positive: $timeout" }
