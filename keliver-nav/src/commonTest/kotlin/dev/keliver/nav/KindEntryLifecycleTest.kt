@@ -34,6 +34,9 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
+private val LocalDynamic = compositionLocalOf { "none" }
+private val LocalStatic = staticCompositionLocalOf { "none" }
+
 /**
  * The life of a prepared simple kind's entry on the real controller and host (NF5 B2 S1, docs/nf5-b2/DESIGN.md 2.3, 3.2):
  * prepare (one call per frame), bind, park, unpark, a tap during a preparation, discard, the composed-park rule, and the
@@ -63,12 +66,10 @@ class KindEntryLifecycleTest {
     // the main composition's locals, and follows a change of them while it is still only prepared. A static local too: its
     // change reaches the entry only if the entry's copy of the locals is taken again.
     var value by mutableStateOf("1")
-    val dynamic = compositionLocalOf { "none" }
-    val static = staticCompositionLocalOf { "none" }
     val r = KindRig(
       this,
-      around = { content -> CompositionLocalProvider(dynamic provides value, static provides value, content = content) },
-    ) { _ -> Leaf("profile:${dynamic.current}:${static.current}") }
+      around = { content -> CompositionLocalProvider(LocalDynamic provides value, LocalStatic provides value, content = content) },
+    ) { _ -> Leaf("profile:${LocalDynamic.current}:${LocalStatic.current}") }
     try {
       r.prepare()
       assertTrue("profile:1:1" in r.dump, r.dump)
