@@ -19,8 +19,11 @@ package dev.keliver.compose.material3
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteRestore
@@ -32,6 +35,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.longOrNull
 
 // The factories of the date pickers' states, by hand (`handWrittenFactories` in material3-pickers.json): their `selectableDates` is a
 // guest interface the host cannot call, so its answers are worked out ahead and sent (`SelectableDatesAnswer`). The proxies, their tags
@@ -40,8 +44,10 @@ import kotlinx.serialization.json.buildJsonObject
 /**
  * Compose's `rememberDatePickerState`. The state itself lives on the host. [selectableDates] is asked here, ahead of the host: first for
  * a year on each side of the month shown, then, a few months a frame, for the rest of [yearRange]. A day that has no answer yet is drawn
- * disabled. As in Compose, the arguments count when the state is made, a preset date outside [yearRange] is refused, and the state is
- * saved: the date, the month shown, the mode and the range survive a process death (the host's app must persist the guest's saved state).
+ * disabled. As in Compose, the other arguments count when the state is made, a new [selectableDates] is taken by the state there is (asked
+ * again from the month shown, at each composition that brings another instance, so `remember` one that has much to work out), a preset date
+ * outside [yearRange] is refused, and the state is saved: the date, the month shown, the mode and the range survive a process death (the
+ * host's app must persist the guest's saved state).
  */
 @Composable
 public fun rememberDatePickerState(
@@ -115,13 +121,31 @@ private fun rememberDates(
 ): RemoteObject {
   val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
   val dates = remember {
-    GuestDates(kind, restore.saved ?: JsonObject(emptyMap()), selection, displayedMonthMillis, yearRange, displayMode, selectableDates).also {
+    GuestDates(kind, restore.saved ?: JsonObject(emptyMap()), selection, displayedMonthMillis, yearRange, displayMode).also {
       restore.saved = null
       restore.live = it::saved
     }
   }
-  LaunchedEffect(dates) { dates.askTheRest() }
+  dates.ask(selectableDates)
+  dates.questions?.let { questions -> LaunchedEffect(questions) { questions.askTheRest() } }
   return dates.remote
+}
+
+/** Months on each side: before the picker is first drawn, and then in each frame (at most 62 questions a month pair). */
+private const val MONTHS_AT_ONCE = 12
+private const val MONTHS_A_FRAME = 6
+
+/** The months after the first ones: a few a frame, told to the host each time their number has doubled (a handful of messages). */
+private suspend fun SelectableDatesQuestions.askTheRest() {
+  var told = answered
+  while (!isDone) {
+    withFrameNanos { }
+    askMore(MONTHS_A_FRAME)
+    if (isDone || answered >= 2 * told) {
+      publish()
+      told = answered
+    }
+  }
 }
 
 /** One state's arguments, and the questions its `SelectableDates` is asked. [restored] wins over the arguments, as in Compose. */
@@ -132,7 +156,6 @@ private class GuestDates(
   displayedMonthMillis: Long?,
   yearRange: IntRange,
   displayMode: DisplayMode,
-  selectableDates: SelectableDates,
 ) {
   private val years: IntRange = RemoteValues.intRange(restored[YEAR_RANGE]) ?: yearRange
 
@@ -148,7 +171,11 @@ private class GuestDates(
     init = { arguments(this) },
   )
 
-  private val questions: SelectableDatesQuestions?
+  private var asked: SelectableDates = DatePickerDefaults.AllDates
+
+  /** What the newest `SelectableDates` is asked; null for Compose's own, which every date and year passes. */
+  var questions: SelectableDatesQuestions? by mutableStateOf(null)
+    private set
 
   init {
     if (restored.isEmpty()) {
@@ -163,15 +190,20 @@ private class GuestDates(
       val (name, tag) = field
       remote.seed(tag, restored[name] ?: selection[i]?.let(::JsonPrimitive) ?: JsonNull)
     }
-    val month = restored[DISPLAYED_MONTH] ?: unnamedMonth ?: JsonPrimitive(monthStart(displayedMonthMillis!!))
-    remote.seed(kind.displayedMonth, month)
+    remote.seed(kind.displayedMonth, restored[DISPLAYED_MONTH] ?: unnamedMonth ?: JsonPrimitive(monthStart(displayedMonthMillis!!)))
     remote.seed(kind.displayMode, restored[DISPLAY_MODE] ?: JsonPrimitive(displayMode.toString()))
     remote.seed(kind.yearRange, RemoteValues.encode(years))
-    questions = if (selectableDates === DatePickerDefaults.AllDates) {
+  }
+
+  /** Takes a new rule as Compose's factory does, and asks it at once about the months around the one shown. The old answers are dropped. */
+  fun ask(dates: SelectableDates) {
+    if (dates == asked) return
+    asked = dates
+    questions = if (dates == DatePickerDefaults.AllDates) {
       null
     } else {
-      val shown = (month as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L
-      SelectableDatesQuestions(selectableDates, years, CivilDate.of(shown).monthIndex).also {
+      val shown = (remote.peek(kind.displayedMonth) as? JsonPrimitive)?.longOrNull ?: 0L
+      SelectableDatesQuestions(dates, years, CivilDate.of(shown).monthIndex).also {
         it.askMore(MONTHS_AT_ONCE)
         it.publish()
       }
@@ -201,20 +233,6 @@ private class GuestDates(
     put(YEAR_RANGE, RemoteValues.encode(years))
   }
 
-  /** The months after the first ones: a few a frame, told to the host each time their number has doubled (a handful of messages). */
-  suspend fun askTheRest() {
-    val questions = questions ?: return
-    var told = questions.answered
-    while (!questions.isDone) {
-      withFrameNanos { }
-      questions.askMore(MONTHS_A_FRAME)
-      if (questions.isDone || questions.answered >= 2 * told) {
-        questions.publish()
-        told = questions.answered
-      }
-    }
-  }
-
   private inline fun requireYear(millis: Long, years: IntRange, message: (Int) -> String) {
     val year = CivilDate.of(millis).year
     require(year in years) { message(year) }
@@ -225,10 +243,6 @@ private class GuestDates(
     const val DISPLAY_MODE = "initialDisplayMode"
     const val YEAR_RANGE = "yearRange"
     val PICKER = JsonPrimitive(DisplayMode.Picker.toString())
-
-    /** Months on each side: before the picker is first drawn, and then in each frame (at most 62 questions a month pair). */
-    const val MONTHS_AT_ONCE = 12
-    const val MONTHS_A_FRAME = 6
 
     fun monthStart(millis: Long): Long = CivilDate.epochDayOfMonth(CivilDate.of(millis).monthIndex) * CivilDate.MILLIS_PER_DAY
   }

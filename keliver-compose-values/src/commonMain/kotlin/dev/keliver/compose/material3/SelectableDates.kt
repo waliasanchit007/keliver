@@ -38,8 +38,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * guest code, and the host never waits for it: the guest asks it ahead, first for the months around the one on screen, then for the
  * rest of the picker's years, and sends the answers. A day that has no answer yet is drawn disabled, never selectable by mistake.
  *
- * As in Compose, a picker's state keeps the instance it was made with: for a rule that changes (a "from" date the user picked), make
- * a new state, `key(from) { rememberDatePickerState(selectableDates = …) }`.
+ * As in Compose, a picker's state takes the instance of the newest composition, so a rule may change (a "from" date the user picked); it
+ * is asked again then.
  */
 @Stable
 public interface SelectableDates {
@@ -200,8 +200,12 @@ public class SelectableDatesQuestions(private val dates: SelectableDates, years:
     if (monthIndex.floorDiv(12) !in selectableYears) return 0
     val start = CivilDate.epochDayOfMonth(monthIndex)
     val days = (CivilDate.epochDayOfMonth(monthIndex + 1) - start).toInt()
+    var millis = start * CivilDate.MILLIS_PER_DAY
     var mask = 0
-    for (day in 0 until days) if (dates.isSelectableDate((start + day) * CivilDate.MILLIS_PER_DAY)) mask = mask or (1 shl day)
+    for (day in 0 until days) {
+      if (dates.isSelectableDate(millis)) mask = mask or (1 shl day)
+      millis += CivilDate.MILLIS_PER_DAY
+    }
     return mask
   }
 
