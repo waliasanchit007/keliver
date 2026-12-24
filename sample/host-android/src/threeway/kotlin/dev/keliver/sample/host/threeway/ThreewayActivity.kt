@@ -62,6 +62,7 @@ import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.ZiplineHttpClient
 import dev.keliver.compose.core.composeui.LocalHostBackDispatcher
+import dev.keliver.compose.core.composeui.LocalRevealBackDispatcher
 import dev.keliver.compose.core.composeui.LocalRevealReports
 import dev.keliver.compose.core.composeui.LocalWidgetDecorator
 import dev.keliver.compose.core.composeui.WidgetDecorator
@@ -397,6 +398,10 @@ class ThreewayActivity : ComponentActivity() {
           }
           // NF1 `retainhost`: the guest's retained container goes back on the host, through the
           // activity's dispatcher (where the guest's BackHandlers are too). Unused by other forms.
+          // NF5 B5 `x=core` goes back as the production host does (the 0.5 template's KeliverPlatformReveal.kt, MS4-40):
+          // LocalHostBackDispatcher stays null, so every back (`ret`, `sysback`) goes to the guest, and only the reveal gets the
+          // activity's dispatcher, in its own local. Giving `core` the NF1 local would take the host's retained back instead, which
+          // no scaffolded app does, and B-4's figures would then be of another path.
           val hostBack = remember { AndroidHostBackDispatcher(onBackPressedDispatcher) }
           // `noripple`: no press indication over the guest's content (NoIndication).
           // NF5 B5 `x=idle`: this host feeds the guest's idle gate as the production host does (KeliverLine.kt's KeliverHostSignals):
@@ -411,7 +416,8 @@ class ThreewayActivity : ComponentActivity() {
             }
           }
           CompositionLocalProvider(
-            LocalHostBackDispatcher provides hostBack,
+            LocalHostBackDispatcher provides if (core) null else hostBack,
+            LocalRevealBackDispatcher provides if (core) hostBack else null,
             // NF5 B5: the container's reveal reports (live, declined, skipped, timeouts) are tallied per open (RevealTally).
             LocalRevealReports provides if (core) tally::record else null,
             // NF5 B5: the destination's first draw (README section 4): the core guest tags its detail's root, this decorator turns the
