@@ -546,12 +546,16 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     val hostInput = if (window) LocalHostInput.current else null
     // MS4-30: a tool's decoration (the editor's selection bounds) goes in front of the widget's own modifiers.
     val decorator = LocalWidgetDecorator.current
+    // NF5 B2 (I4b): a measuring host's probe takes each widget's place; null everywhere else.
+    val shiftProbe = LocalLayoutShiftProbe.current
     for (index in widgets.indices) {
       val widget = widgets[index]
       key(widget) {
         val decoration = decorator?.decorate(widget.modifier) ?: Modifier
         // A window's child observes the host's input, last in the chain: where the child is, not where it was put.
-        val scoped = decoration.applyScoped(widget.modifier, scope).observeHostInput(hostInput, widget)
+        val placed = decoration.applyScoped(widget.modifier, scope).observeHostInput(hostInput, widget)
+        // Last in the chain, so that a move by the widget's own modifiers (an offset, a changed padding) is seen too.
+        val scoped = if (shiftProbe != null) placed.then(shiftProbe.track(widget)) else placed
         if (widget is ScopeReceiving) {
           // §31: an extension widget is called on the parent's real scope.
           widget.RenderIn(scope, scoped)
