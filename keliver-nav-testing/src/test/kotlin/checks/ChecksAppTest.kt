@@ -27,9 +27,12 @@ import checks.logic.MIB
 import checks.logic.Verdict
 import checks.logic.Web
 import checks.logic.WebResponse
+import checks.logic.blurVerdict
 import checks.logic.chatVerdict
 import checks.logic.errorKind
+import checks.logic.fieldVerdict
 import checks.logic.gapVerdict
+import checks.logic.tagVerdict
 import checks.screens.ChecksApp
 import checks.screens.MENU
 import checks.screens.Route
@@ -87,35 +90,82 @@ class ChecksAppTest {
     assertShows("Bundle v1")
   }
 
-  @Test fun typingFieldsAreJudged() = guest {
+  /** A field is the host's, so right behaviour is not a PASS: the line says what to compare. */
+  @Test fun typingFieldsSayWhatToCompare() = guest {
     click("Typing")
-    type("Chat echo", "hello")
-    click("Send echo")
-    type("Chat echo", "you")
-    assertShows("Step 1, echo: PASS")
-    type("Chat StateFlow", "hello")
-    click("Send StateFlow")
-    type("Chat StateFlow", "you")
-    assertShows("Step 1, StateFlow: PASS")
-    type("Chat slow app", "hello")
+    for (chat in listOf("echo", "StateFlow", "slow app")) {
+      type("Chat $chat", "hello")
+      click("Send $chat")
+      type("Chat $chat", "you")
+      assertShows("Step 1, $chat: look, the field must show only what you typed after Send; the app holds \"you\".")
+    }
     assertTrue(stalls.isNotEmpty(), "the slow app's field did not block")
     type("Phone", "9876543210")
-    assertShows("Step 6, 9876543210: PASS")
+    assertShows("Step 6, 9876543210: look, the field must read 98765-43210; the app holds \"98765-43210\".")
     type("Digits, filtering", "12a3")
-    assertShows("Step 7, type 12a3: PASS")
+    assertShows("Step 7, type 12a3: look, the field must read 123; the app holds \"123\".")
     type("Digits, refusing", "1234")
     type("Digits, refusing", "12a34")
-    assertShows("Step 11, type 12a34: PASS")
+    assertShows("Step 11, type 12a34: look, the field must read 1234; the app holds \"1234\".")
     type("Upper case", "hello")
-    assertShows("Type hello: PASS")
+    assertShows("Type hello: look, the field must read HELLO; the app holds \"HELLO\".")
     type("At most 10", "abcdefghij")
     type("At most 10", "abcdefghijkl")
-    assertShows("Type abcdefghijkl: PASS")
+    assertShows("Type abcdefghijkl: look, the field must read abcdefghij; the app holds \"abcdefghij\".")
     click("Yes")
     type("Answer", "Yes please")
-    assertShows("Step 9, chip then \" please\": PASS")
+    assertShows("Step 9, chip then \" please\": look, the field must read Yes please")
     for (tag in listOf("a,", "b,", "c,")) type("Tags, a comma adds one", tag)
-    assertShows("Type a,b,c,: PASS")
+    assertShows("tags: [a] [b] [c]")
+    assertShows("Type a,b,c,: look, ")
+    focus("Validated on leaving", true)
+    type("Validated on leaving", "hi")
+    focus("Validated on leaving", false)
+    assertShows("validator saw: hi")
+    assertShows("Step 10, type then tap outside: look, ")
+    for (node in nodes()) for (text in strings(node)) assertTrue("PASS" !in text, text)
+  }
+
+  @Test fun typingFieldsThatHoldTheWrongTextFail() = guest {
+    click("Typing")
+    // A lost letter, a send that came twice, and a field that was not cleared.
+    type("Chat echo", "helo")
+    click("Send echo")
+    assertShows("Step 1, echo: FAIL.")
+    click("Clear echo")
+    assertShows("Step 1, echo: look, ")
+    type("Chat echo", "hello")
+    click("Send echo")
+    click("Send echo")
+    assertShows("Step 1, echo: FAIL.")
+    type("Chat StateFlow", "hello")
+    click("Send StateFlow")
+    type("Chat StateFlow", "helloyou")
+    assertShows("Step 1, StateFlow: FAIL.")
+    type("Phone", "987654320")
+    assertShows("Step 6, 9876543210: FAIL.")
+    type("Digits, filtering", "1223")
+    assertShows("Step 7, type 12a3: FAIL.")
+    type("Digits, refusing", "11234")
+    assertShows("Step 11, type 12a34: FAIL.")
+    type("Upper case", "hhello")
+    assertShows("Type hello: FAIL.")
+    type("At most 10", "abcdefghik")
+    assertShows("Type abcdefghijkl: FAIL.")
+    click("Yes")
+    type("Answer", "Yes pleaseplease")
+    assertShows("Step 9, chip then \" please\": FAIL.")
+    type("Tags, a comma adds one", "a,")
+    type("Tags, a comma adds one", "a,")
+    assertShows("Type a,b,c,: FAIL.")
+    // A keystroke that arrives after the field lost focus: the validator saw less than the field holds.
+    focus("Validated on leaving", true)
+    type("Validated on leaving", "hell")
+    focus("Validated on leaving", false)
+    type("Validated on leaving", "hello")
+    assertShows("Step 10, type then tap outside: FAIL.")
+    focus("Validated on leaving", true)
+    assertShows("Step 10, type then tap outside: look, ")
   }
 
   @Test fun theSlowSwitchBlocksOnEveryChange() = guest {
@@ -294,10 +344,18 @@ class ChecksAppTest {
   }
 
   @Test fun judgesAndCounters() = runTest {
-    assertEquals(Verdict.PASS, chatVerdict(listOf("hello"), "you"))
+    assertEquals(Verdict.WAITING, chatVerdict(listOf("hello"), "you"))
+    assertEquals(Verdict.WAITING, chatVerdict(listOf("Hello "), ""))
     assertEquals(Verdict.FAIL, chatVerdict(listOf("helloyou"), ""))
+    assertEquals(Verdict.FAIL, chatVerdict(listOf("hello", ""), "you"))
     assertEquals(Verdict.FAIL, chatVerdict(listOf("hello"), "helloyou"))
-    assertEquals(Verdict.WAITING, chatVerdict(listOf("hello"), ""))
+    assertEquals(Verdict.WAITING, chatVerdict(listOf("\u0928\u092e\u0938\u094d\u0924\u0947"), "you"))
+    assertEquals(Verdict.WAITING, fieldVerdict("HELLO", "HEL", ignoreCase = false))
+    assertEquals(Verdict.FAIL, fieldVerdict("HELLO", "hel", ignoreCase = false))
+    assertEquals(Verdict.WAITING, tagVerdict(listOf("A"), "b"))
+    assertEquals(Verdict.FAIL, tagVerdict(listOf("b"), ""))
+    assertEquals(Verdict.FAIL, tagVerdict(listOf("a"), "a"))
+    assertEquals(Verdict.FAIL, blurVerdict("hell", "hello"))
     assertEquals("cbf43926", Crc32.of("123456789"))
     assertEquals("bad certificate", errorKind("javax.net.ssl.SSLHandshakeException: trust anchor"))
     assertEquals("timeout", errorKind("java.io.InterruptedIOException: timeout"))
@@ -396,6 +454,7 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
           KeliverHostFeatures.NAV_RETAINED_CONTAINER_1,
           KeliverHostFeatures.NAV_RETAINED_CONTAINER_2,
           KeliverHostFeatures.NAV_REVEAL_1,
+          KeliverHostFeatures.FOCUS_1,
         ),
       ) {
         ChecksApp(env, onNavigator = { nav = it })
@@ -498,6 +557,16 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
   fun set(label: String, value: JsonElement) = fire(label, listOf(value))
 
   fun type(field: String, value: String) = fire(field, listOf(JsonPrimitive(value)))
+
+  /** The host's report of a field's focus: the state's word (bit 0: focused), then the callback's handle. */
+  fun focus(field: String, focused: Boolean) {
+    val (node, handle) = holding(field).flatMap { it.descendants() }.firstNotNullOf { n ->
+      n.modifier.firstNotNullOfOrNull { (it.value as? JsonObject)?.get("onFocusChanged") }?.let { n to it }
+    }
+    val word = if (focused) 3 else 0
+    check(send(node, MODIFIER_EVENTS, listOf(JsonPrimitive(-1 - word))) && send(node, MODIFIER_EVENTS, listOf(handle)))
+    runFor(4, 20)
+  }
 
   /** The lazy list's report, as the host sends it: the first and last visible entries, and the first one's offset. */
   fun viewport(first: Int, last: Int, offset: Int) {

@@ -17,69 +17,42 @@ const val CLOSE_GRACE_MILLIS = 2_000L
  */
 fun closeVerdict(canClose: Boolean, stillHere: Boolean): Verdict = if (!canClose || stillHere) Verdict.FAIL else Verdict.WAITING
 
-/** Typing step 1: type `hello`, send, type `you` at once. One `hello` sent, and the field reads `you`. */
-fun chatVerdict(sent: List<String>, field: String): Verdict = when {
-  sent.isEmpty() -> Verdict.WAITING
-  sent.last().startsWith("hello") && sent.last() != "hello" -> Verdict.FAIL // the next word leaked into the message
-  sent.last() == "hello" && field == "you" -> Verdict.PASS
-  sent.last() == "hello" && field.startsWith("hello") -> Verdict.FAIL // the field was not cleared
-  else -> Verdict.WAITING
+/*
+ * The typing rows. A text field is the host's: the app sees only what reached the guest, not what the field shows. So these
+ * can refuse what the guest holds and never say PASS; the person compares the field.
+ */
+
+/**
+ * Typing steps 1, 3 and 4: `hello`, one send, `you` at once. FAILS on a second message, a first one that is not `hello`, and
+ * anything left in the field that is not the start of `you`. Words outside ASCII (Hindi, Japanese) it cannot judge.
+ */
+fun chatVerdict(sent: List<String>, field: String): Verdict {
+  val first = sent.firstOrNull() ?: return Verdict.WAITING
+  val wrongMessage = first.isAscii() && !first.trim().equals("hello", ignoreCase = true)
+  val wrongField = field.isAscii() && !"you".startsWith(field.trim(), ignoreCase = true)
+  return if (sent.size > 1 || wrongMessage || wrongField) Verdict.FAIL else Verdict.WAITING
 }
 
-/** Typing step 6: ten digits typed fast. */
-fun phoneVerdict(digits: String): Verdict = when {
-  digits.length < 10 -> Verdict.WAITING
-  digits == "9876543210" -> Verdict.PASS
-  else -> Verdict.FAIL // a lost, doubled or moved digit
-}
+private fun String.isAscii() = all { it.code < 128 }
+
+/**
+ * A field that must end up reading [expected]: while the person types, the guest holds a beginning of it. Anything else is a
+ * lost, doubled or moved character, or one the app refused and got anyway.
+ */
+fun fieldVerdict(expected: String, held: String, ignoreCase: Boolean = true): Verdict =
+  if (expected.startsWith(held, ignoreCase)) Verdict.WAITING else Verdict.FAIL
 
 fun formatPhone(digits: String): String = if (digits.length <= 5) digits else digits.take(5) + "-" + digits.drop(5)
 
-/** Typing step 7: `12a3` in the filtering field reads `123`. */
-fun filterVerdict(text: String): Verdict = when {
-  text == "123" -> Verdict.PASS
-  text.any { !it.isDigit() } -> Verdict.FAIL
-  else -> Verdict.WAITING
+/** A tag field, typing `a,b,c,`: the tags so far are a, b, c in order, and the field holds nothing but the next one. */
+fun tagVerdict(tags: List<String>, field: String): Verdict {
+  val wanted = listOf("a", "b", "c")
+  // map: also makes a plain list, and a Compose state list is equal only to itself.
+  val inOrder = tags.map { it.lowercase() } == wanted.take(tags.size)
+  val next = field.isEmpty() || field.equals(wanted.getOrNull(tags.size), ignoreCase = true)
+  return if (inOrder && next) Verdict.WAITING else Verdict.FAIL
 }
 
-/** Typing step 11: `12a34` (or `12a3b4`) in the refusing field reads `1234`. */
-fun refuseVerdict(text: String): Verdict = when {
-  text == "1234" -> Verdict.PASS
-  text.any { !it.isDigit() } -> Verdict.FAIL
-  else -> Verdict.WAITING
-}
-
-/** Upper case: whatever is typed reads in capitals. Type `hello`. */
-fun upperVerdict(text: String): Verdict = when {
-  text == "HELLO" -> Verdict.PASS
-  text != text.uppercase() -> Verdict.FAIL
-  else -> Verdict.WAITING
-}
-
-/** A cap of ten: type `abcdefghijkl`, the field reads `abcdefghij`. */
-fun capVerdict(text: String): Verdict = when {
-  text.length > 10 -> Verdict.FAIL
-  text == "abcdefghij" -> Verdict.PASS
-  else -> Verdict.WAITING
-}
-
-/** Typing step 9: the chip, then ` please`. */
-fun chipVerdict(text: String): Verdict = when {
-  text == "Yes please" -> Verdict.PASS
-  else -> Verdict.WAITING
-}
-
-/** A tag field: type `a,b,c,`. */
-fun tagVerdict(tags: List<String>, field: String): Verdict = when {
-  // toList(): a Compose state list is equal only to itself.
-  tags.toList() == listOf("a", "b", "c") && field.isEmpty() -> Verdict.PASS
-  tags.any { "," in it } -> Verdict.FAIL
-  else -> Verdict.WAITING
-}
-
-/** Typing step 10: type, then tap outside. The validator, run on losing focus, sees the final text. */
-fun blurVerdict(validatorSaw: String?, field: String): Verdict = when {
-  validatorSaw == null -> Verdict.WAITING
-  validatorSaw == field -> Verdict.PASS
-  else -> Verdict.FAIL
-}
+/** Typing step 10: the validator, run on losing focus, must have seen the final text: nothing arrives after it. */
+fun blurVerdict(validatorSaw: String?, field: String): Verdict =
+  if (validatorSaw == null || validatorSaw == field) Verdict.WAITING else Verdict.FAIL

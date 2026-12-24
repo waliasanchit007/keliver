@@ -10,15 +10,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import checks.logic.SLOW_MILLIS
 import checks.logic.blurVerdict
-import checks.logic.capVerdict
 import checks.logic.chatVerdict
-import checks.logic.chipVerdict
-import checks.logic.filterVerdict
+import checks.logic.fieldVerdict
 import checks.logic.formatPhone
-import checks.logic.phoneVerdict
-import checks.logic.refuseVerdict
 import checks.logic.tagVerdict
-import checks.logic.upperVerdict
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
@@ -41,7 +36,10 @@ import dev.keliver.compose.ui.text.input.ImeAction
 import dev.keliver.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The typing script of the sheet (steps 1-12 of PR #585's script; the TextFieldValue field waits for that pull request). */
+/**
+ * The typing script of the sheet (steps 1-12 of PR #585's script; the TextFieldValue field waits for that pull request).
+ * No line here says PASS: what a field shows, only the person sees.
+ */
 @Composable
 fun TypingScreen() {
   val state = LocalChecks.current
@@ -69,10 +67,23 @@ private fun EchoChat() {
   val state = LocalChecks.current
   var text by rememberSaveable { mutableStateOf("") }
   val sent = remember { mutableStateListOf<String>() }
-  Chat("echo", text, { state.work(); text = it }, sent) {
-    sent.add(text)
-    text = ""
-  }
+  Chat(
+    name = "echo",
+    text = text,
+    onValueChange = {
+      state.work()
+      text = it
+    },
+    sent = sent,
+    onSend = {
+      sent.add(text)
+      text = ""
+    },
+    onClear = {
+      sent.clear()
+      text = ""
+    },
+  )
 }
 
 @Composable
@@ -81,10 +92,23 @@ private fun FlowChat() {
   val flow = remember { MutableStateFlow("") }
   val text by flow.collectAsState()
   val sent = remember { mutableStateListOf<String>() }
-  Chat("StateFlow", text, { state.work(); flow.value = it }, sent) {
-    sent.add(flow.value)
-    flow.value = ""
-  }
+  Chat(
+    name = "StateFlow",
+    text = text,
+    onValueChange = {
+      state.work()
+      flow.value = it
+    },
+    sent = sent,
+    onSend = {
+      sent.add(flow.value)
+      flow.value = ""
+    },
+    onClear = {
+      sent.clear()
+      flow.value = ""
+    },
+  )
 }
 
 /** Step 8 is for the eye: no jump, no lost letter while editing in the middle. */
@@ -101,6 +125,7 @@ private fun LongField() {
     modifier = Modifier.fillMaxWidth(),
     label = { Text("Step 8, edit in the middle") },
   )
+  Text("Step 8: look, no jump and no lost letter while you type, delete and drag the caret in the middle.")
 }
 
 /** A slow app, whatever the switch says: every change takes 300 ms. */
@@ -109,10 +134,23 @@ private fun SlowChat() {
   val state = LocalChecks.current
   var text by rememberSaveable { mutableStateOf("") }
   val sent = remember { mutableStateListOf<String>() }
-  Chat("slow app", text, { state.env.stall(SLOW_MILLIS); text = it }, sent) {
-    sent.add(text)
-    text = ""
-  }
+  Chat(
+    name = "slow app",
+    text = text,
+    onValueChange = {
+      state.env.stall(SLOW_MILLIS)
+      text = it
+    },
+    sent = sent,
+    onSend = {
+      sent.add(text)
+      text = ""
+    },
+    onClear = {
+      sent.clear()
+      text = ""
+    },
+  )
 }
 
 @Composable
@@ -122,6 +160,7 @@ private fun Chat(
   onValueChange: (String) -> Unit,
   sent: List<String>,
   onSend: () -> Unit,
+  onClear: () -> Unit,
 ) {
   TextField(
     value = text,
@@ -134,9 +173,20 @@ private fun Chat(
   )
   Row {
     Button(onClick = onSend) { Text("Send $name") }
+    Button(onClick = onClear) { Text("Clear $name") }
     Text(" sent ${sent.size}: ${sent.takeLast(3).joinToString(" | ")}")
   }
-  VerdictLine("Step 1, $name", chatVerdict(sent, text))
+  LookLine(
+    "Step 1, $name",
+    chatVerdict(sent, text),
+    "the field must show only what you typed after Send; the app holds \"$text\".",
+  )
+}
+
+/** A field that must end up reading [expected]; [held] is what reached the guest. */
+@Composable
+private fun FieldLine(label: String, expected: String, held: String, ignoreCase: Boolean = true) {
+  LookLine(label, fieldVerdict(expected, held, ignoreCase), "the field must read $expected; the app holds \"$held\".")
 }
 
 @Composable
@@ -154,7 +204,7 @@ private fun PhoneField() {
     singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
   )
-  VerdictLine("Step 6, 9876543210", phoneVerdict(digits))
+  FieldLine("Step 6, 9876543210", formatPhone("9876543210"), formatPhone(digits))
 }
 
 @Composable
@@ -171,7 +221,7 @@ private fun DigitsFields() {
     modifier = Modifier.fillMaxWidth(),
     label = { Text("Digits, filtering") },
   )
-  VerdictLine("Step 7, type 12a3", filterVerdict(filtered))
+  FieldLine("Step 7, type 12a3", "123", filtered)
   TextField(
     value = refused,
     onValueChange = {
@@ -181,7 +231,7 @@ private fun DigitsFields() {
     modifier = Modifier.fillMaxWidth(),
     label = { Text("Digits, refusing") },
   )
-  VerdictLine("Step 11, type 12a34", refuseVerdict(refused))
+  FieldLine("Step 11, type 12a34", "1234", refused)
 }
 
 @Composable
@@ -198,7 +248,7 @@ private fun CaseAndCapFields() {
     modifier = Modifier.fillMaxWidth(),
     label = { Text("Upper case") },
   )
-  VerdictLine("Type hello", upperVerdict(upper))
+  FieldLine("Type hello", "HELLO", upper, ignoreCase = false)
   TextField(
     value = capped,
     onValueChange = {
@@ -208,7 +258,7 @@ private fun CaseAndCapFields() {
     modifier = Modifier.fillMaxWidth(),
     label = { Text("At most 10") },
   )
-  VerdictLine("Type abcdefghijkl", capVerdict(capped))
+  FieldLine("Type abcdefghijkl", "abcdefghij", capped)
 }
 
 @Composable
@@ -225,7 +275,7 @@ private fun ChipField() {
     label = { Text("Answer") },
   )
   AssistChip(onClick = { text = "Yes" }, label = { Text("Yes") })
-  VerdictLine("Step 9, chip then \" please\"", chipVerdict(text))
+  FieldLine("Step 9, chip then \" please\"", "Yes please", text)
 }
 
 @Composable
@@ -248,7 +298,7 @@ private fun TagField() {
     label = { Text("Tags, a comma adds one") },
   )
   Text("tags: ${tags.joinToString(" ") { "[$it]" }}")
-  VerdictLine("Type a,b,c,", tagVerdict(tags, text))
+  LookLine("Type a,b,c,", tagVerdict(tags, text), "the tags line must read [a] [b] [c] and the field must be empty.")
 }
 
 @Composable
@@ -265,10 +315,15 @@ private fun BlurField() {
     },
     modifier = Modifier.fillMaxWidth().onFocusChanged {
       if (focused && !it.isFocused) validated = text
+      if (!focused && it.isFocused) validated = null
       focused = it.isFocused
     },
     label = { Text("Validated on leaving") },
   )
   Text("validator saw: ${validated ?: "nothing yet"}")
-  VerdictLine("Step 10, type then tap outside", blurVerdict(validated, text))
+  LookLine(
+    "Step 10, type then tap outside",
+    blurVerdict(validated, text),
+    "after you tap outside, the validator line must read exactly what the field shows.",
+  )
 }

@@ -39,7 +39,7 @@ fun TextFieldValueScreen() {
         label = { Text("Chat TextFieldValue") },
       )
       Text("sent ${sent.size}: ${sent.joinToString()}")
-      VerdictLine("Step 1, TextFieldValue", chatVerdict(sent, chat.text))
+      LookLine("Step 1, TextFieldValue", chatVerdict(sent, chat.text), "the field must show only what you typed after Send.")
 
       var phone by remember { mutableStateOf(TextFieldValue("")) }
       TextField(

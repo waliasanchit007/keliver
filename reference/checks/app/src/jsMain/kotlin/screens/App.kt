@@ -233,8 +233,17 @@ private fun FrameMeter(stats: FrameStats) {
   }
 }
 
-/** "PASS", "FAIL", or "(not judged yet)" after a label. */
+/** "PASS", "FAIL", or "waiting" after a label: only where the app can know the truth. */
 @Composable
 fun VerdictLine(label: String, verdict: Verdict) {
   Text("$label: " + if (verdict == Verdict.WAITING) "waiting" else verdict.name)
+}
+
+/**
+ * A row the app cannot pass, because it cannot see the screen: [look] is what the person compares. It says FAIL when what
+ * reached the guest is already wrong.
+ */
+@Composable
+fun LookLine(label: String, verdict: Verdict, look: String) {
+  Text(if (verdict == Verdict.FAIL) "$label: FAIL. $look" else "$label: look, $look")
 }
