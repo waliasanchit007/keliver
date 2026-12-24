@@ -294,9 +294,9 @@ foundation/LazyDslSamples.kt/LazyColumnSample	compiles
 foundation/LazyDslSamples.kt/LazyListCustomScrollUsingLazyLayoutScrollScopeSample	nopr	gesture state with guest callbacks (MS4-47) [LazyLayoutScrollScope]
 foundation/LazyDslSamples.kt/LazyRowSample	compiles
 foundation/LazyDslSamples.kt/StickyHeaderGridSample	ms4	stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
-foundation/LazyDslSamples.kt/StickyHeaderHeaderIndexSample	never	custom layout (measure in guest) [a]
+foundation/LazyDslSamples.kt/StickyHeaderHeaderIndexSample	ms4	stub: a list's layoutInfo describes the items as the host laid them out, and [a]; MS4-12 [offset]; stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
 foundation/LazyDslSamples.kt/StickyHeaderListSample	ms4	stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
-foundation/LazyDslSamples.kt/UsingListLayoutInfoForSideEffectSample	never	custom layout (measure in guest) [a]
+foundation/LazyDslSamples.kt/UsingListLayoutInfoForSideEffectSample	ms4	stub: a list's layoutInfo describes the items as the host laid them out, and [a]
 foundation/LazyDslSamples.kt/UsingListScrollPositionForSideEffectSample	compiles
 foundation/LazyDslSamples.kt/UsingListScrollPositionInCompositionSample	compiles
 foundation/LazyGridSamples.kt/GridAnimateItemSample	compiles
@@ -321,7 +321,7 @@ foundation/LazyStaggeredGridSamples.kt/StaggeredGridAnimateItemSample	compiles
 foundation/MagnifierSamples.kt/MagnifierSample	android-only	unresolved reference 'android'.
 foundation/MutatorMutexSamples.kt/mutatorMutexStateObject	ms4	stub: `MutatorMutex` (class in `androidx.compose.foundation`) is not in the  [MutatorMutex]
 foundation/MutatorMutexSamples.kt/mutatorMutexStateObjectWithReceiver	ms4	stub: `MutatorMutex` (class in `androidx.compose.foundation`) is not in the  [MutatorMutex]
-foundation/OverscrollSample.kt/OverscrollRenderedOnTopOfLazyListDecorations	never	custom layout (measure in guest) [a]
+foundation/OverscrollSample.kt/OverscrollRenderedOnTopOfLazyListDecorations	nopr	gesture state with guest callbacks (MS4-47) ['flingBehavior', overscroll, rememberOverscrollEffect, withoutVisualEffect]
 foundation/OverscrollSample.kt/OverscrollSample	never	Modifier.Node API (guest node code) [Node]; custom layout (measure in guest) [MeasureResult, custom, layout]
 foundation/OverscrollSample.kt/OverscrollWithDraggable_After	nopr	gesture state with guest callbacks (MS4-47) [overscroll, rememberOverscrollEffect]
 foundation/OverscrollSample.kt/OverscrollWithDraggable_Before	compiles
@@ -340,7 +340,7 @@ foundation/ProgressSemanticsSamples.kt/DeterminateProgressSemanticsSample	compil
 foundation/ProgressSemanticsSamples.kt/IndeterminateProgressSemanticsSample	compiles
 foundation/ReceiveContentSamples.kt/ReceiveContentBasicSample	android-only	unresolved reference 'android'.
 foundation/ReceiveContentSamples.kt/ReceiveContentFullSample	android-only	unresolved reference 'android'.
-foundation/Scrollable2DSample.kt/Scrollable2DSample	ms4	stub: `scrollable2D` (modifier in `androidx.compose.foundation.gestures`) is [scrollable2D]; stub: 'consumeScrollDelta': `(androidx.compose.ui.geometry.Offset)->androidx ['consumeScrollDelta']
+foundation/Scrollable2DSample.kt/Scrollable2DSample	nopr	gesture state with guest callbacks (MS4-47) [scrollable2D]
 foundation/ScrollableAreaSamples.kt/ScrollableAreaSample	never	custom layout (measure in guest) [custom, layout, measure]
 foundation/ScrollableSamples.kt/CanScrollSample	ms4	stub: not yet (0.5.x): the host does not report whether a LazyColumn can scr [not]
 foundation/ScrollableSamples.kt/FocusScrollingInLazyRowSample	ms4	stub: `BringIntoViewSpec` (class in `androidx.compose.foundation.gestures`)  [BringIntoViewSpec]; stub: `LocalBringIntoViewSpec` (property in `androidx.compose.foundation.ges [LocalBringIntoViewSpec]
