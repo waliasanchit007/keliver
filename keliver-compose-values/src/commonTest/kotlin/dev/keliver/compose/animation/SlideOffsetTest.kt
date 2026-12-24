@@ -126,6 +126,57 @@ class SlideOffsetTest {
     }
   }
 
+  /** `(it - 75) / 2` is `it / 2 - 37.5`: the constant inside the rounding need not be whole. (A constant from dp is odd on some densities only.) */
+  @Test fun aConstantInsideTheRoundingMayBeAFraction() {
+    val exact: Map<String, (Int) -> Int> = mapOf(
+      "(it - 75) / 2" to { (it - 75) / 2 },
+      "(it - 74) / 2" to { (it - 74) / 2 },
+      "-(it - 75) / 2" to { -(it - 75) / 2 },
+      "(it - 10) / 3" to { (it - 10) / 3 },
+      "(it + 10) / 3" to { (it + 10) / 3 },
+      "(it + 75) * 30 / 100" to { (it + 75) * 30 / 100 },
+      "(it - 131) * 33 / 100" to { (it - 131) * 33 / 100 },
+      "(it * 0.5f - 13.125f).toInt()" to { (it * 0.5f - 13.125f).toInt() },
+      "(it * 0.5f - 13.125f).roundToInt()" to { (it * 0.5f - 13.125f).roundToInt() },
+    )
+    for ((name, lambda) in exact) {
+      val line = travelled(lambda)
+      for (size in -6_000..6_000) assertEquals(lambda(size), line.at(size), "{ $name } for $size")
+    }
+    // A `Float` factor: 1 px at most, as without a constant.
+    val near: Map<String, (Int) -> Int> = mapOf(
+      "((it - 75) * 0.3f).toInt()" to { ((it - 75) * 0.3f).toInt() },
+      "((it - 75) * 0.3f).roundToInt()" to { ((it - 75) * 0.3f).roundToInt() },
+      "-((it - 75) * 0.3f).roundToInt()" to { -((it - 75) * 0.3f).roundToInt() },
+      "((it + 75) * 0.618f).toInt()" to { ((it + 75) * 0.618f).toInt() },
+    )
+    for ((name, lambda) in near) {
+      val line = travelled(lambda)
+      assertEquals(emptyList(), (-6_000..6_000).filter { abs(lambda(it) - line.at(it)) > 1 }, "{ $name }")
+      val off = (-6_000..6_000).count { lambda(it) != line.at(it) }
+      assertTrue(off <= 300, "{ $name }: $off sizes of 12001 are 1 px off")
+    }
+  }
+
+  /** Every whole constant before a division, and every remainder of it. */
+  @Test fun everyConstantBeforeADivisionIsTaken() {
+    for (constant in -40..40) {
+      for (parts in 2..7) {
+        val line = travelled { (it + constant) / parts }
+        for (size in -500..3_000) assertEquals((size + constant) / parts, line.at(size), "{ (it + $constant) / $parts } for $size")
+      }
+    }
+  }
+
+  @Test fun aFractionIsReadOnlyInsideTheRounding() {
+    assertEquals("[0.5,-37.5,8]", slideOffset("x") { (it - 75) / 2 }.toJson().toString())
+    assertEquals(142, SlideOffset.fromJson(Json.parseToJsonElement("[0.5,-37.5,8]")).at(360))
+    // Added after the rounding, a constant is a number of pixels.
+    for (text in listOf("[0.5,-37.5]", "[0.5,-37.5,0]", "[0.5,-37.5,4]", "[0.5,1e12,8]")) {
+      assertFailsWith<RuntimeException>(text) { SlideOffset.fromJson(Json.parseToJsonElement(text)) }
+    }
+  }
+
   @Test fun theWireIsAFactorAndAConstantAndAModeOnlyWhenItIsNotIntegerArithmetic() {
     assertEquals("[-0.5,0]", slideOffset("x") { -it / 2 }.toJson().toString())
     assertEquals("[1,40]", slideOffset("x") { it + 40 }.toJson().toString())
@@ -142,6 +193,10 @@ class SlideOffsetTest {
       "it / 3 * 3" to { it / 3 * 3 },
       "it / 2 * 2" to { it / 2 * 2 },
       "it % 7" to { it % 7 },
+      // Two parts rounded each for itself: no one constant inside one rounding gives their sum.
+      "it / 2 + it / 4" to { it / 2 + it / 4 },
+      "it / 2 + it / 2" to { it / 2 + it / 2 },
+      "(it - 75) / 2 + it / 3" to { (it - 75) / 2 + it / 3 },
       "50 * it" to { 50 * it },
     )
     for ((name, lambda) in lambdas) {
@@ -158,6 +213,7 @@ class SlideOffsetTest {
     val forms: Map<String, (Int) -> Int> = mapOf(
       "{ it }" to { it },
       "{ -it / 2 }" to { -it / 2 },
+      "{ (it - 75) / 2 }" to { (it - 75) / 2 },
       "{ it * 30 / 100 }" to { it * 30 / 100 },
       "{ (it * 0.3f).toInt() }" to { (it * 0.3f).toInt() },
       "{ it - it / 4 }" to { it - it / 4 },

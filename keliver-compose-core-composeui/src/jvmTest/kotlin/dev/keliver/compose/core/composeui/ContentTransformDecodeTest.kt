@@ -107,11 +107,19 @@ class ContentTransformDecodeTest {
     assertEquals(emptyList(), reports)
   }
 
+  /** `{ (it - 75) / 2 }`: a constant inside the rounding may be a fraction. */
+  @Test fun aSlideWithAFractionInsideItsRoundingDecodes() {
+    val t = decode("""{"enter":[{"slideIn":{"spec":{"tween":[100,0,"linear"]},"x":[0.5,-37.5,8],"y":[0,0]}}],"exit":[],"z":0,"size":null}""")
+    assertTrue(t.targetContentEnter != EnterTransition.None)
+    assertEquals(emptyList(), reports)
+  }
+
   /** What a newer guest may send this host: a rounding, a shape of the offset or a part it does not know. Reported, no slide, nothing thrown. */
   @Test fun anOffsetThisHostCannotReadIsReportedAndTheChangeHasNoSlide() {
     val spec = """"spec":{"tween":[100,0,"linear"]}"""
     for (part in listOf(
       """{"slideIn":{$spec,"x":[0.5,0,99]}}""",
+      """{"slideIn":{$spec,"x":[0.5,-37.5]}}""",
       """{"slideIn":{$spec,"x":{"factor":0.5}}}""",
       """{"slideIn":{$spec,"y":"half"}}""",
       """{"slideIntoContainerBy":{$spec,"towards":0}}""",
