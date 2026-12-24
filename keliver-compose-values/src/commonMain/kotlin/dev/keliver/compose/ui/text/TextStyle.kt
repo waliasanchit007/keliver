@@ -393,7 +393,7 @@ public class TextStyle private constructor(
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object TextStyleCodec: JsonCodec<TextStyle>("dev.keliver.compose.TextStyle") {
+public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextStyle") {
   override fun harmless(): TextStyle = TextStyle.Default
 
   /** The keys of `set` this codec reads. */

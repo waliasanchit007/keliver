@@ -46,7 +46,7 @@ public value class FilterQuality internal constructor(public val value: Int) {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object FilterQualityCodec: JsonCodec<FilterQuality>("dev.keliver.compose.FilterQuality") {
+public object FilterQualityCodec : JsonCodec<FilterQuality>("dev.keliver.compose.FilterQuality") {
   override fun harmless(): FilterQuality = FilterQuality.Low
   override fun toJson(value: FilterQuality): JsonElement = JsonPrimitive(value.value)
   override fun fromJson(json: JsonElement): FilterQuality = FilterQuality(json.jsonPrimitive.int)

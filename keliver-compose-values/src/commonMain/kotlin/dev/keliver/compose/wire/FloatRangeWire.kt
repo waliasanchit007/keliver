@@ -45,7 +45,7 @@ public class FloatRangeWire(public val start: Float, public val endInclusive: Fl
   override fun toString(): String = "FloatRangeWire($start..$endInclusive)"
 
   @KeliverGeneratedApi
-  public object Codec: JsonCodec<FloatRangeWire>("dev.keliver.compose.wire.FloatRangeWire") {
+  public object Codec : JsonCodec<FloatRangeWire>("dev.keliver.compose.wire.FloatRangeWire") {
     override fun harmless(): FloatRangeWire = FloatRangeWire(0f, 1f)
     override fun toJson(value: FloatRangeWire): JsonElement =
       JsonArray(listOf(JsonPrimitive(value.start.toCompact()), JsonPrimitive(value.endInclusive.toCompact())))

@@ -253,7 +253,7 @@ public fun WindowInsets.asPaddingValues(density: Any?): Nothing = throw Unsuppor
  * @form window-insets v1
  */
 @KeliverGeneratedApi
-public object WindowInsetsCodec: JsonCodec<WindowInsets>("dev.keliver.compose.WindowInsets") {
+public object WindowInsetsCodec : JsonCodec<WindowInsets>("dev.keliver.compose.WindowInsets") {
   /** Zero insets (a form [read] cannot read is already a name no host knows). */
   override fun harmless(): WindowInsets = DescribedInsets(InsetsSpec.Named("?"))
 

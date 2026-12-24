@@ -339,10 +339,6 @@ public interface Animation<T, V>
 @dev.keliver.compose.KeliverErrorStub
 public class AnimationScope<T, V> private constructor()
 
-@Deprecated("Keliver: `AnimationState` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class AnimationState<T, V> private constructor()
-
 @Deprecated("Keliver: `AnimationVector3D` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class AnimationVector3D private constructor()

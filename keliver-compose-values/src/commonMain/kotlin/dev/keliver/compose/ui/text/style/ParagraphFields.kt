@@ -57,7 +57,7 @@ public value class TextDirection internal constructor(public val value: Int) {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object TextDirectionCodec{
+public object TextDirectionCodec {
   public fun toJson(value: TextDirection): JsonElement = JsonPrimitive(value.value)
   public fun fromJson(json: JsonElement): TextDirection = TextDirection(json.jsonPrimitive.int)
 }
@@ -76,7 +76,7 @@ public value class Hyphens internal constructor(public val value: Int) {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object HyphensCodec{
+public object HyphensCodec {
   public fun toJson(value: Hyphens): JsonElement = JsonPrimitive(value.value)
   public fun fromJson(json: JsonElement): Hyphens = Hyphens(json.jsonPrimitive.int)
 }
@@ -98,7 +98,7 @@ public class TextMotion private constructor(internal val code: Int) {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object TextMotionCodec{
+public object TextMotionCodec {
   public fun toJson(value: TextMotion): JsonElement = JsonPrimitive(value.code)
   public fun fromJson(json: JsonElement): TextMotion = TextMotion.of(json.jsonPrimitive.int)
 }
@@ -140,7 +140,7 @@ public class LineBreak private constructor(internal val code: Int) {
 public val LineBreak.isUnspecified: Boolean get() = this == LineBreak.Unspecified
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object LineBreakCodec{
+public object LineBreakCodec {
   public fun toJson(value: LineBreak): JsonElement = JsonPrimitive(value.code)
   public fun fromJson(json: JsonElement): LineBreak = LineBreak.of(json.jsonPrimitive.int)
 }
@@ -163,7 +163,7 @@ public class TextIndent(
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object TextIndentCodec{
+public object TextIndentCodec {
   public fun toJson(value: TextIndent): JsonElement = buildJsonObject {
     put("firstLine", TextUnitCodec.toJson(value.firstLine))
     put("restLine", TextUnitCodec.toJson(value.restLine))
@@ -248,7 +248,7 @@ public class LineHeightStyle(
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object LineHeightStyleCodec{
+public object LineHeightStyleCodec {
   public fun toJson(value: LineHeightStyle): JsonElement = buildJsonObject {
     put("alignment", JsonPrimitive(value.alignment.topRatio))
     put("trim", JsonPrimitive(value.trim.value))
@@ -284,7 +284,7 @@ public value class BaselineShift(public val multiplier: Float) {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object BaselineShiftCodec{
+public object BaselineShiftCodec {
   public fun toJson(value: BaselineShift): JsonElement = JsonPrimitive(value.multiplier)
   public fun fromJson(json: JsonElement): BaselineShift = BaselineShift(json.jsonPrimitive.float)
 }
@@ -303,7 +303,7 @@ public class TextGeometricTransform(
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object TextGeometricTransformCodec{
+public object TextGeometricTransformCodec {
   public fun toJson(value: TextGeometricTransform): JsonElement = buildJsonObject {
     put("scaleX", JsonPrimitive(value.scaleX))
     put("skewX", JsonPrimitive(value.skewX))

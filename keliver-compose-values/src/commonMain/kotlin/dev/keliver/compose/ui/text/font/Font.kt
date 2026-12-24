@@ -77,7 +77,7 @@ public class FontWeight(public val weight: Int) : Comparable<FontWeight> {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object FontWeightCodec: JsonCodec<FontWeight>("dev.keliver.compose.FontWeight") {
+public object FontWeightCodec : JsonCodec<FontWeight>("dev.keliver.compose.FontWeight") {
   override fun harmless(): FontWeight = FontWeight.Normal
   override fun toJson(value: FontWeight): JsonElement = JsonPrimitive(value.weight)
   override fun fromJson(json: JsonElement): FontWeight = FontWeight(json.jsonPrimitive.int)
@@ -97,7 +97,7 @@ public value class FontStyle(public val value: Int) {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object FontStyleCodec: JsonCodec<FontStyle>("dev.keliver.compose.FontStyle") {
+public object FontStyleCodec : JsonCodec<FontStyle>("dev.keliver.compose.FontStyle") {
   override fun harmless(): FontStyle = FontStyle.Normal
   override fun toJson(value: FontStyle): JsonElement = JsonPrimitive(value.value)
   override fun fromJson(json: JsonElement): FontStyle = FontStyle(json.jsonPrimitive.int)
@@ -132,7 +132,7 @@ public class FontFamily private constructor(public val name: String) {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object FontFamilyCodec: JsonCodec<FontFamily>("dev.keliver.compose.FontFamily") {
+public object FontFamilyCodec : JsonCodec<FontFamily>("dev.keliver.compose.FontFamily") {
   override fun harmless(): FontFamily = FontFamily.Default
   override fun toJson(value: FontFamily): JsonElement = JsonPrimitive(value.name)
   override fun fromJson(json: JsonElement): FontFamily = FontFamily.named(json.jsonPrimitive.content)

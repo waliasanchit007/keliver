@@ -67,7 +67,7 @@ internal class LazyItemStates(
   /** The keys of the items in the window now. */
   fun onComposed(keys: Set<Any>) {
     composed = keys
-    waiting -= keys
+    waiting.removeAll(keys)
   }
 
   fun save(): Any? = (saved?.invoke() as Map<*, *>?)

@@ -107,7 +107,7 @@ public class PerFrameForm(
   public fun compile(): CompiledPerFrameForm = decode(json)
 
   @KeliverGeneratedApi
-  public object Codec: JsonCodec<PerFrameForm>("dev.keliver.compose.wire.PerFrameForm") {
+  public object Codec : JsonCodec<PerFrameForm>("dev.keliver.compose.wire.PerFrameForm") {
     override fun toJson(value: PerFrameForm): JsonElement = value.json
     override fun fromJson(json: JsonElement): PerFrameForm = PerFrameForm(json)
     override fun harmless(): PerFrameForm = PerFrameForm(JsonObject(emptyMap()))

@@ -12,6 +12,7 @@ import dev.keliver.compose.ui.unit.dp
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ButtonColors.Codec::class)
 public class ButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ButtonColors>("dev.keliver.compose.material3.ButtonColors", ::ButtonColors)
 
   public companion object {
@@ -24,6 +25,7 @@ public class ButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.kel
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ButtonElevation.Codec::class)
 public class ButtonElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ButtonElevation>("dev.keliver.compose.material3.ButtonElevation", ::ButtonElevation)
 
   public companion object {
@@ -36,6 +38,7 @@ public class ButtonElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = CardColors.Codec::class)
 public class CardColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<CardColors>("dev.keliver.compose.material3.CardColors", ::CardColors)
 
   public companion object {
@@ -48,6 +51,7 @@ public class CardColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliv
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = CardElevation.Codec::class)
 public class CardElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<CardElevation>("dev.keliver.compose.material3.CardElevation", ::CardElevation)
 
   public companion object {
@@ -60,6 +64,7 @@ public class CardElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.ke
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = CheckboxColors.Codec::class)
 public class CheckboxColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<CheckboxColors>("dev.keliver.compose.material3.CheckboxColors", ::CheckboxColors)
 
   public companion object {
@@ -72,6 +77,7 @@ public class CheckboxColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ChipColors.Codec::class)
 public class ChipColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ChipColors>("dev.keliver.compose.material3.ChipColors", ::ChipColors)
 
   public companion object {
@@ -84,6 +90,7 @@ public class ChipColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliv
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ChipElevation.Codec::class)
 public class ChipElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ChipElevation>("dev.keliver.compose.material3.ChipElevation", ::ChipElevation)
 
   public companion object {
@@ -96,6 +103,7 @@ public class ChipElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.ke
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = DatePickerColors.Codec::class)
 public class DatePickerColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<DatePickerColors>("dev.keliver.compose.material3.DatePickerColors", ::DatePickerColors)
 
   public companion object {
@@ -108,6 +116,7 @@ public class DatePickerColors(call: dev.keliver.compose.wire.DefaultsCall) : dev
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = DatePickerFormatter.Codec::class)
 public class DatePickerFormatter(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<DatePickerFormatter>("dev.keliver.compose.material3.DatePickerFormatter", ::DatePickerFormatter)
 
   public companion object {
@@ -120,6 +129,7 @@ public class DatePickerFormatter(call: dev.keliver.compose.wire.DefaultsCall) : 
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = FloatingActionButtonElevation.Codec::class)
 public class FloatingActionButtonElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<FloatingActionButtonElevation>("dev.keliver.compose.material3.FloatingActionButtonElevation", ::FloatingActionButtonElevation)
 
   public companion object {
@@ -132,6 +142,7 @@ public class FloatingActionButtonElevation(call: dev.keliver.compose.wire.Defaul
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = IconButtonColors.Codec::class)
 public class IconButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<IconButtonColors>("dev.keliver.compose.material3.IconButtonColors", ::IconButtonColors)
 
   public companion object {
@@ -144,6 +155,7 @@ public class IconButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = IconToggleButtonColors.Codec::class)
 public class IconToggleButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<IconToggleButtonColors>("dev.keliver.compose.material3.IconToggleButtonColors", ::IconToggleButtonColors)
 
   public companion object {
@@ -156,6 +168,7 @@ public class IconToggleButtonColors(call: dev.keliver.compose.wire.DefaultsCall)
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ListItemColors.Codec::class)
 public class ListItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ListItemColors>("dev.keliver.compose.material3.ListItemColors", ::ListItemColors)
 
   public companion object {
@@ -168,6 +181,7 @@ public class ListItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = MenuItemColors.Codec::class)
 public class MenuItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<MenuItemColors>("dev.keliver.compose.material3.MenuItemColors", ::MenuItemColors)
 
   public companion object {
@@ -180,6 +194,7 @@ public class MenuItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = NavigationBarItemColors.Codec::class)
 public class NavigationBarItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationBarItemColors>("dev.keliver.compose.material3.NavigationBarItemColors", ::NavigationBarItemColors)
 
   public companion object {
@@ -192,6 +207,7 @@ public class NavigationBarItemColors(call: dev.keliver.compose.wire.DefaultsCall
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = NavigationDrawerItemColors.Codec::class)
 public class NavigationDrawerItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationDrawerItemColors>("dev.keliver.compose.material3.NavigationDrawerItemColors", ::NavigationDrawerItemColors)
 
   public companion object {
@@ -204,6 +220,7 @@ public class NavigationDrawerItemColors(call: dev.keliver.compose.wire.DefaultsC
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = NavigationItemColors.Codec::class)
 public class NavigationItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationItemColors>("dev.keliver.compose.material3.NavigationItemColors", ::NavigationItemColors)
 
   public companion object {
@@ -216,6 +233,7 @@ public class NavigationItemColors(call: dev.keliver.compose.wire.DefaultsCall) :
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = NavigationRailItemColors.Codec::class)
 public class NavigationRailItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationRailItemColors>("dev.keliver.compose.material3.NavigationRailItemColors", ::NavigationRailItemColors)
 
   public companion object {
@@ -228,6 +246,7 @@ public class NavigationRailItemColors(call: dev.keliver.compose.wire.DefaultsCal
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = RadioButtonColors.Codec::class)
 public class RadioButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<RadioButtonColors>("dev.keliver.compose.material3.RadioButtonColors", ::RadioButtonColors)
 
   public companion object {
@@ -240,6 +259,7 @@ public class RadioButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : de
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = RichTooltipColors.Codec::class)
 public class RichTooltipColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<RichTooltipColors>("dev.keliver.compose.material3.RichTooltipColors", ::RichTooltipColors)
 
   public companion object {
@@ -252,6 +272,7 @@ public class RichTooltipColors(call: dev.keliver.compose.wire.DefaultsCall) : de
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SearchBarColors.Codec::class)
 public class SearchBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SearchBarColors>("dev.keliver.compose.material3.SearchBarColors", ::SearchBarColors)
 
   public companion object {
@@ -264,6 +285,7 @@ public class SearchBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SegmentedButtonColors.Codec::class)
 public class SegmentedButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SegmentedButtonColors>("dev.keliver.compose.material3.SegmentedButtonColors", ::SegmentedButtonColors)
 
   public companion object {
@@ -276,6 +298,7 @@ public class SegmentedButtonColors(call: dev.keliver.compose.wire.DefaultsCall) 
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SelectableChipColors.Codec::class)
 public class SelectableChipColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SelectableChipColors>("dev.keliver.compose.material3.SelectableChipColors", ::SelectableChipColors)
 
   public companion object {
@@ -288,6 +311,7 @@ public class SelectableChipColors(call: dev.keliver.compose.wire.DefaultsCall) :
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SelectableChipElevation.Codec::class)
 public class SelectableChipElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SelectableChipElevation>("dev.keliver.compose.material3.SelectableChipElevation", ::SelectableChipElevation)
 
   public companion object {
@@ -300,6 +324,7 @@ public class SelectableChipElevation(call: dev.keliver.compose.wire.DefaultsCall
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SliderColors.Codec::class)
 public class SliderColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SliderColors>("dev.keliver.compose.material3.SliderColors", ::SliderColors)
 
   public companion object {
@@ -312,6 +337,7 @@ public class SliderColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.kel
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SwitchColors.Codec::class)
 public class SwitchColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SwitchColors>("dev.keliver.compose.material3.SwitchColors", ::SwitchColors)
 
   public companion object {
@@ -324,6 +350,7 @@ public class SwitchColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.kel
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = TextFieldColors.Codec::class)
 public class TextFieldColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<TextFieldColors>("dev.keliver.compose.material3.TextFieldColors", ::TextFieldColors)
 
   public companion object {
@@ -336,6 +363,7 @@ public class TextFieldColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = TimePickerColors.Codec::class)
 public class TimePickerColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<TimePickerColors>("dev.keliver.compose.material3.TimePickerColors", ::TimePickerColors)
 
   public companion object {
@@ -348,6 +376,7 @@ public class TimePickerColors(call: dev.keliver.compose.wire.DefaultsCall) : dev
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = TimePickerLayoutType.Codec::class)
 public class TimePickerLayoutType(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<TimePickerLayoutType>("dev.keliver.compose.material3.TimePickerLayoutType", ::TimePickerLayoutType)
 
   public companion object {
@@ -360,6 +389,7 @@ public class TimePickerLayoutType(call: dev.keliver.compose.wire.DefaultsCall) :
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = TopAppBarColors.Codec::class)
 public class TopAppBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<TopAppBarColors>("dev.keliver.compose.material3.TopAppBarColors", ::TopAppBarColors)
 
   public companion object {
@@ -372,6 +402,7 @@ public class TopAppBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = WideNavigationRailColors.Codec::class)
 public class WideNavigationRailColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<WideNavigationRailColors>("dev.keliver.compose.material3.WideNavigationRailColors", ::WideNavigationRailColors)
 
   public companion object {

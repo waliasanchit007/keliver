@@ -110,14 +110,14 @@ public object Arrangement {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object HorizontalArrangementCodec: JsonCodec<Arrangement.Horizontal>("dev.keliver.compose.Arrangement.Horizontal") {
+public object HorizontalArrangementCodec : JsonCodec<Arrangement.Horizontal>("dev.keliver.compose.Arrangement.Horizontal") {
   override fun harmless(): Arrangement.Horizontal = Arrangement.Start
   override fun toJson(value: Arrangement.Horizontal): JsonElement = Arrangement.toJson(value.code, value)
   override fun fromJson(json: JsonElement): Arrangement.Horizontal = Arrangement.fromJson(json)
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object VerticalArrangementCodec: JsonCodec<Arrangement.Vertical>("dev.keliver.compose.Arrangement.Vertical") {
+public object VerticalArrangementCodec : JsonCodec<Arrangement.Vertical>("dev.keliver.compose.Arrangement.Vertical") {
   override fun harmless(): Arrangement.Vertical = Arrangement.Top
   override fun toJson(value: Arrangement.Vertical): JsonElement = Arrangement.toJson(value.code, value)
   override fun fromJson(json: JsonElement): Arrangement.Vertical = Arrangement.fromJson(json)

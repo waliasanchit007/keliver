@@ -75,7 +75,7 @@ public class HostPainter internal constructor(public val name: String) : Painter
 public fun hostPainter(name: String): Painter = HostPainter(name)
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object PainterCodec: JsonCodec<Painter>("dev.keliver.compose.Painter") {
+public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
   /** An empty painter: it draws nothing. */
   override fun harmless(): Painter = ColorPainter(Color.Transparent)
   override fun toJson(value: Painter): JsonElement = when (value) {

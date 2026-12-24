@@ -91,7 +91,7 @@ internal fun pack(type: TextUnitType, value: Float): TextUnit =
 @Stable public val Double.em: TextUnit get() = pack(TextUnitType.Em, toFloat())
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object TextUnitCodec: JsonCodec<TextUnit>("dev.keliver.compose.TextUnit") {
+public object TextUnitCodec : JsonCodec<TextUnit>("dev.keliver.compose.TextUnit") {
   override fun harmless(): TextUnit = TextUnit.Unspecified
   override fun toJson(value: TextUnit): JsonElement = JsonPrimitive(
     when (value.type) {

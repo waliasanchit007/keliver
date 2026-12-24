@@ -49,7 +49,7 @@ public sealed interface PageSize {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object PageSizeCodec: JsonCodec<PageSize>("dev.keliver.compose.PageSize") {
+public object PageSizeCodec : JsonCodec<PageSize>("dev.keliver.compose.PageSize") {
   override fun harmless(): PageSize = PageSize.Fill
 
   override fun toJson(value: PageSize): JsonElement = when (value) {

@@ -188,7 +188,7 @@ public val DefaultShadowColor: Color = Color(0xFF000000)
  * `Xxx` ends in `Defaults`) is added the first time it is referenced.
  */
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object ColorRefs{
+public object ColorRefs {
   private val all: MutableList<String> = mutableListOf(
     "LocalContentColor",
     "colorScheme.primary", "colorScheme.onPrimary", "colorScheme.primaryContainer", "colorScheme.onPrimaryContainer",
@@ -216,7 +216,7 @@ public object ColorRefs{
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object ColorCodec: JsonCodec<Color>("dev.keliver.compose.Color") {
+public object ColorCodec : JsonCodec<Color>("dev.keliver.compose.Color") {
   /** Unspecified: Compose uses its own default. */
   override fun harmless(): Color = Color.Unspecified
   override fun toJson(value: Color): JsonElement = when {

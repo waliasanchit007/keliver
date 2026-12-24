@@ -68,7 +68,7 @@ public sealed interface StaggeredGridCells {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object StaggeredGridCellsCodec: JsonCodec<StaggeredGridCells>("dev.keliver.compose.StaggeredGridCells") {
+public object StaggeredGridCellsCodec : JsonCodec<StaggeredGridCells>("dev.keliver.compose.StaggeredGridCells") {
   override fun harmless(): StaggeredGridCells = StaggeredGridCells.Fixed(1)
 
   override fun toJson(value: StaggeredGridCells): JsonElement = when (value) {

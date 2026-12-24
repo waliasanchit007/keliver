@@ -190,14 +190,14 @@ public class ExitTransition internal constructor(@property:KeliverGeneratedApi p
  * @form enter-exit-transition v1
  */
 @KeliverGeneratedApi
-public object EnterTransitionCodec: JsonCodec<EnterTransition>("dev.keliver.compose.EnterTransition") {
+public object EnterTransitionCodec : JsonCodec<EnterTransition>("dev.keliver.compose.EnterTransition") {
   override fun harmless(): EnterTransition = EnterTransition.None
   override fun toJson(value: EnterTransition): JsonElement = JsonArray(value.parts)
   override fun fromJson(json: JsonElement): EnterTransition = EnterTransition(json.jsonArray.toList())
 }
 
 @KeliverGeneratedApi
-public object ExitTransitionCodec: JsonCodec<ExitTransition>("dev.keliver.compose.ExitTransition") {
+public object ExitTransitionCodec : JsonCodec<ExitTransition>("dev.keliver.compose.ExitTransition") {
   override fun harmless(): ExitTransition = ExitTransition.None
   override fun toJson(value: ExitTransition): JsonElement = JsonArray(value.parts)
   override fun fromJson(json: JsonElement): ExitTransition = ExitTransition(json.jsonArray.toList())

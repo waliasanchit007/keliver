@@ -180,7 +180,7 @@ public class LazyListStateWire(
 }
 
 @KeliverGeneratedApi
-public object LazyListStateWireCodec: JsonCodec<LazyListStateWire>("dev.keliver.compose.LazyListState") {
+public object LazyListStateWireCodec : JsonCodec<LazyListStateWire>("dev.keliver.compose.LazyListState") {
   override fun harmless(): LazyListStateWire = LazyListStateWire(0, 0, null)
 
   override fun toJson(value: LazyListStateWire): JsonElement = buildJsonObject {
