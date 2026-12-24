@@ -9,6 +9,60 @@
 | + reveal, heavy | 17.94 → 13.39 | 14.37 → 4.78 | 4.86 → 3.12 | 1.17 → 9.60 |
 | `ret` (control) | 12.61 → 12.56 | 3.67 → 3.60 | 3.03 → 2.97 | 0.72 → 0.70 |
 
+## On the A12 (2026-12-24, 60 Hz): before (keliver-nav of 05be64c7b) and after (#589), the same kit
+
+Milliseconds from the finger's UP to the end of the frame that draws it: the median of the launch medians, and in brackets the standard
+deviation of those medians (stage `back`: 3 launches per arm, 27 opens and 27 system backs). Shell: the destination's first draw.
+
+| Stage `back` | open, shell: before → after | open, data: before → after | back: before → after |
+|---|---|---|---|
+| simple, `ret` (control) | - | 224.7 (5.6) → 223.7 (15.3) | 90.6 (2.0) → 94.2 (4.3) |
+| simple, kept | - | 209.0 (1.2) → **145.2** (4.6) | 176.2 (1.5) → **101.3** (11.2) |
+| simple, kept + reveal | 21.0 → 22.2 | 233.2 (4.0) → **161.8** (0.7) | 175.6 (7.4) → **110.8** (7.1) |
+| heavy, `ret` (control) | - | 634.5 (8.0) → 635.1 (8.3) | 125.2 (4.7) → 128.8 (2.4) |
+| heavy, kept | - | 282.4 (2.8) → **212.5** (7.9) | 236.5 (4.8) → **104.7** (5.2) |
+| heavy, kept + reveal | 25.2 → 25.1 | 297.5 (0.6) → **227.9** (5.1) | 237.5 (0.8) → **109.7** (2.6) |
+
+B-4 (back no slower than `ret`): before MISSED by 85 ms (simple) and 112 (heavy); after, heavy is 19 to 24 ms FASTER (MET), simple 7 to 17 ms
+slower, inside the spread of three launches (NOT DISTINGUISHABLE). Stage `quick`, after only, 5 launches, a FRESH preparation: simple data
+131.1 (0.7), with the reveal shell 20.4 and data 160.5 (2.9); native 27.6. B-1's 100 ms for a simple screen is still not reached.
+
+| Stage `retap` (another row, tapped as soon as the list is drawn; 2 launches, 18 taps) | before | #589 as it was | after its fix (**estimate**, not measured on a phone) |
+|---|---|---|---|
+| simple, kept: data; kept entry bound | 210.7; 18 of 18 | **235.6; 0 of 18** | about 190 to 215; all |
+| simple, kept + reveal | 231.3 (shell 17.7); 18 of 18 | **235.9; 0 of 18** | about 190 to 215, no shell; all |
+| heavy, kept | 276.8; 18 of 18 | **619.5; 0 of 18** | about 300 to 340; all |
+| heavy, kept + reveal | 297.0 (shell 22.5); 18 of 18 | **637.4; 0 of 18** | about 300 to 340, no shell; all |
+| `ret`, simple; heavy | 217.8 to 219.1; 617.2 to 619.7 | the same | |
+
+The same steps on the Mac (QuickJS, guest work only, ms; medians of 5 passes of 20 laps, the three bundles interleaved; the re-tap comes after the
+back's own frame and no other). The harness shows the regression, and what the fix makes of it:
+
+| Arm | | before | #589 as it was | after its fix |
+|---|---|---|---|---|
+| kept, simple | open | 11.77 | 13.68 (inline) | 7.93 |
+| | back | 9.50 | 4.18 (nothing kept) | 4.77 |
+| | quick re-tap | 12.27 | 13.89 (inline) | 12.42, of it 4.49 the click with the park |
+| kept, heavy | open | 16.46 | 43.76 (inline) | 12.66 |
+| | back | 14.39 | 6.61 (nothing kept) | 4.81 |
+| | quick re-tap | 17.11 | 44.15 (inline) | 22.21, of it 9.28 the click with the park |
+
+**The regression.** A park is told to its content one frame late, and the content composes it in the frame after that. A tap before then found an
+entry whose park had not composed, and `tryBind` dropped such an entry and composed the detail inline. Under the default gate nothing prepares
+the kind again, so one quick tap ended it for as long as the list stayed. Now the tap composes the park itself and binds the entry
+(`docs/nf5-b2/DESIGN.md`, 2.3). What stays different from before: a tap that quick has no shell (the kept content is not at its epoch when the
+finger lifts, so the container has nothing to show). A tap about a tenth of a second after the list is drawn, or later, has it as before.
+
+**The work after the back** (`AFTER`): 45 ms (simple) and 91 ms (heavy) of guest work in one frame, once the list is on screen, over 180 and
+225 ms after the UP. It is the work the back's frame no longer does, moved, not added. **What a person can notice:** nothing is drawn from
+it, and what the host does alone (a press highlight, a scroll over rows that are there) goes on. A tap, or a fling that needs new rows, in
+those milliseconds waits up to 45 or 91 ms for the guest. Before, everyone waited that long for the list itself, at every back.
+**Not split, not put off:** it is one composition, which Compose does not interrupt. Splitting it takes kinds with sections (a
+composition per section, one per frame), which `docs/nf5-b2/DESIGN.md` prices at about 9.5 agent-days with the heavy and list kinds. Waiting for an idle moment is small to write, but until that
+moment the kept entry has no shell to show, and a tap has to compose the park itself: more taps would lose the reveal than now wait.
+
+## The rest
+
 The late tell of a park (`p` below) is an effect that is ALWAYS composed. A first version composed it only while a park waited, and that group,
 before the whole stack in the slot table, kept the back's main composition at 4.3 to 4.6 ms: cause 2 below, once more. The branch
 `spike/bind-gap` holds the harness and the patches; the commands at the end run there only. The rest of this page is the spike's, as written.
