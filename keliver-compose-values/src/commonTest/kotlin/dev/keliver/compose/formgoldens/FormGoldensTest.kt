@@ -35,6 +35,18 @@ import dev.keliver.compose.foundation.layout.exclude
 import dev.keliver.compose.foundation.layout.hostDefaultsInsets
 import dev.keliver.compose.foundation.layout.only
 import dev.keliver.compose.foundation.layout.union
+import dev.keliver.compose.ui.graphics.BlendMode
+import dev.keliver.compose.ui.graphics.Brush
+import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.PathFillType
+import dev.keliver.compose.ui.graphics.SolidColor
+import dev.keliver.compose.ui.graphics.StrokeCap
+import dev.keliver.compose.ui.graphics.StrokeJoin
+import dev.keliver.compose.ui.graphics.vector.ImageVector
+import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
+import dev.keliver.compose.ui.graphics.vector.addPathNodes
+import dev.keliver.compose.ui.graphics.vector.group
+import dev.keliver.compose.ui.graphics.vector.path
 import dev.keliver.compose.ui.text.ParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.SpanStyle
@@ -125,6 +137,34 @@ class FormGoldensTest {
       ),
     )
     assertEquals(FormGoldens.ANNOTATED_STRING, wire.json.toString())
+  }
+
+  @Test fun imageVector() {
+    val own = ImageVector.Builder("Bell", 24.dp, 20.dp, 48f, 40f, Color.Red, BlendMode.SrcAtop, autoMirror = true).apply {
+      path(fill = SolidColor(Color.Black)) { moveTo(1f, 2f).lineToRelative(-3.5f, 0.25f).close() }
+      group("turned", 45f, 1f, 2f, 0.5f, 2f, -3f, 4.25f, addPathNodes("M0 0H8v8z")) {
+        path(
+          name = "ring",
+          stroke = SolidColor(Color.White),
+          strokeAlpha = 0.5f,
+          strokeLineWidth = 2f,
+          strokeLineCap = StrokeCap.Round,
+          strokeLineJoin = StrokeJoin.Bevel,
+          strokeLineMiter = 1f,
+        ) { moveTo(1f, 1f).arcToRelative(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, dx1 = 3f, dy1 = 4f) }
+      }
+      addPath(
+        pathData = addPathNodes("M0 0L9 9"),
+        pathFillType = PathFillType.EvenOdd,
+        fill = Brush.sweepGradient(listOf(Color.Red, Color.Blue)),
+        fillAlpha = 0.5f,
+        trimPathStart = 0.25f,
+        trimPathEnd = 0.75f,
+        trimPathOffset = 0.125f,
+      )
+    }.build()
+    val text = listOf(ImageVector("Filled.Info"), own).joinToString("\n") { ImageVectorCodec.toJson(it).toString() }
+    assertEquals(FormGoldens.IMAGE_VECTOR, text)
   }
 
   @Test fun keyboardActions() {

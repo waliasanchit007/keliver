@@ -99,6 +99,7 @@ class UnknownFormsAreNeverThrownTest {
     "call-record" to "wire.CallRecordWire\$Codec",
     "defaults-call" to "material3.ButtonColors\$Codec",
     "enter-exit-transition" to "animation.EnterTransitionCodec",
+    "image-vector" to "ui.graphics.vector.ImageVectorCodec",
     "keyboard-actions" to "wire.KeyboardActionsWire\$Codec",
     "per-frame" to "wire.PerFrameForm\$Codec",
     "window-insets" to "foundation.layout.WindowInsetsCodec",
