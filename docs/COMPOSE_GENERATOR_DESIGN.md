@@ -4717,7 +4717,9 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    fields lose characters with such a guest too; (h) a guest's rule (an uppercase, a separator) shows once it has answered the last keystroke, not between two fast ones; (i) a held caret move
    can reach the guest after a tap on another widget that the guest handles (only the field's own events flush it); (j) a guest that keeps its *old value* for a whole refused text (`if (ok) v =
    it`) loses the good characters typed right after the refused one when its frames coalesce (`filter` and `take` do not); (k) the same letter typed over itself selected is no change of text for
-   Compose, so a clear that arrives after it takes it. (d), (e) and (f) have one cause: an event carries the whole text, made on what the host last knew. **What would end them:** either
+   Compose, so a clear that arrives after it takes it; (l) **a chip that sets a text the field itself held a moment before** (the user types `Yes please` fast, and
+   presses the chip `Yes` before the app answered) looks like an app that has not drawn the last keystrokes yet: if the user stops there the field shows `Yes`, two frames later; if they type on at once it can keep
+   ` please` before the new letters. Both sides still end equal. (d), (e) and (f) have one cause: an event carries the whole text, made on what the host last knew. **What would end them:** either
    the guest runtime holds a text event until the next frame when a handler has changed state since the last one (`treehouseCompose.kt` hands events straight to the handlers today; guest code
    only, no wire change, so possible after the freeze; not tried), or an event says which guest text it was made
    on and the guest's wrapper rebases it before the handler runs (one more argument on the event, a wire change).

@@ -245,7 +245,7 @@ internal class TextFieldMachine(
     val earlier = doubt
     doubt = null
     // Set before the event that this late text answers: the event wrote over it in the guest.
-    val setBefore = earlier != null && (earlier.strange || earlier.drawn.isNotEmpty())
+    val setBefore = earlier != null && (earlier.strange || earlier.drawn.isNotEmpty() || (late && earlier.own.isNotEmpty()))
     if (!moved) {
       if (overtaken && setBefore) {
         apply(earlier!!.drawn, earlier.doc) { it in earlier.own && it !in inShown }
@@ -404,8 +404,8 @@ internal class TextFieldMachine(
     val ids = IntArray(text.length) { NONE }
     val used = HashSet<Int>()
     if (moved) {
-      // The text of the event it answered last, which it had not drawn then: that text, late.
-      if (text != guest.text) events[answered]?.takeIf { it.text == text }?.let { return it }
+      // The text of the event it answered last, which it had not drawn then: that text, late. (After a clear it is new: a rule's.)
+      if (text != guest.text && guest.text.isNotEmpty()) events[answered]?.takeIf { it.text == text }?.let { return it }
       align(event.text, text) { base, i -> if (used.add(event.ids[base])) ids[i] = event.ids[base] }
       // The same letters as before: the same characters, unless the event has newer ones ("3" sent and cleared, "x3" typed, a filter).
       if (text == guest.text && guest.ids.count { it in event.set } >= used.size) return guest

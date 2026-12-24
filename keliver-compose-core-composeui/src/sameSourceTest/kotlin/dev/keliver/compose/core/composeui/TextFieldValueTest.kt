@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
@@ -47,10 +49,14 @@ import dev.keliver.compose.core.composeui.samples.guest.M3SelectAllOnFocus as Gu
 import dev.keliver.compose.core.composeui.samples.guest.M3ValueFields as GuestM3ValueFields
 import dev.keliver.compose.ui.focus.onFocusChanged
 import dev.keliver.compose.ui.text.input.TextFieldValue
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * U76 (design §45.2): the text fields that take a `TextFieldValue`, typed into on the JVM harness through the real protocol (the guest's
@@ -370,6 +376,93 @@ class TextFieldValueTest {
     pump(host, 6)
     field(0).assertTextEquals("you")
     assertEquals(listOf(if (values) "hello|5" else "hello"), sends)
+  }
+
+  /** Runs what was dispatched only when the test says so: a flow collected on it reaches the app's state a frame after the event. */
+  private class FrameLater : CoroutineDispatcher() {
+    private val queue = ArrayDeque<Runnable>()
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+      queue += block
+    }
+
+    fun run() {
+      while (true) queue.removeFirstOrNull()?.run() ?: return
+    }
+  }
+
+  /** A chat whose text is a view model's `StateFlow`, sent by the keyboard or by a button. */
+  @Suppress("ktlint:compose:modifier-missing-check", "ktlint:standard:function-naming")
+  @Composable
+  private fun FlowChat(values: Boolean, text: MutableStateFlow<TextFieldValue>, later: FrameLater) {
+    val v by text.collectAsState(later)
+    val send = {
+      sends += text.value.text
+      text.value = TextFieldValue("")
+    }
+    val options = dev.keliver.compose.foundation.text.KeyboardOptions(imeAction = dev.keliver.compose.ui.text.input.ImeAction.Send)
+    val actions = dev.keliver.compose.foundation.text.KeyboardActions(onSend = { send() })
+    dev.keliver.compose.foundation.layout.Column {
+      if (values) {
+        dev.keliver.compose.foundation.text.BasicTextField(v, { text.value = it }, keyboardOptions = options, keyboardActions = actions)
+      } else {
+        dev.keliver.compose.foundation.text.BasicTextField(v.text, { text.value = TextFieldValue(it) }, keyboardOptions = options, keyboardActions = actions)
+      }
+      dev.keliver.compose.material3.Button(onClick = send) { dev.keliver.compose.material3.Text("Send") }
+    }
+  }
+
+  // Every answer first shows the state before the event, and the new one a frame later.
+  private fun flowChat(test: ComposeUiTest.(host: GuestOnHost, tap: EventTap, frame: () -> Unit) -> Unit) {
+    for (values in listOf(false, true)) {
+      sends.clear()
+      runComposeUiTest {
+        val later = FrameLater()
+        val text = MutableStateFlow(TextFieldValue(""))
+        val (host, tap) = open { FlowChat(values, text, later) }
+        val frame = {
+          pump(host, 1)
+          later.run()
+        }
+        repeat(3) { frame() }
+        test(host, tap, frame)
+      }
+    }
+  }
+
+  @Test fun aStateFlowCollectedAFrameLateKeepsEveryLetter() = flowChat { _, _, frame ->
+    for (i in 1..5) {
+      field(0).performTextInput("hello".substring(i - 1, i))
+      frame()
+      field(0).assertTextEquals("hello".take(i))
+    }
+    repeat(6) { frame() }
+    field(0).assertTextEquals("hello")
+  }
+
+  @Test fun aStateFlowCollectedAFrameLateIsSentAndTypedOnByTheKeyboard() = sendAndTypeOnALateFlow { field(0).performImeAction() }
+
+  @Test fun aStateFlowCollectedAFrameLateIsSentAndTypedOnByAButton() = sendAndTypeOnALateFlow { onNodeWithText("Send").performClick() }
+
+  private fun sendAndTypeOnALateFlow(send: ComposeUiTest.() -> Unit) = flowChat { _, tap, frame ->
+    for (c in "hello") {
+      field(0).performTextInput(c.toString())
+      frame()
+    }
+    repeat(4) { frame() }
+    tap.hold = true
+    send()
+    for (c in "you") field(0).performTextInput(c.toString())
+    waitForIdle()
+    while (tap.queued > 0) {
+      tap.releaseOne()
+      frame()
+      frame()
+    }
+    tap.release()
+    repeat(8) { frame() }
+    field(0).assertTextEquals("you")
+    assertEquals(listOf("hello"), sends)
   }
 
   @Suppress("ktlint:compose:modifier-missing-check", "ktlint:standard:function-naming")
