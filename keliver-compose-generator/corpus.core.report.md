@@ -123,6 +123,8 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `LazyItemScope.fillParentMaxWidth(fraction)` | modifier | full | 2 |  |
 | `LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 2 |  |
 | `RowScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
+| `RowScope.alignBy(alignmentLine)` | modifier | full | 1 | no optional parameter: one sample |
+| `RowScope.alignByBaseline()` | modifier | full | 1 | no optional parameter: one sample |
 | `RowScope.weight(weight,fill)` | modifier | full | 2 |  |
 | `absoluteOffset(offset)` | modifier | full | 1 | no optional parameter: one sample |
 | `alpha(alpha)` | modifier | full | 1 | no optional parameter: one sample |
@@ -168,6 +170,10 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `padding(horizontal,vertical)` | modifier | full | 2 |  |
 | `padding(paddingValues)` | modifier | full | 1 | no optional parameter: one sample |
 | `padding(start,top,end,bottom)` | modifier | full | 2 |  |
+| `paddingFrom(alignmentLine,before:Dp,after)` | modifier | full | 2 |  |
+| `paddingFrom(alignmentLine,before:TextUnit,after)` | modifier | full | 2 |  |
+| `paddingFromBaseline(top:Dp,bottom)` | modifier | full | 2 |  |
+| `paddingFromBaseline(top:TextUnit,bottom)` | modifier | full | 2 |  |
 | `requiredHeight(height)` | modifier | full | 1 | no optional parameter: one sample |
 | `requiredHeight(intrinsicSize)` | modifier | full | 1 | no optional parameter: one sample |
 | `requiredHeightIn(min,max)` | modifier | full | 2 |  |
@@ -353,4 +359,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors |
 
-347 entries: 306 full, 16 partial, 0 defaults only, 25 none (each with its reason); 0 uncovered (no sample and no reason).
+353 entries: 312 full, 16 partial, 0 defaults only, 25 none (each with its reason); 0 uncovered (no sample and no reason).

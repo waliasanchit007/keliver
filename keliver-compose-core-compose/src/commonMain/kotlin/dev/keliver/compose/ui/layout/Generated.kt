@@ -314,7 +314,7 @@ public interface SubcomposeSlotReusePolicy
 @dev.keliver.compose.KeliverErrorStub
 public class TestModifierUpdater private constructor()
 
-@Deprecated("Keliver: Compose has no vertical alignment line of its own, and one of yours is measured on the host. In a Column use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Compose has no vertical alignment line of its own, and one of yours is measured on the host. Use align(Alignment.Start), CenterHorizontally or End in a Column; otherwise an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class VerticalAlignmentLine private constructor()
 

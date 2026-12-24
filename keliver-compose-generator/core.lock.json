@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 35,
+  "level": 36,
   "nextWidgetTag": 131,
-  "nextModifierTag": 102,
+  "nextModifierTag": 108,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -3561,6 +3561,24 @@
         "alignment": 1
       }
     },
+    "androidx.compose.foundation.layout/RowScope#alignBy(alignmentLine:androidx.compose.ui.layout.HorizontalAlignmentLine)": {
+      "tag": 103,
+      "name": "GenRowScopeAlignBy1",
+      "params": {
+        "alignmentLine": 1
+      },
+      "since": 36,
+      "wire": {
+        "alignmentLine": 36
+      }
+    },
+    "androidx.compose.foundation.layout/RowScope#alignByBaseline()": {
+      "tag": 102,
+      "name": "GenRowScopeAlignByBaseline1",
+      "params": {},
+      "since": 36,
+      "wire": {}
+    },
     "androidx.compose.foundation.layout/RowScope#weight(weight:kotlin.Float,fill:kotlin.Boolean)": {
       "tag": 12,
       "name": "GenRowScopeWeight1",
@@ -3813,6 +3831,62 @@
         "top": 1,
         "end": 1,
         "bottom": 1
+      }
+    },
+    "androidx.compose.foundation.layout/paddingFrom(alignmentLine:androidx.compose.ui.layout.AlignmentLine,before:androidx.compose.ui.unit.Dp,after:androidx.compose.ui.unit.Dp)": {
+      "tag": 106,
+      "name": "GenPaddingFrom1",
+      "params": {
+        "alignmentLine": 1,
+        "before": 2,
+        "after": 3
+      },
+      "since": 36,
+      "wire": {
+        "alignmentLine": 36,
+        "before": 36,
+        "after": 36
+      }
+    },
+    "androidx.compose.foundation.layout/paddingFrom(alignmentLine:androidx.compose.ui.layout.AlignmentLine,before:androidx.compose.ui.unit.TextUnit,after:androidx.compose.ui.unit.TextUnit)": {
+      "tag": 107,
+      "name": "GenPaddingFrom2",
+      "params": {
+        "alignmentLine": 1,
+        "before": 2,
+        "after": 3
+      },
+      "since": 36,
+      "wire": {
+        "alignmentLine": 36,
+        "before": 36,
+        "after": 36
+      }
+    },
+    "androidx.compose.foundation.layout/paddingFromBaseline(top:androidx.compose.ui.unit.Dp,bottom:androidx.compose.ui.unit.Dp)": {
+      "tag": 104,
+      "name": "GenPaddingFromBaseline1",
+      "params": {
+        "top": 1,
+        "bottom": 2
+      },
+      "since": 36,
+      "wire": {
+        "top": 36,
+        "bottom": 36
+      }
+    },
+    "androidx.compose.foundation.layout/paddingFromBaseline(top:androidx.compose.ui.unit.TextUnit,bottom:androidx.compose.ui.unit.TextUnit)": {
+      "tag": 105,
+      "name": "GenPaddingFromBaseline2",
+      "params": {
+        "top": 1,
+        "bottom": 2
+      },
+      "since": 36,
+      "wire": {
+        "top": 36,
+        "bottom": 36
       }
     },
     "androidx.compose.foundation.layout/requiredHeight(height:androidx.compose.ui.unit.Dp)": {
