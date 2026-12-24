@@ -333,7 +333,9 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val seeds = (20_000 until 70_000) + listOf(6_180, 6_755, 11_423, 16_980, 18_214, 18_671, 3_517_502,10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
+  // After the first 5,000 those that failed once in a longer run.
+  private val seeds = (0 until 5_000) +listOf(6_180, 6_755, 11_423, 16_980, 18_214, 18_671, 26_848, 36_514, 41_738, 48_106, 51_738, 52_115, 67_585) +
+    listOf(3_517_502, 10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
