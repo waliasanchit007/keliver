@@ -11,6 +11,7 @@
 #   landed              the tap came while the preparation was half done (n_atTap 1): the open was composed inline
 #   inline-none         nothing was prepared (n_atTap 0)
 #   inline-tooslow      nothing usable was prepared and the production rule had marked the kind too slow (one call over 200 ms)
+#   dropped             the entry was kept (n_atTap 3) but its content had not been told of the back yet: the tap dropped it (inline)
 #   plain               an arm with no kinds (nat, ret) or a back or a reload
 # A row takes only its OWN word (fprep: prepared, frev and revi: revealed, rev and prep: parked, B-3: landed); the others are
 # counted and shown per arm, never mixed in. A row whose own opens are fewer than half of its arm is NOT MEASURED.
@@ -34,7 +35,7 @@ PARK=${PARK:-95}
 NOISE=${NOISE:-0}
 MIN_PER_LAUNCH=${MIN_PER_LAUNCH:-1.25}
 FILES=""
-for f in quick back prep fetch browse frame; do
+for f in quick back retap prep fetch browse frame; do
   [ -f "$D/$f.txt" ] && FILES="$FILES $D/$f.txt"
 done
 for f in "$D"/nodefn-*.txt; do
@@ -156,6 +157,9 @@ function howof(a, at, ts, live, landed) {
   if (at == 1) return "landed"
   return "inline-none"
 }
+# isopen(step): a detail comes on screen (open, the aimed open-prep, the quick re-tap open-re).
+function isopen(st) { return (st == "open" || st == "open-prep" || st == "open-re") }
+function med(nm) { gstat(nm, 0.5); return S_med }
 function ky(stage, arm, size, extras, step) { return stage "|" arm "|" size "|" extras "|" step }
 function nmx(ku, how, metric) { return ku "~" how "~" metric }
 # rowok(ku, own): the share of the arm s post-warm opens that are of the own word; sets R_tot, R_own.
@@ -177,7 +181,7 @@ function kmed(k,   j, n, t) {
 
 BEGIN {
   nw = 8; words[1] = "revealed"; words[2] = "prepared"; words[3] = "prepared-noreveal"; words[4] = "parked"; words[5] = "landed"
-  words[6] = "inline-none"; words[7] = "inline-tooslow"; words[8] = "plain"; words[9] = "unknown"; nw = 9
+  words[6] = "inline-none"; words[7] = "inline-tooslow"; words[8] = "plain"; words[9] = "unknown"; words[10] = "dropped"; nw = 10
 }
 /"b5":"start"/ {
   line = $0; sub(/^[0-9]+ /, "", line)
@@ -203,7 +207,7 @@ BEGIN {
   mlseen[k]++
   next
 }
-/"bench":"(open|open-prep|back|reload)"/ {
+/"bench":"(open|open-prep|open-re|back|reload)"/ {
   line = $0; sub(/^[0-9]+ /, "", line)
   step = str(line, "bench"); i = num(line, "i")
   # The prep stage arms differ in their lap targets only (the tap is aimed, no delay is guessed): one key per arm and size.
@@ -220,13 +224,19 @@ BEGIN {
   }
   if (step == "back") pops[k]++
   at = num(line, "n_atTap"); ts = num(line, "n_tooSlow"); live = num(line, "n_hLive"); lnd = num(line, "n_landed")
-  how = (step == "open" || step == "open-prep") ? howof(arm, at, ts, live, lnd) : "plain"
+  how = isopen(step) ? howof(arm, at, ts, live, lnd) : "plain"
+  # A kept entry whose content was not told of the back yet when the tap came: the tap dropped it and composed the detail inline. On
+  # the re-tap a kept entry that was NOT dropped was bound: `parked`, whatever the container skipped (it is the row s own question).
+  if (at == 3 && num(line, "n_landedInPrep") == 1) how = "dropped"
+  else if (step == "open-re" && at == 3) how = "parked"
   # A back is of two kinds, by what the open before it was: one that bound the entry (it is parked now) or one that did not.
-  if (step == "back" && num(line, "n_atTapBack") != "-") how = "after-atTap" num(line, "n_atTapBack")
+  atb = (step == "back") ? num(line, "n_atTapBack") : "-"
+  kept = (atb == 2 || atb == 3)
+  if (atb != "-") how = "after-atTap" atb
   # The sanity evidence (the KIT FAULT checks in END): every post-warm open of every arm, and any back or reload row that carries a
   # destination or a first draw (a back has none: "first draw" is any draw there).
   du = num(line, "drawnUs"); deu = num(line, "drawnEndUs"); su = num(line, "destUs"); seu = num(line, "destEndUs")
-  if (step == "open" || step == "open-prep") {
+  if (isopen(step)) {
     if (i > warm) {
       sopens[k]++
       if (su == "-" || seu == "-") smissing[k]++
@@ -284,10 +294,10 @@ BEGIN {
   # The calls over twice the limit seen in a launch so far (an open reports the calls since the last tap): how many slow calls the
   # production rule needed before it marked the kind is READ here, not assumed (the rule is the product s and is being changed: one
   # slow call marked a whole launch inline in the second dry run, 296 ms on a busy Mac).
-  if (karm(arm) && (step == "open" || step == "open-prep")) {
+  if (karm(arm) && isopen(step)) {
     for (cc = 0; cc < 8; cc++) { v = num(line, "n_pcm" cc); if (v != "-" && v > 2 * budget) slowseen[k, Lid]++ }
   }
-  if (karm(arm) && (step == "open" || step == "open-prep") && ts != "-" && ts > 0) {
+  if (karm(arm) && isopen(step) && ts != "-" && ts > 0) {
     if (!((k, Lid) in tsL)) {
       tsL[k, Lid] = 1; tsn[k]++; if (!(k in tsfirst) || i < tsfirst[k]) tsfirst[k] = i
       sc = slowseen[k, Lid] + 0
@@ -303,15 +313,24 @@ BEGIN {
     dr = (du == "-") ? "-" : du / 1000; de = (deu == "-") ? "-" : deu / 1000
     fd = (su == "-") ? "-" : su / 1000; fe = (seu == "-") ? "-" : seu / 1000
     cl = num(line, "click"); wu = num(line, "n_upLeftUs")
-    for (hh = 1; hh <= 2; hh++) {
-      w2 = (hh == 1) ? how : "all"
-      if (hh == 2 && how == "all") continue
+    # hh 3: a back whose open had bound the entry (n_atTapBack 2 or 3): the backs that park one, what B-4 asks about.
+    for (hh = 1; hh <= 3; hh++) {
+      w2 = (hh == 1) ? how : (hh == 2) ? "all" : "after-kept"
+      if (hh == 3 && !kept) continue
       if (dr != "-") gadd(nmx(k, w2, "drawn"), Lid, dr)
       if (de != "-") gadd(nmx(k, w2, "dEnd"), Lid, de)
       if (fd != "-") gadd(nmx(k, w2, "first"), Lid, fd)
       if (fe != "-") gadd(nmx(k, w2, "fEnd"), Lid, fe)
       if (cl != "-") gadd(nmx(k, w2, "click"), Lid, cl)
       if (wu != "-") gadd(nmx(k, w2, "upleft"), Lid, wu / 1000)
+      # What the guest still did after the back s own frame (B5Probes.kt, BackFrames): the shell of the popped detail composes there.
+      afm = num(line, "n_afterMaxUs")
+      if (afm != "-") {
+        gadd(nmx(k, w2, "afMax"), Lid, afm / 1000)
+        gadd(nmx(k, w2, "afSum"), Lid, num(line, "n_afterSumUs") / 1000)
+        gadd(nmx(k, w2, "afOwn"), Lid, num(line, "n_afterOwnUs") / 1000)
+        v = num(line, "n_afterEndUs"); if (v > 0) gadd(nmx(k, w2, "afEnd"), Lid, v / 1000)
+      }
     }
     if (dr != "-" && fd != "-") { paired[k]++; if (dr - fd > 8) shellFirst[k]++ }
     v = num(line, "n_aimMissed"); if (v != "-") aimmissed[k] += v
@@ -346,7 +365,7 @@ END {
   print "== sanity (relations the kit asserts on this output; a broken one is printed as a fault of the kit, and then there are no verdicts)"
   for (q = 1; q <= nk; q++) {
     k = korder[q]
-    if (kstep[k] == "open" || kstep[k] == "open-prep") {
+    if (isopen(kstep[k])) {
       a = karm_[k]; id = kstage[k] " " a " " ksize[k]
       if (sopens[k] == 0) continue
       if (smissing[k] > 0) kfault(sprintf("%s: %d of %d post-warm opens carry no destination first draw (destUs, destEndUs)%s", id, smissing[k], sopens[k], (soldfd[k] > 0) ? "; these lines carry the OLD firstDraw, which is ANY draw of the window after the UP (a press highlight, a ripple, the list s own frame): it is not the destination s first draw" : ""))
@@ -403,9 +422,10 @@ END {
   print "== how each open was opened (post warm-up; the rows below take only their own kind, the others are only counted here)"
   for (q = 1; q <= nk; q++) {
     k = korder[q]
-    if (kstep[k] != "open" && kstep[k] != "open-prep") continue
+    if (!isopen(kstep[k])) continue
     if (!karm(karm_[k])) continue
     ex = kextras[k]; sub(/^--ei /, "", ex); if (ex == "") ex = "-"
+    if (kstep[k] == "open-re") ex = "re-tap"
     printf "OPENS  %-7s %-6s %s %-14s %s\n", kstage[k], karm_[k], ksize[k], ex, mixtxt(k)
     if (plive[k] > 0) printf "         (%d of the parked opens were also revealed live by the container)\n", plive[k]
     # The older proxy, for every reveal row: the shell was drawn before the data (the first draw more than 8 ms before the data draw).
@@ -504,7 +524,8 @@ END {
       printf "         the wait the tap saw: the guest was busy %s ms after the UP (landed opens, median); click minus tap %s ms landed against %s ms without preparation\n", fmt(aleft), fmt(aclick), fmt(bclick)
     }
   }
-  # B-4: back through the host (the system back key, bench sysback), against retainhost as shipped.
+  # B-4: back through the host (the system back key, bench sysback), against retainhost as shipped. Judged on the backs that PARK an
+  # entry only (n_atTapBack 2 or 3); a back after an inline open parks nothing and is the ret arm s own back.
   for (z = 1; z <= 2; z++) {
     s = (z == 1) ? "s" : "h"; sz = (z == 1) ? "simple" : "heavy"
     rt = ky("back", "ret", s, "", "back")
@@ -512,9 +533,11 @@ END {
     for (a = 1; a <= 2; a++) {
       arm = (a == 1) ? "prep" : "rev"
       kb = ky("back", arm, s, "", "back")
-      what = sz ": back (system back key), " arm " minus retainhost"
-      gstat(nmx(kb, "all", "dEnd"), 0.5); an = S_n; am_ = S_med; asd = S_sd; aop = S_opens; alm = lmlist(S_n)
-      if (an == 0 || bn == 0) pna("B-4", what, "stage back was not run for both arms")
+      what = sz ": back that parks an entry (system back), " arm " minus retainhost"
+      gstat(nmx(kb, "all", "dEnd"), 0.5); allb = S_opens
+      gstat(nmx(kb, "after-kept", "dEnd"), 0.5); an = S_n; am_ = S_med; asd = S_sd; aop = S_opens; alm = lmlist(S_n)
+      if (allb == 0 || bn == 0) pna("B-4", what, "stage back was not run for both arms")
+      else if (an == 0) pna("B-4", what, "none of the " allb " backs parked an entry (n_atTapBack 2 or 3): " ((wc[kb, "plain"] > 0) ? "the rows do not say what was open before them, an older build" : "the opens before them were inline"))
       else pgate("B-4", what, am_ - bm, noise, an, asd, bn, bsd, 0, 2, aop, alm)
       # The same backs split by the open before them (n_atTap: 2 or 3 bound the kept entry, 0 or 1 left nothing to park).
       byOpen = ""
@@ -523,6 +546,36 @@ END {
         if (S_n > 0) byOpen = byOpen sprintf("%sn_atTap %d: %s ms (%d backs, %d launches)", (byOpen == "" ? "" : "; "), v, fmt(S_med), S_opens, S_n)
       }
       if (byOpen != "") printf "         %s %s backs by the open before: %s\n", sz, arm, byOpen
+    }
+  }
+  # AFTER: the work a back moved out of its own frame (the popped detail s shell, composed when the list is on screen). Reported.
+  for (z = 1; z <= 2; z++) {
+    s = (z == 1) ? "s" : "h"; sz = (z == 1) ? "simple" : "heavy"
+    for (a = 1; a <= 3; a++) {
+      arm = (a == 1) ? "ret" : (a == 2) ? "prep" : "rev"
+      kb = ky("back", arm, s, "", "back"); wd = (arm == "ret") ? "all" : "after-kept"
+      if (wtot[kb] + 0 == 0) { if (a == 1) printf "AFTER  %s: NOT MEASURED (stage back was not run)\n", sz; continue }
+      own = med(nmx(kb, wd, "afOwn")); mx = med(nmx(kb, wd, "afMax")); an = S_n; aop = S_opens; alm = lmlist(S_n)
+      if (an == 0) { printf "AFTER  %s %-4s: NOT MEASURED (no %s with n_after* fields: an older build, or no back parked an entry)\n", sz, arm, (arm == "ret") ? "back" : "back that parked an entry"; continue }
+      sm = med(nmx(kb, wd, "afSum")); en = med(nmx(kb, wd, "afEnd")); ln_ = S_opens
+      printf "AFTER  %s %-4s: the guest after the back s own frame (%s ms): longest frame p50 %s ms (launch medians %s), all of them %s ms, the last frame of 8 ms or more ends %s ms after the UP (%d of %d backs have one; %d launches)   reported\n", sz, arm, fmt(own), fmt(mx), alm, fmt(sm), fmt(en), ln_, aop, an
+    }
+  }
+  # RETAP: a row tapped as soon as the back drew the list (stage retap, bench sysretap). Reported: what a user who is that quick gets.
+  for (z = 1; z <= 2; z++) {
+    s = (z == 1) ? "s" : "h"; sz = (z == 1) ? "simple" : "heavy"
+    kr = ky("retap", "ret", s, "", "open-re")
+    bm = med(nmx(kr, "all", "dEnd")); bn = S_n; bclick = med(nmx(kr, "all", "click"))
+    if (bn == 0) { printf "RETAP  %s: NOT MEASURED (stage retap was not run: `run.sh --continue retap`)\n", sz; continue }
+    for (a = 1; a <= 2; a++) {
+      arm = (a == 1) ? "prep" : "rev"
+      kk = ky("retap", arm, s, "", "open-re"); ko = ky("retap", arm, s, "", "open")
+      am_ = med(nmx(kk, "all", "dEnd")); an = S_n; aop = S_opens; alm = lmlist(S_n)
+      if (an == 0) { printf "RETAP  %s %-4s: NOT MEASURED (the arm has no re-tap)\n", sz, arm; continue }
+      aclick = med(nmx(kk, "all", "click")); kbm = med(nmx(kk, "parked", "dEnd")); dbm = med(nmx(kk, "dropped", "dEnd")); obm = med(nmx(ko, "parked", "dEnd"))
+      printf "RETAP  %s %-4s: tap to data drawn, frame end, %s ms (launch medians %s; %d taps, %d launches); minus retainhost s re-tap (%s ms) %s ms   reported\n", sz, arm, fmt(am_), alm, aop, an, fmt(bm), fmt(am_ - bm)
+      printf "         the kept entry was bound on %d of %d taps (%s ms; an ordinary tap later on: %s ms), dropped at the tap on %d (%s ms); the tap waited %s ms for the guest, retainhost s %s ms\n", wc[kk, "parked"] + 0, wtot[kk], fmt(kbm), fmt(obm), wc[kk, "dropped"] + 0, fmt(dbm), fmt(aclick), fmt(bclick)
+      if (wc[kk, "parked"] + wc[kk, "dropped"] < wtot[kk]) printf "         the other taps: %s\n", mixtxt(kk)
     }
   }
   pna("B-5", "the generated inertness tests, zero calls out", "a JVM test (keliver-nav-testing), not a phone measurement")

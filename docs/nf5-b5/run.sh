@@ -12,14 +12,15 @@
 # Stages (launches are R x units; minutes are estimates: a launch is about 1 to 1.3 minutes; the dry run times one):
 #   quick   nat, fprep, frev x simple, heavy      R=5  30 launches   37 min  B-1, B-2, B-1r, B-2r, the 100 ms   (the first 30 answer these)
 #   back    ret, prep, rev x simple, heavy        R=3  18 launches   13 min  B-4 through the system back (the host's back dispatcher)
+#   retap   ret, prep, rev x simple, heavy        R=2  12 launches   12 min  a row tapped as soon as the back drew the list (NOT in the default; reported)
 #   prep    B-3: ret, revi (the idle gate and the host's signals) with a tap AIMED at a preparation (no guessed delay)
 #                                                  R=2   8 launches   12 min  B-3 (production row = revi; the no-gate `rev` arm landed 2 of 33 taps in the second dry run: dropped)
 #   fetch   natf, fprepf, frevf x simple, heavy   R=2  12 launches   11 min  B-1f, B-6
 #   browse  rev x simple, heavy, 24 laps          R=1   2 launches    3 min  B-9, B-10
 #   frame   rev, ret x simple, heavy (x=mainlog)  R=1   4 launches    4 min  the main thread in the tap's frame (NOT in the default)
 #   nodefn  the sample's `x=b1,heavy` full case, for ONE installed APK (LABEL=main | direct-stubs | main2)  2 launches  5 min per APK
-# The default is quick back prep fetch browse: 70 launches (the ceiling is 80), about 76 minutes of launches. `nodefn` and `frame`
-# are NOT in the default. `nodefn` runs three times (README "The generated node functions"): main, direct-stubs, main2.
+# The default is quick back prep fetch browse: 70 launches (the ceiling is 80), about 76 minutes of launches. `retap`, `nodefn` and
+# `frame` are NOT in the default. A change to a back or to a bind alone: `run.sh back retap` (30 launches, about 25 minutes) per APK. `nodefn` runs three times (README "The generated node functions"): main, direct-stubs, main2.
 #
 # Arms (the experiments `x`): nat = native (Compose, no Keliver); ret = `core,retainhost` (the retained container, as shipped);
 # prep = `core,prepkind` (prepared, no reveal; the opens after the first are PARKED rebinds); rev = `core,prepkind,reveal` (the real
@@ -49,6 +50,7 @@ LAUNCH_TIMEOUT=${LAUNCH_TIMEOUT:-600}
 # The rounds of each stage (the dry run sets 1).
 R_QUICK=${R_QUICK:-5}
 R_BACK=${R_BACK:-3}
+R_RETAP=${R_RETAP:-2}
 R_PREP=${R_PREP:-2}
 R_FETCH=${R_FETCH:-2}
 
@@ -207,6 +209,15 @@ stage() {
       keepn=$N
       N=12
       rounds back sysback "$R_BACK" "ret:s ret:h prep:s prep:h rev:s rev:h"
+      N=$keepn
+      ;;
+    retap)
+      begin retap
+      # A system back, then another row tapped with no pause once the list is drawn (the host's `sysretap`): the popped detail's shell
+      # may still compose then. Each lap also has an ordinary open of the kept entry, the re-tap's comparison in its own launch.
+      keepn=$N
+      N=12
+      rounds retap sysretap "$R_RETAP" "ret:s ret:h prep:s prep:h rev:s rev:h"
       N=$keepn
       ;;
     prep)
