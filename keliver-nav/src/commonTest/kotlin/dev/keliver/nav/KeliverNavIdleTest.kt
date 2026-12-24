@@ -216,6 +216,70 @@ class KeliverNavIdleTest {
   }
 
   @Test
+  fun anInlineOpenAfterAQuickTapDroppedTheEntryIsPreparedAgainAtTheNextQuietPeriod() = runTest {
+    // The only drop a tap right after a back can still cause: the park it composes finds a coroutine of the visit alive.
+    val r = rig(
+      KeliverNavIdle(ready = { true }),
+      content = { route ->
+        Leaf("profile:${route?.id}")
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(route) {
+          if (route?.id == 7) scope.launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() } // outlives item 7's visit
+        }
+      },
+    )
+    try {
+      r.quiet()
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      r.nav.pop()
+      r.h.frame() // the back's frame: the content has not been told
+      r.nav.navigate(KRoute.Profile(8))
+      r.h.settle()
+      assertEquals(listOf("dropped profile LeakedPark 2"), r.recorded.events.filter { it.startsWith("dropped") })
+      assertTrue(r.dump.endsWith("entry[S1][epoch(1)[profile:8]]]]"), "inline: ${r.dump}")
+      r.nav.pop()
+      r.h.settle(3)
+      r.quiet(299, 0)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "not before the quiet period")
+      r.quiet(2)
+      assertEquals(0, r.nav.pendingCalls)
+      val again = r.nav.kindController.prepared.single().nav.id
+      r.nav.navigate(KRoute.Profile(9))
+      r.h.settle()
+      assertEquals(again, r.nav.entries.last().id, "the next tap binds what was prepared again")
+      assertEquals(listOf("again profile 1"), r.recorded.events.filter { it.startsWith("again") })
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun quickTapsNeverUseUpTheTapsTheIdlePolicyAllows() = runTest {
+    // A person who browses quickly: no tap drops the entry, so none is counted against the kind and nothing is prepared again.
+    val idle = KeliverNavIdle(ready = { true })
+    val r = rig(idle)
+    try {
+      r.quiet()
+      val key = r.nav.kindController.prepared.single().nav.id
+      for (id in 1..idle.maxTapReprepares + 2) {
+        r.nav.navigate(KRoute.Profile(id))
+        r.h.settle(4)
+        r.nav.pop()
+        r.h.frame()
+      }
+      r.quiet(60_000)
+      assertEquals(key, r.nav.kindController.prepared.single().nav.id, "the entry of the first preparation, still")
+      assertEquals(
+        emptyList(),
+        r.recorded.events.filter { it.startsWith("dropped") || it.startsWith("again") || it.startsWith("stopped") },
+      )
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
   fun aKindThatLeaksAtEveryParkIsPreparedAgainOnlyUpToTheBound() = runTest {
     val idle = KeliverNavIdle(ready = { true }, maxReprepares = 2)
     val r = rig(

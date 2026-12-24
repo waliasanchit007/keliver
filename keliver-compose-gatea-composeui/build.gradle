@@ -59,9 +59,7 @@ kotlin {
     }
     jvmTest {
       dependsOn sameSourceTest
-      // NF5 B1, a spike (docs/nf5-b1/README.md): the guest side, common Kotlin, also copied into the
-      // guest profile (keliver-compose-gatea-profile) for the slice measurements on QuickJS.
-      kotlin.srcDir('src/b1Guest/kotlin')
+      // NF5 B1's spike (guest half and host tests) moved to keliver-compose-bench on the core group (MS4-40 S2).
       dependencies {
         implementation libs.kotlin.test
         implementation libs.kotlinx.coroutines.test
@@ -102,16 +100,6 @@ tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
   environment('SIMCTL_CHILD_GATE_IOS_ARTIFACTS', out.absolutePath)
   if (iosTestDevice.present) device.set(iosTestDevice.get())
   doFirst { out.mkdirs() }
-}
-
-// RetainedBackFrameBenchmark: -Dkeliver.retainedBack.measured=<n> (and .sample=true) on the Gradle
-// command line reach the test JVM. Read through a provider, so a changed value reruns the task.
-def retainedBackProperties = providers.systemPropertiesPrefixedBy('keliver.retainedBack.')
-// CachedFrameReplayBenchmark (NF5): -Dkeliver.nf5.wire=<file> -Dkeliver.nf5.measured=<n>, the same way.
-def nf5Properties = providers.systemPropertiesPrefixedBy('keliver.nf5.')
-tasks.named('jvmTest', Test).configure {
-  retainedBackProperties.get().each { key, value -> systemProperty(key, value) }
-  nf5Properties.get().each { key, value -> systemProperty(key, value) }
 }
 
 // The generator writes Generated.kt and the staleness guard compares it byte for byte: no spotless.
