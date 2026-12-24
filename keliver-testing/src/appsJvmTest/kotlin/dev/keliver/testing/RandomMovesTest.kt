@@ -88,7 +88,7 @@ class RandomMovesTest {
     val sessions = 3000
     val whole = (0 until sessions).count { play(it) }
     println("RandomMovesTest: $whole of $sessions sessions to the end, Compose itself failed in the others")
-    assertTrue(whole > sessions / 2, "Compose itself failed in ${sessions - whole} sessions")
+    assertTrue(whole > sessions * 9 / 10, "Compose itself failed in ${sessions - whole} sessions")
   }
 
   /** Whether the session ran to its end: Compose itself did not fail. */
@@ -330,8 +330,10 @@ class RandomMovesTest {
       scope.backgroundScope.launch(clock) {
         try {
           recomposer.runRecomposeAndApplyChanges()
-        } catch (e: IllegalStateException) {
-          if (e is CancellationException) throw e
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: Throwable) {
+          // An IllegalStateException, or what reading its broken table throws.
           failed = true
         }
       }
@@ -350,8 +352,9 @@ class RandomMovesTest {
     fun tree(): String = root.toString()
 
     fun close() {
-      composition.dispose()
       recomposer.cancel()
+      // Once Compose has failed, its table can be too broken to dispose of.
+      if (!failed) composition.dispose()
     }
   }
 
