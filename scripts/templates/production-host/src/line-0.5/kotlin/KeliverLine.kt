@@ -127,6 +127,16 @@ internal fun keliverLink(url: String): KeliverLink {
 /** Whether a link that [handlers] (the packages that would open it) resolve to would open this app itself. */
 internal fun keliverOpensThisApp(handlers: List<String?>, thisPackage: String): Boolean = thisPackage in handlers
 
+/** Android: how a link of a listed scheme is opened: as a VIEW link, in the browser, or not at all. */
+internal enum class KeliverView { Resolve, Browser, Refuse }
+
+/** A link that would open this app: an `https` or `http` one goes to the browser instead, any other is refused. */
+internal fun keliverView(scheme: String, handlers: List<String?>, thisPackage: String): KeliverView = when {
+  !keliverOpensThisApp(handlers, thisPackage) -> KeliverView.Resolve
+  scheme == "https" || scheme == "http" -> KeliverView.Browser
+  else -> KeliverView.Refuse
+}
+
 /**
  * The `LocalUriHandler` around the guest: a link that is not opened throws `IllegalArgumentException` (the screen's command is
  * acknowledged as failed, and Compose's own link taps ignore it). This takes the place of ExternalLinkPolicy's "nothing else opens
@@ -246,14 +256,29 @@ internal fun <A : AppService> KeliverTreehouseContent(
   // Material 3 Surface does). Intended: every caller gives this content the whole screen (a fillMaxSize Box), and a hidden app's
   // Surface lies beneath the front app's. The cached-frame hand-off inside is as it was.
   KeliverTheme {
-    if (frames == null) {
-      LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
-    } else {
-      CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
-        LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+    KeliverLinks {
+      if (frames == null) {
+        LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
+      } else {
+        CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
+          LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+        }
       }
     }
   }
+}
+
+/**
+ * The guest's links (design §45.8) around [content], the live content and a cached frame alike: KELIVER_LINK_SCHEMES open,
+ * everything else is refused. A `LocalUriHandler` the app set around this is asked first; the platform's own is not one.
+ * Keliver puts this handler back in every window.
+ */
+@Composable
+private fun KeliverLinks(content: @Composable () -> Unit) {
+  val openLink = rememberPlatformLinkOpener()
+  val ambient = LocalUriHandler.current
+  val links = remember(openLink, ambient) { KeliverUriHandler(ambient.takeUnless(::isPlatformUriHandler), openLink) }
+  CompositionLocalProvider(LocalUriHandler provides links, content = content)
 }
 
 /**
@@ -318,13 +343,8 @@ private fun <A : AppService> LiveTreehouseContent(
   frameObserver: FrameObserver?,
   frameTap: FrameTap?,
 ) {
-  // The guest's links (design §45.8): the schemes above open, everything else is refused. A `LocalUriHandler` the app set
-  // around this content is asked first; the platform's own is not one. Keliver puts `links` back in every window.
-  val openLink = rememberPlatformLinkOpener()
-  val ambient = LocalUriHandler.current
-  val links = remember(openLink, ambient) { KeliverUriHandler(ambient.takeUnless(::isPlatformUriHandler), openLink) }
   // MS4-14: the host's theme as numbers for a guest that reads a theme value; the content sends it in its UiConfiguration.
-  CompositionLocalProvider(LocalThemeSnapshot provides themeSnapshot(), LocalUriHandler provides links) {
+  CompositionLocalProvider(LocalThemeSnapshot provides themeSnapshot()) {
     // NF5 B4f: the reveal's host half (KeliverReveal.kt): the container's counts, the platform's back for a reveal, and the
     // screen reader told once a revealed screen is drawn. Nothing reveals until an app marks a row.
     KeliverRevealHost(backEnabled) {
@@ -904,14 +924,16 @@ internal fun LoadingFrameOf(
     frame = {
       SideEffect { wiring.frameShown() }
       FrameLoadingAnnouncement(wiring)
-      CachedFrameContent(
-        frame = stored,
-        widgetSystem = widgetSystem,
-        hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
-        guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
-        modifier = Modifier.drawnWhileAllowed(wiring, epoch),
-        handOff = state,
-      )
+      KeliverLinks {
+        CachedFrameContent(
+          frame = stored,
+          widgetSystem = widgetSystem,
+          hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
+          guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
+          modifier = Modifier.drawnWhileAllowed(wiring, epoch),
+          handOff = state,
+        )
+      }
     },
     live = { fallback() },
     modifier = Modifier.fillMaxSize(),

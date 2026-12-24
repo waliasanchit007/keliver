@@ -115,6 +115,13 @@ public object LocalSoftwareKeyboardController {
 public object LocalUriHandler {
   public val current: UriHandler
     @Composable get() = rememberPlatformApi()
+
+  /** Compose's `LocalUriHandler provides …`, refused with the reason: a screen's links open on the host's handler. */
+  @Deprecated(
+    "Keliver: a screen cannot provide LocalUriHandler. Its links open on the host's handler: provide your own LocalUriHandler around the Keliver content in the host app to restrict them, or call your own function from the screen (docs/COMPOSE_GENERATOR_DESIGN.md §45.8).",
+    level = DeprecationLevel.ERROR,
+  )
+  public infix fun provides(value: Any?): Nothing = error("not available")
 }
 
 /** `LocalClipboardManager.current`. */

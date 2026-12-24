@@ -2,7 +2,8 @@
  * The Android half of the 0.5 line's links (KeliverLine.kt's KeliverUriHandler; design §45.8): `https` in the app's browser tab
  * and `intent:` as ExternalLinkPolicy handles them; `http`, `tel`, `mailto`, `sms` and whatever else the app lists in
  * KELIVER_LINK_SCHEMES, with a VIEW intent that declares BROWSABLE and names no component. A link this app would itself take
- * (its own deep and app links) is refused. `tel` opens the dialer, which asks before calling.
+ * (its own deep and app links) never opens this app: an `https` or `http` one goes to the browser, any other is refused.
+ * `tel` opens the dialer, which asks before calling.
  */
 package @@PACKAGE@@
 
@@ -32,11 +33,18 @@ private fun openLink(context: Context, url: String, route: KeliverLink): Boolean
   if (route == KeliverLink.AppPolicy) return ExternalLinkPolicy.open(context, url)
   val scheme = url.substringBefore(':')
   val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
-  val handlers = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-  if (keliverOpensThisApp(handlers.map { it.activityInfo?.packageName }, context.packageName)) {
-    return false.also { Log.w("KeliverLinks", "a $scheme: link may not open this app") }
+  when (keliverView(scheme, handlers(context, intent), context.packageName)) {
+    KeliverView.Resolve -> if (scheme == "https") return ExternalLinkPolicy.open(context, url)
+    KeliverView.Browser -> {
+      // The selector is what is resolved (a browser), the VIEW of the link is what it is given. A selector needs no <queries>.
+      val browser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
+      if (keliverOpensThisApp(handlers(context, browser), context.packageName)) {
+        return false.also { Log.w("KeliverLinks", "a $scheme: link may not open this app") }
+      }
+      intent.selector = browser
+    }
+    KeliverView.Refuse -> return false.also { Log.w("KeliverLinks", "a $scheme: link may not open this app") }
   }
-  if (scheme == "https") return ExternalLinkPolicy.open(context, url)
   if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
   return try {
     context.startActivity(intent)
@@ -47,3 +55,6 @@ private fun openLink(context: Context, url: String, route: KeliverLink): Boolean
     false.also { Log.w("KeliverLinks", "a $scheme: link needs a permission this app lacks") }
   }
 }
+
+private fun handlers(context: Context, intent: Intent): List<String?> =
+  context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo?.packageName }

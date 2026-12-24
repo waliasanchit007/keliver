@@ -151,6 +151,8 @@ public class ComposeUiKeliverComposeCoilWidgetFactory : KeliverComposeCoilWidget
  */
 @Composable
 internal fun frameReplayImage(model: kotlin.String?): Any? {
+  // What a guest may not read is no model at all: Coil draws the error painter, or nothing.
+  if (model != null && refusedImageAddress(model)) return null
   if (model == null || !dev.keliver.widget.compose.LocalFrameReplay.current) return model
   val context = coil3.compose.LocalPlatformContext.current
   return androidx.compose.runtime.remember(model, context) {
@@ -160,6 +162,26 @@ internal fun frameReplayImage(model: kotlin.String?): Any? {
       .fetcherFactory(FrameReplayCacheFetcher.Factory)
       .build()
   }
+}
+
+private val reportedImageSchemes = HashSet<kotlin.String>()
+
+/**
+ * Whether a guest's image [address] would read the device's own files or content providers, which it may not: `file:`,
+ * `jar:`, `content:`, or no scheme at all (Coil reads that as a file path). The app's own assets,
+ * `file:///android_asset/`, stay. Said once per scheme, without the address.
+ */
+internal fun refusedImageAddress(address: kotlin.String): kotlin.Boolean {
+  if (address.isEmpty()) return false
+  if (address.startsWith("file:///android_asset/") && ".." !in address && !address.contains("%2e", ignoreCase = true)) return false
+  val colon = address.indexOf(':')
+  val slash = address.indexOf('/')
+  val scheme = if (colon > 0 && (slash < 0 || colon < slash)) address.substring(0, colon).trim().lowercase() else ""
+  if (scheme != "" && scheme != "file" && scheme != "jar" && scheme != "content") return false
+  if (reportedImageSchemes.add(scheme)) {
+    println("keliver: an image with ${if (scheme == "") "no scheme" else "a $scheme: address"} is not loaded: a screen may not read the device's files")
+  }
+  return true
 }
 
 /** An http(s) image from the loader's disk cache, or an error: never a request (a replayed frame's). */
