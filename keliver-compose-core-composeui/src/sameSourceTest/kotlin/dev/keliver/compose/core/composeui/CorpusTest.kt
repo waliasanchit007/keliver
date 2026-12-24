@@ -228,6 +228,7 @@ class CorpusTest {
         "frame by frame against native Compose (MS4-20c)"
       val popup = "the tooltip is a popup, which this corpus's capture of the slot does not include (the anchor is all it draws); TooltipsTest draws both tooltips " +
         "and compares them pixel by pixel (MS4-17b)"
+      val baseline = "the sample's box holds no text, so it has no baseline to pad from; BaselinesTest draws all four overloads on text and compares them pixel by pixel (§49)"
       mapOf(
         "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "its only crossing argument is the modifier (`properties` does not cross), and the " +
           "dialog centres its content, so a padding with no background moves nothing; a follow-up with a background modifier (MS4-05b)",
@@ -242,10 +243,15 @@ class CorpusTest {
         "animateContentSize(animationSpec,finishedListener)#explicit" to animation,
         "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit" to layout,
         "clickable(enabled,onClickLabel,role,interactionSource,onClick)#explicit" to semantic,
+        "combinedClickable(enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,interactionSource,onClick)#explicit" to semantic,
         "focusable(enabled,interactionSource)#explicit" to semantic,
         "horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit" to scroll,
         "onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit" to semantic,
         "onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit" to semantic,
+        "paddingFrom(alignmentLine,before:Dp,after)#explicit" to baseline,
+        "paddingFrom(alignmentLine,before:TextUnit,after)#explicit" to baseline,
+        "paddingFromBaseline(top:Dp,bottom)#explicit" to baseline,
+        "paddingFromBaseline(top:TextUnit,bottom)#explicit" to baseline,
         "selectable(selected,enabled,role,interactionSource,onClick)#explicit" to semantic,
         "toggleable(value,enabled,role,interactionSource,onValueChange)#explicit" to semantic,
         "triStateToggleable(state,enabled,role,interactionSource,onClick)#explicit" to semantic,

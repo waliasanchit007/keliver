@@ -145,6 +145,7 @@ W dev.keliver.compose.material3.Surface#15 [core] children events=onClick
   tonalElevation: Dp (Dp)
   shadowElevation: Dp (Dp)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.Card#16 [core] children
   shape: Shape (Shape)
   colors: Code (CardColors)
@@ -156,6 +157,7 @@ W dev.keliver.compose.material3.Card#17 [core] children events=onClick
   colors: Code (CardColors)
   elevation: Code (CardElevation)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.Button#18 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
@@ -163,6 +165,7 @@ W dev.keliver.compose.material3.Button#18 [core] children events=onClick
   elevation: Code (ButtonElevation)
   border: Code (BorderStroke)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.TextButton#19 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
@@ -170,6 +173,7 @@ W dev.keliver.compose.material3.TextButton#19 [core] children events=onClick
   elevation: Code (ButtonElevation)
   border: Code (BorderStroke)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.OutlinedButton#20 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
@@ -177,9 +181,11 @@ W dev.keliver.compose.material3.OutlinedButton#20 [core] children events=onClick
   elevation: Code (ButtonElevation)
   border: Code (BorderStroke)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.IconButton#21 [core] children events=onClick
   enabled: Bool (Boolean)
   colors: Code (IconButtonColors)
+  interactionSource: Code (Any)
   shape: Shape (Shape)
 W dev.keliver.compose.material3.HorizontalDivider#22 [core]
   thickness: Dp (Dp)
@@ -199,6 +205,7 @@ W dev.keliver.compose.material3.FloatingActionButton#31 [core] children events=o
   containerColor: Color (Color)
   contentColor: Color (Color)
   elevation: Code (FloatingActionButtonElevation)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.ListItem#32 [core] children
   colors: Code (ListItemColors)
   tonalElevation: Dp (Dp)
@@ -212,6 +219,7 @@ W dev.keliver.compose.material3.Surface#41 [core] children events=onClick
   tonalElevation: Dp (Dp)
   shadowElevation: Dp (Dp)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.Surface#42 [core] children events=onCheckedChange
   checked: Bool (Boolean)
@@ -222,6 +230,7 @@ W dev.keliver.compose.material3.Surface#42 [core] children events=onCheckedChang
   tonalElevation: Dp (Dp)
   shadowElevation: Dp (Dp)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
   sample {checked=false}
 W dev.keliver.compose.material3.ElevatedCard#43 [core] children
   shape: Shape (Shape)
@@ -232,6 +241,7 @@ W dev.keliver.compose.material3.ElevatedCard#44 [core] children events=onClick
   shape: Shape (Shape)
   colors: Code (CardColors)
   elevation: Code (CardElevation)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.OutlinedCard#45 [core] children
   shape: Shape (Shape)
   colors: Code (CardColors)
@@ -243,6 +253,7 @@ W dev.keliver.compose.material3.OutlinedCard#46 [core] children events=onClick
   colors: Code (CardColors)
   elevation: Code (CardElevation)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.ElevatedButton#47 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
@@ -250,6 +261,7 @@ W dev.keliver.compose.material3.ElevatedButton#47 [core] children events=onClick
   elevation: Code (ButtonElevation)
   border: Code (BorderStroke)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.FilledTonalButton#48 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
@@ -257,23 +269,28 @@ W dev.keliver.compose.material3.FilledTonalButton#48 [core] children events=onCl
   elevation: Code (ButtonElevation)
   border: Code (BorderStroke)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.FilledIconButton#49 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (IconButtonColors)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.FilledTonalIconButton#50 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (IconButtonColors)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.OutlinedIconButton#51 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (IconButtonColors)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.IconToggleButton#52 [core] children events=onCheckedChange
   checked: Bool (Boolean)
   enabled: Bool (Boolean)
   colors: Code (IconToggleButtonColors)
+  interactionSource: Code (Any)
   shape: Shape (Shape)
   sample {checked=false}
 W dev.keliver.compose.material3.FilledIconToggleButton#53 [core] children events=onCheckedChange
@@ -281,36 +298,42 @@ W dev.keliver.compose.material3.FilledIconToggleButton#53 [core] children events
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (IconToggleButtonColors)
+  interactionSource: Code (Any)
   sample {checked=false}
 W dev.keliver.compose.material3.FilledTonalIconToggleButton#54 [core] children events=onCheckedChange
   checked: Bool (Boolean)
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (IconToggleButtonColors)
+  interactionSource: Code (Any)
   sample {checked=false}
 W dev.keliver.compose.material3.OutlinedIconToggleButton#55 [core] children events=onCheckedChange
   checked: Bool (Boolean)
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (IconToggleButtonColors)
+  interactionSource: Code (Any)
   sample {checked=false}
 W dev.keliver.compose.material3.AssistChip#56 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (ChipColors)
   elevation: Code (ChipElevation)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.ElevatedAssistChip#57 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (ChipColors)
   elevation: Code (ChipElevation)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.FilterChip#58 [core] children events=onClick
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (SelectableChipColors)
   elevation: Code (SelectableChipElevation)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.ElevatedFilterChip#59 [core] children events=onClick
   selected: Bool (Boolean)
@@ -319,6 +342,7 @@ W dev.keliver.compose.material3.ElevatedFilterChip#59 [core] children events=onC
   colors: Code (SelectableChipColors)
   elevation: Code (SelectableChipElevation)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.InputChip#60 [core] children events=onClick
   selected: Bool (Boolean)
@@ -326,18 +350,21 @@ W dev.keliver.compose.material3.InputChip#60 [core] children events=onClick
   shape: Shape (Shape)
   colors: Code (SelectableChipColors)
   elevation: Code (SelectableChipElevation)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.SuggestionChip#61 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (ChipColors)
   elevation: Code (ChipElevation)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.ElevatedSuggestionChip#62 [core] children events=onClick
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (ChipColors)
   elevation: Code (ChipElevation)
   border: Code (BorderStroke)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.VerticalDivider#63 [core]
   thickness: Dp (Dp)
   color: Color (Color)
@@ -369,20 +396,24 @@ W dev.keliver.compose.material3.Checkbox#72 [core] events=onCheckedChange
   checked: Bool (Boolean)
   enabled: Bool (Boolean)
   colors: Code (CheckboxColors)
+  interactionSource: Code (Any)
   sample {checked=false}
 W dev.keliver.compose.material3.TriStateCheckbox#73 [core] events=onClick
   state: Code (ToggleableState)
   enabled: Bool (Boolean)
   colors: Code (CheckboxColors)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.Switch#74 [core] children events=onCheckedChange
   checked: Bool (Boolean)
   enabled: Bool (Boolean)
   colors: Code (SwitchColors)
+  interactionSource: Code (Any)
   sample {checked=false}
 W dev.keliver.compose.material3.RadioButton#75 [core] events=onClick
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
   colors: Code (RadioButtonColors)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.Slider#76 [core] events=onValueChange,onValueChangeFinished
   value: Double (Float)
@@ -390,6 +421,7 @@ W dev.keliver.compose.material3.Slider#76 [core] events=onValueChange,onValueCha
   valueRange: Code (ClosedFloatingPointRange)
   steps: Int (Int)
   colors: Code (SliderColors)
+  interactionSource: Code (Any)
   sample {value=0.0}
 W dev.keliver.compose.material3.RangeSlider#116 [core] events=onValueChange,onValueChangeFinished
   value: Code (ClosedFloatingPointRange)
@@ -410,6 +442,7 @@ W dev.keliver.compose.material3.TextField#77 [core] children
   shape: Shape (Shape)
   colors: Code (TextFieldColors)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.OutlinedTextField#78 [core] children
   state: Code (TextFieldState)
   enabled: Bool (Boolean)
@@ -423,6 +456,7 @@ W dev.keliver.compose.material3.OutlinedTextField#78 [core] children
   shape: Shape (Shape)
   colors: Code (TextFieldColors)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.SecureTextField#125 [core] children
   state: Code (TextFieldState)
   enabled: Bool (Boolean)
@@ -435,6 +469,7 @@ W dev.keliver.compose.material3.SecureTextField#125 [core] children
   shape: Shape (Shape)
   colors: Code (TextFieldColors)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.OutlinedSecureTextField#126 [core] children
   state: Code (TextFieldState)
   enabled: Bool (Boolean)
@@ -447,6 +482,7 @@ W dev.keliver.compose.material3.OutlinedSecureTextField#126 [core] children
   shape: Shape (Shape)
   colors: Code (TextFieldColors)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.TextField#79 [core] children events=onValueChange
   value: Text (String)
   enabled: Bool (Boolean)
@@ -459,6 +495,7 @@ W dev.keliver.compose.material3.TextField#79 [core] children events=onValueChang
   singleLine: Bool (Boolean)
   maxLines: Int (Int)
   minLines: Int (Int)
+  interactionSource: Code (Any)
   shape: Shape (Shape)
   colors: Code (TextFieldColors)
   sample {value=Value}
@@ -474,6 +511,7 @@ W dev.keliver.compose.material3.OutlinedTextField#80 [core] children events=onVa
   singleLine: Bool (Boolean)
   maxLines: Int (Int)
   minLines: Int (Int)
+  interactionSource: Code (Any)
   shape: Shape (Shape)
   colors: Code (TextFieldColors)
   sample {value=Value}
@@ -485,28 +523,33 @@ W dev.keliver.compose.foundation.text.BasicTextField#81 [core]
   keyboardOptions: Code (KeyboardOptions)
   onKeyboardAction: Code (KeyboardActionHandler)
   lineLimits: Code (TextFieldLineLimits)
+  interactionSource: Code (Any)
   scrollState: Code (ScrollState)
 W dev.keliver.compose.material3.SmallFloatingActionButton#68 [core] children events=onClick
   shape: Shape (Shape)
   containerColor: Color (Color)
   contentColor: Color (Color)
   elevation: Code (FloatingActionButtonElevation)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.LargeFloatingActionButton#69 [core] children events=onClick
   shape: Shape (Shape)
   containerColor: Color (Color)
   contentColor: Color (Color)
   elevation: Code (FloatingActionButtonElevation)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.ExtendedFloatingActionButton#70 [core] children events=onClick
   shape: Shape (Shape)
   containerColor: Color (Color)
   contentColor: Color (Color)
   elevation: Code (FloatingActionButtonElevation)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.ExtendedFloatingActionButton#71 [core] children events=onClick
   expanded: Bool (Boolean)
   shape: Shape (Shape)
   containerColor: Color (Color)
   contentColor: Color (Color)
   elevation: Code (FloatingActionButtonElevation)
+  interactionSource: Code (Any)
 W dev.keliver.compose.foundation.layout.BoxWithConstraints#33 [core] children
   contentAlignment: Alignment (Alignment)
   propagateMinConstraints: Bool (Boolean)
@@ -521,6 +564,7 @@ W dev.keliver.compose.foundation.text.BasicTextField#34 [core] children events=o
   maxLines: Int (Int)
   minLines: Int (Int)
   visualTransformation: Code (VisualTransformation)
+  interactionSource: Code (Any)
   cursorBrush: Code (Brush)
   sample {value=Value}
 W dev.keliver.compose.animation.AnimatedVisibility#24 [core] children
@@ -584,6 +628,7 @@ W dev.keliver.compose.material3.NavigationRailItem#89 [core] children events=onC
   enabled: Bool (Boolean)
   alwaysShowLabel: Bool (Boolean)
   colors: Code (NavigationRailItemColors)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.WideNavigationRail#114 [core] children
   state: Code (WideNavigationRailState)
@@ -596,6 +641,7 @@ W dev.keliver.compose.material3.WideNavigationRailItem#115 [core] children event
   enabled: Bool (Boolean)
   iconPosition: Code (NavigationItemIconPosition)
   colors: Code (NavigationItemColors)
+  interactionSource: Code (Any)
   sample {selected=false, railExpanded=false}
 W dev.keliver.compose.material3.carousel.HorizontalMultiBrowseCarousel#117 [core] children
   state: Code (CarouselState)
@@ -629,23 +675,53 @@ W dev.keliver.compose.material3.SecondaryTabRow#91 [core] children
   containerColor: Color (Color)
   contentColor: Color (Color)
   sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.PrimaryScrollableTabRow#127 [core] children
+  selectedTabIndex: Int (Int)
+  scrollState: Code (ScrollState)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  edgePadding: Dp (Dp)
+  minTabWidth: Dp (Dp)
+  sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.SecondaryScrollableTabRow#128 [core] children
+  selectedTabIndex: Int (Int)
+  scrollState: Code (ScrollState)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  edgePadding: Dp (Dp)
+  minTabWidth: Dp (Dp)
+  sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.ScrollableTabRow#129 [core] children
+  selectedTabIndex: Int (Int)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  edgePadding: Dp (Dp)
+  sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.TabRow#130 [core] children
+  selectedTabIndex: Int (Int)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  sample {selectedTabIndex=0}
 W dev.keliver.compose.material3.Tab#92 [core] children events=onClick
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
   selectedContentColor: Color (Color)
   unselectedContentColor: Color (Color)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.Tab#93 [core] children events=onClick
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
   selectedContentColor: Color (Color)
   unselectedContentColor: Color (Color)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.LeadingIconTab#94 [core] children events=onClick
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
   selectedContentColor: Color (Color)
   unselectedContentColor: Color (Color)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.ModalNavigationDrawer#100 [core] children
   drawerState: Code (DrawerState)
@@ -691,6 +767,7 @@ W dev.keliver.compose.material3.NavigationDrawerItem#108 [core] children events=
   selected: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (NavigationDrawerItemColors)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.SnackbarHost#109 [core]
   hostState: Code (SnackbarHostState)
@@ -731,6 +808,7 @@ W dev.keliver.compose.material3.SegmentedButton#97 [core] children events=onClic
   enabled: Bool (Boolean)
   colors: Code (SegmentedButtonColors)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.SegmentedButton#98 [core] children events=onCheckedChange
   checked: Bool (Boolean)
@@ -738,12 +816,14 @@ W dev.keliver.compose.material3.SegmentedButton#98 [core] children events=onChec
   enabled: Bool (Boolean)
   colors: Code (SegmentedButtonColors)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
   sample {checked=false}
 W dev.keliver.compose.material3.NavigationBarItem#99 [core] children events=onClick
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
   alwaysShowLabel: Bool (Boolean)
   colors: Code (NavigationBarItemColors)
+  interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.coil3.compose.AsyncImage#1 [coil]
   model: Code (Any)
@@ -831,6 +911,7 @@ W dev.keliver.compose.material3.DropdownMenuItem#6 [material3-overlays] children
   enabled: Bool (Boolean)
   colors: Code (MenuItemColors)
   contentPadding: Code (PaddingValues)
+  interactionSource: Code (Any)
 W dev.keliver.compose.material3.SearchBar#7 [material3-overlays] children events=onExpandedChange
   expanded: Bool (Boolean)
   shape: Shape (Shape)
@@ -933,15 +1014,40 @@ M aspectRatio#54 .aspectRatio
 M selectable#55 .selectable
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
+  role: Code (Role)
+  interactionSource: Code (Any)
 M selectableGroup#56 .selectableGroup
 M toggleable#57 .toggleable
   value: Bool (Boolean)
   enabled: Bool (Boolean)
+  role: Code (Role)
+  interactionSource: Code (Any)
 M triStateToggleable#59 .triStateToggleable
   state: Code (ToggleableState)
   enabled: Bool (Boolean)
+  role: Code (Role)
+  interactionSource: Code (Any)
+M selectable#96 .selectable
+  selected: Bool (Boolean)
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  role: Code (Role)
+M toggleable#97 .toggleable
+  value: Bool (Boolean)
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  role: Code (Role)
+M triStateToggleable#98 .triStateToggleable
+  state: Code (ToggleableState)
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  role: Code (Role)
 M focusable#58 .focusable
   enabled: Bool (Boolean)
+  interactionSource: Code (Any)
 M padding#1 .padding
   all: Dp (Dp)
 M padding#2 .padding
@@ -1002,6 +1108,30 @@ M border#74 .border
   shape: Shape (Shape)
 M clickable#21 .clickable
   enabled: Bool (Boolean)
+  onClickLabel: Text (String)
+  role: Code (Role)
+  interactionSource: Code (Any)
+M clickable#99 .clickable
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  onClickLabel: Text (String)
+  role: Code (Role)
+M combinedClickable#100 .combinedClickable
+  enabled: Bool (Boolean)
+  onClickLabel: Text (String)
+  role: Code (Role)
+  onLongClickLabel: Text (String)
+  hapticFeedbackEnabled: Bool (Boolean)
+  interactionSource: Code (Any)
+M combinedClickable#101 .combinedClickable
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  onClickLabel: Text (String)
+  role: Code (Role)
+  onLongClickLabel: Text (String)
+  hapticFeedbackEnabled: Bool (Boolean)
 M horizontalScroll#22 .horizontalScroll
   state: Code (ScrollState)
   enabled: Bool (Boolean)
@@ -1014,6 +1144,8 @@ M clip#24 .clip
   shape: Shape (Shape)
 M alpha#25 .alpha
   alpha: Double (Float)
+M zIndex#95 .zIndex
+  zIndex: Double (Float)
 M shadow#26 .shadow
   elevation: Dp (Dp)
   shape: Shape (Shape)

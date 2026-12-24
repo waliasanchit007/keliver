@@ -49,7 +49,8 @@ class FoundationWithoutStateTest {
   /** Compose's toggleable calls `onValueChange(!value)`, so the guest sends a bare handle and says so. */
   @Test fun toggleableSendsABareHandleAndTheGuestNegatesItsValue() {
     val selection = File(guestRoot, "foundation/selection/Generated.kt").readText()
-    assertEquals(1, Regex("""ModifierEventElement\(\{ onValueChange\(!value\) \}, identity = onValueChange\)""").findAll(selection).count())
+    // `toggleable` has two overloads since design §46 (the one with `indication` too).
+    assertEquals(2, Regex("""ModifierEventElement\(\{ onValueChange\(!value\) \}, identity = onValueChange\)""").findAll(selection).count())
   }
 
   /** The adapter lambdas are new on each call, so the user's callback is the element's identity (equality, #389). */

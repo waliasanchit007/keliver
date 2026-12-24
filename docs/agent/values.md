@@ -1010,6 +1010,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 - `PathEffect.chainPathEffect(outer: PathEffect, inner: PathEffect)`
 - `PathEffect.cornerPathEffect(radius: Float)`
+- `PathEffect.dashPathEffect(intervals: FloatArray, phase: Float = …)`
 
 ### `PathFillType`
 

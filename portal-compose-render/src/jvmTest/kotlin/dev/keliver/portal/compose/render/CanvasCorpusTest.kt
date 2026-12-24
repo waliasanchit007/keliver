@@ -410,6 +410,11 @@ class CanvasCorpusTest {
     // and draws it, so all four draw and equal (246 -> 250), 626 samples. The exemptions are keyed by the sample's id, which does not shift.
     // Window insets (design §46): 19 samples join. A `WindowInsets` argument is kept as written and the canvas does not evaluate it
     // (it draws without it and reports it), so those count as "unreadable value" (4 -> 22).
-    const val EXPECTED_TOTALS = "645 samples: {K11 event=1, RawCode=294, drawn and equal=252, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=22}"
+    // §46b: + the two `combinedClickable` samples, RawCode as the other click samples are (`{ }`, a `Role`).
+    // #581: + 9 samples (zIndex, the four tab rows): 7 draw and equal (252 -> 259); the two scrollable rows that pass
+    // `scrollState = rememberScrollState()` (S282, S296) are unreadable as horizontalScroll's state is (22 -> 24), 645 -> 654.
+    // Baselines (§49): + 10 samples: 5 draw and equal (259 -> 264); the 5 that name `FirstBaseline` (alignBy, paddingFrom) are
+    // "modifier not drawn", the canvas having no reader for a call record: 656 -> 666.
+    const val EXPECTED_TOTALS = "666 samples: {K11 event=1, RawCode=296, drawn and equal=264, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
   }
 }

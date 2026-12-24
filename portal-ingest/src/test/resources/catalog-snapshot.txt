@@ -90,14 +90,42 @@ core dev.keliver.compose.foundation.border#74
   shape: shape (doc)
 core dev.keliver.compose.foundation.clickable#21
   enabled: boolean = true (doc)
-  onClickLabel: unsupported = null (doc)
-  role: unsupported = null (doc)
-  interactionSource: unsupported = null (doc)
+  onClickLabel: string = null (doc)
+  role: role = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
+  onClick: event (doc)
+core dev.keliver.compose.foundation.clickable#99
+  interactionSource: mutableInteractionSource (doc)
+  indication: indication (doc)
+  enabled: boolean = true (doc)
+  onClickLabel: string = null (doc)
+  role: role = null (doc)
+  onClick: event (doc)
+core dev.keliver.compose.foundation.combinedClickable#100
+  enabled: boolean = true (doc)
+  onClickLabel: string = null (doc)
+  role: role = null (doc)
+  onLongClickLabel: string = null (doc)
+  onLongClick: event = null (doc)
+  onDoubleClick: event = null (doc)
+  hapticFeedbackEnabled: boolean = true (doc)
+  interactionSource: mutableInteractionSource = null (doc)
+  onClick: event (doc)
+core dev.keliver.compose.foundation.combinedClickable#101
+  interactionSource: mutableInteractionSource (doc)
+  indication: indication (doc)
+  enabled: boolean = true (doc)
+  onClickLabel: string = null (doc)
+  role: role = null (doc)
+  onLongClickLabel: string = null (doc)
+  onLongClick: event = null (doc)
+  onDoubleClick: event = null (doc)
+  hapticFeedbackEnabled: boolean = true (doc)
   onClick: event (doc)
 core dev.keliver.compose.foundation.focusGroup#63
 core dev.keliver.compose.foundation.focusable#58
   enabled: boolean = true (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.foundation.horizontalScroll#22
   state: scrollState (doc)
   enabled: boolean = true (doc)
@@ -412,21 +440,42 @@ core dev.keliver.compose.foundation.pager.VerticalPager#40
 core dev.keliver.compose.foundation.selection.selectable#55
   selected: boolean (doc)
   enabled: boolean = true (doc)
-  role: unsupported = null (doc)
-  interactionSource: unsupported = null (doc)
+  role: role = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
+  onClick: event (doc)
+core dev.keliver.compose.foundation.selection.selectable#96
+  selected: boolean (doc)
+  interactionSource: mutableInteractionSource (doc)
+  indication: indication (doc)
+  enabled: boolean = true (doc)
+  role: role = null (doc)
   onClick: event (doc)
 core dev.keliver.compose.foundation.selection.selectableGroup#56
 core dev.keliver.compose.foundation.selection.toggleable#57
   value: boolean (doc)
   enabled: boolean = true (doc)
-  role: unsupported = null (doc)
-  interactionSource: unsupported = null (doc)
+  role: role = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
+  onValueChange: event (doc)
+core dev.keliver.compose.foundation.selection.toggleable#97
+  value: boolean (doc)
+  interactionSource: mutableInteractionSource (doc)
+  indication: indication (doc)
+  enabled: boolean = true (doc)
+  role: role = null (doc)
   onValueChange: event (doc)
 core dev.keliver.compose.foundation.selection.triStateToggleable#59
   state: toggleableState (doc)
   enabled: boolean = true (doc)
-  role: unsupported = null (doc)
-  interactionSource: unsupported = null (doc)
+  role: role = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
+  onClick: event (doc)
+core dev.keliver.compose.foundation.selection.triStateToggleable#98
+  state: toggleableState (doc)
+  interactionSource: mutableInteractionSource (doc)
+  indication: indication (doc)
+  enabled: boolean = true (doc)
+  role: role = null (doc)
   onClick: event (doc)
 core dev.keliver.compose.foundation.text.BasicText#29
   text: string (doc)
@@ -453,7 +502,7 @@ core dev.keliver.compose.foundation.text.BasicTextField#34
   minLines: int = 1 (doc)
   visualTransformation: visualTransformation = VisualTransformation.None (doc)
   onTextLayout: unsupported = {} (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   cursorBrush: brush = SolidColor(Color.Black) (doc)
   decorationBox: slot = @Composable { innerTextField -> innerTextField() } [optional] (doc)
 core dev.keliver.compose.foundation.text.BasicTextField#81
@@ -467,7 +516,7 @@ core dev.keliver.compose.foundation.text.BasicTextField#81
   onKeyboardAction: keyboardActionHandler = null (doc)
   lineLimits: textFieldLineLimits = TextFieldLineLimits.Default (doc)
   onTextLayout: unsupported = null (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   cursorBrush: unsupported = BasicTextFieldDefaults.CursorBrush (doc)
   outputTransformation: unsupported = null (doc)
   decorator: unsupported = null (doc)
@@ -488,7 +537,7 @@ core dev.keliver.compose.material3.AssistChip#56
   colors: chipColors = AssistChipDefaults.assistChipColors() (doc)
   elevation: chipElevation = AssistChipDefaults.assistChipElevation() (doc)
   border: unsupported = AssistChipDefaults.assistChipBorder(enabled) (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.Badge#64
   modifier: modifier (doc)
   containerColor: color = BadgeDefaults.containerColor (doc)
@@ -524,7 +573,7 @@ core dev.keliver.compose.material3.Button#18
   elevation: buttonElevation = ButtonDefaults.buttonElevation() (doc)
   border: borderStroke = null (doc)
   contentPadding: paddingValues = ButtonDefaults.ContentPadding (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
 core dev.keliver.compose.material3.Card#16
   modifier: modifier (doc)
@@ -541,7 +590,7 @@ core dev.keliver.compose.material3.Card#17
   colors: cardColors = CardDefaults.cardColors() (doc)
   elevation: cardElevation = CardDefaults.cardElevation() (doc)
   border: borderStroke = null (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
 core dev.keliver.compose.material3.CenterAlignedTopAppBar#82
   title: slot (doc)
@@ -558,7 +607,7 @@ core dev.keliver.compose.material3.Checkbox#72
   modifier: modifier (doc)
   enabled: boolean = true (doc)
   colors: checkboxColors = CheckboxDefaults.colors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.CircularProgressIndicator#66
   modifier: modifier (doc)
   color: color = ProgressIndicatorDefaults.circularColor (doc)
@@ -608,7 +657,7 @@ core dev.keliver.compose.material3.ElevatedAssistChip#57
   colors: chipColors = AssistChipDefaults.elevatedAssistChipColors() (doc)
   elevation: chipElevation = AssistChipDefaults.elevatedAssistChipElevation() (doc)
   border: borderStroke = null (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.ElevatedButton#47
   onClick: event (doc)
   modifier: modifier (doc)
@@ -618,7 +667,7 @@ core dev.keliver.compose.material3.ElevatedButton#47
   elevation: buttonElevation = ButtonDefaults.elevatedButtonElevation() (doc)
   border: borderStroke = null (doc)
   contentPadding: paddingValues = ButtonDefaults.ContentPadding (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
 core dev.keliver.compose.material3.ElevatedCard#43
   modifier: modifier (doc)
@@ -633,7 +682,7 @@ core dev.keliver.compose.material3.ElevatedCard#44
   shape: shape = CardDefaults.elevatedShape (doc)
   colors: cardColors = CardDefaults.elevatedCardColors() (doc)
   elevation: cardElevation = CardDefaults.elevatedCardElevation() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
 core dev.keliver.compose.material3.ElevatedFilterChip#59
   selected: boolean (doc)
@@ -647,7 +696,7 @@ core dev.keliver.compose.material3.ElevatedFilterChip#59
   colors: selectableChipColors = FilterChipDefaults.elevatedFilterChipColors() (doc)
   elevation: selectableChipElevation = FilterChipDefaults.elevatedFilterChipElevation() (doc)
   border: borderStroke = null (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.ElevatedSuggestionChip#62
   onClick: event (doc)
   label: slot (doc)
@@ -658,7 +707,7 @@ core dev.keliver.compose.material3.ElevatedSuggestionChip#62
   colors: chipColors = SuggestionChipDefaults.elevatedSuggestionChipColors() (doc)
   elevation: chipElevation = SuggestionChipDefaults.elevatedSuggestionChipElevation() (doc)
   border: borderStroke = null (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon#124 optIn=androidx.compose.material3.ExperimentalMaterial3Api
   expanded: boolean (doc)
   modifier: modifier (doc)
@@ -669,7 +718,7 @@ core dev.keliver.compose.material3.ExtendedFloatingActionButton#70
   containerColor: color = FloatingActionButtonDefaults.containerColor (doc)
   contentColor: color = contentColorFor(containerColor) (doc)
   elevation: floatingActionButtonElevation = FloatingActionButtonDefaults.elevation() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
 core dev.keliver.compose.material3.ExtendedFloatingActionButton#71
   text: slot (doc)
@@ -681,14 +730,14 @@ core dev.keliver.compose.material3.ExtendedFloatingActionButton#71
   containerColor: color = FloatingActionButtonDefaults.containerColor (doc)
   contentColor: color = contentColorFor(containerColor) (doc)
   elevation: floatingActionButtonElevation = FloatingActionButtonDefaults.elevation() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.FilledIconButton#49
   onClick: event (doc)
   modifier: modifier (doc)
   enabled: boolean = true (doc)
   shape: shape = IconButtonDefaults.filledShape (doc)
   colors: iconButtonColors = IconButtonDefaults.filledIconButtonColors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.FilledIconToggleButton#53
   checked: boolean (doc)
@@ -697,7 +746,7 @@ core dev.keliver.compose.material3.FilledIconToggleButton#53
   enabled: boolean = true (doc)
   shape: shape = IconButtonDefaults.filledShape (doc)
   colors: iconToggleButtonColors = IconButtonDefaults.filledIconToggleButtonColors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.FilledTonalButton#48
   onClick: event (doc)
@@ -708,7 +757,7 @@ core dev.keliver.compose.material3.FilledTonalButton#48
   elevation: buttonElevation = ButtonDefaults.filledTonalButtonElevation() (doc)
   border: borderStroke = null (doc)
   contentPadding: paddingValues = ButtonDefaults.ContentPadding (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
 core dev.keliver.compose.material3.FilledTonalIconButton#50
   onClick: event (doc)
@@ -716,7 +765,7 @@ core dev.keliver.compose.material3.FilledTonalIconButton#50
   enabled: boolean = true (doc)
   shape: shape = IconButtonDefaults.filledShape (doc)
   colors: iconButtonColors = IconButtonDefaults.filledTonalIconButtonColors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.FilledTonalIconToggleButton#54
   checked: boolean (doc)
@@ -725,7 +774,7 @@ core dev.keliver.compose.material3.FilledTonalIconToggleButton#54
   enabled: boolean = true (doc)
   shape: shape = IconButtonDefaults.filledShape (doc)
   colors: iconToggleButtonColors = IconButtonDefaults.filledTonalIconToggleButtonColors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.FilterChip#58
   selected: boolean (doc)
@@ -739,7 +788,7 @@ core dev.keliver.compose.material3.FilterChip#58
   colors: selectableChipColors = FilterChipDefaults.filterChipColors() (doc)
   elevation: selectableChipElevation = FilterChipDefaults.filterChipElevation() (doc)
   border: unsupported = FilterChipDefaults.filterChipBorder(enabled, selected) (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.FloatingActionButton#31
   onClick: event (doc)
   modifier: modifier (doc)
@@ -747,7 +796,7 @@ core dev.keliver.compose.material3.FloatingActionButton#31
   containerColor: color = FloatingActionButtonDefaults.containerColor (doc)
   contentColor: color = contentColorFor(containerColor) (doc)
   elevation: floatingActionButtonElevation = FloatingActionButtonDefaults.elevation() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.HorizontalDivider#22
   modifier: modifier (doc)
@@ -768,7 +817,7 @@ core dev.keliver.compose.material3.IconButton#21
   modifier: modifier (doc)
   enabled: boolean = true (doc)
   colors: iconButtonColors = IconButtonDefaults.iconButtonColors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   shape: shape = IconButtonDefaults.standardShape (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.IconToggleButton#52
@@ -777,7 +826,7 @@ core dev.keliver.compose.material3.IconToggleButton#52
   modifier: modifier (doc)
   enabled: boolean = true (doc)
   colors: iconToggleButtonColors = IconButtonDefaults.iconToggleButtonColors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   shape: shape = IconButtonDefaults.standardShape (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.InputChip#60
@@ -793,7 +842,7 @@ core dev.keliver.compose.material3.InputChip#60
   colors: selectableChipColors = InputChipDefaults.inputChipColors() (doc)
   elevation: selectableChipElevation = InputChipDefaults.inputChipElevation() (doc)
   border: unsupported = InputChipDefaults.inputChipBorder(enabled, selected) (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.LargeFloatingActionButton#69
   onClick: event (doc)
   modifier: modifier (doc)
@@ -801,7 +850,7 @@ core dev.keliver.compose.material3.LargeFloatingActionButton#69
   containerColor: color = FloatingActionButtonDefaults.containerColor (doc)
   contentColor: color = contentColorFor(containerColor) (doc)
   elevation: floatingActionButtonElevation = FloatingActionButtonDefaults.elevation() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.LargeTopAppBar#84
   title: slot (doc)
@@ -822,7 +871,7 @@ core dev.keliver.compose.material3.LeadingIconTab#94
   enabled: boolean = true (doc)
   selectedContentColor: color = LocalContentColor.current (doc)
   unselectedContentColor: color = selectedContentColor (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.LinearProgressIndicator#67
   modifier: modifier (doc)
   color: color = ProgressIndicatorDefaults.linearColor (doc)
@@ -901,7 +950,7 @@ core dev.keliver.compose.material3.NavigationBarItem#99
   label: slot = null [optional] (doc)
   alwaysShowLabel: boolean = true (doc)
   colors: navigationBarItemColors = NavigationBarItemDefaults.colors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.NavigationDrawerItem#108
   label: slot (doc)
   selected: boolean (doc)
@@ -911,7 +960,7 @@ core dev.keliver.compose.material3.NavigationDrawerItem#108
   badge: slot = null [optional] (doc)
   shape: shape = CircleShape (doc)
   colors: navigationDrawerItemColors = NavigationDrawerItemDefaults.colors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.NavigationRail#88
   modifier: modifier (doc)
   containerColor: color = NavigationRailDefaults.ContainerColor (doc)
@@ -928,7 +977,7 @@ core dev.keliver.compose.material3.NavigationRailItem#89
   label: slot = null [optional] (doc)
   alwaysShowLabel: boolean = true (doc)
   colors: navigationRailItemColors = NavigationRailItemDefaults.colors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.OutlinedButton#20
   onClick: event (doc)
   modifier: modifier (doc)
@@ -938,7 +987,7 @@ core dev.keliver.compose.material3.OutlinedButton#20
   elevation: buttonElevation = null (doc)
   border: borderStroke = ButtonDefaults.outlinedButtonBorder(enabled) (doc)
   contentPadding: paddingValues = ButtonDefaults.ContentPadding (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
 core dev.keliver.compose.material3.OutlinedCard#45
   modifier: modifier (doc)
@@ -955,7 +1004,7 @@ core dev.keliver.compose.material3.OutlinedCard#46
   colors: cardColors = CardDefaults.outlinedCardColors() (doc)
   elevation: cardElevation = CardDefaults.outlinedCardElevation() (doc)
   border: borderStroke = CardDefaults.outlinedCardBorder(enabled) (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
 core dev.keliver.compose.material3.OutlinedIconButton#51
   onClick: event (doc)
@@ -964,7 +1013,7 @@ core dev.keliver.compose.material3.OutlinedIconButton#51
   shape: shape = IconButtonDefaults.outlinedShape (doc)
   colors: iconButtonColors = IconButtonDefaults.outlinedIconButtonColors() (doc)
   border: borderStroke = IconButtonDefaults.outlinedIconButtonBorder(enabled) (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.OutlinedIconToggleButton#55
   checked: boolean (doc)
@@ -974,7 +1023,7 @@ core dev.keliver.compose.material3.OutlinedIconToggleButton#55
   shape: shape = IconButtonDefaults.outlinedShape (doc)
   colors: iconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors() (doc)
   border: unsupported = IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked) (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.OutlinedSecureTextField#126
   state: textFieldState (doc)
@@ -999,7 +1048,7 @@ core dev.keliver.compose.material3.OutlinedSecureTextField#126
   shape: shape = OutlinedTextFieldDefaults.shape (doc)
   colors: textFieldColors = OutlinedTextFieldDefaults.colors() (doc)
   contentPadding: paddingValues = OutlinedTextFieldDefaults.contentPadding() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.OutlinedTextField#78
   state: textFieldState (doc)
   modifier: modifier (doc)
@@ -1025,7 +1074,7 @@ core dev.keliver.compose.material3.OutlinedTextField#78
   shape: shape = OutlinedTextFieldDefaults.shape (doc)
   colors: textFieldColors = OutlinedTextFieldDefaults.colors() (doc)
   contentPadding: paddingValues = OutlinedTextFieldDefaults.contentPadding() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.OutlinedTextField#80
   value: string (doc)
   onValueChange: event (doc)
@@ -1047,7 +1096,7 @@ core dev.keliver.compose.material3.OutlinedTextField#80
   singleLine: boolean = false (doc)
   maxLines: int = if (singleLine) 1 else Int.MAX_VALUE (doc)
   minLines: int = 1 (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   shape: shape = OutlinedTextFieldDefaults.shape (doc)
   colors: textFieldColors = OutlinedTextFieldDefaults.colors() (doc)
 core dev.keliver.compose.material3.PermanentDrawerSheet#107
@@ -1062,6 +1111,17 @@ core dev.keliver.compose.material3.PermanentNavigationDrawer#102
   drawerContent: slot (doc)
   modifier: modifier (doc)
   content: slot (doc)
+core dev.keliver.compose.material3.PrimaryScrollableTabRow#127
+  selectedTabIndex: int (doc)
+  modifier: modifier (doc)
+  scrollState: scrollState = rememberScrollState() (doc)
+  containerColor: color = TabRowDefaults.primaryContainerColor (doc)
+  contentColor: color = TabRowDefaults.primaryContentColor (doc)
+  edgePadding: dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding (doc)
+  indicator: unsupported = @Composable { TabRowDefaults.PrimaryIndicator( Modifier.tabIndicatorOffset(selectedTabIndex, matchContentSize = true), width = Dp.Unspecified, ) } (doc)
+  divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
+  minTabWidth: dp = TabRowDefaults.ScrollableTabRowMinTabWidth (doc)
+  tabs: slot (doc)
 core dev.keliver.compose.material3.PrimaryTabRow#90
   selectedTabIndex: int (doc)
   modifier: modifier (doc)
@@ -1076,7 +1136,7 @@ core dev.keliver.compose.material3.RadioButton#75
   modifier: modifier (doc)
   enabled: boolean = true (doc)
   colors: radioButtonColors = RadioButtonDefaults.colors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.RangeSlider#116
   value: closedFloatingPointRange (doc)
   onValueChange: event (doc)
@@ -1097,6 +1157,26 @@ core dev.keliver.compose.material3.Scaffold#30
   contentColor: color = contentColorFor(containerColor) (doc)
   contentWindowInsets: windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets (doc)
   content: slot (doc)
+core dev.keliver.compose.material3.ScrollableTabRow#129
+  selectedTabIndex: int (doc)
+  modifier: modifier (doc)
+  containerColor: color = TabRowDefaults.primaryContainerColor (doc)
+  contentColor: color = TabRowDefaults.primaryContentColor (doc)
+  edgePadding: dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding (doc)
+  indicator: unsupported = @Composable { tabPositions -> TabRowDefaults.SecondaryIndicator( Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]) ) } (doc)
+  divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
+  tabs: slot (doc)
+core dev.keliver.compose.material3.SecondaryScrollableTabRow#128
+  selectedTabIndex: int (doc)
+  modifier: modifier (doc)
+  scrollState: scrollState = rememberScrollState() (doc)
+  containerColor: color = TabRowDefaults.secondaryContainerColor (doc)
+  contentColor: color = TabRowDefaults.secondaryContentColor (doc)
+  edgePadding: dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding (doc)
+  indicator: unsupported = @Composable { TabRowDefaults.SecondaryIndicator( Modifier.tabIndicatorOffset(selectedTabIndex, matchContentSize = false) ) } (doc)
+  divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
+  minTabWidth: dp = TabRowDefaults.ScrollableTabRowMinTabWidth (doc)
+  tabs: slot (doc)
 core dev.keliver.compose.material3.SecondaryTabRow#91
   selectedTabIndex: int (doc)
   modifier: modifier (doc)
@@ -1128,7 +1208,7 @@ core dev.keliver.compose.material3.SecureTextField#125
   shape: shape = TextFieldDefaults.shape (doc)
   colors: textFieldColors = TextFieldDefaults.colors() (doc)
   contentPadding: paddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() } (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.SegmentedButton#97
   selected: boolean (doc)
   onClick: event (doc)
@@ -1138,7 +1218,7 @@ core dev.keliver.compose.material3.SegmentedButton#97
   colors: segmentedButtonColors = SegmentedButtonDefaults.colors() (doc)
   border: unsupported = SegmentedButtonDefaults.borderStroke(colors.borderColor(enabled, selected)) (doc)
   contentPadding: paddingValues = SegmentedButtonDefaults.ContentPadding (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   icon: unsupported = { SegmentedButtonDefaults.Icon(selected) } (doc)
   label: slot (doc)
 core dev.keliver.compose.material3.SegmentedButton#98
@@ -1150,7 +1230,7 @@ core dev.keliver.compose.material3.SegmentedButton#98
   colors: segmentedButtonColors = SegmentedButtonDefaults.colors() (doc)
   border: unsupported = SegmentedButtonDefaults.borderStroke(colors.borderColor(enabled, checked)) (doc)
   contentPadding: paddingValues = SegmentedButtonDefaults.ContentPadding (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   icon: unsupported = { SegmentedButtonDefaults.Icon(checked) } (doc)
   label: slot (doc)
 core dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#95
@@ -1166,7 +1246,7 @@ core dev.keliver.compose.material3.Slider#76
   steps: int = 0 (doc)
   onValueChangeFinished: event = null (doc)
   colors: sliderColors = SliderDefaults.colors() (doc)
-  interactionSource: unsupported = remember { MutableInteractionSource() } (doc)
+  interactionSource: mutableInteractionSource = remember { MutableInteractionSource() } (doc)
 core dev.keliver.compose.material3.SmallFloatingActionButton#68
   onClick: event (doc)
   modifier: modifier (doc)
@@ -1174,7 +1254,7 @@ core dev.keliver.compose.material3.SmallFloatingActionButton#68
   containerColor: color = FloatingActionButtonDefaults.containerColor (doc)
   contentColor: color = contentColorFor(containerColor) (doc)
   elevation: floatingActionButtonElevation = FloatingActionButtonDefaults.elevation() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.Snackbar#110
   modifier: modifier (doc)
@@ -1201,7 +1281,7 @@ core dev.keliver.compose.material3.SuggestionChip#61
   colors: chipColors = SuggestionChipDefaults.suggestionChipColors() (doc)
   elevation: chipElevation = SuggestionChipDefaults.suggestionChipElevation() (doc)
   border: unsupported = SuggestionChipDefaults.suggestionChipBorder(enabled) (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.Surface#14
   modifier: modifier (doc)
   shape: shape = RectangleShape (doc)
@@ -1221,7 +1301,7 @@ core dev.keliver.compose.material3.Surface#15
   tonalElevation: dp = 0.dp (doc)
   shadowElevation: dp = 0.dp (doc)
   border: borderStroke = null (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.Surface#41
   selected: boolean (doc)
@@ -1234,7 +1314,7 @@ core dev.keliver.compose.material3.Surface#41
   tonalElevation: dp = 0.dp (doc)
   shadowElevation: dp = 0.dp (doc)
   border: borderStroke = null (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.Surface#42
   checked: boolean (doc)
@@ -1247,7 +1327,7 @@ core dev.keliver.compose.material3.Surface#42
   tonalElevation: dp = 0.dp (doc)
   shadowElevation: dp = 0.dp (doc)
   border: borderStroke = null (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot (doc)
 core dev.keliver.compose.material3.SwipeToDismissBox#111
   state: swipeToDismissBoxState (doc)
@@ -1265,7 +1345,7 @@ core dev.keliver.compose.material3.Switch#74
   thumbContent: slot = null [optional] (doc)
   enabled: boolean = true (doc)
   colors: switchColors = SwitchDefaults.colors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.Tab#92
   selected: boolean (doc)
   onClick: event (doc)
@@ -1275,7 +1355,7 @@ core dev.keliver.compose.material3.Tab#92
   icon: slot = null [optional] (doc)
   selectedContentColor: color = LocalContentColor.current (doc)
   unselectedContentColor: color = selectedContentColor (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.Tab#93
   selected: boolean (doc)
   onClick: event (doc)
@@ -1283,8 +1363,16 @@ core dev.keliver.compose.material3.Tab#93
   enabled: boolean = true (doc)
   selectedContentColor: color = LocalContentColor.current (doc)
   unselectedContentColor: color = selectedContentColor (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
+core dev.keliver.compose.material3.TabRow#130
+  selectedTabIndex: int (doc)
+  modifier: modifier (doc)
+  containerColor: color = TabRowDefaults.primaryContainerColor (doc)
+  contentColor: color = TabRowDefaults.primaryContentColor (doc)
+  indicator: unsupported = @Composable { tabPositions -> if (selectedTabIndex < tabPositions.size) { TabRowDefaults.SecondaryIndicator( Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]) ) } } (doc)
+  divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
+  tabs: slot (doc)
 core dev.keliver.compose.material3.Text#7
   text: string (doc)
   modifier: modifier (doc)
@@ -1313,7 +1401,7 @@ core dev.keliver.compose.material3.TextButton#19
   elevation: buttonElevation = null (doc)
   border: borderStroke = null (doc)
   contentPadding: paddingValues = ButtonDefaults.TextButtonContentPadding (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
 core dev.keliver.compose.material3.TextField#77
   state: textFieldState (doc)
@@ -1340,7 +1428,7 @@ core dev.keliver.compose.material3.TextField#77
   shape: shape = TextFieldDefaults.shape (doc)
   colors: textFieldColors = TextFieldDefaults.colors() (doc)
   contentPadding: paddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() } (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.TextField#79
   value: string (doc)
   onValueChange: event (doc)
@@ -1362,7 +1450,7 @@ core dev.keliver.compose.material3.TextField#79
   singleLine: boolean = false (doc)
   maxLines: int = if (singleLine) 1 else Int.MAX_VALUE (doc)
   minLines: int = 1 (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
   shape: shape = TextFieldDefaults.shape (doc)
   colors: textFieldColors = TextFieldDefaults.colors() (doc)
 core dev.keliver.compose.material3.TopAppBar#23
@@ -1380,7 +1468,7 @@ core dev.keliver.compose.material3.TriStateCheckbox#73
   modifier: modifier (doc)
   enabled: boolean = true (doc)
   colors: checkboxColors = CheckboxDefaults.colors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.VerticalDivider#63
   modifier: modifier (doc)
   thickness: dp = DividerDefaults.Thickness (doc)
@@ -1404,7 +1492,7 @@ core dev.keliver.compose.material3.WideNavigationRailItem#115
   enabled: boolean = true (doc)
   iconPosition: navigationItemIconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top (doc)
   colors: navigationItemColors = WideNavigationRailItemDefaults.colors() (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.carousel.CarouselItemScope.maskBorder#70
   border: borderStroke (doc)
   shape: shape (doc)
@@ -1490,6 +1578,8 @@ core dev.keliver.compose.ui.layout.onVisibilityChanged#67
   minFractionVisible: float = 1f (doc)
   viewportBounds: unsupported = null (doc)
   callback: event (doc)
+core dev.keliver.compose.ui.zIndex#95
+  zIndex: float
 material3-overlays dev.keliver.compose.material3.AlertDialog#3
   onDismissRequest: event (doc)
   confirmButton: slot (doc)
@@ -1560,7 +1650,7 @@ material3-overlays dev.keliver.compose.material3.DropdownMenuItem#6
   enabled: boolean = true (doc)
   colors: menuItemColors = MenuDefaults.itemColors() (doc)
   contentPadding: paddingValues = MenuDefaults.DropdownMenuItemContentPadding (doc)
-  interactionSource: unsupported = null (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 material3-overlays dev.keliver.compose.material3.ExposedDropdownMenu#13
   expanded: boolean (doc)
   onDismissRequest: event (doc)

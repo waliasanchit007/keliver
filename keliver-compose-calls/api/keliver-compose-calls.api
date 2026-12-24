@@ -1877,6 +1877,8 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/PathEffect
 public final class dev/keliver/calls/compose/ui/graphics/PathEffect$Companion {
 	public final fun chainPathEffect (Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ldev/keliver/calls/compose/ui/graphics/PathEffect;)Ldev/keliver/calls/compose/ui/graphics/PathEffect;
 	public final fun cornerPathEffect (F)Ldev/keliver/calls/compose/ui/graphics/PathEffect;
+	public final fun dashPathEffect ([FLjava/lang/Float;)Ldev/keliver/calls/compose/ui/graphics/PathEffect;
+	public static synthetic fun dashPathEffect$default (Ldev/keliver/calls/compose/ui/graphics/PathEffect$Companion;[FLjava/lang/Float;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/PathEffect;
 }
 
 public final class dev/keliver/calls/compose/ui/graphics/PathFillType : dev/keliver/calls/runtime/CallValue {

@@ -677,7 +677,7 @@ ui/SetFrameRateSample.kt/SetFrameRateSample	android-only	unresolved reference 'a
 ui/ShadowSample.kt/DropShadowSample	ms4	G1 [Shadow]; stub: `dropShadow` (modifier in `androidx.compose.ui.draw`) is not in the ge [dropShadow]
 ui/ShadowSample.kt/InnerShadowSample	ms4	G1 [Shadow]; stub: `innerShadow` (modifier in `androidx.compose.ui.draw`) is not in the g [innerShadow]
 ui/ShadowSample.kt/ShadowSample	compiles
-ui/SoftwareKeyboardControllerSample.kt/SoftwareKeyboardControllerSample	ms4	stub: `LocalSoftwareKeyboardController` (property in `androidx.compose.ui.pl [LocalSoftwareKeyboardController]
+ui/SoftwareKeyboardControllerSample.kt/SoftwareKeyboardControllerSample	compiles
 ui/SoundEffectSamples.kt/InteractionSoundSamples	android-only	unresolved reference 'SoundEffectOnInteraction'.
 ui/SubcomposeLayoutSample.kt/SubcomposeLayoutSample	never	custom layout (measure in guest) [custom, layout]
 ui/TraverseModifierDemo.kt/traverseAncestorsDemo	never	Modifier.Node API (guest node code) [Node, traverseAncestors]
@@ -695,4 +695,4 @@ ui/WindowInsetsRulersSample.kt/InsetsRulersAlphaSample	never	custom layout (meas
 ui/WindowInsetsRulersSample.kt/MaximumSample	never	custom layout (measure in guest) [custom, layout, measure]
 ui/WindowInsetsRulersSample.kt/SourceAndTargetInsetsSample	never	custom layout (measure in guest) [Modifier.layout, measure]
 ui/WindowInsetsRulersSample.kt/WindowInsetsRulersSample	never	custom layout (measure in guest) [custom, layout, measure]
-ui/ZIndexModifierSample.kt/ZIndexModifierSample	ms4	stub: `zIndex` (modifier in `androidx.compose.ui`) is not in the generated A [zIndex]
+ui/ZIndexModifierSample.kt/ZIndexModifierSample	compiles

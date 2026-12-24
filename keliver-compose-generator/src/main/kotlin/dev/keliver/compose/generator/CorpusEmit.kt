@@ -503,7 +503,8 @@ class CorpusEmitter(
         rows += Row(api, kind, Support.NONE, emptyList(), reason, exempt = true)
         continue
       }
-      val crossing = p.params.filter { it.kind != ParamKind.DROP }
+      // Design §46: a widget's `interactionSource` has no value a sample could write (InteractionSourceTest covers it).
+      val crossing = p.params.filter { it.kind != ParamKind.DROP && !(it.kind == ParamKind.CONST && p.decl.kind == DeclKind.WIDGET) }
       val required = crossing.filter { !it.param.hasDefault }
       // Two overloads that differ in the type of their optional parameters only (`paddingFrom` in Dp and in TextUnit, §49): a call with
       // the required ones alone fits both, in Compose too, so the defaults sample gives the first optional one.
