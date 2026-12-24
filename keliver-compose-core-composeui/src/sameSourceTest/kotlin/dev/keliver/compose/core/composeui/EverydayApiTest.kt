@@ -47,6 +47,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import dev.keliver.activity.compose.BackHandler
 import dev.keliver.android.content.res.Configuration
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -60,8 +61,11 @@ import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.platform.LocalConfiguration
 import dev.keliver.compose.ui.platform.LocalWindowInfo as GuestLocalWindowInfo
 import dev.keliver.compose.ui.platform.testTag as guestTestTag
+import dev.keliver.ui.Cancellable
 import dev.keliver.ui.LayoutDirection as HostLayoutDirection
 import dev.keliver.ui.Margin
+import dev.keliver.ui.OnBackPressedCallback
+import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.Size as HostSize
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.ui.dp
@@ -217,6 +221,59 @@ class EverydayApiTest {
     settle(host)
     assertEquals(darkBefore + 1 to windowBefore + 1, darkReads to windowReads)
     assertEquals("800 x 1280", textOf("window"))
+  }
+
+  /** A host's back dispatcher, as `androidx.activity`'s: the last enabled callback added takes the press. */
+  private class BackDispatcher : OnBackPressedDispatcher {
+    private val callbacks = mutableListOf<OnBackPressedCallback>()
+
+    override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
+      callbacks += onBackPressedCallback
+      return object : Cancellable {
+        override fun cancel() {
+          callbacks -= onBackPressedCallback
+        }
+      }
+    }
+
+    /** Whether a guest took the press (else the app would close the screen). */
+    fun press(): Boolean = callbacks.lastOrNull { it.isEnabled }?.also { it.handleOnBackPressed() } != null
+  }
+
+  /**
+   * `androidx.activity.compose.BackHandler`, with its import changed (Android's own is not on the desktop, so there is no twin to
+   * run): the last enabled handler composed wins, the newest lambda runs, a disabled or removed one does not take the press.
+   */
+  @Test fun theBackHandlerOfActivityComposeKeepsItsSemantics() = runComposeUiTest {
+    val dispatcher = BackDispatcher()
+    val log = mutableListOf<String>()
+    var inner by mutableStateOf(true)
+    var innerEnabled by mutableStateOf(true)
+    var count by mutableStateOf(1)
+    val host = guestOnHost(backDispatcher = dispatcher) {
+      GuestColumn {
+        BackHandler { log += "outer" }
+        val n = count
+        if (inner) BackHandler(enabled = innerEnabled) { log += "inner $n" }
+        GuestText("$n")
+      }
+    }.also { hosts += it }
+    setContent { host.root.Render(null) }
+    settle(host)
+    fun press(): String {
+      settle(host)
+      log.clear()
+      return if (dispatcher.press()) log.single() else "the app's"
+    }
+    assertEquals("inner 1", press())
+    count = 2
+    assertEquals("inner 2", press())
+    innerEnabled = false
+    assertEquals("outer", press())
+    innerEnabled = true
+    assertEquals("inner 2", press())
+    inner = false
+    assertEquals("outer", press())
   }
 
   @Composable

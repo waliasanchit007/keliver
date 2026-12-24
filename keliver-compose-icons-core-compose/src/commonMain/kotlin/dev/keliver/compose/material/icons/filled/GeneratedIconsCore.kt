@@ -135,3 +135,28 @@ public val dev.keliver.compose.material.icons.Icons.Filled.ThumbUp: dev.keliver.
 
 public val dev.keliver.compose.material.icons.Icons.Filled.Warning: dev.keliver.compose.ui.graphics.vector.ImageVector
   get() = dev.keliver.compose.ui.graphics.vector.ImageVector("Filled.Warning")
+
+@Deprecated("Keliver: `Icons.Filled.ArrowBack` is not in the guest: Compose deprecates it for the mirrored one. Use `Icons.AutoMirrored.Filled.ArrowBack`.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.material.icons.Icons.Filled.ArrowBack: dev.keliver.compose.ui.graphics.vector.ImageVector
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Icons.Filled.ArrowForward` is not in the guest: Compose deprecates it for the mirrored one. Use `Icons.AutoMirrored.Filled.ArrowForward`.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.material.icons.Icons.Filled.ArrowForward: dev.keliver.compose.ui.graphics.vector.ImageVector
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Icons.Filled.ExitToApp` is not in the guest: the host draws an icon by its name, from its own list, and this one is not on it. Use an icon of docs/agent/icons-core.md, or AsyncImage.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.material.icons.Icons.Filled.ExitToApp: dev.keliver.compose.ui.graphics.vector.ImageVector
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Icons.Filled.List` is not in the guest: Compose deprecates it for the mirrored one. Use `Icons.AutoMirrored.Filled.List`.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.material.icons.Icons.Filled.List: dev.keliver.compose.ui.graphics.vector.ImageVector
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Icons.Filled.Send` is not in the guest: Compose deprecates it for the mirrored one. Use `Icons.AutoMirrored.Filled.Send`.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.material.icons.Icons.Filled.Send: dev.keliver.compose.ui.graphics.vector.ImageVector
+  get() = throw UnsupportedOperationException()

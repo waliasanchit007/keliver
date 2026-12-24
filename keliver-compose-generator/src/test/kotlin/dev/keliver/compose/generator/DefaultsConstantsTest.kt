@@ -106,6 +106,29 @@ class DefaultsConstantsTest {
     assertNull(assertIs<DefaultsMirror.Member.Snapshot>(member("SwitchDefaults", "IconSize")).deprecated)
   }
 
+  /** Design §47: a member of a mirrored object the guest lacks is a described error, not "unresolved reference 'bottomAppBarFabColor'". */
+  @Test fun `the rest of a mirrored object is described errors`() {
+    val m = DefaultsMirror(ApiReader(classpath), SourceReader(sources), classpath, widgetMembers = setOf("$pkg.TabRowDefaults.PrimaryIndicator"))
+    for (o in listOf("BottomAppBarDefaults.containerColor", "FloatingActionButtonDefaults.shape", "TabRowDefaults.primaryContainerColor", "TopAppBarDefaults.windowInsets")) m.resolve(o, emptyMap(), pkg)
+    m.mirrorConstants()
+    val before = m.all.associateBy { "${it.ownerFq.substringAfterLast('.')}.${it.name}" }
+    m.describeRest(mapOf("$pkg.TopAppBarDefaults" to setOf("enterAlwaysScrollBehavior")))
+    val after = m.all.associateBy { "${it.ownerFq.substringAfterLast('.')}.${it.name}" }
+    assertEquals(before, after.filterKeys { it in before }, "what is mirrored stays as it was")
+    val fabColor = assertIs<DefaultsMirror.Member.Unsupported>(after.getValue("BottomAppBarDefaults.bottomAppBarFabColor"))
+    assertTrue(fabColor.rest && !fabColor.call && "the generated API does not name it yet" in fabColor.reason, fabColor.toString())
+    val elevation = assertIs<DefaultsMirror.Member.Unsupported>(after.getValue("FloatingActionButtonDefaults.bottomAppBarFabElevation"))
+    assertTrue(elevation.rest && elevation.call, elevation.toString())
+    // What a widget of the config, or a hand-written supertype, gives the guest has no stub beside it.
+    assertTrue("TabRowDefaults.PrimaryIndicator" !in after && "TabRowDefaults.SecondaryIndicator" in after, after.keys.filter { it.startsWith("TabRow") }.toString())
+    assertTrue("TopAppBarDefaults.enterAlwaysScrollBehavior" !in after && "TopAppBarDefaults.pinnedScrollBehavior" in after, after.keys.filter { it.startsWith("TopAppBar") }.toString())
+  }
+
+  @Test fun `the members of a hand-written supertype are read from its file`() {
+    val members = supertypeMembers(loadConfig(File("core.json")), listOf(File("../keliver-compose-core-compose/src/commonMain/kotlin")))
+    assertEquals(setOf("pinnedScrollBehavior", "enterAlwaysScrollBehavior", "exitUntilCollapsedScrollBehavior"), members["androidx.compose.material3.TopAppBarDefaults"])
+  }
+
   @Test fun `each deprecation level is followed as a function's is`() {
     val found = DefaultsMirror.Member.Snapshot("o.D", "X", TypeRef("androidx.compose.ui.unit.Dp"), "dev.keliver.compose.ui.unit.Dp(1f)")
     fun apply(level: String?) = DefaultsMirror.applyDeprecation(level?.let { PropertyDeprecation(it, "gone", "Y") }, "o.D", "X", found)

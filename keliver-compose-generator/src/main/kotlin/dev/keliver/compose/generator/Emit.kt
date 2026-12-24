@@ -1707,7 +1707,11 @@ class Emitter(
           is DefaultsMirror.Member.Unsupported -> {
             val message = "Keliver: `$simple.${m.name}`: ${m.reason} ($DESIGN §5)."
             sb.append("  @Deprecated(${kotlinString(message)}, level = DeprecationLevel.ERROR)\n")
-            if (m.call) {
+            if (m.rest) {
+              // No compiled code calls it, so the message is not a second string in the bundle.
+              val decl = if (m.call) "public fun ${m.name}(vararg args: Any?): Nothing =" else "public val ${m.name}: Nothing get() ="
+              sb.append("  @$STUB_MARKER\n  $decl throw UnsupportedOperationException()\n\n")
+            } else if (m.call) {
               sb.append("  public fun ${m.name}(vararg args: Any?): Nothing = throw UnsupportedOperationException(${kotlinString(message)})\n\n")
             } else {
               sb.append("  public val ${m.name}: Nothing\n    get() = throw UnsupportedOperationException(${kotlinString(message)})\n\n")

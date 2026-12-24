@@ -116,12 +116,13 @@ public infix fun EnterTransition.togetherWith(exit: ExitTransition): ContentTran
 
 /**
  * As `androidx.compose.animation.AnimatedContentTransitionScope`: what `transitionSpec` is called on. [initialState] is the
- * target the previous content was shown for and [targetState] the new one (both are the guest's own values).
+ * target the previous content was shown for and [targetState] the new one (both are the guest's own values). A [Transition.Segment],
+ * as in Compose, so `CartState.Expanded isTransitioningTo CartState.Collapsed` chooses the transition.
  */
 public class AnimatedContentTransitionScope<S> internal constructor(
-  public val initialState: S,
-  public val targetState: S,
-) {
+  override val initialState: S,
+  override val targetState: S,
+) : Transition.Segment<S> {
   /** As `AnimatedContentTransitionScope.SlideDirection`. */
   @Immutable
   public class SlideDirection private constructor(internal val code: Int) {

@@ -18,15 +18,22 @@ package dev.keliver.compose.material.icons
 /**
  * The guest mirror of `androidx.compose.material.icons.Icons`. Each icon is an extension property
  * in its theme's package (`dev.keliver.compose.material.icons.filled.ChevronRight`), generated
- * from the icon group's allowlist.
+ * from the icon group's allowlist. An icon of material-icons-core that is not on the list (`Icons.Outlined.Home`) is a compile
+ * error that says what to use.
  */
 public object Icons {
   public object Filled
   public object Outlined
   public object Rounded
+  public object TwoTone
+  public object Sharp
   public object AutoMirrored {
     public object Filled
     public object Outlined
+    public object Rounded
+    public object TwoTone
+    public object Sharp
+    public val Default: Filled = Filled
   }
   public val Default: Filled = Filled
 }
