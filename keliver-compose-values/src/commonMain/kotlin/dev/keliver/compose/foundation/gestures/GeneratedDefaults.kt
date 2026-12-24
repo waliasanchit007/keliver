@@ -9,4 +9,12 @@ package dev.keliver.compose.foundation.gestures
 public object ScrollableDefaults {
   @Deprecated("Keliver: `ScrollableDefaults.flingBehavior`: custom fling behaviour runs per frame on the host (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun flingBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `ScrollableDefaults.flingBehavior`: custom fling behaviour runs per frame on the host (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  @Deprecated("Keliver: `ScrollableDefaults.overscrollEffect`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun overscrollEffect(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `ScrollableDefaults.reverseDirection`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun reverseDirection(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 }

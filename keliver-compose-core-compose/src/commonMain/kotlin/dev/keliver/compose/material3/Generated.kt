@@ -3930,6 +3930,10 @@ public object ExposedDropdownMenuDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ItemContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(16f), top = dev.keliver.compose.ui.unit.Dp(0f), end = dev.keliver.compose.ui.unit.Dp(16f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
 
+  @Deprecated("Keliver: `ExposedDropdownMenuDefaults.outlinedTextFieldColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun outlinedTextFieldColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in a [TextField] within an [ExposedDropdownMenuBox]. */
   @androidx.compose.runtime.Composable
   public fun textFieldColors(
@@ -4058,6 +4062,18 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TopAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
 
+  @Deprecated("Keliver: `TopAppBarDefaults.centerAlignedTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun centerAlignedTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TopAppBarDefaults.largeTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun largeTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TopAppBarDefaults.mediumTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun mediumTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Creates a [TopAppBarColors] for small [TopAppBar]. */
   @androidx.compose.runtime.Composable
   public fun topAppBarColors(
@@ -4092,6 +4108,10 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
 
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
 public object TooltipDefaults {
+  @Deprecated("Keliver: `TooltipDefaults.caretShape`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun caretShape(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val caretSize: Nothing
     get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")

@@ -549,10 +549,18 @@ public object BottomAppBarDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(4f), top = dev.keliver.compose.ui.unit.Dp(4f), end = dev.keliver.compose.ui.unit.Dp(4f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
 
+  @Deprecated("Keliver: `BottomAppBarDefaults.bottomAppBarFabColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val bottomAppBarFabColor: Nothing get() = throw UnsupportedOperationException()
+
   /** A reference: the host reads `BottomAppBarDefaults.containerColor` where the widget renders. */
   public val containerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("BottomAppBarDefaults.containerColor")
+
+  @Deprecated("Keliver: `BottomAppBarDefaults.exitAlwaysScrollBehavior`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun exitAlwaysScrollBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** A reference: the host reads `BottomAppBarDefaults.windowInsets` where the widget renders. */
   public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
@@ -578,6 +586,10 @@ public object BottomSheetDefaults {
   public val ExpandedShape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("BottomSheetDefaults.ExpandedShape")
+
+  @Deprecated("Keliver: `BottomSheetDefaults.HiddenShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val HiddenShape: Nothing get() = throw UnsupportedOperationException()
 
   /** A reference: the host reads `BottomSheetDefaults.ScrimColor` where the widget renders. */
   public val ScrimColor: dev.keliver.compose.ui.graphics.Color
@@ -1144,6 +1156,10 @@ public object DrawerDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val PermanentDrawerElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
 
+  @Deprecated("Keliver: `DrawerDefaults.containerColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val containerColor: Nothing get() = throw UnsupportedOperationException()
+
   /** A reference: the host reads `DrawerDefaults.modalContainerColor` where the widget renders. */
   public val modalContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -1318,6 +1334,10 @@ public object FloatingActionButtonDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val LargeIconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(36f)
 
+  @Deprecated("Keliver: `FloatingActionButtonDefaults.bottomAppBarFabElevation`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun bottomAppBarFabElevation(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** A reference: the host reads `FloatingActionButtonDefaults.containerColor` where the widget renders. */
   public val containerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -1348,6 +1368,10 @@ public object FloatingActionButtonDefaults {
   public val largeShape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.largeShape")
+
+  @Deprecated("Keliver: `FloatingActionButtonDefaults.loweredElevation`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun loweredElevation(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** A reference: the host reads `FloatingActionButtonDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
@@ -1480,6 +1504,10 @@ public object IconButtonDefaults {
     return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(13, args))
   }
 
+  @Deprecated("Keliver: `IconButtonDefaults.iconButtonVibrantColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun iconButtonVibrantColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Creates a [IconToggleButtonColors] that represents the default colors used in a [IconToggleButton]. */
   @androidx.compose.runtime.Composable
   public fun iconToggleButtonColors(
@@ -1504,6 +1532,10 @@ public object IconButtonDefaults {
     if (checkedContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor)
     return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(42, args))
   }
+
+  @Deprecated("Keliver: `IconButtonDefaults.iconToggleButtonVibrantColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun iconToggleButtonVibrantColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** Represents the [BorderStroke] for an [OutlinedIconButton], depending on its [enabled] state. */
   @androidx.compose.runtime.Composable
@@ -1535,6 +1567,14 @@ public object IconButtonDefaults {
     if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
     return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(39, args))
   }
+
+  @Deprecated("Keliver: `IconButtonDefaults.outlinedIconButtonVibrantBorder`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun outlinedIconButtonVibrantBorder(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `IconButtonDefaults.outlinedIconButtonVibrantColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun outlinedIconButtonVibrantColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** Represents the [BorderStroke] for an [OutlinedIconButton], depending on its [enabled] and [checked] state. */
   @Deprecated("Keliver: a factory that may return null is not mirrored.", level = DeprecationLevel.ERROR)
@@ -1568,6 +1608,14 @@ public object IconButtonDefaults {
     if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor)
     return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(48, args))
   }
+
+  @Deprecated("Keliver: `IconButtonDefaults.outlinedIconToggleButtonVibrantBorder`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun outlinedIconToggleButtonVibrantBorder(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `IconButtonDefaults.outlinedIconToggleButtonVibrantColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun outlinedIconToggleButtonVibrantColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** A reference: the host reads `IconButtonDefaults.outlinedShape` where the widget renders. */
   public val outlinedShape: dev.keliver.compose.ui.graphics.Shape
@@ -1705,6 +1753,18 @@ public object ListItemDefaults {
     if (disabledTrailingIconColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
     return dev.keliver.compose.material3.ListItemColors(dev.keliver.compose.wire.DefaultsCall(20, args))
   }
+
+  @Deprecated("Keliver: `ListItemDefaults.containerColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val containerColor: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `ListItemDefaults.contentColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val contentColor: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `ListItemDefaults.shape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val shape: Nothing get() = throw UnsupportedOperationException()
 }
 
 /** The guest's `androidx.compose.material3.MenuDefaults`: the members the generated API names (design §5–§7). */
@@ -1868,6 +1928,18 @@ public object NavigationRailItemDefaults {
 
 /** The guest's `androidx.compose.material3.OutlinedTextFieldDefaults`: the members the generated API names (design §5–§7). */
 public object OutlinedTextFieldDefaults {
+  @Deprecated("Keliver: `OutlinedTextFieldDefaults.Container`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun Container(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `OutlinedTextFieldDefaults.ContainerBox`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun ContainerBox(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `OutlinedTextFieldDefaults.DecorationBox`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun DecorationBox(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val FocusedBorderThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(2f)
 
@@ -1977,6 +2049,10 @@ public object OutlinedTextFieldDefaults {
     return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(80, args))
   }
 
+  @Deprecated("Keliver: `OutlinedTextFieldDefaults.decorator`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun decorator(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** A reference: the host reads `OutlinedTextFieldDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
@@ -2037,6 +2113,14 @@ public object ProgressIndicatorDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.circularIndeterminateTrackColor")
 
+  @Deprecated("Keliver: `ProgressIndicatorDefaults.circularTrackColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val circularTrackColor: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `ProgressIndicatorDefaults.drawStopIndicator`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun drawStopIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** A reference: the host reads `ProgressIndicatorDefaults.linearColor` where the widget renders. */
   public val linearColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -2087,6 +2171,10 @@ public object SearchBarDefaults {
   @Deprecated("Compose: Renamed to TonalElevation. Not to be confused with ShadowElevation.", ReplaceWith("TonalElevation"))
   public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
 
+  @Deprecated("Keliver: `SearchBarDefaults.InputField`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun InputField(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val InputFieldHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
 
@@ -2110,6 +2198,22 @@ public object SearchBarDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("SearchBarDefaults.dockedShape")
 
+  @Deprecated("Keliver: `SearchBarDefaults.enterAlwaysSearchBarScrollBehavior`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun enterAlwaysSearchBarScrollBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `SearchBarDefaults.fullScreenShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val fullScreenShape: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `SearchBarDefaults.fullScreenWindowInsets`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val fullScreenWindowInsets: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `SearchBarDefaults.inputFieldColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun inputFieldColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** A reference: the host reads `SearchBarDefaults.inputFieldShape` where the widget renders. */
   public val inputFieldShape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
@@ -2124,6 +2228,10 @@ public object SearchBarDefaults {
 
 /** The guest's `androidx.compose.material3.SegmentedButtonDefaults`: the members the generated API names (design §5–§7). */
 public object SegmentedButtonDefaults {
+  @Deprecated("Keliver: `SegmentedButtonDefaults.ActiveIcon`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun ActiveIcon(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val BorderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
 
@@ -2214,8 +2322,16 @@ public object SegmentedButtonDefaults {
 
 /** The guest's `androidx.compose.material3.SliderDefaults`: the members the generated API names (design §5–§7). */
 public object SliderDefaults {
+  @Deprecated("Keliver: `SliderDefaults.Thumb`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun Thumb(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TickSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
+
+  @Deprecated("Keliver: `SliderDefaults.Track`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun Track(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TrackStopIndicatorSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
@@ -2256,6 +2372,10 @@ public object SliderDefaults {
 
 /** The guest's `androidx.compose.material3.SnackbarDefaults`: the members the generated API names (design §5–§7). */
 public object SnackbarDefaults {
+  @Deprecated("Keliver: `SnackbarDefaults.actionColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val actionColor: Nothing get() = throw UnsupportedOperationException()
+
   /** A reference: the host reads `SnackbarDefaults.actionContentColor` where the widget renders. */
   public val actionContentColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -2449,6 +2569,10 @@ public object SwitchDefaults {
 
 /** The guest's `androidx.compose.material3.TabRowDefaults`: the members the generated API names (design §5–§7). */
 public object TabRowDefaults {
+  @Deprecated("Keliver: `TabRowDefaults.Indicator`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun Indicator(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   @Deprecated("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun PrimaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
@@ -2460,6 +2584,14 @@ public object TabRowDefaults {
 
   @Deprecated("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun SecondaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  @Deprecated("Keliver: `TabRowDefaults.containerColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val containerColor: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TabRowDefaults.contentColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val contentColor: Nothing get() = throw UnsupportedOperationException()
 
   /** A reference: the host reads `TabRowDefaults.primaryContainerColor` where the widget renders. */
   public val primaryContainerColor: dev.keliver.compose.ui.graphics.Color
@@ -2484,6 +2616,18 @@ public object TabRowDefaults {
 
 /** The guest's `androidx.compose.material3.TextFieldDefaults`: the members the generated API names (design §5–§7). */
 public object TextFieldDefaults {
+  @Deprecated("Keliver: `TextFieldDefaults.Container`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun Container(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TextFieldDefaults.ContainerBox`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun ContainerBox(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TextFieldDefaults.DecorationBox`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun DecorationBox(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   @Deprecated("Compose: Split into `TextFieldDefaults.FocusedIndicatorThickness` and `OutlinedTextFieldDefaults.FocusedBorderThickness`. Please update as appropriate.", ReplaceWith("TextFieldDefaults.FocusedIndicatorThickness"))
   public val FocusedBorderThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(2f)
@@ -2601,10 +2745,34 @@ public object TextFieldDefaults {
     return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(79, args))
   }
 
+  @Deprecated("Keliver: `TextFieldDefaults.decorator`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun decorator(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TextFieldDefaults.filledShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val filledShape: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TextFieldDefaults.outlinedShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val outlinedShape: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TextFieldDefaults.outlinedTextFieldPadding`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun outlinedTextFieldPadding(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** A reference: the host reads `TextFieldDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TextFieldDefaults.shape")
+
+  @Deprecated("Keliver: `TextFieldDefaults.textFieldWithLabelPadding`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun textFieldWithLabelPadding(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TextFieldDefaults.textFieldWithoutLabelPadding`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun textFieldWithoutLabelPadding(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** Compose's `contentPaddingWithLabel`: the padding of [TextField]'s `contentPadding` when it has an inside label, computed in the guest (design §30.3). */
   public fun contentPaddingWithLabel(
@@ -2676,8 +2844,16 @@ public object TimePickerDefaults {
 
 /** The guest's `androidx.compose.material3.TimePickerDialogDefaults`: the members the generated API names (design §5–§7). */
 public object TimePickerDialogDefaults {
+  @Deprecated("Keliver: `TimePickerDialogDefaults.DisplayModeToggle`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun DisplayModeToggle(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val MinHeightForTimePicker: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(300f)
+
+  @Deprecated("Keliver: `TimePickerDialogDefaults.Title`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun Title(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** A reference: the host reads `TimePickerDialogDefaults.containerColor` where the widget renders. */
   public val containerColor: dev.keliver.compose.ui.graphics.Color
@@ -2720,6 +2896,14 @@ public object WideNavigationRailDefaults {
   public val containerColor: Nothing
     get() = throw UnsupportedOperationException("Keliver: `WideNavigationRailDefaults.containerColor`: no public property containerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
+  @Deprecated("Keliver: `WideNavigationRailDefaults.modalCollapsedShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val modalCollapsedShape: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `WideNavigationRailDefaults.modalExpandedShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val modalExpandedShape: Nothing get() = throw UnsupportedOperationException()
+
   /** A reference: the host reads `WideNavigationRailDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
@@ -2751,4 +2935,8 @@ public object WideNavigationRailItemDefaults {
     disabledIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
     disabledTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
   ): dev.keliver.compose.material3.NavigationItemColors = throw UnsupportedOperationException("Keliver: 'selectedIconColor': its default `NavigationRailColorTokens.ItemActiveIcon.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  @Deprecated("Keliver: `WideNavigationRailItemDefaults.iconPositionFor`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun iconPositionFor(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 }
