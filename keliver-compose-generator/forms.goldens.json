@@ -10,7 +10,8 @@
   "per-frame-layer": {"2": "Layer:alpha,scaleX"},
   "reveal-ack": {"1": "{\"t\":4,\"e\":{\"12\":3,\"13\":2}}"},
   "reveal-answers": {"1": "[{\"t\":1,\"o\":\"bind\",\"k\":\"12\"},{\"t\":2,\"o\":\"noNavigation\"}]"},
-  "semantics-actions": {"1": "[{\"k\":\"onClick\",\"l\":\"Open\"},{\"k\":\"customActions\",\"l\":\"Share \\\"it\\\"\",\"n\":true},{\"k\":\"fillableData\",\"t\":\"a\\u000ab\"}]"},
+  "selectable-dates": {"1": "{\"y\":[2025,2026],\"m\":24311,\"d\":[5,0],\"s\":\"010\"}"},
+  "semantics-actions":{"1": "[{\"k\":\"onClick\",\"l\":\"Open\"},{\"k\":\"customActions\",\"l\":\"Share \\\"it\\\"\",\"n\":true},{\"k\":\"fillableData\",\"t\":\"a\\u000ab\"}]"},
   "style-wire": {"1": "{\"fontSize\":\"14sp\",\"fontWeight\":700}\n{\"textAlign\":3}"},
   "window-insets": {"1": "{\"exclude\":[{\"add\":[{\"union\":[{\"only\":[\"ScaffoldDefaults.contentWindowInsets\",16]},{\"dp\":[1,0,0,0]}]},[1,2,3,4]]},\"ime\"]}\n{\"ins\":\"ime\"}"}
 }

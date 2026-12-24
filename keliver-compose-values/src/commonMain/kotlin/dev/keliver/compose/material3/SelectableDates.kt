@@ -17,6 +17,9 @@ package dev.keliver.compose.material3
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.jvm.JvmInline
@@ -32,10 +35,11 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * The guest mirror of `androidx.compose.material3.SelectableDates`: which dates and years a date picker lets the user pick. It is
- * guest code, and the host never waits for it: the guest asks it ahead, for the months around the one on screen and for the years of
- * the picker's range, and sends the answers. A day that has no answer yet is drawn disabled, never selectable by mistake.
+ * guest code, and the host never waits for it: the guest asks it ahead, first for the months around the one on screen, then for the
+ * rest of the picker's years, and sends the answers. A day that has no answer yet is drawn disabled, never selectable by mistake.
  *
- * As in Compose, it answers from what it was made with: a rule that changes (a "from" date the user picked) is a new instance.
+ * As in Compose, a picker's state keeps the instance it was made with: for a rule that changes (a "from" date the user picked), make
+ * a new state, `key(from) { rememberDatePickerState(selectableDates = …) }`.
  */
 @Stable
 public interface SelectableDates {
@@ -75,13 +79,13 @@ public value class DisplayMode internal constructor(internal val value: Int) {
 }
 
 /**
- * What a guest's [SelectableDates] answered, for the host: the selectable [years] of the picker's range, and one mask per month from
- * [firstMonth] (a month's index is `year * 12 + month - 1`), whose bit `n` is day `n + 1`. A month outside, or [UNANSWERED], has no
- * answer yet: none of its days is selectable.
+ * What a guest's [SelectableDates] answered so far, for the host: the selectable [years] of the picker's range, and one mask per month
+ * from [firstMonth] (a month's index is `year * 12 + month - 1`), whose bit `n` is day `n + 1`. A month outside has no answer yet: none
+ * of its days is selectable.
  *
- * Wire: `{"y":[first,last,…],"m":firstMonth,"d":[mask,…],"s":"0011-"}`: the years as inclusive pairs, the distinct masks, and one
- * character per month: `-` is unanswered, else the mask at the character's place after `0`. A form this side cannot read, or one with
- * a name it does not know, is an answer in which nothing is selectable (reported): never a date that the guest refused.
+ * Wire: `{"y":[first,last,…],"m":firstMonth,"d":[mask,…],"s":"0010"}`: the years as inclusive pairs, the distinct masks, and one
+ * character per month, the mask at the character's place after `0`. A form this side cannot read, or one with a name it does not know,
+ * is an answer in which nothing is selectable (reported): never a date that the guest refused.
  *
  * @form selectable-dates v1
  */
@@ -97,9 +101,9 @@ public class SelectableDatesAnswer(
 
   /** Whether the day [utcTimeMillis] falls on was answered with yes. */
   public fun isSelectableDate(utcTimeMillis: Long): Boolean {
-    val date = CivilDate.ofEpochDay(utcTimeMillis.floorDiv(MILLIS_PER_DAY))
+    val date = CivilDate.of(utcTimeMillis)
     val mask = months.getOrNull(date.monthIndex - firstMonth) ?: return false
-    return mask != UNANSWERED && (mask ushr (date.day - 1)) and 1 == 1
+    return (mask ushr (date.day - 1)) and 1 == 1
   }
 
   override fun equals(other: Any?): Boolean =
@@ -107,10 +111,9 @@ public class SelectableDatesAnswer(
 
   override fun hashCode(): Int = 31 * (31 * years.hashCode() + firstMonth) + months.hashCode()
 
-  public companion object {
-    /** A month whose days the guest has not been asked about. */
-    public const val UNANSWERED: Int = -1
+  override fun toString(): String = "SelectableDatesAnswer(years=$years, firstMonth=$firstMonth, months=${months.size})"
 
+  public companion object {
     /** Nothing is selectable: what the host shows for an answer it cannot read. */
     public val None: SelectableDatesAnswer = SelectableDatesAnswer(emptyList(), 0, emptyList())
   }
@@ -121,14 +124,14 @@ public object SelectableDatesAnswerCodec : JsonCodec<SelectableDatesAnswer>("dev
   override fun harmless(): SelectableDatesAnswer = SelectableDatesAnswer.None
 
   override fun toJson(value: SelectableDatesAnswer): JsonElement {
-    val masks = value.months.filter { it != SelectableDatesAnswer.UNANSWERED }.distinct()
+    val masks = value.months.distinct()
     val place = masks.withIndex().associate { (i, mask) -> mask to FIRST_PLACE + i }
     return JsonObject(
       mapOf(
         "y" to JsonArray(value.years.flatMap { listOf(JsonPrimitive(it.first), JsonPrimitive(it.last)) }),
         "m" to JsonPrimitive(value.firstMonth),
         "d" to JsonArray(masks.map { JsonPrimitive(it) }),
-        "s" to JsonPrimitive(value.months.map { place[it] ?: NO_ANSWER }.joinToString("")),
+        "s" to JsonPrimitive(value.months.joinToString("") { place.getValue(it).toString() }),
       ),
     )
   }
@@ -143,13 +146,74 @@ public object SelectableDatesAnswerCodec : JsonCodec<SelectableDatesAnswer>("dev
     return SelectableDatesAnswer(
       years = years.chunked(2) { (first, last) -> first..last },
       firstMonth = o.getValue("m").jsonPrimitive.int,
-      months = o.getValue("s").jsonPrimitive.content.map { if (it == NO_ANSWER) SelectableDatesAnswer.UNANSWERED else masks[it - FIRST_PLACE] },
+      months = o.getValue("s").jsonPrimitive.content.map { masks[it - FIRST_PLACE] },
     )
   }
 
   private val FIELDS = setOf("y", "m", "d", "s")
-  private const val NO_ANSWER = '-'
   private const val FIRST_PLACE = '0'
+}
+
+/**
+ * Asks a guest's [dates] ahead of the host: every year of [years] at once, and the months from [shownMonth] outwards ([askMore]). [answer]
+ * is what the host is told, and it is Compose state. Years more than [REACH] away from the one shown are never asked about, so none of
+ * their days is selectable (Compose's own range is 1900..2100).
+ */
+@KeliverGeneratedApi
+public class SelectableDatesQuestions(private val dates: SelectableDates, years: IntRange, shownMonth: Int) {
+  private val years: IntRange = shownMonth.floorDiv(12).let { maxOf(years.first, it - REACH)..minOf(years.last, it + REACH) }
+  private val selectableYears: Set<Int> = this.years.filterTo(HashSet()) { dates.isSelectableYear(it) }
+  private val all: IntRange = if (this.years.isEmpty()) IntRange.EMPTY else this.years.first * 12..this.years.last * 12 + 11
+  private val months = ArrayDeque<Int>()
+
+  // The months asked about are [first] until [end].
+  private var first = if (all.isEmpty()) 0 else shownMonth.coerceIn(all)
+  private var end = first
+
+  /** The answers so far, as [publish] last gave them. */
+  public var answer: SelectableDatesAnswer by mutableStateOf(current())
+    private set
+
+  /** Whether every month of the range has its answer. */
+  public val isDone: Boolean get() = all.isEmpty() || (first == all.first && end == all.last + 1)
+
+  /** How many months have an answer. */
+  public val answered: Int get() = months.size
+
+  /** Asks about [count] more months after the ones asked about, and [count] before them. */
+  public fun askMore(count: Int) {
+    if (all.isEmpty()) return
+    repeat(count) {
+      if (end <= all.last) months.addLast(ask(end++))
+      if (first > all.first) months.addFirst(ask(--first))
+    }
+  }
+
+  /** Gives the host the answers so far. */
+  public fun publish() {
+    answer = current()
+  }
+
+  private fun current() = SelectableDatesAnswer(selectableYears.sorted().asRanges(), first, months.toList())
+
+  private fun ask(monthIndex: Int): Int {
+    if (monthIndex.floorDiv(12) !in selectableYears) return 0
+    val start = CivilDate.epochDayOfMonth(monthIndex)
+    val days = (CivilDate.epochDayOfMonth(monthIndex + 1) - start).toInt()
+    var mask = 0
+    for (day in 0 until days) if (dates.isSelectableDate((start + day) * CivilDate.MILLIS_PER_DAY)) mask = mask or (1 shl day)
+    return mask
+  }
+
+  private fun List<Int>.asRanges(): List<IntRange> {
+    val ranges = mutableListOf<IntRange>()
+    for (year in this) if (ranges.lastOrNull()?.last == year - 1) ranges += ranges.removeAt(ranges.lastIndex).first..year else ranges += year..year
+    return ranges
+  }
+
+  private companion object {
+    const val REACH = 500
+  }
 }
 
 /** A date of the proleptic Gregorian calendar, which is the calendar Compose's date pickers use; no time zone. */
@@ -159,9 +223,14 @@ public class CivilDate(public val year: Int, public val month: Int, public val d
   public val monthIndex: Int get() = year * 12 + month - 1
 
   public companion object {
+    public const val MILLIS_PER_DAY: Long = 86_400_000L
+
     // Days are counted in years that begin in March, so the leap day is a year's last (the standard civil-calendar arithmetic).
     private const val DAYS_PER_ERA = 146_097
     private const val EPOCH_SHIFT = 719_468
+
+    /** The date [utcTimeMillis] falls on, in UTC. */
+    public fun of(utcTimeMillis: Long): CivilDate = ofEpochDay(utcTimeMillis.floorDiv(MILLIS_PER_DAY))
 
     public fun ofEpochDay(epochDay: Long): CivilDate {
       val z = epochDay + EPOCH_SHIFT
@@ -185,11 +254,5 @@ public class CivilDate(public val year: Int, public val month: Int, public val d
       val dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
       return era.toLong() * DAYS_PER_ERA + dayOfEra - EPOCH_SHIFT
     }
-
-    /** The month [utcTimeMillis] falls in. */
-    public fun monthIndexOf(utcTimeMillis: Long): Int = ofEpochDay(utcTimeMillis.floorDiv(MILLIS_PER_DAY)).monthIndex
   }
 }
-
-@KeliverGeneratedApi
-public const val MILLIS_PER_DAY: Long = 86_400_000L
