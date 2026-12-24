@@ -77,6 +77,13 @@ internal fun modifierProps(m: Plan.Generated): List<Triple<String, String, Strin
     val p = c.param
     when (c.kind) {
       ParamKind.VALUE -> {
+        // Design §46: a `String?` or `Role?` whose Compose default is `null` crosses as a non-null value and `…IsDefault` (true: Compose's null):
+        // Redwood's modifier serializers cannot take a nullable property. An older bundle omits both: the flag's `= true` is the null.
+        if (TypeMap.modifierNullableNull(m.decl, p)) {
+          add(Triple(p.name, TypeMap.wireType(p.type, false), TypeMap.nullableModifierDefault(p.type)))
+          add(Triple("${p.name}IsDefault", "kotlin.Boolean", "true"))
+          continue
+        }
         // A `true`/`false` literal, or `null` of a nullable parameter whose Compose default is `null` (an older bundle's omission is then `null`, as Compose has it).
         val literal = when {
           c.defaultCase != DefaultCase.LITERAL -> null
@@ -84,10 +91,17 @@ internal fun modifierProps(m: Plan.Generated): List<Triple<String, String, Strin
           p.type.nullable && p.defaultText == "null" -> "null"
           else -> null
         }
-        add(Triple(p.name, TypeMap.wireType(p.type, false), literal))
+        // Design §46: an `indication` an older bundle does not send is Compose's `null` (no ripple), "" on the wire.
+        add(Triple(p.name, TypeMap.wireType(p.type, literal == "null"), if (p.type.fq == TypeMap.INDICATION) "\"\"" else literal))
         if (c.defaultCase == DefaultCase.EXPRESSION) add(Triple("${p.name}IsDefault", "kotlin.Boolean", null))
       }
-      ParamKind.EVENT -> add(Triple(p.name, "kotlin.Int", null))
+      ParamKind.EVENT -> if (p.type.nullable && m.params.count { it.kind == ParamKind.EVENT } > 1) {
+        // Design §46: an optional event (`combinedClickable`'s `onLongClick`): a handle, and a flag that says there is none (an older bundle sends neither).
+        add(Triple(p.name, "kotlin.Int", "0"))
+        add(Triple("${p.name}IsDefault", "kotlin.Boolean", "true"))
+      } else {
+        add(Triple(p.name, "kotlin.Int", null))
+      }
       else -> {}
     }
   }
