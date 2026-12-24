@@ -1371,10 +1371,11 @@ class Emitter(
       body.append("$caseIndent}\n")
     }
     // Hand-written modifiers other than `ExtraAnimated` (paired above) have hand-written renderers:
-    // `Modifier.applyExtra<Name>(element, owner)`, next to the extras' widgets.
+    // `Modifier.applyExtra<Name>(element, owner)`, next to the extras' widgets; the gestures also take the host's source (§46b).
     for (e in config.extraModifiers.filter { it != "Animated" && it != "Interaction" }) {
       imports += "$schemaPkg.modifier.Extra$e"
-      body.append("${caseIndent}is Extra$e -> m.applyExtra$e(e, owner)\n")
+      val source = if (TypeMap.reportsInteraction && e in setOf("Draggable", "AnchoredDraggable", "Scrollable")) ", interaction" else ""
+      body.append("${caseIndent}is Extra$e -> m.applyExtra$e(e, owner$source)\n")
     }
     if (TypeMap.reportsInteraction) imports += "$schemaPkg.modifier.ExtraInteraction"
     if (anyAnimated) body.append("${caseIndent}else -> m\n      }\n    }\n") else body.append("      else -> m\n    }\n")
