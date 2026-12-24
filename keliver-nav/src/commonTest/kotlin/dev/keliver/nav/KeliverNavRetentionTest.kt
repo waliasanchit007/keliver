@@ -142,7 +142,12 @@ class KeliverNavRetentionTest {
     }
 
     fun setContent(content: @Composable () -> Unit) {
-      composition.setContent(content)
+      // KeliverNavHost registers a back handler, so there is always a dispatcher, as in a guest. A test that presses
+      // back provides its own inside.
+      val dispatcher = TestBackDispatcher()
+      composition.setContent {
+        CompositionLocalProvider(LocalOnBackPressedDispatcher provides dispatcher, content = content)
+      }
       settle()
     }
 
@@ -429,11 +434,8 @@ class KeliverNavRetentionTest {
     val retention = KeliverNavRetention(TestFrame(counts))
     harness.setContent {
       CompositionLocalProvider(LocalOnBackPressedDispatcher provides dispatcher) {
-        // The app's own back: added first, so any enabled screen handler is preferred to it.
-        BackHandler {
-          presses += "root"
-          nav.pop()
-        }
+        // A handler outside the host, written before it: screens' handlers and the host's own are preferred to it.
+        BackHandler { presses += "root" }
         KeliverNavHost(nav, retention) { route ->
           when (route) {
             // Home's handler is always enabled (an open search, a "discard changes?" form).
@@ -461,19 +463,20 @@ class KeliverNavRetentionTest {
       "root[stack[entry(hidden)[home],entry(hidden)[detail1],entry[detail2]]]",
       harness.root.dump(),
     )
-    // detail2 has no handler: the press reaches the root's, not hidden Home's or hidden detail1's.
+    // detail2 has no handler: the press reaches the host's, which pops, not hidden Home's or hidden detail1's.
     dispatcher.press()
     harness.settle()
-    assertEquals(listOf("root"), presses)
+    assertEquals(emptyList(), presses)
+    assertEquals(Route.Detail(1), nav.current)
     // detail1 is shown again: its handler is enabled again (without composing it).
     counts.reset()
     dispatcher.press()
     harness.settle()
-    assertEquals(listOf("root", "detail1"), presses)
+    assertEquals(listOf("detail1"), presses)
     assertEquals(emptyMap(), counts.compositions)
     // Home is shown again: its handler works again.
     dispatcher.press()
-    assertEquals(listOf("root", "detail1", "home"), presses)
+    assertEquals(listOf("detail1", "home"), presses)
     harness.close()
   }
 

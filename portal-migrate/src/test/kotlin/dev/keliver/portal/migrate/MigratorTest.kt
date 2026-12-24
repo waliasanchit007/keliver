@@ -681,9 +681,10 @@ class MigratorTest {
         Row(Modifier.width(4.dp)) {}
       }
     """.trimIndent() + "\n"
+    // A Compose screen is not rewritten; it is reported once, so the run does not say that all is well.
     val untouched = migrator.convert("Plain.kt", plain)
     assertEquals(plain, untouched.source)
-    assertEquals(emptyList(), untouched.findings)
+    assertEquals(listOf("Compose imports"), untouched.findings.map { it.subject })
   }
 
   @Test fun starAliasedAndFullyQualifiedLegacyUseIsReportedNotASilentNoOp() {
