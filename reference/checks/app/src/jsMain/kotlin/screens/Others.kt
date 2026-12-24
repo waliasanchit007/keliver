@@ -53,6 +53,7 @@ fun SwapScreen() {
       label = { Text("Focused field") },
     )
     Text("Field holds: $text")
+    Text("Look: after v2 the label reads v2 with no blank frame, and the field shows the text above and takes more.")
   }
 }
 
@@ -82,6 +83,7 @@ fun SheetsScreen() {
       Button(onClick = { sheet = true }) { Text("Open sheet") }
       Button(onClick = { dialog = true }) { Text("Open dialog") }
       Text("Sheets and dialogs closed: $closed")
+      Text("Look: back removes only the dialog or sheet, the page under it stays, and no dimming is left.")
     }
   }
   if (sheet) {
@@ -198,5 +200,6 @@ fun LinksScreen() {
       Modifier.padding(vertical = 16.dp),
     )
     Text("Taps counted: $taps")
+    Text("Look: the first link must open the browser, and coming back shows this screen.")
   }
 }

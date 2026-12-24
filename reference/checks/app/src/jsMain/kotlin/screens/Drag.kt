@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import checks.logic.Verdict
+import checks.logic.sliderVerdict
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.gestures.Orientation
 import dev.keliver.compose.foundation.gestures.draggable
@@ -31,7 +31,10 @@ import dev.keliver.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Out to at least this far, in dp, and back to within [BACK_WITHIN] of the start mark: one return. */
+/**
+ * Out to at least this far, in dp, and back to within [BACK_WITHIN] of the start mark: one return. Counted, not judged:
+ * whether the box stayed under the finger only the person sees.
+ */
 private const val OUT_AT_LEAST = 100f
 private const val BACK_WITHIN = 8f
 private const val RETURNS_WANTED = 5
@@ -72,7 +75,8 @@ private fun DragBox() {
     ),
   )
   Text("Counter: ${x.roundToInt()} dp from the start")
-  VerdictLine("Back on the mark $returns of $RETURNS_WANTED times", if (returns >= RETURNS_WANTED) Verdict.PASS else Verdict.WAITING)
+  Text("Returns counted: $returns of $RETURNS_WANTED")
+  Text("Look: the box must stay under your finger, and on the grey mark the counter must read 0 dp.")
 }
 
 @Composable
@@ -93,7 +97,8 @@ private fun Range() {
     valueRange = 0f..100f,
   )
   Text("Slider ${value.roundToInt()}, lowest ${lowest.roundToInt()}, highest ${highest.roundToInt()}")
-  VerdictLine("Reaches 0 and 100", if (lowest <= 0.5f && highest >= 99.5f) Verdict.PASS else Verdict.WAITING)
+  VerdictLine("The app got 0 and 100", sliderVerdict(lowest, highest))
+  Text("Look: the thumb must follow your finger and reach both ends.")
 }
 
 /** For the iPhone's edge swipe: a swipe on the pager moves the pager, not back. */
@@ -106,4 +111,5 @@ private fun Pages() {
     }
   }
   Text("Pager on page ${pager.currentPage + 1}")
+  Text("Look: this must name the page on screen.")
 }

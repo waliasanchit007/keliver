@@ -38,6 +38,7 @@ fun ScrollReportsScreen(slow: Boolean) {
   val listState = rememberLazyListState()
   Screen(if (slow) "Scroll: Reports, slow guest" else "Scroll: Reports") {
     if (slow) SlowPosition(listState) else Position(listState)
+    Text("Look: when the list stops, the row named here must be the one at the top.")
     Opened()
     Rows(listState)
   }
@@ -67,6 +68,7 @@ private fun SlowPosition(listState: LazyListState) {
 private fun Opened() {
   val state = LocalChecks.current
   Text("Rows opened: ${state.rowOpens}, last: ${if (state.lastRow < 0) "none" else state.lastRow.toString()}")
+  Text("Look: one tap on a still finger opens once, and opens the row you touched.")
 }
 
 @Composable

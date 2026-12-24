@@ -32,6 +32,7 @@ import checks.logic.chatVerdict
 import checks.logic.errorKind
 import checks.logic.fieldVerdict
 import checks.logic.gapVerdict
+import checks.logic.sliderVerdict
 import checks.logic.tagVerdict
 import checks.screens.ChecksApp
 import checks.screens.MENU
@@ -188,8 +189,14 @@ class ChecksAppTest {
     click("‹ Back")
     click("Drag and slider")
     set("Slider 50, lowest 50, highest 50", JsonPrimitive(0))
+    assertShows("The app got 0 and 100: waiting")
     set("Slider 0, lowest 0, highest 50", JsonPrimitive(100))
-    assertShows("Reaches 0 and 100: PASS")
+    assertShows("The app got 0 and 100: PASS")
+    assertShows("Returns counted: 0 of 5")
+    set("Slider 100, lowest 0, highest 100", JsonPrimitive(150))
+    assertShows("The app got 0 and 100: FAIL")
+    assertEquals(Verdict.WAITING, sliderVerdict(0f, 99f))
+    assertEquals(Verdict.FAIL, sliderVerdict(-1f, 100f))
   }
 
   /** Whether the list really kept its place only the eyes can tell: whatever the host reports, no verdict. */

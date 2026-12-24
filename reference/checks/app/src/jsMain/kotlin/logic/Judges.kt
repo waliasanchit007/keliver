@@ -8,6 +8,16 @@ const val GAP_LIMIT_MILLIS = 700L
 
 fun gapVerdict(longestMillis: Long): Verdict = if (longestMillis <= GAP_LIMIT_MILLIS) Verdict.PASS else Verdict.FAIL
 
+/**
+ * The slider's values as the app got them: PASS once both ends arrived, FAIL on one outside the range. Where the thumb is
+ * drawn only the person sees.
+ */
+fun sliderVerdict(lowest: Float, highest: Float): Verdict = when {
+  lowest < 0f || highest > 100f -> Verdict.FAIL
+  lowest <= 0.5f && highest >= 99.5f -> Verdict.PASS
+  else -> Verdict.WAITING
+}
+
 /** How long after `closeScreen` a screen that is still composing is called a failure. */
 const val CLOSE_GRACE_MILLIS = 2_000L
 
