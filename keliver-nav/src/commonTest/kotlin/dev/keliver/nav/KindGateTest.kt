@@ -357,6 +357,47 @@ class KindGateTest {
     }
   }
 
+  /** Prepares the kind once for each of [contentMillis] (the time of its content call, C1), and drops it after each, as a used-up entry. */
+  private fun KindRig.prepareOnceForEach(vararg contentMillis: Long) {
+    nav.kindController.timeSource = ScriptedTime(*contentMillis.flatMap { listOf(1L, it) }.toLongArray())
+    for (ms in contentMillis) {
+      nav.kindController.prepare(kind)
+      h.settle(6)
+      nav.kindController.discard(kind)
+      h.settle()
+    }
+  }
+
+  @Test
+  fun theCollectorsSlowCallEveryDozenOpensNeverMarksTheKind() = runTest {
+    // The A12, 2026-12-24 (docs/nf5-b5): a simple kind prepared afresh for each of 17 opens. One of them, always at open 11 or 12,
+    // holds the garbage collector's run. Twice over: a session goes on.
+    val r = rig()
+    try {
+      val launch = longArrayOf(148, 121, 114, 117, 115, 119, 114, 116, 121, 114, 265, 105, 109, 112, 115, 118, 114)
+      r.prepareOnceForEach(*launch, *launch)
+      assertEquals(2, r.recorded.events.count { it.startsWith("tooSlow") }, "each slow call is reported")
+      assertTrue(r.recorded.events.none { it.startsWith("marked") }, "${r.recorded.events}")
+      assertFalse(r.kind in r.nav.kindController.tooSlow)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aKindWhoseEveryPreparationIsTooSlowIsMarkedAtTheSecond() = runTest {
+    // The heavy kind of the same session.
+    val r = rig()
+    try {
+      r.prepareOnceForEach(433, 498, 440)
+      assertTrue(r.kind in r.nav.kindController.tooSlow)
+      assertEquals(2, r.recorded.events.count { it.startsWith("tooSlow") }, "the third was not started: ${r.recorded.events}")
+      assertEquals(1, r.recorded.events.count { it.startsWith("marked") })
+    } finally {
+      r.close()
+    }
+  }
+
   @Test
   fun aPreparationWithoutASlowCallBetweenTwoSlowOnesStartsTheCountOver() = runTest {
     val r = rig()

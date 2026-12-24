@@ -1077,8 +1077,20 @@ later wastes none of it (8.2).
   preparation with a slow call is one strike; a preparation that finishes without one starts the count over;
   the second strike in a row marks the kind. The second try waits for the NEXT quiet period (a slow call that drops the
   entry closes the idle gate, as a guest change does): a retry one frame later would land in the same busy moment.
-  `prepareTooSlow` is reported for every slow call, with `marked` true once, at the mark. No new setting. **B5 still counts `prepareTooSlow` on
-  the A12 to confirm two is enough.**
+  `prepareTooSlow` is reported for every slow call, with `marked` true once, at the mark. No new setting.
+  **The A12 counted (2026-12-24, 5 launches per arm, a fresh preparation for each of 20 opens): two is enough.** A *simple* kind had
+  ONE slow call per launch, always at the same open: 224 to 257 ms before open 12, 258 to 302 ms before open 11 with the reveal, the
+  others 105 to 150. It was not marked: all 85 counted opens of each arm were prepared. That call is QuickJS's **cycle collector**, not a
+  busy phone and not the kit (read from the pattern and the engine's rule, not traced on the phone): it runs on an allocation once the heap has grown by half since the last run, so on the same open of every launch, and it adds
+  110 to 185 ms to whatever allocates then. The heavy arm, which prepares nothing, shows it as one open 150 to 200 ms slower at open 12 or 13
+  of every launch; `docs/GUEST_PROFILE.md` ("Memory growth per navigation") had predicted cycle 11 to 20 on the phone. A run needs many
+  opens of garbage first, so two preparations in a row do not both hold one. The *heavy* kind (430, then 500 ms) was marked at its second
+  preparation in every launch. The two sequences are tests (`theCollectorsSlowCallEveryDozenOpensNeverMarksTheKind`,
+  `aKindWhoseEveryPreparationIsTooSlowIsMarkedAtTheSecond`).
+  **The rule, in one place:** (1) a preparation with a call over 2 × the limit is one strike; (2) a preparation that finishes
+  without one clears the strike; one that a tap, memory or the background drops half way neither adds nor clears; (3) two strikes in a
+  row mark the kind for the session. A median of the last calls was considered and not taken: it needs three heavy preparations
+  before it knows, and a tap may wait behind each.
 - **Q7 (decided: keep 2 kinds, measure in B5).** `maxPreparedKinds` stays 2 because memory per prepared entry is
   unmeasured and the owner's 2026-12-05 rule defers size measurement to one run before 0.5.0.
 - **Q8 (decided: the section's own composition writes the epoch it read, in the same batch).** The host does not
