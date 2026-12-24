@@ -6,12 +6,12 @@ package dev.keliver.sample.host.threeway
 
 import androidx.activity.OnBackPressedCallback as AndroidOnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher as AndroidOnBackPressedDispatcher
-import dev.keliver.compose.gatea.composeui.HostBackDispatcher
+import dev.keliver.compose.core.composeui.HostBackDispatcher
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 
 /**
- * The activity's back dispatcher for gate A's retained container (LocalHostBackDispatcher): the
+ * The activity's back dispatcher for core's retained container (LocalHostBackDispatcher): the
  * same one the guest's BackHandlers reach through TreehouseContent, so the container's callback,
  * added when it becomes enabled, is the newest and takes the press first.
  */

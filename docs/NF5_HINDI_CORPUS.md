@@ -10,7 +10,8 @@ and how to repeat it on each platform.
 
 ## The test
 
-`HindiCorpusTest` (`keliver-compose-gatea-composeui/src/sameSourceTest/…/HindiCorpusTest.kt`) lays 24
+`HindiCorpusTest` (`keliver-compose-core-composeui/src/sameSourceTest/…/HindiCorpusTest.kt`; until MS4-40 S3 it was
+in the prototype's module and measured the prototype's `Text`) lays 24
 Devanagari texts (sentences with conjuncts, an order sentence, a payment sentence, Devanagari digits and the
 rupee sign, repeated to 12, 40, 150 and 400 characters) and 8 Latin controls into the generated `Text`, at
 widths 120, 240 and 360 dp, font scales 1.0 and 1.3 and `maxLines` unlimited, 1 and 2, with Material's
@@ -21,9 +22,9 @@ height equals the text's, or it answers null with a reason (`unmeasuredReason`),
 
 It asserts the contract and not the count: a Latin control is always recorded; a placeholder the widget promised
 is exactly as tall as its text; a text is blocked only for `height` (or has no measure at all, reported as `plain`). It writes the table
-to `keliver-compose-gatea-composeui/build/nf5/hindi-corpus-<platform>.txt`.
+to `keliver-compose-core-composeui/build/nf5/hindi-corpus-<platform>.txt`.
 
-## Result: the JVM font stack (this checkout, 2026-11-29)
+## Result: the JVM font stack (this checkout, 2026-11-29, on the prototype's `Text`)
 
 | | Devanagari texts | Recorded | Blocked (`height`) |
 |---|---|---|---|
@@ -33,21 +34,23 @@ Latin control: 0 blocked, 0 placeholders of a different height. So **on the desk
 screen is recorded**: it keeps failing closed (never a wrong frame, never a moved layout), and the cost is that
 Hindi users get today's loading screen and not a cached first frame.
 
+The core group's `Text` gave the same table on 2026-12-23, on the JVM and, for the first time, on the iOS simulator
+(432 blocked, 0 recorded, Latin control 0 blocked, on both).
+
 ## Repeating it
 
-- **JVM (the Mac):** `./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*HindiCorpusTest'`, then read
-  `keliver-compose-gatea-composeui/build/nf5/hindi-corpus-jvm.txt`.
+- **JVM (the Mac):** `./gradlew :keliver-compose-core-composeui:jvmTest --tests '*HindiCorpusTest'`, then read
+  `keliver-compose-core-composeui/build/nf5/hindi-corpus-jvm.txt`.
 - **iOS simulator:** the test is in the source set the JVM and the iOS simulator share, so
-  `./gradlew :keliver-compose-gatea-composeui:iosSimulatorArm64Test --tests '*HindiCorpusTest'` runs it on the
-  simulator's CoreText stack (`hindi-corpus-ios.txt`, written into the simulator's working directory: take it
-  from the test report's standard output if the file is not found, the table is printed). **Not run in A4b**
-  (no simulator was used overnight).
+  `./gradlew :keliver-compose-core-composeui:iosSimulatorArm64Test --tests '*HindiCorpusTest'` runs it on the
+  simulator's CoreText stack (`hindi-corpus-ios.txt`, under `build/gate-ios/`; the table is also printed in the
+  test report's standard output). Run on 2026-12-23 (above); CI's iOS job runs it with core's other tests.
 - **A12 (Android device):** the module has no instrumented test source set, and adding one cannot be checked
   without a device, so it is not built here. Two routes, the second needing nothing new:
-  1. Add an `androidInstrumentedTest` source set to `keliver-compose-gatea-composeui` that depends on the shared
-     source set's test (the test uses only Compose UI's common test API and `writeArtifact`; the Android actual
+  1. Add the test to `keliver-compose-core-composeui`'s `syncAndroidGoldenSources` list (it has an instrumented
+     source set; the test uses only Compose UI's common test API and `writeArtifact`; the Android actual
      of `writeArtifact` and `platformName` is "android" and a file under `getExternalFilesDir`). Then
-     `./gradlew :keliver-compose-gatea-composeui:connectedAndroidTest --tests '*HindiCorpusTest'` on the A12.
+     `./gradlew :keliver-compose-core-composeui:connectedAndroidTest --tests '*HindiCorpusTest'` on the A12.
   2. Once A5 wires recording into the production host, install a build whose sample screen shows Hindi text
      (a `Text` of "आपका ऑर्डर भेज दिया गया है", marked `cachedFrame(Shell)`), start it on the A12 and read
      the `cachedFrame.writeSkipped` record: `notMeasured:height:<tag>` says the device blocks it, `written`
