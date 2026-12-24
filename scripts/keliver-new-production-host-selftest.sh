@@ -197,6 +197,14 @@ grep -q '^keliver.minSequence=$' "$H/gradle.properties" && grep -q "buildConfigF
   && grep -q '"channel refused:" in reason || "requires refused:" in reason' "$M" \
   && ok "the build's lowest sequence, the signed channel and the signed requirements are held to on every path" \
   || bad "the build's lowest sequence, the signed channel or the signed requirements are not wired"
+# The guest's database is out of the app's backups, with one switch.
+grep -q '^keliver.backupGuestDatabase=$' "$H/gradle.properties" \
+  && grep -q "buildConfigField 'boolean', 'KELIVER_BACKUP_GUEST_DATABASE', backupGuestDatabase ?: 'false'" "$H/build.gradle" \
+  && grep -q 'notBackedUp = File(context.noBackupFilesDir, "keliver/portal-app.db"),' "${M%/*}/AndroidSqlHost.kt" \
+  && grep -q 'backUp = BuildConfig.KELIVER_BACKUP_GUEST_DATABASE,' "${M%/*}/AndroidSqlHost.kt" \
+  && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestDatabaseTest.kt" ] \
+  && ok "the guest's database is kept out of backups unless keliver.backupGuestDatabase says otherwise; its tests are scaffolded" \
+  || bad "the guest's database is not kept out of backups"
 # B4: the bridge check runs where the floor's does: on the cache start (the network load's is
 # inside ManifestPinningHttpClient, in BundleIndex.kt), and a refused manifest is unloadable.
 grep -A20 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
@@ -609,6 +617,7 @@ grep -q "id 'com.android.library'" "$L/build.gradle" && ! grep -q "applicationId
 grep -q '^keliver.bundleServer=http://10.0.2.2:8077$' "$L/keliver.properties" && grep -q '^keliver.channel=beta$' "$L/keliver.properties" \
   && grep -q '^keliver.updates=$' "$L/keliver.properties" \
   && grep -q '^keliver.minSequence=$' "$L/keliver.properties" && grep -q "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', " "$L/build.gradle" \
+  && grep -q '^keliver.backupGuestDatabase=$' "$L/keliver.properties" && grep -q "'KELIVER_BACKUP_GUEST_DATABASE', backupGuestDatabase" "$L/build.gradle" \
   && grep -q "debug { buildConfigField 'String', 'KELIVER_UPDATES'" "$L/build.gradle" \
   && ok "the settings are in keliver.properties (a subproject's gradle.properties is not read); updates by build type" || bad "keliver.properties"
 cmp -s <(tr -d '[:space:]' < "$KEY") <(tr -d '[:space:]' < "$L/src/main/assets/keliver/portal_ed25519.pub") \

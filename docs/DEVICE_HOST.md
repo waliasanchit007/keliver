@@ -1658,6 +1658,10 @@ none in a release build.
 resets it, so set `MIN_SEQUENCE` in `HostConfig.kt` before each store release. The
 signed channel and requirements are held to as there.
 
+**The guest's database** (`HostSqlDriver`) is in Application Support, in a directory
+excluded from iCloud and computer backups; `BACKUP_GUEST_DATABASE = true` in
+`HostConfig.kt` puts it where the app's backups reach (§4, "Backups").
+
 **Crash rollback** is as on Android (§2, "Crash rollback"), with
 `CRASH_THRESHOLD` and `CRASH_WINDOW_MILLIS` in `HostConfig.kt` and its ledger in
 `NSUserDefaults` (written through with `synchronize()` before the code runs).
@@ -1873,9 +1877,17 @@ for byte):
   your app's asset or another library's of the same name would win.
 - **The manifest** asks only for `INTERNET`. Everything application-level is
   yours: cleartext for an `http://` development server (debug only; a release
-  build of the module refuses `http://`), the theme, and backups. The
-  standalone host sets `allowBackup="false"`; a library can't, so if your app
-  allows backups, exclude the host's shared preferences (`keliver-host.xml`:
+  build of the module refuses `http://`), the theme, and backups.
+- **Backups**: the guest's SQLite database can hold a session or a person's data, so
+  both hosts keep it out of backups and device transfers by themselves, whatever your
+  app's rules say (Android `noBackupFilesDir/keliver/portal-app.db`; iOS a directory
+  excluded from backup). One switch puts it with your app's own files instead, for a
+  guest whose data should follow a person to a new phone:
+  `keliver.backupGuestDatabase=true` (Android; your app's backup rules then decide)
+  or `BACKUP_GUEST_DATABASE = true` (iOS). A database an earlier host kept in the
+  other place, or one from before you changed the switch, is moved at the next start.
+  The Android standalone host sets `allowBackup="false"`; a library can't, so if your
+  app allows backups, also exclude the host's shared preferences (`keliver-host.xml`:
   the floor and the install id) with `dataExtractionRules` and
   `fullBackupContent`, or a restored device starts with another device's floor
   and rollout bucket.

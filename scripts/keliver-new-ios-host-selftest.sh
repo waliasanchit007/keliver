@@ -168,6 +168,12 @@ grep -q '^internal const val MIN_SEQUENCE: Long = 0L$' "$K/HostConfig.kt" && gre
   && grep -q '"channel refused:" in reason || "requires refused:" in reason' "$K/MainViewController.kt" \
   && ok "the build's lowest sequence, the signed channel and the signed requirements are held to on every path" \
   || bad "the build's lowest sequence, the signed channel or the signed requirements are not wired"
+# The guest's database is out of the app's backups, with one switch.
+grep -q '^internal const val BACKUP_GUEST_DATABASE: Boolean = false$' "$K/HostConfig.kt" && grep -q 'const val BACKUP_GUEST_DATABASE: Boolean = ' "$H/build.gradle" \
+  && grep -q '  backUp: Boolean = BACKUP_GUEST_DATABASE,' "$K/IosSqlHost.kt" && grep -q 'forKey = NSURLIsExcludedFromBackupKey' "$K/IosSqlHost.kt" \
+  && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt" ] \
+  && ok "the guest's database is kept out of backups unless BACKUP_GUEST_DATABASE says otherwise; its tests are scaffolded" \
+  || bad "the guest's database is not kept out of backups"
 # W2: one host per process (Keliver), started once; every view controller only observes it.
 grep -q '^public object Keliver {' "$K/MainViewController.kt" && grep -q 'if (started) return' "$K/MainViewController.kt" \
   && grep -q 'public fun MainViewController(): UIViewController = Keliver.viewController()' "$K/MainViewController.kt" \

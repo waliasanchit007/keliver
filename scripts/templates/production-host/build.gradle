@@ -48,6 +48,11 @@ if (!(channel ==~ /[a-z0-9][a-z0-9-]{0,31}/)) {
 if (minSequence && !(minSequence ==~ /[0-9]{1,18}/)) {
   throw new GradleException("keliver.minSequence must be a bundle sequence, 0 or empty (got '$minSequence').")
 }
+// Whether the guest's database may be in the app's backups; empty is no.
+def backupGuestDatabase = providers.gradleProperty('keliver.backupGuestDatabase').getOrElse('').trim()
+if (backupGuestDatabase && !(backupGuestDatabase in ['true', 'false'])) {
+  throw new GradleException("keliver.backupGuestDatabase must be true, false or empty (got '$backupGuestDatabase').")
+}
 // Empty (the default): live in DEBUG builds, so a bundle published while you
 // work shows in the open app (and on-resume against a server without
 // /bundles/events); next-launch in every other build type. A value set here
@@ -103,6 +108,7 @@ android {
     buildConfigField 'String', 'KELIVER_REPORT_URL', "\"${reportUrl}\""
     buildConfigField 'String', 'KELIVER_CHANNEL', "\"${channel}\""@@LINE_BUILD_CONFIG@@
     buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', "${(minSequence ?: '0').toLong()}L"
+    buildConfigField 'boolean', 'KELIVER_BACKUP_GUEST_DATABASE', backupGuestDatabase ?: 'false'
     buildConfigField 'String', 'KELIVER_UPDATES', "\"${updatesOutsideDebug ?: 'next-launch'}\""
     buildConfigField 'String', 'KELIVER_START_POLICY', "\"${startPolicy}\""
     buildConfigField 'String', 'KELIVER_START_POLICY_OVERRIDE', "\"${startPolicyOverride}\""

@@ -3,7 +3,8 @@
  * executor, the twin of the Android host's AndroidSqlHost. The guest owns the
  * schema, queries and migrations (they ship OTA in the bundle); this class
  * never knows what tables exist. The database lives in Application Support,
- * so the guest's data survives a restart.
+ * so the guest's data survives a restart, in a directory kept out of iCloud and
+ * computer backups unless HostConfig.kt's BACKUP_GUEST_DATABASE says otherwise.
  */
 @file:OptIn(ExperimentalForeignApi::class)
 
@@ -33,6 +34,8 @@ import kotlinx.coroutines.withContext
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 import keliver.sqlite3.SQLITE_DONE
 import keliver.sqlite3.SQLITE_NULL
@@ -53,10 +56,53 @@ import keliver.sqlite3.sqlite3_prepare_v2
 import keliver.sqlite3.sqlite3_step
 import cnames.structs.sqlite3_stmt
 
-class IosSqlHost(fileName: String = "portal-app.db") : HostSqlDriver {
+private fun applicationSupport(): String =
+  NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
+
+/** The directory, in Application Support, that holds the guest's database when it is not backed up. */
+internal const val NOT_BACKED_UP = "keliver-not-backed-up"
+
+/**
+ * Where the guest's database is. A guest may keep a session or a person's data in it, so it is in a
+ * directory excluded from backups ([NOT_BACKED_UP]: the whole directory, because SQLite makes its
+ * journals beside the database as it runs), or, when the app chose [backUp], in [directory] itself.
+ * When it is in the other place (an earlier version of the app put it there, or the app changed the
+ * setting) it is moved, its journals first, so an interrupted move is finished at the next start; one
+ * that cannot be moved is used where it is, and said so: the guest's data is never left behind. The
+ * Android host's twin is GuestDatabase.kt.
+ */
+internal fun guestDatabasePath(directory: String, fileName: String, backUp: Boolean): String {
+  val files = NSFileManager.defaultManager
+  val excluded = "$directory/$NOT_BACKED_UP"
+  files.createDirectoryAtPath(if (backUp) directory else excluded, withIntermediateDirectories = true, attributes = null, error = null)
+  if (!backUp && !NSURL.fileURLWithPath(excluded, isDirectory = true).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)) {
+    consoleLine("KeliverHost: the guest's database could not be excluded from backups")
+  }
+  val here = if (backUp) "$directory/$fileName" else "$excluded/$fileName"
+  val other = if (backUp) "$excluded/$fileName" else "$directory/$fileName"
+  if (files.fileExistsAtPath(here) || !files.fileExistsAtPath(other)) return here
+  val moved = ArrayList<String>()
+  // The database last: until it has moved, the next start finds it in the other place and goes on.
+  for (suffix in listOf("-journal", "-wal", "-shm", "")) {
+    if (!files.fileExistsAtPath(other + suffix)) continue
+    if (!files.moveItemAtPath(other + suffix, toPath = here + suffix, error = null)) {
+      moved.forEach { files.moveItemAtPath(here + it, toPath = other + it, error = null) }
+      consoleLine("KeliverHost: the guest's database could not be moved: it stays where it was")
+      return other
+    }
+    moved += suffix
+  }
+  return here
+}
+
+class IosSqlHost(
+  fileName: String = "portal-app.db",
+  backUp: Boolean = BACKUP_GUEST_DATABASE,
+  directory: String = applicationSupport(),
+) : HostSqlDriver {
   // One connection, one statement at a time: calls are serialized here.
   private val lock = Mutex()
-  private val db: CPointer<sqlite3> = open(fileName)
+  private val db: CPointer<sqlite3> = open(guestDatabasePath(directory, fileName, backUp))
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows =
     withContext(Dispatchers.Default) { lock.withLock { run(sql, args) } }
@@ -117,12 +163,8 @@ class IosSqlHost(fileName: String = "portal-app.db") : HostSqlDriver {
     // SQLite copies bound text before sqlite3_bind_text returns.
     val SQLITE_TRANSIENT = (-1L).toCPointer<CFunction<(COpaquePointer?) -> Unit>>()
 
-    fun open(fileName: String): CPointer<sqlite3> = memScoped {
-      val dir = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
-        .first() as String
-      NSFileManager.defaultManager.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = null)
+    fun open(path: String): CPointer<sqlite3> = memScoped {
       val out = alloc<CPointerVar<sqlite3>>()
-      val path = "$dir/$fileName"
       check(sqlite3_open(path, out.ptr) == SQLITE_OK) { "sqlite: could not open $path" }
       out.value!!
     }
