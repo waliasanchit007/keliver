@@ -31,6 +31,15 @@ abstract interface dev.keliver.compose/FrameScopeSink { // dev.keliver.compose/F
     abstract fun variantChanged(kotlin/String?) // dev.keliver.compose/FrameScopeSink.variantChanged|variantChanged(kotlin.String?){}[0]
 }
 
+abstract interface dev.keliver.compose/KeliverScreenPresence { // dev.keliver.compose/KeliverScreenPresence|null[0]
+    abstract val isGone // dev.keliver.compose/KeliverScreenPresence.isGone|{}isGone[0]
+        abstract fun <get-isGone>(): kotlin/Boolean // dev.keliver.compose/KeliverScreenPresence.isGone.<get-isGone>|<get-isGone>(){}[0]
+    abstract val isSeen // dev.keliver.compose/KeliverScreenPresence.isSeen|{}isSeen[0]
+        abstract fun <get-isSeen>(): kotlin/Boolean // dev.keliver.compose/KeliverScreenPresence.isSeen.<get-isSeen>|<get-isSeen>(){}[0]
+    abstract val visit // dev.keliver.compose/KeliverScreenPresence.visit|{}visit[0]
+        abstract fun <get-visit>(): kotlin/Int // dev.keliver.compose/KeliverScreenPresence.visit.<get-visit>|<get-visit>(){}[0]
+}
+
 abstract interface dev.keliver.compose/RedwoodComposition { // dev.keliver.compose/RedwoodComposition|null[0]
     abstract fun cancel() // dev.keliver.compose/RedwoodComposition.cancel|cancel(){}[0]
     abstract fun setContent(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // dev.keliver.compose/RedwoodComposition.setContent|setContent(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
@@ -152,6 +161,8 @@ final val dev.keliver.compose/LocalHostFeatures // dev.keliver.compose/LocalHost
     final fun <get-LocalHostFeatures>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin.collections/Set<kotlin/String>> // dev.keliver.compose/LocalHostFeatures.<get-LocalHostFeatures>|<get-LocalHostFeatures>(){}[0]
 final val dev.keliver.compose/LocalHostSignals // dev.keliver.compose/LocalHostSignals|{}LocalHostSignals[0]
     final fun <get-LocalHostSignals>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.compose/HostSignalHub?> // dev.keliver.compose/LocalHostSignals.<get-LocalHostSignals>|<get-LocalHostSignals>(){}[0]
+final val dev.keliver.compose/LocalKeliverScreenPresence // dev.keliver.compose/LocalKeliverScreenPresence|{}LocalKeliverScreenPresence[0]
+    final fun <get-LocalKeliverScreenPresence>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.compose/KeliverScreenPresence?> // dev.keliver.compose/LocalKeliverScreenPresence.<get-LocalKeliverScreenPresence>|<get-LocalKeliverScreenPresence>(){}[0]
 final val dev.keliver.compose/LocalOnBackPressedDispatcher // dev.keliver.compose/LocalOnBackPressedDispatcher|{}LocalOnBackPressedDispatcher[0]
     final fun <get-LocalOnBackPressedDispatcher>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.ui/OnBackPressedDispatcher> // dev.keliver.compose/LocalOnBackPressedDispatcher.<get-LocalOnBackPressedDispatcher>|<get-LocalOnBackPressedDispatcher>(){}[0]
 final val dev.keliver.compose/LocalUiConfiguration // dev.keliver.compose/LocalUiConfiguration|{}LocalUiConfiguration[0]
