@@ -29,6 +29,7 @@ public fun interface EventReportMerge {
    */
   public fun merge(older: IntArray, newer: IntArray): IntArray?
 
+  @RedwoodCodegenApi
   public companion object {
     /** A state (a position, a size): only the newest counts. */
     public val Newest: EventReportMerge = EventReportMerge { _, newer -> newer }
