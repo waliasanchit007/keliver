@@ -81,14 +81,14 @@ internal sealed interface FireResult {
 /**
  * Whether [e], thrown by the guest's `sendEvent`, came out of the APP's handler and not out of the decoding of the event's arguments:
  * between the throw and the adapter's own frame there is a frame of a class that is neither the platform's, kotlinx's, nor the
- * protocol's generated code (an app's lambda). Decoding fails inside kotlinx.serialization and the generated protocol classes only.
+ * protocol's (an app's lambda). Decoding fails inside kotlinx.serialization and the protocol's own and generated classes only.
  */
 private fun thrownByTheAppsHandler(e: Throwable): Boolean {
   for (frame in e.stackTrace) {
     val c = frame.className
     if (c.endsWith("GuestProtocolAdapter")) return false
     val library = c.startsWith("kotlin.") || c.startsWith("kotlinx.") || c.startsWith("java.") || c.startsWith("jdk.") ||
-      c.startsWith("sun.") || c.startsWith("androidx.") || c.contains("Protocol") || c.contains("Serializ")
+      c.startsWith("sun.") || c.startsWith("androidx.") || c.startsWith("dev.keliver.protocol.") || c.contains("Protocol") || c.contains("Serializ")
     if (!library) return true
   }
   return false
