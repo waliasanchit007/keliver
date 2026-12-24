@@ -44,6 +44,9 @@ fi
 # shellcheck source=../inventory/ci/local-maven/route.sh
 . "$REPO/reference/inventory/ci/local-maven/route.sh"
 COMMIT="$(git -C "$REPO" rev-parse HEAD)"
+# The menu names this commit, so what is built has to be it.
+[ -z "$(git -C "$REPO" status --porcelain --untracked-files=no)" ] \
+  || { echo "uncommitted changes in $REPO: commit first" >&2; exit 1; }
 lm_publish_version "$REPO" "$COMMIT" || { echo "$LM_ERROR" >&2; exit 1; }
 VERSION="$LM_PUBLISH_VERSION"
 PUBLICATIONS=kotlinMultiplatform,js,jvm,maven,pluginMaven,pluginMarkers
@@ -104,11 +107,14 @@ export KELIVER_RELAY_HOME="$REPO/portal-relay/build/install/portal-relay"
 [ -f "$WORK/keys/ed25519.priv" ] || "$REPO/scripts/keliver-publish" --new-signing-key "$WORK/keys" > /dev/null
 export KELIVER_SIGNING_KEY_FILE="$WORK/keys/ed25519.priv"
 publish(){ "$REPO/scripts/keliver-publish" "$APP" --out "$SITE" --public-key-file "$WORK/keys/ed25519.pub" "$@"; }
+LABEL="$APP/src/jsMain/kotlin/logic/Version.kt"
+# The commit the menu shows.
+sed "s/\"unbuilt\"/\"${COMMIT:0:12}\"/" "$LABEL" > "$LABEL.new" && mv "$LABEL.new" "$LABEL"
+grep -q "BUILD_COMMIT = \"${COMMIT:0:12}\"" "$LABEL" || { echo "could not write the commit into $LABEL" >&2; exit 1; }
 step "bundle v1"
 publish --init
 cp "$SITE/bundles/index.json" "$WORK/index.v1.json"
 step "bundle v2 (the same screens, labelled v2)"
-LABEL="$APP/src/jsMain/kotlin/logic/Version.kt"
 sed 's/"v1"/"v2"/' "$LABEL" > "$LABEL.new" && mv "$LABEL.new" "$LABEL"
 grep -q 'BUNDLE_LABEL = "v2"' "$LABEL" || { echo "could not relabel $LABEL" >&2; exit 1; }
 publish

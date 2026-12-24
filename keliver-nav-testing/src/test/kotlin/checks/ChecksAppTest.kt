@@ -88,7 +88,8 @@ class ChecksAppTest {
       click("‹ Back")
       assertEquals<Route>(Route.Menu, nav.current, "back from $name")
     }
-    assertShows("Bundle v1")
+    // The sheet's A0 reads the commit here; build.sh writes it over "unbuilt".
+    assertShows("Bundle v1, built from commit unbuilt")
   }
 
   /** A field is the host's, so right behaviour is not a PASS: the line says what to compare. */

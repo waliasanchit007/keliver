@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import checks.logic.BUILD_COMMIT
 import checks.logic.BUNDLE_LABEL
 import checks.logic.ChecksEnv
 import checks.logic.FrameStats
@@ -178,7 +179,7 @@ private fun MenuScreen() {
   Surface(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
       Text("Keliver checks", fontSize = 24.sp)
-      Text("Bundle $BUNDLE_LABEL")
+      Text("Bundle $BUNDLE_LABEL, built from commit $BUILD_COMMIT")
       Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Slow (300 ms) ")
         Switch(checked = state.slow, onCheckedChange = { state.slow = it })
