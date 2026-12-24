@@ -117,6 +117,9 @@ val lockJson = Json {
 /** The tag reserved on every generated widget for the modifier-event channel (§8). */
 const val MODIFIER_EVENT_TAG = 1000
 
+/** The tag reserved on every generated WINDOW for back inside it (U86): an event, sent while a `BackHandler` in its content is enabled. */
+const val WINDOW_BACK_TAG = 1001
+
 class LockBuilder(
   private val old: Lock,
   /**

@@ -62,9 +62,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.PopupProperties
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
 import dev.keliver.compose.foundation.ScrollStateWire as K_ScrollStateWire
@@ -99,8 +102,11 @@ import dev.keliver.compose.ui.text.style.TextAlign as K_TextAlign
 import dev.keliver.compose.ui.text.style.TextDecoration as K_TextDecoration
 import dev.keliver.compose.ui.text.style.TextOverflow as K_TextOverflow
 import dev.keliver.compose.ui.unit.Dp as K_Dp
+import dev.keliver.compose.ui.unit.IntOffset as K_IntOffset
 import dev.keliver.compose.ui.unit.TextUnit as K_TextUnit
 import dev.keliver.compose.ui.unit.TextUnitType as K_TextUnitType
+import dev.keliver.compose.ui.window.DialogProperties as K_DialogProperties
+import dev.keliver.compose.ui.window.PopupProperties as K_PopupProperties
 import dev.keliver.compose.wire.DefaultsValue
 import dev.keliver.widget.Widget
 
@@ -428,6 +434,24 @@ internal fun dev.keliver.compose.foundation.text.input.TextFieldLineLimits.toCom
   is dev.keliver.compose.foundation.text.input.TextFieldLineLimits.MultiLine ->
     androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(minHeightInLines, maxHeightInLines)
 }
+
+/** A popup's offset from where its alignment puts it. */
+internal fun K_IntOffset.toCompose(): IntOffset = IntOffset(x, y)
+
+@RedwoodCodegenApi
+public fun K_DialogProperties.toCompose(): DialogProperties = DialogProperties(
+  dismissOnBackPress = dismissOnBackPress,
+  dismissOnClickOutside = dismissOnClickOutside,
+  usePlatformDefaultWidth = usePlatformDefaultWidth,
+)
+
+@RedwoodCodegenApi
+public fun K_PopupProperties.toCompose(): PopupProperties = PopupProperties(
+  focusable = focusable,
+  dismissOnBackPress = dismissOnBackPress,
+  dismissOnClickOutside = dismissOnClickOutside,
+  clippingEnabled = clippingEnabled,
+)
 
 @RedwoodCodegenApi
 public fun K_ToggleableState.toCompose(): ToggleableState = when (this) {

@@ -456,6 +456,11 @@ class DefaultsMirror(
       }
       "androidx.compose.foundation.layout.PaddingValues" -> paddingLiteral(value)
       "androidx.compose.ui.unit.TextUnit" -> textUnitLiteral(value as Long)
+      // `1900..2100`, as its own `toString` writes it (the class is another loader's).
+      "kotlin.ranges.IntRange" -> "$value"
+      // Behaviour, not data: only the one that answers yes to everything has a guest copy (SelectableDates.kt).
+      "androidx.compose.material3.SelectableDates" ->
+        "dev.keliver.compose.material3.AllSelectableDates".takeIf { mirror && value.javaClass.name.startsWith("androidx.compose.material3.DatePickerDefaults\$AllDates") }
       else -> null
     } ?: return null
     // The mirrors have Compose's constructors, so the host's literal is the same text in Compose's packages.
@@ -577,6 +582,8 @@ class DefaultsMirror(
       "androidx.compose.foundation.layout.PaddingValues",
       "androidx.compose.ui.unit.TextUnit",
       "kotlin.String",
+      "kotlin.ranges.IntRange",
+      "androidx.compose.material3.SelectableDates",
     )
   }
 }

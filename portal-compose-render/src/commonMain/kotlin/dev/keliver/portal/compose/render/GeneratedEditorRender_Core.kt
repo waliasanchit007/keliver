@@ -146,6 +146,8 @@ import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.window.DialogProperties
+import dev.keliver.compose.ui.window.PopupProperties
 import dev.keliver.compose.ui.zIndex
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
@@ -1095,7 +1097,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         enabled = enabled,
         valueRange = valueRange,
         steps = steps,
-        onValueChangeFinished = a.action0("onValueChangeFinished"),
+        onValueChangeFinished = if (a.has("onValueChangeFinished")) a.action0("onValueChangeFinished") else null,
         colors = colors,
       )
     }
@@ -1783,6 +1785,36 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
           colors = colors,
         )
       }
+    }
+    "dev.keliver.compose.ui.window.Dialog#134" -> {
+      val properties = a.value("properties", dev.keliver.compose.ui.window.DialogPropertiesCodec) ?: (DialogProperties())
+      dev.keliver.compose.ui.window.Dialog(
+        onDismissRequest = a.action0("onDismissRequest"),
+        properties = properties,
+        content = { slots.Render("content", null) },
+      )
+    }
+    "dev.keliver.compose.ui.window.Popup#135" -> {
+      val alignment = a.value("alignment", dev.keliver.compose.ui.AlignmentCodec) ?: (Alignment.TopStart)
+      val offset = a.value("offset", dev.keliver.compose.ui.unit.IntOffsetSerializer) ?: (IntOffset(0, 0))
+      val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (PopupProperties())
+      dev.keliver.compose.ui.window.Popup(
+        alignment = alignment,
+        offset = offset,
+        onDismissRequest = if (a.has("onDismissRequest")) a.action0("onDismissRequest") else null,
+        properties = properties,
+        content = { slots.Render("content", null) },
+      )
+    }
+    "dev.keliver.compose.ui.window.Popup#136" -> {
+      val popupPositionProvider = a.value("popupPositionProvider", dev.keliver.compose.ui.window.PopupPositionProvider.Codec) ?: return a.missing("popupPositionProvider")
+      val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (PopupProperties())
+      dev.keliver.compose.ui.window.Popup(
+        popupPositionProvider = popupPositionProvider,
+        onDismissRequest = if (a.has("onDismissRequest")) a.action0("onDismissRequest") else null,
+        properties = properties,
+        content = { slots.Render("content", null) },
+      )
     }
     else -> return false
   }

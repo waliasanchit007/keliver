@@ -125,6 +125,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenConsumeWindowInsets2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenConsumeWindowInsets2;)V
 	public synthetic fun GenDefaultMinSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenDefaultMinSize1;)V
 	public fun GenDefaultMinSize1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenDefaultMinSize1;)V
+	public fun GenDialog1 ()Ldev/keliver/compose/core/widget/GenDialog1;
 	public fun GenDismissibleDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet1;
 	public fun GenDismissibleDrawerSheet2 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet2;
 	public fun GenDismissibleNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenDismissibleNavigationDrawer1;
@@ -241,6 +242,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenPadding4 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenPadding4;)V
 	public fun GenPermanentDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenPermanentDrawerSheet1;
 	public fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
+	public fun GenPopup1 ()Ldev/keliver/compose/core/widget/GenPopup1;
+	public fun GenPopup2 ()Ldev/keliver/compose/core/widget/GenPopup2;
 	public fun GenPrimaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryScrollableTabRow1;
 	public fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
 	public fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;

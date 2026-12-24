@@ -1074,7 +1074,7 @@ are snapshots: the number Compose's jar held at generation. A host on a newer Co
 at its default (the host evaluates the default), but a guest that READS the constant (`Modifier.size(ButtonDefaults.IconSize)`)
 keeps the old one until the guest is regenerated against the new Compose (the same bound as every snapshot, design §5). Not mirrored,
 each with its ERROR stub: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap` and `.ProgressAnimationSpec`,
-`WideNavigationRailDefaults.ModalExpandedProperties`, `DatePickerDefaults.YearRange` and `.AllDates`, and `TooltipDefaults.caretSize`
+`WideNavigationRailDefaults.ModalExpandedProperties`, and `TooltipDefaults.caretSize`
 (`DpSize`); and `PagerDefaults.BeyondViewportPageCount`, deferred (reading it would make Pager's `beyondViewportPageCount` a wire
 property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndicatorSize` are mirrored from their design tokens
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
@@ -4065,6 +4065,23 @@ code is loading, in a window of a few milliseconds. The `parallel` start, which 
 (`stop`, `restart`, `close`) were never closed; `close()` shut the Zipline thread down before a load still finishing could close what it made (on iOS those tasks were dropped, so the QuickJS instance leaked); `start()` and `restart()`
 after `close()` threw (a crashed screen's restart button can outlive its app), and now do nothing; a call end or uncaught exception after a code session's publisher closed would have thrown.
 Tests: `ClosedAppLateCodeTest` (runs with `-PkeliverWithTestApp`).
+
+### U85. A dialog, sheet, menu, popup or tooltip of a screen that is not shown stayed open over the next one — FIXED in 0.5.0 (found 2026-12-24, the accessibility review)
+A window is a root of its own: neither the retained container's "not placed" nor a cached frame's "not drawn" reached it. With retained screens, a sheet left open on the list stayed over the detail screen, took its back presses and
+trapped a screen reader; a prepared screen that opens with a dialog could show it before any tap. Now every generated window opens through one place in the host (`GeneratedWindow`), which opens none in a hidden, prepared or inert
+entry, or under a cached frame. The window opens when its screen is shown, with what it held (a list's position, a field's text); the guest is not asked to dismiss it and needs nothing for this. Tests: `HiddenWindowsTest`.
+**Left:** a window that an app's own host component opens is not covered: read `LocalRetainedHidden` (and `LocalContentShown`) in it. A sheet closed this way slides in again when its screen is shown, where one of a native `NavHost` does the same.
+
+### U86. `Dialog`, `Popup` and the date pickers' arguments: what a guest can write, what differs — built in `feat/windows-and-dates` (design §51; found 2026-12-23, the everyday-screens review)
+`Dialog`, `Popup`, `DialogProperties`, `PopupProperties` and `rememberDatePickerState` / `rememberDateRangePickerState` with all their arguments are Compose's, with these differences:
+- **`SelectableDates` is asked ahead.** The host never waits for the guest, so the guest asks the app's rule for the 25 months around the one shown before the picker is drawn, then for the rest of `yearRange`, 12 months a frame (about 3 seconds for
+  1900..2100). A day without an answer yet is disabled. A rule that is another object at each recomposition (`object : SelectableDates { … }` written in the call) is asked again each time; `remember` one that has much to work out. While it answers as the one before did,
+  the months it was not asked about yet keep their answers, so no day is disabled for a moment; at the first different answer they are dropped. (So a new rule that differs only far from the month shown can leave an old yes there for up to those 3 seconds.) Years more than 500 away from the month shown are not asked about, so they are not selectable.
+- **A rule that throws.** For the month shown it throws in the app's composition, as Compose's calendar does. For any other month, which Compose would ask only when the user opens it, the answer is no for that month (or year), reported once; it stays no when the user gets there, where Compose would throw.
+- **Back inside a window** is Compose's: the newest enabled `BackHandler` in it (a `KeliverNavHost`'s too), then the window's `onDismissRequest`, never the screen below. On Android a FOCUSABLE `Popup` (every menu) takes the back key itself, before any `BackHandler` in its content: that is Compose's own behaviour, and Keliver's is the same. So is an `ExposedDropdownMenuBox`'s: while it is expanded, back asks it to close first, whatever is in the menu.
+- **`Popup(popupPositionProvider = …)`** takes the providers a guest can make (`TooltipDefaults.rememberTooltipPositionProvider()` and the others); a `PopupPositionProvider` of the app's own is code the host would have to call while it lays out, and is a compile error.
+- **`state.selectableDates` and `state.locale`** cannot be read in a guest (compile errors), nor can `DialogProperties` of one platform (`securePolicy`, `decorFitsSystemWindows`, `windowToken`).
+- **A `yearRange` outside 1..9999** is reported by the host, which then lets no date be picked.
 
 ### U78. Window insets and the font scale: what a guest can write, what stays a compile error, what a host does not send — built in `feat/window-insets` (design §46; found 2026-12-23, the everyday-screens review)
 

@@ -216,6 +216,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DatePickerDefaults` — object
 - `DatePickerFormatter` — class
 - `DateRangePickerDefaults` — object
+- `DisplayMode` — class
 - `DividerDefaults` — object
 - `DrawerDefaults` — object
 - `ExperimentalMaterial3Api` — class
@@ -255,6 +256,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `SegmentedButtonDefaults` — object
 - `SelectableChipColors` — class
 - `SelectableChipElevation` — class
+- `SelectableDates` — interface
 - `Shapes` — object
 - `SliderColors` — class
 - `SliderDefaults` — object
@@ -418,4 +420,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.window.*`
 
+- `DialogProperties` — class
 - `PopupPositionProvider` — class
+- `PopupProperties` — class

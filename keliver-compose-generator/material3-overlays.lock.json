@@ -1,6 +1,6 @@
 {
   "group": "material3-overlays",
-  "level": 6,
+  "level": 7,
   "nextWidgetTag": 14,
   "nextModifierTag": 3,
   "widgets": {
@@ -44,7 +44,8 @@
         "dismissButton.present": 2,
         "icon.present": 2,
         "title.present": 2,
-        "text.present": 2
+        "text.present": 2,
+        "properties": 7
       }
     },
     "androidx.compose.material3/BasicAlertDialog(onDismissRequest:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,properties:androidx.compose.ui.window.DialogProperties,content:@Composable ()->kotlin.Unit)": {
@@ -59,7 +60,8 @@
       "since": 2,
       "wire": {
         "onDismissRequest": 2,
-        "content": 2
+        "content": 2,
+        "properties": 7
       }
     },
     "androidx.compose.material3/BottomSheetScaffold(sheetContent:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,scaffoldState:androidx.compose.material3.BottomSheetScaffoldState,sheetPeekHeight:androidx.compose.ui.unit.Dp,sheetMaxWidth:androidx.compose.ui.unit.Dp,sheetShape:androidx.compose.ui.graphics.Shape,sheetContainerColor:androidx.compose.ui.graphics.Color,sheetContentColor:androidx.compose.ui.graphics.Color,sheetTonalElevation:androidx.compose.ui.unit.Dp,sheetShadowElevation:androidx.compose.ui.unit.Dp,sheetDragHandle:(@Composable ()->kotlin.Unit)?,sheetSwipeEnabled:kotlin.Boolean,topBar:(@Composable ()->kotlin.Unit)?,snackbarHost:@Composable (androidx.compose.material3.SnackbarHostState)->kotlin.Unit,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,content:@Composable (androidx.compose.foundation.layout.PaddingValues)->kotlin.Unit)": {
@@ -159,7 +161,8 @@
         "tonalElevation": 2,
         "shadowElevation": 2,
         "border": 2,
-        "content": 2
+        "content": 2,
+        "properties": 7
       }
     },
     "androidx.compose.material3/DropdownMenuItem(text:@Composable ()->kotlin.Unit,onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,enabled:kotlin.Boolean,colors:androidx.compose.material3.MenuItemColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {

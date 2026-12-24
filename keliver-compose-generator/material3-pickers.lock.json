@@ -1,6 +1,6 @@
 {
   "group": "material3-pickers",
-  "level": 2,
+  "level": 3,
   "nextWidgetTag": 7,
   "nextModifierTag": 1,
   "widgets": {
@@ -57,7 +57,8 @@
         "tonalElevation": 2,
         "colors": 2,
         "content": 2,
-        "dismissButton.present": 2
+        "dismissButton.present": 2,
+        "properties": 3
       }
     },
     "androidx.compose.material3/DateRangePicker(state:androidx.compose.material3.DateRangePickerState,modifier:androidx.compose.ui.Modifier,dateFormatter:androidx.compose.material3.DatePickerFormatter,colors:androidx.compose.material3.DatePickerColors,title:(@Composable ()->kotlin.Unit)?,headline:(@Composable ()->kotlin.Unit)?,showModeToggle:kotlin.Boolean,focusRequester:androidx.compose.ui.focus.FocusRequester?)": {
@@ -151,7 +152,8 @@
         "containerColor": 2,
         "content": 2,
         "modeToggleButton.present": 2,
-        "dismissButton.present": 2
+        "dismissButton.present": 2,
+        "properties": 3
       }
     }
   },
@@ -167,21 +169,34 @@
         "selectedDateMillis": 1,
         "selectedDateMillis=": 2,
         "displayedMonthMillis": 3,
-        "displayedMonthMillis=": 4
+        "displayedMonthMillis=": 4,
+        "displayMode": 5,
+        "displayMode=": 6,
+        "yearRange": 7
       },
       "since": 1,
       "wire": {
         "selectedDateMillis": 1,
         "selectedDateMillis=": 1,
         "displayedMonthMillis": 1,
-        "displayedMonthMillis=": 1
+        "displayedMonthMillis=": 1,
+        "displayMode": 3,
+        "displayMode=": 3,
+        "yearRange": 3
       },
       "types": {
         "selectedDateMillis": "kotlin.Long?",
         "selectedDateMillis=": "kotlin.Long?",
         "displayedMonthMillis": "kotlin.Long",
         "displayedMonthMillis=": "kotlin.Long",
-        "@init.initialSelectedDateMillis": "kotlin.Long?"
+        "displayMode": "androidx.compose.material3.DisplayMode",
+        "displayMode=": "androidx.compose.material3.DisplayMode",
+        "yearRange": "kotlin.ranges.IntRange",
+        "@init.initialSelectedDateMillis": "kotlin.Long?",
+        "@init.initialDisplayedMonthMillis": "kotlin.Long?",
+        "@init.yearRange": "kotlin.ranges.IntRange",
+        "@init.initialDisplayMode": "androidx.compose.material3.DisplayMode",
+        "@init.selectableDates": "androidx.compose.material3.SelectableDates"
       }
     },
     "androidx.compose.material3.DateRangePickerState": {
@@ -192,7 +207,10 @@
         "selectedEndDateMillis": 2,
         "displayedMonthMillis": 3,
         "displayedMonthMillis=": 4,
-        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 5
+        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 5,
+        "displayMode": 6,
+        "displayMode=": 7,
+        "yearRange": 8
       },
       "since": 1,
       "wire": {
@@ -200,6 +218,9 @@
         "selectedEndDateMillis": 1,
         "displayedMonthMillis": 1,
         "displayedMonthMillis=": 1,
+        "displayMode": 3,
+        "displayMode=": 3,
+        "yearRange": 3,
         "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 1
       },
       "types": {
@@ -207,9 +228,16 @@
         "selectedEndDateMillis": "kotlin.Long?",
         "displayedMonthMillis": "kotlin.Long",
         "displayedMonthMillis=": "kotlin.Long",
+        "displayMode": "androidx.compose.material3.DisplayMode",
+        "displayMode=": "androidx.compose.material3.DisplayMode",
+        "yearRange": "kotlin.ranges.IntRange",
         "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": "kotlin.Unit",
         "@init.initialSelectedStartDateMillis": "kotlin.Long?",
-        "@init.initialSelectedEndDateMillis": "kotlin.Long?"
+        "@init.initialSelectedEndDateMillis": "kotlin.Long?",
+        "@init.initialDisplayedMonthMillis": "kotlin.Long?",
+        "@init.yearRange": "kotlin.ranges.IntRange",
+        "@init.initialDisplayMode": "androidx.compose.material3.DisplayMode",
+        "@init.selectableDates": "androidx.compose.material3.SelectableDates"
       }
     },
     "androidx.compose.material3.TimePickerState": {

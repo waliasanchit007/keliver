@@ -1626,6 +1626,21 @@ core dev.keliver.compose.ui.layout.onVisibilityChanged#67
   minFractionVisible: float = 1f (doc)
   viewportBounds: unsupported = null (doc)
   callback: event (doc)
+core dev.keliver.compose.ui.window.Dialog#134
+  onDismissRequest: event (doc)
+  properties: dialogProperties = DialogProperties() (doc)
+  content: slot (doc)
+core dev.keliver.compose.ui.window.Popup#135
+  alignment: alignment = Alignment.TopStart (doc)
+  offset: intOffset = IntOffset(0, 0) (doc)
+  onDismissRequest: event = null (doc)
+  properties: popupProperties = PopupProperties() (doc)
+  content: slot (doc)
+core dev.keliver.compose.ui.window.Popup#136
+  popupPositionProvider: popupPositionProvider (doc)
+  onDismissRequest: event = null (doc)
+  properties: popupProperties = PopupProperties() (doc)
+  content: slot (doc)
 core dev.keliver.compose.ui.zIndex#95
   zIndex: float
 material3-overlays dev.keliver.compose.material3.AlertDialog#3
@@ -1642,11 +1657,11 @@ material3-overlays dev.keliver.compose.material3.AlertDialog#3
   titleContentColor: color = AlertDialogDefaults.titleContentColor (doc)
   textContentColor: color = AlertDialogDefaults.textContentColor (doc)
   tonalElevation: dp = AlertDialogDefaults.TonalElevation (doc)
-  properties: unsupported = DialogProperties() (doc)
+  properties: dialogProperties = DialogProperties() (doc)
 material3-overlays dev.keliver.compose.material3.BasicAlertDialog#4 optIn=androidx.compose.material3.ExperimentalMaterial3Api
   onDismissRequest: event (doc)
   modifier: modifier (doc)
-  properties: unsupported = DialogProperties() (doc)
+  properties: dialogProperties = DialogProperties() (doc)
   content: slot (doc)
 material3-overlays dev.keliver.compose.material3.BottomSheetScaffold#2 optIn=androidx.compose.material3.ExperimentalMaterial3Api
   sheetContent: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
@@ -1682,7 +1697,7 @@ material3-overlays dev.keliver.compose.material3.DropdownMenu#5
   modifier: modifier (doc)
   offset: unsupported = DpOffset(0.dp, 0.dp) (doc)
   scrollState: scrollState = rememberScrollState() (doc)
-  properties: unsupported = DefaultMenuProperties (doc)
+  properties: popupProperties = HostDefaultPopupProperties (doc)
   shape: shape = MenuDefaults.shape (doc)
   containerColor: color = MenuDefaults.containerColor (doc)
   tonalElevation: dp = MenuDefaults.TonalElevation (doc)
@@ -1795,7 +1810,7 @@ material3-pickers dev.keliver.compose.material3.DatePickerDialog#5
   shape: shape = DatePickerDefaults.shape (doc)
   tonalElevation: dp = DatePickerDefaults.TonalElevation (doc)
   colors: datePickerColors = DatePickerDefaults.colors() (doc)
-  properties: unsupported = DialogProperties(usePlatformDefaultWidth = false) (doc)
+  properties: dialogProperties = DialogProperties(usePlatformDefaultWidth = false) (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
 material3-pickers dev.keliver.compose.material3.DateRangePicker#4
   state: dateRangePickerState (doc)
@@ -1820,7 +1835,7 @@ material3-pickers dev.keliver.compose.material3.TimePickerDialog#6
   confirmButton: slot (doc)
   title: slot (doc)
   modifier: modifier (doc)
-  properties: unsupported = DialogProperties(usePlatformDefaultWidth = false) (doc)
+  properties: dialogProperties = DialogProperties(usePlatformDefaultWidth = false) (doc)
   modeToggleButton: slot = null [optional] (doc)
   dismissButton: slot = null [optional] (doc)
   shape: shape = TimePickerDialogDefaults.shape (doc)

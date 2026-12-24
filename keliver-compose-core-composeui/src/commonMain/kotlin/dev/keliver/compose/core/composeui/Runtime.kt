@@ -529,7 +529,12 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     // §41: the outermost Render of a root gives that root its registry of host-made nested-scroll connections, and (MS4-51b
     // slice 2a) of the remote objects its per-frame forms read: both are `RootObjects` entries.
     // A window resets `LocalUriHandler`: the root's is put back in every slot (RootUriHandler.kt).
-    ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = window) } }
+    // A window's slot saves with the content around the window (`GeneratedWindow`), so it keeps its state while the window is closed.
+    if (window) {
+      WindowSlot { ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = true) } } }
+    } else {
+      ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope) } }
+    }
   }
 
   @Composable

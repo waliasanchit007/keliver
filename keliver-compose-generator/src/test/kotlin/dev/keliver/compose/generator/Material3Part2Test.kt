@@ -170,6 +170,8 @@ class Material3Part2Test {
     assertEquals(DefaultOverride("g()", "h()", listOf("a.b.C", "d.E")), b)
     assertEquals(DefaultOverride("g()", null, listOf("a.b.C")), parseDefaultOverride("g();import:a.b.C"))
     assertEquals(DefaultOverride("g()", null, emptyList()), parseDefaultOverride("g()"))
+    // U86: Compose's default is internal: the host leaves the argument out.
+    assertEquals(DefaultOverride("G", null, listOf("a.b.G"), hostOmits = true), parseDefaultOverride("G;host:omit;import:a.b.G"))
   }
 
   /** The host's renderer uses the `;host:` text (`p_labelPresent`, it has no `label` local); the guest keeps `label == null`. */

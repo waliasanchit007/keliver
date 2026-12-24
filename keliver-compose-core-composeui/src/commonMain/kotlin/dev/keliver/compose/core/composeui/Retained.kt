@@ -124,7 +124,9 @@ public val LocalRevealBackDispatcher: ProvidableCompositionLocal<HostBackDispatc
 
 /**
  * Whether the content is in a hidden entry of a retained stack ([ExtraRetained]). Host renderers
- * that animate on their own (the shimmer) stop while it is true, so a hidden entry costs no frames.
+ * that animate on their own (the shimmer) stop while it is true, so a hidden entry costs no frames, and
+ * the generated windows (a dialog, a sheet, a menu, a tooltip) are closed: they open when the entry is
+ * shown ([GeneratedWindow]).
  */
 public val LocalRetainedHidden: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
@@ -874,7 +876,9 @@ private fun RetainedSlot(
     CompositionLocalProvider(
       LocalHostBackDispatcher provides if (unreachable) null else LocalHostBackDispatcher.current,
       LocalRevealBackDispatcher provides if (unreachable) null else LocalRevealBackDispatcher.current,
-      LocalRetainedHidden provides hidden,
+      // A stack nested in a hidden entry is hidden with it, also its shown entry; the same for an inert shell.
+      LocalRetainedHidden provides (hidden || LocalRetainedHidden.current),
+      LocalRetainedInert provides (inert || LocalRetainedInert.current),
       content = content,
     )
   }
@@ -961,7 +965,12 @@ internal class ComposeUiExtraRetainedEntry :
   override val content: ScopedChildren = ScopedChildren()
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
-    CompositionLocalProvider(LocalEntrySections provides sections) {
+    // Derived: a bind or a park, which declares another state, does not recompose this.
+    val declares by remember { derivedStateOf { state != ENTRY_STATE_UNDECLARED } }
+    CompositionLocalProvider(
+      LocalEntrySections provides sections,
+      LocalEntryDeclaresState provides (declares || LocalEntryDeclaresState.current),
+    ) {
       Box(incoming.applyGenerated(modifier, this)) { content.Render(this) }
     }
   }

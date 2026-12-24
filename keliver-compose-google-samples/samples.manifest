@@ -424,7 +424,7 @@ material3/ChipSamples.kt/FilterChipWithLeadingIconSample	compiles
 material3/ChipSamples.kt/InputChipSample	compiles
 material3/ChipSamples.kt/InputChipWithAvatarSample	compiles
 material3/ChipSamples.kt/SuggestionChipSample	compiles
-material3/DatePickerSamples.kt/DateInputSample	ms4	stub: `DisplayMode` (class in `androidx.compose.material3`) is not in the ge [DisplayMode]
+material3/DatePickerSamples.kt/DateInputSample	compiles
 material3/DatePickerSamples.kt/DatePickerApi26Sample	android-only	unresolved reference 'android'.
 material3/DatePickerSamples.kt/DatePickerCustomLocaleApi26Sample	android-only	unresolved reference 'android'.
 material3/DatePickerSamples.kt/DatePickerCustomLocaleSample	android-only	unresolved reference 'android'.
@@ -569,7 +569,7 @@ ui/BlurSample.kt/ImageBlurSample	android-only	unresolved reference 'R'.
 ui/ComposeViewContextSample.kt/ComposeViewContextPrewarmSample	android-only	unresolved reference 'android'.
 ui/ComposeViewContextSample.kt/ComposeViewContextUnattachedSample	android-only	unresolved reference 'android'.
 ui/DialogSample.kt/DialogFromServiceSample	android-only	unresolved reference 'android'.
-ui/DialogSample.kt/DialogSample	ms4	MS4-18 [Dialog]
+ui/DialogSample.kt/DialogSample	compiles
 ui/DrawModifierSample.kt/DrawModifierNodeSample	never	Modifier.Node API (guest node code) [Node]
 ui/DrawModifierSample.kt/DrawWithCacheContentSample	ms4	G3 [Path, drawContent, drawRect, onDrawWithContent]; G1/G3 [PathData]; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']
 ui/DrawModifierSample.kt/DrawWithCacheModifierSample	ms4	stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G3 [drawRect, onDrawBehind]
@@ -662,8 +662,8 @@ ui/PointerInputModifierSamples.kt/PointerEventMotionEventSample	android-only	unr
 ui/PointerInputModifierSamples.kt/keyedPointerInputModifier	never	guest pointer code (pointerInput) [gesture, raw]
 ui/PointerInputModifierSamples.kt/rememberedUpdatedParameterPointerInputModifier	never	guest pointer code (pointerInput) [gesture, raw]
 ui/PopupSample.kt/PopupFromServiceSample	android-only	unresolved reference 'android'.
-ui/PopupSample.kt/PopupSample	ms4	MS4-18 [Popup]
-ui/PopupSample.kt/PopupWithPositionProviderSample	ms4	MS4-18 [Popup]; stub: `IntRect` (class in `androidx.compose.ui.unit`) is not in the generate [IntRect]
+ui/PopupSample.kt/PopupSample	compiles
+ui/PopupSample.kt/PopupWithPositionProviderSample	ms4	stub: `IntRect` (class in `androidx.compose.ui.unit`) is not in the generate [IntRect]
 ui/RotateSample.kt/RotateSample	compiles
 ui/RulerSample.kt/DerivedHorizontalRulerUsage	ms4	stub: `HorizontalRuler` (class in `androidx.compose.ui.layout`) is not in th [HorizontalRuler]; G3 [toPx]
 ui/RulerSample.kt/DerivedVerticalRulerUsage	ms4	stub: `VerticalRuler` (class in `androidx.compose.ui.layout`) is not in the  [VerticalRuler]; G3 [toPx]

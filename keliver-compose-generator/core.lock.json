@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 36,
-  "nextWidgetTag": 134,
+  "level": 37,
+  "nextWidgetTag": 137,
   "nextModifierTag": 102,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -3662,6 +3662,57 @@
         "iconPosition": 22,
         "colors": 22,
         "label.present": 22
+      }
+    },
+    "androidx.compose.ui.window/Dialog(onDismissRequest:()->kotlin.Unit,properties:androidx.compose.ui.window.DialogProperties,content:@Composable ()->kotlin.Unit)": {
+      "tag": 134,
+      "name": "GenDialog1",
+      "params": {
+        "onDismissRequest": 1,
+        "properties": 2,
+        "content": 3
+      },
+      "since": 37,
+      "wire": {
+        "onDismissRequest": 37,
+        "properties": 37,
+        "content": 37
+      }
+    },
+    "androidx.compose.ui.window/Popup(alignment:androidx.compose.ui.Alignment,offset:androidx.compose.ui.unit.IntOffset,onDismissRequest:(()->kotlin.Unit)?,properties:androidx.compose.ui.window.PopupProperties,content:@Composable ()->kotlin.Unit)": {
+      "tag": 135,
+      "name": "GenPopup1",
+      "params": {
+        "alignment": 1,
+        "offset": 2,
+        "onDismissRequest": 3,
+        "properties": 4,
+        "content": 5
+      },
+      "since": 37,
+      "wire": {
+        "alignment": 37,
+        "offset": 37,
+        "onDismissRequest": 37,
+        "properties": 37,
+        "content": 37
+      }
+    },
+    "androidx.compose.ui.window/Popup(popupPositionProvider:androidx.compose.ui.window.PopupPositionProvider,onDismissRequest:(()->kotlin.Unit)?,properties:androidx.compose.ui.window.PopupProperties,content:@Composable ()->kotlin.Unit)": {
+      "tag": 136,
+      "name": "GenPopup2",
+      "params": {
+        "popupPositionProvider": 1,
+        "onDismissRequest": 2,
+        "properties": 3,
+        "content": 4
+      },
+      "since": 37,
+      "wire": {
+        "popupPositionProvider": 37,
+        "onDismissRequest": 37,
+        "properties": 37,
+        "content": 37
       }
     }
   },

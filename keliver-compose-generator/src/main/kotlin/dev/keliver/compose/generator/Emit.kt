@@ -42,6 +42,9 @@ fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String
   }
 }
 
+/** The types of a window's `properties`, each with a `dismissOnBackPress`. */
+private val WINDOW_PROPERTIES = setOf("androidx.compose.ui.window.DialogProperties", "androidx.compose.ui.window.PopupProperties")
+
 /** A type as the guest writes it: mirrors, fully qualified. */
 fun guestType(t: TypeRef, scopeMirror: (TypeRef) -> String = { mirrorFq(it.fq) }): String {
   val base = if (t.isFunction) {
@@ -260,6 +263,7 @@ class Emitter(
             }
           }
         }
+        if (isWindow(w)) append("  @Property($WINDOW_BACK_TAG) val windowBack: (() -> Unit)? = null,\n")
         append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n)\n\n")
       }
       for (m in modifiers) {
@@ -614,6 +618,12 @@ class Emitter(
         else -> {}
       }
     }
+    // U86: a window's content has a back dispatcher of its own; the host hears whether a handler in it is enabled (`windowBack`).
+    val window = isWindow(p)
+    if (window) {
+      generatedApiPkgs += d.mirrorPkg
+      append("  val windowBack = dev.keliver.compose.internal.rememberWindowBack(${windowDismissal(p)})\n")
+    }
     append("  ${sent(p)}(\n")
     for (c in p.wire) {
       val n = c.param.name
@@ -659,7 +669,7 @@ class Emitter(
           }
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val body = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
-          append("    $n = { $body },\n")
+          append(if (window) "    $n = { windowBack.Content { $body } },\n" else "    $n = { $body },\n")
           if (c.present) append("    ${n}Present = $n != null,\n")
           if (c.slotArg == SlotArg.PADDING) {
             append("    ${n}Padding = ${n}Values.handle,\n")
@@ -721,6 +731,7 @@ class Emitter(
       }
       if (acknowledges && c.kind == ParamKind.VALUE && n == "value") append("    valueAnswered = valueAnswered.intValue,\n")
     }
+    if (window) append("    windowBack = windowBack.onBack,\n")
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
   }
@@ -1045,6 +1056,10 @@ class Emitter(
           }
         }
       }
+      if (isWindow(w)) {
+        body.append("  private var p_windowBack: (() -> Unit)? = null\n")
+        body.append("  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }\n")
+      }
       if (d.spec in config.reconcileStringValue) {
         // U76: every event of the field's modifiers (focus, keys, a tap) goes after what the field holds back.
         body.append("  private var flushHeld: (action: Boolean) -> Unit = {}\n")
@@ -1137,6 +1152,9 @@ class Emitter(
       // then, but a wrapper still draws what it wraps (the `else` below).
       val madeRequired = required.filter { it.param.type.fq in TypeMap.opaque && !it.param.type.nullable && w.called.any { c -> c.param.name == it.param.name } }
       if (madeRequired.isNotEmpty()) body.append("      if (${madeRequired.joinToString(" && ") { "${it.param.name} != null" }})\n")
+      // Every window opens through the host runtime's one `GeneratedWindow`: not at all while its screen is not shown.
+      if (isWindow(w)) body.append("      GeneratedWindow(p_windowBack) {\n")
+      val callAt = body.length
       if (scopeReceiver != null) {
         // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
         // A MEMBER of the scope class (MS4-17h, §40) is called as a member: no import.
@@ -1164,7 +1182,11 @@ class Emitter(
               "        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n"
             },
           )
-          ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = ${keptWithOthers(d, w, n, imports)},\n")
+          // A tooltip box draws its anchor in place, so it is no window; its tooltip is one, and Compose opens it by the state's `isVisible`.
+          ParamKind.VALUE, ParamKind.EVENT -> {
+            val value = if (c.param.type.fq == TypeMap.TOOLTIP_STATE) "rememberWindowTooltipState($n)" else keptWithOthers(d, w, n, imports)
+            body.append("        $n = $value,\n")
+          }
           // Design §46: the host's own source, which reports what the guest reads of it.
           ParamKind.CONST -> {
             val fallback = if (c.param.type.nullable) "" else " ?: remember { androidx.compose.foundation.interaction.MutableInteractionSource() }"
@@ -1181,8 +1203,11 @@ class Emitter(
         body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else $notListening,\n")
       }
       body.append("      )\n")
+      omitWhenNotSent(body, callAt, w)
+      if (isWindow(w)) body.append("      }\n")
       // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
-      if (madeRequired.isNotEmpty() && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
+      // A window wraps nothing: its content is not the page's.
+      if (madeRequired.isNotEmpty() && !isWindow(w) && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
         body.append("      else this@$cls.content.Render(null)\n")
       }
       for (c in lazyParams) {
@@ -1553,6 +1578,22 @@ class Emitter(
     }
   }
 
+  /**
+   * U86: a parameter whose default is internal to Compose ([ParamInfo.hostOmitsDefault]) is left out of the call when the guest sent
+   * none: the call that starts at [callAt] of [body] is written twice, without the argument and with it. The stub sends null only when
+   * the app wrote nothing, so one place on a screen never changes from one call to the other.
+   */
+  private fun omitWhenNotSent(body: StringBuilder, callAt: Int, w: Plan.Generated) {
+    val omitted = w.called.filter { it.kind == ParamKind.VALUE && it.param.hostOmitsDefault }
+    if (omitted.isEmpty()) return
+    val n = omitted.singleOrNull()?.param?.name ?: error("${w.decl.spec}: one `;host:omit` parameter at a time")
+    val call = body.substring(callAt)
+    val argument = "        $n = $n,\n"
+    require(argument in call) { "${w.decl.spec}: `;host:omit` needs the plain argument '$n = $n'" }
+    body.setLength(callAt)
+    body.append("      if ($n == null) {\n").append(call.replace(argument, "")).append("      } else {\n").append(call).append("      }\n")
+  }
+
   /** A widget renderer's local for one parameter: the decoded value, or Compose's default when not sent. */
   private fun hostLocal(c: Classified, d: DeclInfo, imports: MutableSet<String>): String? {
     val n = c.param.name
@@ -1603,9 +1644,11 @@ class Emitter(
         val wt = TypeMap.wireType(t, sentNullable)
         val plain = t.fq == TypeMap.IMAGE_MODEL || TypeMap.isPrimitive(t)
         val default = c.param.hostDefaultText ?: c.param.defaultText
-        if (default != null && c.defaultCase != DefaultCase.NONE) imports += expressionImports(default, d, mirror = false)
+        if (default != null && c.defaultCase != DefaultCase.NONE && !c.param.hostOmitsDefault) imports += expressionImports(default, d, mirror = false)
         val conv = hostConversion(t)
         val local = when {
+          // U86: null is "not sent", and the call then leaves the argument out ([omitWhenNotSent]).
+          c.param.hostOmitsDefault -> "val $n = (p_$n as $wt)${if (plain) "" else "?.$conv"}"
           c.explicitNull ->
             // A factory-made value from a factory this host does not know is null: Compose's default.
             "val $n = (p_$n as $wt).let { v -> if (v == null) $default else if (v.isExplicitNull()) null else v.$conv${if (t.fq in TypeMap.opaque) " ?: $default" else ""} }"
@@ -1678,6 +1721,16 @@ class Emitter(
   fun isWindow(p: Plan.Generated): Boolean =
     p.decl.spec in config.windows ||
       (p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT })
+
+  /**
+   * What back does in the window [p] when no `BackHandler` inside it is enabled, as the guest writes it: its `onDismissRequest`, or null
+   * where its properties say back does not dismiss.
+   */
+  private fun windowDismissal(p: Plan.Generated): String {
+    if (p.called.none { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT }) return "null"
+    val properties = p.called.firstOrNull { it.kind == ParamKind.VALUE && it.param.type.fq in WINDOW_PROPERTIES } ?: return "onDismissRequest"
+    return "if (${properties.param.name}.dismissOnBackPress) onDismissRequest else null"
+  }
 
   /**
    * NF3: `.pressScrollContainer(state, enabled)` after a scroll container the config names
@@ -2178,7 +2231,12 @@ class Emitter(
               else -> lambda
             }}"
           }
-          ParamKind.EVENT -> args += "$n = a.action${t.functionParams.size}(\"$n\")"
+          // A callback the node leaves out is sent as absent where Compose's default is null, as a compiled call sends it: a host may do
+          // something only where there is one (a `Popup` closes on a tap outside only for a caller who asked to hear of it).
+          ParamKind.EVENT -> {
+            val action = "a.action${t.functionParams.size}(\"$n\")"
+            args += "$n = " + if (t.nullable && c.param.defaultText == "null") "if (a.has(\"$n\")) $action else null" else action
+          }
           // A list's content: the document's `item { }` / `items(…) { }` blocks, run against the guest's own LazyListScope.
           ParamKind.LAZY -> args += "$n = { slots.lazyList(this) }"
           ParamKind.VALUE -> {
@@ -2321,13 +2379,17 @@ class Emitter(
 
 /**
  * The hand-written codec of a mirror type (keliver-compose-values): `<Simple>Codec` beside it, or
- * `<Inner><Outer>Codec` for a nested type (`Alignment.Horizontal` → `HorizontalAlignmentCodec`).
+ * `<Inner><Outer>Codec` for a nested type (`Alignment.Horizontal` → `HorizontalAlignmentCodec`). The two integer pairs
+ * (`IntSize`, `IntOffset`) have a plain `<Simple>Serializer`.
  */
 fun codecFq(mirror: String): String {
   val pkg = packageOf(mirror)
   val classes = mirror.removePrefix("$pkg.").split('.')
-  return "$pkg." + (if (classes.size == 2) classes[1] + classes[0] else classes.last()) + "Codec"
+  val suffix = if (mirror in integerPairs) "Serializer" else "Codec"
+  return "$pkg." + (if (classes.size == 2) classes[1] + classes[0] else classes.last()) + suffix
 }
+
+private val integerPairs = setOf("dev.keliver.compose.ui.unit.IntSize", "dev.keliver.compose.ui.unit.IntOffset")
 
 /**
  * MS4-12: why a modifier's event may not take an argument, or null when it may. Only

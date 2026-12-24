@@ -124,6 +124,11 @@ abstract interface dev.keliver.compose.animation/SizeTransform { // dev.keliver.
     abstract fun createAnimationSpec(dev.keliver.compose.ui.unit/IntSize, dev.keliver.compose.ui.unit/IntSize): dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntSize> // dev.keliver.compose.animation/SizeTransform.createAnimationSpec|createAnimationSpec(dev.keliver.compose.ui.unit.IntSize;dev.keliver.compose.ui.unit.IntSize){}[0]
 }
 
+abstract interface dev.keliver.compose.material3/SelectableDates { // dev.keliver.compose.material3/SelectableDates|null[0]
+    open fun isSelectableDate(kotlin/Long): kotlin/Boolean // dev.keliver.compose.material3/SelectableDates.isSelectableDate|isSelectableDate(kotlin.Long){}[0]
+    open fun isSelectableYear(kotlin/Int): kotlin/Boolean // dev.keliver.compose.material3/SelectableDates.isSelectableYear|isSelectableYear(kotlin.Int){}[0]
+}
+
 abstract interface dev.keliver.compose.remote/CommandGate { // dev.keliver.compose.remote/CommandGate|null[0]
     abstract val isDead // dev.keliver.compose.remote/CommandGate.isDead|{}isDead[0]
         abstract fun <get-isDead>(): kotlin/Boolean // dev.keliver.compose.remote/CommandGate.isDead.<get-isDead>|<get-isDead>(){}[0]
@@ -1250,6 +1255,28 @@ final class dev.keliver.compose.material3/ChipElevation : dev.keliver.compose.wi
     }
 }
 
+final class dev.keliver.compose.material3/CivilDate { // dev.keliver.compose.material3/CivilDate|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int) // dev.keliver.compose.material3/CivilDate.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final val day // dev.keliver.compose.material3/CivilDate.day|{}day[0]
+        final fun <get-day>(): kotlin/Int // dev.keliver.compose.material3/CivilDate.day.<get-day>|<get-day>(){}[0]
+    final val month // dev.keliver.compose.material3/CivilDate.month|{}month[0]
+        final fun <get-month>(): kotlin/Int // dev.keliver.compose.material3/CivilDate.month.<get-month>|<get-month>(){}[0]
+    final val monthIndex // dev.keliver.compose.material3/CivilDate.monthIndex|{}monthIndex[0]
+        final fun <get-monthIndex>(): kotlin/Int // dev.keliver.compose.material3/CivilDate.monthIndex.<get-monthIndex>|<get-monthIndex>(){}[0]
+    final val year // dev.keliver.compose.material3/CivilDate.year|{}year[0]
+        final fun <get-year>(): kotlin/Int // dev.keliver.compose.material3/CivilDate.year.<get-year>|<get-year>(){}[0]
+
+    final object Companion { // dev.keliver.compose.material3/CivilDate.Companion|null[0]
+        final const val MILLIS_PER_DAY // dev.keliver.compose.material3/CivilDate.Companion.MILLIS_PER_DAY|{}MILLIS_PER_DAY[0]
+            final fun <get-MILLIS_PER_DAY>(): kotlin/Long // dev.keliver.compose.material3/CivilDate.Companion.MILLIS_PER_DAY.<get-MILLIS_PER_DAY>|<get-MILLIS_PER_DAY>(){}[0]
+
+        final fun epochDayOfMonth(kotlin/Int): kotlin/Long // dev.keliver.compose.material3/CivilDate.Companion.epochDayOfMonth|epochDayOfMonth(kotlin.Int){}[0]
+        final fun of(kotlin/Long): dev.keliver.compose.material3/CivilDate // dev.keliver.compose.material3/CivilDate.Companion.of|of(kotlin.Long){}[0]
+        final fun ofEpochDay(kotlin/Long): dev.keliver.compose.material3/CivilDate // dev.keliver.compose.material3/CivilDate.Companion.ofEpochDay|ofEpochDay(kotlin.Long){}[0]
+    }
+}
+
 final class dev.keliver.compose.material3/DatePickerColors : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/DatePickerColors|null[0]
     constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.material3/DatePickerColors.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
 
@@ -1469,6 +1496,45 @@ final class dev.keliver.compose.material3/SelectableChipElevation : dev.keliver.
 
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.material3/SelectableChipElevation> // dev.keliver.compose.material3/SelectableChipElevation.Companion.serializer|serializer(){}[0]
     }
+}
+
+final class dev.keliver.compose.material3/SelectableDatesAnswer { // dev.keliver.compose.material3/SelectableDatesAnswer|null[0]
+    constructor <init>(kotlin.collections/List<kotlin.ranges/IntRange>, kotlin/Int, kotlin.collections/List<kotlin/Int>) // dev.keliver.compose.material3/SelectableDatesAnswer.<init>|<init>(kotlin.collections.List<kotlin.ranges.IntRange>;kotlin.Int;kotlin.collections.List<kotlin.Int>){}[0]
+
+    final val firstMonth // dev.keliver.compose.material3/SelectableDatesAnswer.firstMonth|{}firstMonth[0]
+        final fun <get-firstMonth>(): kotlin/Int // dev.keliver.compose.material3/SelectableDatesAnswer.firstMonth.<get-firstMonth>|<get-firstMonth>(){}[0]
+    final val months // dev.keliver.compose.material3/SelectableDatesAnswer.months|{}months[0]
+        final fun <get-months>(): kotlin.collections/List<kotlin/Int> // dev.keliver.compose.material3/SelectableDatesAnswer.months.<get-months>|<get-months>(){}[0]
+    final val years // dev.keliver.compose.material3/SelectableDatesAnswer.years|{}years[0]
+        final fun <get-years>(): kotlin.collections/List<kotlin.ranges/IntRange> // dev.keliver.compose.material3/SelectableDatesAnswer.years.<get-years>|<get-years>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.material3/SelectableDatesAnswer.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.material3/SelectableDatesAnswer.hashCode|hashCode(){}[0]
+    final fun isSelectableDate(kotlin/Long): kotlin/Boolean // dev.keliver.compose.material3/SelectableDatesAnswer.isSelectableDate|isSelectableDate(kotlin.Long){}[0]
+    final fun isSelectableYear(kotlin/Int): kotlin/Boolean // dev.keliver.compose.material3/SelectableDatesAnswer.isSelectableYear|isSelectableYear(kotlin.Int){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.material3/SelectableDatesAnswer.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.material3/SelectableDatesAnswer.Companion|null[0]
+        final val None // dev.keliver.compose.material3/SelectableDatesAnswer.Companion.None|{}None[0]
+            final fun <get-None>(): dev.keliver.compose.material3/SelectableDatesAnswer // dev.keliver.compose.material3/SelectableDatesAnswer.Companion.None.<get-None>|<get-None>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.material3/SelectableDatesAnswer> // dev.keliver.compose.material3/SelectableDatesAnswer.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.compose.material3/SelectableDatesQuestions { // dev.keliver.compose.material3/SelectableDatesQuestions|null[0]
+    constructor <init>(dev.keliver.compose.material3/SelectableDates, kotlin.ranges/IntRange, kotlin/Int, dev.keliver.compose.material3/SelectableDatesQuestions? = ...) // dev.keliver.compose.material3/SelectableDatesQuestions.<init>|<init>(dev.keliver.compose.material3.SelectableDates;kotlin.ranges.IntRange;kotlin.Int;dev.keliver.compose.material3.SelectableDatesQuestions?){}[0]
+
+    final val answered // dev.keliver.compose.material3/SelectableDatesQuestions.answered|{}answered[0]
+        final fun <get-answered>(): kotlin/Int // dev.keliver.compose.material3/SelectableDatesQuestions.answered.<get-answered>|<get-answered>(){}[0]
+    final val isDone // dev.keliver.compose.material3/SelectableDatesQuestions.isDone|{}isDone[0]
+        final fun <get-isDone>(): kotlin/Boolean // dev.keliver.compose.material3/SelectableDatesQuestions.isDone.<get-isDone>|<get-isDone>(){}[0]
+
+    final var answer // dev.keliver.compose.material3/SelectableDatesQuestions.answer|{}answer[0]
+        final fun <get-answer>(): dev.keliver.compose.material3/SelectableDatesAnswer // dev.keliver.compose.material3/SelectableDatesQuestions.answer.<get-answer>|<get-answer>(){}[0]
+
+    final fun askMore(kotlin/Int) // dev.keliver.compose.material3/SelectableDatesQuestions.askMore|askMore(kotlin.Int){}[0]
+    final fun publish() // dev.keliver.compose.material3/SelectableDatesQuestions.publish|publish(){}[0]
 }
 
 final class dev.keliver.compose.material3/SliderColors : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/SliderColors|null[0]
@@ -2635,6 +2701,25 @@ final class dev.keliver.compose.ui.unit/IntSize { // dev.keliver.compose.ui.unit
     }
 }
 
+final class dev.keliver.compose.ui.window/DialogProperties { // dev.keliver.compose.ui.window/DialogProperties|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.keliver.compose.ui.window/DialogProperties.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val dismissOnBackPress // dev.keliver.compose.ui.window/DialogProperties.dismissOnBackPress|{}dismissOnBackPress[0]
+        final fun <get-dismissOnBackPress>(): kotlin/Boolean // dev.keliver.compose.ui.window/DialogProperties.dismissOnBackPress.<get-dismissOnBackPress>|<get-dismissOnBackPress>(){}[0]
+    final val dismissOnClickOutside // dev.keliver.compose.ui.window/DialogProperties.dismissOnClickOutside|{}dismissOnClickOutside[0]
+        final fun <get-dismissOnClickOutside>(): kotlin/Boolean // dev.keliver.compose.ui.window/DialogProperties.dismissOnClickOutside.<get-dismissOnClickOutside>|<get-dismissOnClickOutside>(){}[0]
+    final val usePlatformDefaultWidth // dev.keliver.compose.ui.window/DialogProperties.usePlatformDefaultWidth|{}usePlatformDefaultWidth[0]
+        final fun <get-usePlatformDefaultWidth>(): kotlin/Boolean // dev.keliver.compose.ui.window/DialogProperties.usePlatformDefaultWidth.<get-usePlatformDefaultWidth>|<get-usePlatformDefaultWidth>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.window/DialogProperties.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.window/DialogProperties.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.window/DialogProperties.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.window/DialogProperties.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.ui.window/DialogProperties> // dev.keliver.compose.ui.window/DialogProperties.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class dev.keliver.compose.ui.window/PopupPositionProvider : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.ui.window/PopupPositionProvider|null[0]
     constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.ui.window/PopupPositionProvider.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
 
@@ -2645,6 +2730,27 @@ final class dev.keliver.compose.ui.window/PopupPositionProvider : dev.keliver.co
             final fun <get-ExplicitNull>(): dev.keliver.compose.ui.window/PopupPositionProvider // dev.keliver.compose.ui.window/PopupPositionProvider.Companion.ExplicitNull.<get-ExplicitNull>|<get-ExplicitNull>(){}[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.ui.window/PopupPositionProvider> // dev.keliver.compose.ui.window/PopupPositionProvider.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.compose.ui.window/PopupProperties { // dev.keliver.compose.ui.window/PopupProperties|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.keliver.compose.ui.window/PopupProperties.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val clippingEnabled // dev.keliver.compose.ui.window/PopupProperties.clippingEnabled|{}clippingEnabled[0]
+        final fun <get-clippingEnabled>(): kotlin/Boolean // dev.keliver.compose.ui.window/PopupProperties.clippingEnabled.<get-clippingEnabled>|<get-clippingEnabled>(){}[0]
+    final val dismissOnBackPress // dev.keliver.compose.ui.window/PopupProperties.dismissOnBackPress|{}dismissOnBackPress[0]
+        final fun <get-dismissOnBackPress>(): kotlin/Boolean // dev.keliver.compose.ui.window/PopupProperties.dismissOnBackPress.<get-dismissOnBackPress>|<get-dismissOnBackPress>(){}[0]
+    final val dismissOnClickOutside // dev.keliver.compose.ui.window/PopupProperties.dismissOnClickOutside|{}dismissOnClickOutside[0]
+        final fun <get-dismissOnClickOutside>(): kotlin/Boolean // dev.keliver.compose.ui.window/PopupProperties.dismissOnClickOutside.<get-dismissOnClickOutside>|<get-dismissOnClickOutside>(){}[0]
+    final val focusable // dev.keliver.compose.ui.window/PopupProperties.focusable|{}focusable[0]
+        final fun <get-focusable>(): kotlin/Boolean // dev.keliver.compose.ui.window/PopupProperties.focusable.<get-focusable>|<get-focusable>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.window/PopupProperties.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.window/PopupProperties.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.window/PopupProperties.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.window/PopupProperties.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.ui.window/PopupProperties> // dev.keliver.compose.ui.window/PopupProperties.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -2974,6 +3080,21 @@ final value class dev.keliver.compose.foundation.layout/WindowInsetsSides { // d
             final fun <get-Top>(): dev.keliver.compose.foundation.layout/WindowInsetsSides // dev.keliver.compose.foundation.layout/WindowInsetsSides.Companion.Top.<get-Top>|<get-Top>(){}[0]
         final val Vertical // dev.keliver.compose.foundation.layout/WindowInsetsSides.Companion.Vertical|{}Vertical[0]
             final fun <get-Vertical>(): dev.keliver.compose.foundation.layout/WindowInsetsSides // dev.keliver.compose.foundation.layout/WindowInsetsSides.Companion.Vertical.<get-Vertical>|<get-Vertical>(){}[0]
+    }
+}
+
+final value class dev.keliver.compose.material3/DisplayMode { // dev.keliver.compose.material3/DisplayMode|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.material3/DisplayMode.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.material3/DisplayMode.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.material3/DisplayMode.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.material3/DisplayMode.Companion|null[0]
+        final val Input // dev.keliver.compose.material3/DisplayMode.Companion.Input|{}Input[0]
+            final fun <get-Input>(): dev.keliver.compose.material3/DisplayMode // dev.keliver.compose.material3/DisplayMode.Companion.Input.<get-Input>|<get-Input>(){}[0]
+        final val Picker // dev.keliver.compose.material3/DisplayMode.Companion.Picker|{}Picker[0]
+            final fun <get-Picker>(): dev.keliver.compose.material3/DisplayMode // dev.keliver.compose.material3/DisplayMode.Companion.Picker.<get-Picker>|<get-Picker>(){}[0]
+
+        final fun named(kotlin/String?): dev.keliver.compose.material3/DisplayMode? // dev.keliver.compose.material3/DisplayMode.Companion.named|named(kotlin.String?){}[0]
     }
 }
 
@@ -4286,7 +4407,7 @@ final object dev.keliver.compose.material3/ColorScheme { // dev.keliver.compose.
 
 final object dev.keliver.compose.material3/DatePickerDefaults { // dev.keliver.compose.material3/DatePickerDefaults|null[0]
     final val AllDates // dev.keliver.compose.material3/DatePickerDefaults.AllDates|{}AllDates[0]
-        final fun <get-AllDates>(): kotlin/Nothing // dev.keliver.compose.material3/DatePickerDefaults.AllDates.<get-AllDates>|<get-AllDates>(){}[0]
+        final fun <get-AllDates>(): dev.keliver.compose.material3/SelectableDates // dev.keliver.compose.material3/DatePickerDefaults.AllDates.<get-AllDates>|<get-AllDates>(){}[0]
     final val TonalElevation // dev.keliver.compose.material3/DatePickerDefaults.TonalElevation|{}TonalElevation[0]
         final fun <get-TonalElevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/DatePickerDefaults.TonalElevation.<get-TonalElevation>|<get-TonalElevation>(){}[0]
     final val YearAbbrMonthDaySkeleton // dev.keliver.compose.material3/DatePickerDefaults.YearAbbrMonthDaySkeleton|{}YearAbbrMonthDaySkeleton[0]
@@ -4296,7 +4417,7 @@ final object dev.keliver.compose.material3/DatePickerDefaults { // dev.keliver.c
     final val YearMonthWeekdayDaySkeleton // dev.keliver.compose.material3/DatePickerDefaults.YearMonthWeekdayDaySkeleton|{}YearMonthWeekdayDaySkeleton[0]
         final fun <get-YearMonthWeekdayDaySkeleton>(): kotlin/String // dev.keliver.compose.material3/DatePickerDefaults.YearMonthWeekdayDaySkeleton.<get-YearMonthWeekdayDaySkeleton>|<get-YearMonthWeekdayDaySkeleton>(){}[0]
     final val YearRange // dev.keliver.compose.material3/DatePickerDefaults.YearRange|{}YearRange[0]
-        final fun <get-YearRange>(): kotlin/Nothing // dev.keliver.compose.material3/DatePickerDefaults.YearRange.<get-YearRange>|<get-YearRange>(){}[0]
+        final fun <get-YearRange>(): kotlin.ranges/IntRange // dev.keliver.compose.material3/DatePickerDefaults.YearRange.<get-YearRange>|<get-YearRange>(){}[0]
     final val shape // dev.keliver.compose.material3/DatePickerDefaults.shape|{}shape[0]
         final fun <get-shape>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/DatePickerDefaults.shape.<get-shape>|<get-shape>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 
@@ -4586,6 +4707,11 @@ final object dev.keliver.compose.material3/SegmentedButtonDefaults { // dev.keli
     final fun itemShape(kotlin/Int, kotlin/Int, dev.keliver.compose.foundation.shape/CornerBasedShape?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/SegmentedButtonDefaults.itemShape|itemShape(kotlin.Int;kotlin.Int;dev.keliver.compose.foundation.shape.CornerBasedShape?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 }
 
+final object dev.keliver.compose.material3/SelectableDatesAnswerCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.material3/SelectableDatesAnswer> { // dev.keliver.compose.material3/SelectableDatesAnswerCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.material3/SelectableDatesAnswer // dev.keliver.compose.material3/SelectableDatesAnswerCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.material3/SelectableDatesAnswer): kotlinx.serialization.json/JsonElement // dev.keliver.compose.material3/SelectableDatesAnswerCodec.toJson|toJson(dev.keliver.compose.material3.SelectableDatesAnswer){}[0]
+}
+
 final object dev.keliver.compose.material3/Shapes { // dev.keliver.compose.material3/Shapes|null[0]
     final val extraLarge // dev.keliver.compose.material3/Shapes.extraLarge|{}extraLarge[0]
         final fun <get-extraLarge>(): dev.keliver.compose.foundation.shape/CornerBasedShape // dev.keliver.compose.material3/Shapes.extraLarge.<get-extraLarge>|<get-extraLarge>(){}[0]
@@ -4807,6 +4933,11 @@ final object dev.keliver.compose.perframe/PerFrameProbeStats { // dev.keliver.co
 final object dev.keliver.compose.remote/CommandLedger { // dev.keliver.compose.remote/CommandLedger|null[0]
     final fun claim(kotlin/Int, kotlin/Int): kotlin/Boolean // dev.keliver.compose.remote/CommandLedger.claim|claim(kotlin.Int;kotlin.Int){}[0]
     final fun reset() // dev.keliver.compose.remote/CommandLedger.reset|reset(){}[0]
+}
+
+final object dev.keliver.compose.remote/RemoteValues { // dev.keliver.compose.remote/RemoteValues|null[0]
+    final fun encode(kotlin.ranges/IntRange): kotlinx.serialization.json/JsonElement // dev.keliver.compose.remote/RemoteValues.encode|encode(kotlin.ranges.IntRange){}[0]
+    final fun intRange(kotlinx.serialization.json/JsonElement?): kotlin.ranges/IntRange? // dev.keliver.compose.remote/RemoteValues.intRange|intRange(kotlinx.serialization.json.JsonElement?){}[0]
 }
 
 final object dev.keliver.compose.ui.focus/FocusRemoteMembers { // dev.keliver.compose.ui.focus/FocusRemoteMembers|null[0]
@@ -5128,6 +5259,16 @@ final object dev.keliver.compose.ui.unit/TextUnitCodec : dev.keliver.compose.wir
     final fun toJson(dev.keliver.compose.ui.unit/TextUnit): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.unit/TextUnitCodec.toJson|toJson(dev.keliver.compose.ui.unit.TextUnit){}[0]
 }
 
+final object dev.keliver.compose.ui.window/DialogPropertiesCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.window/DialogProperties> { // dev.keliver.compose.ui.window/DialogPropertiesCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.window/DialogProperties // dev.keliver.compose.ui.window/DialogPropertiesCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.ui.window/DialogProperties): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.window/DialogPropertiesCodec.toJson|toJson(dev.keliver.compose.ui.window.DialogProperties){}[0]
+}
+
+final object dev.keliver.compose.ui.window/PopupPropertiesCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.window/PopupProperties> { // dev.keliver.compose.ui.window/PopupPropertiesCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.window/PopupProperties // dev.keliver.compose.ui.window/PopupPropertiesCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.ui.window/PopupProperties): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.window/PopupPropertiesCodec.toJson|toJson(dev.keliver.compose.ui.window.PopupProperties){}[0]
+}
+
 final object dev.keliver.compose.ui/AlignmentCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui/Alignment> { // dev.keliver.compose.ui/AlignmentCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui/Alignment // dev.keliver.compose.ui/AlignmentCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui/Alignment): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui/AlignmentCodec.toJson|toJson(dev.keliver.compose.ui.Alignment){}[0]
@@ -5382,6 +5523,7 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_ChipColors
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ChipColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipColors_Codec$stableprop|#static{}dev_keliver_compose_material3_ChipColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation$stableprop|#static{}dev_keliver_compose_material3_ChipElevation$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation_Codec$stableprop|#static{}dev_keliver_compose_material3_ChipElevation_Codec$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_CivilDate$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_CivilDate$stableprop|#static{}dev_keliver_compose_material3_CivilDate$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ColorScheme$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ColorScheme$stableprop|#static{}dev_keliver_compose_material3_ColorScheme$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors$stableprop|#static{}dev_keliver_compose_material3_DatePickerColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors_Codec$stableprop|#static{}dev_keliver_compose_material3_DatePickerColors_Codec$stableprop[0]
@@ -5441,6 +5583,9 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_Selectable
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipColors_Codec$stableprop|#static{}dev_keliver_compose_material3_SelectableChipColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipElevation$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipElevation$stableprop|#static{}dev_keliver_compose_material3_SelectableChipElevation$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipElevation_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipElevation_Codec$stableprop|#static{}dev_keliver_compose_material3_SelectableChipElevation_Codec$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesAnswer$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesAnswer$stableprop|#static{}dev_keliver_compose_material3_SelectableDatesAnswer$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesAnswerCodec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesAnswerCodec$stableprop|#static{}dev_keliver_compose_material3_SelectableDatesAnswerCodec$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesQuestions$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesQuestions$stableprop|#static{}dev_keliver_compose_material3_SelectableDatesQuestions$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_Shapes$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_Shapes$stableprop|#static{}dev_keliver_compose_material3_Shapes$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors$stableprop|#static{}dev_keliver_compose_material3_SliderColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors_Codec$stableprop|#static{}dev_keliver_compose_material3_SliderColors_Codec$stableprop[0]
@@ -5484,6 +5629,7 @@ final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteObjectWire
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop|#static{}dev_keliver_compose_remote_RemoteReport$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop|#static{}dev_keliver_compose_remote_RemoteReport_$serializer$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop|#static{}dev_keliver_compose_remote_RemoteRestore$stableprop[0]
+final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteValues$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteValues$stableprop|#static{}dev_keliver_compose_remote_RemoteValues$stableprop[0]
 final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop|#static{}dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop[0]
 final val dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyle$stableprop // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyle$stableprop|#static{}dev_keliver_compose_ui_graphics_drawscope_DrawStyle$stableprop[0]
 final val dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop[0]
@@ -5612,8 +5758,14 @@ final val dev.keliver.compose.ui.unit/sp // dev.keliver.compose.ui.unit/sp|@kotl
     final fun (kotlin/Float).<get-sp>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.unit/sp.<get-sp>|<get-sp>@kotlin.Float(){}[0]
 final val dev.keliver.compose.ui.unit/sp // dev.keliver.compose.ui.unit/sp|@kotlin.Int{}sp[0]
     final fun (kotlin/Int).<get-sp>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.unit/sp.<get-sp>|<get-sp>@kotlin.Int(){}[0]
+final val dev.keliver.compose.ui.window/HostDefaultPopupProperties // dev.keliver.compose.ui.window/HostDefaultPopupProperties|{}HostDefaultPopupProperties[0]
+    final fun <get-HostDefaultPopupProperties>(): dev.keliver.compose.ui.window/PopupProperties // dev.keliver.compose.ui.window/HostDefaultPopupProperties.<get-HostDefaultPopupProperties>|<get-HostDefaultPopupProperties>(){}[0]
+final val dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_DialogProperties$stableprop // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_DialogProperties$stableprop|#static{}dev_keliver_compose_ui_window_DialogProperties$stableprop[0]
+final val dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_DialogPropertiesCodec$stableprop // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_DialogPropertiesCodec$stableprop|#static{}dev_keliver_compose_ui_window_DialogPropertiesCodec$stableprop[0]
 final val dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPositionProvider$stableprop // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPositionProvider$stableprop|#static{}dev_keliver_compose_ui_window_PopupPositionProvider$stableprop[0]
 final val dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPositionProvider_Codec$stableprop // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPositionProvider_Codec$stableprop|#static{}dev_keliver_compose_ui_window_PopupPositionProvider_Codec$stableprop[0]
+final val dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupProperties$stableprop // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupProperties$stableprop|#static{}dev_keliver_compose_ui_window_PopupProperties$stableprop[0]
+final val dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPropertiesCodec$stableprop // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPropertiesCodec$stableprop|#static{}dev_keliver_compose_ui_window_PopupPropertiesCodec$stableprop[0]
 final val dev.keliver.compose.ui/dev_keliver_compose_ui_AlignmentCodec$stableprop // dev.keliver.compose.ui/dev_keliver_compose_ui_AlignmentCodec$stableprop|#static{}dev_keliver_compose_ui_AlignmentCodec$stableprop[0]
 final val dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment$stableprop // dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment$stableprop|#static{}dev_keliver_compose_ui_BiasAlignment$stableprop[0]
 final val dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Horizontal$stableprop // dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Horizontal$stableprop|#static{}dev_keliver_compose_ui_BiasAlignment_Horizontal$stableprop[0]
@@ -5873,6 +6025,7 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ChipColors
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ChipColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipColors_Codec$stableprop_getter|dev_keliver_compose_material3_ChipColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation$stableprop_getter|dev_keliver_compose_material3_ChipElevation$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation_Codec$stableprop_getter|dev_keliver_compose_material3_ChipElevation_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_CivilDate$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_CivilDate$stableprop_getter|dev_keliver_compose_material3_CivilDate$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ColorScheme$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ColorScheme$stableprop_getter|dev_keliver_compose_material3_ColorScheme$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors$stableprop_getter|dev_keliver_compose_material3_DatePickerColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors_Codec$stableprop_getter|dev_keliver_compose_material3_DatePickerColors_Codec$stableprop_getter(){}[0]
@@ -5932,6 +6085,9 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_Selectable
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipColors_Codec$stableprop_getter|dev_keliver_compose_material3_SelectableChipColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipElevation$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipElevation$stableprop_getter|dev_keliver_compose_material3_SelectableChipElevation$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipElevation_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableChipElevation_Codec$stableprop_getter|dev_keliver_compose_material3_SelectableChipElevation_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesAnswer$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesAnswer$stableprop_getter|dev_keliver_compose_material3_SelectableDatesAnswer$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesAnswerCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesAnswerCodec$stableprop_getter|dev_keliver_compose_material3_SelectableDatesAnswerCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesQuestions$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SelectableDatesQuestions$stableprop_getter|dev_keliver_compose_material3_SelectableDatesQuestions$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_Shapes$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_Shapes$stableprop_getter|dev_keliver_compose_material3_Shapes$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors$stableprop_getter|dev_keliver_compose_material3_SliderColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors_Codec$stableprop_getter|dev_keliver_compose_material3_SliderColors_Codec$stableprop_getter(){}[0]
@@ -5983,6 +6139,7 @@ final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteObjectWire
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop_getter|dev_keliver_compose_remote_RemoteReport$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter|dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop_getter|dev_keliver_compose_remote_RemoteRestore$stableprop_getter(){}[0]
+final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteValues$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteValues$stableprop_getter|dev_keliver_compose_remote_RemoteValues$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter|dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyle$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyle$stableprop_getter|dev_keliver_compose_ui_graphics_drawscope_DrawStyle$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop_getter|dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop_getter(){}[0]
@@ -6089,8 +6246,12 @@ final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSizeSeriali
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_TextUnitCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_TextUnitCodec$stableprop_getter|dev_keliver_compose_ui_unit_TextUnitCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/max(dev.keliver.compose.ui.unit/Dp, dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/max|max(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp){}[0]
 final fun dev.keliver.compose.ui.unit/min(dev.keliver.compose.ui.unit/Dp, dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/min|min(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp){}[0]
+final fun dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_DialogProperties$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_DialogProperties$stableprop_getter|dev_keliver_compose_ui_window_DialogProperties$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_DialogPropertiesCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_DialogPropertiesCodec$stableprop_getter|dev_keliver_compose_ui_window_DialogPropertiesCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPositionProvider$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPositionProvider$stableprop_getter|dev_keliver_compose_ui_window_PopupPositionProvider$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPositionProvider_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPositionProvider_Codec$stableprop_getter|dev_keliver_compose_ui_window_PopupPositionProvider_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupProperties$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupProperties$stableprop_getter|dev_keliver_compose_ui_window_PopupProperties$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPropertiesCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.window/dev_keliver_compose_ui_window_PopupPropertiesCodec$stableprop_getter|dev_keliver_compose_ui_window_PopupPropertiesCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_AlignmentCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_AlignmentCodec$stableprop_getter|dev_keliver_compose_ui_AlignmentCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment$stableprop_getter|dev_keliver_compose_ui_BiasAlignment$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Horizontal$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Horizontal$stableprop_getter|dev_keliver_compose_ui_BiasAlignment_Horizontal$stableprop_getter(){}[0]

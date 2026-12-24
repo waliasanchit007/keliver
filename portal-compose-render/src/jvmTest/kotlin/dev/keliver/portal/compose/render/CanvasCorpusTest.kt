@@ -423,6 +423,8 @@ class CanvasCorpusTest {
     // #581: + 9 samples (zIndex, the four tab rows): 7 draw and equal (252 -> 259); the two scrollable rows that pass
     // `scrollState = rememberScrollState()` (S282, S296) are unreadable as horizontalScroll's state is (22 -> 24), 645 -> 654.
     // U76: + the four TextFieldValue hand samples (M3ValueFields, M3PhoneField, M3MentionField, M3SelectAllOnFocus), each RawCode (a `var by remember`): 660.
-    const val EXPECTED_TOTALS = "660 samples: {K11 event=1, RawCode=300, drawn and equal=259, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
+    // Dialog and Popup (design §51): 10 samples join (670). Six Popups without an `onDismissRequest` draw and equal (259 -> 265: the canvas sends
+    // an absent callback as absent), four stay RawCode (an `onDismissRequest = { }` or an IntOffset ingest does not read): 300 -> 304.
+    const val EXPECTED_TOTALS = "670 samples: {K11 event=1, RawCode=304, drawn and equal=265, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
   }
 }

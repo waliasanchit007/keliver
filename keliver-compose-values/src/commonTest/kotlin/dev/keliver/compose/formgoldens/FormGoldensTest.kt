@@ -35,6 +35,8 @@ import dev.keliver.compose.foundation.layout.exclude
 import dev.keliver.compose.foundation.layout.hostDefaultsInsets
 import dev.keliver.compose.foundation.layout.only
 import dev.keliver.compose.foundation.layout.union
+import dev.keliver.compose.material3.SelectableDatesAnswer
+import dev.keliver.compose.material3.SelectableDatesAnswerCodec
 import dev.keliver.compose.ui.text.ParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.SpanStyle
@@ -83,6 +85,11 @@ class FormGoldensTest {
       FormGoldens.WINDOW_INSETS,
       listOf(WindowInsetsCodec.toJson(insets), PaddingValuesCodec.toJson(padding)).joinToString("\n"),
     )
+  }
+
+  @Test fun selectableDates() {
+    val answer = SelectableDatesAnswer(listOf(2025..2026), firstMonth = 2025 * 12 + 11, months = listOf(5, 0, 5))
+    assertEquals(FormGoldens.SELECTABLE_DATES, SelectableDatesAnswerCodec.toJson(answer).toString())
   }
 
   @Test fun animatedRef() {

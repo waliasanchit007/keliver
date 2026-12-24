@@ -66,6 +66,7 @@ public data class GenModalBottomSheet1(
   @Property(10) @NotData val scrimColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(12) val contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(14) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -111,6 +112,8 @@ public data class GenAlertDialog1(
   @Property(11) @NotData val titleContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(12) @NotData val textContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(13) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(14) @NotData val properties: dev.keliver.compose.ui.window.DialogProperties?,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -118,7 +121,9 @@ public data class GenAlertDialog1(
 @Widget(4)
 public data class GenBasicAlertDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
+  @Property(3) @NotData val properties: dev.keliver.compose.ui.window.DialogProperties?,
   @Children(4) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -128,12 +133,14 @@ public data class GenDropdownMenu1(
   @Property(1) val expanded: kotlin.Boolean,
   @Property(2) val onDismissRequest: (() -> Unit)?,
   @Property(5) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(6) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
   @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(8) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(9) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(10) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(11) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(12) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -246,6 +253,7 @@ public data class GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
   @Property(9) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(10) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(11) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

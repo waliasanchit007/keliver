@@ -1523,6 +1523,26 @@ public final class dev/keliver/compose/core/GenDefaultMinSize1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenDialog1 {
+	public fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun component2 ()Ldev/keliver/compose/ui/window/DialogProperties;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun component4 ()Lkotlin/jvm/functions/Function0;
+	public final fun component5 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenDialog1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenDialog1;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenDialog1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnDismissRequest ()Lkotlin/jvm/functions/Function0;
+	public final fun getProperties ()Ldev/keliver/compose/ui/window/DialogProperties;
+	public final fun getWindowBack ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenDismissibleDrawerSheet1 {
 	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -3817,6 +3837,52 @@ public final class dev/keliver/compose/core/GenPermanentNavigationDrawer1 {
 	public final fun getContent ()Lkotlin/jvm/functions/Function0;
 	public final fun getDrawerContent ()Lkotlin/jvm/functions/Function0;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenPopup1 {
+	public fun <init> (Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/unit/IntOffset;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/unit/IntOffset;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/keliver/compose/ui/Alignment;
+	public final fun component2 ()Ldev/keliver/compose/ui/unit/IntOffset;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun component4 ()Ldev/keliver/compose/ui/window/PopupProperties;
+	public final fun component5 ()Lkotlin/jvm/functions/Function0;
+	public final fun component6 ()Lkotlin/jvm/functions/Function0;
+	public final fun component7 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/unit/IntOffset;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenPopup1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenPopup1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/unit/IntOffset;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenPopup1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlignment ()Ldev/keliver/compose/ui/Alignment;
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOffset ()Ldev/keliver/compose/ui/unit/IntOffset;
+	public final fun getOnDismissRequest ()Lkotlin/jvm/functions/Function0;
+	public final fun getProperties ()Ldev/keliver/compose/ui/window/PopupProperties;
+	public final fun getWindowBack ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenPopup2 {
+	public fun <init> (Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/keliver/compose/ui/window/PopupPositionProvider;
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun component3 ()Ldev/keliver/compose/ui/window/PopupProperties;
+	public final fun component4 ()Lkotlin/jvm/functions/Function0;
+	public final fun component5 ()Lkotlin/jvm/functions/Function0;
+	public final fun component6 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenPopup2;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenPopup2;Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenPopup2;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnDismissRequest ()Lkotlin/jvm/functions/Function0;
+	public final fun getPopupPositionProvider ()Ldev/keliver/compose/ui/window/PopupPositionProvider;
+	public final fun getProperties ()Ldev/keliver/compose/ui/window/PopupProperties;
+	public final fun getWindowBack ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

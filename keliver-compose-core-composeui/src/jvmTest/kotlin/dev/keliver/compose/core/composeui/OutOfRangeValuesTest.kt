@@ -64,8 +64,6 @@ import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.foundation.verticalScroll
-import dev.keliver.compose.material3.DatePicker
-import dev.keliver.compose.material3.DateRangePicker
 import dev.keliver.compose.material3.PrimaryTabRow
 import dev.keliver.compose.material3.RangeSlider
 import dev.keliver.compose.material3.SecondaryTabRow
@@ -74,8 +72,6 @@ import dev.keliver.compose.material3.Surface
 import dev.keliver.compose.material3.Tab
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TimePicker
-import dev.keliver.compose.material3.rememberDatePickerState
-import dev.keliver.compose.material3.rememberDateRangePickerState
 import dev.keliver.compose.material3.rememberTimePickerState
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.ui.Modifier
@@ -122,14 +118,9 @@ class OutOfRangeValuesTest {
     "a reversed range slider" to { RangeSlider(value = 0.8f..0.2f, onValueChange = {}) },
     "a range slider above its range" to { RangeSlider(value = 5f..6f, onValueChange = {}) },
     "a range slider below its range" to { RangeSlider(value = -6f..-5f, onValueChange = {}) },
-    "a date range with an end and no start" to {
-      DateRangePicker(state = rememberDateRangePickerState(initialSelectedStartDateMillis = Long.MIN_VALUE, initialSelectedEndDateMillis = DAY))
-    },
-    "a date range that ends before it starts" to {
-      DateRangePicker(state = rememberDateRangePickerState(initialSelectedStartDateMillis = DAY * 10, initialSelectedEndDateMillis = DAY))
-    },
+    // A date out of range and a range that ends before it starts are refused by the guest's factories, as by Compose's
+    // (`WindowsAndDatesTest`); what another guest could send is in [aDateRangeWireWithABadEndIsMade] and in that test.
     "a time out of range" to { TimePicker(state = rememberTimePickerState(initialHour = 99, initialMinute = -1)) },
-    "a date out of range" to { DatePicker(state = rememberDatePickerState(initialSelectedDateMillis = Long.MAX_VALUE)) },
     "a huge required size" to { Box(Modifier.requiredSize(1e30f.dp)) },
     "a huge height in a scroll" to { Column(Modifier.verticalScroll(rememberScrollState())) { Box(Modifier.height(1e30f.dp).width(4.dp)) } },
     "a negative tab index" to { PrimaryTabRow(selectedTabIndex = -1) { twoTabs() } },

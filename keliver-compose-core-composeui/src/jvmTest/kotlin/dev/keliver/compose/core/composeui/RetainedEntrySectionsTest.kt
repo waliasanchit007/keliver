@@ -438,6 +438,80 @@ class RetainedEntrySectionsTest {
     assertEquals(EffectiveState.Shown, host.effectiveOf("detail"))
   }
 
+  // ---- windows (U86): a window is over everything, so "not placed" does not hide it ----------------------------------
+
+  /** What a dialog holds: every composition of it is counted, so a dialog that is open for one frame is seen. */
+  private class Counted(private val text: String) : Widget<@Composable (Modifier) -> Unit> {
+    override var modifier: KeliverModifier = KeliverModifier
+    var compositions = 0
+    override val value: @Composable (Modifier) -> Unit = { incoming ->
+      compositions++
+      BasicText(text, incoming)
+    }
+  }
+
+  private fun dialog(content: Widget<@Composable (Modifier) -> Unit>): Widget<@Composable (Modifier) -> Unit> =
+    ComposeUiKeliverComposeCoreWidgetFactory().GenDialog1().also {
+      it.onDismissRequest { }
+      it.content.insert(0, content)
+    }
+
+  /** The section composes after the dialog, so the dialog's entry is not yet known to be held when the dialog composes. */
+  @Test
+  fun aDialogAppliedWithANewSectionIsNotOpenForAFrame() {
+    for (inTheFirstFrame in listOf(true, false)) {
+      runComposeUiTest {
+        val host = Host()
+        val inside = Counted("in the dialog")
+        val section = ComposeUiExtraEntrySection().also { it.contentEpoch(0) }
+        fun attach() {
+          host.addWidget("detail", dialog(inside))
+          host.addSection("detail", section)
+        }
+        host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+        host.chrome("list", 1, "list", 0)
+        host.addEntry("detail", ENTRY_STATE_SHOWN, 1)
+        host.chrome("detail", 1, "Summary", 0)
+        if (inTheFirstFrame) attach()
+        start(host)
+        waitForIdle()
+        if (!inTheFirstFrame) batch { attach() }
+        assertEquals(EffectiveState.Pending, host.effectiveOf("detail"))
+        assertEquals(0, inside.compositions, "the dialog never opened, first frame: $inTheFirstFrame")
+        batch { section.contentEpoch(1) }
+        assertEquals(EffectiveState.Shown, host.effectiveOf("detail"))
+        onNodeWithText("in the dialog").assertIsDisplayed()
+      }
+    }
+  }
+
+  /** A prepared entry with sections, the whole way: its dialog opens with the bind's last sender, in every order, and closes with the park. */
+  @Test
+  fun aPreparedEntrysDialogOpensOnlyWithItsScreen() {
+    for (order in orders) {
+      runComposeUiTest {
+        val host = Host()
+        val inside = Counted("in the dialog")
+        parked(host)
+        batch { host.addWidget("detail", dialog(inside)) }
+        for ((i, which) in order.withIndex()) {
+          assertEquals(0, inside.compositions, "not open before the bind's sender $i, order $order")
+          batch { steps[which].second(host, 2) }
+        }
+        onNodeWithText("in the dialog").assertIsDisplayed()
+        batch { host.declare("detail", ENTRY_STATE_PREPARED, 3) }
+        assertNoNode("in the dialog")
+        assertDrawn("list")
+        val opened = inside.compositions
+        batch { host.chromeAt("detail", 3, "Summary") }
+        for (i in 0..1) batch { host.sectionAt("detail", i, 3, "part $i e3") }
+        assertEquals(EffectiveState.Prepared, host.effectiveOf("detail"))
+        assertNoNode("in the dialog")
+        assertEquals(opened, inside.compositions, "nor for a frame while it parks")
+      }
+    }
+  }
+
   @Test
   fun backSkipsAnEntryALaggingSectionHoldsPending() = runComposeUiTest {
     val host = Host()

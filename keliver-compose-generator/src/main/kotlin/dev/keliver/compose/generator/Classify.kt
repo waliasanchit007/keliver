@@ -63,7 +63,14 @@ object TypeMap {
     "androidx.compose.foundation.pager.PageSize",
     // MS4-17d: a `TextFieldState` field's line limits (single line, or between a minimum and a maximum).
     "androidx.compose.foundation.text.input.TextFieldLineLimits",
+    // Dialog and Popup: how a window is dismissed and how wide it may be, and a popup's offset.
+    "androidx.compose.ui.window.DialogProperties",
+    "androidx.compose.ui.window.PopupProperties",
+    "androidx.compose.ui.unit.IntOffset",
   )
+
+  /** `TooltipBox`'s state: the renderer passes one that opens no tooltip while its screen is not shown (`rememberWindowTooltipState`). */
+  const val TOOLTIP_STATE = "androidx.compose.material3.TooltipState"
 
   /**
    * Generic Compose types sent as one non-generic wire class (Gate B-e): the guest writes Compose's
@@ -405,12 +412,15 @@ object TypeMap {
 
   /**
    * Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. `Density` (MS4-51b) is
-   * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37).
+   * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37). `SelectableDates` and `DisplayMode`
+   * are arguments of the date pickers' hand-written factories.
    */
   val handWritten: Set<String> = setOf(
     "androidx.compose.ui.unit.IntSize",
     "androidx.compose.ui.unit.IntOffset",
     "androidx.compose.ui.unit.Density",
+    "androidx.compose.material3.SelectableDates",
+    "androidx.compose.material3.DisplayMode",
     // Design §46: constructible in the guest (`MutableInteractionSource()`), accepted by a click and left to the host's own.
     "androidx.compose.foundation.interaction.MutableInteractionSource",
     "androidx.compose.foundation.Indication",

@@ -12,6 +12,7 @@ import dev.keliver.compose.material3pickers.compose.GenDateRangePicker1
 import dev.keliver.compose.material3pickers.compose.GenTimeInput1
 import dev.keliver.compose.material3pickers.compose.GenTimePicker1
 import dev.keliver.compose.material3pickers.compose.GenTimePickerDialog1
+import dev.keliver.compose.ui.window.DialogProperties
 
 /** Time pickers help users select and set a specific time. */
 @androidx.compose.runtime.Composable
@@ -138,39 +139,30 @@ public fun DatePickerDialog(
   shape: dev.keliver.compose.ui.graphics.Shape = DatePickerDefaults.shape,
   tonalElevation: dev.keliver.compose.ui.unit.Dp = DatePickerDefaults.TonalElevation,
   colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  properties: dev.keliver.compose.ui.window.DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = DatePickerDefaults.shape
   val default_tonalElevation = DatePickerDefaults.TonalElevation
   val default_colors = DatePickerDefaults.colors()
+  val default_properties = DialogProperties(usePlatformDefaultWidth = false)
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
   GenDatePickerDialog1(
     onDismissRequest = onDismissRequest,
-    confirmButton = { confirmButton() },
-    dismissButton = { dismissButton?.let { f -> f() } },
+    confirmButton = { windowBack.Content { confirmButton() } },
+    dismissButton = { windowBack.Content { dismissButton?.let { f -> f() } } },
     dismissButtonPresent = dismissButton != null,
     shape = if (shape == default_shape) null else shape,
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     colors = if (colors == default_colors) null else colors,
-    content = { ColumnScopeInstancePickers.content() },
+    properties = if (properties == default_properties) null else properties,
+    content = { windowBack.Content { ColumnScopeInstancePickers.content() } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'properties': a androidx.compose.ui.window.DialogProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun DatePickerDialog(
-  onDismissRequest: () -> kotlin.Unit,
-  confirmButton: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  dismissButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = DatePickerDefaults.shape,
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = DatePickerDefaults.TonalElevation,
-  colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
-  properties: Any? = null,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'properties': a androidx.compose.ui.window.DialogProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 /** [Material Design time picker dialog](https://m3.material.io/components/time-pickers/overview) A dialog for displaying a [TimePicker]. */
 @androidx.compose.runtime.Composable
@@ -179,6 +171,7 @@ public fun TimePickerDialog(
   confirmButton: @androidx.compose.runtime.Composable () -> kotlin.Unit,
   title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  properties: dev.keliver.compose.ui.window.DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
   modeToggleButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   dismissButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   shape: dev.keliver.compose.ui.graphics.Shape = TimePickerDialogDefaults.shape,
@@ -186,38 +179,27 @@ public fun TimePickerDialog(
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_properties = DialogProperties(usePlatformDefaultWidth = false)
   val default_shape = TimePickerDialogDefaults.shape
   val default_containerColor = TimePickerDialogDefaults.containerColor
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
   GenTimePickerDialog1(
     onDismissRequest = onDismissRequest,
-    confirmButton = { confirmButton() },
-    title = { title() },
-    modeToggleButton = { modeToggleButton?.let { f -> f() } },
+    confirmButton = { windowBack.Content { confirmButton() } },
+    title = { windowBack.Content { title() } },
+    properties = if (properties == default_properties) null else properties,
+    modeToggleButton = { windowBack.Content { modeToggleButton?.let { f -> f() } } },
     modeToggleButtonPresent = modeToggleButton != null,
-    dismissButton = { dismissButton?.let { f -> f() } },
+    dismissButton = { windowBack.Content { dismissButton?.let { f -> f() } } },
     dismissButtonPresent = dismissButton != null,
     shape = if (shape == default_shape) null else shape,
     containerColor = if (containerColor == default_containerColor) null else containerColor,
-    content = { ColumnScopeInstancePickers.content() },
+    content = { windowBack.Content { ColumnScopeInstancePickers.content() } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'properties': a androidx.compose.ui.window.DialogProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun TimePickerDialog(
-  onDismissRequest: () -> kotlin.Unit,
-  confirmButton: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  properties: Any? = null,
-  modeToggleButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  dismissButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = TimePickerDialogDefaults.shape,
-  containerColor: dev.keliver.compose.ui.graphics.Color = TimePickerDialogDefaults.containerColor,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'properties': a androidx.compose.ui.window.DialogProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 private object ColumnScopeInstancePickers : dev.keliver.compose.foundation.layout.ColumnScope
 

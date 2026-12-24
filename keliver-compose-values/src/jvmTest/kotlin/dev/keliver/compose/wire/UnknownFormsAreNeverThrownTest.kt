@@ -101,6 +101,7 @@ class UnknownFormsAreNeverThrownTest {
     "enter-exit-transition" to "animation.EnterTransitionCodec",
     "keyboard-actions" to "wire.KeyboardActionsWire\$Codec",
     "per-frame" to "wire.PerFrameForm\$Codec",
+    "selectable-dates" to "material3.SelectableDatesAnswerCodec",
     "window-insets" to "foundation.layout.WindowInsetsCodec",
     "per-frame-layer" to "none: a host compiles it with PerFrameForm.compile, whose PerFrameFormException it catches",
     "style-wire" to "none: StyleWireCheck only lists problems, it never throws",

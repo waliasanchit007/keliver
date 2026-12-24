@@ -155,7 +155,9 @@ class CorpusEmitTest {
       // exempt, none (the click panels are the same-source sample); the overloads with `role` and `onClickLabel` stay partial, and
       // `focusable` is partial now that its `interactionSource` crosses: 306 full, 16 partial.
       // U76 (core level 36): the three TextFieldValue fields join, exempt (hand samples): 28 none.
-      listOf(306, 16, 0, 28),
+      // Dialog and the two Popups (core level 37, §51) join, full (3); a Popup takes a position provider, so the four
+      // TooltipDefaults.remember*PositionProvider factories are sampled in core now and no longer exempt: 313 full, 24 none.
+      listOf(313, 16, 0, 24),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -414,9 +416,13 @@ class CorpusEmitTest {
       val remote = file.readText()
       val messages = Regex("Keliver: `(\\w+)\\(\\)` cannot be constructed in a guest.*?Use `(\\w+)\\(\\)`").findAll(remote).map { it.groupValues[1] to it.groupValues[2] }.toList()
       total += messages.size
+      // A factory the config lists in `handWrittenFactories` is in a hand-written file of the same package (DatePickers.kt).
+      val byHand = file.parentFile.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && !it.name.startsWith("Generated") }.map { it.readText() }
       for ((cls, factory) in messages) {
-        assertTrue(Regex("public fun $factory\\(.*\\): $cls \\{").containsMatchIn(remote), "$cls: `$factory` is not its factory (${file.name})")
-        assertTrue("return remember(remote) { $cls(remote) }" in remote, "$cls: the factory constructs through the primary constructor")
+        val declaration = Regex("public fun $factory\\([^{]*\\): $cls \\{")
+        val source = (listOf(remote) + byHand).firstOrNull { declaration.containsMatchIn(it) }
+        assertTrue(source != null, "$cls: `$factory` is not its factory (${file.name})")
+        assertTrue("return remember(remote) { $cls(remote) }" in source, "$cls: the factory constructs through the primary constructor")
       }
     }
     assertEquals(17, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")

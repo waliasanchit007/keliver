@@ -158,6 +158,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.asLineHeight
@@ -323,6 +325,7 @@ import dev.keliver.compose.core.widget.GenCircularProgressIndicator1
 import dev.keliver.compose.core.widget.GenCircularProgressIndicator2
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.core.widget.GenColumnScopeAnimatedVisibility1
+import dev.keliver.compose.core.widget.GenDialog1
 import dev.keliver.compose.core.widget.GenDismissibleDrawerSheet1
 import dev.keliver.compose.core.widget.GenDismissibleDrawerSheet2
 import dev.keliver.compose.core.widget.GenDismissibleNavigationDrawer1
@@ -389,6 +392,8 @@ import dev.keliver.compose.core.widget.GenOutlinedTextField2
 import dev.keliver.compose.core.widget.GenOutlinedTextField3
 import dev.keliver.compose.core.widget.GenPermanentDrawerSheet1
 import dev.keliver.compose.core.widget.GenPermanentNavigationDrawer1
+import dev.keliver.compose.core.widget.GenPopup1
+import dev.keliver.compose.core.widget.GenPopup2
 import dev.keliver.compose.core.widget.GenPrimaryScrollableTabRow1
 import dev.keliver.compose.core.widget.GenPrimaryTabRow1
 import dev.keliver.compose.core.widget.GenPullToRefreshBox1
@@ -6716,6 +6721,112 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
   }
 }
 
+/** Calls the real `androidx.compose.ui.window.Dialog`. */
+internal class ComposeUiGenDialog1 : GenDialog1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_onDismissRequest: Any? = null
+  override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.ui.window.DialogProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
+      val properties = (p_properties as dev.keliver.compose.ui.window.DialogProperties?)?.toCompose() ?: DialogProperties()
+      GeneratedWindow(p_windowBack) {
+      androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = properties,
+        content = { this@ComposeUiGenDialog1.content.Render(null, window = true) },
+      )
+      }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.ui.window.Popup`. */
+internal class ComposeUiGenPopup1 : GenPopup1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_alignment: Any? = null
+  override fun alignment(alignment: dev.keliver.compose.ui.Alignment) { if (p_alignment != alignment) { p_alignment = alignment; version++ } }
+  private var p_offset: Any? = null
+  override fun offset(offset: dev.keliver.compose.ui.unit.IntOffset?) { if (p_offset != offset) { p_offset = offset; version++ } }
+  private var p_onDismissRequest: Any? = null
+  override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.ui.window.PopupProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val alignment = (p_alignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.TopStart
+      val offset = (p_offset as dev.keliver.compose.ui.unit.IntOffset?)?.toCompose() ?: IntOffset(0, 0)
+      val onDismissRequest = (p_onDismissRequest as (() -> Unit)?)
+      val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose() ?: PopupProperties()
+      GeneratedWindow(p_windowBack) {
+      androidx.compose.ui.window.Popup(
+        alignment = alignment,
+        offset = offset,
+        onDismissRequest = onDismissRequest,
+        properties = properties,
+        content = { this@ComposeUiGenPopup1.content.Render(null, window = true) },
+      )
+      }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.ui.window.Popup`. */
+internal class ComposeUiGenPopup2 : GenPopup2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_popupPositionProvider: Any? = Unset
+  override fun popupPositionProvider(popupPositionProvider: dev.keliver.compose.ui.window.PopupPositionProvider) { if (p_popupPositionProvider != popupPositionProvider) { p_popupPositionProvider = popupPositionProvider; version++ } }
+  private var p_onDismissRequest: Any? = null
+  override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.ui.window.PopupProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_popupPositionProvider !== Unset) {
+      val popupPositionProvider = (p_popupPositionProvider as dev.keliver.compose.ui.window.PopupPositionProvider).toCompose()
+      val onDismissRequest = (p_onDismissRequest as (() -> Unit)?)
+      val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose() ?: PopupProperties()
+      if (popupPositionProvider != null)
+      GeneratedWindow(p_windowBack) {
+      androidx.compose.ui.window.Popup(
+        popupPositionProvider = popupPositionProvider,
+        onDismissRequest = onDismissRequest,
+        properties = properties,
+        content = { this@ComposeUiGenPopup2.content.Render(null, window = true) },
+      )
+      }
+    }
+  }
+}
+
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> {
   init {
@@ -6855,6 +6966,9 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(): GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1<@Composable (Modifier) -> Unit> = ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1()
   override fun GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(): GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1<@Composable (Modifier) -> Unit> = ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1()
   override fun GenRowScopeNavigationBarItem1(): GenRowScopeNavigationBarItem1<@Composable (Modifier) -> Unit> = ComposeUiGenRowScopeNavigationBarItem1()
+  override fun GenDialog1(): GenDialog1<@Composable (Modifier) -> Unit> = ComposeUiGenDialog1()
+  override fun GenPopup1(): GenPopup1<@Composable (Modifier) -> Unit> = ComposeUiGenPopup1()
+  override fun GenPopup2(): GenPopup2<@Composable (Modifier) -> Unit> = ComposeUiGenPopup2()
   override fun ExtraShimmer(): ExtraShimmer<@Composable (Modifier) -> Unit> = ComposeUiExtraShimmer()
   override fun ExtraLazyItem(): ExtraLazyItem<@Composable (Modifier) -> Unit> = ComposeUiExtraLazyItem()
   override fun ExtraRetained(): ExtraRetained<@Composable (Modifier) -> Unit> = ComposeUiExtraRetained()

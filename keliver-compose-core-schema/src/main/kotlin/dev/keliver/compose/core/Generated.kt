@@ -158,6 +158,9 @@ import dev.keliver.schema.StyleToken
     GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
     GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1::class,
     GenRowScopeNavigationBarItem1::class,
+    GenDialog1::class,
+    GenPopup1::class,
+    GenPopup2::class,
     ExtraShimmer::class,
     ExtraLazyItem::class,
     ExtraRetained::class,
@@ -2385,6 +2388,39 @@ public data class GenRowScopeNavigationBarItem1(
   @Property(10) @NotData val labelPresent: kotlin.Boolean,
   @Property(7) val alwaysShowLabel: kotlin.Boolean,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.NavigationBarItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.ui.window.Dialog`: Opens a dialog with the given content. */
+@Widget(134)
+public data class GenDialog1(
+  @Property(1) val onDismissRequest: (() -> Unit)?,
+  @Property(2) @NotData val properties: dev.keliver.compose.ui.window.DialogProperties?,
+  @Children(3) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.ui.window.Popup`: Opens a popup with the given content. */
+@Widget(135)
+public data class GenPopup1(
+  @Property(1) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
+  @Property(2) @NotData val offset: dev.keliver.compose.ui.unit.IntOffset?,
+  @Property(3) val onDismissRequest: (() -> Unit)?,
+  @Property(4) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
+  @Children(5) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.ui.window.Popup`: Opens a popup with the given content. */
+@Widget(136)
+public data class GenPopup2(
+  @Property(1) @StyleToken val popupPositionProvider: dev.keliver.compose.ui.window.PopupPositionProvider,
+  @Property(2) val onDismissRequest: (() -> Unit)?,
+  @Property(3) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
+  @Children(4) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
