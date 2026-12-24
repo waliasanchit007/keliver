@@ -75,7 +75,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def server(address, handler):
-    httpd = http.server.ThreadingHTTPServer((address, PORT), handler)
+    try:
+        httpd = http.server.ThreadingHTTPServer((address, PORT), handler)
+    except OSError as e:
+        sys.exit("cannot listen on %s:%d (%s): is another server still running?" % (address, PORT, e.strerror))
     httpd.daemon_threads = True
     return httpd
 

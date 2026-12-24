@@ -195,11 +195,14 @@ private fun MenuScreen() {
   }
 }
 
-/** A screen: a back button, its title, the guest's frame counters, and the content. */
+/**
+ * A screen: a back button, its title and the content. With [stats], the guest's frame counters too: only where they are
+ * read, because they draw on the screen themselves.
+ */
 @Composable
 fun Screen(
   title: String,
-  stats: FrameStats = remember { FrameStats() },
+  stats: FrameStats? = null,
   content: @Composable () -> Unit,
 ) {
   val nav = LocalNav.current
@@ -209,7 +212,7 @@ fun Screen(
         TextButton(onClick = { nav.pop() }) { Text("‹ Back") }
         Text(title, fontSize = 20.sp)
       }
-      FrameMeter(stats)
+      if (stats != null) FrameMeter(stats)
       content()
     }
   }

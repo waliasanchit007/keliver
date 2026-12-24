@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import checks.logic.FrameStats
 import checks.logic.SLOW_MILLIS
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
@@ -36,7 +37,7 @@ fun ScrollPlainScreen() {
 @Composable
 fun ScrollReportsScreen(slow: Boolean) {
   val listState = rememberLazyListState()
-  Screen(if (slow) "Scroll: Reports, slow guest" else "Scroll: Reports") {
+  Screen(if (slow) "Scroll: Reports, slow guest" else "Scroll: Reports", stats = remember { FrameStats() }) {
     if (slow) SlowPosition(listState) else Position(listState)
     Text("Look: when the list stops, the row named here must be the one at the top.")
     Opened()

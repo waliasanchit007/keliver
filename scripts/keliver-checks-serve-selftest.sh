@@ -42,6 +42,9 @@ check "a slow answer, as long as asked" "$(get "$BASE/api/slow?seconds=1")" slow
 if get --max-time 3 "$BASE/api/slow" > /dev/null 2>&1; then echo "FAIL: the slow answer did not wait by default" >&2; exit 1; fi
 echo "ok: the slow answer waits by default"
 check "a bad number of seconds" "$(get -o /dev/null -w '%{http_code}' "$BASE/api/slow?seconds=x")" 400
+if serve > "$T/second.log" 2>&1; then echo "FAIL: a second server started" >&2; exit 1; fi
+grep -q 'is another server still running' "$T/second.log" || { cat "$T/second.log" >&2; echo "FAIL: no message for a port in use" >&2; exit 1; }
+echo "ok: a port in use is said"
 for mib in 1 5 10; do
   get -D "$T/headers" -o "$T/body" "$BASE/api/get?mib=$mib"
   crc="$(grep -i '^x-crc32:' "$T/headers" | tr -d '\r' | cut -d' ' -f2)"

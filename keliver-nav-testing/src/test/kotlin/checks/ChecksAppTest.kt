@@ -93,6 +93,19 @@ class ChecksAppTest {
   }
 
   /** A field is the host's, so right behaviour is not a PASS: the line says what to compare. */
+  /** The meter draws on the screen, so only the screens whose counters are read have it. */
+  @Test fun onlyTheScreensThatReadThemHaveFrameCounters() = guest {
+    for ((name, _) in MENU) {
+      click(name)
+      if (name == "Scroll: Reports" || name == "Scroll: Reports, slow guest" || name == "Http") {
+        assertShows("Guest frames:")
+      } else {
+        assertShowsNo("Guest frames:")
+      }
+      click("‹ Back")
+    }
+  }
+
   @Test fun theMenuIsInTheSheetsOrder() {
     assertEquals(
       listOf(
