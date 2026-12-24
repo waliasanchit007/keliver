@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.LocalBackHandlersEnabled
+import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.LocalOnBackPressedDispatcher
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
@@ -222,6 +223,7 @@ internal fun <T : Any> HostRetainedEntries(
             LocalKeliverNavEntryLifecycle provides lifecycle.state,
             LocalKeliverNavEntryShows provides lifecycle.shows,
             LocalKeliverNavEntryVisit provides null,
+            LocalKeliverScreenPresence provides rememberEntryPresence(lifecycle.state),
             LocalBackHandlersEnabled provides lifecycle.backHandlersEnabled,
             LocalOnBackPressedDispatcher provides tracker,
           ) {

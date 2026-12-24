@@ -84,7 +84,7 @@ compose.material3.Shapes values
 compose.material3.SheetValue material3-overlays-compose
 compose.material3.ShortNavigationBarArrangement stub
 compose.material3.SliderColors values
-compose.material3.SnackbarDuration stub
+compose.material3.SnackbarDuration core-compose
 compose.material3.SnackbarResult core-compose
 compose.material3.SwipeToDismissBoxValue core-compose
 compose.material3.SwitchColors values

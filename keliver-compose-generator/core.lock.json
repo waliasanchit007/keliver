@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 34,
-  "nextWidgetTag": 127,
-  "nextModifierTag": 101,
+  "level": 35,
+  "nextWidgetTag": 131,
+  "nextModifierTag": 102,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -2418,6 +2418,33 @@
         "content": 20
       }
     },
+    "androidx.compose.material3/PrimaryScrollableTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,scrollState:androidx.compose.foundation.ScrollState,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,edgePadding:androidx.compose.ui.unit.Dp,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,minTabWidth:androidx.compose.ui.unit.Dp,tabs:@Composable ()->kotlin.Unit)": {
+      "tag": 127,
+      "name": "GenPrimaryScrollableTabRow1",
+      "params": {
+        "selectedTabIndex": 1,
+        "modifier": 2,
+        "scrollState": 3,
+        "containerColor": 4,
+        "contentColor": 5,
+        "edgePadding": 6,
+        "indicator": 7,
+        "divider": 8,
+        "minTabWidth": 9,
+        "tabs": 10
+      },
+      "since": 34,
+      "wire": {
+        "selectedTabIndex": 34,
+        "scrollState": 34,
+        "containerColor": 34,
+        "contentColor": 34,
+        "edgePadding": 34,
+        "divider": 34,
+        "minTabWidth": 34,
+        "tabs": 34
+      }
+    },
     "androidx.compose.material3/PrimaryTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {
       "tag": 90,
       "name": "GenPrimaryTabRow1",
@@ -2539,6 +2566,56 @@
         "content.paddingReport": 5,
         "floatingActionButtonPosition": 20,
         "contentWindowInsets": 33
+      }
+    },
+    "androidx.compose.material3/ScrollableTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,edgePadding:androidx.compose.ui.unit.Dp,indicator:@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {
+      "tag": 129,
+      "name": "GenScrollableTabRow1",
+      "params": {
+        "selectedTabIndex": 1,
+        "modifier": 2,
+        "containerColor": 3,
+        "contentColor": 4,
+        "edgePadding": 5,
+        "indicator": 6,
+        "divider": 7,
+        "tabs": 8
+      },
+      "since": 34,
+      "wire": {
+        "selectedTabIndex": 34,
+        "containerColor": 34,
+        "contentColor": 34,
+        "edgePadding": 34,
+        "divider": 34,
+        "tabs": 34
+      }
+    },
+    "androidx.compose.material3/SecondaryScrollableTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,scrollState:androidx.compose.foundation.ScrollState,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,edgePadding:androidx.compose.ui.unit.Dp,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,minTabWidth:androidx.compose.ui.unit.Dp,tabs:@Composable ()->kotlin.Unit)": {
+      "tag": 128,
+      "name": "GenSecondaryScrollableTabRow1",
+      "params": {
+        "selectedTabIndex": 1,
+        "modifier": 2,
+        "scrollState": 3,
+        "containerColor": 4,
+        "contentColor": 5,
+        "edgePadding": 6,
+        "indicator": 7,
+        "divider": 8,
+        "minTabWidth": 9,
+        "tabs": 10
+      },
+      "since": 34,
+      "wire": {
+        "selectedTabIndex": 34,
+        "scrollState": 34,
+        "containerColor": 34,
+        "contentColor": 34,
+        "edgePadding": 34,
+        "divider": 34,
+        "minTabWidth": 34,
+        "tabs": 34
       }
     },
     "androidx.compose.material3/SecondaryTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {
@@ -3008,6 +3085,27 @@
         "unselectedContentColor": 17,
         "text.present": 17,
         "icon.present": 17
+      }
+    },
+    "androidx.compose.material3/TabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,indicator:@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {
+      "tag": 130,
+      "name": "GenTabRow1",
+      "params": {
+        "selectedTabIndex": 1,
+        "modifier": 2,
+        "containerColor": 3,
+        "contentColor": 4,
+        "indicator": 5,
+        "divider": 6,
+        "tabs": 7
+      },
+      "since": 34,
+      "wire": {
+        "selectedTabIndex": 34,
+        "containerColor": 34,
+        "contentColor": 34,
+        "divider": 34,
+        "tabs": 34
       }
     },
     "androidx.compose.material3/Text(text:androidx.compose.ui.text.AnnotatedString,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,inlineContent:kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent>,onTextLayout:(androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit,style:androidx.compose.ui.text.TextStyle)": {
@@ -4143,11 +4241,11 @@
         "selected": 3,
         "enabled": 3,
         "onClick": 3,
-        "role": 34
+        "role": 35
       }
     },
     "androidx.compose.foundation.selection/selectable(selected:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,onClick:()->kotlin.Unit)": {
-      "tag": 95,
+      "tag": 96,
       "name": "GenSelectable2",
       "params": {
         "selected": 1,
@@ -4157,13 +4255,13 @@
         "role": 5,
         "onClick": 6
       },
-      "since": 34,
+      "since": 35,
       "wire": {
-        "selected": 34,
-        "indication": 34,
-        "enabled": 34,
-        "role": 34,
-        "onClick": 34
+        "selected": 35,
+        "indication": 35,
+        "enabled": 35,
+        "role": 35,
+        "onClick": 35
       }
     },
     "androidx.compose.foundation.selection/selectableGroup()": {
@@ -4188,11 +4286,11 @@
         "value": 3,
         "enabled": 3,
         "onValueChange": 3,
-        "role": 34
+        "role": 35
       }
     },
     "androidx.compose.foundation.selection/toggleable(value:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,onValueChange:(kotlin.Boolean)->kotlin.Unit)": {
-      "tag": 96,
+      "tag": 97,
       "name": "GenToggleable2",
       "params": {
         "value": 1,
@@ -4202,13 +4300,13 @@
         "role": 5,
         "onValueChange": 6
       },
-      "since": 34,
+      "since": 35,
       "wire": {
-        "value": 34,
-        "indication": 34,
-        "enabled": 34,
-        "role": 34,
-        "onValueChange": 34
+        "value": 35,
+        "indication": 35,
+        "enabled": 35,
+        "role": 35,
+        "onValueChange": 35
       }
     },
     "androidx.compose.foundation.selection/triStateToggleable(state:androidx.compose.ui.state.ToggleableState,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onClick:()->kotlin.Unit)": {
@@ -4226,11 +4324,11 @@
         "state": 4,
         "enabled": 4,
         "onClick": 4,
-        "role": 34
+        "role": 35
       }
     },
     "androidx.compose.foundation.selection/triStateToggleable(state:androidx.compose.ui.state.ToggleableState,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,onClick:()->kotlin.Unit)": {
-      "tag": 97,
+      "tag": 98,
       "name": "GenTriStateToggleable2",
       "params": {
         "state": 1,
@@ -4240,13 +4338,13 @@
         "role": 5,
         "onClick": 6
       },
-      "since": 34,
+      "since": 35,
       "wire": {
-        "state": 34,
-        "indication": 34,
-        "enabled": 34,
-        "role": 34,
-        "onClick": 34
+        "state": 35,
+        "indication": 35,
+        "enabled": 35,
+        "role": 35,
+        "onClick": 35
       }
     },
     "androidx.compose.foundation/background(brush:androidx.compose.ui.graphics.Brush,shape:androidx.compose.ui.graphics.Shape,alpha:kotlin.Float)": {
@@ -4335,12 +4433,12 @@
       "wire": {
         "enabled": 1,
         "onClick": 1,
-        "onClickLabel": 34,
-        "role": 34
+        "onClickLabel": 35,
+        "role": 35
       }
     },
     "androidx.compose.foundation/clickable(interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onClick:()->kotlin.Unit)": {
-      "tag": 98,
+      "tag": 99,
       "name": "GenClickable2",
       "params": {
         "interactionSource": 1,
@@ -4350,17 +4448,17 @@
         "role": 5,
         "onClick": 6
       },
-      "since": 34,
+      "since": 35,
       "wire": {
-        "indication": 34,
-        "enabled": 34,
-        "onClickLabel": 34,
-        "role": 34,
-        "onClick": 34
+        "indication": 35,
+        "enabled": 35,
+        "onClickLabel": 35,
+        "role": 35,
+        "onClick": 35
       }
     },
     "androidx.compose.foundation/combinedClickable(enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onLongClickLabel:kotlin.String?,onLongClick:(()->kotlin.Unit)?,onDoubleClick:(()->kotlin.Unit)?,hapticFeedbackEnabled:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onClick:()->kotlin.Unit)": {
-      "tag": 99,
+      "tag": 100,
       "name": "GenCombinedClickable1",
       "params": {
         "enabled": 1,
@@ -4373,20 +4471,20 @@
         "interactionSource": 8,
         "onClick": 9
       },
-      "since": 34,
+      "since": 35,
       "wire": {
-        "enabled": 34,
-        "onClickLabel": 34,
-        "role": 34,
-        "onLongClickLabel": 34,
-        "onLongClick": 34,
-        "onDoubleClick": 34,
-        "hapticFeedbackEnabled": 34,
-        "onClick": 34
+        "enabled": 35,
+        "onClickLabel": 35,
+        "role": 35,
+        "onLongClickLabel": 35,
+        "onLongClick": 35,
+        "onDoubleClick": 35,
+        "hapticFeedbackEnabled": 35,
+        "onClick": 35
       }
     },
     "androidx.compose.foundation/combinedClickable(interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onLongClickLabel:kotlin.String?,onLongClick:(()->kotlin.Unit)?,onDoubleClick:(()->kotlin.Unit)?,hapticFeedbackEnabled:kotlin.Boolean,onClick:()->kotlin.Unit)": {
-      "tag": 100,
+      "tag": 101,
       "name": "GenCombinedClickable2",
       "params": {
         "interactionSource": 1,
@@ -4400,17 +4498,17 @@
         "hapticFeedbackEnabled": 9,
         "onClick": 10
       },
-      "since": 34,
+      "since": 35,
       "wire": {
-        "indication": 34,
-        "enabled": 34,
-        "onClickLabel": 34,
-        "role": 34,
-        "onLongClickLabel": 34,
-        "onLongClick": 34,
-        "onDoubleClick": 34,
-        "hapticFeedbackEnabled": 34,
-        "onClick": 34
+        "indication": 35,
+        "enabled": 35,
+        "onClickLabel": 35,
+        "role": 35,
+        "onLongClickLabel": 35,
+        "onLongClick": 35,
+        "onDoubleClick": 35,
+        "hapticFeedbackEnabled": 35,
+        "onClick": 35
       }
     },
     "androidx.compose.foundation/focusGroup()": {
@@ -4637,6 +4735,17 @@
         "minDurationMs": 9,
         "minFractionVisible": 9,
         "callback": 9
+      }
+    },
+    "androidx.compose.ui/zIndex(zIndex:kotlin.Float)": {
+      "tag": 95,
+      "name": "GenZIndex1",
+      "params": {
+        "zIndex": 1
+      },
+      "since": 34,
+      "wire": {
+        "zIndex": 34
       }
     }
   },
@@ -6697,14 +6806,17 @@
       "tag": 14,
       "name": "SnackbarHostState",
       "params": {
-        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 1
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 1,
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)#duration": 2
       },
       "since": 8,
       "wire": {
-        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 8
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 8,
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)#duration": 34
       },
       "types": {
-        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": "androidx.compose.material3.SnackbarResult"
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": "androidx.compose.material3.SnackbarResult",
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)#duration": "androidx.compose.material3.SnackbarDuration"
       }
     },
     "androidx.compose.material3.SwipeToDismissBoxState": {

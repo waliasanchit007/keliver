@@ -41,6 +41,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraOnFocusChanged (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraOnFocusChanged;)V
 	public synthetic fun ExtraOnFocusEvent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
 	public fun ExtraOnFocusEvent (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
+	public synthetic fun ExtraPlatformCommands (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraPlatformCommands;)V
+	public fun ExtraPlatformCommands (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraPlatformCommands;)V
 	public synthetic fun ExtraPress (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraPress;)V
 	public fun ExtraPress (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraPress;)V
 	public synthetic fun ExtraProgressSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
@@ -237,6 +239,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenPadding4 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenPadding4;)V
 	public fun GenPermanentDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenPermanentDrawerSheet1;
 	public fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
+	public fun GenPrimaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryScrollableTabRow1;
 	public fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
 	public fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
 	public fun GenPullToRefreshDefaultsIndicator1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1;
@@ -276,6 +279,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenScale1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public synthetic fun GenScale2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale2;)V
 	public fun GenScale2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale2;)V
+	public fun GenScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenScrollableTabRow1;
+	public fun GenSecondaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryScrollableTabRow1;
 	public fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;
 	public synthetic fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
@@ -314,6 +319,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenSystemGesturesPadding1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenSystemGesturesPadding1;)V
 	public fun GenTab1 ()Ldev/keliver/compose/core/widget/GenTab1;
 	public fun GenTab2 ()Ldev/keliver/compose/core/widget/GenTab2;
+	public fun GenTabRow1 ()Ldev/keliver/compose/core/widget/GenTabRow1;
 	public fun GenText1 ()Ldev/keliver/compose/core/widget/GenText1;
 	public fun GenText2 ()Ldev/keliver/compose/core/widget/GenText2;
 	public fun GenTextButton1 ()Ldev/keliver/compose/core/widget/GenTextButton1;
@@ -359,6 +365,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenWrapContentSize1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenWrapContentSize1;)V
 	public synthetic fun GenWrapContentWidth1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWrapContentWidth1;)V
 	public fun GenWrapContentWidth1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenWrapContentWidth1;)V
+	public synthetic fun GenZIndex1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenZIndex1;)V
+	public fun GenZIndex1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenZIndex1;)V
 }
 
 public final class dev/keliver/compose/core/composeui/ConvertersKt {

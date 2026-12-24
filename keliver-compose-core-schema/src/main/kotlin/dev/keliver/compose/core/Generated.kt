@@ -128,6 +128,10 @@ import dev.keliver.schema.StyleToken
     GenHorizontalCenteredHeroCarousel1::class,
     GenPrimaryTabRow1::class,
     GenSecondaryTabRow1::class,
+    GenPrimaryScrollableTabRow1::class,
+    GenSecondaryScrollableTabRow1::class,
+    GenScrollableTabRow1::class,
+    GenTabRow1::class,
     GenTab1::class,
     GenTab2::class,
     GenLeadingIconTab1::class,
@@ -219,6 +223,7 @@ import dev.keliver.schema.StyleToken
     GenVerticalScroll1::class,
     GenClip1::class,
     GenAlpha1::class,
+    GenZIndex1::class,
     GenShadow1::class,
     GenLazyItemScopeFillParentMaxSize1::class,
     GenLazyItemScopeFillParentMaxWidth1::class,
@@ -284,6 +289,7 @@ import dev.keliver.schema.StyleToken
     ExtraRevealsPrepared::class,
     ExtraEntryKind::class,
     ExtraRevealBack::class,
+    ExtraPlatformCommands::class,
     ExtraInteraction::class,
   ],
   dependencies = [
@@ -1920,6 +1926,61 @@ public data class GenSecondaryTabRow1(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
+/** `androidx.compose.material3.PrimaryScrollableTabRow`: [Material Design scrollable primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
+@Replayable
+@Widget(127)
+public data class GenPrimaryScrollableTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val edgePadding: dev.keliver.compose.ui.unit.Dp?,
+  @Children(8) val divider: () -> Unit,
+  @Property(9) @NotData val minTabWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Children(10) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SecondaryScrollableTabRow`: [Material Design scrollable secondary tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
+@Replayable
+@Widget(128)
+public data class GenSecondaryScrollableTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val edgePadding: dev.keliver.compose.ui.unit.Dp?,
+  @Children(8) val divider: () -> Unit,
+  @Property(9) @NotData val minTabWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Children(10) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ScrollableTabRow`: [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
+@Replayable
+@Widget(129)
+public data class GenScrollableTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val edgePadding: dev.keliver.compose.ui.unit.Dp?,
+  @Children(7) val divider: () -> Unit,
+  @Children(8) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TabRow`: [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design fixed tabs. */
+@Replayable
+@Widget(130)
+public data class GenTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(6) val divider: () -> Unit,
+  @Children(7) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
 /** `androidx.compose.material3.Tab`: [Material Design tab](https://m3.material.io/components/tabs/overview) A default Tab, also known as a Primary Navigation Tab. */
 @Replayable
 @Widget(92)
@@ -2417,7 +2478,7 @@ public data class GenTriStateToggleable1(
 
 /** `androidx.compose.foundation.selection.selectable`: Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time. */
 @Replayable
-@Modifier(95)
+@Modifier(96)
 public data class GenSelectable2(
   val selected: kotlin.Boolean,
   @StyleToken val indication: kotlin.String = "",
@@ -2429,7 +2490,7 @@ public data class GenSelectable2(
 
 /** `androidx.compose.foundation.selection.toggleable`: Configure component to make it toggleable via input and accessibility events. */
 @Replayable
-@Modifier(96)
+@Modifier(97)
 public data class GenToggleable2(
   val value: kotlin.Boolean,
   @StyleToken val indication: kotlin.String = "",
@@ -2441,7 +2502,7 @@ public data class GenToggleable2(
 
 /** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
 @Replayable
-@Modifier(97)
+@Modifier(98)
 public data class GenTriStateToggleable2(
   val state: dev.keliver.compose.ui.state.ToggleableState,
   @StyleToken val indication: kotlin.String = "",
@@ -2639,7 +2700,7 @@ public data class GenClickable1(
 
 /** `androidx.compose.foundation.clickable`: Configure component to receive clicks via input or accessibility "click" event. */
 @Replayable
-@Modifier(98)
+@Modifier(99)
 public data class GenClickable2(
   @StyleToken val indication: kotlin.String = "",
   val enabled: kotlin.Boolean = true,
@@ -2652,7 +2713,7 @@ public data class GenClickable2(
 
 /** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
 @Replayable
-@Modifier(99)
+@Modifier(100)
 public data class GenCombinedClickable1(
   val enabled: kotlin.Boolean = true,
   val onClickLabel: kotlin.String = "",
@@ -2671,7 +2732,7 @@ public data class GenCombinedClickable1(
 
 /** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
 @Replayable
-@Modifier(100)
+@Modifier(101)
 public data class GenCombinedClickable2(
   @StyleToken val indication: kotlin.String = "",
   val enabled: kotlin.Boolean = true,
@@ -2721,6 +2782,13 @@ public data class GenClip1(
 @Modifier(25)
 public data class GenAlpha1(
   @NotData val alpha: kotlin.Float,
+)
+
+/** `androidx.compose.ui.zIndex`: Creates a modifier that controls the drawing order for the children of the same layout parent. */
+@Replayable
+@Modifier(95)
+public data class GenZIndex1(
+  val zIndex: kotlin.Float,
 )
 
 /** `androidx.compose.ui.draw.shadow`: Creates a [graphicsLayer] that draws a shadow. */

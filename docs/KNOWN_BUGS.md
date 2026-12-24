@@ -943,9 +943,10 @@ differs from Compose, each a compile error or a documented difference, not a sil
   host applied the new wire) can run the listener now at that id; the host's next frame carries the new wire. Remedy, guest
   only and no wire change (the host treats ids as opaque): give each string version its own id range and drop a tap that
   carries an old id.
-- **A `Url` listener cannot open the URL from the guest.** Compose's usual pattern (a listener that logs, then calls
-  `LocalUriHandler.current.openUri`) does not compile in the guest: `LocalUriHandler` is an error stub there. A `Url` with no
-  listener is opened by the host.
+- **A `Url` listener opens the URL through the host (fixed by the platform locals, design §45.8).** Compose's usual pattern (a
+  listener that logs, then calls `LocalUriHandler.current.openUri`) compiles in the guest now: `openUri` is a command to the
+  host's own `LocalUriHandler`, so it runs a message after the tap (as the listener does) and an app's link allow-list applies.
+  A `Url` with no listener is opened by the host as before.
 - **Other uses of `AnnotatedString` do not cross.** A text field's `value`, `Modifier.semantics { text = … }`, `drawText`,
   `AnnotatedString.mapAnnotations`, `toUpperCase` and `toLowerCase` on one, `Bullet` and `withBulletList`, and `Text`'s
   `onTextLayout`: error stubs (or missing) with the usual message.
@@ -1090,10 +1091,8 @@ cancelled drag calls `onDragStopped` with velocity 0 and cancels no running call
 not per modifier, so a removed `draggable`'s still-suspended callback is cancelled only when the widget's LAST such modifier
 leaves (two `draggable`s on one widget, one removed: its callback keeps running, where Compose would cancel that node's); (3) the guest's `DraggableState` has only
 `dispatchRawDelta`: Compose's `drag { }` (a suspend block with a `DragScope`, `MutatePriority`) is an ERROR stub, and a custom
-`DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's source carries only the
-press a click reports, design §46) and `ExtraDraggable` (513) carries no handle for it, so a guest `collectIsDraggedAsState` cannot
-work (it is a compile error): **a gap to add after the freeze
-as a defaulted property (nothing is reserved now; one line for the 0.5.0 freeze checklist)**; (5) the host sends no report for an
+`DraggableState` is only ever told deltas; (4) **FIXED (design §46b):** `interactionSource` works on `draggable`, `anchoredDraggable`
+(every overload) and `scrollable`: `collectIsDraggedAsState()` is true while the host's own gesture runs, a frame or two late; (5) the host sends no report for an
 `onDragStarted` / `onDragStopped` left at its default (no event, no cost); (6) **handles are positions in the widget's chain**, so
 an event in flight after the guest drops `draggable` (a stream of deltas makes the window real) can reach whichever event element
 now has that index (`onSizeChanged` would read the drag's words as a size). **FIXED (design §41.3):** a handle is now
@@ -1131,7 +1130,7 @@ version-2 forms) and the host evaluates them against its own state each frame (s
 the iOS simulator: the same, 41 frames, 0 differing, 0 batches). A read of `offset` anywhere else is still the guest's copy, one frame late; `lastVelocity`, `isAnimationRunning`
 and the values are not inputs. (14) `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the decay spec of `animateToWithDecay` (a
 `DecayAnimationSpec` has no guest value; the host's default `exponentialDecay()` applies; the four-argument overload is an error with its message) and
-the deprecated `startDragImmediately` overloads are errors or absent; `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent.
+the deprecated `startDragImmediately` overloads are errors or absent; `overscrollEffect` of `anchoredDraggable` is not sent.
 `AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold, animationSpec)` works since the remainder (§41.4) by answering the
 threshold in advance: the guest evaluates `positionalThreshold` at the distances between neighbouring anchors and 0 when the wire is built
 and sends the table, so the lambda must be a pure function of the distance; its result is the guest type `AnchoredFlingBehavior<T>`, taken
@@ -1142,7 +1141,7 @@ animation running on the host when anchors change restarts as in Compose. A host
 came back: behind an `if`, a lazy item scrolled away and back) starts at the guest's CURRENT value, as Compose's hoisted state keeps its
 position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each
 `updateAnchors` is numbered, the host's report ends with the number it has applied; a report from before the host composed them does not
-clear the target). `interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.
+clear the target). `interactionSource` is reported (design §46b).
 (16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
 two host states, and the guest cannot read its `value`. (17) **FIXED (design §41.4, MS4-47's last item).** The host reported the offset and the velocity on every frame of every drag,
 settle and `animateTo`, even for a screen that reads only `currentValue`. Now they are reported only once the guest has read them
@@ -1457,7 +1456,9 @@ as a request counter on the field's `keyboardActions`/`onKeyboardAction` wire an
 returns (docs/COMPOSE_GENERATOR_DESIGN.md §30). A `LocalFocusManager` command (`moveFocus`, `clearFocus`, MS4-44) in
 the same handler travels on another wire, so the host applies the two in tree order, not call order: a late default
 can run before or after the focus-manager command whatever order the handler wrote them in. The tree may also have
-changed by then (a removed field's default is lost, harmless since its focus clears). Workaround: do not mix a
+changed by then (a removed field's default is lost, harmless since its focus clears). The same holds between any two
+channels (design §45.8): `requestFocus()` and `keyboard?.hide()` in one handler are two objects, so the hide may run
+first; the platform commands keep their order among themselves only. Workaround: do not mix a
 default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
 defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
 

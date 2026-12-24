@@ -342,7 +342,7 @@ object TypeMap {
   val hostConstants: MutableMap<String, String> = sortedMapOf()
 
   /**
-   * Design §46: the group renders `ExtraInteraction`, so a guest `interactionSource` is accepted: on a click modifier (its
+   * Design §46: the group renders `ExtraInteraction`, so a guest `interactionSource` is accepted: on a click or focus modifier (its
    * [hostConstants] entry) and on every widget that takes a `modifier` and defaults the parameter. Reset by every run.
    */
   var reportsInteraction: Boolean = false

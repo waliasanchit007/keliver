@@ -420,7 +420,7 @@ class ModifierEventGenerationsTest {
       h.settle()
       val first = h.interaction()!!
       assertEquals(InteractionBits.PRESSED, first.mask)
-      assertEquals(false, first.widget)
+      assertEquals(0, first.target)
       h.hostSendsState(first.onState, InteractionBits.PRESSED)
       h.settle()
       assertEquals(true, h.pressedNow)

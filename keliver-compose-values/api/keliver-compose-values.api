@@ -1340,6 +1340,7 @@ public final class dev/keliver/compose/foundation/text/input/HandWrittenRemoteTy
 	public static final field FocusManager I
 	public static final field FocusRequester I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/HandWrittenRemoteTypes;
+	public static final field PlatformCommands I
 	public static final field TextFieldState I
 	public static final field TopAppBarScrollBehavior I
 }
@@ -2623,6 +2624,11 @@ public final class dev/keliver/compose/perframe/RememberedLayer {
 	public final fun getValue ()Ljava/lang/Object;
 }
 
+public abstract interface class dev/keliver/compose/remote/CommandGate {
+	public abstract fun isDead ()Z
+	public abstract fun isOpen ()Z
+}
+
 public final class dev/keliver/compose/remote/CommandLedger {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/remote/CommandLedger;
@@ -2687,20 +2693,32 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun bind (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun call (ILkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun cancelPending ()V
+	public final fun getGateSource ()Lkotlin/jvm/functions/Function0;
+	public final fun getHasPending ()Z
 	public final fun getId ()Ljava/lang/String;
+	public final fun getMemberNames ()Lkotlin/jvm/functions/Function1;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getOnDrained ()Lkotlin/jvm/functions/Function0;
+	public final fun getQueueLimit ()I
 	public final fun getType ()I
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun isBound ()Z
+	public final fun memberOf (I)Ljava/lang/Integer;
 	public final fun observe (I)V
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun peek (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun perFrame (ILdev/keliver/compose/remote/PerFrameField;)V
 	public final fun preset (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun probedFloat (I)Ljava/lang/Float;
+	public final fun purgeDead ()V
 	public final fun read (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun seed (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun send (ILkotlinx/serialization/json/JsonObject;)V
+	public final fun send (ILkotlinx/serialization/json/JsonObject;Ldev/keliver/compose/remote/CommandGate;)V
+	public final fun setGateSource (Lkotlin/jvm/functions/Function0;)V
+	public final fun setMemberNames (Lkotlin/jvm/functions/Function1;)V
+	public final fun setOnDrained (Lkotlin/jvm/functions/Function0;)V
+	public final fun setQueueLimit (I)V
 	public final fun targetEntered ()V
 	public final fun targetLeft ()V
 }
@@ -3478,6 +3496,34 @@ public final class dev/keliver/compose/ui/layout/ContentScaleCodec : dev/keliver
 	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/layout/ContentScale;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/platform/HapticCodes {
+	public static final field $stable I
+	public static final field Confirm I
+	public static final field ContextClick I
+	public static final field GestureEnd I
+	public static final field GestureThresholdActivate I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/HapticCodes;
+	public static final field KeyboardTap I
+	public static final field LongPress I
+	public static final field Reject I
+	public static final field SegmentFrequentTick I
+	public static final field SegmentTick I
+	public static final field TextHandleMove I
+	public static final field ToggleOff I
+	public static final field ToggleOn I
+	public static final field VirtualKey I
+}
+
+public final class dev/keliver/compose/ui/platform/PlatformRemoteMembers {
+	public static final field $stable I
+	public static final field HideKeyboard I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/PlatformRemoteMembers;
+	public static final field OpenUri I
+	public static final field PerformHapticFeedback I
+	public static final field SetClipboardText I
+	public static final field ShowKeyboard I
 }
 
 public final class dev/keliver/compose/ui/semantics/Role {

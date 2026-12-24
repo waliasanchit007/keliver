@@ -19,8 +19,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -32,7 +36,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.clickmodifiers.guest.GestureSourcesPanel as GuestGestureSources
 import dev.keliver.compose.core.composeui.clickmodifiers.guest.InteractionsPanel as GuestPanel
+import dev.keliver.compose.core.composeui.clickmodifiers.guest.PressPanel as GuestPressPanel
+import dev.keliver.compose.core.composeui.clickmodifiers.native.GestureSources
+import dev.keliver.compose.core.composeui.clickmodifiers.native.GestureSourcesPanel as NativeGestureSources
 import dev.keliver.compose.core.composeui.clickmodifiers.native.InteractionsPanel as NativePanel
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -120,6 +128,82 @@ class InteractionSourceTest {
       see("hover gone")
     }
     return seen
+  }
+
+  private fun ComposeUiTest.textOf(tag: String) = onNodeWithTag(tag).fetchSemanticsNode().config
+    .getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+
+  private fun drags(guest: Boolean): List<String> {
+    val seen = mutableListOf<String>()
+    runComposeUiTest {
+      val host = if (guest) guestOnHost { GuestGestureSources() }.also { hosts += it } else null
+      setContent {
+        MaterialTheme(colorScheme = lightColorScheme()) {
+          Box(Modifier.size(300.dp, 500.dp)) {
+            if (host != null) host.root.Render(null) else NativeGestureSources()
+          }
+        }
+      }
+      settle(host)
+      for (name in GestureSources) {
+        onNodeWithTag(name).performTouchInput {
+          down(center)
+          repeat(3) { moveBy(Offset(20f, 0f)) }
+        }
+        mainClock.advanceTimeBy(150)
+        settle(host)
+        seen += "$name: ${GestureSources.map { textOf("$it state") }}"
+        onNodeWithTag(name).performTouchInput { up() }
+        mainClock.advanceTimeBy(1_000)
+        settle(host)
+        seen += "$name up: ${GestureSources.map { textOf("$it state") }}"
+      }
+    }
+    return seen
+  }
+
+  /** `draggable`, `anchoredDraggable` (every overload) and `scrollable` take a source, as in Compose. */
+  @Test fun aDragIsReportedForEveryGestureModifier() {
+    val native = drags(guest = false)
+    assertEquals(GestureSources.flatMap { on -> listOf("$on: ${GestureSources.map { "${it == on}" }}", "$on up: ${GestureSources.map { "false" }}") }, native)
+    assertEquals(native, drags(guest = true))
+  }
+
+  /**
+   * A pressed widget leaves the host's screen while the guest still composes it (a row of a lazy list's window) and before the
+   * guest took the last report: the press is over, and a widget that comes back reports again.
+   */
+  @Test fun aPressedWidgetThatLeavesTheScreenIsNotPressedForTheGuest() = runComposeUiTest {
+    val host = guestOnHost { GuestPressPanel() }.also { hosts += it }
+    var shown by mutableStateOf(true)
+    setContent {
+      MaterialTheme(colorScheme = lightColorScheme()) {
+        Box(Modifier.size(300.dp, 500.dp).testTag("host")) {
+          if (shown) host.root.Render(null)
+        }
+      }
+    }
+    settle(host)
+    fun down() {
+      onNodeWithTag("shrink").performTouchInput { down(center) }
+      mainClock.advanceTimeBy(150)
+      waitForIdle()
+    }
+    down()
+    // The guest has not composed since the report: no acknowledgement went back.
+    shown = false
+    waitForIdle()
+    onNodeWithTag("host").performTouchInput { up() }
+    settle(host)
+    shown = true
+    settle(host)
+    assertEquals("pressed false false false true", textOf("pressed"))
+    down()
+    settle(host)
+    assertEquals("pressed true false false true", textOf("pressed"))
+    onNodeWithTag("shrink").performTouchInput { up() }
+    settle(host)
+    assertEquals("pressed false false false true", textOf("pressed"))
   }
 
   @Test fun theGuestsInteractionStatesFollowNativeComposes() {

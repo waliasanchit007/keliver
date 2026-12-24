@@ -336,6 +336,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `ContentScale` — class
 
+### `import dev.keliver.compose.ui.platform.*`
+
+- `HapticCodes` — object
+
 ### `import dev.keliver.compose.ui.semantics.*`
 
 - `Role` — class

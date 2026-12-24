@@ -69,11 +69,14 @@ import dev.keliver.compose.core.compose.GenOutlinedTextField1
 import dev.keliver.compose.core.compose.GenOutlinedTextField2
 import dev.keliver.compose.core.compose.GenPermanentDrawerSheet1
 import dev.keliver.compose.core.compose.GenPermanentNavigationDrawer1
+import dev.keliver.compose.core.compose.GenPrimaryScrollableTabRow1
 import dev.keliver.compose.core.compose.GenPrimaryTabRow1
 import dev.keliver.compose.core.compose.GenRadioButton1
 import dev.keliver.compose.core.compose.GenRangeSlider1
 import dev.keliver.compose.core.compose.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.compose.GenScaffold1
+import dev.keliver.compose.core.compose.GenScrollableTabRow1
+import dev.keliver.compose.core.compose.GenSecondaryScrollableTabRow1
 import dev.keliver.compose.core.compose.GenSecondaryTabRow1
 import dev.keliver.compose.core.compose.GenSecureTextField1
 import dev.keliver.compose.core.compose.GenSingleChoiceSegmentedButtonRow1
@@ -91,6 +94,7 @@ import dev.keliver.compose.core.compose.GenSwipeToDismissBox1
 import dev.keliver.compose.core.compose.GenSwitch1
 import dev.keliver.compose.core.compose.GenTab1
 import dev.keliver.compose.core.compose.GenTab2
+import dev.keliver.compose.core.compose.GenTabRow1
 import dev.keliver.compose.core.compose.GenText1
 import dev.keliver.compose.core.compose.GenText2
 import dev.keliver.compose.core.compose.GenTextButton1
@@ -2822,6 +2826,178 @@ public fun SecondaryTabRow(
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
+/** [Material Design scrollable primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
+@androidx.compose.runtime.Composable
+public fun PrimaryScrollableTabRow(
+  selectedTabIndex: kotlin.Int,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
+  containerColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContainerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContentColor,
+  edgePadding: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding,
+  divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
+  minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
+  tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_containerColor = TabRowDefaults.primaryContainerColor
+  val default_contentColor = TabRowDefaults.primaryContentColor
+  val default_edgePadding = TabRowDefaults.ScrollableTabRowEdgeStartPadding
+  val default_minTabWidth = TabRowDefaults.ScrollableTabRowMinTabWidth
+  GenPrimaryScrollableTabRow1(
+    selectedTabIndex = selectedTabIndex,
+    scrollState = scrollState.wire,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
+    divider = { divider() },
+    minTabWidth = if (minTabWidth == default_minTabWidth) null else minTabWidth,
+    tabs = { tabs() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun PrimaryScrollableTabRow(
+  selectedTabIndex: kotlin.Int,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
+  containerColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContainerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContentColor,
+  edgePadding: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding,
+  indicator: @androidx.compose.runtime.Composable dev.keliver.compose.material3.TabIndicatorScope.() -> kotlin.Unit = TODO("unreachable"),
+  divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
+  minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
+  tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
+/** [Material Design scrollable secondary tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
+@androidx.compose.runtime.Composable
+public fun SecondaryScrollableTabRow(
+  selectedTabIndex: kotlin.Int,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
+  containerColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.secondaryContainerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.secondaryContentColor,
+  edgePadding: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding,
+  divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
+  minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
+  tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_containerColor = TabRowDefaults.secondaryContainerColor
+  val default_contentColor = TabRowDefaults.secondaryContentColor
+  val default_edgePadding = TabRowDefaults.ScrollableTabRowEdgeStartPadding
+  val default_minTabWidth = TabRowDefaults.ScrollableTabRowMinTabWidth
+  GenSecondaryScrollableTabRow1(
+    selectedTabIndex = selectedTabIndex,
+    scrollState = scrollState.wire,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
+    divider = { divider() },
+    minTabWidth = if (minTabWidth == default_minTabWidth) null else minTabWidth,
+    tabs = { tabs() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun SecondaryScrollableTabRow(
+  selectedTabIndex: kotlin.Int,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
+  containerColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.secondaryContainerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.secondaryContentColor,
+  edgePadding: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding,
+  indicator: @androidx.compose.runtime.Composable dev.keliver.compose.material3.TabIndicatorScope.() -> kotlin.Unit = TODO("unreachable"),
+  divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
+  minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
+  tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
+/** [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
+@Deprecated("Compose: Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants.")
+@androidx.compose.runtime.Composable
+public fun ScrollableTabRow(
+  selectedTabIndex: kotlin.Int,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  containerColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContainerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContentColor,
+  edgePadding: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding,
+  divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
+  tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_containerColor = TabRowDefaults.primaryContainerColor
+  val default_contentColor = TabRowDefaults.primaryContentColor
+  val default_edgePadding = TabRowDefaults.ScrollableTabRowEdgeStartPadding
+  GenScrollableTabRow1(
+    selectedTabIndex = selectedTabIndex,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
+    divider = { divider() },
+    tabs = { tabs() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun ScrollableTabRow(
+  selectedTabIndex: kotlin.Int,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  containerColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContainerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContentColor,
+  edgePadding: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding,
+  indicator: @androidx.compose.runtime.Composable (kotlin.collections.List<dev.keliver.compose.material3.TabPosition>) -> kotlin.Unit = TODO("unreachable"),
+  divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
+  tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
+/** [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design fixed tabs. */
+@Deprecated("Compose: Replaced with PrimaryTabRow and SecondaryTabRow.")
+@androidx.compose.runtime.Composable
+public fun TabRow(
+  selectedTabIndex: kotlin.Int,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  containerColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContainerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContentColor,
+  divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
+  tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_containerColor = TabRowDefaults.primaryContainerColor
+  val default_contentColor = TabRowDefaults.primaryContentColor
+  GenTabRow1(
+    selectedTabIndex = selectedTabIndex,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    divider = { divider() },
+    tabs = { tabs() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun TabRow(
+  selectedTabIndex: kotlin.Int,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  containerColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContainerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TabRowDefaults.primaryContentColor,
+  indicator: @androidx.compose.runtime.Composable (kotlin.collections.List<dev.keliver.compose.material3.TabPosition>) -> kotlin.Unit = TODO("unreachable"),
+  divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
+  tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
 /** [Material Design tab](https://m3.material.io/components/tabs/overview) A default Tab, also known as a Primary Navigation Tab. */
 @androidx.compose.runtime.Composable
 public fun Tab(
@@ -3768,10 +3944,6 @@ public fun MaterialTheme(colorScheme: Any?, shapes: Any? = null, typography: Any
 @dev.keliver.compose.KeliverErrorStub
 public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hideOnCollapse: Any? = null, collapsedShape: Any? = null, expandedShape: Any? = null, colors: Any? = null, header: Any? = null, expandedHeaderTopPadding: Any? = null, windowInsets: Any? = null, arrangement: Any? = null, expandedProperties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `PrimaryScrollableTabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun PrimaryScrollableTabRow(selectedTabIndex: Any?, modifier: Any? = null, scrollState: Any? = null, containerColor: Any? = null, contentColor: Any? = null, edgePadding: Any? = null, indicator: Any? = null, divider: Any? = null, minTabWidth: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `ProvideTextStyle` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ProvideTextStyle(value: Any?, content: Any?): Unit = throw UnsupportedOperationException()
@@ -3783,14 +3955,6 @@ public fun RangeSlider(value: Any?, onValueChange: Any?, modifier: Any? = null, 
 @Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ScrollableTabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'indicator': `@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ScrollableTabRow(selectedTabIndex: Any?, modifier: Any? = null, containerColor: Any? = null, contentColor: Any? = null, edgePadding: Any? = null, indicator: Any? = null, divider: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SecondaryScrollableTabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SecondaryScrollableTabRow(selectedTabIndex: Any?, modifier: Any? = null, scrollState: Any? = null, containerColor: Any? = null, contentColor: Any? = null, edgePadding: Any? = null, indicator: Any? = null, divider: Any? = null, minTabWidth: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `ShortNavigationBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3811,10 +3975,6 @@ public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colo
 @Deprecated("Keliver: `Snackbar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Snackbar(snackbarData: Any?, modifier: Any? = null, actionOnNewLine: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, actionColor: Any? = null, actionContentColor: Any? = null, dismissActionContentColor: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `TabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'indicator': `@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TabRow(selectedTabIndex: Any?, modifier: Any? = null, containerColor: Any? = null, contentColor: Any? = null, indicator: Any? = null, divider: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TopSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4021,10 +4181,6 @@ public object ShortNavigationBarItemDefaults
 @dev.keliver.compose.KeliverErrorStub
 public class SliderPositions private constructor()
 
-@Deprecated("Keliver: `SnackbarDuration` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SnackbarDuration private constructor()
-
 @Deprecated("Keliver: `SnackbarVisuals` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface SnackbarVisuals
@@ -4032,10 +4188,6 @@ public interface SnackbarVisuals
 @Deprecated("Keliver: `SwipeToDismissBoxDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object SwipeToDismissBoxDefaults
-
-@Deprecated("Keliver: `TabPosition` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class TabPosition private constructor()
 
 @Deprecated("Keliver: `TimePickerDisplayMode` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

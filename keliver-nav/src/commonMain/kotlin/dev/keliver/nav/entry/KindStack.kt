@@ -24,10 +24,13 @@ import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.KeliverScreenPresence
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.LocalHostSignals
+import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavDiscardReason
 import dev.keliver.nav.KeliverNavDropReason
@@ -123,7 +126,7 @@ internal const val ORDINARY_EPOCH: Int = 1
  * Its effects release (R-release) after the bind's recomposition applied, from the `SideEffect` here, which
  * runs after every applied recomposition; at a park the entry reports that it composed the park.
  */
-@OptIn(ExperimentalKeliverNavApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverBackApi::class)
 @Composable
 internal fun <R : Any> KindContent(
   controller: KindController<R>,
@@ -141,7 +144,10 @@ internal fun <R : Any> KindContent(
     env.stateHolder.SaveableStateProvider(entry.nav.id) {
       val body: @Composable () -> Unit = {
         // A kind's shows are counted per VISIT, and its show effects belong to the visit (S4).
+        val enclosing = LocalKeliverScreenPresence.current
+        val presence = remember(enclosing, entry) { KindPresence(enclosing, entry) }
         CompositionLocalProvider(
+          LocalKeliverScreenPresence provides presence,
           LocalKeliverNavEntryShows provides entry.visitShowsState,
           LocalKeliverNavEntryVisit provides entry.epochState,
         ) {
@@ -154,6 +160,17 @@ internal fun <R : Any> KindContent(
       if (context != null) CompositionLocalProvider(context, body) else body()
     }
   }
+}
+
+/**
+ * A kind's entry is seen while the entry it sits in is, it is bound to a route and its visit has been shown (a shell,
+ * prepared or parked, is not; a revealed bind is at `revealLive`). Its visit is the epoch: a park ends it.
+ */
+@OptIn(ExperimentalKeliverBackApi::class)
+private class KindPresence(private val enclosing: KeliverScreenPresence?, private val entry: KindEntry<*>) : KeliverScreenPresence {
+  override val isSeen: Boolean get() = enclosing?.isSeen != false && entry.route != null && entry.visitShows >= 1
+  override val visit: Int get() = entry.epoch
+  override val isGone: Boolean get() = enclosing?.isGone == true || entry.phase == KindPhase.Disposed
 }
 
 @OptIn(ExperimentalKeliverNavApi::class)

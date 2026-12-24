@@ -1329,7 +1329,8 @@ class Emitter(
       // Gate B-e: `ExtraAnimated` elements name parameters of the element that follows them.
       // Paired first, outside composition: a branch or `continue` around the composable part puts
       // each element in its own positional group, where its movable group cannot move.
-      // Design §46: an `ExtraInteraction` names the click that follows it (a widget's own is read by its renderer instead).
+      // Design §46b: an `ExtraInteraction` belongs to the element that follows it; the last one, which nothing follows, is the
+      // widget's own and is read by its renderer (`rememberWidgetInteraction`).
       val interactive = TypeMap.reportsInteraction
       val entry = "KeliverModifier.${if (!ordered) "UnscopedElement" else "Element"}"
       val paired = if (interactive) "Triple<$entry, List<ExtraAnimated>, ExtraInteraction?>" else "Pair<$entry, List<ExtraAnimated>>"
@@ -1338,7 +1339,7 @@ class Emitter(
       if (interactive) body.append("  var clickSource: ExtraInteraction? = null\n")
       body.append("  for (e in elements) {\n")
       body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n")
-      if (interactive) body.append("    } else if (e is ExtraInteraction) {\n      if (!e.widget) clickSource = e\n")
+      if (interactive) body.append("    } else if (e is ExtraInteraction) {\n      clickSource = e\n")
       body.append("    } else {\n")
       if (interactive) {
         body.append("      paired += Triple(e, animatedRefs, clickSource)\n      animatedRefs = emptyList()\n      clickSource = null\n    }\n  }\n")

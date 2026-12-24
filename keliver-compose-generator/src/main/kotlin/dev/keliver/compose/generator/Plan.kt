@@ -181,6 +181,12 @@ class Config(
    */
   val enumDefaultFactories: List<String> = emptyList(),
   /**
+   * Platform locals slice (design §45.8): remote-object COMMANDS (`pkg.Owner.name`) that also send an enum argument whatever its default
+   * is, copied from the source as written (`showSnackbar(duration = if (actionLabel == null) Short else Indefinite)`). The host takes
+   * the argument as optional: a bundle from before it was sent (no key) is the command called without it, so Compose's own default.
+   */
+  val enumDefaultCommands: List<String> = emptyList(),
+  /**
    * MS4-18 remainder (design §32): public enums (`androidx.compose.material3.SwipeToDismissBoxValue`) a widget's event may carry
    * (`SwipeToDismissBox.onDismiss`). The value crosses as the entry's name and the guest's stub reads it back to the guest's copy
    * of the enum, which a remote object of the group declares ([remoteObjects]: the same rule as a state's enum field, G2).

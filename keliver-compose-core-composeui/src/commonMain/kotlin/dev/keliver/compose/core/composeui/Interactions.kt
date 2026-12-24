@@ -42,6 +42,9 @@ private const val FOCUSED = 2
 private const val HOVERED = 4
 private const val DRAGGED = 8
 
+/** `ExtraInteraction.target`: the element that follows, or the widget. Another number is a part of a widget this host may not have. */
+internal const val INTERACTION_SELF = 0
+
 /** Folds a source's interactions into bits, counting each kind (two fingers are two presses). */
 internal class InteractionState {
   private var pressed = 0
@@ -125,11 +128,14 @@ public fun rememberReportedSource(element: ExtraInteraction, owner: GeneratedWid
   return source
 }
 
-/** The source of a widget's own `interactionSource` (`Button`), or null (Compose makes its own) when the guest passed none. */
+/**
+ * The source of a widget's own `interactionSource` (`Button`), or null (Compose makes its own) when the guest passed none or reads
+ * nothing of it: the report no other element follows (one that an element follows is that element's, `applyGenerated`).
+ */
 @Composable
 @dev.keliver.RedwoodCodegenApi
 public fun rememberWidgetInteraction(chain: KeliverModifier, owner: GeneratedWidget?): MutableInteractionSource? {
   var element: ExtraInteraction? = null
-  chain.forEachUnscoped { if (it is ExtraInteraction && it.widget) element = it }
-  return element?.let { rememberReportedSource(it, owner) }
+  chain.forEachUnscoped { element = it as? ExtraInteraction }
+  return element?.takeIf { it.target == INTERACTION_SELF }?.let { rememberReportedSource(it, owner) }
 }

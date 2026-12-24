@@ -210,6 +210,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `wrapContentHeight(align,unbounded)` | modifier | full | 2 |  |
 | `wrapContentSize(align,unbounded)` | modifier | full | 2 |  |
 | `wrapContentWidth(align,unbounded)` | modifier | full | 2 |  |
+| `zIndex(zIndex)` | modifier | full | 1 | no optional parameter: one sample |
 | `CarouselState` | remote object | full | 2 | as the state of HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content) |
 | `DrawerState` | remote object | full | 2 | as the state of DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content) |
 | `LazyGridState` | remote object | full | 2 | as the state of LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content) |
@@ -309,6 +310,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)` | widget | full | 2 |  |
 | `PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)` | widget | full | 2 |  |
 | `PermanentNavigationDrawer(drawerContent,modifier,content)` | widget | full | 2 |  |
+| `PrimaryScrollableTabRow(selectedTabIndex,modifier,scrollState,containerColor,contentColor,edgePadding,indicator,divider,minTabWidth,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit |
 | `PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit |
 | `PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)` | widget | full | 2 |  |
 | `RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)` | widget | full | 2 |  |
@@ -317,6 +319,8 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)` | widget | full | 2 |  |
 | `RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)` | widget | full | 2 |  |
 | `Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)` | widget | full | 2 |  |
+| `ScrollableTabRow(selectedTabIndex,modifier,containerColor,contentColor,edgePadding,indicator,divider,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit |
+| `SecondaryScrollableTabRow(selectedTabIndex,modifier,scrollState,containerColor,contentColor,edgePadding,indicator,divider,minTabWidth,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit |
 | `SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit |
 | `SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)` | widget | full | 2 | not crossing (an error stub): labelPosition: androidx.compose.material3.TextFieldLabelPosition; inputTransformation: androidx.compose.foundation.text.input.InputTransformation?; onTextLayout: (androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)? |
 | `SingleChoiceSegmentedButtonRow(modifier,space,content)` | widget | full | 2 |  |
@@ -335,6 +339,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)` | widget | full | 2 |  |
 | `Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)` | widget | full | 2 |  |
 | `Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)` | widget | full | 2 |  |
+| `TabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit |
 | `Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)` | widget | full | 3 | not crossing (an error stub): autoSize: androidx.compose.foundation.text.TextAutoSize?; onTextLayout: ((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)? |
 | `Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)` | widget | none | 0 | its AnnotatedString (links, spans) and inline content are built with the guest's builder, which the generated sample does not write; hand same-source samples RichTextPanel and InlineContentPanel (RichTextTest, design §38) are its pixel and event gate |
 | `TextButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)` | widget | full | 2 |  |
@@ -348,4 +353,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors |
 
-342 entries: 302 full, 15 partial, 0 defaults only, 25 none (each with its reason); 0 uncovered (no sample and no reason).
+347 entries: 307 full, 15 partial, 0 defaults only, 25 none (each with its reason); 0 uncovered (no sample and no reason).

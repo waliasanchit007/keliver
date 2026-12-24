@@ -72,6 +72,33 @@ class InteractionReporterTest {
     assertEquals(report(5), sent)
   }
 
+  /** A row that comes back to the screen has a new reporter, and the guest may still hold what the last one said. */
+  @Test fun aFirstBindToAGuestThatWasToldSomethingTellsTheStateAsItIs() {
+    reporter.bind(sink, handle = 7, mask = 1, ack = 3)
+    assertEquals(report(0), sent)
+    sent.clear()
+    // Acknowledged: nothing more until the state changes.
+    reporter.bind(sink, handle = 7, mask = 1, ack = 4)
+    assertEquals(emptyList(), sent)
+  }
+
+  /** The guest took a report this reporter did not send (the last of a row that left): it is told the state again. */
+  @Test fun anAcknowledgementOfAnothersReportTellsAPressedStateAgainOnce() {
+    reporter.bind(sink, handle = 7, mask = 3, ack = 0)
+    reporter.state(1)
+    reporter.bind(sink, handle = 7, mask = 3, ack = 1)
+    assertEquals(report(1), sent)
+    sent.clear()
+    reporter.bind(sink, handle = 7, mask = 3, ack = 2)
+    assertEquals(report(1), sent)
+    sent.clear()
+    reporter.bind(sink, handle = 7, mask = 3, ack = 3)
+    assertEquals(emptyList(), sent)
+    // Once per state: two reporters of one element (a title drawn twice) never answer each other for ever.
+    reporter.bind(sink, handle = 7, mask = 3, ack = 4)
+    assertEquals(emptyList(), sent)
+  }
+
   @Test fun aNewHandleIsToldTheStateAgain() {
     reporter.bind(sink, handle = 7, mask = 1, ack = 0)
     reporter.state(1)
