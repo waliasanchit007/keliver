@@ -1207,7 +1207,7 @@ public object Keliver {
    * the guest's screen. [safeArea] pads it to the safe area; turn it off when
    * the containing layout already does.
    */
-  public fun viewController(safeArea: Boolean = true): UIViewController = viewController(safeArea, onUnavailable = null)
+  public fun viewController(safeArea: Boolean = @@ROOT_SAFE_AREA@@): UIViewController = viewController(safeArea, onUnavailable = null)
 
   /**
    * [viewController], and [onUnavailable] (K2): called on the main thread each time this screen
@@ -2320,7 +2320,7 @@ private fun log(message: String) = consoleLine("$TAG: $message")
 @Composable
 private fun MessageScreen(title: String, message: String?, safeArea: Boolean = true, tryAgain: (() -> Unit)? = null) {
   Column(
-    modifier = (if (safeArea) Modifier.fillMaxSize().safeDrawingPadding() else Modifier.fillMaxSize()).padding(24.dp),
+    modifier = (if (safeArea@@HOST_SCREEN_ALWAYS@@) Modifier.fillMaxSize().safeDrawingPadding() else Modifier.fillMaxSize()).padding(24.dp),
     verticalArrangement = Arrangement.Center,
   ) {
     BasicText(title)

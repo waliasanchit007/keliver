@@ -215,6 +215,8 @@ public object ColorRefs {
 }
 
 public object ColorCodec : JsonCodec<Color>("dev.keliver.compose.Color") {
+  /** Unspecified: Compose uses its own default. */
+  override fun harmless(): Color = Color.Unspecified
   override fun toJson(value: Color): JsonElement = when {
     value.isReference -> buildJsonObject {
       put("ref", value.referenceName)

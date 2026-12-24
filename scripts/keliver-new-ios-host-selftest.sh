@@ -816,6 +816,12 @@ sub05() { sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/groups/$1
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-ios/src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
   && ok "MS4-32: an app on 0.5.0 gets the generated root in its iOS host (core, coil, values, icons-core; no pickers, no overlays, no keliver-material)" \
   || bad "MS4-32: the generated iOS host of an app on 0.5.0: $(grep -hE 'keliver-compose|commonMain' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+IH="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host"
+grep -qx 'internal const val PAD_ROOT: Boolean = false' "$IH/HostConfig.kt" \
+  && grep -q 'public fun viewController(safeArea: Boolean = PAD_ROOT): UIViewController' "$IH/MainViewController.kt" \
+  && grep -q 'if (safeArea || HOST_SCREENS_KEEP_CLEAR)' "$IH/MainViewController.kt" \
+  && ok "edge to edge: an app on 0.5.0 gets an iOS host with no root padding, the PAD_ROOT switch and padded host screens" \
+  || bad "edge to edge: the generated iOS host of an app on 0.5.0"
 APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"

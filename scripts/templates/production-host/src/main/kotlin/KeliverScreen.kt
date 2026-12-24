@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.padding@@HOST_SCREEN_IMPORT@@
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
@@ -352,7 +352,7 @@ fun DefaultUnavailable(host: KeliverHost, state: KeliverHostState.Unavailable) {
 @Composable
 private fun MessageScreen(title: String, message: String?, tryAgain: (() -> Unit)? = null) {
   Column(
-    modifier = Modifier.fillMaxSize().padding(24.dp),
+    modifier = Modifier.fillMaxSize()@@HOST_SCREEN_PAD@@.padding(24.dp),
     verticalArrangement = Arrangement.Center,
   ) {
     Text(text = title, style = MaterialTheme.typography.h6)

@@ -393,6 +393,8 @@ public class TextStyle private constructor(
 }
 
 public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextStyle") {
+  override fun harmless(): TextStyle = TextStyle.Default
+
   /** The keys of `set` this codec reads. */
   public val KEYS: Set<String> = setOf(
     "color", "fontSize", "fontWeight", "fontStyle", "fontFamily", "letterSpacing", "textDecoration", "textAlign", "lineHeight",

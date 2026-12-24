@@ -64,11 +64,6 @@ public val LocalClipboardManager: Any?
 public val LocalCursorBlinkEnabled: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalDensity: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LocalFontFamilyResolver` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalFontFamilyResolver: Any?

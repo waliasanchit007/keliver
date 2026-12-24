@@ -119,6 +119,22 @@ public var hostDensity: Float
     if (hostDensityState.floatValue != value) hostDensityState.floatValue = value
   }
 
+private val hostFontScaleState = mutableFloatStateOf(1f)
+
+/**
+ * The host's `LocalDensity.current.fontScale`, as `UiConfiguration.fontScale` carries it: snapshot state, as [hostDensity] is, so a
+ * guest that reads `LocalDensity.current.fontScale` (or a per-frame lambda that does) is composed (probed) again when the user changes
+ * the text size. 1 until a composition has set it. Only the composition writes it (tests set it).
+ *
+ * @suppress For generated code usage only.
+ */
+@RedwoodCodegenApi
+public var hostFontScale: Float
+  get() = hostFontScaleState.floatValue
+  set(value) {
+    if (hostFontScaleState.floatValue != value) hostFontScaleState.floatValue = value
+  }
+
 private operator fun Margin.minus(other: Margin): Margin {
   return Margin(
     start = (start.value - other.start.value).dp,

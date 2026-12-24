@@ -25,12 +25,23 @@ import dev.keliver.compose.animation.core.wire
 import dev.keliver.compose.animation.fadeIn
 import dev.keliver.compose.animation.fadeOut
 import dev.keliver.compose.animation.togetherWith
+import dev.keliver.compose.foundation.layout.InsetsPaddingValues
+import dev.keliver.compose.foundation.layout.PaddingValuesCodec
+import dev.keliver.compose.foundation.layout.WindowInsets
+import dev.keliver.compose.foundation.layout.WindowInsetsCodec
+import dev.keliver.compose.foundation.layout.WindowInsetsSides
+import dev.keliver.compose.foundation.layout.add
+import dev.keliver.compose.foundation.layout.exclude
+import dev.keliver.compose.foundation.layout.hostDefaultsInsets
+import dev.keliver.compose.foundation.layout.only
+import dev.keliver.compose.foundation.layout.union
 import dev.keliver.compose.ui.text.ParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.SpanStyle
 import dev.keliver.compose.ui.text.SpanStyleCodec
 import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.text.style.TextAlign
+import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import dev.keliver.compose.wire.AnnotatedStringWire
 import dev.keliver.compose.wire.DefaultsCall
@@ -60,6 +71,18 @@ class FormGoldensTest {
   @Test fun enterExitTransition() {
     val t = (fadeIn(tween(100, easing = LinearEasing)) togetherWith fadeOut(tween(50, easing = LinearEasing))).using(null)
     assertEquals(FormGoldens.ENTER_EXIT_TRANSITION, t.toWire().toString())
+  }
+
+  @Test fun windowInsets() {
+    val insets = hostDefaultsInsets("ScaffoldDefaults.contentWindowInsets").only(WindowInsetsSides.Top)
+      .union(WindowInsets(left = 1.dp))
+      .add(WindowInsets(1, 2, 3, 4))
+      .exclude(hostDefaultsInsets("ime"))
+    val padding = InsetsPaddingValues(hostDefaultsInsets("ime"))
+    assertEquals(
+      FormGoldens.WINDOW_INSETS,
+      listOf(WindowInsetsCodec.toJson(insets), PaddingValuesCodec.toJson(padding)).joinToString("\n"),
+    )
   }
 
   @Test fun animatedRef() {

@@ -141,6 +141,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
 
     abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun contentWindowInsets(dev.keliver.compose.foundation.layout/WindowInsets?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.contentWindowInsets|contentWindowInsets(dev.keliver.compose.foundation.layout.WindowInsets?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
     abstract fun scrimColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.scrimColor|scrimColor(dev.keliver.compose.ui.graphics.Color?){}[0]
@@ -164,6 +165,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun shadowElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.shadowElevation|shadowElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun windowInsets(dev.keliver.compose.foundation.layout/WindowInsets?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.windowInsets|windowInsets(dev.keliver.compose.foundation.layout.WindowInsets?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/GenTooltipBox1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3overlays.widget/GenTooltipBox1|null[0]
