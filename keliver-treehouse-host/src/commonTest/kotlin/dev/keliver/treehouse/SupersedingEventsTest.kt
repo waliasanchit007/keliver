@@ -16,6 +16,7 @@
 package dev.keliver.treehouse
 
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.SupersedableEventArg
 import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
@@ -43,24 +44,28 @@ class SupersedingEventsTest {
     override fun toString(): String = "click"
   }
 
-  /** The guest: one queue, each task takes [millisPerEvent] of the virtual time [now]. */
+  /** The guest: one queue; an event takes [millisPerEvent] of the virtual time [now], a task whose event was superseded takes none. */
   private class SlowGuest(val millisPerEvent: Int = 300) {
     private val tasks = ArrayDeque<() -> Unit>()
     var now = 0
       private set
     private var busyUntil = 0
-    val delivered = mutableListOf<Pair<Int, UiEvent>>()
-    val events = SupersedingEvents(post = { tasks.addLast(it) }, send = { delivered += busyUntil to it })
 
-    val queued: Int get() = tasks.size
+    /** Each event with the time the guest began it. */
+    val delivered = mutableListOf<Pair<Int, UiEvent>>()
+    val events = SupersedingEvents(
+      post = { tasks.addLast(it) },
+      send = {
+        val start = maxOf(busyUntil, now)
+        delivered += start to it
+        busyUntil = start + millisPerEvent
+      },
+    )
 
     /** Advances the virtual clock by [millis], running the tasks that start within it. */
     fun advance(millis: Int) {
       val end = now + millis
-      while (tasks.isNotEmpty() && maxOf(busyUntil, now) < end) {
-        busyUntil = maxOf(busyUntil, now) + millisPerEvent
-        tasks.removeFirst()()
-      }
+      while (tasks.isNotEmpty() && maxOf(busyUntil, now) < end) tasks.removeFirst()()
       now = end
     }
   }
@@ -74,7 +79,6 @@ class SupersedingEventsTest {
       guest.events.event(Report("list", frame))
       last = frame
       guest.advance(16)
-      assertTrue(guest.queued <= 1, "reports pile up: ${guest.queued}")
     }
     guest.advance(10_000)
     assertEquals("list=$last", guest.delivered.last().second.toString())
@@ -137,7 +141,7 @@ class SupersedingEventsTest {
     guest.events.event(field(value or 41))
     guest.advance(10_000)
     assertEquals(
-      listOf("${value or 40}", "${flags or 1}", "click", "${value or 41}"),
+      listOf("${flags or 1}", "${value or 40}", "click", "${value or 41}"),
       guest.delivered.map { (_, e) -> if (e is Click) "click" else e.value() },
     )
     // A handle (bit 15 clear) and an Int of another tag are delivered every time.
@@ -145,6 +149,65 @@ class SupersedingEventsTest {
     repeat(3) { plain.events.event(field(5)) }
     plain.advance(10_000)
     assertEquals(3, plain.delivered.size)
+  }
+
+  /** A lazy list's viewport event as the generated host sends it: three Ints, the schema's `@Report`. */
+  @OptIn(RedwoodCodegenApi::class)
+  private fun viewport(first: Int): UiEvent {
+    val int = Int.serializer() as SerializationStrategy<Any?>
+    return GeneratedUiEvent(Id(7), EventTag(13), Json, arrayOf<Any?>(first, first + 8, 0), arrayOf(int, int, int), report = true)
+  }
+
+  @OptIn(RedwoodCodegenApi::class)
+  private fun name(event: UiEvent): String = if (event is GeneratedUiEvent) "viewport=${event.toProtocol().args.first()}" else event.toString()
+
+  @Test
+  fun aClickOnASlowDragWaitsBehindOneReportOfEachKindAndReadsWhatWasTrueWhenItWasMade() {
+    val guest = SlowGuest()
+    // A slow drag: each frame moves the offset (a field report) and every fourth one the window (a viewport event).
+    fun drag(frames: IntRange) {
+      for (frame in frames) {
+        if (frame % 4 == 0) guest.events.event(viewport(frame))
+        guest.events.event(Report("list", frame))
+        guest.advance(16)
+      }
+    }
+    drag(1..60)
+    val clickedAt = guest.now
+    guest.events.event(Click())
+    drag(61..120)
+    guest.advance(60_000)
+    val names = guest.delivered.map { name(it.second) }
+    val click = names.indexOf("click")
+    // What was said before the click is delivered before it, the newest of each; what came after it, after it.
+    assertEquals(listOf("viewport=60", "list=60"), names.subList(0, click).takeLast(2))
+    assertTrue(guest.delivered[click].first - clickedAt <= 3 * guest.millisPerEvent, "the click waited: ${guest.delivered[click].first - clickedAt} ms")
+    assertEquals(listOf("viewport=120", "list=120"), names.takeLast(2))
+    assertTrue(names.size < 20, "a backlog: $names")
+    // Neither kind goes back in time, nor does one overtake the other: a dropped report is one that a later one said again.
+    val times = names.filter { it != "click" }.map { it.substringAfter('=').toInt() }
+    assertEquals(times.sorted(), times)
+  }
+
+  /** An argument with two kinds (a list's per-frame fields and its settled values). */
+  private data class Kinded(val kind: String, val value: Int) : SupersedableEventArg {
+    override val supersedeKind: Any get() = kind
+    override fun superseding(older: Any): Any = this
+  }
+
+  @OptIn(RedwoodCodegenApi::class)
+  private fun kinded(kind: String, value: Int): UiEvent = GeneratedUiEvent(Id(7), EventTag(14), null, arrayOf(Kinded(kind, value)), null)
+
+  @Test
+  fun aReportNeverReplacesOneOfAnotherKindOfTheSameEvent() {
+    val delivered = mutableListOf<UiEvent>()
+    val tasks = mutableListOf<() -> Unit>()
+    val events = SupersedingEvents(post = { tasks += it }, send = { delivered += it })
+    val sent = listOf(kinded("settled", 1), kinded("fields", 2), viewport(3), kinded("fields", 4), kinded("settled", 5))
+    for (e in sent) events.event(e)
+    for (t in tasks) t()
+    // In the order the newest of each was sent: the viewport event is not overtaken by a value older than it.
+    assertEquals(sent.takeLast(3).map { it.supersedeKey }, delivered.map { it.supersedeKey })
   }
 
   @Test

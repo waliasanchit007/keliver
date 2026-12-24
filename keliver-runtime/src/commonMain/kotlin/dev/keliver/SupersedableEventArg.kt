@@ -21,6 +21,9 @@ package dev.keliver
  * them and no other event waits behind it.
  */
 public interface SupersedableEventArg {
+  /** Only an older argument of the same kind is replaced (null is a kind): two kinds of one event each keep their newest. */
+  public val supersedeKind: Any? get() = null
+
   /** This argument merged with [older], the undelivered one it replaces; null if both must be delivered. */
   public fun superseding(older: Any): Any?
 }

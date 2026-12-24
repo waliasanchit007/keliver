@@ -109,6 +109,12 @@ public data class RemoteReport(
   val settled: Map<Int, JsonElement> = emptyMap(),
 ) : SupersedableEventArg {
   /**
+   * The settled values are a kind of their own: carried on in a later report of the per-frame fields, they would arrive after a
+   * viewport event that is newer than they are.
+   */
+  override val supersedeKind: Any? get() = if (settled.isEmpty()) null else "settled"
+
+  /**
    * A report of values only (`fields`, `settled`) replaces an undelivered one (a slow guest gets the newest values, not a
    * backlog); one that acknowledges a command (`done`, `failed`, `cancelled`) is never replaced and never replaces.
    */

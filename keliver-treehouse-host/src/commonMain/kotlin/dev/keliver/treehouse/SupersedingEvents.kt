@@ -25,11 +25,14 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * The events a guest has not taken yet, so that a state report (a scroll position) never piles up behind a slow guest.
  *
  * Each event is a task for the guest's thread ([post]), which sends ([send]) whatever the task's slot holds when it runs. A newer
- * report of one widget's event replaces the undelivered one in that slot, so at most one report of it waits. A report never
- * moves past another event: an event that cannot be replaced (a click) closes every slot, so what was reported before the click
- * is delivered before it, and the click waits behind at most one report per state (the newest there was when it was
- * clicked), never behind a backlog. A command's `done`, `failed` and `cancelled` are never replaced
- * ([UiEvent.superseding] answers null for them).
+ * report of one key ([UiEvent.supersedeKey]: a widget's event, by kind) empties the slot of the undelivered one and waits in a task
+ * of its own, at the end. So the guest gets the events in the order they were sent, less the reports that a later one said
+ * again; no report overtakes one of another key (a list's viewport and its fields). A task whose slot is empty does nothing.
+ *
+ * An event that cannot be replaced (a click) closes every slot: what was reported before the click is delivered before it, and
+ * what is reported after it, after it. It waits behind at most one report per key (the newest there was when it was clicked),
+ * never behind a backlog. A command's `done`, `failed` and `cancelled` are never replaced ([UiEvent.superseding] answers null
+ * for them).
  *
  * [event] runs on the UI dispatcher only; the slot is what the two threads share.
  */
@@ -41,18 +44,19 @@ internal class SupersedingEvents(
 
   fun event(uiEvent: UiEvent) {
     val key = uiEvent.supersedeKey
+    var newest = uiEvent
     if (key == null) {
       seal()
     } else {
-      val slot = open[key]
-      val older = slot?.load()
+      val olderSlot = open[key]
+      val older = olderSlot?.load()
       if (older != null) {
         val merged = uiEvent.superseding(older)
-        // Not set: the guest's thread took it meanwhile, so this one is a task of its own.
-        if (merged != null && slot.compareAndSet(older, merged)) return
+        // Not emptied: the guest's thread took it meanwhile, so there is nothing to merge with.
+        if (merged != null && olderSlot.compareAndSet(older, null)) newest = merged
       }
     }
-    val slot = AtomicReference<UiEvent?>(uiEvent)
+    val slot = AtomicReference<UiEvent?>(newest)
     if (key != null) open[key] = slot
     post { slot.exchange(null)?.let(send) }
   }

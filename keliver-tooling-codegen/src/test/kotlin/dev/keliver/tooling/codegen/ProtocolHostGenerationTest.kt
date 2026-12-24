@@ -18,6 +18,7 @@ package dev.keliver.tooling.codegen
 import assertk.assertThat
 import assertk.assertions.contains
 import dev.keliver.schema.Property
+import dev.keliver.schema.Report
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Widget
 import dev.keliver.tooling.schema.parseTestSchema
@@ -61,6 +62,29 @@ class ProtocolHostGenerationTest {
     assertThat(generated).contains("eventState.attached = enabled")
     assertThat(generated).contains("setEventGateEnabled(false)")
     assertTrue(generated.indexOf("setEventGateEnabled(false)") < generated.indexOf("_widget = null"))
+  }
+
+  @Schema(
+    [
+      ReportWidget::class,
+    ],
+  )
+  interface ReportSchema
+
+  @Widget(1)
+  data class ReportWidget(
+    @Property(1) @Report val viewport: (Int, Int) -> Unit,
+    @Property(2) val onPick: (Int) -> Unit,
+  )
+
+  /** The host's queue keeps only the newest undelivered `@Report` event; what the user did is always delivered. */
+  @Test fun aReportEventSaysSoAndAUserEventDoesNot() {
+    val schema = parseTestSchema(ReportSchema::class).schema
+    val generated = generateProtocolNode(schema, schema, schema.widgets.single()).toString()
+
+    val viewport = generated.substringAfter("class Viewport(").substringBefore("class OnPick(")
+    assertThat(viewport).contains("report = true")
+    assertFalse(generated.substringAfter("class OnPick(").contains("report = true"))
   }
 
   @Test fun nodesWithoutEventsDoNotGenerateAnEventGateOverride() {

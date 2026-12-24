@@ -17,6 +17,7 @@ package dev.keliver.compose.remote
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -30,6 +31,14 @@ class RemoteReportSupersedingTest {
     assertEquals(mapOf(1 to v(10), 2 to v(2)), merged.fields)
     // The older settled value of field 1 would be applied after the new one: it is left out.
     assertEquals(mapOf(3 to v(3)), merged.settled)
+  }
+
+  @Test
+  fun theSettledValuesAreAKindOfTheirOwn() {
+    val fields = RemoteReport(fields = mapOf(1 to v(1)))
+    val settled = RemoteReport(settled = mapOf(1 to v(1)))
+    assertNotEquals(fields.supersedeKind, settled.supersedeKind)
+    assertEquals(settled.supersedeKind, RemoteReport(settled = mapOf(2 to v(2))).supersedeKind)
   }
 
   @Test
