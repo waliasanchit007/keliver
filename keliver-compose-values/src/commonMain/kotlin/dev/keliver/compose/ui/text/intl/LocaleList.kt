@@ -30,8 +30,8 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 @Immutable
 public class Locale(public val languageTag: String) {
-  /** The language subtag (`en` of `en-US`). */
-  public val language: String get() = languageTag.substringBefore('-').substringBefore('_')
+  /** The language subtag (`en` of `en-US`); "" for the undetermined language (`und`), as Compose's. */
+  public val language: String get() = languageTag.substringBefore('-').substringBefore('_').let { if (it == "und") "" else it }
 
   /** The script subtag (`Hant` of `zh-Hant-TW`), or "". */
   public val script: String get() = subtags().firstOrNull { it.length == 4 && it[0].isLetter() }?.let { it.take(1).uppercase() + it.drop(1).lowercase() } ?: ""

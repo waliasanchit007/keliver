@@ -151,7 +151,9 @@ class DeviceSettingsTest {
     )
     for ((name, nativeSpec, guestSpec) in specs) {
       for (scale in listOf(0f, 0.5f, 1f, 2f, 10f)) {
-        val native = frames(object : MotionDurationScale { override val scaleFactor = scale }) { onValue ->
+        val native = frames(object : MotionDurationScale {
+          override val scaleFactor = scale
+        }) { onValue ->
           val a = NativeAnimatable(0f)
           a.animateTo(100f, nativeSpec) { onValue(value) }
           onValue(a.value)

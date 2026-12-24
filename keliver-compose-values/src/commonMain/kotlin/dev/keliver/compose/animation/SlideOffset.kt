@@ -55,7 +55,15 @@ public class SlideOffset internal constructor(
     val inside = if (mode and ROUND_SUM != 0) c else 0
     val rounded = when (mode and ARITHMETIC) {
       // Not through a Double: `Float.toInt()` of the `Float` product is what the lambda does.
-      FLOAT -> (size * k.toFloat() + inside).let { if (mode and NEAREST == 0) it.toInt() else if (mode and NEGATED == 0) it.roundToInt() else -(-it).roundToInt() }
+      FLOAT -> (size * k.toFloat() + inside).let {
+        if (mode and NEAREST == 0) {
+          it.toInt()
+        } else if (mode and NEGATED == 0) {
+          it.roundToInt()
+        } else {
+          -(-it).roundToInt()
+        }
+      }
 
       DOUBLE -> whole(size * k + inside)
 
@@ -68,7 +76,13 @@ public class SlideOffset internal constructor(
     return rounded + c - inside
   }
 
-  private fun whole(x: Double): Int = if (mode and NEAREST == 0) x.toInt() else if (mode and NEGATED == 0) x.roundToInt() else -(-x).roundToInt()
+  private fun whole(x: Double): Int = if (mode and NEAREST == 0) {
+    x.toInt()
+  } else if (mode and NEGATED == 0) {
+    x.roundToInt()
+  } else {
+    -(-x).roundToInt()
+  }
 
   /**
    * True when [offset] is this line's for [size] but for the last bit of a floating-point product (a JS guest's `Float` is a double):

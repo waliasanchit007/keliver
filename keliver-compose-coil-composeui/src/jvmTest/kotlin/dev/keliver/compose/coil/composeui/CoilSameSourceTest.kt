@@ -242,16 +242,18 @@ class CoilSameSourceTest {
   /** What an event looks like on its way to the guest: a test of a newer host changes it. */
   private var onTheWire: (String) -> String = { it }
 
+  @OptIn(KeliverGeneratedApi::class)
   @Test fun aStateOfANewerHostIsReportedAndCallsNoHandler() {
     val reports = mutableListOf<String>()
     val before = WireMismatches.sink
+    WireMismatches.reset()
     WireMismatches.sink = { reports += it }
     onTheWire = { it.replace("\"loading\"", "\"warming\"") }
     try {
       val guestLog = mutableListOf<String>()
       renderPair({ NativeOnState(IMAGE_MODEL, mutableListOf()) }, { GuestOnState(IMAGE_MODEL, guestLog) })
       assertEquals(listOf("success 60x40"), guestLog.filter { it != "empty" }, "the states it knows still arrive")
-      assertTrue(reports.any { "warming" in it }, "said: $reports")
+      assertTrue(reports.any { "ImageStateWire" in it }, "said: $reports")
     } finally {
       WireMismatches.sink = before
     }

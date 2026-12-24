@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -82,8 +83,9 @@ class AnimatedContentSameSourceTest {
   private fun ComposeUiTest.mount(host: () -> GuestOnHost, native: @Composable () -> Unit) {
     setContent {
       Row {
-        Box(Modifier.size(200.dp, 240.dp).testTag("native")) { native() }
-        Box(Modifier.size(200.dp, 240.dp).testTag("guest")) { host().root.Render(null) }
+        // Clipped: a panel that slides out of its tile would be drawn into the other one's.
+        Box(Modifier.size(200.dp, 240.dp).clipToBounds().testTag("native")) { native() }
+        Box(Modifier.size(200.dp, 240.dp).clipToBounds().testTag("guest")) { host().root.Render(null) }
       }
     }
     repeat(3) {

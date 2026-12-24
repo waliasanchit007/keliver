@@ -91,7 +91,7 @@ class UnknownFormTest {
     assertEquals(emptyList(), reported)
     assertEquals(ImageStateWire.UNKNOWN, state("""{"s":"warming"}""").state)
     assertEquals(ImageStateWire.UNKNOWN, state("""[1]""").state)
-    assertTrue(reported.any { "warming" in it }, reported.joinToString("\n"))
+    assertEquals(1, reported.count { "ImageStateWire" in it }, reported.joinToString("\n"))
   }
 
   /** An inset form this side cannot read is a name no host knows; the host reports it and draws zero insets. */
