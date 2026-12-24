@@ -1,0 +1,74 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package hostline_0_5_http
+
+import dev.keliver.portal.sql.HostSqlDriver
+import dev.keliver.portal.sql.SqlRow
+import dev.keliver.portal.sql.SqlRows
+import dev.keliver.portal.sql.SqlStatement
+import java.sql.DriverManager
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.runBlocking
+
+/** The 0.5 hosts' HostStorage (scripts/templates/production-host/src/line-0.5/kotlin/SqlHostStorage.kt), over a real SQLite. */
+class SqlHostStorageTest {
+  private val database = DriverManager.getConnection("jdbc:sqlite::memory:")
+
+  /** The guest's database, as both hosts serve it: every value a string. */
+  private val sql = object : HostSqlDriver {
+    override suspend fun execute(sql: String, args: List<String?>): SqlRows = database.prepareStatement(sql).use { statement ->
+      args.forEachIndexed { index, arg -> statement.setString(index + 1, arg) }
+      if (!statement.execute()) return SqlRows(rowsAffected = statement.updateCount.toLong())
+      val result = statement.resultSet
+      val rows = buildList {
+        while (result.next()) add(SqlRow(List(result.metaData.columnCount) { result.getString(it + 1) }))
+      }
+      SqlRows(rows)
+    }
+
+    override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = error("not used")
+  }
+
+  @AfterTest fun close() = database.close()
+
+  @Test fun aValueIsKeptReplacedAndRemoved() = runBlocking {
+    val storage = SqlHostStorage(sql)
+    assertNull(storage.get("name"))
+    storage.set("name", "Zoë 'O''Neil' 😀")
+    assertEquals("Zoë 'O''Neil' 😀", storage.get("name"))
+    storage.set("name", "")
+    assertEquals("", storage.get("name"))
+    storage.set("name", null)
+    assertNull(storage.get("name"))
+    storage.set("never set", null)
+    assertEquals(emptyList(), storage.keys(""))
+  }
+
+  @Test fun aNewStorageOverTheSameDatabaseReadsWhatWasKept() = runBlocking {
+    SqlHostStorage(sql).set("draft", "hello")
+    assertEquals("hello", SqlHostStorage(sql).get("draft"))
+  }
+
+  @Test fun keysByPrefixTakeTheLettersAsTheyAre() = runBlocking {
+    val storage = SqlHostStorage(sql)
+    for (key in listOf("draft_2", "draft_1", "draftX3", "Draft_4", "other")) storage.set(key, "x")
+    assertEquals(listOf("draft_1", "draft_2"), storage.keys("draft_"))
+    assertEquals(5, storage.keys("").size)
+  }
+}
