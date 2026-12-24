@@ -21,6 +21,7 @@ import dev.keliver.compose.core.composeui.api.ComposeApi as CoreApi
 import dev.keliver.compose.core.composeui.api.ExtrasApi as CoreExtrasApi
 import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
+import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
@@ -193,7 +194,7 @@ internal object ThreewayGuest {
         }
 
       override suspend fun bindServices(treehouseApp: TreehouseApp<ThreewayAppService>, zipline: Zipline) {
-        zipline.bind<HostHttpProvider>("HostHttp", BenchHostHttp(ThreewayHttp.okHttp, recorder, prefetch))
+        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE,BenchHostHttp(ThreewayHttp.okHttp, recorder, prefetch))
         zipline.bind<ThreewayHost>("threewayHost", host)
       }
       override fun create(zipline: Zipline): ThreewayAppService = zipline.take("app")

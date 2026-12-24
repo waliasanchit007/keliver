@@ -24,7 +24,10 @@ import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import assertk.assertions.startsWith
+import dev.keliver.capabilities.GuestHostFeatures
+import dev.keliver.capabilities.InternalKeliverGuestApi
 import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
 import kotlin.test.Test
@@ -52,6 +55,17 @@ class HostFeaturesTest {
     assertThat(lifecycle.hostFeatures).containsExactlyInAnyOrder("keliver.nav.retainedContainer@1", "other@2")
     assertThat(lifecycle.hostFeatures).containsExactlyInAnyOrder("keliver.nav.retainedContainer@1", "other@2")
     assertThat(calls).isEqualTo(1)
+  }
+
+  /** keliver-http asks here whether the host serves bytes, and an author writes nothing for it. */
+  @OptIn(InternalKeliverGuestApi::class)
+  @Test fun theGuestsServiceLibrariesReadTheSameFeaturesOnceTheHostStartedTheApp() {
+    val lifecycle = lifecycle()
+    val source = GuestHostFeatures.source!!
+    assertThat(source()).isNull()
+
+    lifecycle.start(FakeHost { listOf("keliver.hostHttp@2") })
+    assertThat(source()).isEqualTo(setOf("keliver.hostHttp@2"))
   }
 
   @Test fun aHostOlderThanHostFeaturesHasNone() {

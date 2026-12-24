@@ -18,13 +18,22 @@ package dev.keliver.http
 import app.cash.zipline.ZiplineService
 
 /**
+ * The name [HostHttpProvider] is bound under, on the host and in the guest:
+ * `zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, …)` and
+ * `zipline.take<HostHttpProvider>(HOST_HTTP_SERVICE)`.
+ */
+public const val HOST_HTTP_SERVICE: String = "HostHttp"
+
+/**
  * Generic HTTP proxy bound by the host and called by the guest. Adopters
  * implement this once with their existing `HttpClient` (Ktor / Retrofit /
- * OkHttp / etc.) and bind a single `"http"` service; guest code then makes
- * arbitrary HTTP calls through [KeliverHttp] without writing per-endpoint
+ * OkHttp / etc.) and bind a single [HOST_HTTP_SERVICE] service; guest code then
+ * makes arbitrary HTTP calls through [KeliverHttp] without writing per-endpoint
  * `HostXxxProvider` ZiplineServices.
  *
- * Reference adapter (Ktor) — copy / paste into your host module:
+ * Reference adapter (Ktor) — copy / paste into your host module. It serves
+ * every field of [HttpRequest], so its host declares `keliver.hostHttp@2`
+ * (`TreehouseApp.Spec.hostFeatures`):
  *
  * ```
  * private class KtorHostHttpProvider(
@@ -32,16 +41,19 @@ import app.cash.zipline.ZiplineService
  *     private val baseUrl: String,
  * ) : HostHttpProvider {
  *     override suspend fun execute(request: HttpRequest): HttpResponse {
+ *         request.servingRefusal()?.let { error("HostHttp refused: $it") }
  *         val rs = client.request(baseUrl + request.path) {
  *             method = HttpMethod.parse(request.method)
- *             request.query.forEach { (k, v) -> parameter(k, v) }
- *             request.headers.forEach { (k, v) -> header(k, v) }
- *             request.body?.let { setBody(it) }
+ *             request.queryPairs().forEach { (k, v) -> parameter(k, v) }
+ *             request.headerPairs().forEach { (k, v) -> header(k, v) }
+ *             request.bodyBytes()?.let { setBody(it) }
  *         }
- *         return HttpResponse(
+ *         val bytes = rs.bodyAsBytes()
+ *         check(bytes.size <= HOST_HTTP_MAX_BODY_BYTES) { "the answer is over $HOST_HTTP_MAX_BODY_BYTES bytes" }
+ *         return request.responseOf(
  *             status = rs.status.value,
- *             body = rs.bodyAsText(),
- *             headers = rs.headers.entries().associate { (k, v) -> k to v.joinToString(",") },
+ *             headers = rs.headers.entries().flatMap { (k, vs) -> vs.map { k to it } },
+ *             body = bytes,
  *         )
  *     }
  * }
@@ -51,15 +63,16 @@ import app.cash.zipline.ZiplineService
  *
  * ```
  * zipline.bind<HostHttpProvider>(
- *     "http",
+ *     HOST_HTTP_SERVICE,
  *     retain(KtorHostHttpProvider(httpClient, "https://api.example.com")),
  * )
  * ```
  *
  * Authentication, retries, timeouts, base URL — all configured once on the
  * host's `HttpClient` (or its interceptors / engine configuration). The wire
- * surface deliberately stays minimal; future additions (cache policy,
- * streaming, binary bodies) will append fields additively.
+ * surface deliberately stays minimal. A field added to it (cache policy,
+ * streaming) is a new level with a host feature of its own, so that a guest
+ * never sends one to a host that would drop it.
  */
 public interface HostHttpProvider : ZiplineService {
   /**
