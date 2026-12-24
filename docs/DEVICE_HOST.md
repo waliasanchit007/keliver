@@ -282,7 +282,8 @@ host signals' "app in front" (what makes a guest drop prepared screens in the ba
 listen to UIKit's `UIApplicationDidEnterBackgroundNotification` and
 `UIApplicationWillEnterForegroundNotification` (`AppBackgroundWatch`, once per transition), not only
 to the lifecycle of the hosted view controller (`ON_STOP`); the summary line is written once per
-change, whichever signal comes first.
+change, whichever signal comes first. On every line, so does what a screen on show means to the host
+(`ScreenOnShow`): crash rollback's "started, not yet healthy" marker and the live listener.
 
 The cache is used only on that second row because of how Zipline 1.22 loads:
 it reads its cache *before* the network and only if the `FreshnessChecker`

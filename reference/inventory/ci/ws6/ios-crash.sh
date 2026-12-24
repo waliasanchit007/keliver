@@ -15,9 +15,11 @@
 #       4) sets it aside after 2 failures with nothing to go back to; the next start shows
 #       the app's view again without loading it; REPORT_URL received one crash-rollback for
 #       it (app-view), not one per start
+#   C9  (before C8) a visit of a few seconds to a good bundle on trial, then Settings in front,
+#       then the app is ended: the next start counts no failure (the host heard the background)
 # (Android's C7, a force-stop inside the window that is not counted, has no iOS row: iOS
 # keeps no record of how a process ended, so there it counts; see docs/DEVICE_HOST.md.)
-# Every launch here and in the scenarios after it (ios.sh's launch, M0's m0_launch) keeps the
+# Every other launch here and in the scenarios after it (ios.sh's launch, M0's m0_launch) keeps the
 # process 25-30 s, past the 10 s crash window, before terminating it. Afterwards CRASH_THRESHOLD
 # is set to 0 in HostConfig.kt, so the hosts M0 and W8 build have crash rollback off and their
 # terminates can never set a bundle aside; the Debug host M0's T1 runs was built before, and
@@ -109,6 +111,35 @@ PY
     && ok "C6: sequence 3, newer than the set-aside one, loaded" \
     || bad "C6: sequence 3 did not load: $(grep -E 'KeliverHost' "$EV/ws6-C6.console.txt" | tail -4 | tr '\n' ' ')"
   reads ws6-C6 Pantry && ok "C6: the screen reads 'Pantry' (sequence 3)" || bad "C6: 'Pantry' is not on the screen: $(tr '\n' '|' < "$EV/ws6-C6.ocr.txt" | cut -c1-200)"
+
+  # C9: a short visit to a good bundle on trial, then another app in front, then the system ends the app: no crash.
+  # A fresh install, so sequence 3 (good) is on trial. The visit must end inside the 10 s crash window, or the row
+  # proves nothing: a slow runner gets a second, fresh try.
+  C="$EV/ws6-C9.console.txt"
+  for try in 1 2; do
+    xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+    xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl install "$UDID" "$APPB"
+    xcrun simctl launch --console-pty "$UDID" "$BID" > "$C" 2>&1 &
+    C9_PID=$!
+    for _ in $(seq 1 120); do grep -q "crash rollback: sequence 3 is on trial: shown" "$C" && break; sleep 0.5; done
+    sleep 2
+    xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1
+    # The host hears the background when the transition ends, seconds later on a loaded runner: wait for its line.
+    for _ in $(seq 1 30); do grep -qE "crash rollback: sequence 3 (is off show|proved healthy)" "$C" && break; sleep 1; done
+    xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+    kill "$C9_PID" 2>/dev/null; wait "$C9_PID" 2>/dev/null
+    grep -q "crash rollback: sequence 3 proved healthy" "$C" || break
+    cp "$C" "$EV/ws6-C9.try$try.console.txt"; echo "    C9: sequence 3 proved healthy before the app left (try $try)" | tee -a "$EV/ios.retries"
+  done
+  grep -q "crash rollback: sequence 3 is on trial: shown" "$C" && ! grep -q "crash rollback: sequence 3 proved healthy" "$C" \
+    && grep -q "crash rollback: sequence 3 is off show before it proved healthy" "$C" \
+    && ok "C9: sequence 3, on trial, went off show when Settings came to the front, inside the crash window" \
+    || bad "C9: the host did not hear the app go to the background while sequence 3 was on trial: $(grep -E 'KeliverHost: crash' "$C" | tail -4 | tr '\n' ' ')"
+  launch ws6-C9b
+  C="$EV/ws6-C9b.console.txt"
+  grep -q "codeLoadSuccess modules=[0-9]* sequence=3" "$C" && ! grep -q "failed on this install" "$C" \
+    && ok "C9: the next start counted no failure for it and loaded it again" \
+    || bad "C9: an app ended in the background was counted as a crash: $(grep -E 'KeliverHost' "$C" | tail -4 | tr '\n' ' ')"
 
   # C8: the app's own view. A fresh install whose only bundle crashes.
   sed -i '' "s/^      text = \"Pantry\",$/      text = listOf(\"Pantry\")[1],/" "$SCREEN"

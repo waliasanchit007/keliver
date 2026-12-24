@@ -254,17 +254,18 @@ grep -q 'data object Loading : KeliverHostState' "$M" && grep -q 'data class Una
   || bad "host kit: the typed state, the onUnavailable hook or the release text policy is not wired"
 # The first start, when the server cannot be reached at once: with nothing cached, a lookup request
 # that got no answer is asked again within the lookup's budget (StartPolicy.kt's lookupAgainAfter,
-# tested in StartPolicyTest); "No bundle" is looked up again when a screen comes back to the front,
-# and the default unavailable screen offers Try again for it (and only for it).
+# tested in StartPolicyTest); "No bundle" and "not loaded" are tried again when a screen comes back to
+# the front, and the default unavailable screen offers Try again for them (and only for them).
 grep -q 'nothingCached, deadline, { SystemClock.elapsedRealtime() }, { Thread.sleep(it) }, { noActiveNetwork() }, { lookupStalled(it) },' "$M" \
   && grep -q 'onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null)' "$M" \
   && grep -q 'onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })' "$M" \
   && [ "$(grep -c 'facts) { recordStartOverride' "$M")" = 0 ] \
   && grep -q 'lookupAgainAfter(nothingCached, deadline - now(), askedAgain = asked - 1) ?: throw e' "${M%/*}/StartPolicy.kt" \
-  && grep -A6 '^  fun screenShown() {' "$M" | grep -q '(mutableState.value as? KeliverHostState.Unavailable)?.outcome == "no-bundle") start()' \
-  && grep -q 'val tryAgain = if (state.outcome == "no-bundle") ({ host.start() }) else null' "$S" \
+  && grep -A6 '^  fun screenShown() {' "$M" | grep -q '(mutableState.value as? KeliverHostState.Unavailable)?.canTryAgain == true) start()' \
+  && grep -q 'val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"$' "$M" && grep -q 'scope.launch { tryNotLoadedAgain() }' "$M" \
+  && grep -q 'val tryAgain = if (state.canTryAgain) ({ host.start() }) else null' "$S" \
   && grep -q 'TextButton(onClick = tryAgain) { Text(text = "Try again") }' "$S" \
-  && ok "first start: nothing cached, the lookup asks again within its budget; No bundle retries on return to the front and on Try again" \
+  && ok "first start: nothing cached, the lookup asks again within its budget; No bundle and not loaded retry on return to the front and on Try again" \
   || bad "first start: the lookup's second ask, the return-to-front retry or Try again is not wired"
 # Host kit K1, screen-failed: code that throws while a screen shows it is reported, and that
 # screen draws its unavailable slot and calls its onUnavailable (Treehouse's crashed widget).

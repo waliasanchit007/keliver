@@ -671,6 +671,7 @@ public object Keliver {
       crashWindow?.cancel()
       crashWindow = null
       guard.windowClosed(sequence)
+      log("crash rollback: sequence $sequence is off show before it proved healthy: ending the app now counts nothing")
     }
   }
 
@@ -1338,23 +1339,22 @@ public object Keliver {
     LaunchedEffect(Unit) { start() }
     // Live updates (UPDATES = "live", debug builds): the host listens for publishes while a
     // screen is on show. The composition outlives that (a tab not selected, a screen pushed over
-    // it), so this follows the view controller's lifecycle, as Android's KeliverScreen does.
+    // it), so this follows the view controller's lifecycle, as Android's KeliverScreen does, and
+    // UIKit's own word that the app left and came back (ScreenSignals.kt: crash rollback's marker
+    // must not stay set in an app the user left).
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-      var shown = false
+      val onShow = ScreenOnShow(onShown = { screenShown() }, onHidden = { screenHidden() })
       val observer = LifecycleEventObserver { _, event ->
-        if (event == Lifecycle.Event.ON_START && !shown) {
-          shown = true
-          screenShown()
-        } else if (event == Lifecycle.Event.ON_STOP && shown) {
-          shown = false
-          screenHidden()
-        }
+        if (event == Lifecycle.Event.ON_START) onShow.started() else if (event == Lifecycle.Event.ON_STOP) onShow.stopped()
       }
+      val background = AppBackgroundWatch(onBackground = { onShow.appInBackground() }, onForeground = { onShow.appInForeground() })
       lifecycle.addObserver(observer)
+      background.start()
       onDispose {
         lifecycle.removeObserver(observer)
-        if (shown) screenHidden()
+        background.stop()
+        onShow.stopped()
       }
     }
     val current by mutableState.collectAsState()

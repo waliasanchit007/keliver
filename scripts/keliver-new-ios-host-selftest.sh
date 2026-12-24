@@ -510,6 +510,20 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && ! grep -q 'rollbackProblem(manifestSequence(manifest.metadata), floor())' "$V" \
   && ok "WS6: crash rollback counts verified failures (load, exception, process end), sets aside at the threshold, keeps the floor's one exception, reports it" \
   || bad "WS6: crash rollback is not wired"
+# WS6: the marker of a bundle on trial is cleared by UIKit's own word that the app went to the
+# background too, not only by the lifecycle a hosted view controller reports (ScreenSignals.kt).
+SG="$H/src/commonMain/kotlin/com/example/demo/host/ScreenSignals.kt"
+grep -q '^internal class ScreenOnShow(' "$SG" && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/ScreenSignalsTest.kt" ] \
+  && grep -q 'val onShow = ScreenOnShow(onShown = { screenShown() }, onHidden = { screenHidden() })' "$V" \
+  && grep -q 'AppBackgroundWatch(onBackground = { onShow.appInBackground() }, onForeground = { onShow.appInForeground() })' "$V" \
+  && ok "WS6: a screen is off show when the app goes to the background, by the lifecycle or by UIKit, once per change" \
+  || bad "WS6: a screen's end of show hangs on the lifecycle alone"
+# "Bundle did not load" is tried again as "No bundle" is: Try again, a later screen, a return to the front.
+grep -q 'val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"$' "$V" \
+  && grep -q 'if (started) return tryNotLoadedAgain()' "$V" && grep -q 'val tryAgain = if (s.canTryAgain) ({ Keliver.start() }) else null' "$V" \
+  && [ "$(grep -c 'tryAgainOnReturn.watch()' "$V")" = 2 ] \
+  && ok "a bundle that did not load is tried again: Try again, a later screen, the app's return to the front" \
+  || bad "a bundle that did not load is not tried again"
 # Start policy, as on Android: the decision (src/commonMain/StartPolicy.kt, the Android host's file)
 # and its JVM tests; HostConfig's START_POLICY (parallel when empty); crash rollback decides
 # as network-first; each start logs its policy; every index read keeps the override for the next
