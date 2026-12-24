@@ -110,7 +110,7 @@ class FormsLockTest {
     assertEquals(
       setOf(
         "animated-ref", "animation-spec", "annotated-string", "call-record", "defaults-call", "enter-exit-transition",
-        "keyboard-actions", "per-frame", "per-frame-layer", "reveal-ack", "reveal-answers", "semantics-actions", "style-wire",
+        "keyboard-actions", "lazy-runs", "per-frame", "per-frame-layer", "reveal-ack", "reveal-answers", "semantics-actions", "style-wire",
         "window-insets",
       ),
       lock.forms.keys,
