@@ -93,7 +93,10 @@ internal class ReconciledText private constructor(
     flushScheduled = true
     frames.onNextFrame {
       flushScheduled = false
+      val before = machine.shown
       machine.flush(now = false)?.let { send(it) }
+      if (machine.shown != before) tick++
+      if (machine.waiting) scheduleFlush()
     }
   }
 

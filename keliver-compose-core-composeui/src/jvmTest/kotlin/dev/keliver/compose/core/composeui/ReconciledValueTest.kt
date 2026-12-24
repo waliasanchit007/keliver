@@ -96,8 +96,12 @@ class ReconciledValueTest {
     val f = field(v("12"))
     f.type("12x")
     assertEquals("12x", f.show(v("12"), 0).text)
-    // Answered, and its value is still "12": the character is rejected.
+    // Answered, and its value is still "12": late, or the character is rejected. Two frames later nothing newer came: it is rejected.
+    assertEquals("12x", f.show(v("12"), 1).text)
+    frame()
+    frame()
     assertEquals("12", f.show(v("12"), 1).text)
+    assertEquals(1, sent.size, "nothing to tell the guest")
   }
 
   @Test fun aCaretMoveBetweenAKeystrokeAndItsAnswerStays() {
@@ -220,6 +224,9 @@ class ReconciledValueTest {
     f.currentValue(v("hello"), 7) { sent += it }
     f.type("hello!")
     assertEquals("hello!", f.show(v("hello"), 7).text)
+    f.show(v("hello"), 8)
+    frame()
+    frame()
     assertEquals("hello", f.show(v("hello"), 8).text, "answered the one keystroke and kept 'hello'")
   }
 

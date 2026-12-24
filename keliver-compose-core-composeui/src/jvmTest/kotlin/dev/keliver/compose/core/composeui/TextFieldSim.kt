@@ -149,6 +149,7 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
   /** How many events the field sent. */
   var sent = 0
     private set
+  private var emptyAt = 0
   override val messages = mutableListOf<String>()
   override val guest get() = state.text
 
@@ -163,6 +164,7 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
 
   private fun put(v: TextFieldValue) {
     sent++
+    if (v.text.isEmpty()) emptyAt = sent
     uplink += Ime(v)
   }
 
@@ -219,8 +221,11 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
     ownUndrawn = false
   }
 
-  /** What the person last saw the app draw (what the host read). */
+  /** What the host last saw the app draw. */
   val seen: String get() = last.value.text
+
+  /** The host has seen the app draw some of the text now in the field (a message, since the field was last empty). */
+  val drew: Boolean get() = seen.isNotEmpty() && last.answered > emptyAt
 
   /** The host reads one frame, or several at once. */
   fun hostStep(coalesce: Int = 0) {
@@ -230,9 +235,11 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
     shown
   }
 
-  /** The host's next frame. */
+  /** The host's next frame. What a late guest had not drawn yet lands by then. */
   fun frame() {
     shown
+    if (late && last.answered > 0 && downlink.isEmpty() && drawn != state) draw()
+    if (late && last.answered > 0) hostStep()
     val now = frames.toList()
     frames.clear()
     now.forEach { it() }

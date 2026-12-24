@@ -200,29 +200,36 @@ class TextFieldOracleTest {
     // on what only the slow screen still shows is another intent than on the instant one.
     var own = false
     var set = false
+    var front = false
     log += "values=$values"
     repeat(steps(seed)) {
       if (own && slow.idle) {
         own = false
         set = false
       }
+      if (!own) front = false
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
       val composed = slow.shown.composition != null
       val acts: List<Act> = when (r.nextInt(12)) {
         0, 1, 2, 3 -> listOf(Act.Type(pieces.random(r)))
         4 -> if (set || (own && composed)) emptyList() else listOf(Act.Compose(composing.random(r)))
-        5 -> listOf(if (r.nextBoolean()) Act.Region else Act.Compose(null))
+        5 -> listOf(if (!front && r.nextBoolean()) Act.Region else Act.Compose(null))
         6 -> if (set) emptyList() else listOf(Act.Backspace)
-        7 -> if (own) listOf(Act.End) else listOf(Act.Left)
+        7 -> if (front) emptyList() else listOf(if (own) Act.End else Act.Left)
         8 -> if (set) emptyList() else listOf(Act.Home)
         9 -> if (set) emptyList() else listOf(Act.SelectAll)
         else -> when {
           own -> emptyList()
-          sets && r.nextBoolean() -> listOf(Act.Compose(null), Act.End, Act.Set(listOf("Yes", "No thanks", "\uD83D\uDE00").random(r)))
-          else -> listOf(Act.Compose(null), Act.Send(keyboard = slow.seen.isEmpty() || r.nextBoolean()))
+          sets && r.nextBoolean() -> listOf(Act.Compose(null), Act.End, Act.Set(listOf("Yes", "No thanks", "\uD83C\uDF89").random(r)))
+          else -> listOf(Act.Compose(null), Act.Send(keyboard = !slow.drew || r.nextBoolean()))
         }
       }
       for (a in acts) {
+        // The same letter typed over itself, selected: a field reports no change of text, so nobody can tell it from a tap.
+        val typed = if (own && (a is Act.Type || a is Act.Compose)) edited(slow.shown, a) else null
+        if (typed != null && !slow.shown.selection.collapsed && typed.text == slow.shown.text) continue
+        if (a == Act.Home || (a is Act.Send && slow.shown.selection.min < slow.shown.text.length)) front = true
+        if (a is Act.Set && (a.text == slow.seen || a.text == slow.guest)) continue
         if (a is Act.Set) set = true
         if (a is Act.Set || a is Act.Send) own = true
         log += "$a"
@@ -258,7 +265,7 @@ class TextFieldOracleTest {
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
       val send = !own && r.nextInt(8) == 0
       if (send) own = true
-      val a = if (send) Act.Send(keyboard = slow.seen.isEmpty() || r.nextBoolean()) else Act.Type(listOf("1", "2", "3", "x", "l", "l").random(r))
+      val a = if (send) Act.Send(keyboard = !slow.drew || r.nextBoolean()) else Act.Type(listOf("1", "2", "3", "x", "l", "l").random(r))
       log += "$a"
       instant.act(a)
       slow.act(a)
