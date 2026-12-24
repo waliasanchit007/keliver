@@ -95,6 +95,29 @@ class B5ProbesTest {
     assertEquals(0L, FrameWindow.fields(log.between(3_000_000, 4_000_000))["n_pfFrames"])
   }
 
+  @Test fun theWorkLeftAfterABackIsEveryFrameButTheBacksOwn() {
+    // The UP at 1000 ms: the back's own frame (30 ms), the tell (1 ms), the shell's composition (90 ms), an empty frame.
+    val log = logOf(980L to 990L, 1005L to 1035L, 1040L to 1041L, 1056L to 1146L, 1160L to 1161L, 1900L to 1950L)
+    val f = BackFrames.fields(log.between(1_000_000, 1_600_000), upUs = 1_000_000)
+    assertEquals(30_000L, f["n_afterOwnUs"])
+    assertEquals(3L, f["n_afterFrames"])
+    assertEquals(90_000L, f["n_afterMaxUs"])
+    assertEquals(92_000L, f["n_afterSumUs"])
+    assertEquals(146_000L, f["n_afterEndUs"]) // the last LONG frame, not the empty one after it
+  }
+
+  @Test fun aBackWithNothingLeftSaysZeroAndABackWithNoFrameSaysNothing() {
+    val f = BackFrames.fields(logOf(1005L to 1010L).between(1_000_000, 1_600_000), upUs = 1_000_000)
+    assertEquals(0L, f["n_afterFrames"])
+    assertEquals(0L, f["n_afterMaxUs"])
+    assertEquals(0L, f["n_afterEndUs"])
+    assertEquals(emptyMap<String, Long>(), BackFrames.fields(emptyList(), upUs = 1_000_000))
+  }
+
+  @Test fun theReTapIsAnOpenAndABackIsNot() {
+    assertEquals(listOf("open", "open-prep", "open-re"), listOf("open", "open-prep", "open-re", "back", "reload", "api-small").filter(::isOpenStep))
+  }
+
   @Test fun aCallIsLookedUpAsTheFrameThatHeldItAndTheFrameIsNeverShorterThanTheCall() {
     // Wall clock = monotonic + 5_000_000 ms: the offset is 5e9 us. The call ended at wall 5_001_070 ms = mono 1070 ms.
     val offsetUs = 5_000_000_000L

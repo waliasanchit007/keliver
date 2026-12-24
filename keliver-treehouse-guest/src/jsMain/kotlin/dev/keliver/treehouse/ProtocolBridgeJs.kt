@@ -72,7 +72,7 @@ internal fun frameCacheMarkerElement(marker: FrameCacheMarker): dynamic {
 
 @OptIn(ExperimentalSerializationApi::class, RedwoodCodegenApi::class, ExperimentalKeliverHostFeaturesApi::class)
 internal class FastGuestProtocolAdapter(
-  override val json: Json = Json.Default,
+  override val json: Json = Json { ignoreUnknownKeys = true },
   hostVersion: RedwoodVersion,
   private val widgetSystemFactory: ProtocolWidgetSystemFactory,
   private val mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing,
