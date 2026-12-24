@@ -7,15 +7,15 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 
 | module | samples | compile | rendered | match | unpromoted | ms4 | experimental | nopr | never | jvm-only | android-only | unmapped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| material3 | 179 | 81 | 79 | 79 | 0 | 69 | 0 | 1 | 4 | 8 | 16 | 0 |
-| foundation | 165 | 45 | 41 | 40 | 1 | 45 | 4 | 13 | 40 | 0 | 17 | 0 |
-| foundation-layout | 124 | 36 | 36 | 36 | 0 | 52 | 9 | 0 | 4 | 0 | 23 | 0 |
-| animation | 49 | 6 | 6 | 6 | 0 | 29 | 2 | 1 | 1 | 0 | 10 | 0 |
-| animation-core | 37 | 8 | 5 | 5 | 0 | 18 | 3 | 0 | 4 | 0 | 4 | 0 |
+| material3 | 179 | 89 | 87 | 87 | 0 | 61 | 0 | 1 | 4 | 8 | 16 | 0 |
+| foundation | 165 | 46 | 42 | 41 | 1 | 46 | 4 | 11 | 40 | 0 | 17 | 0 |
+| foundation-layout | 124 | 41 | 41 | 41 | 0 | 47 | 9 | 0 | 4 | 0 | 23 | 0 |
+| animation | 49 | 8 | 6 | 6 | 0 | 27 | 2 | 1 | 1 | 0 | 10 | 0 |
+| animation-core | 37 | 9 | 5 | 5 | 0 | 17 | 3 | 0 | 4 | 0 | 4 | 0 |
 | ui | 141 | 27 | 24 | 24 | 0 | 26 | 3 | 1 | 60 | 3 | 21 | 0 |
-| **all** | 695 | 203 | 191 | 190 | 1 | 239 | 21 | 16 | 113 | 11 | 91 | 0 |
+| **all** | 695 | 220 | 205 | 204 | 1 | 224 | 21 | 14 | 113 | 11 | 91 | 0 |
 
-**81 of 179 material3 samples compile; 79 match.**
+**89 of 179 material3 samples compile; 87 match.**
 
 ## Compiles, but no test draws it
 
@@ -26,7 +26,10 @@ would draw wrongly is not found here):
 |---|---|
 | `animation-core/KeyframesBuilderSample.kt/FloatKeyframesBuilder` | takes arguments |
 | `animation-core/KeyframesBuilderSample.kt/FloatKeyframesBuilderInline` | takes arguments |
+| `animation-core/KeyframesBuilderSample.kt/KeyframesBuilderForPosition` | takes arguments |
 | `animation-core/KeyframesBuilderSample.kt/KeyframesBuilderWithEasing` | takes arguments |
+| `animation/AnimatedContentSamples.kt/AnimatedContentTransitionSpecSample` | takes arguments |
+| `animation/AnimatedVisibilitySamples.kt/AnimatedFloatingActionButton` | takes arguments |
 | `foundation/BasicTextFieldSamples.kt/BasicTextFieldStateCompleteSample` | takes arguments |
 | `foundation/BasicTextFieldSamples.kt/BasicTextFieldStateEditSample` | takes arguments |
 | `foundation/BasicTextFieldSamples.kt/BasicTextFieldTextDerivedStateSample` | takes arguments |
@@ -47,8 +50,8 @@ The samples that call a semantics modifier (`semantics`, `clearAndSetSemantics`,
 | `foundation/ProgressSemanticsSamples.kt/DeterminateProgressSemanticsSample` | compiles |  |
 | `foundation/ProgressSemanticsSamples.kt/IndeterminateProgressSemanticsSample` | compiles |  |
 | `material3/BadgeSamples.kt/NavigationBarItemWithBadge` | compiles |  |
-| `material3/NavigationRailSamples.kt/ModalWideNavigationRailSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]; stub: `ModalWideNavigationRail` (composable function in `androidx.compose.ma [ModalWideNavigationRail] |
-| `material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder] |
+| `material3/NavigationRailSamples.kt/ModalWideNavigationRailSample` | ms4 | MS4-19 [MenuOpen, StarBorder]; stub: `Icons.Outlined.Home` is not in the guest: the host draws an icon by i [Icons.Outlined.Home]; stub: `Icons.Outlined.FavoriteBorder` is not in the guest: the host draws an [Icons.Outlined.FavoriteBorder]; stub: `ModalWideNavigationRail` (composable function in `androidx.compose.ma [ModalWideNavigationRail] |
+| `material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample` | ms4 | MS4-19 [MenuOpen, StarBorder]; stub: `Icons.Outlined.Home` is not in the guest: the host draws an icon by i [Icons.Outlined.Home]; stub: `Icons.Outlined.FavoriteBorder` is not in the guest: the host draws an [Icons.Outlined.FavoriteBorder] |
 | `material3/RadioButtonSamples.kt/RadioButtonSample` | compiles |  |
 | `material3/SwitchSamples.kt/SwitchSample` | compiles |  |
 | `material3/SwitchSamples.kt/SwitchWithThumbIconSample` | compiles |  |

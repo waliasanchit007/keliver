@@ -4,10 +4,10 @@ public abstract interface annotation class dev/keliver/compose/KeliverErrorStub 
 public abstract interface annotation class dev/keliver/compose/KeliverExperimentalApi : java/lang/annotation/Annotation {
 }
 
-public final class dev/keliver/compose/animation/AnimatedContentTransitionScope {
+public final class dev/keliver/compose/animation/AnimatedContentTransitionScope : dev/keliver/compose/animation/core/Transition$Segment {
 	public static final field $stable I
-	public final fun getInitialState ()Ljava/lang/Object;
-	public final fun getTargetState ()Ljava/lang/Object;
+	public fun getInitialState ()Ljava/lang/Object;
+	public fun getTargetState ()Ljava/lang/Object;
 	public final fun slideIntoContainer (Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/compose/animation/EnterTransition;
 	public final fun slideIntoContainer (Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ljava/lang/Void;
 	public static synthetic fun slideIntoContainer$default (Ldev/keliver/compose/animation/AnimatedContentTransitionScope;Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/compose/animation/EnterTransition;
@@ -1423,6 +1423,7 @@ public final class dev/keliver/compose/material/icons/Icons {
 public final class dev/keliver/compose/material/icons/Icons$AutoMirrored {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored;
+	public final fun getDefault ()Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Filled;
 }
 
 public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$Filled {
@@ -1433,6 +1434,21 @@ public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$Filled 
 public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$Outlined {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Outlined;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$Rounded {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Rounded;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$Sharp {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Sharp;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$TwoTone {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored$TwoTone;
 }
 
 public final class dev/keliver/compose/material/icons/Icons$Filled {
@@ -1448,6 +1464,16 @@ public final class dev/keliver/compose/material/icons/Icons$Outlined {
 public final class dev/keliver/compose/material/icons/Icons$Rounded {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$Rounded;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$Sharp {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$Sharp;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$TwoTone {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$TwoTone;
 }
 
 public final class dev/keliver/compose/material3/AlertDialogDefaults {
@@ -2644,8 +2670,8 @@ public final class dev/keliver/compose/remote/RemoteCommandException : java/lang
 public final class dev/keliver/compose/remote/RemoteObject {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/remote/RemoteObject$Companion;
-	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;ZLkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;ZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun assign (ILkotlinx/serialization/json/JsonElement;ILkotlinx/serialization/json/JsonObject;)V
 	public final fun attach ()Lkotlin/jvm/functions/Function0;
 	public final fun bind (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/remote/RemoteObjectWire;
@@ -4491,15 +4517,83 @@ public final class dev/keliver/compose/ui/unit/DpCodec : dev/keliver/compose/wir
 }
 
 public final class dev/keliver/compose/ui/unit/DpKt {
+	public static final fun coerceAtLeast-RrD7v-g (FF)F
+	public static final fun coerceAtMost-RrD7v-g (FF)F
+	public static final fun coerceIn-ovuwFGg (FFF)F
 	public static final fun getDp (D)F
 	public static final fun getDp (F)F
 	public static final fun getDp (I)F
+	public static final fun isFinite-Gh-9aM4 (F)Z
 	public static final fun isSpecified-Gh-9aM4 (F)Z
 	public static final fun isUnspecified-Gh-9aM4 (F)Z
+	public static final fun lerp-Qyo_5uw (FFF)F
 	public static final fun max-RrD7v-g (FF)F
 	public static final fun min-RrD7v-g (FF)F
+	public static final fun takeOrElse-6IOWxtk (FLkotlin/jvm/functions/Function0;)F
 	public static final fun times-I2ib9OI (FF)F
 	public static final fun times-I2ib9OI (IF)F
+}
+
+public final class dev/keliver/compose/ui/unit/DpOffset {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/unit/DpOffset$Companion;
+	public synthetic fun <init> (FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-2cwfqtY ()F
+	public final fun component2-2cwfqtY ()F
+	public final fun copy-RrD7v-g (FF)Ldev/keliver/compose/ui/unit/DpOffset;
+	public static synthetic fun copy-RrD7v-g$default (Ldev/keliver/compose/ui/unit/DpOffset;FFILjava/lang/Object;)Ldev/keliver/compose/ui/unit/DpOffset;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX-2cwfqtY ()F
+	public final fun getY-2cwfqtY ()F
+	public fun hashCode ()I
+	public final fun minus (Ldev/keliver/compose/ui/unit/DpOffset;)Ldev/keliver/compose/ui/unit/DpOffset;
+	public final fun plus (Ldev/keliver/compose/ui/unit/DpOffset;)Ldev/keliver/compose/ui/unit/DpOffset;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/unit/DpOffset$Companion {
+	public final fun getUnspecified ()Ldev/keliver/compose/ui/unit/DpOffset;
+	public final fun getZero ()Ldev/keliver/compose/ui/unit/DpOffset;
+}
+
+public final class dev/keliver/compose/ui/unit/DpSize {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/unit/DpSize$Companion;
+	public synthetic fun <init> (FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-2cwfqtY ()F
+	public final fun component2-2cwfqtY ()F
+	public final fun copy-RrD7v-g (FF)Ldev/keliver/compose/ui/unit/DpSize;
+	public static synthetic fun copy-RrD7v-g$default (Ldev/keliver/compose/ui/unit/DpSize;FFILjava/lang/Object;)Ldev/keliver/compose/ui/unit/DpSize;
+	public final fun div (F)Ldev/keliver/compose/ui/unit/DpSize;
+	public final fun div (I)Ldev/keliver/compose/ui/unit/DpSize;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight-2cwfqtY ()F
+	public final fun getWidth-2cwfqtY ()F
+	public fun hashCode ()I
+	public final fun minus (Ldev/keliver/compose/ui/unit/DpSize;)Ldev/keliver/compose/ui/unit/DpSize;
+	public final fun plus (Ldev/keliver/compose/ui/unit/DpSize;)Ldev/keliver/compose/ui/unit/DpSize;
+	public final fun times (F)Ldev/keliver/compose/ui/unit/DpSize;
+	public final fun times (I)Ldev/keliver/compose/ui/unit/DpSize;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/unit/DpSize$Companion {
+	public final fun getUnspecified ()Ldev/keliver/compose/ui/unit/DpSize;
+	public final fun getZero ()Ldev/keliver/compose/ui/unit/DpSize;
+}
+
+public final class dev/keliver/compose/ui/unit/DpSizeKt {
+	public static final fun getCenter (Ldev/keliver/compose/ui/unit/DpSize;)Ldev/keliver/compose/ui/unit/DpOffset;
+	public static final fun isSpecified (Ldev/keliver/compose/ui/unit/DpOffset;)Z
+	public static final fun isSpecified (Ldev/keliver/compose/ui/unit/DpSize;)Z
+	public static final fun isUnspecified (Ldev/keliver/compose/ui/unit/DpOffset;)Z
+	public static final fun isUnspecified (Ldev/keliver/compose/ui/unit/DpSize;)Z
+	public static final fun lerp (Ldev/keliver/compose/ui/unit/DpOffset;Ldev/keliver/compose/ui/unit/DpOffset;F)Ldev/keliver/compose/ui/unit/DpOffset;
+	public static final fun lerp (Ldev/keliver/compose/ui/unit/DpSize;Ldev/keliver/compose/ui/unit/DpSize;F)Ldev/keliver/compose/ui/unit/DpSize;
+	public static final fun takeOrElse (Ldev/keliver/compose/ui/unit/DpOffset;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/ui/unit/DpOffset;
+	public static final fun takeOrElse (Ldev/keliver/compose/ui/unit/DpSize;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/ui/unit/DpSize;
+	public static final fun times (FLdev/keliver/compose/ui/unit/DpSize;)Ldev/keliver/compose/ui/unit/DpSize;
+	public static final fun times (ILdev/keliver/compose/ui/unit/DpSize;)Ldev/keliver/compose/ui/unit/DpSize;
 }
 
 public final class dev/keliver/compose/ui/unit/IntOffset {
@@ -4510,11 +4604,17 @@ public final class dev/keliver/compose/ui/unit/IntOffset {
 	public final fun component2 ()I
 	public final fun copy (II)Ldev/keliver/compose/ui/unit/IntOffset;
 	public static synthetic fun copy$default (Ldev/keliver/compose/ui/unit/IntOffset;IIILjava/lang/Object;)Ldev/keliver/compose/ui/unit/IntOffset;
+	public final fun div (F)Ldev/keliver/compose/ui/unit/IntOffset;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getX ()I
 	public final fun getY ()I
 	public fun hashCode ()I
+	public final fun minus (Ldev/keliver/compose/ui/unit/IntOffset;)Ldev/keliver/compose/ui/unit/IntOffset;
+	public final fun plus (Ldev/keliver/compose/ui/unit/IntOffset;)Ldev/keliver/compose/ui/unit/IntOffset;
+	public final fun rem (I)Ldev/keliver/compose/ui/unit/IntOffset;
+	public final fun times (F)Ldev/keliver/compose/ui/unit/IntOffset;
 	public fun toString ()Ljava/lang/String;
+	public final fun unaryMinus ()Ldev/keliver/compose/ui/unit/IntOffset;
 }
 
 public final class dev/keliver/compose/ui/unit/IntOffset$Companion {
@@ -4540,16 +4640,34 @@ public final class dev/keliver/compose/ui/unit/IntSize {
 	public final fun component2 ()I
 	public final fun copy (II)Ldev/keliver/compose/ui/unit/IntSize;
 	public static synthetic fun copy$default (Ldev/keliver/compose/ui/unit/IntSize;IIILjava/lang/Object;)Ldev/keliver/compose/ui/unit/IntSize;
+	public final fun div (I)Ldev/keliver/compose/ui/unit/IntSize;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getHeight ()I
 	public final fun getWidth ()I
 	public fun hashCode ()I
+	public final fun times (I)Ldev/keliver/compose/ui/unit/IntSize;
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/keliver/compose/ui/unit/IntSize$Companion {
 	public final fun getZero ()Ldev/keliver/compose/ui/unit/IntSize;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/unit/IntSizeKt {
+	public static final fun getCenter (Ldev/keliver/compose/ui/unit/IntSize;)Ldev/keliver/compose/ui/unit/IntOffset;
+	public static final fun lerp (Ldev/keliver/compose/ui/unit/IntOffset;Ldev/keliver/compose/ui/unit/IntOffset;F)Ldev/keliver/compose/ui/unit/IntOffset;
+	public static final fun lerp (Ldev/keliver/compose/ui/unit/IntSize;Ldev/keliver/compose/ui/unit/IntSize;F)Ldev/keliver/compose/ui/unit/IntSize;
+	public static final fun minus-3MmeM6k (JLdev/keliver/compose/ui/unit/IntOffset;)J
+	public static final fun minus-Uv8p0NA (Ldev/keliver/compose/ui/unit/IntOffset;J)J
+	public static final fun plus-3MmeM6k (JLdev/keliver/compose/ui/unit/IntOffset;)J
+	public static final fun plus-Uv8p0NA (Ldev/keliver/compose/ui/unit/IntOffset;J)J
+	public static final fun round-k-4lQ0M (J)Ldev/keliver/compose/ui/unit/IntOffset;
+	public static final fun roundToIntSize-uvyYCjk (J)Ldev/keliver/compose/ui/unit/IntSize;
+	public static final fun times (ILdev/keliver/compose/ui/unit/IntSize;)Ldev/keliver/compose/ui/unit/IntSize;
+	public static final fun toIntSize-uvyYCjk (J)Ldev/keliver/compose/ui/unit/IntSize;
+	public static final fun toOffset (Ldev/keliver/compose/ui/unit/IntOffset;)J
+	public static final fun toSize (Ldev/keliver/compose/ui/unit/IntSize;)J
 }
 
 public final class dev/keliver/compose/ui/unit/IntSizeSerializer : kotlinx/serialization/KSerializer {
@@ -4615,6 +4733,8 @@ public final class dev/keliver/compose/ui/unit/TextUnitKt {
 	public static final fun getSp (I)J
 	public static final fun isSpecified-P9ZER6I (J)Z
 	public static final fun isUnspecified-P9ZER6I (J)Z
+	public static final fun lerp-zvlHz4A (JJF)J
+	public static final fun takeOrElse-muE589k (JLkotlin/jvm/functions/Function0;)J
 }
 
 public final class dev/keliver/compose/ui/unit/TextUnitType {

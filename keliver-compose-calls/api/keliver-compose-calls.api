@@ -3573,6 +3573,18 @@ public final class dev/keliver/compose/ui/text/GeneratedRecordingKt {
 	public static synthetic fun drawText-_nx7jhA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
 }
 
+public final class dev/keliver/compose/ui/text/TextMeasurer {
+	public static final field $stable I
+}
+
+public final class dev/keliver/compose/ui/text/TextMeasurerKt {
+	public static final fun drawText-JXt8gzc (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/TextMeasurer;Ldev/keliver/compose/ui/text/AnnotatedString;JLdev/keliver/compose/ui/text/TextStyle;IZIJI)V
+	public static final fun drawText-JXt8gzc (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/TextMeasurer;Ljava/lang/String;JLdev/keliver/compose/ui/text/TextStyle;IZIJI)V
+	public static synthetic fun drawText-JXt8gzc$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/TextMeasurer;Ldev/keliver/compose/ui/text/AnnotatedString;JLdev/keliver/compose/ui/text/TextStyle;IZIJIILjava/lang/Object;)V
+	public static synthetic fun drawText-JXt8gzc$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/TextMeasurer;Ljava/lang/String;JLdev/keliver/compose/ui/text/TextStyle;IZIJIILjava/lang/Object;)V
+	public static final fun rememberTextMeasurer (ILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/text/TextMeasurer;
+}
+
 public final class dev/keliver/compose/ui/text/input/GeneratedCallAliasesKt {
 	public static final fun PasswordVisualTransformation (Ljava/lang/Character;)Ldev/keliver/calls/compose/ui/text/input/PasswordVisualTransformation;
 	public static synthetic fun PasswordVisualTransformation$default (Ljava/lang/Character;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/PasswordVisualTransformation;
