@@ -17,6 +17,8 @@
 
 package dev.keliver.compose.formgoldens
 
+import dev.keliver.compose.animation.AnimatedContentTransitionScope
+import dev.keliver.compose.animation.animatedContentTransitionScope
 import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimatedRefCodec
 import dev.keliver.compose.animation.core.LinearEasing
@@ -24,6 +26,7 @@ import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.animation.core.wire
 import dev.keliver.compose.animation.fadeIn
 import dev.keliver.compose.animation.fadeOut
+import dev.keliver.compose.animation.slideIn
 import dev.keliver.compose.animation.togetherWith
 import dev.keliver.compose.foundation.layout.InsetsPaddingValues
 import dev.keliver.compose.foundation.layout.PaddingValuesCodec
@@ -41,6 +44,7 @@ import dev.keliver.compose.ui.text.SpanStyle
 import dev.keliver.compose.ui.text.SpanStyleCodec
 import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.text.style.TextAlign
+import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import dev.keliver.compose.wire.AnnotatedStringWire
@@ -70,7 +74,11 @@ class FormGoldensTest {
 
   @Test fun enterExitTransition() {
     val t = (fadeIn(tween(100, easing = LinearEasing)) togetherWith fadeOut(tween(50, easing = LinearEasing))).using(null)
-    assertEquals(FormGoldens.ENTER_EXIT_TRANSITION, t.toWire().toString())
+    // Version 2: the parts whose offsets are lines of the size.
+    val leaves = animatedContentTransitionScope(0, 1)
+      .slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(50, easing = LinearEasing)) { it / 4 }
+    val slides = (slideIn(tween(100, easing = LinearEasing)) { IntOffset(-it.width / 2, 40) } togetherWith leaves).using(null)
+    assertEquals(FormGoldens.ENTER_EXIT_TRANSITION, t.toWire().toString() + "\n" + slides.toWire().toString())
   }
 
   @Test fun windowInsets() {

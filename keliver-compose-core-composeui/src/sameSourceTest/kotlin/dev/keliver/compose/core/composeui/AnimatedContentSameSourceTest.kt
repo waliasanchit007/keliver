@@ -42,6 +42,8 @@ import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentSeveralCh
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentSizePanel as GuestAnimatedContentSizePanel
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentSlidePanel as GuestAnimatedContentSlidePanel
 import dev.keliver.compose.core.composeui.samples.guest.CrossfadePanel as GuestCrossfadePanel
+import dev.keliver.compose.core.composeui.samples.guest.SlideContainerOffsetPanel as GuestSlideContainerOffsetPanel
+import dev.keliver.compose.core.composeui.samples.guest.SlideVisibilityPanel as GuestSlideVisibilityPanel
 import dev.keliver.compose.core.composeui.samples.native.AnimatedContentDefaultPanel as NativeAnimatedContentDefaultPanel
 import dev.keliver.compose.core.composeui.samples.native.AnimatedContentEffectsPanel as NativeAnimatedContentEffectsPanel
 import dev.keliver.compose.core.composeui.samples.native.AnimatedContentHostStatePanel as NativeAnimatedContentHostStatePanel
@@ -49,6 +51,8 @@ import dev.keliver.compose.core.composeui.samples.native.AnimatedContentSeveralC
 import dev.keliver.compose.core.composeui.samples.native.AnimatedContentSizePanel as NativeAnimatedContentSizePanel
 import dev.keliver.compose.core.composeui.samples.native.AnimatedContentSlidePanel as NativeAnimatedContentSlidePanel
 import dev.keliver.compose.core.composeui.samples.native.CrossfadePanel as NativeCrossfadePanel
+import dev.keliver.compose.core.composeui.samples.native.SlideContainerOffsetPanel as NativeSlideContainerOffsetPanel
+import dev.keliver.compose.core.composeui.samples.native.SlideVisibilityPanel as NativeSlideVisibilityPanel
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -166,6 +170,17 @@ class AnimatedContentSameSourceTest {
 
   @Test fun animatedContentWithSlideIntoContainerMatchesNative() = runComposeUiTest {
     check(schedule({ NativeAnimatedContentSlidePanel(it) }, { GuestAnimatedContentSlidePanel(it) }, oneChange, "slide"))
+  }
+
+  /** §48: in and out again, so the enter and the exit offsets are both compared; the lambdas are the guest's, evaluated on the host as lines. */
+  private val inAndOut = oneChange + Event.Set(2) + oneChange.drop(1)
+
+  @Test fun slidesWithOffsetLambdasMatchNative() = runComposeUiTest {
+    check(schedule({ NativeSlideVisibilityPanel(it) }, { GuestSlideVisibilityPanel(it) }, inAndOut, "slide-offsets"))
+  }
+
+  @Test fun containerSlidesWithOffsetLambdasMatchNative() = runComposeUiTest {
+    check(schedule({ NativeSlideContainerOffsetPanel(it) }, { GuestSlideContainerOffsetPanel(it) }, inAndOut, "slide-container-offsets"))
   }
 
   @Test fun animatedContentWithASizeTransformMatchesNative() = runComposeUiTest {

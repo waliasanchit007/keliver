@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import android.provider.Settings
 import android.text.format.DateFormat
 import java.util.Locale
 import dev.keliver.treehouse.FrameStore
@@ -23,7 +24,8 @@ internal fun platformFrameStore(context: Context): FrameStore? = runCatching { a
 /**
  * The device's configuration as the key's one string (5.1): what changes how a frame lays out or what it shows. A frame for another
  * configuration is another file, never a wrong one: **the dark-mode setting is in it** (the host's theme follows it, MS4-14b), the
- * font scale, density, size, layout direction, language and the 12/24-hour setting.
+ * font scale, density, size, layout direction, languages, the 12/24-hour setting and the animation duration scale: every setting that
+ * `UiConfiguration` tells a guest.
  */
 @Suppress("DEPRECATION")
 internal fun platformFrameConfiguration(context: Context): String {
@@ -34,5 +36,6 @@ internal fun platformFrameConfiguration(context: Context): String {
   val process = if (Build.VERSION.SDK_INT >= 24) LocaleList.getDefault().toLanguageTags() else Locale.getDefault().toLanguageTag()
   return "android;night=${c.uiMode and Configuration.UI_MODE_NIGHT_MASK};font=${c.fontScale};dpi=${c.densityDpi};" +
     "w=${c.screenWidthDp};h=${c.screenHeightDp};dir=${c.layoutDirection};locale=${frameLocaleKey(configured, process)};" +
-    "h24=${DateFormat.is24HourFormat(context)}"
+    "h24=${DateFormat.is24HourFormat(context)};" +
+    "motion=${Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)}"
 }

@@ -223,30 +223,6 @@ public fun shrinkOut(animationSpec: Any?, shrinkTowards: Any? = null, clip: Any?
 @dev.keliver.compose.KeliverErrorStub
 public fun shrinkVertically(animationSpec: Any?, shrinkTowards: Any? = null, clip: Any? = null, targetHeight: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'initialOffset': `(androidx.compose.ui.unit.IntSize)->androidx.compose.ui.unit.IntOffset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideIn(animationSpec: Any? = null, initialOffset: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `slideInHorizontally` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'initialOffsetX': `(kotlin.Int)->kotlin.Int` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideInHorizontally(animationSpec: Any? = null, initialOffsetX: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `slideInVertically` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'initialOffsetY': `(kotlin.Int)->kotlin.Int` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideInVertically(animationSpec: Any?, initialOffsetY: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: 'targetOffset': `(androidx.compose.ui.unit.IntSize)->androidx.compose.ui.unit.IntOffset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideOut(animationSpec: Any? = null, targetOffset: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `slideOutHorizontally` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'targetOffsetX': `(kotlin.Int)->kotlin.Int` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideOutHorizontally(animationSpec: Any? = null, targetOffsetX: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `slideOutVertically` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'targetOffsetY': `(kotlin.Int)->kotlin.Int` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideOutVertically(animationSpec: Any?, targetOffsetY: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun splineBasedDecay(density: Any?): Nothing = throw UnsupportedOperationException()

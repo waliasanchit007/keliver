@@ -177,7 +177,7 @@ public class Animatable<T, V : AnimationVector>(
           val (values, velocities, finished) = when (scale) {
             1f -> curve(now - start)
             0f -> Triple(FloatArray(to.size) { to[it] }, FloatArray(to.size), true)
-            else -> curve(((now - start) / scale.toDouble()).toLong())
+            else -> curve(((now - start) / scale).toLong())
           }
           @Suppress("UNCHECKED_CAST")
           value = typeConverter.convertFromVector(from.newVector(values) as V)

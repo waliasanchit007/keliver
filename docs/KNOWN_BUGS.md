@@ -929,9 +929,9 @@ differs from Compose, each a compile error or a documented difference, not a sil
     infinite (a gradient's default end, the default radius) crosses as JSON null. A `SolidColor` brush is a colour, as in Compose.
   - **`LineBreak` is its three presets** (`Simple`, `Heading`, `Paragraph`, plus `Unspecified`): Compose 1.12's strategy,
     strictness and word-break parts are not public API, so `LineBreak(strategy, strictness, wordBreak)` is not mirrored.
-  - **`LocaleList` and `Locale` take tags only** (`Locale(languageTag)`, `LocaleList("ja-JP, en")`); `Locale.current` and
-    `LocaleList.current` (the device's locale, a host fact) are not mirrored. `Locale` exposes `language` and
-    `toLanguageTag()` only.
+  - **`LocaleList` and `Locale` are made from tags** (`Locale(languageTag)`, `LocaleList("ja-JP, en")`), or are the device's
+    (`Locale.current`, `LocaleList.current`, `LocalLocale`, `LocalLocaleList`: design §47). `Locale.platformLocale` is not
+    mirrored. A guest cannot provide a locale or a layout direction (`LocalLayoutDirection provides …` is a compile error with the reason).
   - **Fields whose effect depends on the font or the engine** draw what native Compose draws on the same host: `fontSynthesis`,
     `fontFeatureSettings`, `localeList`, `hyphens` and `textMotion` are not asserted to change a pixel with the test
     fonts (the pixel gate holds, 0 differing, and what the host reads is asserted equal to Compose's value).

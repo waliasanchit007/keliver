@@ -33,7 +33,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `shrinkHorizontally` — function
 - `shrinkOut` — function
 - `shrinkVertically` — function
+- `slideIn` — function
+- `slideInHorizontally` — function
 - `slideInVertically` — function
+- `slideOut` — function
+- `slideOutHorizontally` — function
 - `slideOutVertically` — function
 - `togetherWith` — extension function on `EnterTransition`
 

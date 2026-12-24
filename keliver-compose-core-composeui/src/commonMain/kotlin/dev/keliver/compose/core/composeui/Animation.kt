@@ -60,7 +60,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOut
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +79,7 @@ import androidx.compose.ui.unit.IntSize
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.animation.EnterTransition as K_EnterTransition
 import dev.keliver.compose.animation.ExitTransition as K_ExitTransition
+import dev.keliver.compose.animation.SlideOffset
 import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.AnimationSpecWire
@@ -398,12 +401,15 @@ private class Part(json: JsonElement) {
     // A missing or unknown direction (a newer guest): the caller reports it and uses no transition for the part.
     else -> null
   }
+
+  /** The offset of a `slideIn` or `slideOut`; throws for a line this host cannot read, before the transition is made. */
+  fun slideBy(): (IntSize) -> IntOffset {
+    val x = SlideOffset.fromJson(args["x"])
+    val y = SlideOffset.fromJson(args["y"])
+    return { size -> IntOffset(x.at(size.width), y.at(size.height)) }
+  }
 }
 
-/**
- * The parts as the real transition. [scope] is the `AnimatedContent`'s own (MS4-20c), which the parts that name the
- * container (`slideIntoContainer`) need; an `AnimatedVisibility` has none, and such a part is reported there.
- */
 /** [part] of an enter transition, or none (reported) for a part this host cannot read: never thrown. */
 private fun <T> readPart(part: JsonElement, none: T, read: (Part) -> T): T = try {
   read(Part(part))
@@ -411,6 +417,10 @@ private fun <T> readPart(part: JsonElement, none: T, read: (Part) -> T): T = try
   none.also { GeneratedMismatches.report("a transition part this host cannot read (${e::class.simpleName})") }
 }
 
+/**
+ * The parts as the real transition. [scope] is the `AnimatedContent`'s own (MS4-20c), which the parts that name the
+ * container (`slideIntoContainer`) need; an `AnimatedVisibility` has none, and such a part is reported there.
+ */
 internal fun K_EnterTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): EnterTransition = parts.fold(EnterTransition.None) { acc, json ->
   acc + readPart(json, EnterTransition.None) { p ->
     when (p.name) {
@@ -423,6 +433,16 @@ internal fun K_EnterTransition.toCompose(scope: AnimatedContentTransitionScope<*
       "slideIntoContainer" -> p.slideDirection().let { direction ->
         if (scope != null && direction != null) {
           scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>())
+        } else {
+          EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
+        }
+      }
+      // Every slide with an offset lambda (§48): the lambda as the lines the guest found it to be.
+      "slideIn" -> p.slideBy().let { by -> slideIn(p.spec.toCompose()) { by(it) } }
+      "slideIntoContainerBy" -> p.slideDirection().let { direction ->
+        val by = SlideOffset.fromJson(p.args.getValue("by"))
+        if (scope != null && direction != null) {
+          scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>()) { by.at(it) }
         } else {
           EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
         }
@@ -444,6 +464,15 @@ internal fun K_ExitTransition.toCompose(scope: AnimatedContentTransitionScope<*>
       "slideOutOfContainer" -> p.slideDirection().let { direction ->
         if (scope != null && direction != null) {
           scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>())
+        } else {
+          ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
+        }
+      }
+      "slideOut" -> p.slideBy().let { by -> slideOut(p.spec.toCompose()) { by(it) } }
+      "slideOutOfContainerBy" -> p.slideDirection().let { direction ->
+        val by = SlideOffset.fromJson(p.args.getValue("by"))
+        if (scope != null && direction != null) {
+          scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>()) { by.at(it) }
         } else {
           ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
         }
