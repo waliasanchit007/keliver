@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, KeliverGeneratedApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, InternalComposeUiApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -25,6 +25,7 @@ import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,8 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
@@ -44,6 +50,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.window.Dialog
 import dev.keliver.compose.core.composeui.windows.guest.AnotherMonth as GuestAnotherMonth
 import dev.keliver.compose.core.composeui.windows.guest.FullWidthViewer as GuestFullWidthViewer
 import dev.keliver.compose.core.composeui.windows.guest.PlainDialog as GuestPlainDialog
@@ -139,6 +146,50 @@ class WindowsAndDatesTest {
     assertEquals(1, tapOutside { GuestPopup(alignment = centre, onDismissRequest = it, properties = focusable) { inside() } }, "Popup")
     val stays = GuestPopupProperties(focusable = true, dismissOnClickOutside = false)
     assertEquals(0, tapOutside { GuestPopup(alignment = centre, onDismissRequest = it, properties = stays) { inside() } }, "Popup that stays")
+  }
+
+  /** Back on the desktop is Escape, which the scene gives to the window on top. */
+  private fun pressBack(content: @Composable () -> Unit) {
+    val scene = ImageComposeScene(400, 400) { CorpusTheme { Box(Modifier.fillMaxSize()) { content() } } }
+    try {
+      var nanos = 0L
+      fun frames() = repeat(5) {
+        Snapshot.sendApplyNotifications()
+        nanos += 16_000_000L
+        scene.render(nanos).close()
+      }
+      frames()
+      scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown))
+      scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyUp))
+      frames()
+    } finally {
+      scene.close()
+    }
+  }
+
+  private fun guestBack(window: @Composable (onDismiss: () -> Unit) -> Unit): Int {
+    var dismissed = 0
+    val host = guestOnHost { window { dismissed++ } }
+    pressBack { host.root.Render(null) }
+    host.close()
+    return dismissed
+  }
+
+  @Test fun backReachesTheGuestUnlessThePropertiesSayNo() {
+    var native = 0
+    pressBack { Dialog(onDismissRequest = { native++ }) { Text("inside") } }
+    assertEquals(1, native, "native Compose, the control")
+
+    val inside: @Composable () -> Unit = { GuestText("inside") }
+    assertEquals(1, guestBack { GuestDialog(onDismissRequest = it) { inside() } }, "Dialog")
+    assertEquals(
+      0,
+      guestBack { GuestDialog(onDismissRequest = it, properties = GuestDialogProperties(dismissOnBackPress = false)) { inside() } },
+      "Dialog that back does not dismiss",
+    )
+    assertEquals(1, guestBack { GuestPopup(onDismissRequest = it, properties = GuestPopupProperties(focusable = true)) { inside() } }, "Popup")
+    val stays = GuestPopupProperties(focusable = true, dismissOnBackPress = false)
+    assertEquals(0, guestBack { GuestPopup(onDismissRequest = it, properties = stays) { inside() } }, "Popup that stays")
   }
 
   // -- the dates that cannot be picked -------------------------------------------------------------------------------------
