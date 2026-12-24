@@ -91,6 +91,23 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
   )
 }
 
+@RedwoodCodegenApi
+public fun reportRefusedModifier(modifier: String, why: String?) {
+  reportMismatchOnce("modifier $modifier: $why; it is left out")
+}
+
+/**
+ * [block] applies one modifier to [m]. Compose refuses some numbers when the modifier is made (a negative padding, a zero weight):
+ * a bundle can send them and a released host cannot be patched, so the modifier is left out and reported.
+ */
+@RedwoodCodegenApi
+public inline fun harmlessModifier(m: Modifier, modifier: String, block: () -> Modifier): Modifier = try {
+  block()
+} catch (e: IllegalArgumentException) {
+  reportRefusedModifier(modifier, e.message)
+  m
+}
+
 /**
  * §31/§40: a scoped MODIFIER (`menuAnchor`, the carousel's masks) was applied where no enclosing slot gives its scope. The widget
  * is drawn; only the element is left out. Reported once.
