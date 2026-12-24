@@ -22,12 +22,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.LocalHostSignals
+import dev.keliver.nav.BoundStateRegistry
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavDiscardReason
 import dev.keliver.nav.KeliverNavDropReason
@@ -36,6 +38,7 @@ import dev.keliver.nav.KeliverNavEntryState
 import dev.keliver.nav.KeliverNavIdle
 import dev.keliver.nav.KeliverNavKindFrame
 import dev.keliver.nav.KindPlan
+import dev.keliver.nav.KindScreen
 import dev.keliver.nav.LocalKeliverNavEntryLifecycle
 import dev.keliver.nav.LocalKeliverNavEntryShows
 import dev.keliver.nav.LocalKeliverNavEntryVisit
@@ -139,9 +142,13 @@ internal fun <R : Any> KindContent(
   if (entry.parkPending) SideEffect { controller.parkComposed(entry, who) }
   env.frame.EntryContent {
     env.stateHolder.SaveableStateProvider(entry.nav.id) {
+      // The entry's own registry, given again below: the main composition's locals carry the one of the whole back stack.
+      val entryRegistry = LocalSaveableStateRegistry.current
+      val boundRegistry = remember(entryRegistry) { entryRegistry?.let { BoundStateRegistry(it) { entry.route != null } } }
       val body: @Composable () -> Unit = {
         // A kind's shows are counted per VISIT, and its show effects belong to the visit (S4).
         CompositionLocalProvider(
+          LocalSaveableStateRegistry provides boundRegistry,
           LocalKeliverNavEntryShows provides entry.visitShowsState,
           LocalKeliverNavEntryVisit provides entry.epochState,
         ) {
@@ -161,7 +168,7 @@ internal fun <R : Any> KindContent(
 @Composable
 private fun <R : Any> KindBody(entry: KindEntry<R>, route: Any?) {
   when (val plan = entry.kind.plan) {
-    is KindPlan.Simple -> (plan as KindPlan.Simple<Any?>).content(route)
+    is KindPlan.Simple -> KindScreen((plan as KindPlan.Simple<Any?>).content, route)
   }
 }
 

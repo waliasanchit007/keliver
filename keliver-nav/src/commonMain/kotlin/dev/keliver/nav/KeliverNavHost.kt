@@ -91,9 +91,9 @@ public fun <R : Any> KeliverNavHost(
  * `BackHandler(enabled = nav.canPop) { nav.pop() }` stays as it is: it takes the presses the host
  * does not (a host without a back dispatcher for the container, the bottom of the retained window).
  *
- * Retention does not add saving: a controller from [rememberKeliverNavController] is remembered,
- * not saved, so a recreated guest composition starts again from its start route, with or without
- * retention.
+ * Retention changes nothing about saving: [rememberKeliverNavController] saves the stack and each entry's
+ * `rememberSaveable` state, so after a rotation or a process death on Android the same screen shows, with
+ * or without retention. Only the top is composed then; the ones below it when back reaches them.
  *
  * NF3: with a retention of depth 1 or more, the route being prepared
  * ([KeliverNavController.prepare], usually from the host's press signal through [prepareOnPress]) is

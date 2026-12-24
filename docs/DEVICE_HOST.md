@@ -1377,6 +1377,42 @@ shows only its tag); `cachedFrame: skipped:sessionChanged` means the user change
 own start, the stock list, is refused for its `StyledText` (the row C3 in `reference/inventory/EXPECTATIONS.md`); its `StockSummary` screen
 (plain `Text`, `Column`, `Spacer`) is saved (C1, C2).
 
+### What a screen saves: a rotation and a process death (the 0.5 line's hosts)
+
+What a guest keeps in `rememberSaveable`, and the back stack of `rememberKeliverNavController`, live as long as they do in a native
+Compose screen: they survive a rotation (and every other recreation of the activity) and the system killing the app in the background,
+and they are gone when the person swipes the app away or finishes the activity. Neither the app nor the host writes anything for it:
+`TreehouseContent` puts the guest's state into the activity's own saved state. Nothing is written to a file of Keliver's.
+
+**Whose state it is.** The state goes back only to the release that wrote it (the same `keliver.sequence` and the same modules), and
+only to the person and the route it was saved for: the 0.5 host reads the person from `session(id)`, so call it before `start()`, as the
+cached first frame asks too. Anything else starts clean: an update that arrived in between, somebody else signed in. An app that never
+calls `session(id)` has one owner for all its state: if it has accounts, call it. A host of your own provides the same through
+`LocalGuestStateOwner` around its `TreehouseContent`.
+
+**What is not saved, and how you learn of it** (`adb logcat -s KeliverHost`; your own host overrides `EventListener.guestStateNotSaved` and
+`guestStateNotRestored`):
+
+- A value with no `Saver`: an **enum**, or a class of the app's own. A native app's `Bundle` saves an enum (and a `Parcelable`) by its class's name; a guest
+  cannot find a class by its name. Write Compose's own `Saver`: `rememberSaveable(stateSaver = Saver({ it.name }, { Tab.valueOf(it) })) {
+  mutableStateOf(Tab.Home) }`. Every other value on the screen is saved. The log names the type (`Tab`), never a value.
+- A stack whose routes are not `@Serializable` (Navigation needs the same): it starts at its start route. The guest's log says so.
+- More than **128 KB** of one content: nothing of it is saved. Android passes an activity's whole saved state through a buffer of 1 MB
+  that the process shares (half of it for this call) and ends the process when it does not fit; Google advises 50 KB. Save the id that
+  finds a thing again, not the thing.
+- A guest that does not answer within **500 ms** (it is in the middle of something long): nothing is saved. The wait is on the main
+  thread, as the activity stops, and takes a few milliseconds otherwise.
+
+"Not saved" is logged in every build, with sizes and types only; why a state was not restored is logged in a debug build. A guest built
+before 0.5.0 saves nothing. Content composed hidden (the app loaded beneath the one on show before an update swap) neither takes nor saves state, and
+an update that is swapped in starts clean.
+
+**iOS.** Compose Multiplatform does not keep `rememberSaveable` when iOS ends the app, and a rotation does not recreate anything there:
+the same here. A screen starts clean after a process death, as a native Compose Multiplatform screen does.
+
+To see it on a phone or emulator: open a screen, type something, put the app in the background, `adb shell am kill <package>`, and open it again from the
+recents.
+
 ### Edge to edge (the 0.5 line's hosts)
 
 A host scaffolded for Keliver **0.5** is edge to edge, as Android Studio's own Compose template is: Android calls `enableEdgeToEdge()`

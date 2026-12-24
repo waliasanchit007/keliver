@@ -13,7 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, ExperimentalKeliverBackApi::class, KeliverGuestStateApi::class)
+@file:OptIn(
+  ExperimentalTestApi::class,
+  ExperimentalKeliverBackApi::class,
+  KeliverGuestStateApi::class,
+  dev.keliver.RedwoodCodegenApi::class,
+)
 
 package dev.keliver.treehouse.composeui
 
@@ -29,6 +34,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
@@ -63,6 +69,8 @@ import dev.keliver.treehouse.asZiplineTreehouseUi
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.widget.WidgetSystem
+import hosttemplate.KeliverCachedFrames
+import hosttemplate.KeliverTreehouseContent
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -234,6 +242,47 @@ class SavedStateTest {
     runOnIdle { app.crash() }
     recreate()
     assertEquals("", app.screen.typed.value)
+  }
+
+  /** The host templates' own content (KeliverLine.kt): the person is the one `session(id)` named, and a deep link's route is its own. */
+  @Test
+  fun theHostTemplatesKeepItForOnePersonAndOneRoute() = runComposeUiTest {
+    KeliverCachedFrames.uninstall() // As a new process.
+    try {
+      KeliverCachedFrames.session("ada")
+      val app = GuestApp()
+      var route by mutableStateOf<String?>("item/7")
+      setContent {
+        key(activity.saved) {
+          CompositionLocalProvider(LocalSaveableStateRegistry provides activity.saved) {
+            KeliverTreehouseContent(app, NoWidgets, source, Modifier, EmptyDynamicContentWidgetFactory, backEnabled = true, route = route)
+          }
+        }
+      }
+      waitForIdle()
+      app.screen.typed.value = "Ada's comment"
+      recreate()
+      assertEquals("Ada's comment", app.screen.typed.value)
+
+      runOnIdle {
+        activity.recreate()
+        route = "item/8"
+      }
+      waitForIdle()
+      assertEquals("", app.screen.typed.value)
+      assertEquals("not restored: it belongs to another route", app.reports.last())
+
+      app.screen.typed.value = "Ada's other comment"
+      runOnIdle {
+        activity.recreate()
+        KeliverCachedFrames.session(null)
+      }
+      waitForIdle()
+      assertEquals("", app.screen.typed.value)
+      assertEquals("not restored: it belongs to another session", app.reports.last())
+    } finally {
+      KeliverCachedFrames.uninstall()
+    }
   }
 
   @Test

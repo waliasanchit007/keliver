@@ -82,9 +82,11 @@ import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
 import dev.keliver.treehouse.composeui.CachedFrameContent
 import dev.keliver.treehouse.composeui.FrameHandOff
+import dev.keliver.treehouse.composeui.LocalGuestStateOwner
 import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.treehouse.composeui.readCachedFrameResult
+import dev.keliver.treehouse.composeui.rememberBroughtBack
 import dev.keliver.widget.WidgetSystem
 import kotlin.concurrent.Volatile
 import okio.ByteString.Companion.encodeUtf8
@@ -174,17 +176,21 @@ internal fun <A : AppService> KeliverTreehouseContent(
   // NF5 B3b: the content on show tells its guest the app is in front or not and when the system warns about memory (a touch is
   // observed by TreehouseContent itself). Content composed hidden beneath does not: it is not the one the user sees.
   if (backEnabled) KeliverHostSignals(treehouseApp.hostSignals)
+  // Whose state the content saves with the activity (rememberSaveable, the back stack): this person's, on this route.
+  val stateOwner = remember(route) { { KeliverCachedFrames.stateOwner(route) } }
   // MS4-14b: the Material 3 theme is around both the live content and the cached first frame, so each draws, and the guest
   // reads, the same light or dark scheme. KeliverTheme's page Surface DOES take part in layout: it fills the space it is given
   // (whatever the content's own modifier), paints the scheme's background and takes the pointer input that reaches it (as a
   // Material 3 Surface does). Intended: every caller gives this content the whole screen (a fillMaxSize Box), and a hidden app's
   // Surface lies beneath the front app's. The cached-frame hand-off inside is as it was.
   KeliverTheme {
-    if (frames == null) {
-      LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
-    } else {
-      CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
-        LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner) {
+      if (frames == null) {
+        LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
+      } else {
+        CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
+          LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+        }
       }
     }
   }
@@ -423,6 +429,9 @@ internal class CachedFrameWiring(
   /** The frame left the loading screen by its own limit or a mismatch: the screen of the running app draws no frame either (one frame per start). */
   var endedWhileLoading: Boolean by mutableStateOf(false)
 
+  /** The platform brought this start's screen back (after a process death), as its loading screen saw: the running app's screen draws and records no frame. */
+  var broughtBackWhileLoading: Boolean = false
+
   /**
    * When the frame was first drawn in this start (monotonic milliseconds; null: not yet), so its limit (2.7) runs once from there across
    * the loading screen and the running screen, never twice. Main thread.
@@ -505,6 +514,7 @@ internal class CachedFrameWiring(
     loadedRelease = null
     stopped = false
     endedWhileLoading = false
+    broughtBackWhileLoading = false
     frameShownMillis = null
     loadingAnnounced = false
     storedFrames = emptyMap()
@@ -627,6 +637,20 @@ internal object KeliverCachedFrames {
       runCatching { wiring?.report("failed:session") }
     }
     return !seen || changed
+  }
+
+  /**
+   * Whose state a screen saves with the activity (`LocalGuestStateOwner`; docs/DEVICE_HOST.md, "What a screen saves"): it comes back only to
+   * the same person on the same [route]. An app that never calls [session] has one owner. The library keeps a hash of each, no id.
+   */
+  fun stateOwner(route: String?): Map<String, String?> {
+    val id = sessionId
+    val session = when {
+      !sessionSeen -> null
+      id == null -> "signed out"
+      else -> "id:$id"
+    }
+    return mapOf("session" to session, "route" to route)
   }
 
   /** The app changed data on a native screen (D12): the frames of [route] go. */
@@ -810,6 +834,11 @@ internal fun LoadingFrameOf(
   fallback: @Composable () -> Unit,
 ) {
   if (wiring == null) return fallback()
+  // After a process death: the guest restores the screen the person left, which is not the one the frame was recorded from (2.10).
+  if (rememberBroughtBack()) {
+    SideEffect { wiring.broughtBackWhileLoading = true }
+    return fallback()
+  }
   val mode = wiring.startMode
   val lookup = wiring.lookup
   val stopped = wiring.stopped
@@ -872,11 +901,14 @@ internal fun CachedFirstFrame(
   route: String? = null,
   live: @Composable (backEnabled: Boolean, observer: FrameObserver, tap: FrameTap) -> Unit,
 ) {
+  // A rotation or a process death: the guest restores the screen the person left, so no frame is drawn over it, and none is recorded
+  // from it: a launch's first screen is another (2.10).
+  val broughtBack = rememberBroughtBack() || wiring.broughtBackWhileLoading
   // The recorder follows the route (a re-delivered deep link changes it): a frame is filed under the route of the screen that drew it.
   val late = remember(wiring, route) { LateHostedWidgets() }
   // The account this screen's recorder and frame belong to: captured with them, before anything is read or recorded.
   val epoch = remember(wiring, route) { wiring.sessionEpoch }
-  val recorder = remember(wiring, route) {
+  val recorder = remember(wiring, route, broughtBack) {
     FrameRecorder(
       sessionCurrent = { wiring.frameAllowed(epoch) },
       rules = wiring.rules,
@@ -888,7 +920,7 @@ internal fun CachedFirstFrame(
       widgets = late,
       entryPolicy = HiddenEntryPolicy.NothingHidden,
       navigation = RetainedNavigation.NeverNavigated,
-      contentVisible = { wiring.loadedRelease != null && !wiring.stopped && wiring.contentVisible() },
+      contentVisible = { !broughtBack && wiring.loadedRelease != null && !wiring.stopped && wiring.contentVisible() },
       writer = wiring.writer,
       listener = object : FrameRecorderListener {
         override fun written(bytes: Int) = wiring.report("written:$bytes")
@@ -900,7 +932,7 @@ internal fun CachedFirstFrame(
   }
   val recordingTap = remember(recorder) { RecordingFrameTap(recorder, late) }
   // The frame, read once per start: the release the cached bundle was recorded as names its key (2.8, "No identity recorded means no frame").
-  val stored = remember(wiring, route) { wiring.storedFor(route) }
+  val stored = remember(wiring, route) { if (broughtBack) null else wiring.storedFor(route) }
   // Decided once per start (a hand-off that began later would recompose the live content): no frame, or the start table cannot allow
   // the frame (no mode yet: every start until the host sets `startMode`; or a table that has already ruled it out), or the loading screen
   // already ended it, is no hand-off.

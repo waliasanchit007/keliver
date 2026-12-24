@@ -834,6 +834,12 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \
     && ok "NF5 A5: an app on $v gets the cached first frame's calls in its start, session() with a deprecated discardPrefetched(), the loading screen's frame and the route's key (off as shipped)" \
     || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
+  # A screen's saved state: whose it is (the person and the route), and what the log says when it is not saved or not restored.
+  [ -n "$PHL" ] && grep -q '^    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner) {$' "$KF" \
+    && grep -q '^  override fun guestStateNotSaved(reason: String) {$' "$KH" \
+    && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$KH" | grep -q 'if (BuildConfig.DEBUG) Log.d(TAG, ' \
+    && ok "an app on $v saves its screens' state for one person and route, logs what was not saved, and in a debug build why a state was not restored" \
+    || bad "the saved state's owner or its log lines, for an app on $v"
   # MS4-32 slice 2 (D1, D4): the 0.5 host is the generated root, generated-only: the generated libraries at the app's
   # version and no keliver-material; pickers and overlays are the line's "no-" files (no dependency, no level).
   KD="${KF%/*}"

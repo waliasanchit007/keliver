@@ -430,15 +430,14 @@ public class RemoteObject(
 
 /**
  * What a remote object's guest factory saves for process death. The host's state dies with the
- * process, but the guest's saved state (its `SaveableStateRegistry`, which the host app persists) does
+ * process, but the guest's saved state (its `SaveableStateRegistry`, which the host keeps) does
  * not, so the factory saves the values of the state's restorable fields ([live]: the newest value the
  * host reported of each, `currentPage` for a pager) and, after a restore, passes them back as the host
  * factory's arguments (`initialPage`): the host creates its state already where it was. [saved] holds
  * what the last save kept; the factory takes it over (and clears it) as soon as it has seeded the object.
  *
- * Process death needs the guest's saved state to outlive the process: the host app must persist it
- * (Treehouse's default `MemoryStateStore` does not; an app that wants this restore supplies a
- * persistent `StateStore`).
+ * The guest's saved state outlives the process in a host that uses `TreehouseContent`, which keeps it in the
+ * activity's own (docs/DEVICE_HOST.md, "What a screen saves").
  */
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public class RemoteRestore {

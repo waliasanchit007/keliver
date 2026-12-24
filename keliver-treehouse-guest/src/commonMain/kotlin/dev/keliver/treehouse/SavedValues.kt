@@ -110,7 +110,6 @@ internal object SavedValues {
       key is String && list is List<*> && (key.startsWith("keliver.") || (key.length >= 4 && key.toLongOrNull(36) != null))
     }
 
-  // In Kotlin/JS a Double without a fraction is also an Int, a Short and a Byte: the first that matches writes the same number.
   private fun element(value: Any?): JsonElement = when (value) {
     null -> JsonNull
 
@@ -120,7 +119,8 @@ internal object SavedValues {
 
     is Long -> tagged("L", number(value))
 
-    is Int -> JsonPrimitive(value)
+    // In Kotlin/JS EVERY number but a Long is an Int here, 1.5 and NaN too: only what reads back as an Int is written as one.
+    is Int -> number(value).let { if (it.content.toIntOrNull() != null) JsonPrimitive(value) else tagged("d", it) }
 
     is Short -> tagged("s", number(value))
 

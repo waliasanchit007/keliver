@@ -17,6 +17,9 @@ drift from what compiles.
   to use instead (each catalog page's *Not supported* section). A name is never silently missing.
 - **One engine.** Guests run on Keliver's Zipline fork (QuickJS 2026) on Kotlin 2.4.x; Kotlin's `Long`
   is a JavaScript `BigInt` in the guest. See [`GUEST_PROFILE.md`](GUEST_PROFILE.md).
+- **What a screen saves survives** a rotation and a process death on Android, as in Compose:
+  `rememberSaveable`, and the back stack of `rememberKeliverNavController` (its routes `@Serializable`, as
+  Navigation's). An enum needs a `Saver` ([`DEVICE_HOST.md`](DEVICE_HOST.md), "What a screen saves").
 - **The shape of a screen** is Screen / Presenter (Style B): a model, a presenter that owns state, a
   screen that only draws. The worked screen in the guide is a test file the build compiles.
 

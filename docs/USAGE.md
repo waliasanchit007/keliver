@@ -1530,6 +1530,19 @@ fun SearchScreen(initialQuery: String?) {
 }
 ```
 
+#### After a rotation or a process death (Keliver 0.5, Android)
+
+The stack and every screen's `rememberSaveable` state come back, as with
+Navigation's own `NavController`. Nothing to call; the routes must be
+`@Serializable`, the sealed type and every route, as above. A result
+not yet received (`popWithResult`) is not saved. What cannot be saved,
+the size limit, and iOS:
+[DEVICE_HOST.md, "What a screen saves"](DEVICE_HOST.md#what-a-screen-saves-a-rotation-and-a-process-death-the-05-lines-hosts).
+
+Code that does not know its route type at compile time (a generic
+function) passes the serializer:
+`rememberKeliverNavController(start, routeSerializer)`.
+
 `KeliverViewModel`s tied to a screen via `keliverViewModel { … }` get
 `onCleared` when their screen is **popped** (the entry leaves the
 stack permanently). VMs intentionally do NOT survive a navigate-away
