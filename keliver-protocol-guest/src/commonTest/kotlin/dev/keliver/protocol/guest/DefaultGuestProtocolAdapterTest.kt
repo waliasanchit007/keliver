@@ -96,10 +96,18 @@ class DefaultGuestProtocolAdapterTest {
       listOf(JsonPrimitive(1L shl 40)),
       listOf(JsonPrimitive(-11), JsonNull),
       listOf(JsonArray(listOf(JsonPrimitive(1))), JsonPrimitive(3)),
+      // Its words, and no handle to say whose they are: they must not wait for the next report's.
+      listOf(JsonPrimitive(-11), JsonPrimitive(-21)),
+      // A handle in the middle: two reports in one, or neither.
+      listOf(JsonPrimitive(-11), JsonPrimitive(3), JsonPrimitive(-21), JsonPrimitive(4)),
     )
     for (args in unreadable) adapter.sendEvent(Event(widget.id, EventTag(-1000), args))
     assertEquals(emptyList(), widget.events)
     assertEquals(List(unreadable.size) { "Unknown event -1000 for 1" }, mismatchHandler.events)
+
+    // The next report reads as if they had never come.
+    adapter.sendEvent(Event(widget.id, EventTag(-1000), listOf(JsonPrimitive(-31), JsonPrimitive(3))))
+    assertEquals(listOf(-31, 3).map { Event(widget.id, EventTag(1000), listOf(JsonPrimitive(it))) }, widget.events)
   }
 
   private fun DefaultGuestProtocolAdapter(hostVersion: RedwoodVersion, mismatchHandler: ProtocolMismatchHandler) =

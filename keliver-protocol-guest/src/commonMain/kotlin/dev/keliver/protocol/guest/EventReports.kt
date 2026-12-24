@@ -24,8 +24,9 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * Hands [event] to this widget. An event whose tag is negative is a report the host sent as one event
  * (docs/COMPOSE_GENERATOR_DESIGN.md §47): the event of the positive tag, called once per argument, in order, with no guest
- * frame between two calls. Each argument is an Int; a report with any other argument (a newer host's) is told to
- * [mismatchHandler] as an unknown event and left out whole, so half a report is never taken for one.
+ * frame between two calls. Every argument is an Int: words (each below 0), then the handle of the lambda they are for (0 or
+ * more), which ends the report. Anything else (a newer host's form, a report without its handle) is told to [mismatchHandler]
+ * as an unknown event and left out whole: a word left behind would be read as the next report's.
  *
  * @suppress For generated code use only.
  */
@@ -35,7 +36,7 @@ public fun ProtocolWidget.receiveEvent(event: Event, mismatchHandler: ProtocolMi
     sendEvent(event)
     return
   }
-  if (event.args.isEmpty() || !event.args.all { it.isInt() }) {
+  if (!event.args.areAReport()) {
     mismatchHandler.onUnknownEvent(tag, event.tag)
     return
   }
@@ -43,4 +44,14 @@ public fun ProtocolWidget.receiveEvent(event: Event, mismatchHandler: ProtocolMi
   for (arg in event.args) sendEvent(Event(event.id, called, listOf(arg)))
 }
 
-private fun JsonElement.isInt(): Boolean = this is JsonPrimitive && !isString && content.toIntOrNull() != null
+/** Words, then one handle, and nothing else. */
+private fun List<JsonElement>.areAReport(): Boolean {
+  if (isEmpty()) return false
+  for (i in indices) {
+    val value = this[i].intOrNull() ?: return false
+    if (value >= 0 != (i == lastIndex)) return false
+  }
+  return true
+}
+
+private fun JsonElement.intOrNull(): Int? = if (this is JsonPrimitive && !isString) content.toIntOrNull() else null

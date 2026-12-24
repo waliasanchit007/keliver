@@ -121,6 +121,10 @@ class FastGuestProtocolAdapterTest {
     unknown.clear()
     adapter.sendEvent(Event(id, EventTag(-999), listOf(JsonPrimitive("a newer form"), JsonPrimitive(3))))
     assertThat(unknown).isEqualTo(listOf(-999))
+    unknown.clear()
+    adapter.sendEvent(Event(id, EventTag(-999), listOf(JsonPrimitive(-11), JsonPrimitive(-21)))) // no handle: refused whole
+    adapter.sendEvent(Event(id, EventTag(-999), listOf(JsonPrimitive(-31), JsonPrimitive(3))))
+    assertThat(unknown).isEqualTo(listOf(-999, 999, 999))
   }
 
   @Test fun consistentWithDefaultGuestProtocolAdapter() {
