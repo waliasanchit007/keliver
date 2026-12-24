@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import dev.keliver.compose.core.compose.ExtraLazyItem
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.LazyRuns
-import kotlin.math.abs
 
 /*
  * The guest's `LazyListScope` (docs/COMPOSE_GENERATOR_DESIGN.md §16), written by hand: Compose's
@@ -191,10 +190,10 @@ private class Intervals :
 /** Sticky headers composed on each side of the window once the host has reported: a drag brings the next one before a report's answer. */
 internal const val PINNED_NEAR = 4
 
-/** Sticky headers composed on the way of a jump (a predicted fling, a scroll to a far item), beside the ones near its end. */
+/** Sticky headers composed on the way of a fling (or an animated scroll), on each side of the window, beside those near it. */
 internal const val PINNED_ON_THE_WAY = 32
 
-/** Of [PINNED_ON_THE_WAY], how many are the ones nearest the start of the jump, which the list passes first. */
+/** Of [PINNED_ON_THE_WAY], how many are the ones furthest from the window, where the fling starts. */
 private const val PINNED_AT_THE_START = 8
 
 /** How many of these ascending positions are below [index]. */
@@ -211,38 +210,31 @@ private fun IntArray.below(index: Int): Int {
 /**
  * The sticky headers composed although they are outside the window [range], ascending. A list shows the last header at or before its
  * first visible item, however far back it is, so the one before the window is always here (from the first composition). [near] more
- * on each side are what a drag reaches. [jumpedFrom] is the first visible item the list is still at while it travels to the window
- * (a fling whose end the host predicted, an animated scroll), or -1: it shows each header on the way in turn, starting with the one
- * stuck now. Past [PINNED_ON_THE_WAY] of them, those in the middle are left out: a fling that passes more sections than that shows a
- * placeholder for some, for a frame or two.
+ * on each side are what a drag reaches. [travel] is where the first visible item can be while the list still moves to the window (a
+ * fling whose end the host predicted, an animated scroll), empty when it does not: it shows each header there in turn, starting with
+ * the one stuck now. Past [PINNED_ON_THE_WAY] of them, those in the middle are left out: a fling that passes more sections than that
+ * shows a placeholder for some, for a frame or two.
  */
-internal fun pinnedHeaders(sticky: IntArray, range: IntRange, near: Int, jumpedFrom: Int): IntArray {
+internal fun pinnedHeaders(sticky: IntArray, range: IntRange, near: Int, travel: IntRange = IntRange.EMPTY): IntArray {
   if (sticky.isEmpty() || range.isEmpty()) return IntArray(0)
   val before = sticky.below(range.first)
   val after = sticky.below(range.last + 1)
   val from = maxOf(0, before - maxOf(1, near))
   val to = minOf(sticky.size, after + near)
   val out = ArrayList<Int>()
-  if (jumpedFrom >= 0) {
-    val start = maxOf(0, sticky.below(jumpedFrom + 1) - 1)
-    out += onTheWay(start until from, startsLow = true)
-    for (i in from until before) out += i
-    for (i in after until to) out += i
-    out += onTheWay(to..start, startsLow = false)
-  } else {
-    for (i in from until before) out += i
-    for (i in after until to) out += i
+  if (!travel.isEmpty()) {
+    val way = maxOf(0, sticky.below(travel.first + 1) - 1) until from
+    val left = way.count() - PINNED_ON_THE_WAY
+    for (i in way) if (left <= 0 || i < way.first + PINNED_AT_THE_START || i >= way.first + PINNED_AT_THE_START + left) out += i
+  }
+  for (i in from until before) out += i
+  for (i in after until to) out += i
+  if (!travel.isEmpty()) {
+    val way = to until sticky.below(travel.last + 1)
+    val left = way.count() - PINNED_ON_THE_WAY
+    for (i in way) if (left <= 0 || i > way.last - PINNED_AT_THE_START || i <= way.last - PINNED_AT_THE_START - left) out += i
   }
   return IntArray(out.size) { sticky[out[it]] }
-}
-
-/** The headers of [way] to compose, ascending: all, or those by the jump's start (its low end or its high one) and by its end. */
-private fun onTheWay(way: IntRange, startsLow: Boolean): List<Int> {
-  val count = way.last - way.first + 1
-  if (count <= 0) return emptyList()
-  if (count <= PINNED_ON_THE_WAY) return way.toList()
-  val low = if (startsLow) PINNED_AT_THE_START else PINNED_ON_THE_WAY - PINNED_AT_THE_START
-  return (way.first until way.first + low).toList() + (way.last - (PINNED_ON_THE_WAY - low) + 1..way.last).toList()
 }
 
 /**
@@ -325,7 +317,7 @@ public class LazyWindow internal constructor(
       if (c.id != lastCommand) {
         lastCommand = c.id
         window.programmaticScroll(c.index)
-        jumpedFrom = reportedFirst
+        travel = if (c.animated && reportedFirst >= 0) reportedFirst..reportedFirst else IntRange.EMPTY
       }
     }
     val range = window.loadRange(intervals.count)
@@ -338,7 +330,7 @@ public class LazyWindow internal constructor(
     }
     // Read only for a list with sticky headers: any other does not recompose for the host's first report.
     val near = if (headers.isNotEmpty() && strategy.hostReported) PINNED_NEAR else 0
-    val pins = pinnedHeaders(headers, range, near, jumpedFrom)
+    val pins = pinnedHeaders(headers, range, near, travel)
     pinned = LazyRuns.positionsText(pins)
     spans = intervals.spans
     items = { Items(intervals, range, pins) }
@@ -346,10 +338,11 @@ public class LazyWindow internal constructor(
 
   private var sentHeaders = IntArray(0)
 
-  /** Where the list was when it last jumped (a predicted fling, a command), while it may still be on its way; -1: it is not. */
-  private var jumpedFrom = -1
+  /** Where the first visible item can be while the list is on its way to the window (a predicted fling); empty: it is not. */
+  private var travel: IntRange = IntRange.EMPTY
+
+  /** The first visible item of the host's last report. */
   private var reportedFirst = -1
-  private var reportedLast = -1
 
   /** Which of all the items stick, as `LazyRuns` positions: sent when the headers change, never for a scroll. */
   public var sticky: String = ""
@@ -392,13 +385,14 @@ public class LazyWindow internal constructor(
       viewports.measured(site, rows = if (full) largestFullReport else rows, full = full)
     }
     strategy.hostReported = true
-    if (firstIndex != reportedFirst || lastIndex != reportedLast) {
-      // A report further off than a viewport is where a fling will end, or a scroll by a command: the list is still on its way there
-      // from the last one. The report that says it arrived is the same window again, or one a few rows off.
-      jumpedFrom = if (reportedFirst >= 0 && abs(firstIndex - reportedFirst) > lastIndex - firstIndex + 1) reportedFirst else -1
-      reportedFirst = firstIndex
-      reportedLast = lastIndex
+    // An offset of -1 says where a fling WILL end: the list is still on its way there from the last report (of a fling cut short by
+    // another, from anywhere since the first one started).
+    travel = when {
+      firstOffset >= 0 || reportedFirst < 0 -> IntRange.EMPTY
+      travel.isEmpty() -> reportedFirst..reportedFirst
+      else -> minOf(travel.first, reportedFirst)..maxOf(travel.last, reportedFirst)
     }
+    reportedFirst = firstIndex
     window.onUserScroll(firstIndex, lastIndex)
     // The host shows items the loaded window lacks: ask for a load even if the strategy's own state did not change.
     val shown = firstIndex..minOf(lastIndex, count - 1)
