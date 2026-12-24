@@ -283,7 +283,11 @@ internal class TextFieldMachine(
       sentAway -> apply(action!!.set - g.set, g) { false }
       behind && g.text == guest.text -> refused += event.set - g.set
       behind -> {
-        if (setBefore) apply(if (late) earlier!!.drawn else emptySet(), earlier!!.doc) { it in earlier.own && it !in inShown } else if (late) apply(emptySet(), g, brought, afterGuest = true)
+        if (setBefore) {
+          apply(if (late) earlier!!.drawn else emptySet(), earlier!!.doc) { it in earlier.own && it !in inShown }
+        } else if (late) {
+          apply(emptySet(), g, brought, afterGuest = true)
+        }
       }
       else -> {
         val dropped = dropped(g, event)
