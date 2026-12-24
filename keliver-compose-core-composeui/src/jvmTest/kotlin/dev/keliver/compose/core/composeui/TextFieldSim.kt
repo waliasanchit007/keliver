@@ -263,10 +263,10 @@ internal class DelayedRun(
     }
     stale = false
     if (shown.text != before.text) log += "='${shown.text}'"
-    if (late && before.text.holds(state.text) && !shown.text.holds(state.text)) flashed = true
+    if (late && ((before.text.holds(state.text) && !shown.text.holds(state.text)) || shown.text.length > before.text.length)) flashed = true
   }
 
-  /** An answer of a late app took characters off the screen that the app still has, for a moment: no caret can come back with them. */
+  /** An answer of a late app took characters off the screen that the app still has, or put them back: no caret can come back with them. */
   var flashed = false
 
   init {

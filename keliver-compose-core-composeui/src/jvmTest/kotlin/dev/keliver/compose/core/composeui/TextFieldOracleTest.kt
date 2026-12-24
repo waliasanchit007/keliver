@@ -333,7 +333,7 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val seeds = (0 until 5_000) + listOf(3_517_502, 10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
+  private val seeds = (0 until 20_000) +listOf(3_517_502, 10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
@@ -387,7 +387,10 @@ class TextFieldOracleTest {
       r.nextInt(6) == 0 && !stays -> Act.Leave
       // An app that refused all there is in an empty field looks after Done as after a Send, and so does a late one with a clear on its way
       // that nothing told the field of (stated limits).
-      else -> listOf(Act.Next, Act.Field, if (!idle && ((refuses && seen.isEmpty()) || (late && stays))) Act.Next else Act.Done).random(r)
+      else -> {
+        val asSend = !idle && ((refuses && (seen.isEmpty() || inFlight(""))) || (late && stays))
+        listOf(Act.Next, Act.Field, if (asSend) Act.Next else Act.Done).random(r)
+      }
     }
     // The keyboard goes with the field.
     if (a == Act.Return) return comeBack(instant, log)
@@ -538,14 +541,18 @@ class TextFieldOracleTest {
     repeat(steps(seed)) {
       if (own && slow.idle) own = false
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
+      val formats = app == groups || app == phone
+      // As in a chat: right after a Send, or while a letter the app has is off the screen. A late formatter's own spaces are no letters of anyone
+      // until its Send has been seen (a stated limit).
+      if ((some || (late && formats)) && own) return@repeat slow.wait(r, log)
       if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = own)
       if (late && lag > 8 && !slow.idle) return@repeat slow.wait(r, log)
-      // As in a chat: right after a Send, or while a letter the app has is off the screen.
-      if (some && (own || !slow.shown.text.holds(slow.guest))) return@repeat slow.wait(r, log)
-      val send = !own && r.nextInt(8) == 0
+      if (late && !slow.shown.text.lowercase().holds(slow.guest.lowercase().filter { it.isLetterOrDigit() })) return@repeat slow.wait(r, log)
+      val send = !own && r.nextInt(8) == 0 && !(some && formats && !slow.idle)
       if (send) own = true
       val a = if (send) {
-        Act.Send(keyboard = !slow.drew || (late && !slow.known) || (some && !slow.idle) || r.nextBoolean())
+        // A button of a late app: what its rule refused comes back as if typed since (a stated limit).
+        Act.Send(keyboard = !slow.drew || (late && !slow.idle) || r.nextBoolean())
       } else {
         Act.Type(listOf("1", "2", "3", "x", "l", "l").random(r))
       }

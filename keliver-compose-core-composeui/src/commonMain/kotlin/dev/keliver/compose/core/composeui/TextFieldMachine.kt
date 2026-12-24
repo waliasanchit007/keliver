@@ -299,9 +299,9 @@ internal class TextFieldMachine(
     // The very text it had not drawn when it answered that event: no rule makes that either. (A set one it had, and the user typed onto it.)
     val caughtUp = older && g.text != guest.text && before?.same(g) == true &&
       (lagging || (!own && guest.text.isNotEmpty() && guest.ids.none { it in before }))
-    // Empty for an event sent after a Send of what it had drawn: one that draws at once would show what the user typed since.
-    val clearedLate = !prompt && moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() && count !in actions &&
-      actions.any { it in answered + 1 until count || (it == answered && !lagging) }
+    // Empty for an event sent after a Send: one that draws at once would show what the user typed since. (A merge was sent after the clear.)
+    val clearedLate = !prompt && moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() &&
+      count !in actions && actions.any { it in answered until count } && mergedAt !in answered + 1..count
     if (overtaken || held || foreign || caughtUp || clearedLate) late = true
     // An empty text shows nothing: it may be the Send's before the user's deletion.
     if (moved && own && !older && g.text.isNotEmpty()) late = false
@@ -309,7 +309,8 @@ internal class TextFieldMachine(
       prompt = false
     } else if (!prompt && moved) {
       // It drew characters that only this event brought, and no earlier one has such letters: it draws its state with the answer.
-      prompt = g.ids.any { it in event && it !in guest } && events.none { it.key in answered until count && holds(it.value.text, g.text) }
+      val typed = g.text.filterIndexed { i, _ -> g.ids[i] in event }
+      prompt = g.ids.any { it in event && it !in guest } && events.none { it.key in answered until count && holds(it.value.text, typed) }
     }
     val settled = count >= sent && !merged
     // The guest's earlier text was adopted for want of a newer one, and the last event's has come after all: that is its value (rule 3).
@@ -632,7 +633,7 @@ internal class TextFieldMachine(
     }
     // What the rule of a late guest made of the event before.
     if (moved) {
-      events[answered]?.let { e -> align(e.text, text) { base, i -> if (ids[i] == NONE && e.ids[base] !in event) ids[i] = e.ids[base] } }
+      events[answered]?.let { e -> align(e.text, text) { base, i -> if (ids[i] == NONE && e.ids[base] !in ids) ids[i] = e.ids[base] } }
     }
     for (i in ids.indices) if (ids[i] == NONE) ids[i] = nextId++
     return Doc(value, ids)
