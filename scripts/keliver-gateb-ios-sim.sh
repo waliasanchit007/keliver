@@ -11,10 +11,9 @@
 #
 # Self-contained, from this checkout, this checkout's modules only (nothing is published):
 #   1. builds the same-source samples as a SIGNED Zipline guest bundle
-#      (keliver-compose-gatea-sample-guest; a scratch Ed25519 key in its build dir) and a
-#      Kotlin-only iOS simulator app (keliver-compose-gatea-sample-ios) that trusts that key and
-#      registers the core group's generated renderers (Gradle, with -Pkeliver.gatebIos; the module names
-#      keep "gatea" until MS4-40 S5 renames them);
+#      (keliver-compose-gateb-sample-guest; a scratch Ed25519 key in its build dir) and a
+#      Kotlin-only iOS simulator app (keliver-compose-gateb-sample-ios) that trusts that key and
+#      registers the core group's generated renderers (Gradle, with -Pkeliver.gatebIos);
 #   2. serves the bundle from 127.0.0.1:PORT (default 8494; never 8077, 8096 or 8478);
 #   3. CREATES a simulator (newest iOS runtime, an iPhone), with --with-tests first runs
 #      :keliver-compose-core-composeui's same-source test (*SameSourceTest) on it, then boots it, fixes its
@@ -103,13 +102,13 @@ echo "$NAME: building the guest bundle and the $TYPE app (Gradle; log in $OUT/lo
 # not in a shared daemon (whose heap ran out once).
 ( cd "$ROOT" && ./gradlew --console=plain -Pkeliver.gatebIos -PgatebBuildType="$TYPE" -DRELEASE_SIGNING_ENABLED=false \
     -Pkotlin.native.disableCompilerDaemon=true -Pkotlin.native.jvmArgs=-Xmx6g \
-    :keliver-compose-gatea-sample-guest:compileProductionExecutableKotlinJsZipline \
-    :keliver-compose-gatea-sample-ios:assembleGateBApp ) > "$OUT/logs/gradle.log" 2>&1 \
+    :keliver-compose-gateb-sample-guest:compileProductionExecutableKotlinJsZipline \
+    :keliver-compose-gateb-sample-ios:assembleGateBApp ) > "$OUT/logs/gradle.log" 2>&1 \
   || { grep -E '^e: |What went wrong' -A4 "$OUT/logs/gradle.log" | head -30 >&2; fail "the build failed; see $OUT/logs/gradle.log"; }
-BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-gatea-sample-guest/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
-[ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-gatea-sample-guest/build/zipline"
+BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-gateb-sample-guest/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
+[ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-gateb-sample-guest/build/zipline"
 grep -q '"gateb-ed25519"' "$BUNDLE/manifest.zipline.json" || fail "the manifest is not signed with the scratch key"
-APP="$ROOT/keliver-compose-gatea-sample-ios/build/gateb/$TYPE/GateB.app"
+APP="$ROOT/keliver-compose-gateb-sample-ios/build/gateb/$TYPE/GateB.app"
 [ -x "$APP/GateB" ] || fail "no app at $APP"
 codesign --force --sign - "$APP" >/dev/null 2>&1 || fail "ad-hoc signing $APP failed"
 BUNDLE_BYTES="$(find "$BUNDLE" -name '*.zipline' -exec cat {} + | wc -c | tr -d ' ')"

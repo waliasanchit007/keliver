@@ -31,11 +31,11 @@ import app.cash.zipline.Zipline
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
 import dev.keliver.compose.coil.widget.KeliverComposeCoilWidgetFactory
-import dev.keliver.compose.material3overlays.widget.KeliverComposeMaterial3OverlaysWidgetFactory
-import dev.keliver.compose.material3pickers.widget.KeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.core.composeui.samples.native.ItemDetail
 import dev.keliver.compose.core.composeui.samples.native.SampleCard
 import dev.keliver.compose.core.composeui.samples.native.SampleOrders
+import dev.keliver.compose.material3overlays.widget.KeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.widget.KeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.compose.size.SAMPLE_CARD
@@ -155,7 +155,7 @@ private fun treehouseApp(manifestUrl: String): TreehouseApp<SizeSamples> {
   return factory.create(appScope = appScope, spec = spec)
 }
 
-/** NSURLSession-backed Zipline HTTP client (as keliver-compose-gatea-sample-ios). */
+/** NSURLSession-backed Zipline HTTP client (as keliver-compose-gateb-sample-ios). */
 private class IosZiplineHttpClient : ZiplineHttpClient() {
   override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString =
     suspendCancellableCoroutine { continuation: CancellableContinuation<ByteString> ->
