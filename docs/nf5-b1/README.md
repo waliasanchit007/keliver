@@ -965,7 +965,7 @@ passes `shells=` as in the Mac `b1` command above).
   bundle (`keliver-compose-bench/build/zipline/.../production`) in its app bundle as a
   resource, writing `ios-r<k>.jsonl` to its Documents directory; (3) a script step that builds,
   signs and installs it, and a test that it runs on the simulator first. Closest model: the sample's
-  iOS app (`keliver-compose-gatea-sample-ios`, built into `GateB.app`) and
+  iOS app (`keliver-compose-gateb-sample-ios`, built into `GateB.app`) and
   `scripts/keliver-nf5-a6-ios-sim.sh`.
 - **The signing gate:** this Mac has no Xcode account (blocked #246 on 2026-11-14). The owner must
   sign in to Xcode with an Apple ID, the free provisioning profile lasts 7 days, and the iPhone must
