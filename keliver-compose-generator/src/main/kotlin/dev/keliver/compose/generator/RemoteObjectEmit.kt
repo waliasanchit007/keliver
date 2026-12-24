@@ -445,6 +445,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val perFrameLines = perFrame[fq].orEmpty().map { (member, r) ->
         val m = members.first { it.key == member }
         "r.perFrame(${tag(m)}, dev.keliver.compose.remote.PerFrameField(\"$sn.$member\", ${r.lo}f, ${r.hi}f, ${r.usualLo}f, ${r.usualHi}f))"
+      } + members.filter { it.kind == Member.Kind.OBSERVED && it.name == "isScrollInProgress" }.map { m ->
+        // Nothing shows the state any more: the host state that was scrolling is gone, and will not say that it stopped.
+        "r.whenGone(${tag(m)}) { kotlinx.serialization.json.JsonPrimitive(false) }"
       }
       // A JSON field (a grid's `layoutInfo`) is sent settled, so that a first read in a handler has it.
       val jsonTags = members.filter { jsonFields.containsKey("$fq.${it.name}") }.map { tag(it) }

@@ -170,7 +170,7 @@ public object ScrollStateWords {
  *   an event handler or an effect sees the last settled values. A field a composition (or `derivedStateOf`, `snapshotFlow`) reads
  *   is observed from its first read for the state's whole life and reported each frame it changes (never waited for by a scroll).
  *   So a value is at most one frame old during a scroll (plus the guest's queue) and equal to Compose's once it has settled. A first
- *   read of an unwatched field during a scroll answers the last settled value, up to the length of the scroll old.
+ *   read of an unwatched field during a scroll answers where it was at most 300 ms ago (the host says so that often while it scrolls).
  * - **Guest to host:** [scrollTo], [animateScrollTo] and the `scrollBy`, `animateScrollBy` extensions are host commands that
  *   return when the host's call returned.
  * - **Before the host's first report:** `value` is [initial], `maxValue` is `Int.MAX_VALUE` (as Compose's before its first layout).
@@ -195,7 +195,9 @@ public class ScrollState(public val initial: Int) {
     ScrollStateMembers.TYPE,
     "ScrollState",
     restore = listOf(ScrollStateMembers.VALUE, ScrollStateMembers.FLAGS, ScrollStateMembers.MAX_VALUE, ScrollStateMembers.VIEWPORT_SIZE),
-  )
+  ).apply {
+    whenGone(ScrollStateMembers.FLAGS) { flags -> JsonPrimitive(flags.jsonPrimitive.int and ScrollStateMembers.IN_PROGRESS.inv()) }
+  }
 
   // The position a new host state starts at: the last one reported, taken only while nothing shows this state (so a recomposition
   // does not change the property a shown widget holds).

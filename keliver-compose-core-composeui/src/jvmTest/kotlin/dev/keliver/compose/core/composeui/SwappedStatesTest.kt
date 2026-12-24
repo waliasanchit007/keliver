@@ -17,8 +17,11 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState as HostScrollState
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column as HostColumn
 import androidx.compose.foundation.layout.Row as HostRow
@@ -38,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -68,6 +72,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -303,6 +308,132 @@ class SwappedStatesTest {
     tab = 0
     settle(guest)
     same("a again")
+    guest.close()
+  }
+
+  /** [millis] of the test's clock, frame by frame: an animation runs in both screens, and what the host reports reaches the guest. */
+  private fun ComposeUiTest.frames(guest: GuestOnHost, millis: Long) {
+    val end = mainClock.currentTime + millis
+    while (mainClock.currentTime < end) {
+      Snapshot.sendApplyNotifications()
+      guest.pump()
+      mainClock.advanceTimeByFrame()
+    }
+  }
+
+  /** Both screens scroll at one pixel a millisecond; [leave] takes the state away 1.2 seconds in, and [back] brings it again. */
+  private fun ComposeUiTest.leaveMidScroll(guest: GuestOnHost, scope: CoroutineScope, real: ScrollableState, compose: ScrollableState, leave: () -> Unit, back: () -> Unit) {
+    mainClock.autoAdvance = false
+    val jobs = listOf(real, compose).map { s -> scope.launch { s.animateScrollBy(2000f, tween(2000, easing = LinearEasing)) } }
+    frames(guest, 1200)
+    assertTrue(real.isScrollInProgress && compose.isScrollInProgress, "in the middle of the scroll")
+    leave()
+    frames(guest, 48)
+    // Compose ends a fling whose list has left; this one runs in the test's scope, so the test ends it.
+    jobs.forEach { it.cancel() }
+    mainClock.autoAdvance = true
+    settle(guest)
+    back()
+    settle(guest)
+  }
+
+  /** The position travels at most every [SETTLE_MILLIS]: that much of the way, and the frames around the swap, may be missing. */
+  private fun assertNear(compose: Int, actual: Int, where: String) =
+    assertTrue(actual in (compose - SETTLE_MILLIS.toInt() - 64)..compose + 16, "$where: $actual, Compose is at $compose")
+
+  @Test fun aScrollStateSwappedOutInTheMiddleOfAScrollComesBackWhereItWas() = runComposeUiTest {
+    probe()
+    val states = listOf(ScrollState(0), ScrollState(40))
+    val composes = listOf(HostScrollState(0), HostScrollState(40))
+    var tab by mutableIntStateOf(0)
+    lateinit var scope: CoroutineScope
+    val guest = guestOnHost {
+      Column(GuestModifier.fillMaxSize().verticalScroll(states[tab])) {
+        repeat(40) { GuestText("row $it", GuestModifier.height(100.guestDp)) }
+      }
+    }
+    show(guest) {
+      scope = rememberCoroutineScope()
+      HostColumn(Modifier.hostFillMaxSize().hostVerticalScroll(composes[tab])) { repeat(40) { Box(Modifier.hostHeight(100.dp)) } }
+    }
+    fun real(i: Int) = reals["ss${states[i].stateId}"] as HostScrollState
+    leaveMidScroll(guest, scope, real(0), composes[0], leave = { tab = 1 }) {
+      assertEquals(40, real(1).value, "the other state is at its own place")
+      tab = 0
+    }
+    assertNear(composes[0].value, real(0).value, "the host's position")
+    assertEquals(real(0).value, states[0].value, "the guest reads where it is")
+    assertEquals(false, states[0].isScrollInProgress)
+    guest.close()
+  }
+
+  @Test fun aListLeftInTheMiddleOfAScrollComesBackWhereItWas() = runComposeUiTest {
+    probe()
+    val state = LazyListState()
+    val compose = HostLazyListState()
+    var shown by mutableStateOf(true)
+    lateinit var scope: CoroutineScope
+    val guest = guestOnHost { if (shown) rows(state)() }
+    show(guest) {
+      scope = rememberCoroutineScope()
+      if (shown) HostRows(compose)
+    }
+    leaveMidScroll(guest, scope, reals["ll"] as HostLazyListState, compose, leave = { shown = false }) {
+      assertEquals(false, state.isScrollInProgress, "a list nothing shows does not scroll")
+      shown = true
+    }
+    val real = reals["ll"] as HostLazyListState
+    assertNear(
+      compose.firstVisibleItemIndex * 50 + compose.firstVisibleItemScrollOffset,
+      real.firstVisibleItemIndex * 50 + real.firstVisibleItemScrollOffset,
+      "the host's position",
+    )
+    assertEquals(real.firstVisibleItemIndex to real.firstVisibleItemScrollOffset, state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset)
+    assertEquals(false, state.isScrollInProgress)
+    guest.close()
+  }
+
+  @Test fun gridAndPagerStatesLeftInTheMiddleOfAScrollComeBackWhereTheyWere() = runComposeUiTest {
+    probe()
+    lateinit var grid: LazyGridState
+    lateinit var pager: PagerState
+    val composeGrid = HostLazyGridState()
+    var shown by mutableStateOf(true)
+    lateinit var scope: CoroutineScope
+    val guest = guestOnHost {
+      grid = rememberLazyGridState()
+      pager = rememberPagerState { 20 }
+      Column {
+        if (shown) {
+          LazyVerticalGrid(GridCells.Fixed(2), GuestModifier.height(200.guestDp), state = grid) {
+            items(200) { GuestText("cell $it", GuestModifier.height(50.guestDp)) }
+          }
+          HorizontalPager(pager, GuestModifier.height(100.guestDp)) { GuestText("page $it", GuestModifier.fillMaxSize()) }
+        }
+      }
+    }
+    show(guest) {
+      scope = rememberCoroutineScope()
+      if (shown) {
+        HostLazyVerticalGrid(HostGridCells.Fixed(2), Modifier.hostHeight(200.dp), state = composeGrid) { items(200) { Box(Modifier.hostHeight(50.dp)) } }
+      }
+    }
+    scope.launch { (reals[pager.remote.id] as HostPagerState).animateScrollBy(2000f, tween(2000, easing = LinearEasing)) }
+    leaveMidScroll(guest, scope, reals[grid.remote.id] as HostLazyGridState, composeGrid, leave = { shown = false }) {
+      assertEquals(false, grid.isScrollInProgress, "a grid nothing shows does not scroll")
+      assertEquals(false, pager.isScrollInProgress, "a pager nothing shows does not scroll")
+      shown = true
+    }
+    val real = reals[grid.remote.id] as HostLazyGridState
+    assertNear(
+      composeGrid.firstVisibleItemIndex / 2 * 50 + composeGrid.firstVisibleItemScrollOffset,
+      real.firstVisibleItemIndex / 2 * 50 + real.firstVisibleItemScrollOffset,
+      "the grid on the host",
+    )
+    // Pages of 200 px, 1.2 seconds at a pixel a millisecond: page 6, or the one before it.
+    val page = (reals[pager.remote.id] as HostPagerState).currentPage
+    assertTrue(page in 4..6, "the pager on the host: $page")
+    assertEquals(page, pager.currentPage)
     guest.close()
   }
 }

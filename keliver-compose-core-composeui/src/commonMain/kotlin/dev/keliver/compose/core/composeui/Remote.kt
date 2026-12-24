@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -161,7 +162,10 @@ internal fun hostedState(wire: RemoteObjectWire): Any? = LocalHostedStates.curre
 /** Tests only: told the real state of each bound remote object, by the guest's id. */
 internal var remoteStateProbe: ((id: String, state: Any?) -> Unit)? = null
 
-/** How long a restorable field stays still before the host reports it ([RemoteObjectWire.restore]); the end of a scroll reports at once. */
+/**
+ * How long a restorable field stays still before the host reports it ([RemoteObjectWire.restore]), and how far apart the reports of a
+ * running scroll are; the end of a scroll reports at once.
+ */
 internal const val SETTLE_MILLIS = 300L
 
 /**
@@ -171,7 +175,7 @@ internal const val SETTLE_MILLIS = 300L
  * is the guest's bug, not a host crash), or as cancelled (Compose cancelled it, an interrupted scroll).
  * A command the guest takes off the wire (the caller was cancelled) is cancelled here with its slot, and
  * a finished one is forgotten once the guest has taken it off. The observed fields are reported from a
- * `snapshotFlow`, so on change, and at most once a frame; the restorable ones only once still.
+ * `snapshotFlow`, so on change, and at most once a frame; the restorable ones once still, and every [SETTLE_MILLIS] of a scroll.
  */
 @Composable
 @RedwoodCodegenApi
@@ -235,6 +239,7 @@ internal fun <S> RemoteHostReporting(
     }
   }
   val observed = wire.observed
+  val currentObserved by rememberUpdatedState(observed)
   val thresholds = wire.thresholds
   val currentCompare by rememberUpdatedState(compareBy)
   LaunchedEffect(observed, thresholds) {
@@ -249,29 +254,62 @@ internal fun <S> RemoteHostReporting(
   if (restore.isNotEmpty()) {
     LaunchedEffect(restore) {
       // The first value is where the state starts: the guest knows it (its factory sent it). After that,
-      // a trailing debounce: a drag or a fling reports once it has stopped, not on every frame.
+      // a trailing debounce: a change reports once the state is still, not on every frame.
       // [reportStart] (a list): the first value too, the guest does not know what a list's layout is before it.
       // A list's first report is a frame later (its layout is done by then), not a settle later: a first read in an event
       // handler sees the values from the start.
       // The end of a scroll is no guess: the values go out at once, so a click right after it reads where the scroll stopped.
+      // While a scroll runs they go out every [SETTLE_MILLIS] too: a state that leaves the screen in the middle of a scroll never
+      // comes to rest here, and the next host state starts where the guest last heard it was.
+      val scrollable = state as? ScrollableState
+      fun keys(): List<Any?> = restore.map { changeKey(state, dispatcher, it) }
       var started = false
       var wasScrolling = false
-      snapshotFlow { restore.map { changeKey(state, dispatcher, it) } to ((state as? ScrollableState)?.isScrollInProgress == true) }
+      var sent: List<Any?>? = null
+      if (scrollable != null) {
+        launch {
+          // Nothing waits here while nothing scrolls.
+          snapshotFlow { scrollable.isScrollInProgress }.collectLatest { scrolling ->
+            while (scrolling) {
+              delay(SETTLE_MILLIS)
+              val now = keys()
+              // A finger that holds still sends nothing.
+              if (now == sent) continue
+              sent = now
+              currentReport(RemoteReport(settled = onTheWay(readFields(state, dispatcher, restore), currentObserved, currentCompare)))
+            }
+          }
+        }
+      }
+      snapshotFlow { keys() to (scrollable?.isScrollInProgress == true) }
         .drop(if (reportStart) 0 else 1)
         .collectLatest { (_, scrolling) ->
           val stopped = wasScrolling && !scrolling
           wasScrolling = scrolling
           if (reportStart && !started) {
             withFrameNanos { }
+          } else if (scrolling) {
+            return@collectLatest
           } else if (!stopped) {
             delay(SETTLE_MILLIS)
           }
           started = true
+          sent = keys()
           currentReport(RemoteReport(settled = readFields(state, dispatcher, restore)))
         }
     }
   }
 }
+
+/**
+ * What a report in the middle of a scroll carries of [values]: not a member a composition reads only in part (a layout whose items'
+ * offsets nothing reads). Its reader is told when that part changes, and this report would recompose it for nothing.
+ */
+private fun onTheWay(
+  values: Map<Int, JsonElement>,
+  observed: List<Int>,
+  compareBy: (member: Int, value: JsonElement, observed: List<Int>) -> Any,
+): Map<Int, JsonElement> = values.filter { (tag, v) -> tag !in observed || compareBy(tag, v, observed) == v }
 
 /** Which side of each threshold [value] is on; a value that is not a number is compared whole. */
 private fun sides(value: JsonElement, thresholds: List<Float>): Any {

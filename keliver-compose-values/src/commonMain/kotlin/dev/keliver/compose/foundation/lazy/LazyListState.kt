@@ -61,8 +61,8 @@ import kotlinx.serialization.json.put
  *   when the host's scroll has, and a finger cancels the caller, as in Compose.
  * - **Host to guest:** [firstVisibleItemIndex], [firstVisibleItemScrollOffset], [canScrollBackward], [canScrollForward],
  *   [isScrollInProgress], [lastScrolledForward], [lastScrolledBackward] and [layoutInfo] are remote fields (§45.8). Index and offset come in one message, a consistent pair.
- *   The host always sends the values when a scroll ends (and after the first layout and any other change), so a first read in an
- *   event handler or an effect sees the last settled values. A field a composition (or `derivedStateOf`, `snapshotFlow`) reads is
+ *   The host always sends the values when a scroll ends (and after the first layout and any other change) and every 300 ms while one
+ *   runs, so a first read in an event handler or an effect sees the settled values, or values at most that old during a scroll. A field a composition (or `derivedStateOf`, `snapshotFlow`) reads is
  *   observed from its first read **for the state's whole life** and reported each frame it changes (at most once a frame, never
  *   waited for by a scroll): there is no un-observing yet. A value is therefore at most one frame old during a scroll (plus the
  *   guest's queue), and equal to Compose's once the scroll has settled. The window of items the guest composes follows the
@@ -117,7 +117,7 @@ public class LazyListState(
       LazyListStateMembers.LastScrolledForward,
       LazyListStateMembers.LastScrolledBackward,
     ),
-  )
+  ).apply { whenGone(LazyListStateMembers.IsScrollInProgress) { JsonPrimitive(false) } }
 
   // Where the host's state of the list that shows this one starts, and which of the states shown at that place this is ([shownAt]).
   private var turn = 0
@@ -169,7 +169,7 @@ public class LazyListState(
   /**
    * The index of the first visible item. Reported with [firstVisibleItemScrollOffset] in one message, so the two are a consistent
    * pair, during a fling and an animated scroll too (never the fling's predicted end). Read by a composition: at most one frame old.
-   * Not read before: the value of the last time the list was still.
+   * Not read before: where the list came to rest, or, during a scroll, where it was at most 300 ms ago.
    */
   public val firstVisibleItemIndex: Int
     get() {

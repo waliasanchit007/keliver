@@ -17,6 +17,8 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState as HostScrollState
 import androidx.compose.foundation.gestures.animateScrollBy as hostAnimateScrollBy
 import androidx.compose.foundation.layout.Box
@@ -60,6 +62,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * §45.9: what a screen reads of a `ScrollState` is what the host's real Compose `ScrollState` says once a scroll has settled, through the
@@ -234,6 +238,59 @@ class ScrollStateReportTest {
     assertEquals(420, real!!.value)
     assertSame(state, "two frames after the stop, long before the settle")
     mainClock.autoAdvance = true
+    guest.close()
+  }
+
+  /** The position travels while the scroll runs, but seldom, and the guest that reads nothing of it does nothing for it. */
+  @Test fun aTwoSecondScrollNobodyReadsSendsAHandfulOfEventsAndRecomposesNothing() = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    lateinit var scope: CoroutineScope
+    var compositions = 0
+    val tap = EventTap()
+    val guest = guestOnHost(tap) {
+      val s = rememberScrollState()
+      state = s
+      compositions++
+      column(s)()
+    }
+    setContent {
+      scope = rememberCoroutineScope()
+      Box(Modifier.size(400.dp, 300.dp)) { guest.root.Render(null) }
+    }
+    settle(guest)
+    val events = tap.sent.size
+    val batches = guest.wire.size
+    val composed = compositions
+    mainClock.advanceTimeBy(2000)
+    sync(guest)
+    assertEquals(events, tap.sent.size, "a column that does not scroll sends nothing")
+    mainClock.autoAdvance = false
+    val job = runOnIdle { scope.launch { real!!.hostAnimateScrollBy(2000f, tween(2000, easing = LinearEasing)) } }
+    var sentAt = -1000L
+    var before = tap.sent.size
+    val end = mainClock.currentTime + 2000
+    while (mainClock.currentTime < end) {
+      mainClock.advanceTimeByFrame()
+      Snapshot.sendApplyNotifications()
+      guest.pump()
+      if (tap.sent.size > before) {
+        assertTrue(mainClock.currentTime - sentAt >= SETTLE_MILLIS, "reports ${mainClock.currentTime - sentAt} ms apart")
+        sentAt = mainClock.currentTime
+        before = tap.sent.size
+      }
+      // What a handler's first read would answer (`peek`: a read would ask the host for every frame from then on).
+      val known = state.remote.peek(ScrollStateMembers.VALUE)!!.jsonPrimitive.int
+      assertTrue(real!!.value - known <= SETTLE_MILLIS + 64, "a handler would read $known, the column is at ${real!!.value}")
+    }
+    mainClock.autoAdvance = true
+    settle(guest)
+    assertEquals(true, job.isCompleted)
+    assertSame(state, "after the scroll")
+    // Six positions on the way and the one at the end; the flags twice (a scroll began, and ended).
+    assertEquals(9, tap.sent.size - events, "events of a two second scroll")
+    assertEquals(batches, guest.wire.size, "the guest sent nothing back")
+    assertEquals(composed, compositions, "and recomposed nothing")
     guest.close()
   }
 

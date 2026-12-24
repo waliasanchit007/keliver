@@ -17,6 +17,8 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.animateScrollBy as hostAnimateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -31,6 +33,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -484,6 +488,71 @@ class ListScrollPositionsTest {
     assertEquals(start, run.reports(), "no reader, no report while it scrolls")
     settle()
     assertEquals(start + 1, run.reports(), "one settled report once it stops")
+  }
+
+  /** §45.8: where the list is travels while it scrolls, at most every [SETTLE_MILLIS], and nobody who does not read it recomposes. */
+  /** The index and offset the guest has, without the read that would ask the host for every frame from then on (as saving does). */
+  @Suppress("UNCHECKED_CAST")
+  private fun known(guest: GuestLazyListState): List<Int> =
+    with(GuestLazyListState.Saver as Saver<GuestLazyListState, Any>) { SaverScope { true }.save(guest) as List<Int> }
+
+  @Test fun aTwoSecondScrollNobodyReadsSendsAHandfulOfReportsAndRecomposesNothing() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    lateinit var scope: CoroutineScope
+    var compositions = 0
+    var layouts = 0
+    val run = host(guest) {
+      scope = rememberCoroutineScope()
+      compositions++
+    }
+    settle()
+    val start = run.reports()
+    mainClock.advanceTimeBy(2000)
+    waitForIdle()
+    assertEquals(start, run.reports(), "a list that does not scroll sends nothing")
+    val composed = compositions
+    mainClock.autoAdvance = false
+    runOnIdle { scope.launch { run.real().hostAnimateScrollBy(2000f, tween(2000, easing = LinearEasing)) } }
+    val end = mainClock.currentTime + 2000
+    while (mainClock.currentTime < end) {
+      mainClock.advanceTimeByFrame()
+      val real = run.real().firstVisibleItemIndex * 50 + run.real().firstVisibleItemScrollOffset
+      val read = known(guest).let { (index, offset) -> index * 50 + offset }
+      assertTrue(real - read in 0..SETTLE_MILLIS.toInt() + 64, "a handler would read $read, the list is at $real")
+      layouts++
+    }
+    mainClock.autoAdvance = true
+    settle()
+    val reports = run.reports() - start
+    assertTrue(layouts > 100)
+    assertEquals(run.real().firstVisibleItemIndex to run.real().firstVisibleItemScrollOffset, guest.firstVisibleItemIndex to guest.firstVisibleItemScrollOffset)
+    assertEquals(false, guest.isScrollInProgress)
+    assertEquals(7, reports, "six on the way and the one at the end")
+    assertEquals(composed, compositions, "no recomposition for them")
+  }
+
+  /** `layoutInfo` read without its offsets changes when an item enters or leaves; a report on the way must not change it in between. */
+  @Test fun aReaderOfTheVisibleItemsIsNotRecomposedByAReportOnTheWay() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    lateinit var scope: CoroutineScope
+    var compositions = 0
+    val run = host(guest) {
+      scope = rememberCoroutineScope()
+      it.layoutInfo.totalItemsCount
+      it.layoutInfo.visibleItemsInfo.map { item -> item.index }
+      compositions++
+    }
+    settle()
+    val composed = compositions
+    mainClock.autoAdvance = false
+    // 40 px inside the first item of 50, for a second.
+    runOnIdle { scope.launch { run.real().hostAnimateScrollBy(40f, tween(1000, easing = LinearEasing)) } }
+    repeat(55) { mainClock.advanceTimeByFrame() }
+    assertTrue(run.real().firstVisibleItemScrollOffset > 20)
+    // One item more shows as soon as the first is cut.
+    assertTrue(compositions - composed <= 1, "recomposed ${compositions - composed} times")
+    mainClock.autoAdvance = true
+    settle()
   }
 
   @Test fun messagesPerScrollWithoutAReaderAreTheViewportReportsAndOneSettledOne() = runComposeUiTest {

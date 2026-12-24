@@ -72,7 +72,7 @@ public data class RemoteCommand(val seq: Int, val member: Int, val args: JsonObj
  * - [commands]: the commands not yet acknowledged; a command that leaves this list while it runs is
  *   cancelled on the host;
  * - [restore]: the tags of the fields the guest saves for process death. The host reports these once
- *   the state has been still ([RemoteReport.settled]), not on every frame.
+ *   the state has been still ([RemoteReport.settled]) and a few times a second while it scrolls, not on every frame.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -96,7 +96,7 @@ public data class RemoteObjectWire(
  * What the host sends back as the widget's event: the new values of [fields] (by the field's tag), the
  * commands it finished with each result (`JsonNull` for `Unit`) in [done], the commands that threw in
  * [failed] (the message), and the commands Compose cancelled (an interrupted scroll) in [cancelled].
- * [settled] carries the restorable fields' values after the state has been still.
+ * [settled] carries the restorable fields' values after the state has been still, and now and then while it scrolls.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -246,6 +246,25 @@ public class RemoteObject(
   private val settled = HashMap<Int, JsonElement>()
   private var seq = 0
   private var bound = 0
+  private val whenGone = LinkedHashMap<Int, (JsonElement) -> JsonElement>()
+
+  /**
+   * What [member] says once no widget shows this object: [change] of the last value reported. The host object is gone with its
+   * widget and reports nothing more, so a scroll it was in the middle of would otherwise read as running until the next showing.
+   */
+  public fun whenGone(member: Int, change: (JsonElement) -> JsonElement) {
+    whenGone[member] = change
+  }
+
+  private fun unbound() {
+    bound--
+    if (bound > 0) return
+    for ((member, change) in whenGone) {
+      val last = peek(member) ?: continue
+      val now = change(last)
+      if (now != last) preset(member, now)
+    }
+  }
 
   /** The value a field has before the host's first report of it (its factory argument, or the restored one). */
   public fun seed(member: Int, value: JsonElement) {
@@ -475,7 +494,7 @@ public class RemoteObject(
     return {
       if (!released) {
         released = true
-        bound--
+        unbound()
       }
     }
   }
@@ -490,7 +509,7 @@ public class RemoteObject(
     private fun release() {
       if (!released) {
         released = true
-        bound--
+        unbound()
       }
     }
 
