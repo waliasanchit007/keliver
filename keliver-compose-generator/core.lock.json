@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 34,
+  "level": 35,
   "nextWidgetTag": 131,
-  "nextModifierTag": 96,
+  "nextModifierTag": 102,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -4240,7 +4240,28 @@
       "wire": {
         "selected": 3,
         "enabled": 3,
-        "onClick": 3
+        "onClick": 3,
+        "role": 35
+      }
+    },
+    "androidx.compose.foundation.selection/selectable(selected:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,onClick:()->kotlin.Unit)": {
+      "tag": 96,
+      "name": "GenSelectable2",
+      "params": {
+        "selected": 1,
+        "interactionSource": 2,
+        "indication": 3,
+        "enabled": 4,
+        "role": 5,
+        "onClick": 6
+      },
+      "since": 35,
+      "wire": {
+        "selected": 35,
+        "indication": 35,
+        "enabled": 35,
+        "role": 35,
+        "onClick": 35
       }
     },
     "androidx.compose.foundation.selection/selectableGroup()": {
@@ -4264,7 +4285,28 @@
       "wire": {
         "value": 3,
         "enabled": 3,
-        "onValueChange": 3
+        "onValueChange": 3,
+        "role": 35
+      }
+    },
+    "androidx.compose.foundation.selection/toggleable(value:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,onValueChange:(kotlin.Boolean)->kotlin.Unit)": {
+      "tag": 97,
+      "name": "GenToggleable2",
+      "params": {
+        "value": 1,
+        "interactionSource": 2,
+        "indication": 3,
+        "enabled": 4,
+        "role": 5,
+        "onValueChange": 6
+      },
+      "since": 35,
+      "wire": {
+        "value": 35,
+        "indication": 35,
+        "enabled": 35,
+        "role": 35,
+        "onValueChange": 35
       }
     },
     "androidx.compose.foundation.selection/triStateToggleable(state:androidx.compose.ui.state.ToggleableState,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onClick:()->kotlin.Unit)": {
@@ -4281,7 +4323,28 @@
       "wire": {
         "state": 4,
         "enabled": 4,
-        "onClick": 4
+        "onClick": 4,
+        "role": 35
+      }
+    },
+    "androidx.compose.foundation.selection/triStateToggleable(state:androidx.compose.ui.state.ToggleableState,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,onClick:()->kotlin.Unit)": {
+      "tag": 98,
+      "name": "GenTriStateToggleable2",
+      "params": {
+        "state": 1,
+        "interactionSource": 2,
+        "indication": 3,
+        "enabled": 4,
+        "role": 5,
+        "onClick": 6
+      },
+      "since": 35,
+      "wire": {
+        "state": 35,
+        "indication": 35,
+        "enabled": 35,
+        "role": 35,
+        "onClick": 35
       }
     },
     "androidx.compose.foundation/background(brush:androidx.compose.ui.graphics.Brush,shape:androidx.compose.ui.graphics.Shape,alpha:kotlin.Float)": {
@@ -4369,7 +4432,83 @@
       "since": 1,
       "wire": {
         "enabled": 1,
-        "onClick": 1
+        "onClick": 1,
+        "onClickLabel": 35,
+        "role": 35
+      }
+    },
+    "androidx.compose.foundation/clickable(interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onClick:()->kotlin.Unit)": {
+      "tag": 99,
+      "name": "GenClickable2",
+      "params": {
+        "interactionSource": 1,
+        "indication": 2,
+        "enabled": 3,
+        "onClickLabel": 4,
+        "role": 5,
+        "onClick": 6
+      },
+      "since": 35,
+      "wire": {
+        "indication": 35,
+        "enabled": 35,
+        "onClickLabel": 35,
+        "role": 35,
+        "onClick": 35
+      }
+    },
+    "androidx.compose.foundation/combinedClickable(enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onLongClickLabel:kotlin.String?,onLongClick:(()->kotlin.Unit)?,onDoubleClick:(()->kotlin.Unit)?,hapticFeedbackEnabled:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onClick:()->kotlin.Unit)": {
+      "tag": 100,
+      "name": "GenCombinedClickable1",
+      "params": {
+        "enabled": 1,
+        "onClickLabel": 2,
+        "role": 3,
+        "onLongClickLabel": 4,
+        "onLongClick": 5,
+        "onDoubleClick": 6,
+        "hapticFeedbackEnabled": 7,
+        "interactionSource": 8,
+        "onClick": 9
+      },
+      "since": 35,
+      "wire": {
+        "enabled": 35,
+        "onClickLabel": 35,
+        "role": 35,
+        "onLongClickLabel": 35,
+        "onLongClick": 35,
+        "onDoubleClick": 35,
+        "hapticFeedbackEnabled": 35,
+        "onClick": 35
+      }
+    },
+    "androidx.compose.foundation/combinedClickable(interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onLongClickLabel:kotlin.String?,onLongClick:(()->kotlin.Unit)?,onDoubleClick:(()->kotlin.Unit)?,hapticFeedbackEnabled:kotlin.Boolean,onClick:()->kotlin.Unit)": {
+      "tag": 101,
+      "name": "GenCombinedClickable2",
+      "params": {
+        "interactionSource": 1,
+        "indication": 2,
+        "enabled": 3,
+        "onClickLabel": 4,
+        "role": 5,
+        "onLongClickLabel": 6,
+        "onLongClick": 7,
+        "onDoubleClick": 8,
+        "hapticFeedbackEnabled": 9,
+        "onClick": 10
+      },
+      "since": 35,
+      "wire": {
+        "indication": 35,
+        "enabled": 35,
+        "onClickLabel": 35,
+        "role": 35,
+        "onLongClickLabel": 35,
+        "onLongClick": 35,
+        "onDoubleClick": 35,
+        "hapticFeedbackEnabled": 35,
+        "onClick": 35
       }
     },
     "androidx.compose.foundation/focusGroup()": {

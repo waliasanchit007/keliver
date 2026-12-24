@@ -98,7 +98,7 @@ class HostCompatibilityTest {
     assertEquals(coreDependencyTag * 1_000_000, CORE_WIRE_OFFSET, "the offset the tests use is the root lock's")
 
     assertEquals(listOf(CORE_WIRE_OFFSET + tagOf("widgets", "androidx.compose.material3/Text(text:kotlin.String")), created)
-    assertEquals(listOf(CORE_WIRE_OFFSET + tagOf("modifiers", "androidx.compose.foundation/clickable(")), modifiers)
+    assertEquals(listOf(CORE_WIRE_OFFSET + tagOf("modifiers", "androidx.compose.foundation/clickable(enabled")), modifiers)
   }
 
   /** A newer guest's `*Defaults` factory: the widget's own Compose default, reported once, no crash. */

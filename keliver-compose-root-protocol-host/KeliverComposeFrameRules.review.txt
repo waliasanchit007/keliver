@@ -232,11 +232,14 @@ KeliverComposeCore: modifier BoxScopeMatchParentSize
 KeliverComposeCore: modifier CaptionBarPadding
 KeliverComposeCore: modifier CarouselItemScopeMaskBorder
 KeliverComposeCore: modifier CarouselItemScopeMaskClip
-KeliverComposeCore: modifier Clickable
+KeliverComposeCore: modifier Clickable x2
 KeliverComposeCore: modifier Clickable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier Clip
 KeliverComposeCore: modifier ColumnScopeAlign
 KeliverComposeCore: modifier ColumnScopeWeight
+KeliverComposeCore: modifier CombinedClickable x2
+KeliverComposeCore: modifier CombinedClickable.enabled: kotlin.Boolean
+KeliverComposeCore: modifier CombinedClickable.hapticFeedbackEnabled: kotlin.Boolean
 KeliverComposeCore: modifier ConsumeWindowInsets x2
 KeliverComposeCore: modifier DefaultMinSize
 KeliverComposeCore: modifier DisplayCutoutPadding
@@ -244,6 +247,7 @@ KeliverComposeCore: modifier ExtraAnimated
 KeliverComposeCore: modifier ExtraDrawBehind
 KeliverComposeCore: modifier ExtraDrawWithContent
 KeliverComposeCore: modifier ExtraGraphicsLayer
+KeliverComposeCore: modifier ExtraInteraction
 KeliverComposeCore: modifier ExtraPress
 KeliverComposeCore: modifier ExtraSemantics
 KeliverComposeCore: modifier FillMaxHeight
@@ -290,7 +294,7 @@ KeliverComposeCore: modifier SafeContentPadding
 KeliverComposeCore: modifier SafeDrawingPadding
 KeliverComposeCore: modifier SafeGesturesPadding
 KeliverComposeCore: modifier Scale x2
-KeliverComposeCore: modifier Selectable
+KeliverComposeCore: modifier Selectable x2
 KeliverComposeCore: modifier Selectable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier Selectable.selected: kotlin.Boolean
 KeliverComposeCore: modifier SelectableGroup
@@ -300,10 +304,10 @@ KeliverComposeCore: modifier SizeIn
 KeliverComposeCore: modifier StatusBarsPadding
 KeliverComposeCore: modifier SystemBarsPadding
 KeliverComposeCore: modifier SystemGesturesPadding
-KeliverComposeCore: modifier Toggleable
+KeliverComposeCore: modifier Toggleable x2
 KeliverComposeCore: modifier Toggleable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier Toggleable.value: kotlin.Boolean
-KeliverComposeCore: modifier TriStateToggleable
+KeliverComposeCore: modifier TriStateToggleable x2
 KeliverComposeCore: modifier TriStateToggleable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier TriStateToggleable.state: dev.keliver.compose.ui.state.ToggleableState
 KeliverComposeCore: modifier VerticalScroll

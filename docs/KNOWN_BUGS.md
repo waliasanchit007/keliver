@@ -922,7 +922,7 @@ differs from Compose, each a compile error or a documented difference, not a sil
     the ingest") and the MS4-49b row. Unknown keys inside a text style's `set` are reported by the host as an annotated
     string's are. Compose's public field-wise `TextStyle.merge(color = …, fontSize = …, …)` overload is not mirrored (a
     compile error in the guest, not a silent difference).
-  - **`Stroke(pathEffect = …)`** is Compose's since design §45.6 (review of #573): `PathEffect` is one class; corner and chain cross, a dash is refused at the draw call.
+  - **`Stroke(pathEffect = …)`** is Compose's since design §45.6 (review of #573): `PathEffect` is one class; corner, chain and (design §46b, values level 4) dash cross; a dash inside a text style's `drawStyle` is still refused (the frozen wire has no slot).
   - **A gradient `Brush` is its description, not a `ShaderBrush`.** `SolidColor` and the factories `linearGradient`,
     `horizontalGradient`, `verticalGradient`, `radialGradient`, `sweepGradient` (each with its `colorStops` and `colors`
     overloads) are mirrored; `Brush.intrinsicSize`, `ShaderBrush` and `ImageShaderBrush` are not. A coordinate that is
@@ -1091,9 +1091,8 @@ cancelled drag calls `onDragStopped` with velocity 0 and cancels no running call
 not per modifier, so a removed `draggable`'s still-suspended callback is cancelled only when the widget's LAST such modifier
 leaves (two `draggable`s on one widget, one removed: its callback keeps running, where Compose would cancel that node's); (3) the guest's `DraggableState` has only
 `dispatchRawDelta`: Compose's `drag { }` (a suspend block with a `DragScope`, `MutatePriority`) is an ERROR stub, and a custom
-`DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's type is a placeholder) and
-`ExtraDraggable` (513) carries no handle for it, so a guest `collectIsDraggedAsState` cannot work: **a gap to add after the freeze
-as a defaulted property (nothing is reserved now; one line for the 0.5.0 freeze checklist)**; (5) the host sends no report for an
+`DraggableState` is only ever told deltas; (4) **FIXED (design §46b):** `interactionSource` works on `draggable`, `anchoredDraggable`
+(every overload) and `scrollable`: `collectIsDraggedAsState()` is true while the host's own gesture runs, a frame or two late; (5) the host sends no report for an
 `onDragStarted` / `onDragStopped` left at its default (no event, no cost); (6) **handles are positions in the widget's chain**, so
 an event in flight after the guest drops `draggable` (a stream of deltas makes the window real) can reach whichever event element
 now has that index (`onSizeChanged` would read the drag's words as a size). **FIXED (design §41.3):** a handle is now
@@ -1131,7 +1130,7 @@ version-2 forms) and the host evaluates them against its own state each frame (s
 the iOS simulator: the same, 41 frames, 0 differing, 0 batches). A read of `offset` anywhere else is still the guest's copy, one frame late; `lastVelocity`, `isAnimationRunning`
 and the values are not inputs. (14) `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the decay spec of `animateToWithDecay` (a
 `DecayAnimationSpec` has no guest value; the host's default `exponentialDecay()` applies; the four-argument overload is an error with its message) and
-the deprecated `startDragImmediately` overloads are errors or absent; `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent.
+the deprecated `startDragImmediately` overloads are errors or absent; `overscrollEffect` of `anchoredDraggable` is not sent.
 `AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold, animationSpec)` works since the remainder (§41.4) by answering the
 threshold in advance: the guest evaluates `positionalThreshold` at the distances between neighbouring anchors and 0 when the wire is built
 and sends the table, so the lambda must be a pure function of the distance; its result is the guest type `AnchoredFlingBehavior<T>`, taken
@@ -1142,7 +1141,7 @@ animation running on the host when anchors change restarts as in Compose. A host
 came back: behind an `if`, a lazy item scrolled away and back) starts at the guest's CURRENT value, as Compose's hoisted state keeps its
 position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each
 `updateAnchors` is numbered, the host's report ends with the number it has applied; a report from before the host composed them does not
-clear the target). `interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.
+clear the target). `interactionSource` is reported (design §46b).
 (16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
 two host states, and the guest cannot read its `value`. (17) **FIXED (design §41.4, MS4-47's last item).** The host reported the offset and the velocity on every frame of every drag,
 settle and `animateTo`, even for a screen that reads only `currentValue`. Now they are reported only once the guest has read them

@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 9,
+  "level": 10,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -895,6 +895,36 @@
           "name": "onReport",
           "type": "kotlin.Int",
           "since": 9,
+          "default": false
+        }
+      }
+    },
+    "523": {
+      "name": "ExtraInteraction",
+      "since": 10,
+      "members": {
+        "property:ack": {
+          "name": "ack",
+          "type": "kotlin.Int",
+          "since": 10,
+          "default": false
+        },
+        "property:mask": {
+          "name": "mask",
+          "type": "kotlin.Int",
+          "since": 10,
+          "default": false
+        },
+        "property:onState": {
+          "name": "onState",
+          "type": "kotlin.Int",
+          "since": 10,
+          "default": false
+        },
+        "property:target": {
+          "name": "target",
+          "type": "kotlin.Int",
+          "since": 10,
           "default": false
         }
       }

@@ -68,6 +68,13 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraGraphicsL
 	public abstract fun getOnSize ()I
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraInteraction : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAck ()I
+	public abstract fun getMask ()I
+	public abstract fun getOnState ()I
+	public abstract fun getTarget ()I
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraNestedScroll : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getConnection ()Ljava/lang/String;
 }
@@ -221,6 +228,20 @@ public abstract interface class dev/keliver/compose/core/modifier/GenCarouselIte
 public abstract interface class dev/keliver/compose/core/modifier/GenClickable1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getOnClick ()I
+	public abstract fun getOnClickLabel ()Ljava/lang/String;
+	public abstract fun getOnClickLabelIsDefault ()Z
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenClickable2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
+	public abstract fun getOnClick ()I
+	public abstract fun getOnClickLabel ()Ljava/lang/String;
+	public abstract fun getOnClickLabelIsDefault ()Z
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenClip1 : dev/keliver/Modifier$UnscopedElement {
@@ -234,6 +255,39 @@ public abstract interface class dev/keliver/compose/core/modifier/GenColumnScope
 public abstract interface class dev/keliver/compose/core/modifier/GenColumnScopeWeight1 : dev/keliver/Modifier$ScopedElement {
 	public abstract fun getFill ()Z
 	public abstract fun getWeight ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenCombinedClickable1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getHapticFeedbackEnabled ()Z
+	public abstract fun getOnClick ()I
+	public abstract fun getOnClickLabel ()Ljava/lang/String;
+	public abstract fun getOnClickLabelIsDefault ()Z
+	public abstract fun getOnDoubleClick ()I
+	public abstract fun getOnDoubleClickIsDefault ()Z
+	public abstract fun getOnLongClick ()I
+	public abstract fun getOnLongClickIsDefault ()Z
+	public abstract fun getOnLongClickLabel ()Ljava/lang/String;
+	public abstract fun getOnLongClickLabelIsDefault ()Z
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenCombinedClickable2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getHapticFeedbackEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
+	public abstract fun getOnClick ()I
+	public abstract fun getOnClickLabel ()Ljava/lang/String;
+	public abstract fun getOnClickLabelIsDefault ()Z
+	public abstract fun getOnDoubleClick ()I
+	public abstract fun getOnDoubleClickIsDefault ()Z
+	public abstract fun getOnLongClick ()I
+	public abstract fun getOnLongClickIsDefault ()Z
+	public abstract fun getOnLongClickLabel ()Ljava/lang/String;
+	public abstract fun getOnLongClickLabelIsDefault ()Z
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenConsumeWindowInsets1 : dev/keliver/Modifier$UnscopedElement {
@@ -470,6 +524,17 @@ public abstract interface class dev/keliver/compose/core/modifier/GenScale2 : de
 public abstract interface class dev/keliver/compose/core/modifier/GenSelectable1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getOnClick ()I
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
+	public abstract fun getSelected ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenSelectable2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
+	public abstract fun getOnClick ()I
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
 	public abstract fun getSelected ()Z
 }
 
@@ -515,12 +580,34 @@ public abstract interface class dev/keliver/compose/core/modifier/GenSystemGestu
 public abstract interface class dev/keliver/compose/core/modifier/GenToggleable1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getOnValueChange ()I
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
+	public abstract fun getValue ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenToggleable2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
+	public abstract fun getOnValueChange ()I
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
 	public abstract fun getValue ()Z
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenTriStateToggleable1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getOnClick ()I
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
+	public abstract fun getState ()Ldev/keliver/compose/ui/state/ToggleableState;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenTriStateToggleable2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
+	public abstract fun getOnClick ()I
+	public abstract fun getRole-46242-M ()I
+	public abstract fun getRoleIsDefault ()Z
 	public abstract fun getState ()Ldev/keliver/compose/ui/state/ToggleableState;
 }
 

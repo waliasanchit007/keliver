@@ -611,6 +611,15 @@ public final class dev/keliver/compose/foundation/BorderStrokeCodec : dev/kelive
 public abstract interface annotation class dev/keliver/compose/foundation/ExperimentalFoundationApi : java/lang/annotation/Annotation {
 }
 
+public abstract interface class dev/keliver/compose/foundation/Indication {
+}
+
+public final class dev/keliver/compose/foundation/IndicationKt {
+	public static final fun getLocalIndication ()Landroidx/compose/runtime/CompositionLocal;
+	public static final fun indicationFromCall (Ljava/lang/String;)Ldev/keliver/compose/foundation/Indication;
+	public static final fun indicationWire (Ldev/keliver/compose/foundation/Indication;)Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/foundation/ScrollState {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/ScrollState$Companion;
@@ -692,6 +701,38 @@ public final class dev/keliver/compose/foundation/gestures/ScrollableDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/gestures/ScrollableDefaults;
 	public final fun flingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/foundation/interaction/InteractionBits {
+	public static final field $stable I
+	public static final field DRAGGED I
+	public static final field FOCUSED I
+	public static final field HOVERED I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/interaction/InteractionBits;
+	public static final field PRESSED I
+}
+
+public final class dev/keliver/compose/foundation/interaction/InteractionSlot {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)V
+	public final fun getReportCount ()I
+	public final fun release ()V
+	public final fun report (I)V
+}
+
+public abstract interface class dev/keliver/compose/foundation/interaction/InteractionSource {
+}
+
+public abstract interface class dev/keliver/compose/foundation/interaction/MutableInteractionSource : dev/keliver/compose/foundation/interaction/InteractionSource {
+}
+
+public final class dev/keliver/compose/foundation/interaction/MutableInteractionSourceKt {
+	public static final fun MutableInteractionSource ()Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;
+	public static final fun collectIsDraggedAsState (Ldev/keliver/compose/foundation/interaction/InteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectIsFocusedAsState (Ldev/keliver/compose/foundation/interaction/InteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectIsHoveredAsState (Ldev/keliver/compose/foundation/interaction/InteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectIsPressedAsState (Ldev/keliver/compose/foundation/interaction/InteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun getReadMask (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)I
 }
 
 public final class dev/keliver/compose/foundation/layout/Arrangement {

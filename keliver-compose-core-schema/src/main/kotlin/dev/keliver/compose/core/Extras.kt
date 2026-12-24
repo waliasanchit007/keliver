@@ -650,3 +650,24 @@ public data class ExtraPlatformCommands(
   val commands: dev.keliver.compose.remote.RemoteObjectWire,
   val onReport: Int,
 )
+
+/**
+ * The host's own interaction source for a guest `interactionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46b), extras level 10.
+ * [target] says whose source it is. 0: the element or the widget itself, that is the click, gesture or focus modifier that directly
+ * FOLLOWS this one in the chain, or, when no other element follows, the widget that carries the chain (`Button`). 1 and 2: the start
+ * and the end thumb of a `RangeSlider`. The host collects the source's interactions and, while [mask] names a bit (1 pressed,
+ * 2 focused, 4 hovered, 8 dragged), sends the bits as one payload word (`-1 - bits`) and then [onState], only when they changed.
+ * It sends the next report only after [ack] changed (the guest took the last one), so a guest that is behind gets the latest state,
+ * not a queue; when the element leaves the screen it sends 0 if the last report was not 0. Draws and lays out nothing. Structure
+ * only; screens never name it.
+ */
+@Replayable
+@Modifier(523)
+public data class ExtraInteraction(
+  /** An event handle: wire bookkeeping. */
+  @NotData val onState: Int,
+  @NotData val mask: Int,
+  /** How many reports the guest has taken: wire bookkeeping. */
+  @NotData val ack: Int,
+  @NotData val target: Int,
+)

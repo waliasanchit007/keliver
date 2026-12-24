@@ -226,6 +226,18 @@ class ExtrasLockTest {
     }
   }
 
+  /** The reported interaction source (design §46b): one new modifier (523) at extras level 10, its target a number (0 the element itself). */
+  @Test fun theInteractionReportIsLockedAtLevelTen() {
+    historyUpTo(10)
+    assertTrue(checkedIn.level >= 10)
+    val m = checkedIn.modifiers.getValue("523")
+    assertEquals("ExtraInteraction", m.name)
+    assertEquals(10, m.since)
+    assertEquals(setOf("property:onState", "property:mask", "property:ack", "property:target"), m.members.keys)
+    assertTrue(m.members.values.all { it.type == "kotlin.Int" })
+    assertEquals(9, checkedIn.modifiers.getValue("522").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)

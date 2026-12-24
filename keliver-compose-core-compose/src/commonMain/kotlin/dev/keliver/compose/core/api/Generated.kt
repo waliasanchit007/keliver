@@ -4,7 +4,7 @@ package dev.keliver.compose.core.api
 
 /**
  * What a bundle built against group core (core.lock.json) needs of its host (MS4-23, design §33). keliver-gradle-plugin's
- * `dev.keliver.compose-manifest` reads [MANIFEST_ITEM] from this module's klib and writes `10@34` into the
+ * `dev.keliver.compose-manifest` reads [MANIFEST_ITEM] from this module's klib and writes `10@35` into the
  * bundle's signed `keliver.compose`; a host whose declared level of [KEY] is below [LEVEL] refuses the bundle.
  * Do not reference [MANIFEST_ITEM] from other code: its value would be copied into that module's klib too
  * (harmless, since the highest level per key wins, but a copy that outlives an upgrade is noise).
@@ -14,15 +14,15 @@ public object ComposeApi {
   public const val KEY: String = "10"
 
   /** The level of the lock these stubs were generated at. */
-  public const val LEVEL: Int = 34
+  public const val LEVEL: Int = 35
 
   /** The item the manifest step reads. */
-  public const val MANIFEST_ITEM: String = "keliver.compose[10@34]"
+  public const val MANIFEST_ITEM: String = "keliver.compose[10@35]"
 }
 
 /**
  * What a bundle built against core's hand-written extras (core-extras.lock.json) needs of its host (MS4-23, design
- * §33.2): `dev.keliver.compose-manifest` writes `extras@9` into the bundle's signed `keliver.compose`, and a
+ * §33.2): `dev.keliver.compose-manifest` writes `extras@10` into the bundle's signed `keliver.compose`, and a
  * host whose declared extras level is below [LEVEL] refuses the bundle. Do not reference [MANIFEST_ITEM] from other code.
  */
 public object ExtrasApi {
@@ -30,8 +30,8 @@ public object ExtrasApi {
   public const val KEY: String = "extras"
 
   /** The level of the extras lock these stubs were generated at. */
-  public const val LEVEL: Int = 9
+  public const val LEVEL: Int = 10
 
   /** The item the manifest step reads. */
-  public const val MANIFEST_ITEM: String = "keliver.compose[extras@9]"
+  public const val MANIFEST_ITEM: String = "keliver.compose[extras@10]"
 }

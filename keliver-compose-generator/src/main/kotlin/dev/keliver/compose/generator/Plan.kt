@@ -146,6 +146,11 @@ class Config(
    */
   val dropParams: List<String> = emptyList(),
   /**
+   * Design §46: `<declaration spec>#<parameter>` to the Kotlin expression the host passes for a parameter that stays in the guest's function
+   * (Compose's own signature) but never crosses: `interactionSource` (the host owns its press state) and `indication` (always null in the guest).
+   */
+  val hostConstants: Map<String, String> = emptyMap(),
+  /**
    * MS4-18 remainder (design §32): `<declaration spec>#<parameter>` (a widget) or `<pkg>.<Owner>.<factory>#<parameter>` (a `*Defaults`
    * factory) whose default is a design token of the theme (`NavigationDrawerTokens.ActiveIndicatorShape.value`, internal to Compose).
    * The default is written as the public theme value the token stands for (`MaterialTheme.shapes.…`, `CircleShape`,
@@ -225,6 +230,11 @@ class Config(
    * resolves it. Only for a group whose guest module sees the values module (core and the groups based on it); the gatea profile's does not.
    */
   val windowInsets: Boolean = false,
+  /**
+   * §46b: a group based on one that renders `ExtraInteraction` (core): its widgets' `interactionSource` is accepted too. Core says so
+   * with `"Interaction"` in its `extraModifiers`, which a based group does not list.
+   */
+  val interactionSources: Boolean = false,
   /**
    * MS4-51b slice 2a (design §37.1): the remote objects' members that are per-frame inputs, each
    * `<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>` (a `Float` field by its name, or a no-argument `Float` function
@@ -589,7 +599,9 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
     when {
       blocking != null -> Plan.ErrorStub(decl, params, dropMessage(config, blocking))
       decl.kind == DeclKind.WIDGET && !decl.isComposable -> Plan.ErrorStub(decl, params, "Keliver: not a composable widget.")
-      params.count { it.kind == ParamKind.EVENT } > 1 && decl.kind != DeclKind.WIDGET ->
+      // Design §46: several `() -> Unit` events cross (`combinedClickable`'s click, long click and double click); one with an argument does not.
+      params.count { it.kind == ParamKind.EVENT } > 1 && decl.kind != DeclKind.WIDGET &&
+        !params.filter { it.kind == ParamKind.EVENT }.all { it.param.type.functionParams.isEmpty() } ->
         Plan.ErrorStub(decl, params, "Keliver: a modifier with more than one lambda is Gate B ($DESIGN §8).")
       else -> {
         val probe = Plan.Generated(decl, LockEntry(0, "", emptyMap(), 0), params)

@@ -189,6 +189,9 @@ import dev.keliver.schema.StyleToken
     GenSelectableGroup1::class,
     GenToggleable1::class,
     GenTriStateToggleable1::class,
+    GenSelectable2::class,
+    GenToggleable2::class,
+    GenTriStateToggleable2::class,
     GenFocusable1::class,
     GenPadding1::class,
     GenPadding2::class,
@@ -213,6 +216,9 @@ import dev.keliver.schema.StyleToken
     GenBorder2::class,
     GenBorder3::class,
     GenClickable1::class,
+    GenClickable2::class,
+    GenCombinedClickable1::class,
+    GenCombinedClickable2::class,
     GenHorizontalScroll1::class,
     GenVerticalScroll1::class,
     GenClip1::class,
@@ -284,6 +290,7 @@ import dev.keliver.schema.StyleToken
     ExtraEntryKind::class,
     ExtraRevealBack::class,
     ExtraPlatformCommands::class,
+    ExtraInteraction::class,
   ],
   dependencies = [
   ],
@@ -2437,6 +2444,8 @@ public data class GenAspectRatio1(
 public data class GenSelectable1(
   val selected: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -2451,6 +2460,8 @@ public object GenSelectableGroup1
 public data class GenToggleable1(
   val value: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onValueChange: kotlin.Int,
 )
 
@@ -2460,6 +2471,44 @@ public data class GenToggleable1(
 public data class GenTriStateToggleable1(
   val state: dev.keliver.compose.ui.state.ToggleableState,
   val enabled: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  @NotData val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.selection.selectable`: Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time. */
+@Replayable
+@Modifier(96)
+public data class GenSelectable2(
+  val selected: kotlin.Boolean,
+  @StyleToken val indication: kotlin.String = "",
+  val enabled: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  @NotData val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.selection.toggleable`: Configure component to make it toggleable via input and accessibility events. */
+@Replayable
+@Modifier(97)
+public data class GenToggleable2(
+  val value: kotlin.Boolean,
+  @StyleToken val indication: kotlin.String = "",
+  val enabled: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  @NotData val onValueChange: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
+@Replayable
+@Modifier(98)
+public data class GenTriStateToggleable2(
+  val state: dev.keliver.compose.ui.state.ToggleableState,
+  @StyleToken val indication: kotlin.String = "",
+  val enabled: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -2642,6 +2691,62 @@ public data class GenBorder3(
 @Modifier(21)
 public data class GenClickable1(
   val enabled: kotlin.Boolean = true,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  @NotData val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.clickable`: Configure component to receive clicks via input or accessibility "click" event. */
+@Replayable
+@Modifier(99)
+public data class GenClickable2(
+  @StyleToken val indication: kotlin.String = "",
+  val enabled: kotlin.Boolean = true,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  @NotData val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
+@Replayable
+@Modifier(100)
+public data class GenCombinedClickable1(
+  val enabled: kotlin.Boolean = true,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  val onLongClickLabel: kotlin.String = "",
+  @NotData val onLongClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val onLongClick: kotlin.Int = 0,
+  @NotData val onLongClickIsDefault: kotlin.Boolean = true,
+  @NotData val onDoubleClick: kotlin.Int = 0,
+  @NotData val onDoubleClickIsDefault: kotlin.Boolean = true,
+  val hapticFeedbackEnabled: kotlin.Boolean = true,
+  @NotData val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
+@Replayable
+@Modifier(101)
+public data class GenCombinedClickable2(
+  @StyleToken val indication: kotlin.String = "",
+  val enabled: kotlin.Boolean = true,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  val onLongClickLabel: kotlin.String = "",
+  @NotData val onLongClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val onLongClick: kotlin.Int = 0,
+  @NotData val onLongClickIsDefault: kotlin.Boolean = true,
+  @NotData val onDoubleClick: kotlin.Int = 0,
+  @NotData val onDoubleClickIsDefault: kotlin.Boolean = true,
+  val hapticFeedbackEnabled: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
