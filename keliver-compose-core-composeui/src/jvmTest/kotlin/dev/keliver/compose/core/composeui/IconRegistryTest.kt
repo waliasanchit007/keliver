@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
-import dev.keliver.compose.ui.graphics.vector.ImageVector as GuestImageVector
 import java.util.concurrent.CountDownLatch
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -61,20 +60,20 @@ class IconRegistryTest {
 
   @Test fun anUnknownIconDrawsThePlaceholderAndIsReportedOnce() {
     IconRegistry.install(listOf(IconResolver { if (it == "Filled.Close") Icons.Filled.Close else null }))
-    val known = GuestImageVector("Filled.Close").toCompose()
+    val known = namedIcon("Filled.Close")
     assertSame(Icons.Filled.Close, known)
     assertEquals(emptyList(), reports)
 
-    repeat(3) { assertSame(Icons.Filled.Info, GuestImageVector("Filled.History").toCompose(), "the placeholder") }
+    repeat(3) { assertSame(Icons.Filled.Info, namedIcon("Filled.History"), "the placeholder") }
     assertEquals(listOf("icon Filled.History: not in this host's icon groups; a placeholder instead"), reports, "one report for three draws")
 
-    assertSame(Icons.Filled.Info, GuestImageVector("Filled.Receipt").toCompose())
+    assertSame(Icons.Filled.Info, namedIcon("Filled.Receipt"))
     assertEquals(2, reports.size, "another name, another report")
   }
 
   @Test fun aHostWithNoIconGroupDrawsThePlaceholderForEveryIcon() {
     IconRegistry.install(emptyList())
-    assertSame(Icons.Filled.Info, GuestImageVector("Filled.Close").toCompose())
+    assertSame(Icons.Filled.Info, namedIcon("Filled.Close"))
     assertEquals(1, reports.size)
   }
 

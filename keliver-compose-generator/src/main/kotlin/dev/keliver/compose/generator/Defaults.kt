@@ -560,6 +560,7 @@ class DefaultsMirror(
 
     /** Hand-written value mirrors (keliver-compose-values) a constant's type can be: they exist, but no default is written as one. */
     val HAND_MIRRORED_VALUES = setOf(
+      "androidx.compose.ui.graphics.PathFillType",
       "androidx.compose.ui.graphics.StrokeCap",
       "androidx.compose.ui.graphics.StrokeJoin",
       "androidx.compose.ui.graphics.TileMode",

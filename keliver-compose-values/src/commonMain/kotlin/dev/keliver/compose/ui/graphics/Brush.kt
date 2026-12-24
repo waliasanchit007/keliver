@@ -258,10 +258,13 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
     val colors = a[1].jsonArray.map { ColorCodec.fromJson(it) }
     val stops = a[2].takeIf { it !is JsonNull }?.jsonArray?.map { it.jsonPrimitive.float }
     fun coord(e: JsonElement): Float? = if (e is JsonNull) null else e.jsonPrimitive.float
+    // Two numbers, no fewer: the host reads both, in a frame.
+    fun point(e: JsonElement): List<Float?> = e.jsonArray.let { listOf(coord(it[0]), coord(it[1])) }
+    fun center(e: JsonElement): List<Float?> = if (e is JsonNull) emptyList() else point(e)
     return when (kind) {
-      "l" -> Parts(kind, colors, stops, a[3].jsonArray.map(::coord) + a[4].jsonArray.map(::coord), null, TileMode(a[5].jsonPrimitive.int))
-      "r" -> Parts(kind, colors, stops, a[3].takeIf { it !is JsonNull }?.jsonArray?.map(::coord).orEmpty(), coord(a[4]), TileMode(a[5].jsonPrimitive.int))
-      "w" -> Parts(kind, colors, stops, a[3].takeIf { it !is JsonNull }?.jsonArray?.map(::coord).orEmpty(), null, TileMode.Clamp)
+      "l" -> Parts(kind, colors, stops, point(a[3]) + point(a[4]), null, TileMode(a[5].jsonPrimitive.int))
+      "r" -> Parts(kind, colors, stops, center(a[3]), coord(a[4]), TileMode(a[5].jsonPrimitive.int))
+      "w" -> Parts(kind, colors, stops, center(a[3]), null, TileMode.Clamp)
       else -> error("a brush of kind '${kind.take(8)}'")
     }
   }

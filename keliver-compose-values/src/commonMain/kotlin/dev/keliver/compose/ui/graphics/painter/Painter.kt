@@ -19,9 +19,12 @@ import androidx.compose.runtime.Immutable
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.graphics.vector.ImageVector
+import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -33,7 +36,7 @@ import kotlinx.serialization.json.put
  * (`rememberVectorPainter(Icons.Filled.Search)`) and a [ColorPainter]. A guest-drawn painter is
  * per-frame code; `painterResource` names the host app's resources (§11, open question 6).
  *
- * Wire: `{"vec":"Filled.Search"}`, `{"color":<color>}` or `{"res":"<registered name>"}` ([HostPainter]).
+ * Wire: `{"vec":"Filled.Search"}` (an app's own icon: its object, [ImageVectorCodec]), `{"color":<color>}` or `{"res":"<registered name>"}` ([HostPainter]).
  */
 @Immutable
 @Serializable(with = PainterCodec::class)
@@ -77,9 +80,15 @@ public fun hostPainter(name: String): Painter = HostPainter(name)
 public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
   /** An empty painter: it draws nothing. */
   override fun harmless(): Painter = ColorPainter(Color.Transparent)
+
+  /** A vector painter whose icon cannot be read is the icon's own placeholder, as in `Icon(imageVector)`. */
+  @OptIn(KeliverGeneratedApi::class)
+  override fun harmlessFor(json: JsonElement): Painter =
+    if (json is JsonObject && "vec" in json) VectorPainter(ImageVector(ImageVectorCodec.UNREADABLE)) else harmless()
+
   override fun toJson(value: Painter): JsonElement = when (value) {
     is HostPainter -> buildJsonObject { put("res", value.name) }
-    is VectorPainter -> buildJsonObject { put("vec", value.image.name) }
+    is VectorPainter -> buildJsonObject { put("vec", ImageVectorCodec.toJson(value.image)) }
     is ColorPainter -> buildJsonObject { put("color", ColorCodec.toJson(value.color)) }
     else -> error("unsupported painter $value")
   }
@@ -87,7 +96,7 @@ public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
   override fun fromJson(json: JsonElement): Painter {
     val o = json.jsonObject
     o["res"]?.let { return HostPainter(it.jsonPrimitive.content) }
-    o["vec"]?.let { return VectorPainter(ImageVector(it.jsonPrimitive.content)) }
+    o["vec"]?.let { return VectorPainter(ImageVectorCodec.fromJson(it)) }
     return ColorPainter(ColorCodec.fromJson(o.getValue("color")))
   }
 }

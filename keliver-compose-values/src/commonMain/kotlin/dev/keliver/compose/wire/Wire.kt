@@ -54,20 +54,29 @@ public abstract class JsonCodec<T>(name: String) : KSerializer<T> {
    */
   protected abstract fun harmless(): T
 
+  /** [harmless] for this [json], where what can be read of it decides which value is nearest. */
+  internal open fun harmlessFor(json: JsonElement): T = harmless()
+
   override fun serialize(encoder: Encoder, value: T) {
     (encoder as JsonEncoder).encodeJsonElement(toJson(value))
   }
 
   override fun deserialize(decoder: Decoder): T {
     val json = (decoder as JsonDecoder).decodeJsonElement()
-    return decodeOrElse(descriptor.serialName.removePrefix("dev.keliver.compose."), json, ::fromJson, ::harmless)
+    return decodeOrElse(descriptor.serialName.removePrefix("dev.keliver.compose."), json, ::fromJson) { harmlessFor(json) }
   }
 }
+
+/** A form this side knows but does not draw (an icon over the limits), with a [message] that says what is drawn instead. */
+internal class RefusedForm(override val message: String) : IllegalArgumentException(message)
 
 /** [read] on [json], or [instead] (reported once) when it cannot be read. */
 @OptIn(KeliverGeneratedApi::class)
 internal fun <T> decodeOrElse(what: String, json: JsonElement, read: (JsonElement) -> T, instead: () -> T): T = try {
   read(json)
+} catch (e: RefusedForm) {
+  WireMismatches.report(e.message)
+  instead()
 } catch (e: RuntimeException) {
   unknownForm("a $what form", instead())
 }

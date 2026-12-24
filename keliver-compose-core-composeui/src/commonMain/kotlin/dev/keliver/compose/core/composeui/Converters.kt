@@ -476,9 +476,25 @@ internal fun connectWireMismatches() {
 @PublishedApi // MS4-17h: the public inline `replayAs` reports through it
 internal fun reportMismatchOnce(message: String): Unit = GeneratedMismatches.report(message)
 
+/** An icon of the host's groups by its name, or an app's own icon as Compose builds it (§47). A placeholder, never a crash. */
+@OptIn(RedwoodCodegenApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@Composable
+internal fun K_ImageVector.toCompose(): ImageVector {
+  if (!isOwn) return namedIcon(name)
+  val paints = remember(this) { OwnIcons.brushes(this) }.map { it.toCompose() }
+  val tint = tintColor.toCompose()
+  return remember(this, paints, tint) { OwnIcons.get(this, paints, tint) }
+}
+
 /** An icon outside the host's icon groups renders a neutral placeholder, never a crash. */
-internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
-  ?: Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+internal fun namedIcon(name: String): ImageVector = IconRegistry.resolve(name)
+  ?: Icons.Filled.Info.also {
+    // An icon that could not be read has been reported by the decoder, with the reason.
+    if (name != dev.keliver.compose.ui.graphics.vector.ImageVectorCodec.UNREADABLE) {
+      reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead")
+    }
+  }
 
 /**
  * Host-owned state (§10): the real ScrollState lives where the scroll modifier renders (Compose's own
