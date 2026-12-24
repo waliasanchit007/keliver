@@ -209,7 +209,7 @@ class ErrorStubsTest {
   @Test fun alignByWithALineOfYourOwnSaysWhatToUse() {
     val stubs = core.errorStubs.filter { it.name == "alignBy" }
     assertTrue(stubs.size >= 2 && stubs.all { it.member }, stubs.joinToString { it.text })
-    for (s in stubs) assertTrue("In a Row or FlowRow use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline)" in s.message, s.message)
+    for (s in stubs) assertTrue("Use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline) in a Row or FlowRow" in s.message, s.message)
     val generated = setOf("alignByBaseline", "paddingFrom", "paddingFromBaseline")
     assertEquals(emptyList(), core.errorStubs.filter { it.name in generated }.map { it.text })
   }

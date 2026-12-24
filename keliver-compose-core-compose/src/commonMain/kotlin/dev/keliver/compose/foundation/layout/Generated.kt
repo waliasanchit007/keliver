@@ -742,7 +742,7 @@ public interface ColumnScope {
     return then(GenColumnScopeAlign1Impl(alignment = alignment))
   }
   
-  @Deprecated("Keliver: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. In a Row or FlowRow use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline); in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. Use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline) in a Row or FlowRow; in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun dev.keliver.compose.ui.Modifier.alignBy(alignmentLine: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -813,7 +813,7 @@ public interface RowScope {
     return then(GenRowScopeAlignBy1Impl(alignmentLine = dev.keliver.compose.internal.callRecordWire(alignmentLine)))
   }
   
-  @Deprecated("Keliver: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. In a Row or FlowRow use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline); in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. Use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline) in a Row or FlowRow; in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun dev.keliver.compose.ui.Modifier.alignBy(alignmentLineBlock: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

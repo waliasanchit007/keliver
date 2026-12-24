@@ -305,7 +305,7 @@
     {"match": ["androidx.compose.ui.layout.layout", "androidx.compose.ui.layout.layoutId"], "kind": "never",
      "message": "Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, paddingFromBaseline, size or offset, Row/Column/Box with weight and align, or an app component."},
     {"match": ["androidx.compose.foundation.layout.alignBy"], "kind": "never",
-     "message": "alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. In a Row or FlowRow use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline); in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component."},
+     "message": "alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. Use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline) in a Row or FlowRow; in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component."},
     {"match": ["androidx.compose.ui.layout.VerticalAlignmentLine"], "types": ["androidx.compose.ui.layout.VerticalAlignmentLine"], "kind": "never",
      "message": "Compose has no vertical alignment line of its own, and one of yours is measured on the host. Use align(Alignment.Start), CenterHorizontally or End in a Column; otherwise an app component."},
     {"match": ["androidx.compose.ui.input.pointer.pointerInput"], "kind": "never",
