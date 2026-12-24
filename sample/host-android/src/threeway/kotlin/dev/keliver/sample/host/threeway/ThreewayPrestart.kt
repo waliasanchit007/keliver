@@ -193,7 +193,7 @@ internal object ThreewayGuest {
         }
 
       override suspend fun bindServices(treehouseApp: TreehouseApp<ThreewayAppService>, zipline: Zipline) {
-        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE,BenchHostHttp(ThreewayHttp.okHttp, recorder, prefetch))
+        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, BenchHostHttp(ThreewayHttp.okHttp, recorder, prefetch))
         zipline.bind<ThreewayHost>("threewayHost", host)
       }
       override fun create(zipline: Zipline): ThreewayAppService = zipline.take("app")

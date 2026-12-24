@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class)
+@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.portaldevice.host
 
@@ -166,7 +166,7 @@ class MainActivity : ComponentActivity() {
         zipline.bind<dev.keliver.portal.sql.HostSqlDriver>("HostSqlDriver", AndroidSqlHost(applicationContext))
         // #16 H1 dogfood: one generic transport, pointed at deterministic
         // relay replay. Real adopters point the same service at their API base.
-        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE,AndroidReplayHttpHost(okhttp))
+        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, AndroidReplayHttpHost(okhttp))
       }
 
       override fun create(zipline: Zipline): PortalPresenter = zipline.take("PortalPresenter")

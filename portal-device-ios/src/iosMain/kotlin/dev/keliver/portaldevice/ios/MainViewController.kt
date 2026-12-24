@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class)
+@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.portaldevice.ios
 
@@ -189,7 +189,7 @@ private fun initializeTreehouseApp(): TreehouseApp<PortalPresenter> {
       // M7/M9: the data-layer capability so the compiled screen's presenter has
       // its data layer on iOS too (parity with the Android host).
       zipline.bind<dev.keliver.portal.sql.HostSqlDriver>("HostSqlDriver", IosSqlHost())
-      zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE,IosReplayHttpHost())
+      zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, IosReplayHttpHost())
     }
 
     override fun create(zipline: Zipline): PortalPresenter = zipline.take("PortalPresenter")
