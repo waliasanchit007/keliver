@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.spring
 import dev.keliver.compose.animation.core.wire
@@ -128,7 +129,11 @@ public object ScrollStateWords {
       KIND_MAX -> fields[ScrollStateMembers.MAX_VALUE] = JsonPrimitive(payload)
       KIND_VIEWPORT -> fields[ScrollStateMembers.VIEWPORT_SIZE] = JsonPrimitive(payload)
       KIND_CONSUMED -> return payload / FRACTION
-      KIND_CONSUMED_NEGATIVE -> return -(payload / FRACTION)    }
+      KIND_CONSUMED_NEGATIVE -> return -(payload / FRACTION)
+      else -> AnimationMismatches.report(
+        "ScrollState: a report of kind ${kindOf(word)}, from a newer host, that this app does not know; it is left out",
+      )
+    }
     return null
   }
 }

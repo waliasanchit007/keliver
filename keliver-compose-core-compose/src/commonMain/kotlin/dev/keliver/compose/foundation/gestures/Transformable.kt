@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.core.compose.ExtraTransformableImpl
 import dev.keliver.compose.internal.ModifierWordsEventElement
+import dev.keliver.compose.internal.reportUnknownKind
 import dev.keliver.compose.ui.Modifier
 
 /*
@@ -94,6 +95,7 @@ public fun Modifier.transformable(
             target.dispatch(words.float(1), Offset(words.float(3), words.float(5)), words.float(7))
           }
           KIND_PROGRESS -> if (words.size >= 2) target.progress(words[1] != 0)
+          else -> reportUnknownKind("Modifier.transformable", words[0])
         }
       }
     },

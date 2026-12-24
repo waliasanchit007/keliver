@@ -244,6 +244,11 @@ public interface ModifierNeedsFeature {
   public val what: String
 }
 
+/** A report of [what] whose [kind] (its first word) only a newer host knows: said once, and left out (§47). */
+internal fun reportUnknownKind(what: String, kind: Int) {
+  AnimationMismatches.report("$what: a report of kind $kind, from a newer host, that this app does not know; it is left out")
+}
+
 /**
  * A lambda modifier whose host event carries values (MS4-44: `onFocusChanged`'s `FocusState`; MS4-46, K11:
  * `onSizeChanged`'s size, `onGloballyPositioned`'s coordinates, `onVisibilityChanged`'s visibility): the host
