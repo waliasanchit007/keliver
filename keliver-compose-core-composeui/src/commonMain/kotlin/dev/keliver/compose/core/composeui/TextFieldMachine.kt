@@ -43,7 +43,8 @@ import androidx.compose.ui.text.input.TextFieldValue
  * 10. Texts are kept only for unanswered events, the last one answered, and the ones refused since the guest's text last moved. A text the guest
  *     cleared is not kept.
  * 11. A guest that refuses a whole value for one character ([refused]) refused the good ones typed after it with it. Only what the first refused
- *     edit did is undone; the edits after it are offered again one by one, as a guest that answers at once would have seen them.
+ *     edit did is undone; the edits after it are offered again one by one, as a guest that answers at once would have seen them. That waits longer
+ *     than rule 8 says: [LATE_FRAMES] for a guest that draws at once, [REFUSED_FRAMES] for one that never did.
  */
 internal class TextFieldMachine(
   initial: TextFieldValue,
@@ -308,12 +309,11 @@ internal class TextFieldMachine(
       val oldText = g.text != shown.text && !sentAll && (behind || (late && moved && !own))
       val oldSelection = values && moved && echo && value != agreed && (late || older)
       if (oldText || oldSelection) {
-        val frames = if (prompt) {
-          PROMPT_FRAMES
-        } else if (oldText && refused.size > 1) {
-          REFUSED_FRAMES
-        } else {
-          LATE_FRAMES
+        val frames = when {
+          // Offering the good characters again (rule 11) writes over the state of a guest that is only late: each gets one step more time.
+          oldText && refused.size > 1 -> if (prompt) LATE_FRAMES else REFUSED_FRAMES
+          prompt -> PROMPT_FRAMES
+          else -> LATE_FRAMES
         }
         suspect = Suspect(value, g, event, frames)
         if (oldText && !behind) doubt = doubt(g, event)
@@ -605,10 +605,7 @@ internal class TextFieldMachine(
     /** The same, for a guest that has drawn an event's own characters with its answer: a refused character stays this much longer. */
     const val PROMPT_FRAMES = 2
 
-    /**
-     * The same, for one that never did and left out several events: offering their good characters again (rule 11) writes over the state of a guest
-     * that is only late, so it gets half a second to show it.
-     */
+    /** The same, for one that never did and left out several events: half a second. */
     const val REFUSED_FRAMES = 30
   }
 }
