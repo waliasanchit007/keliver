@@ -156,6 +156,8 @@ kotlin {
         implementation projects.keliverComposeCoilComposeui
         implementation projects.keliverComposeCallsComposeui
         implementation libs.coil.compose.full
+        // WindowsAndDatesTest sends back to a window through the dispatcher Compose's windows listen on.
+        implementation libs.androidx.navigationevent.compose
         // The native copies' @Preview (the guest copies' is a stand-in).
         implementation libs.jetbrains.compose.ui.tooling.preview
         implementation libs.kotlin.test
