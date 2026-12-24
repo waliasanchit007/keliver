@@ -17,6 +17,7 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.gestures.animateScrollBy as hostAnimateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -346,13 +347,21 @@ class ListScrollPositionsTest {
   @Test fun aHideOnScrollBarAndACanScrollBackwardShadowPayOnlyWhenTheyFlip() = runComposeUiTest {
     val hide = GuestLazyListState()
     var hidden = false
-    val run = host(hide) { hidden = it.lastScrolledForward }
+    lateinit var scope: CoroutineScope
+    val run = host(hide) {
+      scope = rememberCoroutineScope()
+      hidden = it.lastScrolledForward
+    }
+    settle()
     val before = run.reports()
-    scroll(run, frames = 60, delta = 7f)
+    // A real scroll (the raw deltas of the other tests are not a scroll to Compose): the flag flips when it starts.
+    runOnIdle { scope.launch { run.real().hostAnimateScrollBy(420f) } }
+    settle()
     val during = run.reports() - before
-    assertTrue(during <= 3, "$during reports in 60 frames")
+    assertTrue(during <= 3, "$during reports for one animated scroll")
+    assertEquals(run.real().lastScrolledForward, hidden)
     assertTrue(hidden)
-    println("MESSAGES hide-on-scroll: $during field reports and ${run.viewportReports()} viewport reports in 60 frames")
+    println("MESSAGES hide-on-scroll: $during field reports for one animated scroll of 420 px")
     val top = GuestLazyListState()
     var shadow = false
     val second = host(top) { shadow = it.canScrollBackward }
