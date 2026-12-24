@@ -475,6 +475,34 @@ class SwappedStatesTest {
     guest.close()
   }
 
+  @Test fun aLateReportOfTheCarouselStateJustSwappedOutDoesNotStay() = runComposeUiTest {
+    probe()
+    lateinit var states: List<CarouselState>
+    var tab by mutableIntStateOf(0)
+    val guest = guestOnHost {
+      states = listOf(rememberCarouselState { 40 }, rememberCarouselState(initialItem = 3) { 40 })
+      HorizontalUncontainedCarousel(states[tab], itemWidth = 100.guestDp, modifier = GuestModifier.height(100.guestDp)) {
+        GuestText("item $it", GuestModifier.fillMaxSize())
+      }
+    }
+    show(guest) { }
+    // The guest shows the other state, and before the host hears of it the first one scrolls and reports.
+    tab = 1
+    Snapshot.sendApplyNotifications()
+    val swap = guest.takeBatch()!!
+    runOnIdle { (reals[states[0].remote.id] as HostCarouselState).dispatchRawDelta(500f) }
+    mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
+    waitForIdle()
+    // A peek: reading `currentItem` here would ask the host for it.
+    assertEquals("5", states[1].remote.peek(2).toString(), "the report was on the way when the states changed places")
+    guest.applyBatch(swap)
+    waitForIdle()
+    settle(guest)
+    assertEquals(3, (reals[states[1].remote.id] as HostCarouselState).currentItem, "the host's item")
+    assertEquals(3, states[1].currentItem, "the state's own first report puts it right")
+    guest.close()
+  }
+
   @Test fun aScrollAskedBeforeTheListIsShownWaitsForIt() = runComposeUiTest {
     probe()
     val state = LazyListState()

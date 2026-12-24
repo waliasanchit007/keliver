@@ -165,7 +165,10 @@ class EntryHoistedListTest {
         if (!always && route?.id !in loaded) {
           GuestText("loading")
         } else {
-          HorizontalPager(photos, GuestModifier.width(200.guestDp).height(200.guestDp)) { GuestText("row $it of ${route?.id}") }
+          // In a column: the entry gives its root the whole width.
+          Column {
+            HorizontalPager(photos, GuestModifier.width(200.guestDp).height(200.guestDp)) { GuestText("row $it of ${route?.id}") }
+          }
         }
       },
       { state.remote.id },
