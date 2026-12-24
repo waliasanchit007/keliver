@@ -106,8 +106,9 @@ class Migrator(
     // A Compose screen is not this tool's input: saying nothing would read as "all is well" for a file that
     // does not compile in a guest.
     val compose = file.importDirectives.filter { import ->
-      val fq = import.importedFqName?.asString().orEmpty()
-      fq.startsWith("androidx.compose.") && !fq.startsWith("androidx.compose.runtime.")
+      // The dot: a star import's name is the package alone.
+      val fq = "${import.importedFqName?.asString().orEmpty()}."
+      COMPOSE_SCREEN_PACKAGES.any { fq.startsWith(it) } && !fq.startsWith("androidx.compose.runtime.")
     }
     if (compose.isNotEmpty()) {
       val count = if (compose.size == 1) "1 Compose import" else "${compose.size} Compose imports"
@@ -116,7 +117,8 @@ class Migrator(
         "Compose imports",
         false,
         "$count: this tool converts only legacy keliver screens. For a Compose screen change androidx.compose. to " +
-          "dev.keliver.compose. in these imports (androidx.compose.runtime.* stays); see docs/MOVING_A_COMPOSE_SCREEN.md",
+          "dev.keliver.compose. in the imports (androidx.compose.runtime.* stays), and replace activity, navigation, " +
+          "lifecycle and coil imports as docs/MOVING_A_COMPOSE_SCREEN.md says",
       )
     }
     return out
@@ -128,6 +130,9 @@ private val LEGACY_PACKAGES = mapOf(
   "dev.keliver.layout.compose." to "RedwoodLayout",
   "dev.keliver.lazylayout.compose." to "RedwoodLazyLayout",
 )
+
+/** What a Jetpack Compose screen imports and a guest cannot compile (the Compose runtime excepted). */
+private val COMPOSE_SCREEN_PACKAGES = listOf("androidx.compose.", "androidx.activity.", "androidx.navigation.", "androidx.lifecycle.", "coil3.")
 
 /** The legacy OutlinedTextField's `keyboardType` ints and the generated `KeyboardType` names (0 = text: nothing written). */
 private val KEYBOARD_TYPES = mapOf(1 to "Number", 2 to "Decimal", 3 to "Email", 4 to "Phone")

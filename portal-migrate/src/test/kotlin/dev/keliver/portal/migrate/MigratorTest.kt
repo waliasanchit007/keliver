@@ -421,6 +421,28 @@ class MigratorTest {
     assertEquals(source.trimIndent() + "\n", out.source)
   }
 
+  /** A star import of the runtime parses as the package name with no trailing dot: still the runtime. */
+  @Test fun aStarImportOfTheComposeRuntimeIsNotReported() {
+    val out = run(
+      """
+      import androidx.compose.runtime.*
+
+      @Composable
+      fun Screen() {}
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.message })
+  }
+
+  /** The libraries a Compose screen leans on besides Compose itself do not compile in a guest either. */
+  @Test fun theOtherComposeScreenLibrariesAreReported() {
+    for (import in listOf("androidx.activity.compose.BackHandler", "androidx.navigation.compose.NavHost", "androidx.lifecycle.viewmodel.compose.viewModel", "coil3.compose.AsyncImage")) {
+      val problem = run("import $import\n\nfun screen() {}\n").reported.single()
+      assertEquals(1, problem.line, import)
+      assertTrue("1 Compose import" in problem.message, problem.toString())
+    }
+  }
+
   /** `androidx.compose.runtime` is what a generated screen imports: nothing to say. */
   @Test fun theComposeRuntimeImportsAreNotReported() {
     val out = run(
