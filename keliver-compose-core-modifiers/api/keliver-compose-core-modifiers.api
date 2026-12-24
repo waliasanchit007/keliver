@@ -137,6 +137,7 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraSharedEle
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/ExtraTransformable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getCanPan ()I
 	public abstract fun getEnabled ()Z
 	public abstract fun getLockRotationOnZoomPan ()Z
 	public abstract fun getOnEvent ()I

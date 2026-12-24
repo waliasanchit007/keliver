@@ -9,13 +9,13 @@ public final class dev/keliver/compose/animation/AnimatedContentTransitionScope 
 	public final fun getInitialState ()Ljava/lang/Object;
 	public final fun getTargetState ()Ljava/lang/Object;
 	public final fun slideIntoContainer (Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/compose/animation/EnterTransition;
-	public final fun slideIntoContainer (Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ljava/lang/Void;
+	public final fun slideIntoContainer (Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/animation/EnterTransition;
 	public static synthetic fun slideIntoContainer$default (Ldev/keliver/compose/animation/AnimatedContentTransitionScope;Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/compose/animation/EnterTransition;
-	public static synthetic fun slideIntoContainer$default (Ldev/keliver/compose/animation/AnimatedContentTransitionScope;Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun slideIntoContainer$default (Ldev/keliver/compose/animation/AnimatedContentTransitionScope;Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/animation/EnterTransition;
 	public final fun slideOutOfContainer (Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/compose/animation/ExitTransition;
-	public final fun slideOutOfContainer (Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ljava/lang/Void;
+	public final fun slideOutOfContainer (Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/animation/ExitTransition;
 	public static synthetic fun slideOutOfContainer$default (Ldev/keliver/compose/animation/AnimatedContentTransitionScope;Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/compose/animation/ExitTransition;
-	public static synthetic fun slideOutOfContainer$default (Ldev/keliver/compose/animation/AnimatedContentTransitionScope;Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun slideOutOfContainer$default (Ldev/keliver/compose/animation/AnimatedContentTransitionScope;Ldev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/animation/ExitTransition;
 }
 
 public final class dev/keliver/compose/animation/AnimatedContentTransitionScope$SlideDirection {
@@ -62,10 +62,18 @@ public final class dev/keliver/compose/animation/AnimationKt {
 	public static synthetic fun shrinkOut$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/ui/Alignment;ZILjava/lang/Object;)Ldev/keliver/compose/animation/ExitTransition;
 	public static final fun shrinkVertically (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/ui/Alignment$Vertical;Z)Ldev/keliver/compose/animation/ExitTransition;
 	public static synthetic fun shrinkVertically$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/ui/Alignment$Vertical;ZILjava/lang/Object;)Ldev/keliver/compose/animation/ExitTransition;
-	public static final fun slideInVertically (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/compose/animation/EnterTransition;
-	public static synthetic fun slideInVertically$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/compose/animation/EnterTransition;
-	public static final fun slideOutVertically (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/compose/animation/ExitTransition;
-	public static synthetic fun slideOutVertically$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/compose/animation/ExitTransition;
+	public static final fun slideIn (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/animation/EnterTransition;
+	public static synthetic fun slideIn$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/animation/EnterTransition;
+	public static final fun slideInHorizontally (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/animation/EnterTransition;
+	public static synthetic fun slideInHorizontally$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/animation/EnterTransition;
+	public static final fun slideInVertically (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/animation/EnterTransition;
+	public static synthetic fun slideInVertically$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/animation/EnterTransition;
+	public static final fun slideOut (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/animation/ExitTransition;
+	public static synthetic fun slideOut$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/animation/ExitTransition;
+	public static final fun slideOutHorizontally (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/animation/ExitTransition;
+	public static synthetic fun slideOutHorizontally$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/animation/ExitTransition;
+	public static final fun slideOutVertically (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/animation/ExitTransition;
+	public static synthetic fun slideOutVertically$default (Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/animation/ExitTransition;
 }
 
 public final class dev/keliver/compose/animation/ContentTransform {
@@ -141,6 +149,17 @@ public final class dev/keliver/compose/animation/ExitTransitionCodec : dev/keliv
 public abstract interface class dev/keliver/compose/animation/SizeTransform {
 	public abstract fun createAnimationSpec (Ldev/keliver/compose/ui/unit/IntSize;Ldev/keliver/compose/ui/unit/IntSize;)Ldev/keliver/compose/animation/core/FiniteAnimationSpec;
 	public abstract fun getClip ()Z
+}
+
+public final class dev/keliver/compose/animation/SlideOffset {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/animation/SlideOffset$Companion;
+	public final fun at (I)I
+	public final fun toJson ()Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/animation/SlideOffset$Companion {
+	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/animation/SlideOffset;
 }
 
 public final class dev/keliver/compose/animation/core/Animatable {
@@ -686,6 +705,15 @@ public final class dev/keliver/compose/foundation/ScrollStateWireCodec : dev/kel
 	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/ScrollStateWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/foundation/gestures/PanAnswers {
+	public static final field $stable I
+	public static final field ALWAYS I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/gestures/PanAnswers;
+	public final fun answer-Uv8p0NA (IJ)Z
+	public final fun ask (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)I
+	public static synthetic fun ask$default (Ldev/keliver/compose/foundation/gestures/PanAnswers;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)I
 }
 
 public final class dev/keliver/compose/foundation/gestures/ScrollableDefaults {
@@ -4022,13 +4050,20 @@ public final class dev/keliver/compose/ui/text/font/FontWeightCodec : dev/kelive
 
 public final class dev/keliver/compose/ui/text/intl/Locale {
 	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/text/intl/Locale$Companion;
 	public fun <init> (Ljava/lang/String;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getLanguageTag ()Ljava/lang/String;
+	public final fun getRegion ()Ljava/lang/String;
+	public final fun getScript ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun toLanguageTag ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/text/intl/Locale$Companion {
+	public final fun getCurrent ()Ldev/keliver/compose/ui/text/intl/Locale;
 }
 
 public final class dev/keliver/compose/ui/text/intl/LocaleList : java/util/Collection, kotlin/jvm/internal/markers/KMappedMarker {
@@ -4062,6 +4097,7 @@ public final class dev/keliver/compose/ui/text/intl/LocaleList : java/util/Colle
 }
 
 public final class dev/keliver/compose/ui/text/intl/LocaleList$Companion {
+	public final fun getCurrent ()Ldev/keliver/compose/ui/text/intl/LocaleList;
 	public final fun getEmpty ()Ldev/keliver/compose/ui/text/intl/LocaleList;
 }
 
@@ -4807,6 +4843,39 @@ public final class dev/keliver/compose/wire/FloatRangeWire$Companion {
 
 public final class dev/keliver/compose/wire/FloatRangeWireKt {
 	public static final fun floatRangeWire (Lkotlin/ranges/ClosedFloatingPointRange;)Ldev/keliver/compose/wire/FloatRangeWire;
+}
+
+public final class dev/keliver/compose/wire/ImageStateWire {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/wire/ImageStateWire$Companion;
+	public static final field EMPTY Ljava/lang/String;
+	public static final field ERROR Ljava/lang/String;
+	public static final field LOADING Ljava/lang/String;
+	public static final field SUCCESS Ljava/lang/String;
+	public static final field UNKNOWN Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;IILjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;IILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getState ()Ljava/lang/String;
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/wire/ImageStateWire$Codec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/ImageStateWire$Codec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/ImageStateWire;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/wire/ImageStateWire;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/wire/ImageStateWire$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/keliver/compose/wire/ImeActionCode {

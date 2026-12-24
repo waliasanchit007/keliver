@@ -1359,6 +1359,27 @@ final object dev.keliver.compose.ui.platform/LocalFocusManager { // dev.keliver.
         final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.focus/FocusManager // dev.keliver.compose.ui.platform/LocalFocusManager.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
+final object dev.keliver.compose.ui.platform/LocalLayoutDirection { // dev.keliver.compose.ui.platform/LocalLayoutDirection|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalLayoutDirection.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.unit/LayoutDirection // dev.keliver.compose.ui.platform/LocalLayoutDirection.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+    final fun provides(kotlin/Any?): kotlin/Nothing // dev.keliver.compose.ui.platform/LocalLayoutDirection.provides|provides(kotlin.Any?){}[0]
+}
+
+final object dev.keliver.compose.ui.platform/LocalLocale { // dev.keliver.compose.ui.platform/LocalLocale|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalLocale.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.text.intl/Locale // dev.keliver.compose.ui.platform/LocalLocale.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+    final fun provides(kotlin/Any?): kotlin/Nothing // dev.keliver.compose.ui.platform/LocalLocale.provides|provides(kotlin.Any?){}[0]
+}
+
+final object dev.keliver.compose.ui.platform/LocalLocaleList { // dev.keliver.compose.ui.platform/LocalLocaleList|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalLocaleList.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.text.intl/LocaleList // dev.keliver.compose.ui.platform/LocalLocaleList.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+    final fun provides(kotlin/Any?): kotlin/Nothing // dev.keliver.compose.ui.platform/LocalLocaleList.provides|provides(kotlin.Any?){}[0]
+}
+
 final const val dev.keliver.compose.extras/PRESS_HOST_FEATURE // dev.keliver.compose.extras/PRESS_HOST_FEATURE|{}PRESS_HOST_FEATURE[0]
     final fun <get-PRESS_HOST_FEATURE>(): kotlin/String // dev.keliver.compose.extras/PRESS_HOST_FEATURE.<get-PRESS_HOST_FEATURE>|<get-PRESS_HOST_FEATURE>(){}[0]
 
@@ -1601,6 +1622,9 @@ final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_Inspec
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop|#static{}dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalDensity$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalDensity$stableprop|#static{}dev_keliver_compose_ui_platform_LocalDensity$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop|#static{}dev_keliver_compose_ui_platform_LocalFocusManager$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLayoutDirection$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLayoutDirection$stableprop|#static{}dev_keliver_compose_ui_platform_LocalLayoutDirection$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLocale$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLocale$stableprop|#static{}dev_keliver_compose_ui_platform_LocalLocale$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLocaleList$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLocaleList$stableprop|#static{}dev_keliver_compose_ui_platform_LocalLocaleList$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop|#static{}dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop|#static{}dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop|#static{}dev_keliver_compose_ui_platform_ValueElement$stableprop[0]
@@ -1733,7 +1757,7 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraRevealsPr
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraScrollable(dev.keliver.compose.foundation/ScrollStateWire, kotlin/Int, kotlin/Boolean, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraScrollable|extraScrollable@dev.keliver.Modifier(dev.keliver.compose.foundation.ScrollStateWire;kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraSemantics(kotlin/String, kotlin/Boolean, kotlin/Boolean, kotlin/String = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraSemantics|extraSemantics@dev.keliver.Modifier(kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.String;kotlin.Int;kotlin.Boolean;kotlin.Float;kotlin.Float;kotlin.Boolean;kotlin.Boolean;kotlin.Float;kotlin.Float;kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraSharedElement(kotlin/Int, kotlin/String, kotlin/Int, kotlin/Int, kotlin/Boolean = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Float = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraSharedElement|extraSharedElement@dev.keliver.Modifier(kotlin.Int;kotlin.String;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.String;kotlin.Int;kotlin.Boolean;kotlin.Float){}[0]
-final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraTransformable(kotlin/Boolean, kotlin/Boolean, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraTransformable|extraTransformable@dev.keliver.Modifier(kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraTransformable(kotlin/Boolean, kotlin/Boolean, kotlin/Int, kotlin/Int = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraTransformable|extraTransformable@dev.keliver.Modifier(kotlin.Boolean;kotlin.Boolean;kotlin.Int;kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genAbsoluteOffset1(dev.keliver.compose.wire/PerFrameForm): dev.keliver/Modifier // dev.keliver.compose.core.compose/genAbsoluteOffset1|genAbsoluteOffset1@dev.keliver.Modifier(dev.keliver.compose.wire.PerFrameForm){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genAlpha1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/genAlpha1|genAlpha1@dev.keliver.Modifier(kotlin.Float){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genAnimateContentSize1(dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/genAnimateContentSize1|genAnimateContentSize1@dev.keliver.Modifier(dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean){}[0]
@@ -2562,6 +2586,9 @@ final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_Inspec
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter|dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalDensity$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalDensity$stableprop_getter|dev_keliver_compose_ui_platform_LocalDensity$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter|dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLayoutDirection$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLayoutDirection$stableprop_getter|dev_keliver_compose_ui_platform_LocalLayoutDirection$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLocale$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLocale$stableprop_getter|dev_keliver_compose_ui_platform_LocalLocale$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLocaleList$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalLocaleList$stableprop_getter|dev_keliver_compose_ui_platform_LocalLocaleList$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter|dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter|dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop_getter|dev_keliver_compose_ui_platform_ValueElement$stableprop_getter(){}[0]

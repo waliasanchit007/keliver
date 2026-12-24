@@ -220,6 +220,8 @@ abstract interface dev.keliver.compose.core.modifier/ExtraSharedElement : dev.ke
 }
 
 abstract interface dev.keliver.compose.core.modifier/ExtraTransformable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraTransformable|null[0]
+    abstract val canPan // dev.keliver.compose.core.modifier/ExtraTransformable.canPan|{}canPan[0]
+        abstract fun <get-canPan>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraTransformable.canPan.<get-canPan>|<get-canPan>(){}[0]
     abstract val enabled // dev.keliver.compose.core.modifier/ExtraTransformable.enabled|{}enabled[0]
         abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraTransformable.enabled.<get-enabled>|<get-enabled>(){}[0]
     abstract val lockRotationOnZoomPan // dev.keliver.compose.core.modifier/ExtraTransformable.lockRotationOnZoomPan|{}lockRotationOnZoomPan[0]

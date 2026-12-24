@@ -662,9 +662,9 @@ final class <#A: kotlin/Any?> dev.keliver.compose.animation/AnimatedContentTrans
         final fun <get-targetState>(): #A // dev.keliver.compose.animation/AnimatedContentTransitionScope.targetState.<get-targetState>|<get-targetState>(){}[0]
 
     final fun slideIntoContainer(dev.keliver.compose.animation/AnimatedContentTransitionScope.SlideDirection, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ...): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/AnimatedContentTransitionScope.slideIntoContainer|slideIntoContainer(dev.keliver.compose.animation.AnimatedContentTransitionScope.SlideDirection;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>){}[0]
-    final fun slideIntoContainer(dev.keliver.compose.animation/AnimatedContentTransitionScope.SlideDirection, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<kotlin/Int, kotlin/Int>): kotlin/Nothing // dev.keliver.compose.animation/AnimatedContentTransitionScope.slideIntoContainer|slideIntoContainer(dev.keliver.compose.animation.AnimatedContentTransitionScope.SlideDirection;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<kotlin.Int,kotlin.Int>){}[0]
+    final fun slideIntoContainer(dev.keliver.compose.animation/AnimatedContentTransitionScope.SlideDirection, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<kotlin/Int, kotlin/Int>): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/AnimatedContentTransitionScope.slideIntoContainer|slideIntoContainer(dev.keliver.compose.animation.AnimatedContentTransitionScope.SlideDirection;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<kotlin.Int,kotlin.Int>){}[0]
     final fun slideOutOfContainer(dev.keliver.compose.animation/AnimatedContentTransitionScope.SlideDirection, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ...): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/AnimatedContentTransitionScope.slideOutOfContainer|slideOutOfContainer(dev.keliver.compose.animation.AnimatedContentTransitionScope.SlideDirection;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>){}[0]
-    final fun slideOutOfContainer(dev.keliver.compose.animation/AnimatedContentTransitionScope.SlideDirection, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<kotlin/Int, kotlin/Int>): kotlin/Nothing // dev.keliver.compose.animation/AnimatedContentTransitionScope.slideOutOfContainer|slideOutOfContainer(dev.keliver.compose.animation.AnimatedContentTransitionScope.SlideDirection;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<kotlin.Int,kotlin.Int>){}[0]
+    final fun slideOutOfContainer(dev.keliver.compose.animation/AnimatedContentTransitionScope.SlideDirection, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<kotlin/Int, kotlin/Int>): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/AnimatedContentTransitionScope.slideOutOfContainer|slideOutOfContainer(dev.keliver.compose.animation.AnimatedContentTransitionScope.SlideDirection;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<kotlin.Int,kotlin.Int>){}[0]
 
     final class SlideDirection { // dev.keliver.compose.animation/AnimatedContentTransitionScope.SlideDirection|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.animation/AnimatedContentTransitionScope.SlideDirection.equals|equals(kotlin.Any?){}[0]
@@ -861,6 +861,15 @@ final class dev.keliver.compose.animation/ExitTransition { // dev.keliver.compos
             final fun <get-None>(): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/ExitTransition.Companion.None.<get-None>|<get-None>(){}[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.animation/ExitTransition> // dev.keliver.compose.animation/ExitTransition.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.compose.animation/SlideOffset { // dev.keliver.compose.animation/SlideOffset|null[0]
+    final fun at(kotlin/Int): kotlin/Int // dev.keliver.compose.animation/SlideOffset.at|at(kotlin.Int){}[0]
+    final fun toJson(): kotlinx.serialization.json/JsonElement // dev.keliver.compose.animation/SlideOffset.toJson|toJson(){}[0]
+
+    final object Companion { // dev.keliver.compose.animation/SlideOffset.Companion|null[0]
+        final fun fromJson(kotlinx.serialization.json/JsonElement?): dev.keliver.compose.animation/SlideOffset // dev.keliver.compose.animation/SlideOffset.Companion.fromJson|fromJson(kotlinx.serialization.json.JsonElement?){}[0]
     }
 }
 
@@ -2008,11 +2017,20 @@ final class dev.keliver.compose.ui.text.intl/Locale { // dev.keliver.compose.ui.
         final fun <get-language>(): kotlin/String // dev.keliver.compose.ui.text.intl/Locale.language.<get-language>|<get-language>(){}[0]
     final val languageTag // dev.keliver.compose.ui.text.intl/Locale.languageTag|{}languageTag[0]
         final fun <get-languageTag>(): kotlin/String // dev.keliver.compose.ui.text.intl/Locale.languageTag.<get-languageTag>|<get-languageTag>(){}[0]
+    final val region // dev.keliver.compose.ui.text.intl/Locale.region|{}region[0]
+        final fun <get-region>(): kotlin/String // dev.keliver.compose.ui.text.intl/Locale.region.<get-region>|<get-region>(){}[0]
+    final val script // dev.keliver.compose.ui.text.intl/Locale.script|{}script[0]
+        final fun <get-script>(): kotlin/String // dev.keliver.compose.ui.text.intl/Locale.script.<get-script>|<get-script>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.text.intl/Locale.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.text.intl/Locale.hashCode|hashCode(){}[0]
     final fun toLanguageTag(): kotlin/String // dev.keliver.compose.ui.text.intl/Locale.toLanguageTag|toLanguageTag(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.ui.text.intl/Locale.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.text.intl/Locale.Companion|null[0]
+        final val current // dev.keliver.compose.ui.text.intl/Locale.Companion.current|{}current[0]
+            final fun <get-current>(): dev.keliver.compose.ui.text.intl/Locale // dev.keliver.compose.ui.text.intl/Locale.Companion.current.<get-current>|<get-current>(){}[0]
+    }
 }
 
 final class dev.keliver.compose.ui.text.intl/LocaleList : kotlin.collections/Collection<dev.keliver.compose.ui.text.intl/Locale> { // dev.keliver.compose.ui.text.intl/LocaleList|null[0]
@@ -2037,6 +2055,8 @@ final class dev.keliver.compose.ui.text.intl/LocaleList : kotlin.collections/Col
     final object Companion { // dev.keliver.compose.ui.text.intl/LocaleList.Companion|null[0]
         final val Empty // dev.keliver.compose.ui.text.intl/LocaleList.Companion.Empty|{}Empty[0]
             final fun <get-Empty>(): dev.keliver.compose.ui.text.intl/LocaleList // dev.keliver.compose.ui.text.intl/LocaleList.Companion.Empty.<get-Empty>|<get-Empty>(){}[0]
+        final val current // dev.keliver.compose.ui.text.intl/LocaleList.Companion.current|{}current[0]
+            final fun <get-current>(): dev.keliver.compose.ui.text.intl/LocaleList // dev.keliver.compose.ui.text.intl/LocaleList.Companion.current.<get-current>|<get-current>(){}[0]
     }
 }
 
@@ -2785,6 +2805,43 @@ final class dev.keliver.compose.wire/FloatRangeWire { // dev.keliver.compose.wir
 
     final object Companion { // dev.keliver.compose.wire/FloatRangeWire.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/FloatRangeWire> // dev.keliver.compose.wire/FloatRangeWire.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.compose.wire/ImageStateWire { // dev.keliver.compose.wire/ImageStateWire|null[0]
+    constructor <init>(kotlin/String, kotlin/Int = ..., kotlin/Int = ..., kotlin/String? = ...) // dev.keliver.compose.wire/ImageStateWire.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Int;kotlin.String?){}[0]
+
+    final val height // dev.keliver.compose.wire/ImageStateWire.height|{}height[0]
+        final fun <get-height>(): kotlin/Int // dev.keliver.compose.wire/ImageStateWire.height.<get-height>|<get-height>(){}[0]
+    final val message // dev.keliver.compose.wire/ImageStateWire.message|{}message[0]
+        final fun <get-message>(): kotlin/String? // dev.keliver.compose.wire/ImageStateWire.message.<get-message>|<get-message>(){}[0]
+    final val state // dev.keliver.compose.wire/ImageStateWire.state|{}state[0]
+        final fun <get-state>(): kotlin/String // dev.keliver.compose.wire/ImageStateWire.state.<get-state>|<get-state>(){}[0]
+    final val width // dev.keliver.compose.wire/ImageStateWire.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // dev.keliver.compose.wire/ImageStateWire.width.<get-width>|<get-width>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/ImageStateWire.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/ImageStateWire.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.wire/ImageStateWire.toString|toString(){}[0]
+
+    final object Codec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.wire/ImageStateWire> { // dev.keliver.compose.wire/ImageStateWire.Codec|null[0]
+        final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.wire/ImageStateWire // dev.keliver.compose.wire/ImageStateWire.Codec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+        final fun toJson(dev.keliver.compose.wire/ImageStateWire): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/ImageStateWire.Codec.toJson|toJson(dev.keliver.compose.wire.ImageStateWire){}[0]
+    }
+
+    final object Companion { // dev.keliver.compose.wire/ImageStateWire.Companion|null[0]
+        final const val EMPTY // dev.keliver.compose.wire/ImageStateWire.Companion.EMPTY|{}EMPTY[0]
+            final fun <get-EMPTY>(): kotlin/String // dev.keliver.compose.wire/ImageStateWire.Companion.EMPTY.<get-EMPTY>|<get-EMPTY>(){}[0]
+        final const val ERROR // dev.keliver.compose.wire/ImageStateWire.Companion.ERROR|{}ERROR[0]
+            final fun <get-ERROR>(): kotlin/String // dev.keliver.compose.wire/ImageStateWire.Companion.ERROR.<get-ERROR>|<get-ERROR>(){}[0]
+        final const val LOADING // dev.keliver.compose.wire/ImageStateWire.Companion.LOADING|{}LOADING[0]
+            final fun <get-LOADING>(): kotlin/String // dev.keliver.compose.wire/ImageStateWire.Companion.LOADING.<get-LOADING>|<get-LOADING>(){}[0]
+        final const val SUCCESS // dev.keliver.compose.wire/ImageStateWire.Companion.SUCCESS|{}SUCCESS[0]
+            final fun <get-SUCCESS>(): kotlin/String // dev.keliver.compose.wire/ImageStateWire.Companion.SUCCESS.<get-SUCCESS>|<get-SUCCESS>(){}[0]
+        final const val UNKNOWN // dev.keliver.compose.wire/ImageStateWire.Companion.UNKNOWN|{}UNKNOWN[0]
+            final fun <get-UNKNOWN>(): kotlin/String // dev.keliver.compose.wire/ImageStateWire.Companion.UNKNOWN.<get-UNKNOWN>|<get-UNKNOWN>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/ImageStateWire> // dev.keliver.compose.wire/ImageStateWire.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -3747,6 +3804,14 @@ final object dev.keliver.compose.animation/EnterTransitionCodec : dev.keliver.co
 final object dev.keliver.compose.animation/ExitTransitionCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.animation/ExitTransition> { // dev.keliver.compose.animation/ExitTransitionCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/ExitTransitionCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.animation/ExitTransition): kotlinx.serialization.json/JsonElement // dev.keliver.compose.animation/ExitTransitionCodec.toJson|toJson(dev.keliver.compose.animation.ExitTransition){}[0]
+}
+
+final object dev.keliver.compose.foundation.gestures/PanAnswers { // dev.keliver.compose.foundation.gestures/PanAnswers|null[0]
+    final const val ALWAYS // dev.keliver.compose.foundation.gestures/PanAnswers.ALWAYS|{}ALWAYS[0]
+        final fun <get-ALWAYS>(): kotlin/Int // dev.keliver.compose.foundation.gestures/PanAnswers.ALWAYS.<get-ALWAYS>|<get-ALWAYS>(){}[0]
+
+    final fun answer(kotlin/Int, androidx.compose.ui.geometry/Offset): kotlin/Boolean // dev.keliver.compose.foundation.gestures/PanAnswers.answer|answer(kotlin.Int;androidx.compose.ui.geometry.Offset){}[0]
+    final fun ask(kotlin/Function1<androidx.compose.ui.geometry/Offset, kotlin/Boolean>, kotlin/Function0<kotlin/Unit> = ...): kotlin/Int // dev.keliver.compose.foundation.gestures/PanAnswers.ask|ask(kotlin.Function1<androidx.compose.ui.geometry.Offset,kotlin.Boolean>;kotlin.Function0<kotlin.Unit>){}[0]
 }
 
 final object dev.keliver.compose.foundation.gestures/ScrollableDefaults { // dev.keliver.compose.foundation.gestures/ScrollableDefaults|null[0]
@@ -5128,6 +5193,8 @@ final val dev.keliver.compose.animation/dev_keliver_compose_animation_EnterTrans
 final val dev.keliver.compose.animation/dev_keliver_compose_animation_EnterTransitionCodec$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_EnterTransitionCodec$stableprop|#static{}dev_keliver_compose_animation_EnterTransitionCodec$stableprop[0]
 final val dev.keliver.compose.animation/dev_keliver_compose_animation_ExitTransition$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_ExitTransition$stableprop|#static{}dev_keliver_compose_animation_ExitTransition$stableprop[0]
 final val dev.keliver.compose.animation/dev_keliver_compose_animation_ExitTransitionCodec$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_ExitTransitionCodec$stableprop|#static{}dev_keliver_compose_animation_ExitTransitionCodec$stableprop[0]
+final val dev.keliver.compose.animation/dev_keliver_compose_animation_SlideOffset$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_SlideOffset$stableprop|#static{}dev_keliver_compose_animation_SlideOffset$stableprop[0]
+final val dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation_gestures_PanAnswers$stableprop // dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation_gestures_PanAnswers$stableprop|#static{}dev_keliver_compose_foundation_gestures_PanAnswers$stableprop[0]
 final val dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation_gestures_ScrollableDefaults$stableprop // dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation_gestures_ScrollableDefaults$stableprop|#static{}dev_keliver_compose_foundation_gestures_ScrollableDefaults$stableprop[0]
 final val dev.keliver.compose.foundation.layout/HostDefaultWindowInsetsLambda // dev.keliver.compose.foundation.layout/HostDefaultWindowInsetsLambda|{}HostDefaultWindowInsetsLambda[0]
     final fun <get-HostDefaultWindowInsetsLambda>(): kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, dev.keliver.compose.foundation.layout/WindowInsets> // dev.keliver.compose.foundation.layout/HostDefaultWindowInsetsLambda.<get-HostDefaultWindowInsetsLambda>|<get-HostDefaultWindowInsetsLambda>(){}[0]
@@ -5495,6 +5562,8 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stable
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop|#static{}dev_keliver_compose_wire_DefaultsValueCodec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_FloatRangeWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_FloatRangeWire$stableprop|#static{}dev_keliver_compose_wire_FloatRangeWire$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_FloatRangeWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_FloatRangeWire_Codec$stableprop|#static{}dev_keliver_compose_wire_FloatRangeWire_Codec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_ImageStateWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_ImageStateWire$stableprop|#static{}dev_keliver_compose_wire_ImageStateWire$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_ImageStateWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_ImageStateWire_Codec$stableprop|#static{}dev_keliver_compose_wire_ImageStateWire_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stableprop|#static{}dev_keliver_compose_wire_ImeActionCode$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop|#static{}dev_keliver_compose_wire_JsonCodec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop|#static{}dev_keliver_compose_wire_KeyboardActionsWire$stableprop[0]
@@ -5608,6 +5677,7 @@ final fun dev.keliver.compose.animation/dev_keliver_compose_animation_EnterTrans
 final fun dev.keliver.compose.animation/dev_keliver_compose_animation_EnterTransitionCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_EnterTransitionCodec$stableprop_getter|dev_keliver_compose_animation_EnterTransitionCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation/dev_keliver_compose_animation_ExitTransition$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_ExitTransition$stableprop_getter|dev_keliver_compose_animation_ExitTransition$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation/dev_keliver_compose_animation_ExitTransitionCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_ExitTransitionCodec$stableprop_getter|dev_keliver_compose_animation_ExitTransitionCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation/dev_keliver_compose_animation_SlideOffset$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_SlideOffset$stableprop_getter|dev_keliver_compose_animation_SlideOffset$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation/expandHorizontally(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntSize> = ..., dev.keliver.compose.ui/Alignment.Horizontal = ..., kotlin/Boolean = ...): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/expandHorizontally|expandHorizontally(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntSize>;dev.keliver.compose.ui.Alignment.Horizontal;kotlin.Boolean){}[0]
 final fun dev.keliver.compose.animation/expandIn(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntSize> = ..., dev.keliver.compose.ui/Alignment = ..., kotlin/Boolean = ...): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/expandIn|expandIn(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntSize>;dev.keliver.compose.ui.Alignment;kotlin.Boolean){}[0]
 final fun dev.keliver.compose.animation/expandVertically(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntSize> = ..., dev.keliver.compose.ui/Alignment.Vertical = ..., kotlin/Boolean = ...): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/expandVertically|expandVertically(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntSize>;dev.keliver.compose.ui.Alignment.Vertical;kotlin.Boolean){}[0]
@@ -5618,8 +5688,13 @@ final fun dev.keliver.compose.animation/scaleOut(dev.keliver.compose.animation.c
 final fun dev.keliver.compose.animation/shrinkHorizontally(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntSize> = ..., dev.keliver.compose.ui/Alignment.Horizontal = ..., kotlin/Boolean = ...): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/shrinkHorizontally|shrinkHorizontally(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntSize>;dev.keliver.compose.ui.Alignment.Horizontal;kotlin.Boolean){}[0]
 final fun dev.keliver.compose.animation/shrinkOut(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntSize> = ..., dev.keliver.compose.ui/Alignment = ..., kotlin/Boolean = ...): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/shrinkOut|shrinkOut(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntSize>;dev.keliver.compose.ui.Alignment;kotlin.Boolean){}[0]
 final fun dev.keliver.compose.animation/shrinkVertically(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntSize> = ..., dev.keliver.compose.ui/Alignment.Vertical = ..., kotlin/Boolean = ...): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/shrinkVertically|shrinkVertically(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntSize>;dev.keliver.compose.ui.Alignment.Vertical;kotlin.Boolean){}[0]
-final fun dev.keliver.compose.animation/slideInVertically(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ...): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/slideInVertically|slideInVertically(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>){}[0]
-final fun dev.keliver.compose.animation/slideOutVertically(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ...): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/slideOutVertically|slideOutVertically(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>){}[0]
+final fun dev.keliver.compose.animation/slideIn(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<dev.keliver.compose.ui.unit/IntSize, dev.keliver.compose.ui.unit/IntOffset>): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/slideIn|slideIn(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<dev.keliver.compose.ui.unit.IntSize,dev.keliver.compose.ui.unit.IntOffset>){}[0]
+final fun dev.keliver.compose.animation/slideInHorizontally(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<kotlin/Int, kotlin/Int> = ...): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/slideInHorizontally|slideInHorizontally(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<kotlin.Int,kotlin.Int>){}[0]
+final fun dev.keliver.compose.animation/slideInVertically(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<kotlin/Int, kotlin/Int> = ...): dev.keliver.compose.animation/EnterTransition // dev.keliver.compose.animation/slideInVertically|slideInVertically(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<kotlin.Int,kotlin.Int>){}[0]
+final fun dev.keliver.compose.animation/slideOut(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<dev.keliver.compose.ui.unit/IntSize, dev.keliver.compose.ui.unit/IntOffset>): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/slideOut|slideOut(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<dev.keliver.compose.ui.unit.IntSize,dev.keliver.compose.ui.unit.IntOffset>){}[0]
+final fun dev.keliver.compose.animation/slideOutHorizontally(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<kotlin/Int, kotlin/Int> = ...): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/slideOutHorizontally|slideOutHorizontally(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<kotlin.Int,kotlin.Int>){}[0]
+final fun dev.keliver.compose.animation/slideOutVertically(dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset> = ..., kotlin/Function1<kotlin/Int, kotlin/Int> = ...): dev.keliver.compose.animation/ExitTransition // dev.keliver.compose.animation/slideOutVertically|slideOutVertically(dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>;kotlin.Function1<kotlin.Int,kotlin.Int>){}[0]
+final fun dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation_gestures_PanAnswers$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation_gestures_PanAnswers$stableprop_getter|dev_keliver_compose_foundation_gestures_PanAnswers$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation_gestures_ScrollableDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation_gestures_ScrollableDefaults$stableprop_getter|dev_keliver_compose_foundation_gestures_ScrollableDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.layout/PaddingValues(dev.keliver.compose.ui.unit/Dp = ..., dev.keliver.compose.ui.unit/Dp = ...): dev.keliver.compose.foundation.layout/PaddingValues // dev.keliver.compose.foundation.layout/PaddingValues|PaddingValues(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp){}[0]
 final fun dev.keliver.compose.foundation.layout/PaddingValues(dev.keliver.compose.ui.unit/Dp = ..., dev.keliver.compose.ui.unit/Dp = ..., dev.keliver.compose.ui.unit/Dp = ..., dev.keliver.compose.ui.unit/Dp = ...): dev.keliver.compose.foundation.layout/PaddingValues // dev.keliver.compose.foundation.layout/PaddingValues|PaddingValues(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp){}[0]
@@ -5957,6 +6032,8 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stable
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter|dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_FloatRangeWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_FloatRangeWire$stableprop_getter|dev_keliver_compose_wire_FloatRangeWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_FloatRangeWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_FloatRangeWire_Codec$stableprop_getter|dev_keliver_compose_wire_FloatRangeWire_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_ImageStateWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_ImageStateWire$stableprop_getter|dev_keliver_compose_wire_ImageStateWire$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_ImageStateWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_ImageStateWire_Codec$stableprop_getter|dev_keliver_compose_wire_ImageStateWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stableprop_getter|dev_keliver_compose_wire_ImeActionCode$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop_getter|dev_keliver_compose_wire_JsonCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter|dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter(){}[0]

@@ -745,7 +745,7 @@ W dev.keliver.compose.material3.NavigationBarItem#99 [core] children events=onCl
   alwaysShowLabel: Bool (Boolean)
   colors: Code (NavigationBarItemColors)
   sample {selected=false}
-W dev.keliver.coil3.compose.AsyncImage#1 [coil]
+W dev.keliver.coil3.compose.AsyncImage#1 [coil] events=onState
   model: Code (Any)
   contentDescription: Text (String)
   alignment: Alignment (Alignment)
@@ -754,7 +754,7 @@ W dev.keliver.coil3.compose.AsyncImage#1 [coil]
   colorFilter: Code (ColorFilter)
   filterQuality: Code (FilterQuality)
   clipToBounds: Bool (Boolean)
-W dev.keliver.coil3.compose.AsyncImage#2 [coil]
+W dev.keliver.coil3.compose.AsyncImage#2 [coil] events=onLoading,onSuccess,onError
   model: Code (Any)
   contentDescription: Text (String)
   placeholder: Code (Painter)

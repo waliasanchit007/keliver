@@ -235,7 +235,7 @@ final class dev.keliver.ui/ThemeSnapshot { // dev.keliver.ui/ThemeSnapshot|null[
 
 final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|null[0]
     constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection){}[0]
-    constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ..., kotlin/Double = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?;kotlin.Double){}[0]
+    constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean? = ..., kotlin/Double = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?;kotlin.Double;kotlin.collections.List<kotlin.String>;kotlin.Boolean?;kotlin.Double){}[0]
 
     final val darkMode // dev.keliver.ui/UiConfiguration.darkMode|{}darkMode[0]
         final fun <get-darkMode>(): kotlin/Boolean // dev.keliver.ui/UiConfiguration.darkMode.<get-darkMode>|<get-darkMode>(){}[0]
@@ -243,8 +243,14 @@ final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|n
         final fun <get-density>(): kotlin/Double // dev.keliver.ui/UiConfiguration.density.<get-density>|<get-density>(){}[0]
     final val fontScale // dev.keliver.ui/UiConfiguration.fontScale|{}fontScale[0]
         final fun <get-fontScale>(): kotlin/Double // dev.keliver.ui/UiConfiguration.fontScale.<get-fontScale>|<get-fontScale>(){}[0]
+    final val is24Hour // dev.keliver.ui/UiConfiguration.is24Hour|{}is24Hour[0]
+        final fun <get-is24Hour>(): kotlin/Boolean? // dev.keliver.ui/UiConfiguration.is24Hour.<get-is24Hour>|<get-is24Hour>(){}[0]
+    final val languageTags // dev.keliver.ui/UiConfiguration.languageTags|{}languageTags[0]
+        final fun <get-languageTags>(): kotlin.collections/List<kotlin/String> // dev.keliver.ui/UiConfiguration.languageTags.<get-languageTags>|<get-languageTags>(){}[0]
     final val layoutDirection // dev.keliver.ui/UiConfiguration.layoutDirection|{}layoutDirection[0]
         final fun <get-layoutDirection>(): dev.keliver.ui/LayoutDirection // dev.keliver.ui/UiConfiguration.layoutDirection.<get-layoutDirection>|<get-layoutDirection>(){}[0]
+    final val motionDurationScale // dev.keliver.ui/UiConfiguration.motionDurationScale|{}motionDurationScale[0]
+        final fun <get-motionDurationScale>(): kotlin/Double // dev.keliver.ui/UiConfiguration.motionDurationScale.<get-motionDurationScale>|<get-motionDurationScale>(){}[0]
     final val safeAreaInsets // dev.keliver.ui/UiConfiguration.safeAreaInsets|{}safeAreaInsets[0]
         final fun <get-safeAreaInsets>(): dev.keliver.ui/Margin // dev.keliver.ui/UiConfiguration.safeAreaInsets.<get-safeAreaInsets>|<get-safeAreaInsets>(){}[0]
     final val theme // dev.keliver.ui/UiConfiguration.theme|{}theme[0]
@@ -255,7 +261,7 @@ final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|n
         final fun <get-viewportSize>(): dev.keliver.ui/Size? // dev.keliver.ui/UiConfiguration.viewportSize.<get-viewportSize>|<get-viewportSize>(){}[0]
 
     final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection){}[0]
-    final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ..., kotlin/Double = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?;kotlin.Double){}[0]
+    final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean? = ..., kotlin/Double = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?;kotlin.Double;kotlin.collections.List<kotlin.String>;kotlin.Boolean?;kotlin.Double){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.ui/UiConfiguration.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.ui/UiConfiguration.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.ui/UiConfiguration.toString|toString(){}[0]

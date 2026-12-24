@@ -8,6 +8,7 @@
     <property tag="9" name="colorFilter" type="dev.keliver.compose.ui.graphics.ColorFilter?" />
     <property tag="10" name="filterQuality" type="dev.keliver.compose.ui.graphics.FilterQuality?" />
     <property tag="11" name="clipToBounds" type="kotlin.Boolean" />
+    <event tag="5" name="onState" params="dev.keliver.compose.wire.ImageStateWire" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
   <widget tag="2" type="dev.keliver.compose.coil.GenAsyncImage2">
@@ -21,6 +22,9 @@
     <property tag="13" name="colorFilter" type="dev.keliver.compose.ui.graphics.ColorFilter?" />
     <property tag="14" name="filterQuality" type="dev.keliver.compose.ui.graphics.FilterQuality?" />
     <property tag="15" name="clipToBounds" type="kotlin.Boolean" />
+    <event tag="7" name="onLoading" params="dev.keliver.compose.wire.ImageStateWire" nullable="true" />
+    <event tag="8" name="onSuccess" params="dev.keliver.compose.wire.ImageStateWire" nullable="true" />
+    <event tag="9" name="onError" params="dev.keliver.compose.wire.ImageStateWire" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
 </schema>
