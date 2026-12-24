@@ -1094,7 +1094,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         enabled = enabled,
         valueRange = valueRange,
         steps = steps,
-        onValueChangeFinished = a.action0("onValueChangeFinished"),
+        onValueChangeFinished = if (a.has("onValueChangeFinished")) a.action0("onValueChangeFinished") else null,
         colors = colors,
       )
     }
@@ -1732,7 +1732,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       dev.keliver.compose.ui.window.Popup(
         alignment = alignment,
         offset = offset,
-        onDismissRequest = a.action0("onDismissRequest"),
+        onDismissRequest = if (a.has("onDismissRequest")) a.action0("onDismissRequest") else null,
         properties = properties,
         content = { slots.Render("content", null) },
       )
@@ -1742,7 +1742,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (PopupProperties())
       dev.keliver.compose.ui.window.Popup(
         popupPositionProvider = popupPositionProvider,
-        onDismissRequest = a.action0("onDismissRequest"),
+        onDismissRequest = if (a.has("onDismissRequest")) a.action0("onDismissRequest") else null,
         properties = properties,
         content = { slots.Render("content", null) },
       )

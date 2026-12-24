@@ -745,6 +745,15 @@ W dev.keliver.compose.material3.NavigationBarItem#99 [core] children events=onCl
   alwaysShowLabel: Bool (Boolean)
   colors: Code (NavigationBarItemColors)
   sample {selected=false}
+W dev.keliver.compose.ui.window.Dialog#127 [core] children events=onDismissRequest
+  properties: Code (DialogProperties)
+W dev.keliver.compose.ui.window.Popup#128 [core] children events=onDismissRequest
+  alignment: Alignment (Alignment)
+  offset: Code (IntOffset)
+  properties: Code (PopupProperties)
+W dev.keliver.compose.ui.window.Popup#129 [core] children events=onDismissRequest
+  popupPositionProvider: Code (PopupPositionProvider)
+  properties: Code (PopupProperties)
 W dev.keliver.coil3.compose.AsyncImage#1 [coil]
   model: Code (Any)
   contentDescription: Text (String)
@@ -786,7 +795,9 @@ W dev.keliver.compose.material3.DatePickerDialog#5 [material3-pickers] children 
   shape: Shape (Shape)
   tonalElevation: Dp (Dp)
   colors: Code (DatePickerColors)
+  properties: Code (DialogProperties)
 W dev.keliver.compose.material3.TimePickerDialog#6 [material3-pickers] children events=onDismissRequest
+  properties: Code (DialogProperties)
   shape: Shape (Shape)
   containerColor: Color (Color)
 W dev.keliver.compose.material3.ModalBottomSheet#1 [material3-overlays] children events=onDismissRequest
@@ -817,10 +828,13 @@ W dev.keliver.compose.material3.AlertDialog#3 [material3-overlays] children even
   titleContentColor: Color (Color)
   textContentColor: Color (Color)
   tonalElevation: Dp (Dp)
+  properties: Code (DialogProperties)
 W dev.keliver.compose.material3.BasicAlertDialog#4 [material3-overlays] children events=onDismissRequest
+  properties: Code (DialogProperties)
 W dev.keliver.compose.material3.DropdownMenu#5 [material3-overlays] children events=onDismissRequest
   expanded: Bool (Boolean)
   scrollState: Code (ScrollState)
+  properties: Code (PopupProperties)
   shape: Shape (Shape)
   containerColor: Color (Color)
   tonalElevation: Dp (Dp)

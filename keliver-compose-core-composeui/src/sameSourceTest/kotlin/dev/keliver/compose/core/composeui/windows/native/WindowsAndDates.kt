@@ -62,6 +62,7 @@ fun PlainDialog() {
 }
 
 /** Two popups: one moved from its corner, one that may leave the window. */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun Popups() {
   Box(Modifier.padding(40.dp).size(200.dp, 120.dp).background(Color(0xFFE0E0E0))) {

@@ -2003,7 +2003,12 @@ class Emitter(
               else -> lambda
             }}"
           }
-          ParamKind.EVENT -> args += "$n = a.action${t.functionParams.size}(\"$n\")"
+          // A callback the node leaves out is sent as absent where Compose's default is null, as a compiled call sends it: a host may do
+          // something only where there is one (a `Popup` closes on a tap outside only for a caller who asked to hear of it).
+          ParamKind.EVENT -> {
+            val action = "a.action${t.functionParams.size}(\"$n\")"
+            args += "$n = " + if (t.nullable && c.param.defaultText == "null") "if (a.has(\"$n\")) $action else null" else action
+          }
           // A list's content: the document's `item { }` / `items(…) { }` blocks, run against the guest's own LazyListScope.
           ParamKind.LAZY -> args += "$n = { slots.lazyList(this) }"
           ParamKind.VALUE -> {

@@ -410,6 +410,8 @@ class CanvasCorpusTest {
     // and draws it, so all four draw and equal (246 -> 250), 626 samples. The exemptions are keyed by the sample's id, which does not shift.
     // Window insets (design §46): 19 samples join. A `WindowInsets` argument is kept as written and the canvas does not evaluate it
     // (it draws without it and reports it), so those count as "unreadable value" (4 -> 22).
-    const val EXPECTED_TOTALS = "645 samples: {K11 event=1, RawCode=294, drawn and equal=252, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=22}"
+    // Dialog and Popup (design §47): 10 samples join. Six Popups without an `onDismissRequest` draw and equal (252 -> 258: the canvas sends
+    // an absent callback as absent), four stay RawCode (an `onDismissRequest = { }` or an IntOffset ingest does not read): 294 -> 298.
+    const val EXPECTED_TOTALS = "655 samples: {K11 event=1, RawCode=298, drawn and equal=258, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=22}"
   }
 }

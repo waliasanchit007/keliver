@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, InternalComposeUiApi::class, KeliverGeneratedApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -35,19 +35,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.window.Dialog
@@ -148,23 +146,16 @@ class WindowsAndDatesTest {
     assertEquals(0, tapOutside { GuestPopup(alignment = centre, onDismissRequest = it, properties = stays) { inside() } }, "Popup that stays")
   }
 
-  /** Back on the desktop is Escape, which the scene gives to the window on top. */
-  private fun pressBack(content: @Composable () -> Unit) {
-    val scene = ImageComposeScene(400, 400) { CorpusTheme { Box(Modifier.fillMaxSize()) { content() } } }
-    try {
-      var nanos = 0L
-      fun frames() = repeat(5) {
-        Snapshot.sendApplyNotifications()
-        nanos += 16_000_000L
-        scene.render(nanos).close()
-      }
-      frames()
-      scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown))
-      scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyUp))
-      frames()
-    } finally {
-      scene.close()
+  /** Back on the desktop is Escape, pressed in the window on top. */
+  private fun pressBack(content: @Composable () -> Unit) = runComposeUiTest {
+    setContent { CorpusTheme { Box(Modifier.fillMaxSize()) { content() } } }
+    waitForIdle()
+    onNodeWithText("inside").assertExists()
+    onAllNodes(isRoot()).onLast().performKeyInput {
+      keyDown(Key.Escape)
+      keyUp(Key.Escape)
     }
+    waitForIdle()
   }
 
   private fun guestBack(window: @Composable (onDismiss: () -> Unit) -> Unit): Int {
