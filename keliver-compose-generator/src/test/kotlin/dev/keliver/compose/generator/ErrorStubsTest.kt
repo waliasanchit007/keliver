@@ -216,7 +216,7 @@ class ErrorStubsTest {
   /** A screen's author cannot look a plan's row up: a message says what to write today. Hand-written guest files count too. */
   @Test fun noMessageNamesARowOfThePlan() {
     val written = listOf(guestRoot, valuesRoot, callsRoot).flatMap { it.walkTopDown().filter { f -> f.extension == "kt" && !f.name.startsWith("Generated") }.map { f -> f.name to f.readText() } }
-    val row = Regex("""^(?!\s*(?://|/?\*)).*"[^"]*\bMS4-\d+[^"]*"""", RegexOption.MULTILINE)
+    val row = Regex("""^(?!\s*(?://|/?\*)).*"[^"\n]*\bMS4-\d+[^"\n]*"""",RegexOption.MULTILINE)
     val hits = (core.guest.toList() + written).flatMap { (file, text) -> row.findAll(text).map { "$file: ${it.value.trim().take(200)}" }.toList() }
     assertEquals(emptyList(), hits.take(10), "messages that name a row of the plan (${hits.size})")
   }

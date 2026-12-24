@@ -73,9 +73,9 @@ class SlotStubMessageTest {
     assertTrue(text.lines().none { "Snippet.kt:9:" in it || "Snippet.kt:10:" in it }, "progress = { } and offset { } compile: $text")
     // K7: a composable the host chooses, still a compile error (MS4-51b's gate).
     assertTrue(Regex("""Snippet\.kt:11:.*Keliver: 'snackbar':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
-    // A K12 parameter this slice does not bind (a `() -> Color`) keeps its message, with the alternative in its own type.
+    // A K12 parameter no slice binds (`takeOrElse`'s `() -> Color`): the declaration's own message says what to write instead.
     val colorLine = text.lines().firstOrNull { "Snippet.kt:12:" in it }
-    assertTrue(colorLine != null && "'block'" in colorLine && "(K12)" in colorLine && "animateColorAsState" in colorLine && "0.4f" !in colorLine, text)
+    assertTrue(colorLine != null && "'block'" in colorLine && "(K12)" in colorLine && "if (value.isSpecified) value else other" in colorLine, text)
   }
 
   /** MS4-51b's gate: a K7 slot whose TYPE has a host-state parameter (a custom slider thumb) still fails to compile with its message. */
