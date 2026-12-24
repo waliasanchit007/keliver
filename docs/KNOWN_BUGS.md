@@ -3521,6 +3521,15 @@ moved widgets keep their ids, and what they remember stays with them. Tests: the
 (`FastGuestProtocolAdapterTest.consistentWithDefaultGuestProtocolAdapterForAMovedWidget`); and through the generated widgets and renderers,
 `MovableContentTest`. State the HOST keeps for a moved widget (a scroll in progress, an animation) starts again in its new parent.
 
+**Two more causes, found in review and fixed with it.** Each made the host reject the update or move the wrong widget:
+- Two siblings that Compose removes in one call were written in reverse, so when only one of them moved, the other's id was kept.
+- When a `key(…)` row goes, others beside it stay, and movable content leaves it, Compose removes the row first and takes the content out
+  of it afterwards. The host has forgotten the row by then. The guest now sends such a change before the row's remove.
+
+`RandomMovesTest` (keliver-testing) found the second: 3000 fixed sessions of random moves, inserts and removes, where the host's tree must be
+plain Compose's after every frame and no id may leak. In 9 of them Compose's own runtime (1.12.2) throws an internal error with a plain tree,
+without Keliver.
+
 **Owner.** Keliver.
 
 ---
