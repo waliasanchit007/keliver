@@ -77,6 +77,7 @@ import dev.keliver.widget.compose.LocalFrameListening
 import hosttemplate.CachedFirstFrame
 import hosttemplate.CachedFrameWiring
 import hosttemplate.FrameLookup
+import androidx.compose.runtime.Composable
 import hosttemplate.FrameStartMode
 import hosttemplate.HostFeatures
 import hosttemplate.KeliverCachedFrames
@@ -917,6 +918,41 @@ class TemplateCachedFrameHostTest {
 
   @Test fun aChangeBetweenTheCompositionAndTheDrawDrawsNoFrameOnTheRunningScreen() =
     drawnAfterAChangeBeforeTheDraw("draw-running") { wiring, system -> CachedFirstFrame(wiring, system, Modifier.fillMaxSize()) { _, _, _ -> Box(Modifier.fillMaxSize()) } }
+
+  /** The stored frame's widgets are drawn inside Keliver's `LocalUriHandler`, as the live content's are (design §45.8). */
+  @Test fun theCachedFramesWidgetsGetKeliversLinkHandler() {
+    val store = newStore()
+    recordStart(store, batchesOf { ItemScreen(itemBindings) })!!
+    nowMs = 0
+    val seen = mutableListOf<androidx.compose.ui.platform.UriHandler>()
+    val core = ComposeUiKeliverComposeCoreWidgetFactory()
+    val system = dev.keliver.compose.root.widget.KeliverComposeWidgetSystem(
+      KeliverCompose = object : dev.keliver.compose.root.widget.KeliverComposeWidgetFactory<@Composable (Modifier) -> Unit> {},
+      KeliverComposeCore = object : dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> by core {
+        override fun GenText1(): dev.keliver.compose.core.widget.GenText1<@Composable (Modifier) -> Unit> {
+          val real = core.GenText1()
+          return object : dev.keliver.compose.core.widget.GenText1<@Composable (Modifier) -> Unit> by real {
+            override val value: @Composable (Modifier) -> Unit = { modifier ->
+              seen += androidx.compose.ui.platform.LocalUriHandler.current
+              real.value(modifier)
+            }
+          }
+        }
+      },
+      KeliverComposeCoil = dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory(),
+      KeliverComposeMaterial3Pickers = null,
+      KeliverComposeMaterial3Overlays = null,
+      absentWidget = { error("the item screen has no absent widget") },
+    )
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val wiring = wiringOver(store, FrameStartMode.Parallel, FrameLookup.Pending, loaded = null)
+      setContent { CorpusTheme { LoadingFrameOf(wiring, system, null) { Box(Modifier.fillMaxSize()) } } }
+      settle()
+      assertTrue(seen.isNotEmpty(), "the frame drew its texts: $event")
+      assertTrue(seen.all { it is hosttemplate.KeliverUriHandler }, "${seen.map { it::class.qualifiedName }.toSet()}")
+    }
+  }
 
   @Test fun sessionDropsThePrefetchedResponsesOnItsFirstCallAndOnEveryChange() {
     KeliverCachedFrames.uninstall()
