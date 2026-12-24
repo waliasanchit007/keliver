@@ -73,25 +73,25 @@ internal class GuestNode(
 /** The whole tree at one moment: the root's children. */
 internal class GuestTree(val root: List<GuestNode>) {
   /**
-   * The kind's entry content: the container is the root's only node, its children the entries. A prepared kind is composed
-   * under the others (the shell is the first entry; the host moves it to the top at the bind, so a bound kind is the last).
-   * The content is what is **under the entry's content-epoch root**: the entry's own state, key and epoch are the frame's.
+   * The kind's entry content: the container is the root's only node, its children the entries. A prepared or kept kind is
+   * composed after the stack, and a bound one is the top of the stack, so with the one kind this harness prepares it is the
+   * LAST entry, prepared or bound. The content is what is **under the entry's content-epoch root**: the entry's own state,
+   * key and epoch are the frame's.
    */
-  fun kindContent(bound: Boolean): List<GuestNode> {
+  fun kindContent(): List<GuestNode> {
     val container = root.singleOrNull() ?: return emptyList()
     val entries = container.allChildren
     if (entries.isEmpty()) return emptyList()
-    val entry = if (bound) entries.last() else entries.first()
-    return entry.allChildren.flatMap { it.allChildren }
+    return entries.last().allChildren.flatMap { it.allChildren }
   }
 
-  fun kindDump(bound: Boolean): String = kindContent(bound).joinToString(";") { it.dump() }
+  fun kindDump(): String = kindContent().joinToString(";") { it.dump() }
 
   /** Every string VALUE in the kind's content (a text property, at any depth of an object): not the dump, whose tag numbers a short string would match. */
-  fun kindStrings(bound: Boolean): List<String> = kindContent(bound).flatMap { it.descendants() }.flatMap { node -> node.properties.values.flatMap { it.stringValues() } }
+  fun kindStrings(): List<String> = kindContent().flatMap { it.descendants() }.flatMap { node -> node.properties.values.flatMap { it.stringValues() } }
 
   /** The events the kind's content offers now, in tree order: a node's true-valued property that answers an event with no arguments. */
-  fun kindEventCandidates(bound: Boolean): List<NodeEvent> = kindContent(bound).flatMap { it.descendants() }.flatMap { node ->
+  fun kindEventCandidates(): List<NodeEvent> = kindContent().flatMap { it.descendants() }.flatMap { node ->
     node.properties.entries.sortedBy { it.key }.filter { (it.value as? JsonPrimitive)?.let { p -> !p.isString && p.content == "true" } == true }.flatMap { (tag, _) ->
       if (tag == MODIFIER_EVENT_TAG) node.modifierEvents() else listOf(NodeEvent(node.id, node.widget, tag))
     }
