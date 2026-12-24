@@ -197,10 +197,14 @@ private class GuestDates(
     remote.seed(kind.yearRange, RemoteValues.encode(years))
   }
 
-  /** Takes a new rule as Compose's factory does, and asks it at once about the months around the one shown. The old answers are dropped. */
+  /**
+   * Takes a new rule as Compose's factory does, and asks it at once about the months around the one shown. A new instance that answers as
+   * the one before it keeps the other months' answers meanwhile; after a change of the state a rule read, they are dropped.
+   */
   fun ask(dates: SelectableDates): SelectableDatesQuestions? {
     val now = changes
     if (dates == asked && now == changesAsked) return newest
+    val before = newest.takeIf { now == changesAsked }
     asked = dates
     changesAsked = now
     reads.clear()
@@ -208,7 +212,7 @@ private class GuestDates(
       null
     } else {
       val shown = (remote.peek(kind.displayedMonth) as? JsonPrimitive)?.longOrNull ?: 0L
-      observed { SelectableDatesQuestions(dates, years, CivilDate.of(shown).monthIndex).also { it.askMore(MONTHS_AT_ONCE) } }.also { it.publish() }
+      observed { SelectableDatesQuestions(dates, years, CivilDate.of(shown).monthIndex, before).also { it.askMore(MONTHS_AT_ONCE) } }.also { it.publish() }
     }
     questions = newest
     return newest

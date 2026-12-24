@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireMismatches
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -158,17 +159,34 @@ public object SelectableDatesAnswerCodec : JsonCodec<SelectableDatesAnswer>("dev
  * Asks a guest's [dates] ahead of the host: every year of [years] at once, and the months from [shownMonth] outwards ([askMore]). [answer]
  * is what the host is told, and it is Compose state. Years more than [REACH] away from the one shown are never asked about, so none of
  * their days is selectable (Compose's own range is 1900..2100).
+ *
+ * A rule that throws: for the month shown it throws here, in the app's composition, as Compose's calendar would. For any other month, which
+ * Compose would ask only once the user opens it, the answer is no and is reported once; so it stays if the user opens that month.
+ *
+ * [previous]: what the rule before this one was asked. A rule written without `remember` is another instance at each composition with the
+ * same answers, so as long as every new answer is the previous one the months not asked yet keep theirs, and no day is disabled for a
+ * moment. The first answer that differs shows another rule: then the months it was not asked about have no answer.
  */
 @KeliverGeneratedApi
-public class SelectableDatesQuestions(private val dates: SelectableDates, years: IntRange, shownMonth: Int) {
+public class SelectableDatesQuestions(
+  private val dates: SelectableDates,
+  years: IntRange,
+  shownMonth: Int,
+  previous: SelectableDatesQuestions? = null,
+) {
   private val years: IntRange = shownMonth.floorDiv(12).let { maxOf(years.first, it - REACH)..minOf(years.last, it + REACH) }
-  private val selectableYears: Set<Int> = this.years.filterTo(HashSet()) { dates.isSelectableYear(it) }
   private val all: IntRange = if (this.years.isEmpty()) IntRange.EMPTY else this.years.first * 12..this.years.last * 12 + 11
+  private val shown = if (all.isEmpty()) 0 else shownMonth.coerceIn(all)
+  private val selectableYears: Set<Int> = this.years.filterTo(HashSet()) { year -> orNo(year == shown.floorDiv(12)) { dates.isSelectableYear(year) } }
   private val months = ArrayDeque<Int>()
 
   // The months asked about are [first] until [end].
-  private var first = if (all.isEmpty()) 0 else shownMonth.coerceIn(all)
+  private var first = shown
   private var end = first
+
+  /** The previous rule's answers, while this one's are the same. */
+  private var kept: SelectableDatesAnswer? =
+    previous?.current()?.takeIf { shown - it.firstMonth in it.months.indices && it.years == selectableYears.sorted().asRanges() }
 
   /** The answers so far, as [publish] last gave them. */
   public var answer: SelectableDatesAnswer by mutableStateOf(current())
@@ -183,10 +201,13 @@ public class SelectableDatesQuestions(private val dates: SelectableDates, years:
   /** Asks about [count] more months after the ones asked about, and [count] before them. */
   public fun askMore(count: Int) {
     if (all.isEmpty()) return
+    val before = kept
     repeat(count) {
       if (end <= all.last) months.addLast(ask(end++))
       if (first > all.first) months.addFirst(ask(--first))
     }
+    // Another rule after all: the host must not go on with the old one's answers.
+    if (kept !== before) publish()
   }
 
   /** Gives the host the answers so far. */
@@ -194,19 +215,43 @@ public class SelectableDatesQuestions(private val dates: SelectableDates, years:
     answer = current()
   }
 
-  private fun current() = SelectableDatesAnswer(selectableYears.sorted().asRanges(), first, months.toList())
+  private fun current(): SelectableDatesAnswer {
+    val years = selectableYears.sorted().asRanges()
+    val kept = kept ?: return SelectableDatesAnswer(years, first, months.toList())
+    // Both hold the month shown, so together they have no gap.
+    val from = minOf(first, kept.firstMonth)
+    val until = maxOf(end, kept.firstMonth + kept.months.size)
+    return SelectableDatesAnswer(years, from, (from until until).map { months.getOrNull(it - first) ?: kept.months[it - kept.firstMonth] })
+  }
 
   private fun ask(monthIndex: Int): Int {
+    val mask = maskOf(monthIndex)
+    val before = kept?.let { it.months.getOrNull(monthIndex - it.firstMonth) }
+    if (before != null && before != mask) kept = null
+    return mask
+  }
+
+  private fun maskOf(monthIndex: Int): Int {
     if (monthIndex.floorDiv(12) !in selectableYears) return 0
     val start = CivilDate.epochDayOfMonth(monthIndex)
     val days = (CivilDate.epochDayOfMonth(monthIndex + 1) - start).toInt()
-    var millis = start * CivilDate.MILLIS_PER_DAY
     var mask = 0
-    for (day in 0 until days) {
-      if (dates.isSelectableDate(millis)) mask = mask or (1 shl day)
-      millis += CivilDate.MILLIS_PER_DAY
+    val answered = orNo(monthIndex == shown) {
+      for (day in 0 until days) if (dates.isSelectableDate((start + day) * CivilDate.MILLIS_PER_DAY)) mask = mask or (1 shl day)
+      true
     }
-    return mask
+    return if (answered) mask else 0
+  }
+
+  /** The rule's answer to [question]; no if it throws, unless it was asked about what is [onScreen]. */
+  private inline fun orNo(onScreen: Boolean, question: () -> Boolean): Boolean = try {
+    question()
+  } catch (e: Throwable) {
+    if (onScreen) throw e
+    WireMismatches.reportOnce(dates::class) {
+      "a date picker's SelectableDates threw ($e) for a month that is not on screen: a guest's rule is asked ahead of the user. That month cannot be picked"
+    }
+    false
   }
 
   private fun List<Int>.asRanges(): List<IntRange> {
