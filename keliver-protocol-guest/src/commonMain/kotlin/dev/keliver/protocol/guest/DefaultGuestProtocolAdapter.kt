@@ -44,7 +44,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /** @suppress For generated code use only. */
 @OptIn(RedwoodCodegenApi::class)
 public class DefaultGuestProtocolAdapter(
-  public override val json: Json = Json.Default,
+  public override val json: Json = Json { ignoreUnknownKeys = true },
   hostVersion: RedwoodVersion,
   private val widgetSystemFactory: ProtocolWidgetSystemFactory,
   private val mismatchHandler: ProtocolMismatchHandler = DefaultProtocolMismatchHandler,

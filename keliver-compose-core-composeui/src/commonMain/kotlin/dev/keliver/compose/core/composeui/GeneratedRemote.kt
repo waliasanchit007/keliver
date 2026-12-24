@@ -408,9 +408,9 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.pager.rememberPagerState(
-            initialPage = (wire.init["initialPage"] as? JsonPrimitive)?.intOrNull ?: 0,
-            initialPageOffsetFraction = (wire.init["initialPageOffsetFraction"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            pageCount = { (init.value["pageCount"] as? JsonPrimitive)?.intOrNull ?: 0 }
+            initialPage = ((wire.init["initialPage"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
+            initialPageOffsetFraction = ((wire.init["initialPageOffsetFraction"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(-0.5f, 0.5f),
+            pageCount = { ((init.value["pageCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
       )
       RemoteHost(wire, state, PagerStateRemote, report)
       state
@@ -424,8 +424,8 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState(
-            initialFirstVisibleItemIndex = (wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0,
-            initialFirstVisibleItemScrollOffset = (wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0
+            initialFirstVisibleItemIndex = ((wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
+            initialFirstVisibleItemScrollOffset = ((wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
       RemoteHost(wire, state, LazyGridStateRemote, report)
       state
@@ -439,8 +439,8 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState(
-            initialFirstVisibleItemIndex = (wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0,
-            initialFirstVisibleItemScrollOffset = (wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0
+            initialFirstVisibleItemIndex = ((wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
+            initialFirstVisibleItemScrollOffset = ((wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
       RemoteHost(wire, state, LazyStaggeredGridStateRemote, report)
       state
@@ -469,7 +469,7 @@ internal object GeneratedRemoteObjects {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberSliderState(
             value = (wire.init["value"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            steps = (wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0
+            steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
       RemoteHost(wire, state, SliderStateRemote, report)
       state
@@ -483,9 +483,9 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberRangeSliderState(
-            activeRangeStart = (wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            activeRangeEnd = (wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f,
-            steps = (wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0
+            activeRangeStart = ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f),
+            activeRangeEnd = maxOf(((wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f).coerceIn(0f, 1f), ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f)),
+            steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
       RemoteHost(wire, state, RangeSliderStateRemote, report)
       state
@@ -567,8 +567,8 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.carousel.rememberCarouselState(
-            initialItem = (wire.init["initialItem"] as? JsonPrimitive)?.intOrNull ?: 0,
-            itemCount = { (init.value["itemCount"] as? JsonPrimitive)?.intOrNull ?: 0 }
+            initialItem = ((wire.init["initialItem"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
+            itemCount = { ((init.value["itemCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
       )
       RemoteHost(wire, state, CarouselStateRemote, report)
       state
