@@ -52,7 +52,7 @@ private const val SCROLL_IN_PROGRESS: String =
     "Use firstVisibleItemIndex and firstVisibleItemScrollOffset, which follow the scroll."
 
 private const val LAYOUT_INFO: String =
-  "Keliver: a list's layoutInfo is its measured items, which live on the host. " +
+  "Keliver: a list's layoutInfo describes the items as the host laid them out, and does not cross to the guest. " +
     "Use firstVisibleItemIndex, firstVisibleItemScrollOffset and canScrollBackward."
 
 private const val REQUEST_SCROLL: String =

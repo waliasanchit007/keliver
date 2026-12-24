@@ -327,10 +327,11 @@ object Classify {
   /** A product error stub, by what its message says. */
   private fun stub(message: String): Bucket {
     val text = message.substringAfter("Keliver:").trim()
-    val m = text.lowercase()
+    // The whole message: the signature before the reason can name the cause too (an `overscrollEffect` parameter).
+    val m = message.lowercase()
     return when {
       // "not yet" is work to do, whatever the reason beside it mentions (`alignBy`: the host measures).
-      m.startsWith("not yet") -> Bucket(SampleClass.Ms4, "stub: " + text.take(70))
+      text.startsWith("not yet") -> Bucket(SampleClass.Ms4, "stub: " + text.take(70))
       "key handler" in m -> names.getValue("onKeyEvent")
       // A buffer's functions are per-keystroke code, as when they had no stub.
       "in `androidx.compose.foundation.text.input`)" in m ->
