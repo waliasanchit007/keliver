@@ -122,7 +122,7 @@ ios_templates='^scripts/(keliver-(new-ios-host|ios-template-compile|runtime-line
 ios_libraries="$(grep -E '^keliver-[^/]+/src/(ios|apple|native)[A-Za-z0-9]*Main/' <<<"$changed" \
   | grep -Ev '^keliver-(compose-(gatea|size)-|snapshot-testing/|[^/]*-shared-test/)' || true)"
 if grep -Eq "$ios_templates" <<<"$changed" || [ -n "$ios_libraries" ]; then
-  step "the iOS host templates compile (scripts/keliver-ios-template-compile.sh: TIMING; the first run downloads and compiles more)"
+  step "the iOS host templates compile (scripts/keliver-ios-template-compile.sh: a minute or two; about four the first time in a checkout, longer if Kotlin/Native must be downloaded)"
   if [ "$dry" = 1 ]; then echo "  (dry run)"
   elif [ "$(uname -s)" != Darwin ]; then echo "  (needs macOS: skipped, CI's ios-host.yml compiles them)"
   else bash scripts/keliver-ios-template-compile.sh || failed+=("ios-templates"); fi
