@@ -50,6 +50,8 @@ step(){ echo; echo "=== $*"; }
 # 1. docs
 step "docs-check"
 bash scripts/docs-check.sh --base "$base" || failed+=("docs-check")
+step "module names"
+bash scripts/keliver-module-names-check.sh || failed+=("module-names")
 
 # 2. workflows and shell
 wf="$(echo "$changed" | grep -E '^\.github/workflows/.*\.ya?ml$' | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)"
