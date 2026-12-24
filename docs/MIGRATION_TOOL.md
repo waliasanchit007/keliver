@@ -222,8 +222,8 @@ names the line, the member and the reason.
 ### The system bars (the 0.5 line)
 
 The tool rewrites screens, not hosts, and it adds no inset modifier. A 0.5 host is edge to edge where a 0.4 host
-padded the root, so after converting, give each screen's root `Modifier.safeDrawingPadding()` or a `Scaffold`'s
-`innerPadding`, or set `keliver.padRoot=true` (iOS `PAD_ROOT`) in the host. A run that changed any file prints one
+padded the root, so after converting, give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
+`Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a keyboard), or set `keliver.padRoot=true` (iOS `PAD_ROOT`) in the host. A run that changed any file prints one
 line saying so (`EdgeToEdgeNoteTest`). More in docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app".
 
 ## What the slice-2 conversions write (and what differs from the legacy screen)
