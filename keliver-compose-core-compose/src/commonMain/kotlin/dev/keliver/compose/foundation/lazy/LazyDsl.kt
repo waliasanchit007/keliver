@@ -18,7 +18,6 @@
 package dev.keliver.compose.foundation.lazy
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.compose.runtime.derivedStateOf
@@ -28,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.core.compose.ExtraLazyItem
 import dev.keliver.compose.wire.KeliverGeneratedApi
 
@@ -168,6 +168,7 @@ private class Intervals :
  * viewport of 4 rows of 3 is 12 items, and the loading strategy's preload is in items too. A pager's
  * is in pages, with a preload of a page or two ([pagerPreload]): a page is a screen of content.
  */
+@KeliverGeneratedApi
 public class LazyWindow internal constructor(
   /** Where the state starts (a restored or initial first visible item). */
   initialIndex: Int,
@@ -399,23 +400,91 @@ internal class MeasuredViewports(private val capacity: Int = 64) {
   }
 }
 
-@Composable
-private fun Items(intervals: ItemIntervals, range: IntRange, states: LazyItemStates?) {
-  val sent = HashMap<String, Any>()
-  val stateKeys = HashSet<Any>()
-  for (index in range) {
+/** One item of a window: where its content is, its [key], if it has one, and that key's form on the [wire]. */
+internal class WindowItem(
+  val interval: ItemIntervals.Interval,
+  val local: Int,
+  val key: Any?,
+  val wire: String?,
+  /** An item before it in the window has an equal key. */
+  val again: Boolean,
+)
+
+/**
+ * The items of a list's window. While the window moves over the same intervals, only the items that come in are looked up and asked for
+ * their keys: an app's key function runs once a row of scrolling, not once for every row of the window.
+ *
+ * A key that reads snapshot state (`list[it].id` of a `mutableStateListOf`) is asked for each time, so that the list composes again when
+ * the state changes; so are all of a window's with a key twice, as which of the two items is the second depends on the window.
+ */
+internal class WindowKeys {
+  /** What [items] are of; null when they cannot be kept. */
+  private var intervals: ItemIntervals? = null
+  private var first = 0
+  private val items = ArrayDeque<WindowItem>()
+  private val sent = HashMap<String, Any>()
+  private var stateRead = false
+  private var keyTwice = false
+  private val onRead: (Any) -> Unit = { stateRead = true }
+
+  operator fun get(index: Int): WindowItem = items[index - first]
+
+  fun show(intervals: ItemIntervals, range: IntRange) {
+    val overlaps = !range.isEmpty() && items.isNotEmpty() && range.first < first + items.size && range.last >= first
+    val same = intervals === this.intervals
+    // Until the window is complete: a key may throw.
+    this.intervals = null
+    Snapshot.observe(readObserver = onRead) {
+      if (same && overlaps) move(intervals, range)
+      if (!same || !overlaps || keyTwice) load(intervals, range)
+    }
+    if (!stateRead && !keyTwice) this.intervals = intervals
+  }
+
+  private fun load(intervals: ItemIntervals, range: IntRange) {
+    items.clear()
+    sent.clear()
+    stateRead = false
+    keyTwice = false
+    first = range.first
+    for (index in range) items.addLast(item(intervals, index))
+  }
+
+  private fun move(intervals: ItemIntervals, range: IntRange) {
+    while (first < range.first) {
+      items.removeFirst().wire?.let(sent::remove)
+      first++
+    }
+    while (first + items.size - 1 > range.last) items.removeLast().wire?.let(sent::remove)
+    while (first > range.first) {
+      items.addFirst(item(intervals, first - 1))
+      first--
+    }
+    while (first + items.size - 1 < range.last) items.addLast(item(intervals, first + items.size))
+  }
+
+  private fun item(intervals: ItemIntervals, index: Int): WindowItem {
     val interval = intervals.locate(index)
     val local = index - interval.start
-    val itemKey = interval.key?.invoke(local)
-    val wire = itemKey?.let(::wireKey)
-    // An equal key twice has no state of its own: the host reports it, as Compose does.
-    val again = wire != null && checkWireKey(sent, wire, itemKey)
-    if (!again) stateKeys += wire ?: index
-    key(itemKey ?: index) {
-      Item(interval, local, wire, unkeyed = if (wire == null) index else -1, states = if (again) null else states)
+    val key = interval.key?.invoke(local)
+    val wire = key?.let(::wireKey)
+    val again = wire != null && checkWireKey(sent, wire, key)
+    if (again) keyTwice = true
+    return WindowItem(interval, local, key, wire, again)
+  }
+}
+
+@Composable
+private fun Items(intervals: ItemIntervals, range: IntRange, states: LazyItemStates?) {
+  val window = remember { WindowKeys() }
+  window.show(intervals, range)
+  for (index in range) {
+    val item = window[index]
+    key(item.key ?: index) {
+      // An equal key twice has no state of its own: the host reports it, as Compose does.
+      Item(item.interval, item.local, item.wire, unkeyed = if (item.wire == null) index else -1, states = if (item.again) null else states)
     }
   }
-  if (states != null) SideEffect { states.onComposed(stateKeys) }
 }
 
 /**
@@ -431,7 +500,7 @@ private fun Item(interval: ItemIntervals.Interval, local: Int, wire: String?, un
         interval.content(local)
       } else {
         // As Compose, by the item's key, or its index without one. The wire's form of a key is a String: it can always be saved.
-        states.holder.SaveableStateProvider(wire ?: unkeyed) { interval.content(local) }
+        states.Item(wire ?: unkeyed) { interval.content(local) }
       }
     },
   )
@@ -462,6 +531,7 @@ internal fun checkWireKey(sent: MutableMap<String, Any>, wire: String, key: Any)
 }
 
 @Composable
+@KeliverGeneratedApi
 public fun rememberLazyWindow(state: LazyListState, content: LazyListScope.() -> Unit): LazyWindow {
   val site = currentCompositeKeyHash
   val window = remember(state) { LazyWindow(state, site) }
