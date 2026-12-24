@@ -235,6 +235,10 @@ class StaticPublishTest {
   fun aFileLargerThanHostsDownloadIsRefused() {
     assertEquals(hosttemplate.MAX_DOWNLOAD_BYTES, MAX_MODULE_BYTES)
     assertEquals(hosttemplate.MAX_MANIFEST_BYTES, MAX_MANIFEST_BYTES)
+    assertEquals(hosttemplate.MAX_LOAD_BYTES, MAX_BUNDLE_BYTES)
+    val three = output("three")
+    for (name in listOf("lib", "b", "c")) java.io.RandomAccessFile(File(three, "$name.zipline"), "rw").use { it.setLength(6L shl 20) }
+    assertRefusedAndNothingWritten("in all, and hosts refuse one over $MAX_BUNDLE_BYTES") { publishStatic(three, site, app.publicHex, init = true) }
     val large = output("large")
     java.io.RandomAccessFile(File(large, "lib.zipline"), "rw").use { it.setLength(MAX_MODULE_BYTES + 1) }
     assertRefusedAndNothingWritten("hosts refuse one over $MAX_MODULE_BYTES") { publishStatic(large, site, app.publicHex, init = true) }

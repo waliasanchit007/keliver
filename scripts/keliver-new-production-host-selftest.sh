@@ -169,8 +169,10 @@ grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code =
 # What the bundle server may send: every Zipline download goes through the bounded client (bytes after gzip), and the
 # shared pinning client holds each to its time and a manifest to less.
 ! grep -q 'asZiplineHttpClient' "$M" && [ "$(grep -c 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), ' "$M")" = 4 ] \
-  && grep -q 'if (source.request(maxBytes + 1)) throw IOException(tooLarge(url, maxBytes))' "${M%/*}/BundleDownloads.kt" \
-  && grep -q 'withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }' "${M%/*}/BundleIndex.kt" \
+  && grep -q 'if (now > maxBytes) throw IOException(tooLarge(url, maxBytes))' "${M%/*}/BundleDownloads.kt" \
+  && grep -q 'if (arriving?.add(now - held) == false) throw IOException(loadTooLarge(url))' "${M%/*}/BundleDownloads.kt" \
+  && grep -q 'withTimeoutOrNull(budget) { counted(url, requestHeaders) }' "${M%/*}/BundleIndex.kt" \
+  && grep -q '^internal const val MAX_DOWNLOAD_BYTES = 8L shl 20$' "${M%/*}/BundleIndex.kt" && grep -q '^internal const val MAX_LOAD_BYTES = 16L shl 20$' "${M%/*}/BundleIndex.kt" \
   && grep -q '^    if (fallback != null) ziplineHttp.limitLoad()$' "$M" && grep -q '^            ziplineHttp.loadDone()$' "$M" \
   && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "${M%/*}/BundleIndex.kt" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/BundleDownloadsTest.kt" ] \

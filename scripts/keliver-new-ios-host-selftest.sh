@@ -153,9 +153,11 @@ grep -q '/bundles/index.json"' "$K/MainViewController.kt" && grep -q 'status == 
   || bad "the host does not look up through bundles/index.json"
 # What the bundle server may send: every Zipline download is counted as it arrives (bytes after gzip), and the shared
 # pinning client holds each to its time and a manifest to less.
-grep -q 'task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes)) { continuation.resumeWith(it) }' "$K/IosHttp.kt" \
+grep -q 'task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes), arriving, loadTooLarge(url)) { continuation.resumeWith(it) }' "$K/IosHttp.kt" \
   && grep -q '  private val maxBytes: Long = MAX_DOWNLOAD_BYTES,' "$K/IosHttp.kt" \
-  && grep -q 'withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }' "$K/BundleIndex.kt" \
+  && grep -q '    if (arriving?.add(didReceiveData.length.toLong()) == false) {' "$K/IosHttp.kt" \
+  && grep -q 'withTimeoutOrNull(budget) { counted(url, requestHeaders) }' "$K/BundleIndex.kt" \
+  && grep -q '^internal const val MAX_DOWNLOAD_BYTES = 8L shl 20$' "$K/BundleIndex.kt" && grep -q '^internal const val MAX_LOAD_BYTES = 16L shl 20$' "$K/BundleIndex.kt" \
   && grep -q '^  if (fallback != null) pinning.limitLoad()$' "$K/MainViewController.kt" && grep -q '^          pinning.loadDone()$' "$K/MainViewController.kt" \
   && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "$K/BundleIndex.kt" \
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/BundleDownloadTest.kt" ] \

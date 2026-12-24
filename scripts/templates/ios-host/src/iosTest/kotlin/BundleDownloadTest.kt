@@ -60,6 +60,23 @@ class BundleDownloadTest {
     assertEquals(1 shl 20, runBlocking { client(1L shl 20).download(url, emptyList()) }.size)
   }
 
+  /** Each file is within its own limit; what one load may hold in memory is not theirs to share out. */
+  @Test
+  fun theFilesOfOneLoadAreBoundedTogether() {
+    val size = 6 shl 20
+    assertTrue(size < MAX_DOWNLOAD_BYTES && 2 * size < MAX_LOAD_BYTES && 3 * size > MAX_LOAD_BYTES)
+    server.respondRaw = answer("Content-Encoding: gzip\r\n", gzipOfZeros(size))
+    val pinned = ManifestPinningHttpClient(client(MAX_DOWNLOAD_BYTES), "https://cdn.example/v1/manifest.zipline.json", null)
+    fun module() = runCatching { runBlocking { pinned.download(url, emptyList()).size } }
+    repeat(2) { assertEquals(size, module().getOrThrow()) }
+    val message = module().exceptionOrNull()?.message.orEmpty()
+    assertTrue("larger than $MAX_LOAD_BYTES bytes together" in message, message)
+    assertEquals("too-large", reportReason("fell-back", message))
+    // The next load counts from nothing.
+    pinned.pin("https://cdn.example/v2/manifest.zipline.json", null)
+    assertEquals(size, module().getOrThrow())
+  }
+
   @Test
   fun anHttpErrorIsAFailure() {
     server.respond = { "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" }

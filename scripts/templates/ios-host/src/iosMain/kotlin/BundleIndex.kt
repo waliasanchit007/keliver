@@ -60,11 +60,18 @@ package @@PACKAGE@@
 
 import app.cash.zipline.loader.ZiplineHttpClient
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -99,10 +106,18 @@ internal const val MAX_INDEX_BYTES = 1L shl 20
  * The largest file of a bundle (a manifest or a module) a host downloads, counted after
  * decompression, and refused while it arrives: Zipline checks a file only once all of it is in
  * memory, so without this a server could end the app at every start. A production module is well
- * under 1 MiB and a host downloads four at a time. keliver-publish and the relay refuse to publish
- * a larger one.
+ * under 1 MiB. keliver-publish and the relay refuse to publish a larger one.
  */
-internal const val MAX_DOWNLOAD_BYTES = 16L shl 20
+internal const val MAX_DOWNLOAD_BYTES = 8L shl 20
+
+/**
+ * What all files of one load may take in memory together, counted as they arrive ([ArrivingBytes]).
+ * Four download at a time, and Zipline may hold one that arrived until the modules it needs have
+ * loaded, so they are counted for the whole load. A production bundle is about 2 MB. A file is copied
+ * once when it is complete, so for a moment a load can hold up to twice this, 32 MiB.
+ * keliver-publish and the relay refuse to publish a larger bundle.
+ */
+internal const val MAX_LOAD_BYTES = 16L shl 20
 
 /** The largest manifest a host reads: it is parsed here before Zipline has verified it, so it is held to less. */
 internal const val MAX_MANIFEST_BYTES = 1L shl 20
@@ -165,6 +180,34 @@ internal fun parseServed(json: String): JsonElement {
 
 /** Why a download past [maxBytes] is refused. */
 internal fun tooLarge(url: String, maxBytes: Long): String = "download refused: $url is larger than $maxBytes bytes"
+
+/** Why a download that takes its load past [MAX_LOAD_BYTES] is refused. */
+internal fun loadTooLarge(url: String): String =
+  "download refused: with $url the files of this bundle are larger than $MAX_LOAD_BYTES bytes together"
+
+/**
+ * One download's part of its load's [MAX_LOAD_BYTES]. [ManifestPinningHttpClient] puts it in the
+ * context of each download, and the host's own client [add]s to it as decoded bytes arrive.
+ * Any thread may call it.
+ */
+internal class ArrivingBytes(private val load: MutableStateFlow<Long>) : AbstractCoroutineContextElement(ArrivingBytes) {
+  companion object Key : CoroutineContext.Key<ArrivingBytes>
+
+  /** What this download has added; -1 once it was given up. */
+  private val mine = MutableStateFlow(0L)
+
+  /** [count] more bytes arrived. False: the load may not hold them, so the download must end. */
+  fun add(count: Long): Boolean {
+    if (mine.getAndUpdate { if (it < 0) it else it + count } < 0) return false
+    return load.updateAndGet { it + count } <= MAX_LOAD_BYTES
+  }
+
+  /** The download failed, or was given up: what it held no longer counts. */
+  fun giveUp() {
+    val held = mine.getAndUpdate { -1 }
+    if (held > 0) load.update { it - held }
+  }
+}
 
 /**
  * The base channel. An entry without a channel is on it, and every host takes it:
@@ -763,7 +806,7 @@ internal fun manifestPathOk(path: String): Boolean =
  * verified, so it never raises the floor. Every other download is only held to its
  * time ([MANIFEST_BUDGET_MILLIS], [MODULE_BUDGET_MILLIS], and [limitLoad]'s for a
  * whole load); [delegate], each host's own client, holds every one to
- * [MAX_DOWNLOAD_BYTES] as it arrives.
+ * [MAX_DOWNLOAD_BYTES], and all of a load to [MAX_LOAD_BYTES], as they arrive.
  *
  * [crash] (WS6) refuses a set-aside sequence there too. [pinLocal] serves the
  * bundle crash rollback goes back to from this install's own copy, not the network.
@@ -804,6 +847,9 @@ internal class ManifestPinningHttpClient(
   /** The time of the load in progress, when it is held to one in all ([limitLoad]). */
   @Volatile private var limit: LoadLimit? = null
 
+  /** What the files of the load in progress hold ([MAX_LOAD_BYTES]); a new one with each load. */
+  @Volatile private var loadBytes = MutableStateFlow(0L)
+
   /**
    * Hold the load about to start to [LOAD_BUDGET_MILLIS] in all: a good bundle is cached, and the
    * host falls back to it when this load fails. Until [loadDone], or the next [pin] or [pinLocal].
@@ -829,6 +875,7 @@ internal class ManifestPinningHttpClient(
    */
   fun pinLocal(kept: KeptBundle) {
     limit = null
+    loadBytes = MutableStateFlow(0L)
     local = mapOf(kept.manifestUrl to kept)
   }
 
@@ -848,6 +895,7 @@ internal class ManifestPinningHttpClient(
    */
   fun pin(manifestUrl: String, sha256: String?) {
     limit = null
+    loadBytes = MutableStateFlow(0L)
     pinned = pinned + (manifestUrl to (sha256 ?: pinned[manifestUrl]))
     local = local.filterKeys { it == manifestUrl } // WS6: the kept manifest serves only until another URL is pinned
   }
@@ -894,13 +942,14 @@ internal class ManifestPinningHttpClient(
   private suspend fun fetch(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
     val limit = limit
     if (url in pinned) {
+      loadBytes = MutableStateFlow(0L) // a manifest starts a load
       return fetchWithin(limit.leftOf(MANIFEST_BUDGET_MILLIS), url, requestHeaders).also { limit?.manifestArrived() }
     }
     if (limit == null) return fetchWithin(MODULE_BUDGET_MILLIS, url, requestHeaders)
     // One module at a time holds the line, and is never interrupted. The others download beside it
     // for TOGETHER_MILLIS; then they wait for the line and start again, alone.
     if (!limit.line.tryLock()) {
-      withTimeoutOrNull(limit.leftTogether()) { delegate.download(url, requestHeaders) }?.let { return it }
+      withTimeoutOrNull(limit.leftTogether()) { counted(url, requestHeaders) }?.let { return it }
       limit.line.lock()
     }
     try {
@@ -911,8 +960,19 @@ internal class ManifestPinningHttpClient(
   }
 
   private suspend fun fetchWithin(budget: Long, url: String, requestHeaders: List<Pair<String, String>>): ByteString =
-    withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }
+    withTimeoutOrNull(budget) { counted(url, requestHeaders) }
       ?: throw IOException("download timed out: $url did not arrive within $budget ms")
+
+  /** [url] from [delegate], which counts what arrives into this load's [MAX_LOAD_BYTES]. */
+  private suspend fun counted(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+    val arriving = ArrivingBytes(loadBytes)
+    var arrived = false
+    try {
+      return withContext(arriving) { delegate.download(url, requestHeaders) }.also { arrived = true }
+    } finally {
+      if (!arrived) arriving.giveUp()
+    }
+  }
 
   override suspend fun openDevelopmentServerWebSocket(
     url: String,

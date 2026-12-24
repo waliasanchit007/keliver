@@ -657,11 +657,14 @@ failure reported and only the eight fields).
 
 **What the bundle server may send** (both hosts). Zipline checks a file's hash and signature
 only once all of it is in memory, so the host bounds each download before that: a manifest to
-1 MiB and 20 s in all, a module to 16 MiB and 90 s in all, counted after decompression and
-refused while it arrives (`MAX_MANIFEST_BYTES`, `MAX_DOWNLOAD_BYTES`, `MANIFEST_BUDGET_MILLIS`
-and `MODULE_BUDGET_MILLIS` in `BundleIndex.kt`). A download past either fails the load, so the
-host falls back to the last good bundle like after any failed download (reported as `too-large`
-or `network`). `keliver-publish` and the relay refuse to publish a file over those sizes.
+1 MiB and 20 s in all, a module to 8 MiB and 90 s in all, and the files of one load to 16 MiB
+together, counted after decompression and refused while they arrive (`MAX_MANIFEST_BYTES`,
+`MAX_DOWNLOAD_BYTES`, `MAX_LOAD_BYTES`, `MANIFEST_BUDGET_MILLIS` and `MODULE_BUDGET_MILLIS` in
+`BundleIndex.kt`; a production bundle is about 2 MB). So a load's downloads never hold more than
+16 MiB of memory, or 32 MiB for the moment in which finished files are copied. A download past any
+of these fails the load, so the host falls back to the last good bundle like after any failed
+download (reported as `too-large` or `network`). `keliver-publish` and the relay refuse to publish a
+bundle over those sizes.
 An index or a manifest nested deeper than 64 levels (`MAX_JSON_DEPTH`; theirs take 5) is refused
 before it is parsed (`malformed`): the parser may recurse once per level, and an app that ran out of
 stack there would end at every start.

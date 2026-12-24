@@ -14,12 +14,15 @@
  * limitations under the License.
  */
 import app.cash.zipline.loader.ZiplineHttpClient
+import hosttemplate.ArrivingBytes
 import hosttemplate.KeptBundle
 import hosttemplate.LOAD_BUDGET_MILLIS
 import hosttemplate.MANIFEST_BUDGET_MILLIS
+import hosttemplate.MAX_LOAD_BYTES
 import hosttemplate.MAX_MANIFEST_BYTES
 import hosttemplate.MODULE_BUDGET_MILLIS
 import hosttemplate.ManifestPinningHttpClient
+import hosttemplate.loadTooLarge
 import hosttemplate.reportReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -198,6 +202,33 @@ class BundleDownloadLimitsTest {
       assertTrue(currentTime - from <= LOAD_BUDGET_MILLIS, "start $starts took ${currentTime - from} ms")
     }
     assertTrue(starts > 1, "the line is not slow")
+  }
+
+  /** A server whose files are [bytes] long, counted as the hosts' own clients count them. */
+  private class Counting(private val bytes: Long, private val answer: ByteString, private val last: suspend (String) -> Unit) : ZiplineHttpClient() {
+    override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+      val arriving = currentCoroutineContext()[ArrivingBytes]!!
+      if (url.endsWith(".json")) return answer
+      repeat(4) { if (!arriving.add(bytes / 4)) throw IOException(loadTooLarge(url)) }
+      last(url)
+      return answer
+    }
+  }
+
+  /** Four side by side hold no more than one load may, and one that is given up gives its bytes back. */
+  @Test
+  fun aLoadsFilesShareOneAmountOfMemory() = runTest(timeout = 10.seconds) {
+    val half = MAX_LOAD_BYTES / 2
+    val e = assertFailsWith<IOException> { load(client(Counting(half, v4) { delay(1_000) }), List(4) { "$module$it" }, mutableSetOf()) }
+    assertEquals("too-large", reportReason("fell-back", e.message!!))
+    assertEquals(0, currentTime, "refused only once files had arrived")
+
+    var broken = true
+    val client = client(Counting(half, v4) { if (broken) throw IOException("the connection was reset") })
+    repeat(4) { assertFailsWith<IOException> { client.download(module, emptyList()) } }
+    broken = false
+    repeat(2) { client.download(module, emptyList()) } // what arrived still counts
+    assertFailsWith<IOException> { client.download(module, emptyList()) }
   }
 
   /** The manifest is parsed before Zipline has verified it, so it is held to less than a module. */

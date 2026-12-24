@@ -411,18 +411,23 @@ internal fun staticOutputProblem(output: File, publicKeyHex: String, authenticOn
 }
 
 /**
- * The largest manifest, and the largest other file, a host downloads (the hosts' BundleIndex.kt:
- * MAX_MANIFEST_BYTES and MAX_DOWNLOAD_BYTES; StaticPublishTest holds them together).
+ * The largest manifest, the largest other file, and the largest bundle a host downloads (the hosts'
+ * BundleIndex.kt: MAX_MANIFEST_BYTES, MAX_DOWNLOAD_BYTES and MAX_LOAD_BYTES; StaticPublishTest holds
+ * them together).
  */
 internal const val MAX_MANIFEST_BYTES = 1L shl 20
-internal const val MAX_MODULE_BYTES = 16L shl 20
+internal const val MAX_MODULE_BYTES = 8L shl 20
+internal const val MAX_BUNDLE_BYTES = 16L shl 20
 
-/** Why the bundle in [dir] has a manifest or a module that every host would refuse as too large, or null. */
-internal fun bundleSizeProblem(dir: File): String? = dir.walkTopDown().filter {
-  it.isFile && (it.extension == "zipline" || it.name == "manifest.zipline.json")
-}.firstNotNullOfOrNull { f ->
-  val max = if (f.name == "manifest.zipline.json") MAX_MANIFEST_BYTES else MAX_MODULE_BYTES
-  if (f.length() > max) "${f.name} is ${f.length()} bytes, and hosts refuse one over $max" else null
+/** Why every host would refuse the bundle in [dir] as too large (its manifest, a module, or all of it), or null. */
+internal fun bundleSizeProblem(dir: File): String? {
+  val files = dir.walkTopDown().filter { it.isFile && (it.extension == "zipline" || it.name == "manifest.zipline.json") }.toList()
+  files.forEach { f ->
+    val max = if (f.name == "manifest.zipline.json") MAX_MANIFEST_BYTES else MAX_MODULE_BYTES
+    if (f.length() > max) return "${f.name} is ${f.length()} bytes, and hosts refuse one over $max"
+  }
+  val all = files.sumOf { it.length() }
+  return if (all > MAX_BUNDLE_BYTES) "the bundle is $all bytes in all, and hosts refuse one over $MAX_BUNDLE_BYTES" else null
 }
 
 /** The index in [bundlesDir], or an empty format-1 index when there is none. Refuses one it can't read. */

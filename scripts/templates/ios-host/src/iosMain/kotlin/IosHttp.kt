@@ -119,10 +119,16 @@ internal class UrlSessionError(val domain: String?, val code: Long, message: Str
 /** [askAgain]'s "stalled": the lookup request timed out, could not connect, or lost its connection. */
 internal fun lookupStalled(e: Throwable): Boolean = e is UrlSessionError && urlErrorStalled(e.domain, e.code)
 
-/** Collects one task's body up to [maxBytes] ([tooLarge] says why it is refused past them); [done] is called once, when the task completes. */
+/**
+ * Collects one task's body up to [maxBytes] ([tooLarge] says why it is refused past them) and, for a
+ * bundle's file, within its load's share ([arriving], [loadTooLarge]); [done] is called once, when the
+ * task completes.
+ */
 private class BoundedFetch(
   private val maxBytes: Long,
   private val tooLarge: String = "the answer is larger than $maxBytes bytes",
+  private val arriving: ArrivingBytes? = null,
+  private val loadTooLarge: String = tooLarge,
   private val done: (Result<Pair<Int, ByteString>>) -> Unit,
 ) : NSObject(), NSURLSessionDataDelegateProtocol {
   private val data = NSMutableData()
@@ -149,6 +155,11 @@ private class BoundedFetch(
     if (refused != null) return
     if (data.length.toLong() + didReceiveData.length.toLong() > maxBytes) {
       refused = tooLarge
+      dataTask.cancel()
+      return
+    }
+    if (arriving?.add(didReceiveData.length.toLong()) == false) {
+      refused = loadTooLarge
       dataTask.cancel()
       return
     }
@@ -182,7 +193,7 @@ internal fun postJsonRequest(url: String, json: String, timeoutSeconds: Double):
 
 /**
  * Zipline's downloads (manifests and modules), over NSURLSession, each refused past [maxBytes] while
- * it arrives (counted after NSURLSession has undone its gzip): Zipline checks a file only once all
+ * it arrives (counted after NSURLSession has undone its gzip), and past its load's MAX_LOAD_BYTES: Zipline checks a file only once all
  * of it is in memory. How long one may take is bounded in ManifestPinningHttpClient (BundleIndex.kt),
  * whose cancellation cancels the task here. The Android host's twin is BoundedZiplineHttpClient.
  */
@@ -199,7 +210,8 @@ internal class NSURLSessionZiplineHttpClient(
     // The task's own delegate (iOS 15), so every download still shares one session and its connections.
     val (status, body) = suspendCancellableCoroutine { continuation ->
       val task = session.dataTaskWithRequest(request)
-      task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes)) { continuation.resumeWith(it) }
+      val arriving = continuation.context[ArrivingBytes]
+      task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes), arriving, loadTooLarge(url)) { continuation.resumeWith(it) }
       continuation.invokeOnCancellation { task.cancel() }
       task.resume()
     }
