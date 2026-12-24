@@ -49,6 +49,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.material3.DrawerValue as GuestDrawerValue
+import dev.keliver.compose.material3.SnackbarDuration as GuestSnackbarDuration
 import dev.keliver.compose.material3.SnackbarResult as GuestSnackbarResult
 import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
 import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullToRefreshState
@@ -485,6 +486,37 @@ class MaterialStatesRemoteTest {
     startSnackbar(run)
     idle()
     snackbarResults(run)
+  }
+
+  /**
+   * Design §45.8: `showSnackbar(duration = …)` crosses by name and the host's real call gets it (on the test clock: Short is 4 s,
+   * Long 10 s); a call with no duration gets Compose's own default (an action: Indefinite, so it stays).
+   */
+  @Test fun snackbarDurationCrossesAndTheDefaultIsComposes() = runComposeUiTest {
+    val run = SnackbarRun()
+    startSnackbar(run)
+    idle()
+    fun shown() = run.real?.currentSnackbarData?.visuals?.message
+    val long = GlobalScope.async(Dispatchers.Unconfined) { run.proxy.showSnackbar("Long", withDismissAction = true, duration = GuestSnackbarDuration.Long) }
+    until("the host shows the long snackbar") { shown() == "Long" }
+    mainClock.advanceTimeBy(6_000) // past Short's 4 s
+    assertEquals("Long", shown(), "a Long snackbar is still showing after Short's 4 s")
+    mainClock.advanceTimeBy(6_000) // past Long's 10 s
+    until("the long snackbar timed out") { long.isCompleted }
+    assertEquals(GuestSnackbarResult.Dismissed, long.getCompleted())
+
+    val kept = GlobalScope.async(Dispatchers.Unconfined) { run.proxy.showSnackbar("Kept", actionLabel = "Undo") }
+    until("the host shows the snackbar with an action") { shown() == "Kept" }
+    mainClock.advanceTimeBy(60_000)
+    assertEquals("Kept", shown(), "an action with no duration given is Indefinite, as Compose's default")
+    assertTrue(!kept.isCompleted)
+    run.real!!.currentSnackbarData!!.performAction()
+    until("the action returned") { kept.isCompleted }
+
+    val short = GlobalScope.async(Dispatchers.Unconfined) { run.proxy.showSnackbar("Short", withDismissAction = true, duration = GuestSnackbarDuration.Short) }
+    until("the host shows the short snackbar") { shown() == "Short" }
+    mainClock.advanceTimeBy(6_000)
+    until("the short snackbar timed out") { short.isCompleted }
   }
 
   @Test fun snackbarHostStateStartsAfreshAfterProcessDeath() {

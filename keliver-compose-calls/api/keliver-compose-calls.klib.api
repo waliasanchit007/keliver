@@ -382,6 +382,7 @@ abstract interface dev.keliver.calls.compose.ui.graphics/PathEffect : dev.kelive
     final object Companion { // dev.keliver.calls.compose.ui.graphics/PathEffect.Companion|null[0]
         final fun chainPathEffect(dev.keliver.calls.compose.ui.graphics/PathEffect, dev.keliver.calls.compose.ui.graphics/PathEffect): dev.keliver.calls.compose.ui.graphics/PathEffect // dev.keliver.calls.compose.ui.graphics/PathEffect.Companion.chainPathEffect|chainPathEffect(dev.keliver.calls.compose.ui.graphics.PathEffect;dev.keliver.calls.compose.ui.graphics.PathEffect){}[0]
         final fun cornerPathEffect(kotlin/Float): dev.keliver.calls.compose.ui.graphics/PathEffect // dev.keliver.calls.compose.ui.graphics/PathEffect.Companion.cornerPathEffect|cornerPathEffect(kotlin.Float){}[0]
+        final fun dashPathEffect(kotlin/FloatArray..., kotlin/Float? = ...): dev.keliver.calls.compose.ui.graphics/PathEffect // dev.keliver.calls.compose.ui.graphics/PathEffect.Companion.dashPathEffect|dashPathEffect(kotlin.FloatArray...;kotlin.Float?){}[0]
     }
 }
 

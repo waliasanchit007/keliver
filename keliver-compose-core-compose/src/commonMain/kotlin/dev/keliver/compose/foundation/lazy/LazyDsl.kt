@@ -481,7 +481,7 @@ private fun Items(intervals: ItemIntervals, range: IntRange, states: LazyItemSta
   for (index in range) {
     val item = window[index]
     key(item.key ?: index) {
-      // An equal key twice has no state of its own: the host reports it, as Compose does.
+      // An equal key twice has no state of its own: its row is drawn, and the host reports the key.
       Item(item.interval, item.local, item.wire, unkeyed = if (item.wire == null) index else -1, states = if (item.again) null else states)
     }
   }
@@ -520,7 +520,10 @@ internal fun wireKey(key: Any): String = when (key) {
   else -> "o:${key::class.simpleName}:$key"
 }
 
-/** Returns whether [key] is in the window already. An equal key twice is Compose's own error, which the host reports as Compose does. */
+/**
+ * Returns whether [key] is in the window already. An equal key twice is Compose's own error. A host draws every row anyway and reports it
+ * (design §46).
+ */
 internal fun checkWireKey(sent: MutableMap<String, Any>, wire: String, key: Any): Boolean {
   val earlier = sent.put(wire, key) ?: return false
   require(earlier == key) {
