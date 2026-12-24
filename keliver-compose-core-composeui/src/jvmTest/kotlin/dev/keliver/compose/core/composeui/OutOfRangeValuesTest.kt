@@ -50,6 +50,8 @@ import dev.keliver.compose.foundation.layout.aspectRatio
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.paddingFrom
+import dev.keliver.compose.foundation.layout.paddingFromBaseline
 import dev.keliver.compose.foundation.layout.requiredSize
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.width
@@ -81,7 +83,9 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.layout.FirstBaseline
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.unit.em
 import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -100,6 +104,16 @@ class OutOfRangeValuesTest {
     "a negative corner size" to { Box(Modifier.size(40.dp).background(Color.Red, RoundedCornerShape((-4).dp))) },
     "a negative padding" to { Box(Modifier.padding((-4).dp).size(40.dp)) },
     "a NaN padding" to { Box(Modifier.padding(Float.NaN.dp).size(40.dp)) },
+    "a negative distance from a baseline" to { Text("a", Modifier.paddingFromBaseline(top = (-4).dp)) },
+    "a negative sp distance from a baseline" to { Text("a", Modifier.paddingFromBaseline(top = (-4).sp)) },
+    "an em distance from a baseline" to { Text("a", Modifier.paddingFrom(FirstBaseline, before = 2.em, after = 1.em)) },
+    "a NaN sp distance from a baseline" to { Text("a", Modifier.paddingFromBaseline(top = Float.NaN.sp)) },
+    "a huge distance from a baseline in a scroll" to {
+      Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("a", Modifier.paddingFromBaseline(top = 1e30f.dp, bottom = 1e30f.dp))
+        Text("a", Modifier.paddingFromBaseline(top = 1e30f.sp, bottom = 1e30f.sp))
+      }
+    },
     "a negative content padding" to { LazyColumn(contentPadding = PaddingValues((-4).dp)) { item { Text("a") } } },
     "no items in a flow row" to { FlowRow(maxItemsInEachRow = 0) { Text("a") } },
     "a zero weight" to { Row { Box(Modifier.weight(0f).size(4.dp)) } },

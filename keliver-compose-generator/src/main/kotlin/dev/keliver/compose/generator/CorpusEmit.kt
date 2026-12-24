@@ -321,6 +321,9 @@ class CorpusEmitter(
       "kotlin.Char" -> arg("'*'")
       // MS4-18 slice 2: Scaffold's floating action button position (a call record of the values lock).
       "androidx.compose.material3.FabPosition" -> arg("FabPosition.Center", "androidx.compose.material3.FabPosition")
+      // §49: the lines `alignBy` and `paddingFrom` take (call records of the values lock).
+      "androidx.compose.ui.layout.AlignmentLine", "androidx.compose.ui.layout.HorizontalAlignmentLine" ->
+        arg("FirstBaseline", "androidx.compose.ui.layout.FirstBaseline")
       // MS4-17h (§40): call records a `*Defaults` factory's and a scoped modifier's argument take.
       "androidx.compose.material3.TooltipAnchorPosition" -> arg("TooltipAnchorPosition.Above", "androidx.compose.material3.TooltipAnchorPosition")
       "androidx.compose.material3.ExposedDropdownMenuAnchorType" ->

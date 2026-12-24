@@ -80,6 +80,8 @@
     "androidx.compose.ui.graphics.PointMode",
     "androidx.compose.ui.graphics.TransformOrigin",
     "androidx.compose.ui.graphics.VertexMode",
+    "androidx.compose.ui.layout.AlignmentLine",
+    "androidx.compose.ui.layout.HorizontalAlignmentLine",
     "androidx.compose.ui.semantics.CollectionInfo",
     "androidx.compose.ui.semantics.CollectionItemInfo",
     "androidx.compose.ui.semantics.InputTextSuggestionState",

@@ -510,10 +510,11 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // MS4-47 slice 2 (§41): nullable too (`TopAppBar`'s `scrollBehavior: TopAppBarScrollBehavior? = null`): the wire and the
     // report event are nullable, and a null binds nothing.
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.isFunction -> ParamKind.VALUE
-    // MS4-17d: a call record crosses as a widget's own parameter only (design §30); a modifier's or a nullable
-    // one is not generated yet.
-    // MS4-17h (§40): a scoped modifier's non-null one crosses too (`menuAnchor(type: ExposedDropdownMenuAnchorType)`).
-    t.fq in TypeMap.callRecord && (decl.kind == DeclKind.MODIFIER || t.nullable) -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
+    // MS4-17d: a call record crosses as a widget's own parameter (design §30); a nullable one is not generated yet.
+    // MS4-17h (§40): a scoped modifier's non-null one crosses too (`menuAnchor(type: ExposedDropdownMenuAnchorType)`), and (§49) any
+    // modifier's required one (`paddingFrom(alignmentLine)`): the host leaves the modifier off when it cannot make the record. One with
+    // a default stays out: leaving the whole modifier off would lose more than the argument.
+    t.fq in TypeMap.callRecord && (t.nullable || (decl.kind == DeclKind.MODIFIER && p.hasDefault)) -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
     // MS4-17d: IME-action handlers are bound to a widget (nullable or not: `onKeyboardAction` is nullable).
     t.fq in TypeMap.actionBinding && t.args.isEmpty() && decl.kind == DeclKind.WIDGET -> ParamKind.VALUE
     // A modifier's are not generated.

@@ -168,6 +168,9 @@ class ErrorStubsTest {
       Snippet("SubcomposeLayout(modifier = null, measurePolicy = 1)", listOf("$ui.layout.SubcomposeLayout"), layout),
       Snippet("m.layout(measure = 1)", listOf("$ui.layout.layout"), "belong to custom layouts"),
       Snippet("m.layoutId(layoutId = 1)", listOf("$ui.layout.layoutId"), "belong to custom layouts"),
+      Snippet("val l = HorizontalAlignmentLine(1)", listOf("$ui.layout.HorizontalAlignmentLine"), "Use FirstBaseline or LastBaseline, or an app component"),
+      Snippet("val l = VerticalAlignmentLine(1)", listOf("$ui.layout.VerticalAlignmentLine"), "In a Column use align(Alignment.Start), CenterHorizontally or End"),
+      Snippet("val l: VerticalAlignmentLine? = null", listOf("$ui.layout.VerticalAlignmentLine"), "Compose has no vertical alignment line of its own"),
       Snippet("m.layoutBounds(holder = 1)", listOf("$ui.layout.layoutBounds"), "LayoutBoundsHolder is a host object"),
       Snippet("m.pointerInput(Unit, Unit) { }", listOf("$ui.input.pointer.pointerInput"), pointer),
       Snippet("m.pointerInput(Unit, Unit, Unit) { }", listOf("$ui.input.pointer.pointerInput"), pointer),
@@ -200,6 +203,15 @@ class ErrorStubsTest {
     )
     assertTrue(never.size >= 10 && experimental.size >= 10, "10 or more hand-picked samples per class")
     assertFailsWith(compileFail(never + experimental))
+  }
+
+  /** §49: `alignBy` with a block (Row and Column) and a Column's `alignBy(line)` say which modifier to use; the generated ones are no stubs. */
+  @Test fun alignByWithALineOfYourOwnSaysWhatToUse() {
+    val stubs = core.errorStubs.filter { it.name == "alignBy" }
+    assertTrue(stubs.size >= 2 && stubs.all { it.member }, stubs.joinToString { it.text })
+    for (s in stubs) assertTrue("In a Row or FlowRow use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline)" in s.message, s.message)
+    val generated = setOf("alignByBaseline", "paddingFrom", "paddingFromBaseline")
+    assertEquals(emptyList(), core.errorStubs.filter { it.name in generated }.map { it.text })
   }
 
   @Test fun everyStubMessageNamesItsAlternativeOrItsCategory() {
