@@ -231,21 +231,25 @@ class SavedNavTest {
     first.h.settle(20)
     val shell = assertNotNull(nav.kindController.prepared.singleOrNull())
     typed.getValue("item null").value = "written by the shell"
-    assertTrue(stateOf(first.registry.performSave(), shell.nav.id).isEmpty())
+    assertEquals(emptyList(), valuesOf(first.registry.performSave(), shell.nav.id))
 
     nav.navigate(SRoute.Item(7))
     first.h.settle()
     typed.getValue("item 7").value = "a comment"
-    assertTrue(stateOf(first.registry.performSave(), shell.nav.id).isNotEmpty())
+    assertTrue(valuesOf(first.registry.performSave(), shell.nav.id).isNotEmpty())
     nav.pop()
     first.h.settle(20)
-    assertTrue(stateOf(first.registry.performSave(), shell.nav.id).isEmpty())
+    assertEquals(emptyList(), valuesOf(first.registry.performSave(), shell.nav.id))
     first.h.close()
   }
 
-  /** What the back stack's SaveableStateHolder saved for one entry. */
-  private fun stateOf(saved: Map<String, List<Any?>>, id: Long): Map<*, *> =
+  /**
+   * What the back stack's SaveableStateHolder saved for one entry. Nulls left out: two calls that have one key (as Compose gives the item's
+   * text and its inner back stack) are saved as a list with a place for each, and a place without a value is null.
+   */
+  private fun valuesOf(saved: Map<String, List<Any?>>, id: Long): List<Any> =
     saved.values.flatten().filterIsInstance<Map<*, *>>().firstNotNullOfOrNull { it[id] as? Map<*, *> }.orEmpty()
+      .values.flatMap { it as List<*> }.filterNotNull()
 
   /** Without `@Serializable` the stack cannot be saved: it starts again, says so, and no new screen gets an old one's state. */
   @Test
