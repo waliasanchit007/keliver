@@ -171,4 +171,5 @@ final fun (dev.keliver.http/HttpRequest).dev.keliver.http/responseOf(kotlin/Int,
 final fun (dev.keliver.http/HttpRequest).dev.keliver.http/servingRefusal(kotlin/Int = ...): dev.keliver.capabilities/HostHttpFailed? // dev.keliver.http/servingRefusal|servingRefusal@dev.keliver.http.HttpRequest(kotlin.Int){}[0]
 final fun (dev.keliver.http/HttpRequest).dev.keliver.http/toHostHttpRequest(): dev.keliver.capabilities/HostHttpRequest // dev.keliver.http/toHostHttpRequest|toHostHttpRequest@dev.keliver.http.HttpRequest(){}[0]
 final fun (dev.keliver.http/HttpResponse).dev.keliver.http/toHostHttpResponse(): dev.keliver.capabilities/HostHttpResponse // dev.keliver.http/toHostHttpResponse|toHostHttpResponse@dev.keliver.http.HttpResponse(){}[0]
+final fun dev.keliver.http/hostHttpIdleTimeout(kotlin/Int): kotlin.time/Duration // dev.keliver.http/hostHttpIdleTimeout|hostHttpIdleTimeout(kotlin.Int){}[0]
 final fun dev.keliver.http/splitSetCookie(kotlin/String): kotlin.collections/List<kotlin/String> // dev.keliver.http/splitSetCookie|splitSetCookie(kotlin.String){}[0]

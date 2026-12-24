@@ -151,7 +151,7 @@ private fun List<HttpPair>.toPairs(): List<Pair<String, String>> = map { it.name
 private const val SEND_BUFFER_BYTES = 4 * 1024 * 1024
 private const val SLOWEST_UPLOAD_BYTES_PER_SECOND = 32 * 1024
 
-private const val SET_COOKIE ="set-cookie"
+private const val SET_COOKIE = "set-cookie"
 private val BETWEEN_COOKIES = Regex(""",\s*(?=[!#$%&'*+.^_`|~0-9A-Za-z-]+=)""")
 private val TOKEN = Regex("""[!#$%&'*+.^_`|~0-9A-Za-z-]+""")
 private val METHOD = Regex("""[A-Za-z]{1,16}""")

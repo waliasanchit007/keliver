@@ -31,6 +31,7 @@ public final class dev/keliver/http/HostHttpProviderKt {
 public final class dev/keliver/http/HostHttpServingKt {
 	public static final fun bodyBytes (Ldev/keliver/http/HttpRequest;)[B
 	public static final fun headerPairs (Ldev/keliver/http/HttpRequest;)Ljava/util/List;
+	public static final fun hostHttpIdleTimeout (I)J
 	public static final fun queryPairs (Ldev/keliver/http/HttpRequest;)Ljava/util/List;
 	public static final fun responseOf (Ldev/keliver/http/HttpRequest;ILjava/util/List;[BLkotlin/jvm/functions/Function2;)Ldev/keliver/http/HttpResponse;
 	public static synthetic fun responseOf$default (Ldev/keliver/http/HttpRequest;ILjava/util/List;[BLkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/keliver/http/HttpResponse;
