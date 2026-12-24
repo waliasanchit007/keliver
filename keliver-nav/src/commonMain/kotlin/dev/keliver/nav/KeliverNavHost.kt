@@ -22,12 +22,14 @@ import androidx.compose.runtime.InternalComposeApi
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentComposer
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -279,10 +281,12 @@ private fun <R : Any> KeliverNavHostImpl(
       val engine = controller.attachRevealChannel(NoRevealChannel)
       // The wire starts with the first marked row of any kind (Modifier.revealsPrepared): an app with kinds that marks nothing
       // sends what it sent without the reveal (a reveal can only come from a marked row, so the first mark subsumes the first reveal).
+      // Derived: the answer's commit changes what the engine holds and not the words, so it does not recompose the stack again.
+      val words = derivedStateOf(structuralEqualityPolicy()) { RevealWireCodec.text(engine.wire) }
       RevealStackHook(
         revealFrame,
         KeliverNavRevealEvents(engine),
-        wire = { RevealWireCodec.text(engine.wire) },
+        wire = { words.value },
         started = { latestKinds?.kinds?.any { it.revealMarked } == true },
       )
     }

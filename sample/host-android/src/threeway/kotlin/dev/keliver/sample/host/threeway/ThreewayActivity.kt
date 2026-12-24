@@ -61,10 +61,8 @@ import app.cash.zipline.EngineApi
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.ZiplineHttpClient
-import coil3.ImageLoader
-import dev.keliver.compose.gatea.composeui.LocalHostBackDispatcher
-import dev.keliver.compose.gatea.composeui.LocalRetainedReveal
-import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
+import dev.keliver.compose.core.composeui.LocalHostBackDispatcher
+import dev.keliver.compose.core.composeui.LocalRevealBackDispatcher
 import dev.keliver.compose.core.composeui.LocalRevealReports
 import dev.keliver.compose.core.composeui.LocalWidgetDecorator
 import dev.keliver.compose.core.composeui.WidgetDecorator
@@ -72,7 +70,6 @@ import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
 import dev.keliver.sample.threeway.ThreewayAppService
 import dev.keliver.sample.threeway.ThreewayGuestStats
 import dev.keliver.sample.threeway.data.Item
@@ -146,9 +143,6 @@ class ThreewayActivity : ComponentActivity() {
   /** The guest form's app (for reading QuickJS's memory on its thread); null in the other forms. */
   private var guestApp: TreehouseApp<ThreewayAppService>? = null
 
-  /** NF5 R1 (`r1prep`): the host's reveal policy for the guest's retained container; null otherwise. */
-  private var r1Reveal: R1Reveal? = null
-
   /**
    * `x=trace`: the driver's own trace sections, so a Perfetto trace names its steps: `bench:down
    * <step> <i>` and `bench:up <step> <i>` around each synthetic DOWN and UP (the UP's start is the
@@ -156,7 +150,7 @@ class ThreewayActivity : ComponentActivity() {
    */
   private val traceMarks: Boolean get() = "trace" in experimentSet
 
-  /** NF5 R1 `noripple`: the form's content gets no press indication (R1Reveal.kt's NoIndication). */
+  /** NF5 R1 `noripple`: the form's content gets no press indication (NoIndication.kt). */
   private val noRipple: Boolean get() = "noripple" in experimentSet
 
   /** NF5 B5 `x=core`: the guest form on the production groups (the core guest's bundle, the root's protocol, core's renderers). */
@@ -245,13 +239,6 @@ class ThreewayActivity : ComponentActivity() {
     }
     // The fixture API served by this app instead of the Mac (LocalFixture), before any form starts.
     if (intent.getBooleanExtra("localApi", false)) LocalFixture.start()
-    // NF5 R1 (`r1prep`, guest only): the reveal policy, and every window draw's start for its marks.
-    if (form == "guest") {
-      R1Reveal.forExperiments(experimentSet)?.let { reveal ->
-        r1Reveal = reveal
-        window.decorView.viewTreeObserver.addOnDrawListener { reveal.onWindowDraw(System.currentTimeMillis()) }
-      }
-    }
     // NF5 A6's A-7: the configuration the NEXT process applies (`--es a6cfg`; `-` clears it).
     A6Config.remember(this, intent.getStringExtra("a6cfg"))
     // On every arm's cold line (analyse.sh drops a measured launch outside A-7 that carries one).
@@ -402,14 +389,8 @@ class ThreewayActivity : ComponentActivity() {
     setContent {
       MaterialTheme {
         Surface(Modifier.fillMaxSize().scrollProbe()) {
-          // NF5 B5 `x=core`: the production host's widget system (the generated root's, core's renderers).
-          val widgetSystem = remember {
-            if (core) {
-              keliverComposeWidgetSystem()
-            } else {
-              keliverComposeGateAWidgetSystem(ComposeUiKeliverMaterialWidgetSystem(ImageLoader.Builder(applicationContext).build()))
-            }
-          }
+          // The production host's widget system (the generated root's, core's renderers), for both bundles (MS4-40 S3).
+          val widgetSystem = remember { keliverComposeWidgetSystem() }
           val contentSource = remember {
             object : TreehouseContentSource<ThreewayAppService> {
               override fun get(app: ThreewayAppService) = app.launch()
@@ -417,8 +398,11 @@ class ThreewayActivity : ComponentActivity() {
           }
           // NF1 `retainhost`: the guest's retained container goes back on the host, through the
           // activity's dispatcher (where the guest's BackHandlers are too). Unused by other forms.
+          // NF5 B5 `x=core` goes back as the production host does (the 0.5 template's KeliverPlatformReveal.kt, MS4-40):
+          // LocalHostBackDispatcher stays null, so every back (`ret`, `sysback`) goes to the guest, and only the reveal gets the
+          // activity's dispatcher, in its own local. Giving `core` the NF1 local would take the host's retained back instead, which
+          // no scaffolded app does, and B-4's figures would then be of another path.
           val hostBack = remember { AndroidHostBackDispatcher(onBackPressedDispatcher) }
-          // NF5 R1 `r1prep`: the reveal policy (R1Reveal); null, the container's default, otherwise.
           // `noripple`: no press indication over the guest's content (NoIndication).
           // NF5 B5 `x=idle`: this host feeds the guest's idle gate as the production host does (KeliverLine.kt's KeliverHostSignals):
           // the app in front or not; the touch is observed by TreehouseContent itself. Its feature is declared in ThreewayPrestart.
@@ -432,13 +416,13 @@ class ThreewayActivity : ComponentActivity() {
             }
           }
           CompositionLocalProvider(
-            LocalHostBackDispatcher provides hostBack,
+            LocalHostBackDispatcher provides if (core) null else hostBack,
+            LocalRevealBackDispatcher provides if (core) hostBack else null,
             // NF5 B5: the container's reveal reports (live, declined, skipped, timeouts) are tallied per open (RevealTally).
             LocalRevealReports provides if (core) tally::record else null,
             // NF5 B5: the destination's first draw (README section 4): the core guest tags its detail's root, this decorator turns the
             // tag into a probe that runs in the layout and the draw of a SHOWN entry (a hidden one is neither laid out nor drawn).
             LocalWidgetDecorator provides if (core) destinationDecorator else null,
-            LocalRetainedReveal provides r1Reveal,
             LocalIndication provides if (noRipple) NoIndication else LocalIndication.current,
           ) {
             val cached = a6
@@ -603,8 +587,6 @@ class ThreewayActivity : ComponentActivity() {
           log("""{"form":"$form","bench":"$bench","i":$i,"timeout":true}""")
           main.postDelayed({ next() }, pause)
         }
-        // NF5 R1: the reveal's marks belong to the step whose tap follows (any earlier ones are dropped).
-        r1Reveal?.takeMarks()
         val label = "$bench $i"
         // The time the UP was dispatched (epoch ms); an aimed tap sets it when the finger lifts, which is before any content arrives.
         var tapAt = 0L
@@ -613,8 +595,8 @@ class ThreewayActivity : ComponentActivity() {
         // back's "first draw" is any draw of the window, README section 4).
         fun pressExtra(): Map<String, Long> =
           if (press != null && firstDrawAfterPress > 0 && !b5Probes) mapOf("firstDraw" to firstDrawAfterPress - tapAt) else tapProbeValues(tapAt, bench, i)
-        // The step's marks: the recorder's for its navigation, and the host reveal's (NF5 R1), if any.
-        fun stepMarks(seq: Int): Map<String, Long> = recorder.take(seq) + r1Reveal?.takeMarks().orEmpty()
+        // The step's marks: the recorder's for its navigation.
+        fun stepMarks(seq: Int): Map<String, Long> = recorder.take(seq)
         waiter = { screen, seq ->
           if (accept(screen, seq) && (screen == "data" || seq > lastNav)) {
             waiter = null
@@ -625,21 +607,30 @@ class ThreewayActivity : ComponentActivity() {
             if (bench == "back" || bench == "reload") windowStartUs = B5Clock.nowUs()
             // The container's reveal report for this open comes in the frame that ends it, which may be after the data's draw: on the
             // core form the line is written REPORT_SETTLE_MILLIS later (every time in it is already stamped), and the tally read then.
+            // A core back with a normal pause is logged near the END of its pause (the pause itself is as long as ever), so that the
+            // line can say what the guest still did after the back's own frame (BackFrames).
+            val lateBack = core && b5Probes && before == null && bench == "back" && pause > AFTER_BACK_MARGIN_MILLIS
+            val left = if (lateBack) AFTER_BACK_MARGIN_MILLIS else pause
             fun finish() {
               if (before == null) {
-                log(result(bench, i, tapAt, seq, marks = stepMarks(seq), extra = pressExtra()))
-                main.postDelayed({ next() }, pause)
+                val after = if (lateBack) BackFrames.fields(ThreewayListener.frameLog.between(upUs, B5Clock.nowUs()), upUs) else emptyMap<String, Long>()
+                log(result(bench, i, tapAt, seq, marks = stepMarks(seq), extra = pressExtra() + after))
+                main.postDelayed({ next() }, left)
               } else {
                 val marks = stepMarks(seq)
                 readQuickJsMemory { after ->
                   log(result(bench, i, tapAt, seq, marks, memory(before, after) + pressExtra()))
-                  main.postDelayed({ next() }, pause)
+                  main.postDelayed({ next() }, left)
                 }
               }
             }
-            // Only an open has a reveal report to wait for: a back or a reload is logged at once (so the next step's aimed tap, which
-            // follows a reload's data, is armed while the preparation it aims at is still ahead).
-            if (core && (bench == "open" || bench == "open-prep")) main.postDelayed(::finish, REPORT_SETTLE_MILLIS) else finish()
+            // Only an open has a reveal report to wait for: a reload, or a back with no pause, is logged at once (so the next step's
+            // aimed tap, which follows a reload's data, is armed while the preparation it aims at is still ahead).
+            when {
+              core && isOpenStep(bench) -> main.postDelayed(::finish, REPORT_SETTLE_MILLIS)
+              lateBack -> main.postDelayed(::finish, pause - AFTER_BACK_MARGIN_MILLIS)
+              else -> finish()
+            }
           }
         }
         main.postDelayed(timeout, 20_000)
@@ -660,6 +651,7 @@ class ThreewayActivity : ComponentActivity() {
       val labels = when (bench) {
         "nav", "sysback", "browse" -> listOf("open", "back")
         "navprep" -> listOf("reload", "open-prep", "back")
+        "sysretap" -> listOf("open", "back", "open-re")
         "scroll", "b1" -> emptyList()
         else -> listOf(bench)
       }
@@ -739,6 +731,15 @@ class ThreewayActivity : ComponentActivity() {
         // only: as shipped, the guest has no BackHandler and the press would finish the activity).
         "sysback" -> for (i in 1..n) {
           iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
+          iteration("back", i, 0f, 0f, { s, _ -> s == "list" }, backPause, press = ::systemBack)
+        }
+        // NF5 B5, the quick re-tap: a system back, and ANOTHER row tapped as soon as the list is drawn (no pause: the finger is down in
+        // the message after the draw and lifts after the usual hold), while the guest may still compose the popped detail's shell.
+        // Then an ordinary back, so that the next lap's `open` is an ordinary open of the kept entry: the re-tap's comparison in its own launch.
+        "sysretap" -> for (i in 1..n) {
+          iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
+          iteration("back", i, 0f, 0f, { s, _ -> s == "list" }, 0, press = ::systemBack)
+          iteration("open-re", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * (i % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
           iteration("back", i, 0f, 0f, { s, _ -> s == "list" }, backPause, press = ::systemBack)
         }
         "api-small", "api-large" -> for (i in 1..n) {
@@ -1050,7 +1051,7 @@ class ThreewayActivity : ComponentActivity() {
     if (b5Probes) {
       upUs = B5Clock.nowUs()
       upFrameStartUs = ThreewayListener.frameLog.inFlightSinceUs()
-      if (bench == "open" || bench == "open-prep") destination.arm() else destination.disarm()
+      if (isOpenStep(bench)) destination.arm() else destination.disarm()
       if (core) {
         tallyAtTap = tally.snapshot()
         framesWindow = ThreewayListener.frameLog.between(windowStartUs, upUs)
@@ -1152,7 +1153,7 @@ class ThreewayActivity : ComponentActivity() {
       }
     }
     for ((name, value) in extra) if (name != "n_downFrameUs" && name != "n_upFrameUs") o.put(name, value)
-    if (core && b5Probes && (bench == "open" || bench == "open-prep")) callEvidence(marks, extra).forEach { (name, value) -> o.put(name, value) }
+    if (core && b5Probes && isOpenStep(bench)) callEvidence(marks, extra).forEach { (name, value) -> o.put(name, value) }
     stepResults.getOrPut(bench) { mutableListOf() } += o
     return o.toString()
   }
@@ -1235,6 +1236,9 @@ class ThreewayActivity : ComponentActivity() {
 
     /** NF5 B5 (core form): the wait between an open's data drawn and its result line, for the container's reveal report. */
     const val REPORT_SETTLE_MILLIS = 150L
+
+    /** NF5 B5 (core form): how long before the end of its pause a back's line is written, with what the guest did since (BackFrames). */
+    const val AFTER_BACK_MARGIN_MILLIS = 100L
 
     /** Between a QuickJS memory read and the tap it precedes (memory reads only). */
     const val MEMORY_PAUSE_MILLIS = 300L

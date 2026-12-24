@@ -232,6 +232,31 @@ class AppComponentsTest {
     assertEquals("true", param("onMaybe")["nullable"].toString())
   }
 
+  /**
+   * The clamps of Compose's own counts (`maxLines`, `minLines`, `steps`, `lineHeight`) are not an app's: `maxLines = 0` is what an
+   * app may mean by "unlimited", and an `Int?` has no `coerceAtLeast`, so the host would not compile.
+   */
+  @Test fun anAppsOwnParametersNamedLikeComposesCountsAreNotClamped() {
+    val styled = """
+      @KeliverAppComponent
+      @Composable
+      fun Styled(
+        text: String,
+        modifier: Modifier = Modifier,
+        maxLines: Int = 0,
+        minLines: Int? = null,
+        steps: Int = -1,
+        lineHeight: TextUnit = TextUnit.Unspecified,
+      ) {
+        Text(text, modifier)
+      }
+    """.trimIndent()
+    val app = App(mapOf("commonMain" to mapOf("Styled.kt" to "$header\nimport androidx.compose.ui.unit.TextUnit\n\n$styled\n")))
+    assertEquals(emptyList(), app.run().problems)
+    val renderer = app.generated(app.host, "example.app.schema.composeui")
+    assertTrue("coerceAtLeast" !in renderer && "coerceIn" !in renderer && "asLineHeight" !in renderer, renderer)
+  }
+
   @Test fun aNewComponentIsAnAppendAtTheNextTagAndLevel() {
     val app = twoComponents()
     assertEquals(emptyList(), app.run().problems)

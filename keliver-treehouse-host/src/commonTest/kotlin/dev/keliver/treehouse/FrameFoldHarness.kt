@@ -19,7 +19,7 @@ package dev.keliver.treehouse
 
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as GateaFrameRules
+import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as ProductFrameRules
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenTag
@@ -127,32 +127,32 @@ fun testRecordingRules(
 )
 
 /**
- * THE shared helper: [RecordingRules] from the generated `gatea` `<Schema>FrameRules`, all 19 lists.
- * A test that records gatea frames uses this and never names the lists itself.
+ * THE shared helper: [RecordingRules] from the root's generated `KeliverComposeFrameRules` (the product groups'
+ * union), every list. A test that records frames uses this and never names the lists itself.
  */
-fun gateaRecordingRules(): RecordingRules = RecordingRules(
-  replayableWidgets = GateaFrameRules.replayableWidgets,
-  replayableModifiers = GateaFrameRules.replayableModifiers,
-  atOriginWidgets = GateaFrameRules.atOriginWidgets,
-  atOriginModifiers = GateaFrameRules.atOriginModifiers,
-  blockingWidgetProperties = GateaFrameRules.blockingWidgetProperties,
-  blockingModifierProperties = GateaFrameRules.blockingModifierProperties,
-  textWidgetProperties = GateaFrameRules.textWidgetProperties,
-  textModifierProperties = GateaFrameRules.textModifierProperties,
-  neverCachedWidgetProperties = GateaFrameRules.neverCachedWidgetProperties,
-  neverCachedModifierProperties = GateaFrameRules.neverCachedModifierProperties,
-  urlWidgetProperties = GateaFrameRules.urlWidgetProperties,
-  urlModifierProperties = GateaFrameRules.urlModifierProperties,
-  positionKeyWidgetProperties = GateaFrameRules.positionKeyWidgetProperties,
-  positionKeyModifierProperties = GateaFrameRules.positionKeyModifierProperties,
-  knownWidgetProperties = GateaFrameRules.knownWidgetProperties,
-  knownModifierProperties = GateaFrameRules.knownModifierProperties,
-  textPathWidgetProperties = GateaFrameRules.textPathWidgetProperties,
-  textPathModifierProperties = GateaFrameRules.textPathModifierProperties,
-  reportEvents = GateaFrameRules.reportEvents,
-  reportModifierHandles = GateaFrameRules.reportModifierHandles,
-  notReplayableWidgetNames = GateaFrameRules.notReplayableWidgetNames,
-  notReplayableModifierNames = GateaFrameRules.notReplayableModifierNames,
+fun productRecordingRules(): RecordingRules = RecordingRules(
+  replayableWidgets = ProductFrameRules.replayableWidgets,
+  replayableModifiers = ProductFrameRules.replayableModifiers,
+  atOriginWidgets = ProductFrameRules.atOriginWidgets,
+  atOriginModifiers = ProductFrameRules.atOriginModifiers,
+  blockingWidgetProperties = ProductFrameRules.blockingWidgetProperties,
+  blockingModifierProperties = ProductFrameRules.blockingModifierProperties,
+  textWidgetProperties = ProductFrameRules.textWidgetProperties,
+  textModifierProperties = ProductFrameRules.textModifierProperties,
+  neverCachedWidgetProperties = ProductFrameRules.neverCachedWidgetProperties,
+  neverCachedModifierProperties = ProductFrameRules.neverCachedModifierProperties,
+  urlWidgetProperties = ProductFrameRules.urlWidgetProperties,
+  urlModifierProperties = ProductFrameRules.urlModifierProperties,
+  positionKeyWidgetProperties = ProductFrameRules.positionKeyWidgetProperties,
+  positionKeyModifierProperties = ProductFrameRules.positionKeyModifierProperties,
+  knownWidgetProperties = ProductFrameRules.knownWidgetProperties,
+  knownModifierProperties = ProductFrameRules.knownModifierProperties,
+  textPathWidgetProperties = ProductFrameRules.textPathWidgetProperties,
+  textPathModifierProperties = ProductFrameRules.textPathModifierProperties,
+  reportEvents = ProductFrameRules.reportEvents,
+  reportModifierHandles = ProductFrameRules.reportModifierHandles,
+  notReplayableWidgetNames = ProductFrameRules.notReplayableWidgetNames,
+  notReplayableModifierNames = ProductFrameRules.notReplayableModifierNames,
 )
 
 /** A fold with nothing hidden and no measurement (each string keeps its own lines), said out loud. */

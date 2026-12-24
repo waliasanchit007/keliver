@@ -25,10 +25,10 @@ import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.cachedFrame
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.fillMaxSize
-import dev.keliver.compose.gatea.composeui.samples.guest.ItemDetail
-import dev.keliver.compose.gatea.composeui.samples.guest.SampleCard
-import dev.keliver.compose.gatea.composeui.samples.guest.SampleOrders
-import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
+import dev.keliver.compose.core.composeui.samples.guest.ItemDetail
+import dev.keliver.compose.core.composeui.samples.guest.SampleCard
+import dev.keliver.compose.core.composeui.samples.guest.SampleOrders
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.treehouse.StandardAppLifecycle
 import dev.keliver.treehouse.TreehouseUi
@@ -45,7 +45,7 @@ fun main() {
 
 private class RealGateBSamples(json: Json) : GateBSamples {
   override val appLifecycle = StandardAppLifecycle(
-    protocolWidgetSystemFactory = KeliverComposeGateAProtocolWidgetSystemFactory,
+    protocolWidgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory,
     json = json,
     widgetVersion = 1U,
   )
