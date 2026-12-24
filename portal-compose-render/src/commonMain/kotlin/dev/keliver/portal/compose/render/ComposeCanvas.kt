@@ -471,6 +471,7 @@ internal class CanvasArgs(
   private fun bound(name: String): String? = (values[name] as? PropValue.Bind)?.let { (lookup(it.field) as? String)?.trim() }
 
   /** A Compose value, decoded from its wire JSON with its own codec (null: absent or `null`). */
+  @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
   @Suppress("UNCHECKED_CAST")
   public fun <T> value(name: String, codec: KSerializer<T>): T? {
     val given = values[name]

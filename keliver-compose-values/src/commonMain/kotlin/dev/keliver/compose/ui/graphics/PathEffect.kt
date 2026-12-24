@@ -20,7 +20,8 @@ import androidx.compose.runtime.Stable
 import dev.keliver.compose.KeliverErrorStub
 
 /** An effect as the recorder reads it (the way [BrushCodec] reads a brush): the kind and its parts. */
-public object PathEffectCodec {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object PathEffectCodec{
   public class Parts(
     /** `corner`, `dash` or `chain`. */
     public val kind: String,

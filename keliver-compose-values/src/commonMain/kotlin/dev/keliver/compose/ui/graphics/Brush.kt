@@ -223,7 +223,8 @@ public class SolidColor(public val value: Color) : Brush() {
  * `["r",colors,stops|null,[cx,cy]|null,radius|null,tileMode]`, `["w",colors,stops|null,[cx,cy]|null]` (a coordinate that is
  * infinite or unspecified is null; a null centre is the shape's centre).
  */
-public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object BrushCodec: JsonCodec<Brush>("dev.keliver.compose.Brush") {
   override fun harmless(): Brush = SolidColor(Color.Transparent)
   override fun toJson(value: Brush): JsonElement = value.toJson()
 
@@ -267,7 +268,8 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
   }
 }
 
-public object ShadowCodec {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object ShadowCodec{
   public fun toJson(value: Shadow): JsonElement = buildJsonObject {
     put("color", ColorCodec.toJson(value.color))
     put("x", JsonPrimitive(value.offset.x))

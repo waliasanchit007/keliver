@@ -85,8 +85,8 @@ private class PaddingValuesImpl(
 public fun PaddingValues(start: Dp = 0.dp, top: Dp = 0.dp, end: Dp = 0.dp, bottom: Dp = 0.dp): PaddingValues =
   PaddingValuesImpl(start, top, end, bottom)
 
-@OptIn(KeliverGeneratedApi::class)
-public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose.PaddingValues") {
+@KeliverGeneratedApi
+public object PaddingValuesCodec: JsonCodec<PaddingValues>("dev.keliver.compose.PaddingValues") {
   override fun harmless(): PaddingValues = PaddingValuesImpl(0.dp, 0.dp, 0.dp, 0.dp)
 
   // A host-resolved handle is a number (the guest's handle); values are `[s,t,e,b]`; a window inset's padding is `{"ins":insets}`.

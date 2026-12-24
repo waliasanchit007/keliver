@@ -67,7 +67,8 @@ public sealed interface GridCells {
   }
 }
 
-public object GridCellsCodec : JsonCodec<GridCells>("dev.keliver.compose.GridCells") {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object GridCellsCodec: JsonCodec<GridCells>("dev.keliver.compose.GridCells") {
   override fun harmless(): GridCells = GridCells.Fixed(1)
 
   override fun toJson(value: GridCells): JsonElement = when (value) {

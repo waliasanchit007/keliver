@@ -90,19 +90,22 @@ public data class BiasAlignment(override val horizontalBias: Float, override val
   public data class Vertical(override val bias: Float) : Alignment.Vertical
 }
 
-public object AlignmentCodec : JsonCodec<Alignment>("dev.keliver.compose.Alignment") {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object AlignmentCodec: JsonCodec<Alignment>("dev.keliver.compose.Alignment") {
   override fun harmless(): Alignment = Alignment.TopStart
   override fun toJson(value: Alignment): JsonElement = JsonArray(listOf(JsonPrimitive(value.horizontalBias), JsonPrimitive(value.verticalBias)))
   override fun fromJson(json: JsonElement): Alignment = json.jsonArray.let { BiasAlignment(it[0].jsonPrimitive.float, it[1].jsonPrimitive.float) }
 }
 
-public object HorizontalAlignmentCodec : JsonCodec<Alignment.Horizontal>("dev.keliver.compose.Alignment.Horizontal") {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object HorizontalAlignmentCodec: JsonCodec<Alignment.Horizontal>("dev.keliver.compose.Alignment.Horizontal") {
   override fun harmless(): Alignment.Horizontal = Alignment.Start
   override fun toJson(value: Alignment.Horizontal): JsonElement = JsonPrimitive(value.bias)
   override fun fromJson(json: JsonElement): Alignment.Horizontal = BiasAlignment.Horizontal(json.jsonPrimitive.float)
 }
 
-public object VerticalAlignmentCodec : JsonCodec<Alignment.Vertical>("dev.keliver.compose.Alignment.Vertical") {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object VerticalAlignmentCodec: JsonCodec<Alignment.Vertical>("dev.keliver.compose.Alignment.Vertical") {
   override fun harmless(): Alignment.Vertical = Alignment.Top
   override fun toJson(value: Alignment.Vertical): JsonElement = JsonPrimitive(value.bias)
   override fun fromJson(json: JsonElement): Alignment.Vertical = BiasAlignment.Vertical(json.jsonPrimitive.float)

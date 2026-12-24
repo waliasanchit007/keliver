@@ -29,7 +29,8 @@ public enum class ToggleableState { On, Off, Indeterminate }
 /** Compose's `ToggleableState(value: Boolean)`: `On` for true, `Off` for false. */
 public fun ToggleableState(value: Boolean): ToggleableState = if (value) ToggleableState.On else ToggleableState.Off
 
-public object ToggleableStateCodec : JsonCodec<ToggleableState>("dev.keliver.compose.ToggleableState") {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object ToggleableStateCodec: JsonCodec<ToggleableState>("dev.keliver.compose.ToggleableState") {
   override fun harmless(): ToggleableState = ToggleableState.Off
   override fun toJson(value: ToggleableState): JsonElement = JsonPrimitive(value.name)
   override fun fromJson(json: JsonElement): ToggleableState = json.jsonPrimitive.content.let { name ->

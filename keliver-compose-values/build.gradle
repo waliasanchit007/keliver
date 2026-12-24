@@ -40,12 +40,18 @@ kotlin {
         implementation libs.kotlin.test
       }
     }
+    // This module defines the wire plumbing (@KeliverGeneratedApi: codecs, commands, reference tables) and uses it throughout.
+    configureEach {
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
+    }
   }
 }
 
-// UnknownFormsAreNeverThrownTest reads the lock's form names: declare it, or an edit of it leaves the test UP-TO-DATE.
+// UnknownFormsAreNeverThrownTest reads the lock's form names, and WirePlumbingIsMarkedTest this module's own sources: declare
+// them, or an edit leaves the test UP-TO-DATE.
 tasks.matching { it.name == 'jvmTest' }.configureEach {
   inputs.file(rootProject.file('keliver-compose-generator/values.lock.json'))
+  inputs.dir(file('src/commonMain/kotlin')).withPropertyName('wirePlumbingSources').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // GeneratedDefaults.kt (the `*Defaults` mirrors and factory-made types) is written by

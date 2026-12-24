@@ -38,7 +38,8 @@ public value class FontSynthesis internal constructor(public val value: Int) {
   }
 }
 
-public object FontSynthesisCodec {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object FontSynthesisCodec{
   public fun toJson(value: FontSynthesis): JsonElement = JsonPrimitive(value.value)
   public fun fromJson(json: JsonElement): FontSynthesis = FontSynthesis(json.jsonPrimitive.int)
 }

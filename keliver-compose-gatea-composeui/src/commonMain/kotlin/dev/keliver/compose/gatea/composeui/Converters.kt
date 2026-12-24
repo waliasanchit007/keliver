@@ -410,6 +410,7 @@ internal fun K_BorderStroke.toCompose(): BorderStroke =
  * A guest brush as Compose's (a solid colour or a gradient; theme colours inside it resolve as `Color` does): the same conversion as the
  * core renderer's, for `Modifier.background(brush)`, `border(width, brush)` and a `BorderStroke` with a brush (review of #576, blocking 1).
  */
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
 @Composable
 internal fun dev.keliver.compose.ui.graphics.Brush.toCompose(): androidx.compose.ui.graphics.Brush {
   val p = dev.keliver.compose.ui.graphics.BrushCodec.parts(this)

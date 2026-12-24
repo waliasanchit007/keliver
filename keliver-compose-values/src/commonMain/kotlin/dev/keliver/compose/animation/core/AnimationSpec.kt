@@ -344,7 +344,8 @@ public class AnimationSpecWire(public val json: JsonElement) {
   }
 }
 
-public object AnimationSpecWireCodec : JsonCodec<AnimationSpecWire>("dev.keliver.compose.AnimationSpec") {
+@KeliverGeneratedApi
+public object AnimationSpecWireCodec: JsonCodec<AnimationSpecWire>("dev.keliver.compose.AnimationSpec") {
   override fun toJson(value: AnimationSpecWire): JsonElement = value.json
   override fun fromJson(json: JsonElement): AnimationSpecWire = AnimationSpecWire(json)
   override fun harmless(): AnimationSpecWire = AnimationSpecWire.ExplicitNull

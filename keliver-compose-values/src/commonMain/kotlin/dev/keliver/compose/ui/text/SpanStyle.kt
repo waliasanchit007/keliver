@@ -321,7 +321,8 @@ public class SpanStyle private constructor(
 }
 
 /** The wire of a [SpanStyle]: an object of the fields that are set. */
-public object SpanStyleCodec {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object SpanStyleCodec{
   /** The keys this codec reads; a host reports any other (a newer guest's field it would drop). */
   public val KEYS: Set<String> = setOf(
     "color", "fontSize", "fontWeight", "fontStyle", "fontFamily", "letterSpacing", "textDecoration", "background",
@@ -447,7 +448,8 @@ public class ParagraphStyle(
 }
 
 /** The wire of a [ParagraphStyle]. */
-public object ParagraphStyleCodec {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object ParagraphStyleCodec{
   /** The keys this codec reads. */
   public val KEYS: Set<String> = setOf(
     "textAlign", "lineHeight",
@@ -506,7 +508,8 @@ public class TextLinkStyles(
 }
 
 /** The wire of a [TextLinkStyles]. */
-public object TextLinkStylesCodec {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object TextLinkStylesCodec{
   /** The keys this codec reads. */
   public val KEYS: Set<String> = setOf("style", "focused", "hovered", "pressed")
 

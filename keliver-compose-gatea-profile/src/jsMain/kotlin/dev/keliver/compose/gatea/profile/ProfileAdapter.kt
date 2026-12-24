@@ -22,6 +22,7 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.gatea.modifier.GenClickable1
 import dev.keliver.compose.gatea.modifier.GenClickable2
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChangesSink
 import dev.keliver.protocol.ChildrenTag
@@ -181,6 +182,7 @@ internal class ProfileAdapter(
     if (timeCalls) stats.propertyMs += now() - start
   }
 
+  @OptIn(KeliverGeneratedApi::class)
   private fun <T> encodeDirect(serializer: KSerializer<T>, value: T): dynamic = when {
     value is String -> value
     value is Int -> value

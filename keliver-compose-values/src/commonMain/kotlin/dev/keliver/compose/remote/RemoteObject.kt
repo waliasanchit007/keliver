@@ -49,6 +49,7 @@ import kotlinx.serialization.json.floatOrNull
  * parameter name, in each type's wire form.
  */
 @Serializable
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public data class RemoteCommand(val seq: Int, val member: Int, val args: JsonObject)
 
 /**

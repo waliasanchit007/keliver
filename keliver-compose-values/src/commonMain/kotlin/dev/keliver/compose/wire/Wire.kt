@@ -35,6 +35,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * ever encodes with kotlinx.serialization's Json, so every mirror codec is JSON-level: a number,
  * a short string or a small object, chosen to read well in a protocol trace.
  */
+@KeliverGeneratedApi
 public abstract class JsonCodec<T>(name: String) : KSerializer<T> {
   // CONTEXTUAL, not a primitive kind: Kotlin/JS's encodeToDynamic (the guest's fast protocol
   // path) writes a top-level primitive-kind value through a primitive encoder, which flattened

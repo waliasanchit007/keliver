@@ -16,6 +16,7 @@
 package dev.keliver.compose.animation.core
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -93,9 +94,31 @@ private val DpConverter = TwoWayConverter<Dp, AnimationVector1D>({ AnimationVect
 /** As Compose's: why an animation ended. */
 public enum class AnimationEndReason { BoundReached, Finished }
 
-/** As Compose's `AnimationResult`, without the end state's vectors. */
-public class AnimationResult<T, V : AnimationVector>(public val endValue: T, public val endReason: AnimationEndReason) {
-  override fun toString(): String = "AnimationResult(endReason=$endReason, endValue=$endValue)"
+/**
+ * The guest mirror of `androidx.compose.animation.core.AnimationState`: the last frame of an animation that has ended
+ * ([AnimationResult.endState]). It is not made by a screen: Compose's suspend functions on it (`animateTo`, `animateDecay`) are
+ * not mirrored.
+ */
+public class AnimationState<T, V : AnimationVector> internal constructor(
+  public val typeConverter: TwoWayConverter<T, V>,
+  override val value: T,
+  /** The velocity at the last frame. */
+  public val velocityVector: V,
+  public val lastFrameTimeNanos: Long,
+  public val finishedTimeNanos: Long,
+) : State<T> {
+  public val velocity: T get() = typeConverter.convertFromVector(velocityVector)
+
+  /** False: the animation has ended. */
+  public val isRunning: Boolean get() = false
+
+  override fun toString(): String =
+    "AnimationState(value=$value, velocity=$velocity, isRunning=$isRunning, lastFrameTimeNanos=$lastFrameTimeNanos, finishedTimeNanos=$finishedTimeNanos)"
+}
+
+/** As Compose's `AnimationResult`: where the animation ended, and why. */
+public class AnimationResult<T, V : AnimationVector>(public val endState: AnimationState<T, V>, public val endReason: AnimationEndReason) {
+  override fun toString(): String = "AnimationResult(endReason=$endReason, endState=$endState)"
 }
 
 /** As `androidx.compose.animation.core.Animatable(Float)`. */
@@ -165,9 +188,11 @@ public class Animatable<T, V : AnimationVector>(
     isRunning = true
     try {
       var start = Long.MIN_VALUE
+      var last = Long.MIN_VALUE
       while (true) {
         val done = withFrameNanos { now ->
           if (start == Long.MIN_VALUE) start = now
+          last = now
           val play = now - start
           val (values, velocities, finished) = curve(play)
           @Suppress("UNCHECKED_CAST")
@@ -178,7 +203,9 @@ public class Animatable<T, V : AnimationVector>(
         }
         if (done) break
       }
-      AnimationResult(value, AnimationEndReason.Finished)
+      @Suppress("UNCHECKED_CAST")
+      val endState = AnimationState(typeConverter, value, to.newVector(velocityVector) as V, lastFrameTimeNanos = last, finishedTimeNanos = last)
+      AnimationResult(endState, AnimationEndReason.Finished)
     } finally {
       isRunning = false
       if (running === job) running = null

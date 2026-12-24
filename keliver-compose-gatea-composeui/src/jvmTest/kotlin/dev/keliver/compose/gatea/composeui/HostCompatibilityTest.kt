@@ -59,7 +59,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** A guest built now, on a host built before (the lock's levels), and a host subtree recreated. */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, KeliverGeneratedApi::class)
 class HostCompatibilityTest {
   private val reported = mutableListOf<String>()
   private val sink = GeneratedMismatches.sink

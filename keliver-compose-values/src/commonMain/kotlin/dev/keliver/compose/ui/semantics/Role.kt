@@ -42,7 +42,8 @@ public value class Role internal constructor(public val value: Int) {
   }
 }
 
-public object RoleCodec : JsonCodec<Role>("dev.keliver.compose.Role") {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object RoleCodec: JsonCodec<Role>("dev.keliver.compose.Role") {
   override fun harmless(): Role = Role.Button
   override fun toJson(value: Role): JsonElement = JsonPrimitive(value.value)
   override fun fromJson(json: JsonElement): Role = Role(json.jsonPrimitive.int)

@@ -74,7 +74,8 @@ public value class Dp(public val value: Float) : Comparable<Dp> {
 
 @Stable public fun min(a: Dp, b: Dp): Dp = if (a <= b) a else b
 
-public object DpCodec : JsonCodec<Dp>("dev.keliver.compose.Dp") {
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object DpCodec: JsonCodec<Dp>("dev.keliver.compose.Dp") {
   override fun harmless(): Dp = Dp(0f)
   override fun toJson(value: Dp): JsonElement = floatOrUnspecified(value.value)
   override fun fromJson(json: JsonElement): Dp = Dp(json.floatOrUnspecified())
