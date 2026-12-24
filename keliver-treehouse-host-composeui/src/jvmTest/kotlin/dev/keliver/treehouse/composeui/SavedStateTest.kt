@@ -18,6 +18,7 @@
   ExperimentalKeliverBackApi::class,
   KeliverGuestStateApi::class,
   dev.keliver.RedwoodCodegenApi::class,
+  dev.keliver.treehouse.KeliverFrameFoldApi::class,
 )
 
 package dev.keliver.treehouse.composeui

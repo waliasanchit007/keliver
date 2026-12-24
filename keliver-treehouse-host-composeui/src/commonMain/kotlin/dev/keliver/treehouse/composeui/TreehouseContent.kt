@@ -13,7 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(
+  KeliverFrameFoldApi::class,
+  KeliverFrameWidgetApi::class,
+  ExperimentalKeliverHostFeaturesApi::class,
+  KeliverGuestStateApi::class,
+)
 
 package dev.keliver.treehouse.composeui
 
@@ -41,8 +46,10 @@ import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.FrameObserver
 import dev.keliver.treehouse.FrameTap
+import dev.keliver.treehouse.GuestStateKeeper
 import dev.keliver.treehouse.HostSignals
 import dev.keliver.treehouse.KeliverFrameFoldApi
+import dev.keliver.treehouse.KeliverGuestStateApi
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
@@ -66,6 +73,10 @@ import dev.keliver.widget.compose.ProvideHostInput
 import dev.keliver.widget.compose.observeHostInput
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/**
+ * Shows [contentSource]'s content of [treehouseApp]. What its guest's screens save (`rememberSaveable`) is kept in the platform's own
+ * saved state: on Android it survives a rotation and a process death. A host with sign-in provides [LocalGuestStateOwner].
+ */
 @Composable
 public fun <A : AppService> TreehouseContent(
   treehouseApp: TreehouseApp<A>,
@@ -245,12 +256,16 @@ private fun <A : AppService> GatedTreehouseContent(
     theme = LocalThemeSnapshot.current,
     fontScale = density.fontScale.toDouble(),
   )
+  // What the guest's screens save goes with the platform's own saved state, and comes back with it. Taken before the binding below starts a guest.
+  val guestStateSaver = rememberGuestStateSaver(shown = backEnabled)
   // Read through updated state, not a key: a host that builds its tap inline (a new object when its
   // `live` lambda recomposes at the swap) must not unbind and rebind the content, which would restart the guest.
   val currentTap by rememberUpdatedState(frameTap)
   val treehouseView = remember(widgetSystem, frameTap != null) {
     object : TreehouseView<@Composable (Modifier) -> Unit> {
       override val frameTap: FrameTap? get() = currentTap
+
+      override val guestState: GuestStateKeeper get() = guestStateSaver
 
       override val children: ComposeWidgetChildren = ComposeWidgetChildren()
 

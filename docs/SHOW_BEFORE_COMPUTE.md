@@ -2727,7 +2727,7 @@ compiled in R0's build, before this PR merges). None rejected.
 | Low: I5 "never transmitted", and in the D1 clarification | Fixed: I5 (telemetry, crash and bug reports, logs; a sentinel-string test) and point 2 of section 10 |
 | Low: no iOS arm for (A) | Fixed: gate A-8 (simulator, then the iPhone when signed) |
 | Low: the reveal needs its own host feature | Fixed: `keliver.nav.reveal@1` (3.2, 3.5, I8), with a test that a B0-only host gets no reveal output |
-| Low: I7's process death is moot; guard it | Fixed: I7 says it is moot (`TreehouseContent.kt:96`); 2.10 and I1: no frame for a binding with a non-null `StateSnapshot.Id`, tested |
+| Low: I7's process death is moot; guard it | Fixed: I7 said it was moot; 2.10 and I1: no frame for a binding with a non-null `StateSnapshot.Id`, tested. Since 2026-12-24 it is not moot (the saved state comes back) and the guard is `rememberBroughtBack()`: I7 |
 | Low: A3 too big | Fixed: A3a (fold), A3b (store, format, key, session), A3c (recorder rules); A4 split the same way (A4a hooks, A4b replay and hand-off) |
 | Low: `variedDetail` in the sample's `Main.kt` never compiled; does CI build `sample/`? | **Not fixable here.** No workflow builds `sample/` (`.github/workflows` has no reference to it), so CI cannot catch it. The line has the same shape as the `heavyDetail` override above it, against the interface member the guest profile compiled. R0's build (appendix D, step 1) compiles it on 2026-11-25; this PR should not merge before that build passes |
 | Unasked: blank or skeleton placeholders | Now decision 13 (recommend bars for four text widgets) |
