@@ -15,7 +15,9 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,7 +31,13 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -73,8 +81,12 @@ import hosttemplate.FrameStartMode
 import hosttemplate.HostFeatures
 import hosttemplate.KeliverCachedFrames
 import hosttemplate.LINE_HOST_PROTOCOL_FACTORY
+import hosttemplate.LoadingFrameOf
+import hosttemplate.cachedBelowFloor
 import hosttemplate.frameMayShow
+import hosttemplate.installCachedFrames
 import hosttemplate.lineWidgetSystem
+import hosttemplate.recordedFrameRelease
 import inventory.screens.InventoryScreen
 import inventory.screens.InventoryScreenBindings
 import inventory.screens.ItemScreen
@@ -83,6 +95,7 @@ import inventory.screens.StockRow
 import java.nio.file.Files
 import kotlin.random.Random
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -115,6 +128,9 @@ class TemplateCachedFrameHostTest {
   private val hosts = mutableListOf<GuestOnHost>()
   private val directories = mutableListOf<java.nio.file.Path>()
 
+  /** Nothing installed and nobody signed in: each case starts a fresh process (the object keeps the last account it was told of). */
+  @BeforeTest fun freshProcess() = KeliverCachedFrames.uninstall()
+
   @AfterTest fun cleanUp() {
     hosts.forEach { it.close() }
     hosts.clear()
@@ -135,14 +151,30 @@ class TemplateCachedFrameHostTest {
     return FrameStore(FileSystem.SYSTEM, dir, "build-1", clock, randomBytes = { random.nextBytes(it) })
   }
 
-  private fun newWiring(store: FrameStore) = CachedFrameWiring(
+  private fun newWiring(store: FrameStore, writer: FrameWriteExecutor = FrameWriteExecutor.Inline) = CachedFrameWiring(
     store = store,
     cacheName = "app",
-    keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
+    keyFor = {
+      onKey()
+      FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant")
+    },
     cachedRelease = { release },
-    report = { event += it },
-    writer = FrameWriteExecutor.Inline,
+    report = {
+      event += it
+      onEvent(it)
+    },
+    writer = writer,
+    nowMillis = { nowMs },
   )
+
+  /** Runs as the wiring reports each word: the seam for a session() call at a step the host does not otherwise reach from a test. */
+  private var onEvent: (String) -> Unit = {}
+
+  /** Runs as the wiring is asked for a frame's key (during a composition, before the store is read). */
+  private var onKey: () -> Unit = {}
+
+  /** The test's clock for the hand-off's limits: the template reads none (`CachedFrameWiring.nowMillis`). */
+  private var nowMs = 0L
 
   /** This start's state, as the host sets it: the mode, the lookup's step and (when [loaded] is not null) what `codeLoadSuccess` loaded. */
   private fun CachedFrameWiring.primed(mode: FrameStartMode?, lookup: FrameLookup = FrameLookup.Pending, loaded: FrameRelease? = release) = also {
@@ -333,10 +365,61 @@ class TemplateCachedFrameHostTest {
       feed(feed, batches)
       runOnUiThread { observer.laidOut() }
       assertTrue("handOff:Ready" in event, "the frame handed off at ready: $event")
+      assertNull(wiring.startMode, "one frame per start: the start is over, a screen opened later gets no frame")
       val live2 = captureToImage()
       assertEquals(0, differingPixels(frameImage, live2, "template-a5/frame-vs-live2.png"), "the swap changed no pixel")
       runOnUiThread { feed.close() }
     }
+  }
+
+  @Test fun theFirstScreenWithNoFrameEndsTheStartsChanceOfOne() {
+    val store = newStore()
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val wiring = wiringOver(store, FrameStartMode.CacheFirst)
+      startHost(wiring, feed)
+      assertTrue(event.any { it.startsWith("miss:") }, "no frame stored: $event")
+      assertNull(wiring.startMode, "one frame per start: this was the start's screen")
+      runOnUiThread { feed.close() }
+    }
+  }
+
+  @Test fun theRecorderFollowsTheRouteWhenItChanges() {
+    val store = newStore()
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      feed.widgetSystem = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      val wiring = wiringOver(store, FrameStartMode.CacheFirst)
+      var route by mutableStateOf<String?>("r1")
+      var observer: FrameObserver? = null
+      var tap: FrameTap? = null
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) {
+            CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp), route = route) { _, o, t ->
+              observer = o
+              tap = t
+              val listening = FrameListening { !o.finished }
+              CompositionLocalProvider(LocalFrameListening provides listening) { feed.children.Render() }
+            }
+          }
+        }
+      }
+      settle()
+      // The deep link is re-delivered: the view's route is now r2, and the screen that draws is r2's.
+      runOnUiThread { route = "r2" }
+      settle()
+      runOnUiThread { feed.attach(checkNotNull(tap)) }
+      feed(feed, batches)
+      runOnUiThread { checkNotNull(observer).laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    fun stored(route: String) = (store.read("app", FrameKey(release, "engine", "1", "schema", route, "configuration", "variant")) as? FrameRead.Hit)?.frame
+    assertNotNull(stored("r2"), "the frame is filed under the route that drew it")
+    assertNull(stored("r1"), "not under the route the view started with")
   }
 
   @Test fun theInventoryListWithItsSearchFieldIsRecorded() {
@@ -347,6 +430,15 @@ class TemplateCachedFrameHostTest {
     assertFalse(event.any { it.startsWith("skipped:") }, "the inventory list: $event")
     assertTrue(event.any { it.startsWith("written:") }, "the inventory list wrote its frame: $event")
     assertNotNull(readStored(store), "the inventory list's frame was stored")
+  }
+
+  /** The screen the CI row `nf5_cached` starts the reference app at (logic/StockSummary.kt, compiled here as written): Text, Column, Spacer only. */
+  @Test fun theStockSummaryTheCiRowStartsAtIsRecorded() {
+    val store = newStore()
+    recordStart(store, batchesOf { inventory.logic.StockSummary(total = 2, low = 1, names = listOf("Hex bolt M8", "Washer M8")) })
+    assertFalse(event.any { it.startsWith("skipped:") }, "the stock summary: $event")
+    assertTrue(event.any { it.startsWith("written:") }, "the stock summary wrote its frame: $event")
+    assertNotNull(readStored(store), "the stock summary's frame was stored")
   }
 
   @Test fun aScreenTheRecorderRefusesRecordsNothingAndDrawsLive() {
@@ -505,6 +597,776 @@ class TemplateCachedFrameHostTest {
     assertNotNull(readStored(store), "a frame for user-1")
     KeliverCachedFrames.session("user-2")
     assertNull(readStored(store), "user-2 never sees user-1's frame")
+  }
+
+  /**
+   * One start whose live content of user "a" reaches its `ready` edge after [change] ran (the session moved on to another account while it
+   * loaded, or at the frame's capture). Returns the store: nothing of "a" may be in it under whoever is signed in now.
+   */
+  private fun recordAcross(change: (SkikoComposeUiTest, CachedFrameWiring) -> Unit, writer: FrameWriteExecutor = FrameWriteExecutor.Inline, after: () -> Unit = {}): FrameStore {
+    val store = newStore()
+    val wiring = newWiring(store, writer)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.session("a")
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring.primed(FrameStartMode.CacheFirst), feed)
+      change(this, wiring)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      after()
+      runOnUiThread { feed.close() }
+    }
+    return store
+  }
+
+  @Test fun aSlowFetchUnderAThatBecomesReadyAfterSessionBRecordsNothing() {
+    val store = recordAcross({ _, _ -> KeliverCachedFrames.session("b") })
+    assertNull(readStored(store), "nothing of a, under b")
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+    assertTrue("skipped:sessionChanged" in event, "$event")
+  }
+
+  @Test fun aSignOutWhileLoadingRecordsNothingForTheNextSignedOutStart() {
+    val store = recordAcross({ _, _ -> KeliverCachedFrames.session(null) })
+    assertNull(readStored(store), "nothing of a, signed out")
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+  }
+
+  @Test fun aWriteQueuedBeforeSessionBAndRunAfterItWritesNothing() {
+    val queued = mutableListOf<() -> Unit>()
+    var store: FrameStore? = null
+    store = recordAcross({ _, _ -> }, FrameWriteExecutor { queued += it }, after = {
+      assertEquals(1, queued.size, "the write waits in the queue")
+      KeliverCachedFrames.session("b")
+      queued.single()()
+    })
+    assertNull(readStored(store), "the queued write of a did not run under b")
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+  }
+
+  /**
+   * A start over a's stored frame in which [change] runs at a step of the composition (from the key's read, or from a word the wiring
+   * reports). No `beginStart`, so the session counter is what refuses. Returns a's live pixels and what was drawn.
+   */
+  private fun startOverAsFrame(
+    atKey: () -> Unit = {},
+    atEvent: (String) -> Unit = {},
+  ): Triple<FrameStore, CachedFrameWiring, Pair<androidx.compose.ui.graphics.ImageBitmap, androidx.compose.ui.graphics.ImageBitmap>> {
+    val store = newStore()
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.session("a")
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    var live1: androidx.compose.ui.graphics.ImageBitmap? = null
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring.primed(FrameStartMode.CacheFirst), feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      live1 = captureToImage()
+      runOnUiThread { feed.close() }
+    }
+    assertNotNull(readStored(store), "a's frame is stored")
+    event.clear()
+    wiring.beginStart()
+    onKey = atKey
+    onEvent = atEvent
+    var drawn: androidx.compose.ui.graphics.ImageBitmap? = null
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      feed.widgetSystem = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      wiring.primed(FrameStartMode.CacheFirst)
+      var observer: FrameObserver? = null
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) {
+            CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) { _, o, tap ->
+              observer = o
+              if (!feed.attached) feed.attach(tap)
+            }
+          }
+        }
+      }
+      drawn = captureToImage()
+      feed(feed, batches)
+      runOnUiThread { checkNotNull(observer).laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    return Triple(store, wiring, live1!! to drawn!!)
+  }
+
+  /** `session("b")` from another thread, the store not yet following (its file work still to come): the read still succeeds for a. */
+  private fun sessionBFromAnotherThread() {
+    Thread { KeliverCachedFrames.session("b", follow = { _, _ -> }) }.also { it.start() }.join()
+  }
+
+  @Test fun sessionFromAnotherThreadDuringTheCompositionRecordsNothingAndDrawsNoFrame() {
+    var changed = false
+    val (_, _, images) = startOverAsFrame(atKey = {
+      if (!changed) {
+        changed = true
+        sessionBFromAnotherThread()
+      }
+    })
+    assertTrue("userChanged" in event, "the change came during the composition: $event")
+    assertTrue(differingPixels(images.first, images.second, "template-a5/key-change.png") != 0, "a's frame was not drawn for b")
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+    assertTrue("skipped:sessionChanged" in event, "$event")
+  }
+
+  @Test fun theSameUserAgainChangesNothingAndTheFrameIsStillRecorded() {
+    val store = recordAcross({ _, _ -> KeliverCachedFrames.session("a") })
+    assertNotNull(readStored(store), "the same user again: recorded as before")
+    assertTrue(event.any { it.startsWith("written:") }, "$event")
+  }
+
+  @Test fun aFrameReadUnderAIsNotKeptWhenSessionBArrivesBeforeTheReadReturns() {
+    var changed = false
+    val (_, wiring, images) = startOverAsFrame(atEvent = {
+      if (it == "hit" && !changed) {
+        changed = true
+        // After the read: the store follows too.
+        Thread { KeliverCachedFrames.session("b") }.also { t -> t.start() }.join()
+      }
+    })
+    assertTrue("userChanged" in event, "$event")
+    assertNull(wiring.storedFor(null), "the frame read for a is not kept for b")
+    assertTrue(differingPixels(images.first, images.second, "template-a5/read-change.png") != 0, "and not drawn")
+  }
+
+  // ---- The rule: the user changed under a running guest, so nothing is saved or shown from a saved frame until the guest starts again ----
+
+  /** A guest started signed in as "a" (the order a host makes: the app's `session`, then `start`'s `beginStart`). */
+  private fun startedAsA(store: FrameStore): CachedFrameWiring {
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.session("a")
+    KeliverCachedFrames.beginStart()
+    return wiring.primed(FrameStartMode.CacheFirst)
+  }
+
+  /** A screen composed now (a new composition, as after a rotation) that reaches its `ready` edge. */
+  private fun screenToReady(wiring: CachedFrameWiring, batches: List<List<Change>>) {
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring, feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      runOnUiThread { feed.close() }
+    }
+  }
+
+  private fun assertNothingWritten(store: FrameStore) {
+    assertNull(readStored(store), "nothing stored")
+    assertTrue(event.none { it.startsWith("written:") }, "nothing written: $event")
+  }
+
+  @Test fun aScreenComposedWhileTheStoreFollowsAChangeRecordsNothing() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      lateinit var observer: FrameObserver
+      // The main thread composes a screen of a's while the session call is still doing the store's file work.
+      KeliverCachedFrames.session("b", follow = { target, account ->
+        observer = startHost(wiring, feed)
+        target.session(account)
+      })
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    assertNothingWritten(store)
+    assertTrue("skipped:sessionChanged" in event, "$event")
+  }
+
+  @Test fun aRotationAndANewRouteAfterAChangeRecordNothing() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    KeliverCachedFrames.session("b")
+    screenToReady(wiring, batches)
+    assertNothingWritten(store)
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      feed.widgetSystem = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      var route by mutableStateOf<String?>("r1")
+      var observer: FrameObserver? = null
+      var tap: FrameTap? = null
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) {
+            CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp), route = route) { _, o, t ->
+              observer = o
+              tap = t
+              val listening = FrameListening { !o.finished }
+              CompositionLocalProvider(LocalFrameListening provides listening) { feed.children.Render() }
+            }
+          }
+        }
+      }
+      settle()
+      runOnUiThread { route = "r2" }
+      settle()
+      runOnUiThread { feed.attach(checkNotNull(tap)) }
+      feed(feed, batches)
+      runOnUiThread { checkNotNull(observer).laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    for (route in listOf("r1", "r2")) {
+      assertNull((store.read("app", FrameKey(release, "engine", "1", "schema", route, "configuration", "variant")) as? FrameRead.Hit)?.frame, route)
+    }
+    assertNothingWritten(store)
+  }
+
+  @Test fun aStoreThatFailsToFollowAChangeGivesNoFrameAndRecordsNothing() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    screenToReady(wiring, batches)
+    assertNotNull(readStored(store), "a's frame")
+    event.clear()
+    // The store stays on a's session: the flag alone keeps a's frame off b's screens, and b's screens out of a's files.
+    KeliverCachedFrames.session("b", follow = { _, _ -> error("the store cannot follow") })
+    assertNull(wiring.storedFor(null), "a's frame is not read for b")
+    assertNull(wiring.storedFor("another"))
+    screenToReady(wiring, batches)
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+    assertTrue("skipped:sessionChanged" in event, "$event")
+  }
+
+  @Test fun aNewGuestRecordsAgainUnderTheNewUserOnly() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    KeliverCachedFrames.session("b")
+    screenToReady(wiring, batches)
+    assertNothingWritten(store)
+    event.clear()
+    KeliverCachedFrames.beginStart()
+    screenToReady(wiring.primed(FrameStartMode.CacheFirst), batches)
+    assertNotNull(readStored(store), "the new guest's screen is saved: $event")
+    KeliverCachedFrames.session("a")
+    assertNull(readStored(store), "it was b's")
+  }
+
+  @Test fun theSameUserAgainAfterTheGuestStartedChangesNothing() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    KeliverCachedFrames.session("a")
+    screenToReady(wiring, batchesOf { ItemScreen(itemBindings) })
+    assertNotNull(readStored(store), "$event")
+  }
+
+  @Test fun aFirstSessionCallAfterTheGuestStartedIsAChange() {
+    val store = newStore()
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.beginStart()
+    // Nothing said whose the running guest is: its screens are saved for nobody.
+    KeliverCachedFrames.session("a")
+    screenToReady(wiring.primed(FrameStartMode.CacheFirst), batchesOf { ItemScreen(itemBindings) })
+    assertNothingWritten(store)
+  }
+
+  /**
+   * A start whose frame is committed, and then the user changes before the draw of that frame (`shown` is reported from a `SideEffect`:
+   * after the composition is applied, before the draw). The next recomposition takes the frame down; this is the pass before it. [host]
+   * is the loading screen or the running screen.
+   */
+  private fun drawnAfterAChangeBeforeTheDraw(name: String, host: @androidx.compose.runtime.Composable (CachedFrameWiring, dev.keliver.widget.WidgetSystem<@androidx.compose.runtime.Composable (Modifier) -> Unit>) -> Unit) {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    var live1: androidx.compose.ui.graphics.ImageBitmap? = null
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring, feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      live1 = captureToImage()
+      runOnUiThread { feed.close() }
+    }
+    assertNotNull(readStored(store), "a's frame is stored")
+    KeliverCachedFrames.beginStart()
+    wiring.primed(FrameStartMode.Parallel)
+    event.clear()
+    onEvent = { if (it == "shown") KeliverCachedFrames.session("b") }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val system = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      setContent { CorpusTheme { Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) { host(wiring, system) } } }
+      val drawn = captureToImage()
+      assertTrue("shown" in event && "userChanged" in event, "the change came after the composition: $event")
+      assertTrue(differingPixels(live1!!, drawn, "template-a5/$name.png") != 0, "a's frame was not drawn for b")
+    }
+  }
+
+  @Test fun aChangeBetweenTheCompositionAndTheDrawDrawsNoFrameOnTheLoadingScreen() =
+    drawnAfterAChangeBeforeTheDraw("draw-loading") { wiring, system -> LoadingFrameOf(wiring, system, null) { Box(Modifier.fillMaxSize()) } }
+
+  @Test fun aChangeBetweenTheCompositionAndTheDrawDrawsNoFrameOnTheRunningScreen() =
+    drawnAfterAChangeBeforeTheDraw("draw-running") { wiring, system -> CachedFirstFrame(wiring, system, Modifier.fillMaxSize()) { _, _, _ -> Box(Modifier.fillMaxSize()) } }
+
+  @Test fun sessionDropsThePrefetchedResponsesOnItsFirstCallAndOnEveryChange() {
+    KeliverCachedFrames.uninstall()
+    // No wiring, no store (the switch is off): nothing is touched, and the answer is still right.
+    assertTrue(KeliverCachedFrames.session("a"), "the first call of a process: a response fetched before it may be another user's")
+    assertFalse(KeliverCachedFrames.session("a"), "the same user again drops nothing")
+    assertTrue(KeliverCachedFrames.session("b"), "a change of user")
+    assertTrue(KeliverCachedFrames.session(null), "a sign-out")
+    assertFalse(KeliverCachedFrames.session(null))
+    KeliverCachedFrames.uninstall()
+    assertTrue(KeliverCachedFrames.session("b"), "a new process starts again")
+  }
+
+  @Test fun aChangeOfUserClearsTheFramesInMemoryAndTheModeAndAFrameOnScreenGoesAtOnce() = loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/user-before.png"), "the frame is up")
+    assertNotNull(wiring.storedFor(null), "the frame was read into memory")
+    runOnUiThread { KeliverCachedFrames.session("user-1") }
+    settle()
+    assertEquals(FrameStartMode.Parallel, wiring.startMode, "the first call only says who is signed in")
+    runOnUiThread { KeliverCachedFrames.session("user-2") }
+    settle()
+    assertNull(wiring.startMode, "no frame for the rest of this start")
+    assertTrue("userChanged" in event, "$event")
+    onNodeWithTag("fallback").assertExists()
+    // A screen created later in the process (rotation, opening it again) finds no frame of the other user in memory: it reads the store, which is empty.
+    assertNull(wiring.storedFor(null), "the in-memory frames went with the change")
+  }
+
+  @Test fun aFrameOnScreenGoesBeforeTheStoreHasFollowedTheChange() = loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+    runOnUiThread { KeliverCachedFrames.session("user-1") }
+    settle()
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/user-follow-before.png"), "the frame is up")
+    // `session` swallows what `follow` throws, so what is seen there is asserted after it.
+    var whileFollowing: androidx.compose.ui.graphics.ImageBitmap? = null
+    KeliverCachedFrames.session("user-2", follow = { target, account ->
+      settle()
+      whileFollowing = captureToImage()
+      target.session(account)
+    })
+    assertTrue(differingPixels(live1, whileFollowing!!, "template-a5/user-follow-held.png") != 0, "a's frame was still drawn while the store followed")
+  }
+
+  @Test fun aChangeOfUserTakesTheRunningScreensFrameDownAtOnce() = secondStart(FrameStartMode.CacheFirst, FrameLookup.Pending) { wiring, live1 ->
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/user-run-before.png"))
+    runOnUiThread { KeliverCachedFrames.session("user-1") }
+    runOnUiThread { KeliverCachedFrames.session("user-2") }
+    settle()
+    assertTrue("handOff:Discarded" in event, "the frame went at once: $event")
+  }
+
+  // ---- The host's hooks (A5's remainder): the start table's inputs, the loading screen's frame, and a failure at any step ----
+
+  @Test fun theStartTableIsFedByTheStartsChoiceAndCrashRollbackNeverShowsAFrame() {
+    val wiring = newWiring(newStore())
+    wiring.startChosen("parallel", crashRollback = false)
+    assertEquals(FrameStartMode.Parallel, wiring.startMode)
+    wiring.startChosen("cache-first", crashRollback = false)
+    assertEquals(FrameStartMode.CacheFirst, wiring.startMode)
+    wiring.startChosen("network-first", crashRollback = false)
+    assertEquals(FrameStartMode.NetworkFirst, wiring.startMode)
+    // Crash rollback has a say in this start (whatever mode it chose): never a frame.
+    for (wire in listOf("parallel", "cache-first", "network-first")) {
+      wiring.startChosen(wire, crashRollback = true)
+      assertNull(wiring.startMode, "rollback, $wire")
+    }
+    // A name the table does not know is no frame, never a guess.
+    wiring.startChosen("sideways", crashRollback = false)
+    assertNull(wiring.startMode)
+    // A new start forgets the last one's mode, lookup, release and stop.
+    wiring.startChosen("parallel", crashRollback = false)
+    wiring.lookupNamed("m2")
+    wiring.codeLoaded(7, "manifest-sha", "module-digest")
+    wiring.loadFailed()
+    wiring.beginStart()
+    assertNull(wiring.startMode)
+    assertEquals(FrameLookup.Pending, wiring.lookup)
+    assertNull(wiring.loadedRelease)
+    assertFalse(wiring.stopped)
+  }
+
+  @Test fun theLookupAndTheLoadedReleaseAreRecordedAsTheHostSawThem() {
+    val wiring = newWiring(newStore())
+    wiring.lookupConfirmed()
+    assertEquals(FrameLookup.Confirmed, wiring.lookup)
+    wiring.lookupFailed()
+    assertEquals(FrameLookup.Failed, wiring.lookup)
+    wiring.lookupNamed("m2")
+    assertEquals(FrameLookup.Named("m2"), wiring.lookup)
+    // The index named no sha256: it names a release that can match no frame.
+    wiring.lookupNamed(null)
+    assertEquals(FrameLookup.Named(""), wiring.lookup)
+    assertFalse(frameMayShow(FrameStartMode.NetworkFirst, wiring.lookup, release, release))
+    wiring.codeLoaded(7, "manifest-sha", "module-digest")
+    assertEquals(release, wiring.loadedRelease)
+    wiring.codeLoaded(null, "manifest-sha", "module-digest")
+    assertEquals(FrameRelease(0, "manifest-sha", "module-digest"), wiring.loadedRelease, "a manifest with no sequence is 0, as the cached release's record says")
+    // No sha256 of the manifest Zipline served: no identity, so nothing is recorded or compared.
+    wiring.codeLoaded(7, null, "module-digest")
+    assertNull(wiring.loadedRelease)
+  }
+
+  @Test fun aLoadFromTheCacheIsFiledUnderTheRecordsShaWithTheManifestsOwnSequenceAndDigest() {
+    val wiring = newWiring(newStore()) // its cachedRelease is `release` (7, manifest-sha, module-digest)
+    wiring.codeLoadedFromCache(7, "module-digest")
+    assertEquals(release, wiring.loadedRelease, "the cache loaded what the record says: the frame stays")
+    // The record says one release and the cache really held another: the identities differ, so the frame goes (2.8).
+    wiring.codeLoadedFromCache(8, "other-digest")
+    assertEquals(FrameRelease(8, "manifest-sha", "other-digest"), wiring.loadedRelease)
+    assertTrue(wiring.loadedRelease != release)
+    // No record, no identity.
+    val noRecord = CachedFrameWiring(newStore(), "app", { FrameKey(it, "e", "1", "s", "r", "c", "v") }, { null }, writer = FrameWriteExecutor.Inline)
+    noRecord.codeLoadedFromCache(7, "module-digest")
+    assertNull(noRecord.loadedRelease)
+  }
+
+  @Test fun theRecordedReleaseNeedsAShaAndADigest() {
+    assertEquals(FrameRelease(7, "sha", "digest"), recordedFrameRelease("sha", 7, "digest"))
+    assertEquals(FrameRelease(0, "sha", "digest"), recordedFrameRelease("sha", null, "digest"))
+    assertNull(recordedFrameRelease(null, 7, "digest"))
+    assertNull(recordedFrameRelease("sha", 7, null))
+    assertNull(recordedFrameRelease("", 7, "digest"))
+  }
+
+  @Test fun theHostInstallsTheWiringOnceAndOnlyWhenTheSwitchIsOn() {
+    val store = newStore()
+    KeliverCachedFrames.uninstall()
+    val before = KeliverCachedFrames.installed
+    installCachedFrames(store, "app", "engine", { "config" }, { release }, { true }, { event += it }, enabled = false)
+    assertEquals(before, KeliverCachedFrames.installed, "switched off: nothing installed")
+    installCachedFrames(null, "app", "engine", { "config" }, { release }, { true }, { event += it }, enabled = true)
+    assertEquals(before, KeliverCachedFrames.installed, "no store could be made: nothing installed")
+    // The store stays shut until the app says who is signed in (HOST, the default): fail closed.
+    installCachedFrames(store, "app", "engine", { "config" }, { release }, { true }, { event += it }, enabled = true)
+    val installed = assertNotNull(KeliverCachedFrames.installed)
+    assertNull(installed.store.read("app", installed.keyFor(release)).let { (it as? FrameRead.Hit)?.frame })
+    // The key carries the engine, the line's widget version, the schema hash and the device's configuration (dark mode among it).
+    val key = installed.keyFor(release)
+    assertEquals(listOf("engine", "0.5.0", hosttemplate.LINE_SCHEMA_HASH, "config"), listOf(key.engine, key.widgetVersion, key.schemaHash, key.configuration))
+    assertTrue(key.schemaHash.length == 64, key.schemaHash)
+    // A second call changes nothing (one wiring per process).
+    installCachedFrames(newStore(), "other", "engine", { "config" }, { release }, { true }, { event += it }, enabled = true)
+    assertTrue(KeliverCachedFrames.installed === installed)
+  }
+
+  /** The loading screen of a start: the template's [LoadingFrameOf] over a red fallback (today's loading screen), in its own composition. */
+  private fun SkikoComposeUiTest.startLoading(wiring: CachedFrameWiring?) {
+    val system = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+    setContent {
+      CorpusTheme {
+        Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp).testTag("slot")) {
+          LoadingFrameOf(wiring, system, null) { Box(Modifier.fillMaxSize().background(Color.Red).testTag("fallback")) }
+        }
+      }
+    }
+    settle()
+  }
+
+  /** Start 1 stored the item screen's frame; [body] runs on start 2's loading screen under [mode] and [lookup] (start 1's live pixels as the argument). */
+  private fun loadingStart(
+    mode: FrameStartMode?,
+    lookup: FrameLookup = FrameLookup.Pending,
+    prepare: (CachedFrameWiring) -> Unit = {},
+    body: SkikoComposeUiTest.(CachedFrameWiring, androidx.compose.ui.graphics.ImageBitmap) -> Unit,
+  ) {
+    val store = newStore()
+    val live1 = recordStart(store, batchesOf { ItemScreen(itemBindings) })!!
+    event.clear()
+    nowMs = 0
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val wiring = wiringOver(store, mode, lookup, loaded = null).also(prepare)
+      startLoading(wiring)
+      body(wiring, live1)
+    }
+  }
+
+  @Test fun underParallelTheLoadingScreenDrawsTheFrameBeforeTheHostRunsAndNoInputReachesIt() =
+    loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+      assertTrue("hit" in event, "the loading screen read the stored frame: $event")
+      assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/loading-frame.png"), "the frame is start 1's live screen, drawn with no running app")
+      // A dead frame: its buttons are not in the semantics tree, the fallback beneath it is not reachable, and a touch changes nothing.
+      onAllNodes(hasClickAction()).assertCountEquals(0)
+      onNodeWithTag("fallback").assertDoesNotExist()
+      onNodeWithTag("slot").performTouchInput { click(center) }
+      // (A touch advances the test clock, and the frame's progress indicator animates with time: pixels after it are not compared; the
+      // overlay's own consumption of pointer events is FrameHandOffInputTest's and CachedFrameContentTest's.)
+      onAllNodes(hasClickAction()).assertCountEquals(0)
+      onNodeWithTag("fallback").assertDoesNotExist()
+      assertFalse(event.any { it.startsWith("loadingHandOff:") }, "the frame is still up: $event")
+      // The lookup confirms the cached release: the frame stays (the host then shows the running app, drawing it in CachedFirstFrame).
+      runOnUiThread { wiring.lookupConfirmed() }
+      settle()
+      onNodeWithTag("fallback").assertDoesNotExist()
+      assertFalse(event.any { it.startsWith("loadingHandOff:") }, "a confirmed lookup keeps the frame: $event")
+    }
+
+  @Test fun theLoadingFrameGoesWhenTheLookupNamesAnotherRelease() = loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+    runOnUiThread { wiring.lookupNamed("another-manifest-sha") }
+    settle()
+    assertTrue(differingPixels(live1, captureToImage(), "template-a5/loading-named.png") != 0, "the frame is gone")
+    onNodeWithTag("fallback").assertExists()
+  }
+
+  @Test fun theLoadingFrameLeavesAtItsLimit() = loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+    nowMs = 5_000
+    mainClock.advanceTimeBy(6_000)
+    settle()
+    assertTrue("loadingHandOff:FrameTimeout" in event, "the frame's limit ran out while the lookup waited: $event")
+    assertTrue(wiring.endedWhileLoading, "the running screen draws no second frame")
+    assertTrue(differingPixels(live1, captureToImage(), "template-a5/loading-timeout.png") != 0, "today's loading screen shows")
+    onNodeWithTag("fallback").assertExists()
+  }
+
+  @Test fun theFramesFirstDrawIsStampedOnceAndTheLimitCountsFromIt() = loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+    assertEquals(0L, wiring.frameShownMillis, "the loading screen drew the frame at 0 ms")
+    assertEquals(5_000L, wiring.frameLimitLeftMillis())
+    assertEquals(dev.keliver.treehouse.composeui.FrameHandOff({ 0L }).frameLimitMillis, hosttemplate.LINE_FRAME_LIMIT_MILLIS, "the template's limit is the library's")
+    nowMs = 2_000
+    assertEquals(3_000L, wiring.frameLimitLeftMillis(), "2 s of the one limit are gone")
+    runOnUiThread { wiring.frameShown() }
+    assertEquals(0L, wiring.frameShownMillis, "a later draw does not move the first one")
+    nowMs = 9_000
+    assertEquals(0L, wiring.frameLimitLeftMillis())
+  }
+
+  @Test fun theOneLimitRunsFromTheFirstDrawAcrossTheLoadingAndTheRunningScreen() {
+    val store = newStore()
+    recordStart(store, batchesOf { ItemScreen(itemBindings) })
+    event.clear()
+    nowMs = 0
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val wiring = wiringOver(store, FrameStartMode.Parallel, loaded = release)
+      val system = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      var running by mutableStateOf(false)
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) {
+            // The host's own switch: one pass flips Loading to Running (the loading screen leaves, the running screen composes).
+            if (!running) {
+              LoadingFrameOf(wiring, system, null) { Box(Modifier.fillMaxSize().background(Color.Red)) }
+            } else {
+              CachedFirstFrame(wiring, system, Modifier.fillMaxSize()) { _, _, _ -> Box(Modifier.fillMaxSize().testTag("live")) }
+            }
+          }
+        }
+      }
+      settle()
+      assertEquals(0L, wiring.frameShownMillis)
+      nowMs = 3_000
+      runOnUiThread { running = true }
+      settle()
+      assertFalse(event.any { it.startsWith("loadingHandOff:") || it.startsWith("handOff:") }, "the frame is still up after the switch: $event")
+      onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0) // announced once, on the loading screen: not again
+      nowMs = 4_900
+      mainClock.advanceTimeBy(6_000)
+      assertFalse(event.any { it.startsWith("handOff:") }, "4.9 s after the first draw: still up: $event")
+      nowMs = 5_000
+      mainClock.advanceTimeBy(6_000)
+      assertTrue("handOff:FrameTimeout" in event, "5 s after the FIRST draw (not 5 s after the switch): $event")
+      assertEquals(1, event.count { it == "shown" }, "one shown event for the start: $event")
+    }
+  }
+
+  @Test fun noLoadingFrameWithoutAModeUnderNetworkFirstWithAStopOrAfterCrashRollback() {
+    // No mode (the start table has not decided, or a step failed): today's loading screen only.
+    loadingStart(null) { _, live1 ->
+      onNodeWithTag("fallback").assertExists()
+      assertTrue(differingPixels(live1, captureToImage(), "template-a5/loading-nomode.png") != 0)
+    }
+    // network-first has no frame until the lookup names the frame's own manifest (the host is Running by then).
+    loadingStart(FrameStartMode.NetworkFirst) { _, _ -> onNodeWithTag("fallback").assertExists() }
+    // The code stopped: the frame goes.
+    loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+      runOnUiThread { wiring.loadFailed() }
+      settle()
+      onNodeWithTag("fallback").assertExists()
+    }
+    // Crash rollback decided this start: no frame whatever mode the table chose.
+    loadingStart(FrameStartMode.Parallel, prepare = { it.startChosen("parallel", crashRollback = true) }) { _, _ ->
+      onNodeWithTag("fallback").assertExists()
+    }
+  }
+
+  @Test fun aCachedReleaseTheAppCannotReadIsTodaysStartNotACrash() {
+    val store = newStore()
+    recordStart(store, batchesOf { ItemScreen(itemBindings) })
+    event.clear()
+    val broken = CachedFrameWiring(
+      store = store,
+      cacheName = "app",
+      keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
+      cachedRelease = { error("the record is unreadable") },
+      report = { event += it },
+      writer = FrameWriteExecutor.Inline,
+      nowMillis = { nowMs },
+    ).also { KeliverCachedFrames.install(it, FrameAccounts.NONE) }.primed(FrameStartMode.Parallel)
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      startLoading(broken)
+      onNodeWithTag("fallback").assertExists()
+    }
+    assertTrue("failed:release" in event, "$event")
+    assertNull(broken.startMode, "the step failed: no frame for the rest of this start")
+  }
+
+  @Test fun aFrameTheStoreCannotReadIsNoFrameAndTheLiveContentStillShowsAndRecords() {
+    val store = newStore()
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    val live1 = recordStart(store, batches)!!
+    event.clear()
+    // The cached release's record cannot be read (a read of the frame fails), but the release the code loaded is known: the live content
+    // composes alone (no hand-off hides it), shows today's screen, and still records the next start's frame under that release.
+    val newer = FrameRelease(8, "newer-manifest", "newer-modules")
+    val unreadable = CachedFrameWiring(
+      store = store,
+      cacheName = "app",
+      keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
+      cachedRelease = { error("the record is unreadable") },
+      report = { event += it },
+      writer = FrameWriteExecutor.Inline,
+      nowMillis = { nowMs },
+    ).also { KeliverCachedFrames.install(it, FrameAccounts.NONE) }.primed(FrameStartMode.CacheFirst, loaded = newer)
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(unreadable, feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      assertFalse(event.any { it.startsWith("handOff:") }, "no hand-off was started: $event")
+      assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/unreadable-live.png"), "today's screen")
+      runOnUiThread { feed.close() }
+    }
+    assertTrue("failed:read" in event, "the failing wiring was composed and said so: $event")
+    assertNull(unreadable.startMode, "the step failed: no frame for the rest of this start")
+    assertTrue(event.any { it.startsWith("written:") }, "and the live content still records: $event")
+    assertNotNull(readStored(store, newer), "under the release the code loaded")
+  }
+
+  // (FrameStore itself swallows a failing disk and closes: the two seams below stand in for a failure it did not absorb.)
+  @Test fun anInstallThatFailsIsNoFrameAndNeverAFailedStart() {
+    installCachedFrames(
+      newStore(), "app", "engine", { "config" }, { release }, { true }, { event += it },
+      enabled = true, accounts = FrameAccounts.NONE, open = { _, _ -> error("the store cannot open") },
+    )
+    assertNull(KeliverCachedFrames.installed, "nothing installed")
+    assertTrue("failed:install" in event, "$event")
+  }
+
+  @Test fun aSessionThatThrowsIsNoFrameAndNeverACrash() {
+    val wiring = newWiring(newStore()).also { KeliverCachedFrames.install(it, FrameAccounts.HOST) }.primed(FrameStartMode.CacheFirst)
+    val failing: (FrameStore, String?) -> Unit = { _, _ -> error("the store cannot follow") }
+    assertTrue(KeliverCachedFrames.session("a", follow = failing), "the first call, failing: the prefetched responses still go")
+    assertTrue("failed:session" in event, "the failure is reported, not thrown: $event")
+    assertNull(wiring.startMode, "no frame for the rest of this start")
+    assertTrue(KeliverCachedFrames.session("b", follow = failing), "a change of user, failing")
+    assertFalse(KeliverCachedFrames.session("b", follow = failing), "the same user: nothing to drop")
+  }
+
+  @Test fun theHostsCallsInTheOrderTheStartMakesThem() {
+    val wiring = newWiring(newStore()).also { KeliverCachedFrames.install(it, FrameAccounts.NONE) }
+    // KeliverHost.start / MainViewController.start: begin, then the choice, then the lookup, then the code (a start's patches in this order).
+    KeliverCachedFrames.beginStart()
+    KeliverCachedFrames.startChosen("parallel", crashRollback = false, belowFloor = false)
+    KeliverCachedFrames.lookupConfirmed()
+    KeliverCachedFrames.codeLoaded(7, "manifest-sha", "module-digest")
+    assertEquals(FrameStartMode.Parallel, wiring.startMode)
+    assertEquals(FrameLookup.Confirmed, wiring.lookup)
+    assertEquals(release, wiring.loadedRelease)
+    // A `begin` that came after the others would erase them: it is the first call of `start()`, before anything the start decides.
+    KeliverCachedFrames.beginStart()
+    assertNull(wiring.startMode)
+    assertEquals(FrameLookup.Pending, wiring.lookup)
+    assertNull(wiring.loadedRelease)
+    // And a failure (`codeLoadFailed`, a crash) after the choice stops this start's frame.
+    KeliverCachedFrames.startChosen("cache-first", crashRollback = false)
+    KeliverCachedFrames.loadFailed()
+    assertTrue(wiring.stopped)
+  }
+
+  @Test fun aCachedReleaseBelowTheRaisedFloorNeverShowsItsFrame() {
+    assertTrue(cachedBelowFloor(3, 5))
+    assertFalse(cachedBelowFloor(5, 5))
+    assertFalse(cachedBelowFloor(7, 0))
+    assertTrue(cachedBelowFloor(null, 1), "no sequence recorded is 0, as the frame's identity files it")
+    assertTrue(cachedBelowFloor(7, Long.MAX_VALUE), "an unreadable floor refuses all")
+    val wiring = newWiring(newStore())
+    wiring.startChosen("cache-first", crashRollback = false, belowFloor = cachedBelowFloor(3, 5))
+    assertNull(wiring.startMode, "below the floor: no frame, whatever the table chose")
+    wiring.startChosen("cache-first", crashRollback = false, belowFloor = cachedBelowFloor(5, 5))
+    assertEquals(FrameStartMode.CacheFirst, wiring.startMode)
+  }
+
+  @Test fun theKeysLocaleCarriesTheConfigurationsAndTheProcessDefault() {
+    assertEquals("en-US", hosttemplate.frameLocaleKey("en-US", "en-US"))
+    assertEquals("en-US|hi-IN", hosttemplate.frameLocaleKey("en-US", "hi-IN"), "a per-app language only the process carries is another key")
+  }
+
+  @Test fun theSwitchOffCostsNothing() {
+    assertFalse(HostFeatures.cachedFrames)
+    val store = newStore()
+    val root = directories.last()
+    KeliverCachedFrames.uninstall()
+    // The host's install call, as shipped (the switch off): nothing installed, the store never touched.
+    installCachedFrames(store, "app", "engine", { error("not read") }, { error("not read") }, { error("not read") }, { error("no report") })
+    assertNull(KeliverCachedFrames.installed)
+    // Every hook is a no-op with nothing installed.
+    KeliverCachedFrames.beginStart()
+    KeliverCachedFrames.startChosen("parallel", crashRollback = false)
+    KeliverCachedFrames.lookupConfirmed()
+    KeliverCachedFrames.lookupFailed()
+    KeliverCachedFrames.lookupNamed("m")
+    KeliverCachedFrames.codeLoaded(1, "m", "d")
+    KeliverCachedFrames.codeLoadedFromCache(1, "d")
+    KeliverCachedFrames.loadFailed()
+    KeliverCachedFrames.clear("route")
+    // session() answers (the host's prefetch rule does not depend on the switch) and, with no store (switch off), touches no disk.
+    assertTrue(KeliverCachedFrames.session("a", null))
+    assertEquals(0L, Files.list(root).use { entries -> entries.count() }, "no file or directory was made")
+    // The loading screen is today's, whatever the wiring says: the host passes null while the switch is off.
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      startLoading(null)
+      onNodeWithTag("fallback").assertExists()
+      onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0)
+    }
+  }
+
+  @Test fun underParallelAScreenReaderHearsLoadingOnceWhileTheFrameIsUp() = loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+    onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(1)
+    assertTrue(wiring.loadingAnnounced)
+    runOnUiThread { wiring.lookupNamed("another-manifest-sha") }
+    settle()
+    onNodeWithTag("fallback").assertExists()
+    onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0)
+  }
+
+  @Test fun aCodeLoadFailureTakesTheFrameDown() = secondStart(FrameStartMode.CacheFirst, FrameLookup.Pending) { wiring, live1 ->
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/stop-frame.png"))
+    runOnUiThread { wiring.loadFailed() }
+    mainClock.advanceTimeByFrame()
+    mainClock.advanceTimeByFrame()
+    assertTrue("handOff:GuestStopped" in event, "the code failed: $event")
+  }
+
+  @Test fun underParallelAFailedLookupKeepsTheFrameAsTheCachedReleaseShows() = secondStart(FrameStartMode.Parallel, FrameLookup.Pending) { wiring, live1 ->
+    runOnUiThread { wiring.lookupFailed() }
+    settle()
+    assertFalse(event.any { it.startsWith("handOff:") }, "a failed lookup shows the cached release, so its frame: $event")
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/parallel-failed.png"))
   }
 
   private companion object {

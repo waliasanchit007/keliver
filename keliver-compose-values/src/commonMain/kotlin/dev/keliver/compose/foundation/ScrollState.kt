@@ -307,6 +307,8 @@ public class ScrollStateWire(public val initial: Int, public val command: Scroll
 }
 
 public object ScrollStateWireCodec : JsonCodec<ScrollStateWire>("dev.keliver.compose.ScrollState") {
+  override fun harmless(): ScrollStateWire = ScrollStateWire(0, null)
+
   override fun toJson(value: ScrollStateWire): JsonElement {
     val c = value.command
     if (c == null && value.stateId == 0) return JsonPrimitive(value.initial)
@@ -327,6 +329,8 @@ public object ScrollStateWireCodec : JsonCodec<ScrollStateWire>("dev.keliver.com
 
 /** The editor and the host read the initial offset of a guest [ScrollState] by this codec (its commands are not editable). */
 public object ScrollStateCodec : JsonCodec<ScrollState>("dev.keliver.compose.ScrollState") {
+  override fun harmless(): ScrollState = ScrollState(0)
+
   // The id is this process's, so it is not part of the value written: the editor's document holds the initial offset.
   override fun toJson(value: ScrollState): JsonElement = JsonPrimitive(value.initial)
   override fun fromJson(json: JsonElement): ScrollState = ScrollState(ScrollStateWireCodec.fromJson(json).initial)

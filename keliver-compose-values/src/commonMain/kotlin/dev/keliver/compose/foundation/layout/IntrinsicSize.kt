@@ -16,6 +16,7 @@
 package dev.keliver.compose.foundation.layout
 
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -29,6 +30,9 @@ import kotlinx.serialization.json.jsonPrimitive
 public enum class IntrinsicSize { Min, Max }
 
 public object IntrinsicSizeCodec : JsonCodec<IntrinsicSize>("dev.keliver.compose.IntrinsicSize") {
+  override fun harmless(): IntrinsicSize = IntrinsicSize.Min
   override fun toJson(value: IntrinsicSize): JsonElement = JsonPrimitive(value.name)
-  override fun fromJson(json: JsonElement): IntrinsicSize = IntrinsicSize.valueOf(json.jsonPrimitive.content)
+  override fun fromJson(json: JsonElement): IntrinsicSize = json.jsonPrimitive.content.let { name ->
+    IntrinsicSize.entries.firstOrNull { it.name == name } ?: unknownForm("an IntrinsicSize '${name.take(16)}'", IntrinsicSize.Min)
+  }
 }

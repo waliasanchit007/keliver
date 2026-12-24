@@ -108,6 +108,26 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `Arrangement` — object
 - `IntrinsicSize` — class
 - `PaddingValues` — class; function
+- `WindowInsets` — class; function
+- `WindowInsetsSides` — class
+- `add` — extension function on `WindowInsets`
+- `asPaddingValues` — extension function on `WindowInsets`
+- `captionBar` — extension property on `WindowInsets.Companion`
+- `displayCutout` — extension property on `WindowInsets.Companion`
+- `exclude` — extension function on `WindowInsets`
+- `ime` — extension property on `WindowInsets.Companion`
+- `mandatorySystemGestures` — extension property on `WindowInsets.Companion`
+- `navigationBars` — extension property on `WindowInsets.Companion`
+- `only` — extension function on `WindowInsets`
+- `safeContent` — extension property on `WindowInsets.Companion`
+- `safeDrawing` — extension property on `WindowInsets.Companion`
+- `safeGestures` — extension property on `WindowInsets.Companion`
+- `statusBars` — extension property on `WindowInsets.Companion`
+- `systemBars` — extension property on `WindowInsets.Companion`
+- `systemGestures` — extension property on `WindowInsets.Companion`
+- `tappableElement` — extension property on `WindowInsets.Companion`
+- `union` — extension function on `WindowInsets`
+- `waterfall` — extension property on `WindowInsets.Companion`
 
 ### `import dev.keliver.compose.foundation.lazy.*`
 

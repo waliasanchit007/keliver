@@ -493,7 +493,8 @@ internal class CanvasArgs(
     return try {
       // Review of #576: a static `Brush` the document keeps as written (`{"code":"Brush.…"}`) is read here, into the guest's own brush.
       if (codec === dev.keliver.compose.ui.graphics.BrushCodec) keptBrush(json)?.let { return it as T }
-      Json.decodeFromString(codec, json)
+      // Strict here: a host draws a harmless value for a form it cannot read, the canvas says the document's value was not read.
+      if (codec is dev.keliver.compose.wire.JsonCodec<*>) codec.fromJson(Json.parseToJsonElement(json)) as T else Json.decodeFromString(codec, json)
     } catch (e: Exception) {
       env.problem("$owner: `$name` could not be read from the document (${e::class.simpleName}: ${e.message?.take(80)})")
       null
