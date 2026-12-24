@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
@@ -312,7 +313,8 @@ internal fun hostFling(json: String): HostFling? {
       val p = pair.jsonArray
       table += p[0].jsonPrimitive.float to p[1].jsonPrimitive.float
     }
-    val spec = o["spec"]?.let { AnimationSpecWire(it).toAnimationSpec<Float>() } ?: AnchoredDraggableDefaults.SnapAnimationSpec
+    // decode() first: a spec that cannot be read gives the default fling, not the tween toAnimationSpec falls back to.
+    val spec = o["spec"]?.let { AnimationSpecWire(it).also { w -> w.decode() }.toAnimationSpec<Float>() } ?: AnchoredDraggableDefaults.SnapAnimationSpec
     HostFling({ distance -> flingThreshold(table, distance) }, spec)
   } catch (e: Exception) {
     reportMismatchOnce("a draggable's fling that this host cannot read (${e::class.simpleName}); the default fling instead")

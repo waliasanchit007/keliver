@@ -1397,8 +1397,8 @@ Fixed by the MS4-18 remainder (design §32): `SwipeToDismissBox(onDismiss)` (enu
   host needs the answer at once): passing one is a compile error, not a message.
 - `SnackbarHost`'s `snackbar` slot is the host's: it takes a `SnackbarData`, which has no mirror, so a guest cannot theme its
   snackbars (owner decision 7). `showSnackbar(message, actionLabel, withDismissAction)` crosses; `SnackbarVisuals` and `duration` do not.
-- Every drawer sheet's `windowInsets` and `Scaffold`'s `contentWindowInsets` are host-only (no `WindowInsets` mirror, Gate B part b).
-  Passing one is the error overload.
+- ~~Every drawer sheet's `windowInsets` and `Scaffold`'s `contentWindowInsets` are host-only~~ — FIXED: a guest describes window insets and the
+  host's Compose resolves them (design §46, U78). Reading an inset as a number is still a compile error.
 
 Plan: docs/MS4_PLAN.md, "MS4-18's remainder".
 
@@ -4015,7 +4015,7 @@ A fix would send the edit as a change against the text the guest read (a version
 so the host's undo history holds two entries, and one undo step restores the selection or the text but not both. Compose's `edit` commits text and selection as one
 change, one undo entry. Sending them as one command (a new member appended to the `TextFieldState` remote object's tags) would fix it; not done in 0.5.0 unless asked.
 
-### U76. `BasicTextField`, `TextField` and `OutlinedTextField` have no `TextFieldValue` overload in the guest — FIXED in `feat/text-field-value` (design §45.2; core lock level 33; found 2026-12-23, review of PR #570, item 6)
+### U76. `BasicTextField`, `TextField` and `OutlinedTextField` have no `TextFieldValue` overload in the guest — FIXED in `feat/text-field-value` (design §45.2; core lock level 34; found 2026-12-23, review of PR #570, item 6)
 **Fixed:** the three overloads are generated (the `value` property and the `onValueChange` argument cross as `TextFieldValueWire`), the host keeps text, selection and composition locally until the guest
 has answered (`ReconciledText`, one class for the `String` and the value fields), a caret drag is at most one event per frame; `var v by remember { mutableStateOf(TextFieldValue("")) }` compiles with Compose's
 imports. Annotated text in the value: a debug host throws, a release host reports once and sends plain text. A guest's own change while the user typed on (a clear on Send, a formatter) is applied with that typing
@@ -4040,3 +4040,24 @@ in all; the `DrawScope` placeholder's removal must precede the freeze). DECIDED 
 `GraphicsLayerScope.shape`, `.blendMode`, `.colorFilter`, `.renderEffect` and `SemanticsPropertyReceiver.shape`. Nothing that compiles today with Compose's imports sets them (they take record types); the fix is the values type.
 Adding values-typed OVERLOADS of the functions is no way out either: the defaulted record parameters make `drawCircle(Color.Red)` ambiguous (design §45.5, "Why added overloads are wrong").
 A styled `VisualTransformation.filter` result (syntax highlighting) is refused at RUNTIME, where `TransformedText` is returned, not at compile time.
+
+### U84. A bundle that finished loading after its app was closed crashed the process — FIXED in 0.5.0 (found 2026-12-23, CI run 51302504796, emulator)
+Under the start policy `parallel` the cached release finished loading 3 ms before the lookup named a newer one; the host closed the cached release's `TreehouseApp`; the loaded code then reached `createCodeSession` on the Zipline
+thread, which did `spec ?: error("closed")`: `IllegalStateException: closed`, uncaught, and the process died with an update waiting.
+**Who could meet it:** an app on the released 0.4.1 has the same library line, but the host templates of tools 0.3.18 and before never close a `TreehouseApp` (they start `network-first`), so only a host that calls `close()` itself while
+code is loading, in a window of a few milliseconds. The `parallel` start, which closes a losing app, is not in a released template.
+**Fixed:** late code is dropped quietly: its Zipline is closed on the Zipline thread and nothing is reported as a failure. The same fix covers what was found beside it: Ziplines the loader had sent to a cancelled collector
+(`stop`, `restart`, `close`) were never closed; `close()` shut the Zipline thread down before a load still finishing could close what it made (on iOS those tasks were dropped, so the QuickJS instance leaked); `start()` and `restart()`
+after `close()` threw (a crashed screen's restart button can outlive its app), and now do nothing; a call end or uncaught exception after a code session's publisher closed would have thrown.
+Tests: `ClosedAppLateCodeTest` (runs with `-PkeliverWithTestApp`).
+
+### U78. Window insets and the font scale: what a guest can write, what stays a compile error, what a host does not send — built in `feat/window-insets` (design §46; found 2026-12-23, the everyday-screens review)
+
+The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowInsets(top = 8.dp)`, `only`, `union`, `add`, `exclude`, the `*Defaults` insets) and the host's own Compose resolves them, so consumption and the keyboard's animation are Compose's and cost no message per frame. **A Scaffold does not consume the insets it turns into padding** (Compose's own sample: "consume insets as scaffold doesn't do it by default"): write `Modifier.padding(inner).consumeWindowInsets(inner)` before an `imePadding()` or a `systemBarsPadding()`, as in Compose.
+- **`asPaddingValues()`** is a described `PaddingValues` (`contentPadding = WindowInsets.navigationBars.asPaddingValues()`), resolved by the host with Compose's own function, so it ignores consumption as Compose's does. Its numbers cannot be read in a guest: reading one (`calculateTopPadding()`) throws with the reason.
+- **Still a compile error, with its reason:** reading an inset as a number (`getLeft`, `getTop`, `getRight`, `getBottom` with a density) and `asPaddingValues(density)`.
+- **A name this host does not know** (a newer guest's inset name or form, or a kind inside another value) is reported once and harmless (zero insets), never thrown (§46).
+- **Not generated:** `onConsumedWindowInsetsChanged`, `recalculateWindowInsets`, `fitInside`/`fitOutside` (rulers), `MutableWindowInsets`, `WindowInsetsAnimation`, `WindowInsetsRulers`: error stubs as before.
+- **`fontScale`:** `UiConfiguration.fontScale` and `LocalDensity.current.fontScale` are the host's (Android's views host, `RedwoodContent` and `TreehouseContent` send it); **the iOS `RedwoodUIView` (the non-Compose view host) sends 1.0, and so does the web's `RedwoodHTMLElementView`**, because UIKit has no one number for it (`UIFontMetrics` scales per text style). A Compose iOS host sends Compose's. The `sp` conversions (`TextUnit.toPx()`, `Dp.toSp()`, …) are compile errors: Android 14 and later scale text non-linearly, so `sp * fontScale` is not the host's own number.
+- **`LocalDensity` is an object, not a `ProvidableCompositionLocal`:** `LocalDensity.current` works; `LocalDensity provides …` is a compile error (a guest-provided density would change only what the guest reads).
+- **A sheet's `contentWindowInsets`** is a composable lambda in Compose: the guest runs it in composition (it only describes) and sends the description.

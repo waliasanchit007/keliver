@@ -137,6 +137,7 @@ public open class RedwoodLayout(
         View.LAYOUT_DIRECTION_RTL -> LayoutDirection.Rtl
         else -> throw IllegalArgumentException("layoutDirection must be LTR or RTL")
       },
+      fontScale = config.fontScale.toDouble(),
     )
   }
 }

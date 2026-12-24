@@ -194,6 +194,7 @@
   </widget>
   <widget tag="23" type="dev.keliver.compose.core.GenTopAppBar1">
     <property tag="5" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="6" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="7" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
     <property tag="8" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <event tag="9" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
@@ -248,6 +249,7 @@
     <property tag="6" name="floatingActionButtonPosition" type="dev.keliver.compose.wire.CallRecordWire?" />
     <property tag="7" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="8" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="9" name="contentWindowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="11" name="contentPadding" type="kotlin.Int" />
     <event tag="12" name="contentPaddingReport" params="kotlin.Float,kotlin.Float,kotlin.Float,kotlin.Float" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -885,6 +887,7 @@
   </widget>
   <widget tag="82" type="dev.keliver.compose.core.GenCenterAlignedTopAppBar1">
     <property tag="5" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="6" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="7" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
     <property tag="8" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <event tag="9" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
@@ -896,6 +899,7 @@
   <widget tag="83" type="dev.keliver.compose.core.GenMediumTopAppBar1">
     <property tag="5" name="collapsedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="6" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="7" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
     <property tag="9" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <event tag="10" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
@@ -907,6 +911,7 @@
   <widget tag="84" type="dev.keliver.compose.core.GenLargeTopAppBar1">
     <property tag="5" name="collapsedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="6" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="7" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
     <property tag="9" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <event tag="10" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
@@ -920,6 +925,7 @@
     <property tag="5" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="6" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="7" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="8" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="9" name="floatingActionButtonPresent" type="kotlin.Boolean" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="actions" />
@@ -930,6 +936,7 @@
     <property tag="3" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="4" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="5" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="6" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="7" name="content" />
   </widget>
@@ -937,12 +944,14 @@
     <property tag="2" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="3" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="4" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="5" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="6" name="content" />
   </widget>
   <widget tag="88" type="dev.keliver.compose.core.GenNavigationRail1">
     <property tag="2" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="3" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="7" name="headerPresent" type="kotlin.Boolean" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="4" name="header" />
@@ -1074,6 +1083,7 @@
     <property tag="3" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="4" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="5" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="6" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="7" name="content" />
   </widget>
@@ -1083,6 +1093,7 @@
     <property tag="4" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="5" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="6" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="7" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="9" name="drawerStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="8" name="content" />
@@ -1092,6 +1103,7 @@
     <property tag="3" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="4" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="5" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="6" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="7" name="content" />
   </widget>
@@ -1101,6 +1113,7 @@
     <property tag="4" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="5" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="6" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="7" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="9" name="drawerStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="8" name="content" />
@@ -1110,6 +1123,7 @@
     <property tag="3" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="4" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="5" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="6" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="7" name="content" />
   </widget>
@@ -1178,6 +1192,7 @@
     <property tag="2" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
     <property tag="3" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="4" name="colors" type="dev.keliver.compose.material3.WideNavigationRailColors?" />
+    <property tag="6" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="10" name="headerPresent" type="kotlin.Boolean" />
     <event tag="9" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -1791,6 +1806,39 @@
     <property name="scaleX" type="kotlin.Float" />
     <property name="scaleY" type="kotlin.Float" />
   </modifier>
+  <modifier tag="76" type="dev.keliver.compose.core.GenWindowInsetsPadding1">
+    <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
+  </modifier>
+  <modifier tag="77" type="dev.keliver.compose.core.GenConsumeWindowInsets1">
+    <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
+  </modifier>
+  <modifier tag="78" type="dev.keliver.compose.core.GenConsumeWindowInsets2">
+    <property name="paddingValues" type="dev.keliver.compose.foundation.layout.PaddingValues" />
+  </modifier>
+  <modifier tag="79" type="dev.keliver.compose.core.GenWindowInsetsTopHeight1">
+    <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
+  </modifier>
+  <modifier tag="80" type="dev.keliver.compose.core.GenWindowInsetsBottomHeight1">
+    <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
+  </modifier>
+  <modifier tag="81" type="dev.keliver.compose.core.GenWindowInsetsStartWidth1">
+    <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
+  </modifier>
+  <modifier tag="82" type="dev.keliver.compose.core.GenWindowInsetsEndWidth1">
+    <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
+  </modifier>
+  <modifier tag="83" type="dev.keliver.compose.core.GenStatusBarsPadding1" />
+  <modifier tag="84" type="dev.keliver.compose.core.GenNavigationBarsPadding1" />
+  <modifier tag="85" type="dev.keliver.compose.core.GenSystemBarsPadding1" />
+  <modifier tag="86" type="dev.keliver.compose.core.GenImePadding1" />
+  <modifier tag="87" type="dev.keliver.compose.core.GenSafeDrawingPadding1" />
+  <modifier tag="88" type="dev.keliver.compose.core.GenSafeContentPadding1" />
+  <modifier tag="89" type="dev.keliver.compose.core.GenSafeGesturesPadding1" />
+  <modifier tag="90" type="dev.keliver.compose.core.GenDisplayCutoutPadding1" />
+  <modifier tag="91" type="dev.keliver.compose.core.GenCaptionBarPadding1" />
+  <modifier tag="92" type="dev.keliver.compose.core.GenWaterfallPadding1" />
+  <modifier tag="93" type="dev.keliver.compose.core.GenSystemGesturesPadding1" />
+  <modifier tag="94" type="dev.keliver.compose.core.GenMandatorySystemGesturesPadding1" />
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="label" type="kotlin.String" />
     <property name="param" type="kotlin.String" />

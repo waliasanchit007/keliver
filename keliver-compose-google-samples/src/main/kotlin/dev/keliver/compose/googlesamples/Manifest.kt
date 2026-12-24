@@ -20,6 +20,7 @@ import java.io.File
 /**
  * A sample's class, worst first after [Compiles] (the research spike's classes, eff-samples):
  * - [Compiles]: both copies compile; the build compiles it, and the oracles render it if it is runnable;
+ * - [Unpromoted]: both copies compile, but it is not compared (see the class);
  * - [Ms4]: every root cause is API a named MS4 (or #312) pull request was to generate;
  * - [Experimental]: Compose API behind a non-Material 3 experimental opt-in, new in 1.12;
  * - [NoPr]: generatable in principle, but no pull request names it (or it is in MS4-44…51);
@@ -30,6 +31,13 @@ import java.io.File
  */
 enum class SampleClass(val label: String) {
   Compiles("compiles"),
+
+  /**
+   * Both copies compile, but the build does not compile it, so no test compares it with Compose. The line must say why
+   * (`everyLineThatDoesNotCompileSaysWhy`): without this class a compiling sample that draws something else than Compose
+   * would be silent (`probeGoogleSamples` fails on a compiling sample that is neither `compiles` nor this).
+   */
+  Unpromoted("unpromoted"),
   Ms4("ms4"),
   Experimental("experimental"),
   NoPr("nopr"),

@@ -40,5 +40,6 @@ public class CallRecordWire(public val json: JsonElement) {
   public object Codec : JsonCodec<CallRecordWire>("dev.keliver.compose.wire.CallRecordWire") {
     override fun toJson(value: CallRecordWire): JsonElement = value.json
     override fun fromJson(json: JsonElement): CallRecordWire = CallRecordWire(json)
+    override fun harmless(): CallRecordWire = CallRecordWire(kotlinx.serialization.json.JsonArray(emptyList()))
   }
 }

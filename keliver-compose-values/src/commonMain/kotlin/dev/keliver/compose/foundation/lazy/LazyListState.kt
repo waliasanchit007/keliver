@@ -179,6 +179,8 @@ public class LazyListStateWire(
 }
 
 public object LazyListStateWireCodec : JsonCodec<LazyListStateWire>("dev.keliver.compose.LazyListState") {
+  override fun harmless(): LazyListStateWire = LazyListStateWire(0, 0, null)
+
   override fun toJson(value: LazyListStateWire): JsonElement = buildJsonObject {
     put("i", value.initialIndex)
     put("o", value.initialOffset)

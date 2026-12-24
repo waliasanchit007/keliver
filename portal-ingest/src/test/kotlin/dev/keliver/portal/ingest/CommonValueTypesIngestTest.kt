@@ -182,6 +182,41 @@ class CommonValueTypesIngestTest {
     assertEquals(src, (WriteBack.attempt(src, doc, fileName = "S.kt", base = doc) as? WriteBack.Outcome.Merged)?.text ?: src)
   }
 
+  /** Window insets (design §46): a static `WindowInsets` argument is kept as written, a bound one stays RawCode with the reason, and the source round-trips. */
+  @Test fun staticWindowInsetsAreKeptAsWrittenAndABoundOneIsNot() {
+    val insets = "WindowInsets.statusBars.union(WindowInsets.ime).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)"
+    val json = roundTrip(insets, ComposeValues.WINDOW_INSETS)
+    assertTrue(json.startsWith("{\"code\":"), json)
+    assertEquals(insets, ComposeValues.spell(ComposeValues.WINDOW_INSETS, json).text)
+    roundTrip("WindowInsets(left = 6.dp, top = 4.dp)", ComposeValues.WINDOW_INSETS)
+    roundTrip("WindowInsets(0)", ComposeValues.WINDOW_INSETS)
+    val bound = ComposeValues.read(expr("WindowInsets.systemBars.exclude(inner)"), ComposeValues.WINDOW_INSETS)
+    assertTrue(bound is ComposeValues.Read.No && "out of scope" in bound.why, bound.toString())
+
+    val src = (
+      listOf(
+        "package app.screens",
+        "",
+        "import androidx.compose.runtime.Composable",
+        "import dev.keliver.compose.foundation.layout.Box",
+        "import dev.keliver.compose.foundation.layout.WindowInsets",
+        "import dev.keliver.compose.foundation.layout.statusBars",
+        "import dev.keliver.compose.foundation.layout.windowInsetsPadding",
+        "import dev.keliver.compose.ui.Modifier",
+        "",
+        "@Composable",
+        "fun S() {",
+        "  Box(Modifier.windowInsetsPadding(WindowInsets.statusBars))",
+        "}",
+      )
+      ).joinToString("\n") + "\n"
+    val rec = Recognizer.recognize("app/screens/S.kt", src) ?: error("no screen")
+    assertEquals(emptyList(), rec.rawReasons)
+    assertEquals(emptyList(), raws(rec.root))
+    val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    assertEquals(src, (WriteBack.attempt(src, doc, fileName = "S.kt", base = doc) as? WriteBack.Outcome.Merged)?.text ?: src)
+  }
+
   @Test fun aMaskBorderWithASegmentedButtonDefaultsBorderIsNotRawCode() {
     // The generated corpus's S141, the one inner cause MS4-29e left: a BorderStroke from a `*Defaults` call as a modifier's argument.
     val src = (

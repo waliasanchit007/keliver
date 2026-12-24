@@ -30,6 +30,7 @@ import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.safeDrawingPadding
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
@@ -68,7 +69,7 @@ fun TapPresenter(): TapBindings {
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun TapScreen(b: TapBindings) {
-  Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text("${b.label}: ${b.count}")
     TextField(
       value = b.label,

@@ -765,7 +765,8 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
 - *The off switch and the default.* `HostFeatures.cachedFrames` (one line, `false`): off declares no `keliver.cachedFrame@1`, builds nothing and
   draws the live content as before. **Shipped off**, because section 0's rule is that the owner reads A-1 to A-8 before (A) is on by default,
   and the same gates (A-3, A-4, A-7, A-8) are NOT MET today.
-- *Not wired, for the reason above* (each is a call in a shared file, which moves the 0.4 manifests, or a scaffolder change): the host does not
+- *Not wired, for the reason above* (**wired since by the PR "New apps show their last first frame at start (0.5 templates)": see "As built
+  (A5, template wiring)" below; what is left of this list is named there**): the host does not
   set `startMode`/`lookup` from `StartChoice.mode` and the lookup's step, nor `loadedRelease` from `codeLoadSuccess` (so until it does, `startMode`
   is null and **no frame is drawn**: the content composes live alone, with no hand-off to hide it, and nothing is recorded until `loadedRelease` is
   set, so no frame is filed under the cached release's identity), the frame is not shown before the host state is `Running` (so under `parallel` it appears when
@@ -780,8 +781,46 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
 - *The host test* (`TemplateCachedFrameHostTest`, in keliver-compose-core-composeui's JVM tests, compiling the template's two files and the
   reference app's `inventory.kt` and `item.kt` as written): start 1 records the item screen at `ready` and start 2 draws the stored frame over a
   live tree that has had no batch: 0 differing pixels against start 1's live screen and against start 2's own live screen after the swap; the
-  inventory list records nothing (`skipped:notReplayable…`, its search field), the start table's `parallel` `LOAD_NAMED` drop and `network-first`
+  inventory list records its frame there (its search field replays empty since MS4-36 2c; the test stands in for `StyledText` with core `Text`, and on a device the
+  app's own `StyledText` is refused, `skipped:notReplayable:widget:100000001 (StyledText, …)`, which the CI row C3 reads), the start table's `parallel` `LOAD_NAMED` drop and `network-first`
   cases, a `codeLoadSuccess` of another release, and the session's fail-closed behaviour. A host on a real device is what only the A12 run proves.
+
+**As built (A5, template wiring; the PR "New apps show their last first frame at start (0.5 templates)").**
+- *Where it lives.* The 0.5 line's edits to the shared host files are `src/line-0.5/patches/<File>.edits` (find/replace blocks, each of which
+  must match exactly once), applied by `scripts/keliver-line-edits.py` to the template's file before the scaffolders substitute their
+  placeholders: `KeliverHost.kt`, `KeliverScreen.kt`, `HostApp.kt` (Android), `MainViewController.kt` and `iOSApp.swift` (iOS). The 0.4 line
+  has no `patches/` directory, so its output is unchanged (`scripts/fixtures/host-0.4.1/*.sha256`, both self-tests). The platform halves are
+  `line-0.5/android/KeliverPlatformFrames.kt` and `line-0.5/ios/KeliverPlatformFrames.kt` (the store and the key's configuration string,
+  dark mode in it); the rest is `KeliverLine.kt` (the wiring's hooks, `installCachedFrames`, `KeliverLoadingFrame`).
+- *`StartChoice.mode` and the lookup.* `KeliverCachedFrames.startChosen(mode.wireName, crashRollback)` after `chooseStart` (rollback: never a
+  frame), `lookupConfirmed`/`lookupNamed(sha)`/`lookupFailed` where `afterParallelLookup`, the network-first lookup and the "lookup failed"
+  start answer, `beginStart()` at each `start()`.
+- *Before `Running`, released at `codeLoadSuccess`.* `KeliverLoadingFrame` in the loading branch (Android `KeliverScreen`; iOS's
+  `Keliver.viewController`): the frame alone, dead, under `parallel`; `CachedFirstFrame` takes over at `Running` and counts the loading
+  screen's time against the one 5 s limit. `codeLoaded(sequence, sha256, moduleDigest)` from the `onLoaded` that records the last-good bundle
+  (a network load), `codeLoadedFromCache(sequence, moduleDigest)` from `codeLoadSuccess` for a cache load, which reports no URL: the record's
+  sha256 with the manifest's own sequence and digest. `loadFailed()` from `codeLoadFailed` and `uncaughtException`.
+- *`session()`.* `KeliverHost.session(id)` / `Keliver.shared.session(id:)`, through `KeliverCachedFrames.session` (one place, tested): the FIRST call
+  of a process and every change of account drop the prefetched responses (a response fetched before the host knew who was signed in may be
+  another user's), and (while the switch is on) the frames of another session are deleted; a CHANGE of account also clears the frames already
+  read into memory and this start's mode, and a frame on screen goes at once (`handOff:Discarded`). A failing store does the same and is
+  reported (`failed:session`), never thrown. `discardPrefetched()` stays, `@Deprecated` with a message and no `ReplaceWith` (`id` does not exist
+  at its call sites), and never opens the store. The scaffolded `HostApp.kt` and `iOSApp.swift` comments name `session`.
+- *A change under a running guest switches saved frames off* (`KeliverCachedFrames.savedFramesOff`, asked by the recorder, the store's write and
+  the read of a frame, and again in the draw phase): set before the store follows, cleared only by the next `beginStart` (a new guest). A change
+  is another account, or a process's first `session` call after `start()`. The session counter stays as a second line (raised before and after
+  the store follows). A process's first `setSession` in `FrameStore` deletes the files of other sessions.
+- *One limit, one frame, one start.* The 5 s limit runs once from the frame's FIRST DRAW (`CachedFrameWiring.frameShownMillis`, stamped by the
+  loading screen or the running screen, whichever draws first; the debug log's `shown` event), across `Loading` and `Running`. Only the start's
+  first screen gets a frame (`startMode` is cleared when its hand-off ends, or when that screen has none: a screen opened later in the process
+  records but draws no frame). A cached release below the rollback floor (`cachedBelowFloor`) never shows its frame. The recorder follows the
+  screen's route. While the frame is up, screen readers hear "Loading…" once (a one-point polite live region; the frame itself is silent). The
+  key's locale carries the configuration's whole locale list and the process default (AppCompat's per-app language before Android 13).
+- *Failure is today's start.* Every hook is guarded (`failed:<step>` in the debug log, the start's mode cleared); tests: `TemplateCachedFrameHostTest`
+  (an unreadable cached release, a store that cannot read the frame, a code failure, crash rollback, an unknown mode, a failed lookup, no record).
+- *Still the switch.* `HostFeatures.cachedFrames` stays `false`: A-3, A-4, A-7 and A-8 are not met. Turning it on is the owner's reading of A-1 to A-8.
+- *Not done.* A device run (the maintainer starts it: `ios-host.yml` and the reference-app emulator leg with the switch on, and a cached start's row),
+  the key's variant and window insets, the guest's own session report (`keliver.frameScope@1`).
 
 ### 2.8 Which release the frame belongs to
 
@@ -1198,8 +1237,9 @@ visit runs from a bind to the next park.
 presenter that collects a flow keyed on `Unit` fails the park check, so its entry is disposed at
 every pop and (B) gives that kind nothing. The host sees both outcomes, because a parked entry
 changes state in the container and a disposed one is removed. It reports them through `KeliverHost`'s
-listener as `nav.parked(kind)` and `nav.disposed(kind, leaked)`, where `leaked` comes from the
-entry's last batch before removal (`disposeReason = leak`). A kind whose pops are mostly `leaked`
+listener as `nav.parked(kind)` and `nav.disposed(kind, leaked)`, where `leaked` was designed to come from the
+entry's last batch before removal (`disposeReason = leak`; built without it, 2026-12-23: the host's detail is `removedShown`, what
+it saw, and B-9 reads the guest listener's exact `leaked`). A kind whose pops are mostly `leaked`
 disposals is a kind (B) does not help, and the app's dashboard shows it. B5 measures the ratio on
 the reference app's Style B screen, not only on the three-way app.
 
@@ -1260,7 +1300,7 @@ same PR (B2). This also changes NF3's prepared entries, which are off by default
 | Pop parks a rebindable entry (3.3), or disposes it | `KeliverNavController.kt` (`pop`, `popWithResult`) | popped entries are disposed |
 | Entry lifecycle `Prepared`, beside `Visible` and `Hidden` | `KeliverNavRetention.kt:122` | a prepared entry is `Hidden`, and its effects run |
 | Prepared and parked entries composed in a sub-composition whose effect dispatcher holds coroutines; preparation in slices that yield between frames; a tap cancels a slice | new, `KeliverNavPreparedComposition.kt` | composed in one frame, effects run |
-| Per-visit show counts; per-visit helpers `rememberPerVisit {}`, `rememberSaveablePerVisit {}`, `rememberPerVisitLazyListState()` | `KeliverNavRetention.kt`, new `KeliverNavPerVisit.kt` | counts per entry |
+| Per-visit show counts; per-visit helpers `rememberPerVisit {}`, `rememberSaveablePerVisit {}` | `KeliverNavRetention.kt`, new `KeliverNavPerVisit.kt` | counts per entry |
 | Idle policy: prepare only after the first screen is `ready` (or, without (A), after its first data batch and 300 ms quiet), with no input, scroll or guest frame for 300 ms (`KeliverNavIdle(quietMillis = 300)`, decision 16); drop prepared and parked entries on memory pressure and in the background | new, `KeliverNavIdle.kt`, fed by host signals | NF3 prepares on touch-down |
 | `Modifier.revealsPrepared(kind)` for rows whose click always opens that kind, synchronously; `Modifier.revealBack()` for the shell's back button (`KeliverNavBackButton` sets it). Both emitted only when the host declares `keliver.nav.reveal@1` | new | none |
 
@@ -1600,7 +1640,7 @@ show; a held HTTP call from a prepared entry reaches a fake host only after the 
   stay.
 - **Remembered state** must be independent of the arguments or keyed by them. Per-visit helpers
   make the safe way the easy one.
-- **Scroll position.** `rememberPerVisitLazyListState()` returns to the top at each visit.
+- **Scroll position.** The host puts a kept entry's lists back at the top at the park (no helper; S1_USAGE, "Lists in a prepared entry").
 - **Saved state across process death.** Moot today: no guest state is restored across process
   death (`TreehouseContent.kt:96` binds with `StateSnapshot.Id(null)`). If that changes: a shown
   entry is saved with its route; a prepared or parked entry is not saved, and is rebuilt when idle

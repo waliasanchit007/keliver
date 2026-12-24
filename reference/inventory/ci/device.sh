@@ -78,6 +78,7 @@ sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else sha
 [ -f "$EV/route.txt" ] && echo "ROUTE $(cat "$EV/route.txt")" >> "$EV/device.results"
 out="$(bash "$HERE/start-lines-test.sh" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 out="$(python3 -I "$HERE/nf5/browse_log_test.py" 2>&1)" && ok "harness: $out" || bad "harness: $out"
+out="$(python3 -I "$HERE/nf5/cached_start_log_test.py" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 drive(){ python3 "$HERE/drive.py" "$SERIAL" "$EV" "$@"; }
 # drive.py's exit status is its failure count; fold its checks into ours.
 fold(){ local label="$1" rc="$2"; [ "$rc" -eq 0 ] && ok "$label" || bad "$label ($rc failed checks)"; }
@@ -475,6 +476,14 @@ if [ "$LIBRARIES" = local-maven ]; then
   . "$HERE/m0/site-v9.sh"
   # shellcheck source=m0/android-timing.sh
   . "$HERE/m0/android-timing.sh"
+  # NF5 A5: the cached first frame on a cold start, only when a run asked for it (reference-app.yml's nf5_cached input). Before the kind
+  # row: it rebuilds the host with the switch on and publishes a marked bundle, and puts the work copy back at its end; the kind row's
+  # own reinstall of prepare.sh's host (data cleared) then follows.
+  if [ -n "${KELIVER_NF5_CACHED:-}" ]; then
+    echo "ROWS local-maven (NF5 cached first frame): NF5-C0..C2" >> "$EV/device.results"
+    # shellcheck source=nf5/android-cached.sh
+    . "$HERE/nf5/android-cached.sh"
+  fi
   # NF5 B2 S10: the prepared item screen, only when a run asked for it (reference-app.yml's nf5_kind input). LAST: it publishes a
   # bundle, changes the app's source for one build and leaves a newer sequence on the device, so nothing may run after it.
   if [ -n "${KELIVER_NF5_KIND:-}" ]; then
