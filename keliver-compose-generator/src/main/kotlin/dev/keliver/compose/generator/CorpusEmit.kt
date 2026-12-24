@@ -488,7 +488,8 @@ class CorpusEmitter(
         rows += Row(api, kind, Support.NONE, emptyList(), reason, exempt = true)
         continue
       }
-      val crossing = p.params.filter { it.kind != ParamKind.DROP }
+      // Design §46: a widget's `interactionSource` has no value a sample could write (InteractionSourceTest covers it).
+      val crossing = p.params.filter { it.kind != ParamKind.DROP && !(it.kind == ParamKind.CONST && p.decl.kind == DeclKind.WIDGET) }
       val required = crossing.filter { !it.param.hasDefault }
       val (defaults, why) = write(decl, "defaults", required)
       if (defaults == null) {
