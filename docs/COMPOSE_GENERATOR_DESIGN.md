@@ -181,7 +181,7 @@ read well in a protocol trace:
 | `Alignment` (+ `.Horizontal`, `.Vertical`) | biases `[h,v]` / `h` / `v` | named constants are biases, as in Compose |
 | `Arrangement` | `"start"`, `"sb"` (space between) …, `{"sp":8,"a":-1}` for `spacedBy` | a custom `Arrangement` is an error stub |
 | `PaddingValues` | `[s,t,e,b]`, `{"abs":[l,t,r,b]}` | |
-| `ImageVector` | `"Filled.Search"` (an icon from an included icon group) or path data | path-built vectors are Gate B |
+| `ImageVector` | `"Filled.Search"` (an icon from an included icon group), or an object with the paths of an app's own icon (§47) | |
 | `Painter` | `{"vec":…}`, `{"color":…}` | `painterResource` is an error stub |
 | `*Defaults.*()` factories (`ButtonDefaults.buttonColors(containerColor = …)`) | `{"call":"ButtonDefaults.buttonColors","args":{…}}` | one hand-written call-record codec; the factories themselves are generated like widgets, and the host calls the real factory |
 | Coil `model: Any?` | a URL string, or an `ImageRequest` call record (`data`, `crossfade`) | another runtime type is reported, not sent |
@@ -4928,3 +4928,39 @@ Built before the freeze because a host must know a call to replay it: what is on
 - **Limits.** A tab index past the last tab of a row with a child that is not a `Tab` (an app component that draws tabs, a `Box`)
   still throws, as in Compose. An unknown key is ignored, so a key that is added is safe; a key whose meaning **changes** must raise
   the level (the three remote wire classes are not in `FormsLockTest`).
+
+## 47. An app's own icons (`feat/own-icons`)
+
+An icon file exported from Figma, Android Studio or an SVG converter (`ImageVector.Builder(…).apply { path { … } }.build()`)
+compiles in a guest with its imports changed, and the host draws it with Compose's own renderer. Built before the freeze because
+a host must know the form to draw it.
+
+1. **Guest types (keliver-compose-values, Compose 1.12's names, parameters, defaults and order):** `ImageVector.Builder`
+   (`addPath`, `addGroup`, `clearGroup`, `build`), the `path` and `group` extensions, `PathBuilder`, `PathNode`, `PathData`,
+   `PathParser`, `addPathNodes`, `EmptyPath`, the `Default…` constants, `VectorNode`, `VectorGroup`, `VectorPath`, `PathFillType`,
+   `materialIcon`, `materialPath`, and `rememberVectorPainter(image)`. `Icon`, `Image` and every parameter of type `ImageVector` or
+   `Painter` take the result. The parser reads what Compose's reads, broken text included (`OwnIconParityTest`: a table and 20,000
+   random strings).
+2. **The wire (`ImageVectorCodec`, form `image-vector` v2).** An icon of a host's group stays its name, byte for byte. An own icon is
+   an object: `{"s":[24],"n":"Home","p":["M10 20v-6h4v6l5.5-.25z"]}`. What has Compose's default is left out, a path filled with
+   plain black is its SVG text and nothing else, and numbers have the fewest digits that read back as the same float.
+3. **The host (`OwnIcons`, core-composeui)** hands each path's text to Compose's own parser and builds Compose's `ImageVector` once
+   per icon, colours and tint; the newest 128 icons (and 500,000 characters of paths) are kept. Rows that draw one icon share one
+   vector, so Compose's own vector cache works too. Colours of the theme inside an icon are resolved in the composition.
+4. **Nothing throws in a frame.** An icon over a limit (1,000 paths and groups, groups 32 deep, 100,000 characters of paths,
+   4,096 dp), with a number that is none, or with a path that is no path is the host's placeholder (`Icons.Filled.Info`) and one report
+   with the icon's name and the reason.
+5. **Same-source proof (`OwnIconsTest`):** five exported shapes (a plain fill; strokes with a cap and join; two paths with alpha and an
+   even-odd hole; groups with a rotation, a pivot, a scale and a clip; gradients with `autoMirror`), as they are, tinted, faded, through a
+   painter, with a tint of their own and in the theme's colours: 0 differing pixels against Compose, left to right, right to left
+   and at density 2.625.
+
+**What it costs.** SIZES_HERE
+
+**Not in a guest, and how the author learns it.** The content form of `rememberVectorPainter` (`@Composable VectorScope`, a vector
+composed by the app) is a compile error with the reason. So is `rememberAnimatedVectorPainter`; `AnimatedImageVector` is not declared,
+so its import does not resolve. Reading `root` of an icon of the host's (`Icons.Filled.Home.root`) throws with the reason:
+its paths are in the host. The editor's canvas does not draw an own icon, since Kotlin code of the app's makes it: the element stays
+as code with that reason, and the device and the compiled preview draw it. The gatea profile (the Gate A prototype) draws the placeholder.
+
+**What an app author must write that Compose does not have: nothing.**
