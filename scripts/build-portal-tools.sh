@@ -31,7 +31,7 @@ MAVEN_VERSION="$(scaffold_default keliver-init)"
 # cannot be read or parsed, or names none, is refused. A fixed fallback coming
 # back would silently give such an app one line's toolchain.
 for s in keliver-new-production-host.sh keliver-new-ios-host.sh keliver-new-device-target.sh keliver-new-editor.sh; do
-  if [ -n "$(scaffold_default "$s")" ] || grepq -qE "(v\.strip\(\) else|except Exception: print\()[ ]*'[0-9]" "$ROOT/scripts/$s"; then
+  if [ -n "$(scaffold_default "$s")" ] || grep -qE "(v\.strip\(\) else|except Exception: print\()[ ]*'[0-9]" "$ROOT/scripts/$s"; then
     echo "build-portal-tools: scripts/$s falls back to a fixed keliver version for an app that names none; it must refuse instead" >&2
     exit 1
   fi

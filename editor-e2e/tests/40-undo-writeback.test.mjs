@@ -147,6 +147,7 @@ export default [
       const version = async () => JSON.parse(await relay.get('/doc?project=default&screen=logbook')).version;
       const before = await version();
       fs.writeFileSync(file, authored);
+      let passed = false;
       try {
         // The relay reads the change in code (a new document version) before the page opens.
         await until(async () => (await version()) !== before, 'the relay never read the change made in code');
@@ -157,13 +158,15 @@ export default [
         log(`after delete: ${JSON.stringify(changedLines(authored, fs.readFileSync(file, 'utf8')))}`);
         await editor.clickUndo();
         await expectBytes(file, authored, 'Undo of the delete did not give logbook.kt back byte for byte (argument order?)');
+        passed = true;
       } finally {
         // Not before the relay has written what is on its way (it would write over the restore),
         // and not finished until the relay has read it.
         await editor.settle().catch(() => {});
         const restored = await version();
         fs.writeFileSync(file, fixture);
-        await until(async () => (await version()) !== restored, 'the relay never read logbook.kt as restored');
+        await until(async () => (await version()) !== restored, 'the relay never read logbook.kt as restored')
+          .catch((e) => { if (passed) throw e; }); // the first error says more
       }
     },
   },
