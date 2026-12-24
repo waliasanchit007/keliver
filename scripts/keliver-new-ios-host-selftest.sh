@@ -156,6 +156,7 @@ grep -q '/bundles/index.json"' "$K/MainViewController.kt" && grep -q 'status == 
 grep -q 'task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes)) { continuation.resumeWith(it) }' "$K/IosHttp.kt" \
   && grep -q '  private val maxBytes: Long = MAX_DOWNLOAD_BYTES,' "$K/IosHttp.kt" \
   && grep -q 'withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }' "$K/BundleIndex.kt" \
+  && grep -q '^  if (fallback != null) pinning.limitLoad()$' "$K/MainViewController.kt" && grep -q '^          pinning.loadDone()$' "$K/MainViewController.kt" \
   && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "$K/BundleIndex.kt" \
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/BundleDownloadTest.kt" ] \
   && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \

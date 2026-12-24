@@ -60,7 +60,11 @@ package @@PACKAGE@@
 
 import app.cash.zipline.loader.ZiplineHttpClient
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -110,6 +114,23 @@ internal const val MAX_MANIFEST_BYTES = 1L shl 20
  */
 internal const val MANIFEST_BUDGET_MILLIS = 20_000L
 internal const val MODULE_BUDGET_MILLIS = 90_000L
+
+/**
+ * How long a whole load may take when a good bundle is cached to fall back to: the manifest and
+ * every module together. Without it a server that lets each file arrive just inside its own budget
+ * holds the app on its loading view for as long as all of them take, at every start. 60 s, not less:
+ * what arrived stays in Zipline's cache, so a slow phone network gets a 2 MB bundle over about four
+ * starts (more at 45 s), and nobody waits longer than this for the release they already have. With
+ * nothing cached there is nothing to show instead, so only the files' own budgets hold.
+ */
+internal const val LOAD_BUDGET_MILLIS = 60_000L
+
+/**
+ * In a load held to [LOAD_BUDGET_MILLIS], how long after its manifest the modules download side by
+ * side. Past it they arrive one at a time: four large modules that share a slow line would each need
+ * the whole budget, none would arrive, and the next start would begin again from nothing.
+ */
+internal const val TOGETHER_MILLIS = 10_000L
 
 /** Why a download past [maxBytes] is refused. */
 internal fun tooLarge(url: String, maxBytes: Long): String = "download refused: $url is larger than $maxBytes bytes"
@@ -709,8 +730,9 @@ internal fun manifestPathOk(path: String): Boolean =
  * very bytes Zipline then verifies and loads, so there is no second fetch to
  * differ from the first. They only ever refuse: a sequence read here is not yet
  * verified, so it never raises the floor. Every other download is only held to its
- * time ([MANIFEST_BUDGET_MILLIS], [MODULE_BUDGET_MILLIS]); [delegate], each host's
- * own client, holds every one to [MAX_DOWNLOAD_BYTES] as it arrives.
+ * time ([MANIFEST_BUDGET_MILLIS], [MODULE_BUDGET_MILLIS], and [limitLoad]'s for a
+ * whole load); [delegate], each host's own client, holds every one to
+ * [MAX_DOWNLOAD_BYTES] as it arrives.
  *
  * [crash] (WS6) refuses a set-aside sequence there too. [pinLocal] serves the
  * bundle crash rollback goes back to from this install's own copy, not the network.
@@ -736,7 +758,8 @@ internal class ManifestPinningHttpClient(
   private val legacy: Boolean = HOST_SERVES_LEGACY,
   /** This build's channel and lowest sequence; a manifest for neither is refused ([audienceProblem]). */
   private val audience: BundleAudience = BundleAudience(),
-  private val bridges: () -> Map<String, HostBridge> = { emptyMap() },
+  private val timeSource: TimeSource = TimeSource.Monotonic,
+  private val bridges: ()-> Map<String, HostBridge> = { emptyMap() },
 ) : ZiplineHttpClient() {
   /** Manifest URL -> the sha256 the index holds it to (null: the floor only). Copied on write. */
   @Volatile private var pinned: Map<String, String?> = mapOf(manifestUrl to sha256)
@@ -746,6 +769,22 @@ internal class ManifestPinningHttpClient(
 
   /** The manifest each pinned URL last served, after its checks (WS6 keeps the one that proves healthy). Copied on write. */
   @Volatile private var served: Map<String, ByteString> = emptyMap()
+
+  /** The time of the load in progress, when it is held to one in all ([limitLoad]). */
+  @Volatile private var limit: LoadLimit? = null
+
+  /**
+   * Hold the load about to start to [LOAD_BUDGET_MILLIS] in all: a good bundle is cached, and the
+   * host falls back to it when this load fails. Until [loadDone], or the next [pin] or [pinLocal].
+   */
+  fun limitLoad() {
+    limit = LoadLimit(timeSource)
+  }
+
+  /** The load came to its end: a later one (a restart after a crash) is not held to its time. */
+  fun loadDone() {
+    limit = null
+  }
 
   /**
    * WS6: serve [kept]'s manifest for its URL from this install's own copy (crash rollback goes
@@ -758,6 +797,7 @@ internal class ManifestPinningHttpClient(
    * manifest URL (keliver-publish writes each to `v<N>/`).
    */
   fun pinLocal(kept: KeptBundle) {
+    limit = null
     local = mapOf(kept.manifestUrl to kept)
   }
 
@@ -776,6 +816,7 @@ internal class ManifestPinningHttpClient(
    * hash: the last good bundle's URL) keeps a hash the URL is already held to.
    */
   fun pin(manifestUrl: String, sha256: String?) {
+    limit = null
     pinned = pinned + (manifestUrl to (sha256 ?: pinned[manifestUrl]))
     local = local.filterKeys { it == manifestUrl } // WS6: the kept manifest serves only until another URL is pinned
   }
@@ -792,9 +833,7 @@ internal class ManifestPinningHttpClient(
       engineProblem(manifestEngine(kept.manifest), engine)?.let { throw IOException(it) }
       return kept.manifest.encodeUtf8().also { served = served + (url to it) }
     }
-    val budget = if (url in this.pinned) MANIFEST_BUDGET_MILLIS else MODULE_BUDGET_MILLIS
-    val body = withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }
-      ?: throw IOException("download timed out: $url did not arrive within $budget ms")
+    val body = fetch(url, requestHeaders)
     val pinned = pinned
     if (url in pinned) {
       if (body.size > MAX_MANIFEST_BYTES) throw IOException(tooLarge(url, MAX_MANIFEST_BYTES))
@@ -818,11 +857,56 @@ internal class ManifestPinningHttpClient(
     return body
   }
 
+  /** [url] from the network, within its own budget and what is left of the load's ([limitLoad]). */
+  private suspend fun fetch(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+    val limit = limit
+    if (url in pinned) {
+      return fetchWithin(limit.leftOf(MANIFEST_BUDGET_MILLIS), url, requestHeaders).also { limit?.manifestArrived() }
+    }
+    if (limit == null) return fetchWithin(MODULE_BUDGET_MILLIS, url, requestHeaders)
+    // One module at a time holds the line, and is never interrupted. The others download beside it
+    // for TOGETHER_MILLIS; then they wait for the line and start again, alone.
+    if (!limit.line.tryLock()) {
+      withTimeoutOrNull(limit.leftTogether()) { delegate.download(url, requestHeaders) }?.let { return it }
+      limit.line.lock()
+    }
+    try {
+      return fetchWithin(limit.leftOf(MODULE_BUDGET_MILLIS), url, requestHeaders)
+    } finally {
+      limit.line.unlock()
+    }
+  }
+
+  private suspend fun fetchWithin(budget: Long, url: String, requestHeaders: List<Pair<String, String>>): ByteString =
+    withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }
+      ?: throw IOException("download timed out: $url did not arrive within $budget ms")
+
   override suspend fun openDevelopmentServerWebSocket(
     url: String,
     requestHeaders: List<Pair<String, String>>,
   ): Flow<String> = delegate.openDevelopmentServerWebSocket(url, requestHeaders)
 }
+
+/** One load's time in all ([LOAD_BUDGET_MILLIS]), from now. */
+private class LoadLimit(private val timeSource: TimeSource) {
+  private val end: TimeMark = timeSource.markNow() + LOAD_BUDGET_MILLIS.milliseconds
+
+  @Volatile private var togetherEnd: TimeMark = end
+
+  /** Held by the one module download that nothing but its time interrupts. */
+  val line = Mutex()
+
+  fun manifestArrived() {
+    togetherEnd = timeSource.markNow() + TOGETHER_MILLIS.milliseconds
+  }
+
+  fun left(): Long = (-end.elapsedNow()).inWholeMilliseconds.coerceAtLeast(0)
+
+  fun leftTogether(): Long = minOf(left(), (-togetherEnd.elapsedNow()).inWholeMilliseconds.coerceAtLeast(0))
+}
+
+/** The smaller of [budget] and what is left of the load; [budget] when the load is not limited. */
+private fun LoadLimit?.leftOf(budget: Long): Long = if (this == null) budget else minOf(budget, left())
 
 /**
  * Why a bundle in Zipline's cache (a verified manifest at [sequence]) must not run on a cache

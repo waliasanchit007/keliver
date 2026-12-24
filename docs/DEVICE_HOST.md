@@ -663,6 +663,13 @@ and `MODULE_BUDGET_MILLIS` in `BundleIndex.kt`). A download past either fails th
 host falls back to the last good bundle like after any failed download (reported as `too-large`
 or `network`). `keliver-publish` and the relay refuse to publish a file over those sizes.
 
+**When a good bundle is cached, a whole load has 60 s** (`LOAD_BUDGET_MILLIS`): the manifest and
+every module share it, so a server that lets each file arrive just in time cannot hold the app on
+its loading view; after 60 s the host shows the cached bundle. What arrived stays cached, so a
+person on a slow connection gets the new bundle over a few starts: a 2 MB one at 12 KB/s in about
+four. For that, modules download side by side for the first 10 s only, and one at a time after
+that. With nothing cached there is nothing to show instead, and only the files' own times hold.
+
 **Rollback protection.** Every bundle `keliver-publish` or the relay publishes
 carries its sequence inside the signed manifest (`metadata.keliver.sequence`).
 The host remembers the highest sequence it has run for its key: its floor.

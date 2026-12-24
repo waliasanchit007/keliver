@@ -171,6 +171,7 @@ grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code =
 ! grep -q 'asZiplineHttpClient' "$M" && [ "$(grep -c 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), ' "$M")" = 4 ] \
   && grep -q 'if (source.request(maxBytes + 1)) throw IOException(tooLarge(url, maxBytes))' "${M%/*}/BundleDownloads.kt" \
   && grep -q 'withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }' "${M%/*}/BundleIndex.kt" \
+  && grep -q '^    if (fallback != null) ziplineHttp.limitLoad()$' "$M" && grep -q '^            ziplineHttp.loadDone()$' "$M" \
   && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "${M%/*}/BundleIndex.kt" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/BundleDownloadsTest.kt" ] \
   && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \

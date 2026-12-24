@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 import app.cash.zipline.loader.ZiplineHttpClient
+import hosttemplate.KeptBundle
+import hosttemplate.LOAD_BUDGET_MILLIS
 import hosttemplate.MANIFEST_BUDGET_MILLIS
 import hosttemplate.MAX_MANIFEST_BYTES
 import hosttemplate.MODULE_BUDGET_MILLIS
@@ -26,9 +28,15 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
 import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
 import okio.IOException
@@ -81,6 +89,115 @@ class BundleDownloadLimitsTest {
       }
     }
     assertEquals(v4, ManifestPinningHttpClient(slow, manifest, null).download(manifest, emptyList()))
+  }
+
+  /** Zipline's loader: the manifest, then every module not in [cache], four at a time; one failure ends the load. */
+  private suspend fun load(client: ManifestPinningHttpClient, modules: List<String>, cache: MutableSet<String>) {
+    client.download(manifest, emptyList())
+    val permits = Semaphore(4)
+    coroutineScope {
+      modules.filter { it !in cache }.forEach { url ->
+        launch {
+          permits.withPermit { client.download(url, emptyList()) }
+          cache += url
+        }
+      }
+    }
+  }
+
+  private fun TestScope.client(server: ZiplineHttpClient) = ManifestPinningHttpClient(server, manifest, null, timeSource = testTimeSource)
+
+  /** A server where every file takes [each] ms, within its own budget. */
+  private class Late(private val each: Long, private val answer: ByteString) : ZiplineHttpClient() {
+    override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+      delay(if (url.endsWith(".json")) 1_000 else each)
+      return answer
+    }
+  }
+
+  /** 47 modules, each inside its own 90 s: with a cached release the load still ends at 60 s. */
+  @Test
+  fun aLoadWithACachedReleaseEndsAtItsDeadline() = runTest(timeout = 10.seconds) {
+    val modules = List(47) { "$module$it" }
+    val client = client(Late(80_000, v4)).apply { limitLoad() }
+    val e = assertFailsWith<IOException> { load(client, modules, mutableSetOf()) }
+    assertEquals(LOAD_BUDGET_MILLIS, currentTime)
+    assertEquals("network", reportReason("fell-back", e.message!!))
+  }
+
+  /** The manifest has the smaller of its own time and the load's. */
+  @Test
+  fun aLimitedLoadsManifestKeepsItsOwnTime() = runTest(timeout = 10.seconds) {
+    val client = client(Trickling()).apply { limitLoad() }
+    assertFailsWith<IOException> { client.download(manifest, emptyList()) }
+    assertEquals(MANIFEST_BUDGET_MILLIS, currentTime)
+    delay(LOAD_BUDGET_MILLIS - MANIFEST_BUDGET_MILLIS - 5_000)
+    assertFailsWith<IOException> { client.download(manifest, emptyList()) }
+    assertEquals(LOAD_BUDGET_MILLIS, currentTime)
+  }
+
+  /** Nothing cached: there is nothing to show instead, so the load takes the time its files need. */
+  @Test
+  fun aLoadWithNothingCachedKeepsTheFilesOwnTimes() = runTest(timeout = 10.seconds) {
+    val cache = mutableSetOf<String>()
+    load(client(Late(80_000, v4)), List(8) { "$module$it" }, cache)
+    assertEquals(8, cache.size)
+    assertEquals(1_000L + 2 * 80_000L, currentTime)
+  }
+
+  /** What follows a load is not held to its time: the fall-back, a rollback, or a restart after a crash. */
+  @Test
+  fun theDeadlineIsOneLoadsOnly() = runTest(timeout = 10.seconds) {
+    val ends = listOf<(ManifestPinningHttpClient) -> Unit>(
+      { it.loadDone() },
+      { it.pin(manifest, null) },
+      { it.pinLocal(KeptBundle(3, "https://cdn.example/bundles/v3/manifest.zipline.json", v4.utf8())) },
+    )
+    for (end in ends) {
+      val client = client(Late(80_000, v4)).apply { limitLoad() }
+      delay(LOAD_BUDGET_MILLIS)
+      end(client)
+      assertEquals(v4, client.download(module, emptyList()))
+    }
+  }
+
+  /** A line of [bytesPerSecond] that the downloads in progress share. */
+  private class SlowLine(private val bytesPerSecond: Int, private val sizes: Map<String, Int>, private val answer: ByteString) : ZiplineHttpClient() {
+    private var active = 0
+    override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+      var left = (sizes[url] ?: 4_000).toDouble()
+      active++
+      try {
+        while (left > 0) {
+          delay(100)
+          left -= bytesPerSecond / 10.0 / active
+        }
+      } finally {
+        active--
+      }
+      return answer
+    }
+  }
+
+  /**
+   * An honest slow phone network, and a cached release: a 2 MB bundle (four large modules first) at
+   * 12 KB/s arrives over a few starts, because what arrived stays cached, and no start is held up
+   * for longer than the deadline.
+   */
+  @Test
+  fun aSlowConnectionGetsTheBundleOverAFewStarts() = runTest(timeout = 10.seconds) {
+    val sizes = (List(4) { 300_000 } + List(43) { 19_000 }).withIndex().associate { "$module${it.index}" to it.value }
+    assertEquals(2_017_000, sizes.values.sum())
+    val line = SlowLine(12_000, sizes, v4)
+    val cache = mutableSetOf<String>()
+    var starts = 0
+    while (cache.size < sizes.size) {
+      assertTrue(++starts <= 4, "after ${starts - 1} starts only ${cache.size} of ${sizes.size} modules arrived")
+      val from = currentTime
+      runCatching { load(client(line).apply { limitLoad() }, sizes.keys.toList(), cache) }
+      assertTrue(currentTime - from <= LOAD_BUDGET_MILLIS, "start $starts took ${currentTime - from} ms")
+    }
+    assertTrue(starts > 1, "the line is not slow")
   }
 
   /** The manifest is parsed before Zipline has verified it, so it is held to less than a module. */

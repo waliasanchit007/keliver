@@ -1605,6 +1605,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         onReady = { sequence -> crash.loadStarting(sequence) },
         onSuccess = { sequence, url ->
           fence.run {
+            ziplineHttp.loadDone()
             crashed.value = null // new code: no longer the code that threw
             KeliverTiming.mark("code")
             // WS6: kept (as it loaded from the network) to come back to once it proves healthy.
@@ -1710,6 +1711,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       KeliverTiming.watch(this, app) // the memory profile (M5), in debug and benchmark builds only
       mutableState.value = KeliverHostState.Running(app)
     }
+    // With a good bundle to fall back to, the whole load has one deadline (LOAD_BUDGET_MILLIS).
+    if (fallback != null) ziplineHttp.limitLoad()
     if (!held) makeTheHosts()
     // M3: the code load starts now, not when the first screen's createContent would start it.
     app.start()

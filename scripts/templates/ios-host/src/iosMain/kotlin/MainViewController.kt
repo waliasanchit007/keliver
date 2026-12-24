@@ -1997,6 +1997,7 @@ private fun createApp(
       onReady = { sequence -> crash.loadStarting(sequence) },
       onSuccess = { sequence, url ->
         fence.run {
+          pinning.loadDone()
           KeliverTiming.mark("code")
           // WS6: kept (as it loaded from the network) to come back to once it proves healthy.
           crash.loaded(sequence, url, url?.let(pinning::servedManifest))
@@ -2093,6 +2094,8 @@ private fun createApp(
   val thisSession = Session(
     app, pinning, flow, lookup, fromCache = freshness is AcceptCachedBundle, reload = reload, loadInNewApp = loadInNewApp, fence = fence,
   )
+  // With a good bundle to fall back to, the whole load has one deadline (LOAD_BUDGET_MILLIS).
+  if (fallback != null) pinning.limitLoad()
   if (held == null) {
     KeliverTiming.watch(app) // the memory profile reads its QuickJS heap (M5); Debug and Benchmark builds only
     Keliver.attach(thisSession)
