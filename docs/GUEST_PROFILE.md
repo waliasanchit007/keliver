@@ -1497,11 +1497,15 @@ ms. The prototype column is the same bench built on the prototype's group.
 
 | Step | before | one walk | and one watcher | change | prototype | gap before | gap left |
 |---|---|---|---|---|---|---|---|
-| open | 15.31 | 13.12 | 12.19 | −20% | 10.65 | 4.66 | 1.54 |
-| back | 59.27 | 52.39 | 49.39 | −17% | 43.45 | 15.82 | 5.94 |
-| first | 73.27 | 63.77 | 61.30 | −16% | 46.81 | 26.46 | 14.49 |
-| heavy open | 48.98 | 42.38 | 38.21 | −22% | 34.86 | 14.12 | 3.35 |
-| back from heavy | 61.08 | 54.23 | 49.00 | −20% | 44.23 | 16.85 | 4.77 |
+| open | 16.01 | 13.70 | 12.69 | −21% | 11.09 | 4.92 | 1.60 |
+| back | 63.27 | 55.40 | 51.91 | −18% | 46.74 | 16.53 | 5.17 |
+| first | 76.30 | 68.03 | 61.59 | −19% | 49.18 | 27.12 | 12.41 |
+| heavy open | 52.63 | 45.90 | 42.27 | −20% | 37.25 | 15.38 | 5.02 |
+| back from heavy | 65.34 | 58.18 | 56.12 | −14% | 46.73 | 18.61 | 9.39 |
+
+Each widget also keeps a handle to run itself again (`ChainGenerations.widget`), for the day the watcher leaves. A build without
+the handle was in the same rounds: 12.38, 51.74, 60.28, 41.29 and 53.76 ms, so the handle costs 0–4%, about the size of the
+difference between two rounds of one build.
 
 The three core builds sent the same batches (hash and bytes) for the first screen, the first open and the first back, on both
 details. Not measured: a phone. The bench tool (`compareBundles`, `-PbenchGroup`) is on the branch `spike/core-cost`.
