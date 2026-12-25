@@ -164,8 +164,56 @@ org.gradle.caching=true
 org.gradle.parallel=true
 ```
 
+## Step 5 — Start the runner in a session of its own
+
+Do this on any Mac that runs `ios-host.yml`; the reason is the next section's first entry.
+`svc.sh install` writes a LaunchAgent that starts `runsvc.sh` directly. Put
+[`own-session.py`](../reference/inventory/ci/selfhosted/own-session.py) between the two:
+
+1. Copy it next to the runner, not into a checkout (`_work/` changes under it):
+   `cp reference/inventory/ci/selfhosted/own-session.py ~/actions-runner/`
+2. `cd ~/actions-runner && ./svc.sh stop`, with no job running.
+3. In `~/Library/LaunchAgents/actions.runner.<owner>-<repo>.<name>.plist`, make the program
+   the wrapper with `runsvc.sh` as its argument, and let launchd start it again when it fails
+   (full paths; launchd expands no `~`):
+   ```xml
+   <key>ProgramArguments</key>
+   <array>
+     <string>/usr/bin/python3</string>
+     <string>/Users/YOU/actions-runner/own-session.py</string>
+     <string>/Users/YOU/actions-runner/runsvc.sh</string>
+   </array>
+   <key>KeepAlive</key>
+   <dict>
+     <key>SuccessfulExit</key>
+     <false/>
+   </dict>
+   ```
+4. `./svc.sh start`. Check with `ps -axo pid,pgid,command | grep -E 'own-session|Runner.Listener'`:
+   the listener's process group (second column) is not the wrapper's.
+
+The wrapper starts `runsvc.sh` in a new session (`setsid`), passes SIGTERM, SIGINT and SIGHUP on
+to it, waits, and ends with its exit status, so `svc.sh stop` works as before. `svc.sh install`
+writes the LaunchAgent anew: repeat step 3 after it.
+
 ## What can go wrong
 
+- **A runner that dies 15 to 30 seconds into a job.** The job ends with "The self-hosted runner lost
+  communication with the server", and `launchctl print gui/$(id -u)/<service>` says
+  `last terminating signal = Hangup: 1`. It happened on 2026-11-20, 2026-11-21 and 2026-12-25; the cause
+  was found and reproduced on 2026-12-25. Started by launchd directly, the runner and all processes of
+  its jobs, an earlier job's orphans included, are **one process group** in launchd's own session.
+  `ios-host.yml`'s first steps on a self-hosted runner clear such orphans
+  ([`reset.sh`](../reference/inventory/ci/selfhosted/reset.sh), after its own test), and used to stop
+  (SIGSTOP) them first. When such a group has a stopped member while others exit, macOS sends SIGHUP
+  to the whole group, and the runner is in it. Two measures, each enough by itself:
+  - the runner runs in a session of its own (Step 5);
+  - `reset.sh` and `reset-test.sh` run in a session of their own, and `reset.sh` never stops a process
+    whose process group is the runner's. It ends those with SIGTERM alone, parents first.
+    `reset-test.sh` holds it to that on stand-ins (G1, G2), without launchd.
+
+  The same goes for anything else a job runs: a script that sends SIGSTOP to a process of the job's own
+  group can end a runner that was installed without the wrapper.
 - **Runner offline / unresponsive.** Workflows queue waiting for the
   runner to come back. If your Mac sleeps, the runner pauses. Disable
   sleep when on AC power, or set the LaunchAgent to wake the machine
