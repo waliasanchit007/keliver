@@ -17,7 +17,7 @@ compared:
 
 | Place | Native, retained "as shipped" and prepared in ONE APK, same screens | Production container | Cost |
 |---|---|---|---|
-| the threeway bench as it is (`sample/threeway-guest`, `ThreewayActivity`) | yes (native and `retainhost`) | **no**: gatea's prototype container and hand-written frames; `revealsPrepared` does nothing there | 0 |
+| the threeway bench as it was (`sample/threeway-guest`, `ThreewayActivity`) | yes (native and `retainhost`) | **no**: the then prototype group's container and hand-written frames; `revealsPrepared` did nothing there | 0 |
 | the reference app (`reference/inventory/app-0.5`) | **no native arm**; one APK per bundle (the CI row rewrites `Main.kt` and republishes), a relay in the loop | yes | a driver for another app; no same-session comparison |
 | a brand-new small guest and host | yes, if written | yes | a second driver, recorder, summary and run kit |
 | **the threeway bench plus a second guest module on the core group** | **yes**: `form=native` is the existing native copy of the same screens; the new guest is the same `ThreewayScreens.kt` on the root protocol; the activity, driver, tap, recorder, summary and kit scripts are the existing ones | **yes** | small: one guest module, one host form, one app |
@@ -31,12 +31,14 @@ the app's navigation (keliver-nav's `KeliverNavHost` with kinds, instead of the 
 host, the widget system, the protocol and the **declared features** (chosen by `x=core`). Both guests are in the same
 APK, so every arm is one `am start` away from the others, in one session.
 
-What stays on the prototype group, on purpose: the B1 shell kit (`x=b1`) and A6's cached frame. They measure the guest's
-composition cost, which does not depend on the group.
+When this was written, the B1 shell kit (`x=b1`) and A6's cached frame stayed on the prototype group, on purpose: they
+measure the guest's composition cost, which does not depend on the group. MS4-40 has since moved them to the core group
+(S2/S3) and removed the prototype (S5); "gatea" in this document names that removed group. They still do not run in the
+production container.
 
 ## 2. The arms
 
-One APK, two guests (the prototype's `threeway` bundle and the new `threewaycore` one) and the native copy. A launch is
+One APK, two guests (the bench's `threeway` bundle and the new `threewaycore` one) and the native copy. A launch is
 `am start … --es form <native|guest> --es x <tokens> --es bench <series>`; `x=core` selects the production guest, host
 protocol, widget system and declared features (`ThreewayGuest.create(core = true)`: `retainedContainer@2`, core's generated
 levels, `keliver.nav.reveal@1` only when `x` says `reveal`, and `keliver.hostSignals@1` only when `x` says `idle`).
@@ -329,8 +331,8 @@ before it); the device-free check replays them. The numbers are in [`BIND_GAP.md
 ## 5. The generated node functions (#558)
 
 One arm: the same heavy shell composed in one go, built by main's generator and by `feat/generator-direct-stubs`'s. **The kit
-cannot carry two bundles in one APK**: the node functions are in the guest's compose library (`keliver-compose-gatea-compose`,
-`-core-compose`), one version per build. It is three installs of the same sample, one session, **each with the profile installed and compiled
+cannot carry two bundles in one APK**: the node functions are in the guest's compose library (`keliver-compose-core-compose`), one
+version per build. It is three installs of the same sample, one session, **each with the profile installed and compiled
 the same way** (main runs first and last, so the session's drift shows):
 
 ```

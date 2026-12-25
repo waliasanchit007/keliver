@@ -325,15 +325,17 @@ Central; without the version change the sample keeps resolving 0.1.0.
 ### Prototype: the Compose-generated API's animation route (Gate B-e)
 
 Not for adopters. With `-PkeliverComposePrototype` the sample moves to main's stack, builds against
-Keliver's unpublished Compose-generated group (`0.0.0-gateb` by default, `-PkeliverVersion` to
-change it) and adds `:gateb-guest` plus a debug/benchmark-only `GatebActivity` with the animation
-benchmark screen written in plain Compose. Publish the prototype to a scratch repository and point
-both builds at it:
+Keliver's unpublished Compose-generated groups (core and the generated root; `0.0.0-gateb` by
+default, `-PkeliverVersion` to change it) and adds `:gateb-guest` plus a debug/benchmark-only
+`GatebActivity` with the animation benchmark screen written in plain Compose. The `Prototype` in the
+property and section names is from when these routes ran on a separate prototype group, which
+MS4-40 removed. Publish this checkout's libraries to a scratch repository and point both builds at
+it:
 
 ```
 # from the Keliver root
 ./gradlew publishToMavenLocal -Dmaven.repo.local=/tmp/m2 -PkeliverVersion=0.0.0-gateb \
-  -PkeliverComposePrototype -DRELEASE_SIGNING_ENABLED=false
+  -DRELEASE_SIGNING_ENABLED=false
 # from sample/
 ./gradlew :host-android:installDebug -Dmaven.repo.local=/tmp/m2 -PkeliverComposePrototype
 adb shell am start -n dev.keliver.sample/dev.keliver.sample.host.gateb.GatebActivity -e mode host   # or guest, native-host, native-guest
@@ -350,7 +352,7 @@ state go to `gateb-phone-state.txt` in the test's additional output.
 
 Results and method: [`docs/GATE_B_RESULTS.md`](../docs/GATE_B_RESULTS.md).
 
-The same prototype build also has `:threeway-guest` and `ThreewayActivity`: a list and a detail
+The same build also has `:threeway-guest` and `ThreewayActivity`: a list and a detail
 screen as native Compose, a guest and a web page (`-e form native|guest|web`), and
 `ThreewayStartupBenchmark`. Method, fixture API and results:
 [`docs/THREE_WAY_BENCHMARK.md`](../docs/THREE_WAY_BENCHMARK.md).

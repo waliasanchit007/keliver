@@ -19,7 +19,7 @@ package dev.keliver.compose.remote
  * What the host has already run of a guest state's commands (`ScrollState`, `LazyListState`): the last
  * sequence number it ran, by the guest state's id. It lives beside the host's widgets, not beside the
  * host's state, so a host state made afresh under a live guest (a hoisted state across an `if`, a
- * modifier inserted before `verticalScroll`, gatea's frame cache replaying a recorded property) is
+ * modifier inserted before `verticalScroll`, a frame cache replaying a recorded property) is
  * handed the guest's last command again and does not run it a second time.
  *
  * Main thread only (the renderer's). Bounded: the oldest states are forgotten past [LIMIT].
