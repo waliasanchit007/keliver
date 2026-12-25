@@ -145,7 +145,7 @@ public fun findFirstRoot(segment: Any?, fraction: Any?): Nothing = throw Unsuppo
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.graphicsLayer(scaleX: Any?, scaleY: Any? = null, alpha: Any? = null, translationX: Any? = null, translationY: Any? = null, shadowElevation: Any? = null, rotationX: Any? = null, rotationY: Any? = null, rotationZ: Any? = null, cameraDistance: Any? = null, transformOrigin: Any? = null, shape: Any? = null, clip: Any? = null, renderEffect: Any? = null, ambientShadowColor: Any? = null, spotShadowColor: Any? = null, compositingStrategy: Any? = null, blendMode: Any? = null, colorFilter: Any? = null, outsets: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'block': `androidx.compose.ui.graphics.GraphicsLayerScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `androidx.compose.ui.graphics.GraphicsLayerScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Use Modifier.graphicsLayer { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.graphicsLayer(block: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -169,7 +169,7 @@ public fun prepareTransformationMatrix(matrix: Any?, pivotX: Any?, pivotY: Any?,
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberGraphicsLayer(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'block': `()->androidx.compose.ui.graphics.Color` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Where the widget has an overload that takes the value itself (`block = Color.Red`), pass that; an animated value (`animateColorAsState`) comes with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `takeOrElse { … }` is not in the generated API. Use `if (value.isSpecified) value else other`.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.Color.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
 

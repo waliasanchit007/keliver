@@ -529,8 +529,9 @@ internal object GeneratedMismatches {
   var sink: (String) -> Unit = { println("keliver-compose: $it") }
   private val seen = mutableSetOf<String>()
 
-  fun report(message: String) {
-    if (seen.add(message)) sink(message)
+  /** [onceAs]: what makes a later report the same one, for a message with a part that changes (a place in a list). */
+  fun report(message: String, onceAs: String = message) {
+    if (seen.add(onceAs)) sink(message)
   }
 
   /** For tests: forget what was reported. */
@@ -699,3 +700,8 @@ internal fun Any.isExplicitNull(): Boolean = when (this) {
   is K_BorderStroke -> call?.isExplicitNull == true
   else -> false
 }
+
+/** MS4-08: the same for a painter (`AsyncImage(fallback = null)`); public for the renderers of the groups based on core (coil). */
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@RedwoodCodegenApi
+public fun K_Painter.isExplicitNull(): Boolean = this == K_Painter.ExplicitNull

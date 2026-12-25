@@ -56,6 +56,7 @@ public data class GenAsyncImage2(
   @Property(2) val contentDescription: kotlin.String?,
   @Property(4) @StyleToken val placeholder: dev.keliver.compose.ui.graphics.painter.Painter?,
   @Property(5) @StyleToken val error: dev.keliver.compose.ui.graphics.painter.Painter?,
+  @Property(6) @StyleToken val fallback: dev.keliver.compose.ui.graphics.painter.Painter?,
   @Property(7) val onLoading: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?,
   @Property(8) val onSuccess: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?,
   @Property(9) val onError: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?,

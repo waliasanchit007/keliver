@@ -401,8 +401,7 @@ fun slotMessage(name: String, t: TypeRef): String? {
   return when (slotKind(t)) {
     SlotKind.K12 ->
       "`$shape` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). " +
-        perFrameAlternative(name, t.functionReturn!!) +
-        " A lambda that follows host values each frame binds in MS4-51b ($DESIGN §10)."
+        perFrameAlternative(name, t.functionReturn!!) + " ($DESIGN §10)"
     SlotKind.K7 ->
       "`$shape` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. " +
         "Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds ($DESIGN §9)."
@@ -410,12 +409,12 @@ fun slotMessage(name: String, t: TypeRef): String? {
       "`$shape` must answer the host at once (K13), and the guest runs a message away. " +
         "Handle the change in an event that does not need an answer, and decide in the guest ($DESIGN §11)."
     SlotKind.K14 ->
-      "`$shape` runs on every pointer event, on the host (K14). Use `Modifier.clickable`, or the gesture modifiers (MS4-47) ($DESIGN §11)."
+      "`$shape` runs on every pointer event, on the host (K14). Use `Modifier.clickable` for a tap, `combinedClickable` for a long press or a double tap, `Modifier.draggable` or `anchoredDraggable` for a drag, and `Modifier.transformable` for a pinch ($DESIGN §11)."
     SlotKind.K10 ->
-      "`$shape` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) ($DESIGN §10)."
+      "`$shape` is a block the host runs (K10), and the guest does not record it here. " + recordedAlternative((t.receiver ?: t.functionParams.firstOrNull())?.fq) + " ($DESIGN §10)."
     SlotKind.K5 ->
-      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it needs a host mechanism that keeps the outgoing content alive, which is not built yet (AnimatedContent and Crossfade; MS4-20c, $DESIGN §28). " +
-        "Until then show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut()), or animate an alpha per state with animateFloatAsState."
+      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); the guest builds that for AnimatedContent and Crossfade only ($DESIGN §28). " +
+        "Use one of those, or show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut())."
     SlotKind.K11 ->
       "`$shape` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet ($DESIGN §9)."
     else -> null
@@ -424,21 +423,35 @@ fun slotMessage(name: String, t: TypeRef): String? {
 
 /**
  * The declarative alternative to a K12 lambda returning [ret], in that type's own terms. What the guest has today is stated
- * as it is (review of #351, Low 3): the value-taking overload exists only where Compose has one and the guest generates it,
- * and `animate*AsState` is an error stub until MS4-20; MS4-51b is where the lambda itself binds.
+ * as it is (review of #351, Low 3): the value-taking overload exists only where Compose has one and the guest generates it.
+ * The guest's `animate*AsState` are `animateFloatAsState`, `animateDpAsState` and `animateColorAsState`.
  */
 private fun perFrameAlternative(name: String, ret: TypeRef): String = when (ret.fq) {
   "kotlin.Float", "kotlin.Double" ->
-    "Where the widget has an overload that takes the value itself (`$name = 0.4f`), pass that; an animated value (`animateFloatAsState`) comes with MS4-20."
+    "Where the widget has an overload that takes the value itself (`$name = 0.4f`), pass that; `animateFloatAsState` gives an animated one."
   "androidx.compose.ui.unit.Dp" ->
-    "Where the widget has an overload that takes the value itself (`$name = 8.dp`), pass that; an animated value (`animateDpAsState`) comes with MS4-20."
+    "Where the widget has an overload that takes the value itself (`$name = 8.dp`), pass that; `animateDpAsState` gives an animated one."
   "androidx.compose.ui.graphics.Color" ->
-    "Where the widget has an overload that takes the value itself (`$name = Color.Red`), pass that; an animated value (`animateColorAsState`) comes with MS4-20."
+    "Where the widget has an overload that takes the value itself (`$name = Color.Red`), pass that; `animateColorAsState` gives an animated one."
   "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.geometry.Offset" ->
-    "Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`); animating it (`animateDpAsState`) comes with MS4-20."
+    "Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`), animated with `animateDpAsState`."
   "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.geometry.Size" ->
-    "Give the size as `Dp` values instead (`Modifier.size(width, height)`); animating it (`animateDpAsState`) comes with MS4-20."
-  else -> "Pass the value itself (`$name = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20."
+    "Give the size as `Dp` values instead (`Modifier.size(width, height)`), animated with `animateDpAsState`."
+  else ->
+    "Pass the value itself (`$name = …`) where the widget has an overload for it; `animateFloatAsState`, `animateDpAsState` and `animateColorAsState` give animated ones."
+}
+
+/** What a screen writes instead of a K10 block on [receiver] that is not recorded: the recorded modifiers the guest has. */
+private fun recordedAlternative(receiver: String?): String {
+  val scope = receiver.orEmpty().substringAfterLast('.')
+  return when {
+    scope.startsWith("Semantics") -> "Use Modifier.semantics { … } or clearAndSetSemantics { … }"
+    scope.startsWith("Focus") -> "Use Modifier.focusProperties { … }"
+    scope.startsWith("GraphicsLayer") -> "Use Modifier.graphicsLayer { … }"
+    scope.startsWith("KeyboardAction") -> "Use the named actions (`KeyboardActions(onDone = { … })`)"
+    "Draw" in scope -> "Draw with Canvas(modifier) { … }, Modifier.drawBehind { … } or Modifier.drawWithContent { … }"
+    else -> "Leave it out"
+  }
 }
 
 /** The main stub's signature without dropped parameters, to find overloads that would clash. */
@@ -464,7 +477,10 @@ fun isEventValue(c: Classified): Boolean =
 
 /** Extra tagged properties a parameter needs: a lazy list's window (`content.before` …). */
 fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean = false): List<String> = params.filter { it.kind == ParamKind.LAZY }
-  .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } + listOfNotNull("${c.param.name}.scroll".takeIf { listScrollReport(params, listFields) }) } +
+  .flatMap { c ->
+    LAZY_SYNTHETIC.map { "${c.param.name}.$it" } + listOfNotNull("${c.param.name}.scroll".takeIf { listScrollReport(params, listFields) }) +
+      lazyScopeOf(c.param.type)!!.members.map { "${c.param.name}.$it" }
+  } +
   // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
   // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
   listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
@@ -476,7 +492,7 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean
   // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
   params.filter { it.kind == ParamKind.SLOT }.flatMap { c ->
     listOfNotNull(
-      "${c.param.name}.present".takeIf { c.present },
+      c.presentWireName.takeIf { c.present },
       "${c.param.name}.padding".takeIf { c.slotArg == SlotArg.PADDING },
       "${c.param.name}.paddingReport".takeIf { c.slotArg == SlotArg.PADDING },
       "${c.param.name}.constraints".takeIf { c.slotArg == SlotArg.CONSTRAINTS },
@@ -484,6 +500,17 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean
   }
 
 val LAZY_SYNTHETIC: List<String> = listOf("before", "after", "viewport")
+
+/**
+ * A windowed content's own members (design §56): `content.sticky` (which items stick) and `content.pinned` (which of those outside the
+ * window are among its children), `content.spans` (the cells each item takes), and `content.lanes`, the event a grid whose spans read
+ * the line's size learns it by. The texts have the default "" and the event is a nullable lambda, so an entry may gain them later.
+ */
+val LazyScope.members: List<String>
+  get() = listOfNotNull("sticky".takeIf { sticky }, "pinned".takeIf { sticky }, "spans".takeIf { spans }, "lanes".takeIf { cells != null })
+
+/** The synthetic members an existing entry may gain (each has a default, or is a nullable event): [LazyScope.members] and §45.9's report. */
+val LATE_SYNTHETIC: Set<String> = setOf("content.scroll", "content.sticky", "content.pinned", "content.spans", "content.lanes")
 
 /**
  * §45.9: a lazy list over a `LazyListState` (a `LazyColumn`, a `LazyRow`) also has the event its observed fields come back by
@@ -513,7 +540,7 @@ fun successorOf(hidden: DeclInfo, decls: List<DeclInfo>): DeclInfo? = decls
 private fun wireShape(p: Plan.Generated): List<String> = p.wire.map { c ->
   val t = c.param.type
   val hostFillsIn = if (c.defaultCase == DefaultCase.EXPRESSION) normalDefault(defaultRecord(c.param).orEmpty()) else ""
-  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}:${c.slotArg}:${c.present}:$hostFillsIn"
+  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}:${c.slotArg}:${c.present}:${c.hostDefaultSlot}:$hostFillsIn"
 }
 
 /**
@@ -534,6 +561,34 @@ fun sentAs(plans: List<Plan.Generated>): Map<Plan.Generated, Plan.Generated> = p
 fun defaultsProblem(defaults: DefaultsMirror?, expr: String, decl: DeclInfo): String? =
   defaults?.resolve(expr, decl.imports, decl.pkg)?.filterIsInstance<DefaultsMirror.Member.Unsupported>()?.firstOrNull()
     ?.let { "`${it.ownerFq.substringAfterLast('.')}.${it.name}`: ${it.reason}" }
+
+/**
+ * MS4-08 (design §5, case 3): a widget's nullable parameter whose default the guest cannot write has three values that mean different
+ * things: left out (Compose's own default), an explicit `null`, and a value. The guest's default becomes a stand-in no screen passes:
+ *
+ * - a border (`FilterChip(border)`): sent as null, and the host evaluates Compose's text ([ParamInfo.hostDefaultText]); an explicit
+ *   `null` is sent as `BorderStroke.ExplicitNull`, as where the guest can write the default.
+ * - a slot (`DatePicker(title)`, whose default names Compose's internal paddings): its "present" flag is null, and the host leaves the
+ *   argument out of its call ([Classified.hostDefaultSlot]).
+ *
+ * Every other parameter with such a default is not nullable (an explicit `null` does not compile in Compose either) and stays the host's.
+ * A hidden overload has no stub and keeps its wire.
+ */
+fun splitHostOnlyDefaults(d: DeclInfo, defaults: DefaultsMirror) {
+  if (d.kind != DeclKind.WIDGET || d.isHidden) return
+  for (p in d.params) {
+    val text = p.defaultText?.takeIf { p.hasDefault && p.type.nullable && p.hostDefaultText == null } ?: continue
+    if ("${d.spec}#${p.name}" in TypeMap.droppedParams || isLiteralDefault(text)) continue
+    val nonPublic = defaults.nonPublicOwner(text, d.imports, d.pkg) != null
+    if (defaultsProblem(defaults, text, d) == null && !nonPublic) continue
+    if (p.type.fq == TypeMap.BORDER_STROKE && !nonPublic) {
+      p.hostDefaultText = text
+      p.defaultText = TypeMap.BORDER_STROKE_DEFAULT
+    } else if (slotArg(p.type) == SlotArg.NONE && p.type.receiver == null) {
+      p.defaultText = TypeMap.SLOT_DEFAULT
+    }
+  }
+}
 
 /**
  * A `*Defaults` factory overload: a call the guest records and the host makes (design §6). As for a
@@ -590,7 +645,8 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
         val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false, factoryOwnerFq = ownerFq, locals = locals)
         if (guest == null || host == null) {
           // The ERROR stub then has no default here (the text would not compile in the guest).
-          problem = problem ?: "Keliver: '${c.param.name}': its default `$text` names a value that could not be read ($DESIGN §5)."
+          problem = problem ?: "Keliver: '${c.param.name}': its default `$text` names a value that could not be read ($DESIGN §5)." +
+            if (o.returns.fq == TypeMap.BORDER_STROKE) " Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`." else ""
           continue
         }
         val unspecified = "${o.pkg}.${o.owner}.${o.name}#${c.param.name}" in config.unspecifiedDefaults

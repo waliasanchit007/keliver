@@ -102,6 +102,8 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
   override fun placeholder(placeholder: dev.keliver.compose.ui.graphics.painter.Painter?) { if (p_placeholder != placeholder) { p_placeholder = placeholder; version++ } }
   private var p_error: Any? = null
   override fun error(error: dev.keliver.compose.ui.graphics.painter.Painter?) { if (p_error != error) { p_error = error; version++ } }
+  private var p_fallback: Any? = null
+  override fun fallback(fallback: dev.keliver.compose.ui.graphics.painter.Painter?) { if (p_fallback != fallback) { p_fallback = fallback; version++ } }
   private var p_onLoading: Any? = null
   override fun onLoading(onLoading: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?) { if (p_onLoading != onLoading) { p_onLoading = onLoading; version++ } }
   private var p_onSuccess: Any? = null
@@ -129,6 +131,7 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
       val contentDescription = (p_contentDescription as kotlin.String?)
       val placeholder = (p_placeholder as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
       val error = (p_error as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
+      val fallback = (p_fallback as dev.keliver.compose.ui.graphics.painter.Painter?).let { v -> if (v == null) error else if (v.isExplicitNull()) null else v.toCompose() }
       val onLoading = (p_onLoading as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Loading -> modelReports.send(a, send) } }
       val onSuccess = (p_onSuccess as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Success -> modelReports.send(a, send) } }
       val onError = (p_onError as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Error -> modelReports.send(a, send) } }
@@ -144,6 +147,7 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAsyncImage2),
         placeholder = placeholder,
         error = error,
+        fallback = fallback,
         onLoading = onLoading,
         onSuccess = onSuccess,
         onError = onError,

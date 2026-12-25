@@ -1331,7 +1331,7 @@ public object GeneratedReplay {
       autoCorrectEnabled = a["autoCorrectEnabled"].let { if (it == null) (on as androidx.compose.foundation.text.KeyboardOptions).autoCorrectEnabled else (if (it is kotlinx.serialization.json.JsonNull) null else it.jsonPrimitive.boolean) },
       keyboardType = a["keyboardType"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.input.KeyboardType) } ?: (on as androidx.compose.foundation.text.KeyboardOptions).keyboardType,
       imeAction = a["imeAction"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.input.ImeAction) } ?: (on as androidx.compose.foundation.text.KeyboardOptions).imeAction,
-      showKeyboardOnFocus = a["showKeyboardOnFocus"].let { if (it == null) (on as androidx.compose.foundation.text.KeyboardOptions).showKeyboardOnFocus else (if (it is kotlinx.serialization.json.JsonNull) null else it.jsonPrimitive.boolean) }
+      showKeyboardOnFocus = a["showKeyboardOnFocus"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else it.jsonPrimitive.boolean) }
     )
   private fun c203(a: JsonObject, on: Any?): Any = (on as androidx.compose.foundation.text.KeyboardOptions).merge(
       other = a.getValue("other").let { (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.foundation.text.KeyboardOptions)) }

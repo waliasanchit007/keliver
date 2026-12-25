@@ -61,7 +61,7 @@ class Material3Part1Test {
       assertTrue(stubs.isNotEmpty(), "the deprecated $name(progress = …) overloads are error stubs")
       for (s in stubs) {
         assertTrue(
-          "gapSize" in s.groupValues[1] && "MS4-51b" in s.groupValues[1] && "indeterminate" in s.groupValues[1],
+          "gapSize" in s.groupValues[1] && "evaluates each frame" in s.groupValues[1] && "indeterminate" in s.groupValues[1],
           "the stub names the generated overload and the indeterminate indicator: ${s.groupValues[1]}",
         )
       }
@@ -100,13 +100,25 @@ class Material3Part1Test {
 
   /**
    * A default that calls a factory the guest cannot mirror (`SuggestionChipDefaults.suggestionChipBorder(enabled)` takes
-   * theme tokens; `outlinedIconToggleButtonBorder` may return null) leaves the parameter out: the host's default applies.
+   * theme tokens; `outlinedIconToggleButtonBorder` may return null) is a stand-in in the guest (MS4-08): left out it is sent as null and
+   * the host evaluates Compose's text, and an explicit `null` is sent as one.
    */
-  @Test fun aBorderDefaultNeedingTheThemeIsLeftToTheHost() {
-    for (chip in listOf("AssistChip", "SuggestionChip", "FilterChip", "InputChip", "OutlinedIconToggleButton")) {
-      val widget = Regex("""@androidx\.compose\.runtime\.Composable\s+public fun $chip\(\n(.*?)\n\) \{""", RegexOption.DOT_MATCHES_ALL).find(guest)
+  @Test fun aBorderDefaultNeedingTheThemeIsTheHostsAndAnExplicitNullCrosses() {
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
+    val defaults = mapOf(
+      "AssistChip" to "AssistChipDefaults.assistChipBorder(enabled)",
+      "SuggestionChip" to "SuggestionChipDefaults.suggestionChipBorder(enabled)",
+      "FilterChip" to "FilterChipDefaults.filterChipBorder(enabled, selected)",
+      "InputChip" to "InputChipDefaults.inputChipBorder(enabled, selected)",
+      "OutlinedIconToggleButton" to "IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked)",
+    )
+    for ((chip, default) in defaults) {
+      val widget = Regex("""@androidx\.compose\.runtime\.Composable\s+public fun $chip\(\n(.*?)\n\) \{\n(.*?)\n\}""", RegexOption.DOT_MATCHES_ALL).find(guest)
       assertTrue(widget != null, "$chip is generated")
-      assertTrue("border:" !in widget.groupValues[1], "$chip leaves `border` to the host: ${widget.groupValues[1]}")
+      val (params, body) = widget.destructured
+      assertTrue("border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke," in params, "$chip: $params")
+      assertTrue(Regex("""border = if \(border == [\w.]+\) null else \(border \?: dev\.keliver\.compose\.foundation\.BorderStroke\.ExplicitNull\),""").containsMatchIn(body), "$chip: $body")
+      assertTrue(default in host, "$chip: the host evaluates Compose's own default")
     }
     // The elevated chips' border defaults to null, which is a literal, so they keep the parameter.
     // Outlined buttons and cards keep it (their border factories take only `enabled`, and are mirrored).

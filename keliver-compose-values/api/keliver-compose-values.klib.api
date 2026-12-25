@@ -1235,7 +1235,6 @@ final class dev.keliver.compose.foundation/ScrollState { // dev.keliver.compose.
         final fun <get-wire>(): dev.keliver.compose.foundation/ScrollStateWire // dev.keliver.compose.foundation/ScrollState.wire.<get-wire>|<get-wire>(){}[0]
 
     final fun dispatchRawDelta(kotlin/Float): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.dispatchRawDelta|dispatchRawDelta(kotlin.Float){}[0]
-    final fun onHostField(kotlin/Int, kotlin/Int) // dev.keliver.compose.foundation/ScrollState.onHostField|onHostField(kotlin.Int;kotlin.Int){}[0]
     final fun onHostWords(kotlin/IntArray) // dev.keliver.compose.foundation/ScrollState.onHostWords|onHostWords(kotlin.IntArray){}[0]
     final fun reportsFromHost() // dev.keliver.compose.foundation/ScrollState.reportsFromHost|reportsFromHost(){}[0]
     final suspend fun animateScrollTo(kotlin/Int, dev.keliver.compose.animation.core/AnimationSpec<kotlin/Float> = ...) // dev.keliver.compose.foundation/ScrollState.animateScrollTo|animateScrollTo(kotlin.Int;dev.keliver.compose.animation.core.AnimationSpec<kotlin.Float>){}[0]
@@ -4984,16 +4983,9 @@ final object dev.keliver.compose.foundation/ScrollStateWireCodec : dev.keliver.c
 }
 
 final object dev.keliver.compose.foundation/ScrollStateWords { // dev.keliver.compose.foundation/ScrollStateWords|null[0]
-    final const val MAX_DIRECT_SLOT // dev.keliver.compose.foundation/ScrollStateWords.MAX_DIRECT_SLOT|{}MAX_DIRECT_SLOT[0]
-        final fun <get-MAX_DIRECT_SLOT>(): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWords.MAX_DIRECT_SLOT.<get-MAX_DIRECT_SLOT>|<get-MAX_DIRECT_SLOT>(){}[0]
-
     final fun consumed(kotlin/Float): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWords.consumed|consumed(kotlin.Float){}[0]
-    final fun direct(kotlin/Int, kotlin/Int, kotlin/Int): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWords.direct|direct(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
     final fun field(kotlin/Int, kotlin/Int): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWords.field|field(kotlin.Int;kotlin.Int){}[0]
-    final fun isDirect(kotlin/Int): kotlin/Boolean // dev.keliver.compose.foundation/ScrollStateWords.isDirect|isDirect(kotlin.Int){}[0]
-    final fun memberOf(kotlin/Int): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWords.memberOf|memberOf(kotlin.Int){}[0]
-    final fun slotOf(kotlin/Int): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWords.slotOf|slotOf(kotlin.Int){}[0]
-    final fun valueOf(kotlin/Int): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWords.valueOf|valueOf(kotlin.Int){}[0]
+    final fun kindOf(kotlin/Int): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWords.kindOf|kindOf(kotlin.Int){}[0]
 }
 
 final object dev.keliver.compose.material.icons/Icons { // dev.keliver.compose.material.icons/Icons|null[0]

@@ -35,6 +35,7 @@ import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.internal.ModifierRemoteElement
 import dev.keliver.compose.internal.interactionReport
+import dev.keliver.compose.internal.reportUnknownKind
 import dev.keliver.compose.remote.PerFrameField
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.Modifier
@@ -493,7 +494,8 @@ public class AnchoredDraggableState<T>(initialValue: T) {
    * velocity as exact floats (two 16-bit words each), then whether an animation runs, then the number of the anchors the host has applied.
    */
   internal fun onHostReport(words: IntArray) {
-    if (words.size < 9 || words[0] != KIND_SNAPSHOT) return
+    if (words.isNotEmpty() && words[0] != KIND_SNAPSHOT) return reportUnknownKind("Modifier.anchoredDraggable", words[0])
+    if (words.size < 9) return
     valueOf(words[1])?.let { currentValue = it }
     valueOf(words[2])?.let { settledValue = it }
     valueOf(words[3])?.let { target = it }

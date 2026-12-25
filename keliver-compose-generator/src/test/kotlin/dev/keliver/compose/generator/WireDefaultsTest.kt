@@ -117,13 +117,52 @@ class WireDefaultsTest {
     assertEquals(emptyList(), again.lateSynthetic)
   }
 
-  @Test fun onlyAListsReportEventMayBeGainedLater() {
+  /** The lazy lists' later members: an event a host may not find, or a text whose default is "none" (design §45.9 and §56). */
+  @Test fun onlyAListsOwnMembersMayBeGainedLater() {
     val d = decl(DeclKind.WIDGET, "Pane", ParamInfo("content", string, false))
     val first = LockBuilder(Lock("g")).apply { widget(d, listOf("content")) }.build()
     val scroll = LockBuilder(first).apply { widget(d, listOf("content"), listOf("content.scroll")) }
     assertEquals(emptyList(), scroll.lateSynthetic)
+    val shape = listOf("content.sticky", "content.pinned", "content.spans", "content.lanes")
+    assertEquals(emptyList(), LockBuilder(first).apply { widget(d, listOf("content"), shape) }.lateSynthetic)
     val other = LockBuilder(first).apply { widget(d, listOf("content"), listOf("title.scroll")) }
     assertTrue(other.lateSynthetic.single().contains("title.scroll"), other.lateSynthetic.toString())
+  }
+
+  /** A bundle that says "I have this slot" with one flag is not read by a host that knows only the other. */
+  @Test fun aSlotsFlagNeverChangesFromTwoStatesToThreeOrBack() {
+    val d = decl(DeclKind.WIDGET, "Sheet", ParamInfo("dragHandle", string, false))
+    for ((had, gains) in listOf("dragHandle.present" to "dragHandle.passed", "dragHandle.passed" to "dragHandle.present")) {
+      val old = LockBuilder(Lock("g")).apply { widget(d, listOf("dragHandle"), listOf(had)) }.build()
+      val next = LockBuilder(old).apply { widget(d, listOf("dragHandle"), listOf(gains)) }
+      assertTrue(next.lateSynthetic.any { "slot dragHandle:" in it }, "$had to $gains: ${next.lateSynthetic}")
+      assertEquals(emptyList(), LockBuilder(old).apply { widget(d, listOf("dragHandle"), listOf(had)) }.lateSynthetic)
+    }
+  }
+
+  /** The date pickers' `title` had a two-state flag in the lock and no stub that could send it: the one case where the change is safe. */
+  @Test fun aSlotNoStubEverHadMayChangeItsFlag() {
+    val d = decl(DeclKind.WIDGET, "DatePicker", ParamInfo("title", string, false)).copy(pkg = "androidx.compose.material3")
+    val old = LockBuilder(Lock("g")).apply { widget(d, listOf("title"), listOf("title.present")) }.build()
+    val next = LockBuilder(old)
+    val entry = next.widget(d, listOf("title"), listOf("title.passed"))
+    // The old tag stays reserved.
+    assertEquals(mapOf("title" to 1, "title.present" to 2, "title.passed" to 3), entry.params)
+    assertEquals(emptyList(), next.lateSynthetic)
+  }
+
+  /** MS4-08: never sent reads as null, "the screen left the slot out". */
+  @Test fun aThreeStateSlotFlagAnExistingEntryGainsLaterIsAnAppend() {
+    val d = decl(DeclKind.WIDGET, "Sheet", ParamInfo("dragHandle", string, false))
+    val old = LockBuilder(Lock("g")).apply { widget(d, listOf("dragHandle")) }.build()
+    val next = LockBuilder(old)
+    val entry = next.widget(d, listOf("dragHandle"), listOf("dragHandle.passed"))
+    assertEquals(emptyList(), next.lateSynthetic)
+    assertEquals(mapOf("dragHandle" to 1, "dragHandle.passed" to 2), entry.params)
+    assertEquals(old.level + 1, next.build().level)
+    // Beside a counter, the counter alone is refused.
+    val mixed = LockBuilder(old).apply { widget(d, listOf("dragHandle"), listOf("dragHandle.passed", "dragHandle.answered")) }
+    assertTrue("synthetic dragHandle.answered:" in mixed.lateSynthetic.single(), mixed.lateSynthetic.toString())
   }
 
   @Test fun aLateValuesFieldWithoutAComposeDefaultIsRefused() {

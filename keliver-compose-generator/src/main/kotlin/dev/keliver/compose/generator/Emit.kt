@@ -247,7 +247,8 @@ class Emitter(
               val p = w.entry.params
               append("  @Children($tag) val $n: ${childScope(t)?.let { scopeMarker(it) + "." } ?: ""}() -> Unit,\n")
               // MS4-09: a nullable slot's "present" flag, a padding slot's handle, a constraints slot's event.
-              if (c.present) append("  @Property(${p.getValue("$n.present")}) ${frameRules.bookkeepingAnnotation()}val ${n}Present: kotlin.Boolean,\n")
+              // MS4-08: null is "not passed" where only the host knows the slot's default.
+              if (c.present) append("  @Property(${p.getValue(c.presentWireName)}) ${frameRules.bookkeepingAnnotation()}val ${n}Present: kotlin.Boolean${if (c.hostDefaultSlot) "?" else ""},\n")
               if (c.slotArg == SlotArg.PADDING) {
                 append("  @Property(${p.getValue("$n.padding")}) ${frameRules.bookkeepingAnnotation()}val ${n}Padding: kotlin.Int,\n")
                 // The host's padding after layout, sent only when the guest reads a value (HostPaddingValues.reporter).
@@ -265,6 +266,15 @@ class Emitter(
               append("  @Property(${p.getValue("$n.viewport")}) ${frameRules.reportAnnotation()}val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
               if (listScrollReport(w.params, config.listFields)) {
                 append("  @Property(${p.getValue("$n.scroll")}) ${frameRules.reportAnnotation()}val ${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,\n")
+              }
+              // §56: `LazyRuns` texts, "" for none. The pinned headers are children the list did not lay out, which a frame drops: so is their list.
+              for (m in lazyScopeOf(t)!!.members) {
+                val name = "$n${m.replaceFirstChar { it.uppercase() }}"
+                when (m) {
+                  "lanes" -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.reportAnnotation()}val $name: ((kotlin.Int) -> Unit)?,\n")
+                  "pinned" -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.neverCachedAnnotation()}val $name: kotlin.String = \"\",\n")
+                  else -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.layoutCodeAnnotation()}val $name: kotlin.String = \"\",\n")
+                }
               }
             }
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
@@ -585,6 +595,8 @@ class Emitter(
       !errorOverload && isLocalTextStyle(c) -> "dev.keliver.compose.wire.LocalTextStyleHere"
       else -> p.defaultText!!.also { imports += expressionImports(it, c.param.let { _ -> currentDecl!! }, mirror = true) }
     }
+    // MS4-08: the stand-ins for a default only the host knows, and a painter's explicit null, are the generated API's.
+    if (default == TypeMap.BORDER_STROKE_DEFAULT || default == TypeMap.SLOT_DEFAULT || (c.explicitNull && p.type.fq == TypeMap.PAINTER)) generatedApiPkgs += currentDecl!!.mirrorPkg
     return "  ${p.name}: $type${default?.let { " = $it" } ?: ""},\n"
   }
 
@@ -695,7 +707,9 @@ class Emitter(
       val state = p.lazyState ?: error("${d.spec}: a lazy layout's content needs a ${scope.state} parameter")
       // The grids' and the pager's windows are the generated API's (KeliverGeneratedApi); the list's predates it.
       if (scope.scope != TypeMap.LAZY_LIST_SCOPE) generatedApiPkgs += d.mirrorPkg
-      append("  val window_${c.param.name} = ${scope.window}(${state.param.name}, ${c.param.name})\n")
+      // A grid's window takes its cells: `Fixed` says how many a span has without asking the host (§56).
+      val cells = scope.cells?.let { type -> p.params.firstOrNull { it.param.type.fq == type } ?: error("${d.spec}: a grid's content needs a $type parameter") }
+      append("  val window_${c.param.name} = ${scope.window}(${listOfNotNull(state, cells, c).joinToString { it.param.name }})\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.SLOT }) {
       when (c.slotArg) {
@@ -766,11 +780,11 @@ class Emitter(
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val measured = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
           val body = if (window) "windowBack.Content { $measured }" else measured
-          // Design §55: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
+          // Design §51: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
           // key (`…Values`, `…Measurement`, `windowBack`).
           val placeSlot = "dev.keliver.compose.wire.placeSlot${if (childScope(c.param.type) != null) "In" else ""}"
           append(if (place != null) "    $n = $placeSlot(\"$place\", $n) { f -> $body },\n" else "    $n = { $body },\n")
-          if (c.present) append("    ${n}Present = $n != null,\n")
+          if (c.present) append("    ${n}Present = ${if (c.hostDefaultSlot) "if ($n === ${TypeMap.SLOT_DEFAULT}) null else " else ""}$n != null,\n")
           if (c.slotArg == SlotArg.PADDING) {
             append("    ${n}Padding = ${n}Values.handle,\n")
             append("    ${n}PaddingReport = ${n}Values.reporter(),\n")
@@ -787,6 +801,7 @@ class Emitter(
           append("    ${n}After = window_$n.after,\n")
           append("    ${n}Viewport = window_$n::onViewport,\n")
           if (listScrollReport(p.params, config.listFields)) append("    ${n}Scroll = window_$n::onScroll,\n")
+          for (m in lazyScopeOf(c.param.type)!!.members) append("    $n${m.replaceFirstChar { it.uppercase() }} = window_$n.$m,\n")
         }
         ParamKind.VALUE -> when {
           // A remote object's state (MS4-43): bound to this widget from its first composition (the wire is the
@@ -1143,7 +1158,7 @@ class Emitter(
             // the constraints event is the host's way back, so it needs no recomposition when it is set.
             if (c.present) {
               body.append("  private var p_${n}Present: Boolean? = null\n")
-              body.append("  override fun ${n}Present(${n}Present: kotlin.Boolean) { if (p_${n}Present != ${n}Present) { p_${n}Present = ${n}Present; version++ } }\n")
+              body.append("  override fun ${n}Present(${n}Present: kotlin.Boolean${if (c.hostDefaultSlot) "?" else ""}) { if (p_${n}Present != ${n}Present) { p_${n}Present = ${n}Present; version++ } }\n")
             }
             if (c.slotArg == SlotArg.PADDING) {
               body.append("  private var p_${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null\n")
@@ -1174,6 +1189,14 @@ class Emitter(
             if (listScrollReport(w.params, config.listFields)) {
               body.append("  private var p_${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null\n")
               body.append("  override fun ${n}Scroll(${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_${n}Scroll = ${n}Scroll }\n")
+            }
+            // §56: which items stick and span, in snapshot state of their own for the same reason as the counts (LazyShape).
+            val members = lazyScopeOf(c.param.type)!!.members
+            if (members.isNotEmpty()) body.append("  private val shape_$n = LazyShape()\n")
+            for (m in members) {
+              val name = "$n${m.replaceFirstChar { it.uppercase() }}"
+              val type = if (m == "lanes") "((kotlin.Int) -> Unit)?" else "kotlin.String"
+              body.append("  override fun $name($name: $type) { shape_$n.$m($name) }\n")
             }
           }
           ParamKind.EVENT -> {
@@ -1273,7 +1296,8 @@ class Emitter(
       for (c in lazyParams) {
         val n = c.param.name
         imports += "androidx.compose.runtime.SideEffect"
-        body.append("      val lazyHost_$n = rememberLazyHost(${w.lazyState!!.param.name}$orientation)\n")
+        val shape = if (lazyScopeOf(c.param.type)!!.members.isEmpty()) "" else ", shape = shape_$n"
+        body.append("      val lazyHost_$n = rememberLazyHost(${w.lazyState!!.param.name}$orientation$shape)\n")
         // NF5 A4a (H1): which rows of the window the host laid out, for the recorder (LaidOutItems).
         body.append("      if (frameListening != null) SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { laidOutRows_$n(lazyHost_$n) } }\n")
       }
@@ -1319,6 +1343,8 @@ class Emitter(
       } else {
         body.append("      ${d.pkg}.${d.objectOwner?.let { "$it." } ?: ""}${d.name}(\n")
       }
+      // MS4-08: the argument lines of the slots the call may leave out ([splitOnPresence]).
+      val splitLines = linkedMapOf<String, String>()
       for (c in w.called) {
         val n = c.param.name
         if (reconcile && (n == "value" || n == "onValueChange")) {
@@ -1327,7 +1353,11 @@ class Emitter(
         }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
-          ParamKind.SLOT -> body.append("        $n = ${hostSlot(w, cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n")
+          ParamKind.SLOT -> {
+            val line = "        $n = ${hostSlot(w, cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n"
+            if (c.hostDefaultSlot) splitLines[n] = line
+            body.append(line)
+          }
           ParamKind.LAZY -> body.append(
             if (lazyScopeOf(c.param.type)!!.pager) {
               // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
@@ -1358,6 +1388,12 @@ class Emitter(
       }
       body.append("      )\n")
       omitWhenNotSent(body, callAt, w)
+      if (splitLines.isNotEmpty()) {
+        require(scopeReceiver == null && madeRequired.isEmpty()) { "${d.spec}: a presence split of an extension's or a factory-valued widget's call is not generated" }
+        val call = body.substring(callAt)
+        body.setLength(callAt)
+        body.append(splitOnPresence(d, call, splitLines))
+      }
       if (isWindow(w)) body.append("      }\n")
       // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
       // A window wraps nothing: its content is not the page's.
@@ -1369,6 +1405,7 @@ class Emitter(
       for (c in lazyParams) {
         val n = c.param.name
         body.append("      ReportLazyViewport(lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
+        if (lazyScopeOf(c.param.type)!!.cells != null) body.append("      ReportLazyLanes(lazyHost_$n)\n")
         // §45.9: the fields the guest reads of the list's state come back by the list's own report event.
         if (listScrollReport(w.params, config.listFields)) {
           val state = w.params.first { it.kind == ParamKind.VALUE && it.param.type.fq == LAZY_LIST_STATE }.param.name
@@ -1722,6 +1759,26 @@ class Emitter(
     if (!distance || d.pkg != "androidx.compose.foundation.layout" || !d.name.startsWith("paddingFrom")) return ""
     imports += "dev.keliver.compose.core.composeui.asBaselineDistance"
     return ".asBaselineDistance()"
+  }
+
+  /**
+   * MS4-08 (design §5, case 3): [call], once per combination of the slots the guest did or did not pass ([lines], the argument line of
+   * each): a slot that was not passed is left out, so Compose's own default applies, which neither side can write. A guest's call passes
+   * a slot or leaves it out for as long as it lives (a `null` is passed), so a widget never moves from one branch to another.
+   */
+  private fun splitOnPresence(d: DeclInfo, call: String, lines: Map<String, String>): String {
+    val names = lines.keys.toList()
+    require(names.size <= 2) { "${d.spec}: $names have defaults only the host knows; design §5 splits at most two (2^n calls)" }
+    return buildString {
+      append("      when {\n")
+      for (mask in (1 shl names.size) - 1 downTo 0) {
+        val left = names.filterIndexed { i, _ -> mask shr i and 1 == 1 }
+        val condition = names.joinToString(" && ") { "p_${it}Present ${if (it in left) "==" else "!="} null" }
+        append("        ${if (mask == 0) "else" else condition} ->\n")
+        append(left.fold(call) { text, n -> text.replace(lines.getValue(n), "") })
+      }
+      append("      }\n")
+    }
   }
 
   /**
@@ -2446,6 +2503,8 @@ class Emitter(
             val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && c.slotArg == SlotArg.NONE }
             if (default != null) imports += expressionImports(default, d, mirror = true)
             args += "$n = ${when {
+              // MS4-08: a slot the document does not have is one the screen left out (an explicit `null` does not ingest), so Compose's default.
+              c.hostDefaultSlot -> "if (slots.has(\"$n\")) ($lambda) else ${TypeMap.SLOT_DEFAULT}"
               c.present -> "if (slots.has(\"$n\")) ($lambda) else null"
               default != null -> "if (slots.has(\"$n\")) ($lambda) else ($default)"
               else -> lambda

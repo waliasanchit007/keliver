@@ -1094,6 +1094,9 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   private var p_contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun contentScroll(contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_contentScroll = contentScroll }
+  private val shape_content = LazyShape()
+  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }
+  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1105,7 +1108,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
       val horizontalAlignment = (p_horizontalAlignment as dev.keliver.compose.ui.Alignment.Horizontal?)?.toCompose() ?: Alignment.Start
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state)
+      val lazyHost_content = rememberLazyHost(state, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyColumn1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.LazyColumn(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyColumn1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyColumn1),
@@ -1153,6 +1156,9 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   private var p_contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun contentScroll(contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_contentScroll = contentScroll }
+  private val shape_content = LazyShape()
+  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }
+  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1164,7 +1170,7 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
       val verticalAlignment = (p_verticalAlignment as dev.keliver.compose.ui.Alignment.Vertical?)?.toCompose() ?: Alignment.Top
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      val lazyHost_content = rememberLazyHost(state, vertical = false, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyRow1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.LazyRow(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyRow1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyRow1),
@@ -1214,6 +1220,11 @@ internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable 
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private val shape_content = LazyShape()
+  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }
+  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }
+  override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
+  override fun contentLanes(contentLanes: ((kotlin.Int) -> Unit)?) { shape_content.lanes(contentLanes) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1226,7 +1237,7 @@ internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable 
       val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: Arrangement.Start
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state)
+      val lazyHost_content = rememberLazyHost(state, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyVerticalGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         columns = columns,
@@ -1241,6 +1252,7 @@ internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable 
         flingBehavior = lazyHost_content.fling,
       )
       ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportLazyLanes(lazyHost_content)
     }
   }
 }
@@ -1276,6 +1288,11 @@ internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composa
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private val shape_content = LazyShape()
+  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }
+  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }
+  override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
+  override fun contentLanes(contentLanes: ((kotlin.Int) -> Unit)?) { shape_content.lanes(contentLanes) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1288,7 +1305,7 @@ internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composa
       val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: Arrangement.Top
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      val lazyHost_content = rememberLazyHost(state, vertical = false, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyHorizontalGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
         rows = rows,
@@ -1303,6 +1320,7 @@ internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composa
         flingBehavior = lazyHost_content.fling,
       )
       ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportLazyLanes(lazyHost_content)
     }
   }
 }
@@ -1338,6 +1356,8 @@ internal class ComposeUiGenLazyVerticalStaggeredGrid1 : GenLazyVerticalStaggered
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private val shape_content = LazyShape()
+  override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1350,7 +1370,7 @@ internal class ComposeUiGenLazyVerticalStaggeredGrid1 : GenLazyVerticalStaggered
       val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: Arrangement.spacedBy(0.dp)
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state)
+      val lazyHost_content = rememberLazyHost(state, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyVerticalStaggeredGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
         columns = columns,
@@ -1400,6 +1420,8 @@ internal class ComposeUiGenLazyHorizontalStaggeredGrid1 : GenLazyHorizontalStagg
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private val shape_content = LazyShape()
+  override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1412,7 +1434,7 @@ internal class ComposeUiGenLazyHorizontalStaggeredGrid1 : GenLazyHorizontalStagg
       val horizontalItemSpacing = (p_horizontalItemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      val lazyHost_content = rememberLazyHost(state, vertical = false, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyHorizontalStaggeredGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid(
         rows = rows,
@@ -2775,6 +2797,8 @@ internal class ComposeUiGenOutlinedIconToggleButton1 : GenOutlinedIconToggleButt
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.IconToggleButtonColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_border: Any? = null
+  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -2785,6 +2809,7 @@ internal class ComposeUiGenOutlinedIconToggleButton1 : GenOutlinedIconToggleButt
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: IconButtonDefaults.outlinedShape
       val colors = (p_colors as dev.keliver.compose.material3.IconToggleButtonColors?)?.toCompose() ?: IconButtonDefaults.outlinedIconToggleButtonColors()
+      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.OutlinedIconToggleButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -2792,6 +2817,7 @@ internal class ComposeUiGenOutlinedIconToggleButton1 : GenOutlinedIconToggleButt
         enabled = enabled,
         shape = shape,
         colors = colors,
+        border = border,
         interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedIconToggleButton1),
         content = { this@ComposeUiGenOutlinedIconToggleButton1.content.RenderPlace(null, window = false) },
       )
@@ -2823,6 +2849,8 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
   override fun colors(colors: dev.keliver.compose.material3.ChipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_elevation: Any? = null
   override fun elevation(elevation: dev.keliver.compose.material3.ChipElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  private var p_border: Any? = null
+  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -2832,6 +2860,7 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: AssistChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ChipColors?)?.toCompose() ?: AssistChipDefaults.assistChipColors()
       val elevation = (p_elevation as dev.keliver.compose.material3.ChipElevation?).let { v -> if (v == null) AssistChipDefaults.assistChipElevation() else if (v.isExplicitNull()) null else v.toCompose() ?: AssistChipDefaults.assistChipElevation() }
+      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) AssistChipDefaults.assistChipBorder(enabled) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.AssistChip(
         onClick = onClick,
         label = { this@ComposeUiGenAssistChip1.label.RenderPlace(null, window = false) },
@@ -2842,6 +2871,7 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
         interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenAssistChip1),
       )
     }
@@ -2927,6 +2957,8 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
   override fun colors(colors: dev.keliver.compose.material3.SelectableChipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_elevation: Any? = null
   override fun elevation(elevation: dev.keliver.compose.material3.SelectableChipElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  private var p_border: Any? = null
+  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -2937,6 +2969,7 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FilterChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.SelectableChipColors?)?.toCompose() ?: FilterChipDefaults.filterChipColors()
       val elevation = (p_elevation as dev.keliver.compose.material3.SelectableChipElevation?).let { v -> if (v == null) FilterChipDefaults.filterChipElevation() else if (v.isExplicitNull()) null else v.toCompose() ?: FilterChipDefaults.filterChipElevation() }
+      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) FilterChipDefaults.filterChipBorder(enabled, selected) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.FilterChip(
         selected = selected,
         onClick = onClick,
@@ -2948,6 +2981,7 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
         interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilterChip1),
       )
     }
@@ -3040,6 +3074,8 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
   override fun colors(colors: dev.keliver.compose.material3.SelectableChipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_elevation: Any? = null
   override fun elevation(elevation: dev.keliver.compose.material3.SelectableChipElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  private var p_border: Any? = null
+  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -3050,6 +3086,7 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: InputChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.SelectableChipColors?)?.toCompose() ?: InputChipDefaults.inputChipColors()
       val elevation = (p_elevation as dev.keliver.compose.material3.SelectableChipElevation?).let { v -> if (v == null) InputChipDefaults.inputChipElevation() else if (v.isExplicitNull()) null else v.toCompose() ?: InputChipDefaults.inputChipElevation() }
+      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) InputChipDefaults.inputChipBorder(enabled, selected) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.InputChip(
         selected = selected,
         onClick = onClick,
@@ -3062,6 +3099,7 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
         interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenInputChip1),
       )
     }
@@ -3089,6 +3127,8 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
   override fun colors(colors: dev.keliver.compose.material3.ChipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_elevation: Any? = null
   override fun elevation(elevation: dev.keliver.compose.material3.ChipElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  private var p_border: Any? = null
+  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -3098,6 +3138,7 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SuggestionChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ChipColors?)?.toCompose() ?: SuggestionChipDefaults.suggestionChipColors()
       val elevation = (p_elevation as dev.keliver.compose.material3.ChipElevation?).let { v -> if (v == null) SuggestionChipDefaults.suggestionChipElevation() else if (v.isExplicitNull()) null else v.toCompose() ?: SuggestionChipDefaults.suggestionChipElevation() }
+      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) SuggestionChipDefaults.suggestionChipBorder(enabled) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.SuggestionChip(
         onClick = onClick,
         label = { this@ComposeUiGenSuggestionChip1.label.RenderPlace(null, window = false) },
@@ -3107,6 +3148,7 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
         interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSuggestionChip1),
       )
     }

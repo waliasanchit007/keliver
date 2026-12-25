@@ -51,6 +51,11 @@ internal class ParkRecord(roots: List<Job>) {
   /** The recorded coroutines that are still active: the leak count. */
   fun leaked(): Int = recorded.count { it.isActive }
 
+  /** As [leaked], without the coroutines that are [besides] or wait for one of them as its parent. */
+  fun leaked(besides: List<Job>): Int = recorded.count { job -> job.isActive && besides.none { job.holds(it) } }
+
+  private fun Job.holds(other: Job): Boolean = this === other || children.any { it.holds(other) }
+
   companion object {
     /** The active coroutines (not bare jobs) in [job]'s tree, below it. */
     fun coroutinesUnder(job: Job): List<Job> {

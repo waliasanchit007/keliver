@@ -311,13 +311,11 @@ class StubRecompositionPinTest {
   }
 
   /**
-   * The LAST user of a composition's channel leaving does rerun widgets (once each). Every stub reads
-   * `ChannelHolder.published`, and releasing the channel removes this composition's scope from that map, which invalidates
-   * each reader: the carrier has to drop the channel's modifier, and the others are not told apart from it. Keeping the
-   * channel until the composition is disposed would avoid it, but would change when a channel is released (§45.8).
+   * The LAST user of a composition's channel leaving reruns the ONE widget that carries it (here the outermost), which has to
+   * drop the channel's modifier. The others do not read the channels, so nothing of them runs.
    */
   @Test
-  fun theLastUserOfAChannelLeavingRerunsEveryWidgetOnce() {
+  fun theLastUserOfAChannelLeavingRerunsItsCarrierOnly() {
     Probe.reset()
     var used by mutableIntStateOf(1)
     Probe.host.setContent {
@@ -338,9 +336,35 @@ class StubRecompositionPinTest {
     assertEquals(STUBS_LAST_USER_LEFT, Probe.stubReport())
   }
 
+  /** The one case in which every widget reruns: the only one subscribed has left, so each runs once and the first takes the channel. */
+  @Test
+  fun aCarrierThatLeavesRerunsTheOthersOnce() {
+    Probe.reset()
+    var first by mutableIntStateOf(1)
+    Probe.host.setContent {
+      LocalHapticFeedback.current
+      if (first > 0) Text("carrier")
+      Text("static")
+      Row(Modifier) {
+        Probe.hit("row content")
+        Text("row")
+      }
+    }
+    repeat(4) { Probe.host.pump() }
+    Probe.stubRuns.clear()
+    first = 0
+    repeat(4) { Probe.host.pump() }
+    assertEquals(STUBS_CARRIER_LEFT, Probe.stubReport())
+    assertEquals(1, Probe.counts["row content"], "the app's own code does not run again")
+  }
+
   private companion object {
-    // The last channel user left: every stub of the composition once (two Texts).
-    const val STUBS_LAST_USER_LEFT = "{core.compose.GenBox1=1, core.compose.GenColumn1=1, core.compose.GenRow1=1, core.compose.GenText1=2, foundation.layout.Box=1, foundation.layout.Column=1, foundation.layout.Row=1, material3.Text=2}"
+    // The last channel user left: the carrier, once.
+    const val STUBS_LAST_USER_LEFT = "{core.compose.GenColumn1=1, foundation.layout.Column=1}"
+
+    // The carrier left while the channel is in use: every stub that stays, once (two Texts), and one of them carries it (the one
+    // that looks for features this host lacks, as every widget with a remote element does).
+    const val STUBS_CARRIER_LEFT = "{core.compose.GenRow1=1, core.compose.GenText1=2, foundation.layout.Row=1, internal.ReportMissingFeature=1, material3.Text=2}"
 
     // How often each generated stub (public, then its `core.compose.Gen*` node function) ran its body. Equal counts
     // are the point: a stub that ran again with unchanged parameters would show here, and not in the app's lambdas.
@@ -363,8 +387,8 @@ class StubRecompositionPinTest {
 
     // Lazy items: each index composed once; the parent's rerun and a list of four after three do not rerun the old ones.
     // (7192 chars: a list's report event, `contentScroll`, and the fields its state wire lists for the host to report, §45.9:
-    // about 170 characters once per list.)
-    const val EXPECTED_LAZY = "{item 0=1, item 1=1, item 2=1, item 3=1, parent t=0=1, parent t=1=1} 2 batches, 7192 chars, hash 99206167"
+    // about 170 characters once per list. Then 7322: `contentSticky` and `contentPinned`, both empty, §56: 65 each, once per list.)
+    const val EXPECTED_LAZY = "{item 0=1, item 1=1, item 2=1, item 3=1, parent t=0=1, parent t=1=1} 2 batches, 7322 chars, hash 119508280"
 
     // The stubs ran again (a new click lambda), the content did not, and nothing new went over the wire.
     const val EXPECTED_CHANGED_MODIFIER = "{box content=1, column content=1, parent t=0=1, parent t=1=1, parent t=2=1, row content=1} 1 batches, 2162 chars, hash 1088750733"

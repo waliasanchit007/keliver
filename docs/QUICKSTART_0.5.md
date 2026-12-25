@@ -20,13 +20,16 @@ KELIVER_VERSION=0.5.0 $KP/keliver-init MyApp && cd myapp
 $KP/keliver-portal .               # the visual editor and live preview, http://localhost:8096
 ```
 
-`screens/` holds screens that only draw, `logic/` their presenters. `llms.txt` and `docs/AGENT_GUIDE.md`
-in the app list everything that compiles.
+`screens/` holds screens that only draw, `logic/` their presenters: the shape the visual editor edits. A
+screen that you write by hand can be a plain composable. `llms.txt` and `docs/AGENT_GUIDE.md` in the app
+list everything that compiles, with an example app and [how to test a screen](AGENT_GUIDE.md#test-a-screen).
 
 ## 2. A second screen
 
 Add `dev.keliver:keliver-nav:0.5.0` to the guest and use `KeliverNavHost`; it pops on back while there
-is more than one entry ([how](MOVING_A_COMPOSE_SCREEN.md#3-navigation)).
+is more than one entry ([how](MOVING_A_COMPOSE_SCREEN.md#3-navigation)). Put `@Serializable` on the route
+type and every route: the back stack, like `rememberSaveable`, then survives a rotation and a process death
+on Android ([what survives what](AGENT_GUIDE.md#instead-of-a-viewmodel)).
 
 ## 3. Your API
 
@@ -34,9 +37,12 @@ is more than one entry ([how](MOVING_A_COMPOSE_SCREEN.md#3-navigation)).
 $KP/keliver-new-device-target.sh   # the bundle's entry point; adds dev.keliver:keliver-http
 ```
 
+Run it while the app still has its scaffolded screen and presenter: it needs one of each.
+
 For your API add `dev.keliver:keliver-http` to the guest (the step above does) and give each host
 your base URL (`--api-base-url`, below; an Android host keeps it as `keliver.apiBaseUrl`). The
-development host never calls a real API.
+development host never calls a real API. How a screen calls it: the guide's
+[Data over HTTP](AGENT_GUIDE.md#data-over-http).
 
 ## 4. Your hosts
 
@@ -51,7 +57,8 @@ Scaffold every host with `--overlays --pickers` unless you are sure: without the
 use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. The guest
 needs the matching library too: `dev.keliver:keliver-compose-material3-overlays-compose` (dialogs,
 menus, sheets) or `dev.keliver:keliver-compose-material3-pickers-compose` (date and time pickers). No
-host flag ships the extended Material icons: draw those as images.
+host flag ships the extended Material icons: put the icon's `ImageVector` file in the app
+([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
 
 ## 5. Into an app you already have
 

@@ -290,7 +290,19 @@ internal class LocalServer {
   @Volatile private var stopping = false
   @Volatile private var stopped = false
   @Volatile var respond: (String) -> String = { "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok" }
+  /** Writes the whole answer itself, bytes and all, in place of [respond]. */
+  @Volatile var respondRaw: ((Connection) -> Unit)? = null
   val requests: List<String> get() = locked { seen.toList() }
+
+  /** One request's connection, for [respondRaw]. */
+  class Connection(private val client: Int) {
+    /** False once the client has hung up. */
+    fun write(bytes: ByteArray): Boolean =
+      bytes.usePinned { send(client, it.addressOf(0), bytes.size.convert(), 0) }.toLong() == bytes.size.toLong()
+
+    /** Waits until the client hangs up (true), or 5 s (false: SO_RCVTIMEO). */
+    fun awaitHangUp(): Boolean = ByteArray(1).usePinned { recv(client, it.addressOf(0), 1.convert(), 0) }.toLong() == 0L
+  }
 
   private val fd = socket(AF_INET, SOCK_STREAM, 0)
   val port: Int = memScoped {
@@ -348,6 +360,11 @@ internal class LocalServer {
     }
     val request = raw.toString()
     locked { seen += request }
+    respondRaw?.let { respond ->
+      respond(Connection(client))
+      close(client)
+      return
+    }
     val answer = respond(request).encodeToByteArray()
     answer.usePinned { send(client, it.addressOf(0), answer.size.convert(), 0) }
     close(client)

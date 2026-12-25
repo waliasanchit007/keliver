@@ -135,8 +135,7 @@ internal class InteractionReporter {
 
   private fun tell(to: (Int) -> Unit, value: Int) {
     sent = value
-    to(-1 - value)
-    to(handle)
+    to.report(intArrayOf(value), handle)
   }
 
   private companion object {

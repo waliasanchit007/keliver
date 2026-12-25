@@ -127,11 +127,6 @@ The mirrored types without `@KeliverGeneratedApi`. Every other one has the marke
 - `androidx.compose.ui.text.style.LineHeightStyle#<init>(alignment:LineHeightStyle.Alignment,trim:LineHeightStyle.Trim)`
 - `androidx.compose.ui.text.style.LineHeightStyle#<init>(alignment:LineHeightStyle.Alignment,trim:LineHeightStyle.Trim,mode:LineHeightStyle.Mode)`
 
-### crosses, but an explicit null cannot be told from not passed (no per-type sentinel) (2)
-
-- `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?) · autoCorrectEnabled: Boolean?`
-- `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?) · showKeyboardOnFocus: Boolean?`
-
 ### default expressions not found in the sources (6)
 
 - `androidx.compose.ui.geometry.CornerRadius(x:Float,y:Float)`

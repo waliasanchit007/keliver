@@ -222,7 +222,9 @@ entry; it is not parked afterwards).
   is no helper (`rememberPerVisitLazyListState` was removed). An entry of no kind is never parked and is not touched.
   `rememberLazyListState()`, `rememberScrollState()`, `rememberPagerState { … }`, the grids' and the other generated `remember…State`
   functions start fresh at the park too, on the guest: hoisted above `if (loading) … else LazyColumn`, item 8 reads 0 and opens at the
-  top, and a product's photos open at the first one. Limits: a state made without them (`remember { LazyListState() }`, or one held in a
+  top, and a product's photos open at the first one. What a row saved (`rememberSaveable`) before it was scrolled away is kept for its
+  visit only; a row of the first screenful is still composed at the park, so what the user typed there needs the per-visit helpers
+  above, as anywhere else in the screen. Limits: a state made without them (`remember { LazyListState() }`, or one held in a
   view model) is one object for every visit, and so is `rememberTextFieldState()`; make those with the item as key
   (`key(id) { rememberTextFieldState() }`). Tests: `EntryListResetTest`, `EntryHoistedListTest` (core-composeui).
   **A remembered lambda over a state needs the state as its key, in a prepared entry only.** The next item has another state object, so

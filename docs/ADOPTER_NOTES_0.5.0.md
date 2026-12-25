@@ -17,6 +17,9 @@ drift from what compiles.
   to use instead (each catalog page's *Not supported* section). A name is never silently missing.
 - **One engine.** Guests run on Keliver's Zipline fork (QuickJS 2026) on Kotlin 2.4.x; Kotlin's `Long`
   is a JavaScript `BigInt` in the guest. See [`GUEST_PROFILE.md`](GUEST_PROFILE.md).
+- **A screen is an ordinary composable**: parameters in, callbacks out. Only a screen that you edit in
+  the portal's visual editor needs Screen / Presenter / Bindings (Style B). The guide has an example of
+  each, and the build compiles both.
 - **What a screen saves survives** a rotation and a process death on Android, as in Compose:
   `rememberSaveable`, and the back stack of `rememberKeliverNavController` (its routes `@Serializable`, as
   Navigation's). An enum needs a `Saver`; the guest's log says so, with the line to write, as the screen
@@ -24,8 +27,6 @@ drift from what compiles.
   compile: `rememberKeliverNavController(start)` in a function of your own that is generic in the route
   (`fun <R : Any> App(start: R)`) cannot find the route's serializer. Make that function
   `inline` with a `reified R`, or pass `routeSerializer = …`.
-- **The shape of a screen** is Screen / Presenter (Style B): a model, a presenter that owns state, a
-  screen that only draws. The worked screen in the guide is a test file the build compiles.
 
 ## What a first app needs
 

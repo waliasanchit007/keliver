@@ -68,6 +68,7 @@ fun loadValuesConfig(file: File): ValuesConfig {
     defaultOverrides = o["defaultOverrides"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     screenTypes = o["screenTypes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    notImplementable = o["notImplementable"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
   )
 }
 

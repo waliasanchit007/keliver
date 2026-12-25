@@ -53,7 +53,11 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  * `--promote <sequence> --channel <name>` (W4.4) offers an already published
  * bundle on another channel: a second index entry for the same `v<N>/`. Nothing
- * is built or signed; only the public key is needed.
+ * is built or signed; only the public key is needed. The signed manifest names the
+ * channels a bundle is for (`keliver.channel`: its `--channel`), which hosts hold it
+ * to, so a promotion to another one needs the bundle signed for it from the start:
+ * `--channel beta --signed-channels beta,stable`. Without that,
+ * `--republish <version> --channel stable` signs the same code for stable.
  *
  * Constraints (W4.5) on the entry a publish, republish or promotion writes:
  * `--rollout <percent>` (a staged rollout), `--min-host-version <n>` and
@@ -86,7 +90,7 @@ import kotlinx.serialization.json.JsonPrimitive
 object KeliverPublish {
   private const val USAGE =
     "usage: keliver-publish [app-dir] --out <dir> (--public-key-file <file> | KELIVER_PUBLIC_KEY_HEX) " +
-      "[--channel stable] [--skip-build] [--init] [--republish <version> | --promote <sequence> --channel <name>] " +
+      "[--channel stable] [--signed-channels <names>] [--skip-build] [--init] [--republish <version> | --promote <sequence> --channel <name>] " +
       "[--rollout <percent>] [--min-host-version <n>] [--max-host-version <n>] [--accept-key-change] | " +
       "--set-rollout <sequence> --rollout <percent> | --set-start-policy <network-first|parallel|cache-first|default> [--channel <name>] | " +
       "--new-signing-key <dir>"
@@ -99,13 +103,15 @@ object KeliverPublish {
   internal fun run(
     args: List<String>,
     publicKeyHexEnv: String?,
-    resign: (File, File, Long) -> Int = ::gradleResign,
-    build: (File, String, Long) -> Int = ::gradle,
+    // What runs in place of the app's Gradle (a test's); null: Gradle.
+    resign: ((repoDir: File, dir: File, sequence: Long) -> Int)? = null,
+    build: ((repoDir: File, task: String, sequence: Long) -> Int)? = null,
   ): Int {
     var app: String? = null
     var out: String? = null
     var keyFile: String? = null
     var channel: String? = null
+    var signedChannels: List<String>? = null
     var republish: Int? = null
     var promote: Long? = null
     var setRollout: Long? = null
@@ -123,6 +129,8 @@ object KeliverPublish {
         "--out" -> out = it.nextOrNull() ?: return usage("--out needs a directory")
         "--public-key-file" -> keyFile = it.nextOrNull() ?: return usage("--public-key-file needs a file")
         "--channel" -> channel = it.nextOrNull() ?: return usage("--channel needs a name")
+        "--signed-channels" -> signedChannels = it.nextOrNull()?.let(::parseSignedChannels)
+          ?: return usage("--signed-channels needs channel names, comma-separated (beta,stable)")
         "--republish" -> republish = it.nextOrNull()?.removePrefix("v")?.takeIf { v -> v.matches(Regex("[1-9][0-9]{0,8}")) }?.toInt()
           ?: return usage("--republish needs a published version number (v<N>'s N)")
         "--promote" -> promote = it.nextOrNull()?.takeIf { v -> v.matches(Regex("[1-9][0-9]{0,17}")) }?.toLong()
@@ -166,6 +174,12 @@ object KeliverPublish {
     if (promote != null && (init || skipBuild || republish != null || channel == null)) {
       return usage("--promote <sequence> needs --channel <name>, and takes no --init, --skip-build or --republish")
     }
+    if (signedChannels != null && (promote != null || setRollout != null || setStartPolicy != null)) {
+      return usage("--signed-channels goes with a publish or --republish: nothing else signs a bundle")
+    }
+    if (signedChannels != null && republish == null && (channel ?: DEFAULT_CHANNEL) !in signedChannels) {
+      return usage("--signed-channels must name the channel it is published on (${channel ?: DEFAULT_CHANNEL})")
+    }
     val constraints = Constraints(rollout, minHostVersion, maxHostVersion)
     constraints.problem?.let { return usage(it) }
     if (setRollout != null) {
@@ -192,7 +206,7 @@ object KeliverPublish {
     }
 
     if (promote != null) return runPromote(File(out), promote, channel!!, publicKeyHex, constraints)
-    if (republish != null) return runRepublish(repoDir, File(out), republish, publicKeyHex, channel, constraints, resign, acceptKeyChange)
+    if (republish != null) return runRepublish(repoDir, File(out), republish, publicKeyHex, channel, constraints, resign, acceptKeyChange, signedChannels)
 
     // Checked again under the lock; this only spares a build that could not be published.
     if (!init && !File(File(out, "bundles"), INDEX_FILE).exists()) {
@@ -215,12 +229,13 @@ object KeliverPublish {
 
     // NF2: the bundle, then one more per engine in engineTargets, all for this one release.
     val targets = listOf(config.publishTask to config.publishOutput) + config.engineTargets.map { t -> t.publishTask to t.publishOutput }
+    val signFor = signedChannels ?: listOf(channel ?: DEFAULT_CHANNEL)
     for ((task, _) in targets) {
       if (skipBuild) {
         println("keliver-publish: --skip-build: publishing the existing output of $task (it must be signed for sequence $sequence)")
       } else {
-        println("keliver-publish: building $task in $repoDir, signed for sequence $sequence")
-        val code = build(repoDir, task, sequence)
+        println("keliver-publish: building $task in $repoDir, signed for sequence $sequence, channel ${signFor.joinToString(" and ")}")
+        val code = if (build != null) build(repoDir, task, sequence) else runGradlew(repoDir, task, *signingProperties(sequence, signFor))
         if (code != 0) {
           System.err.println("keliver-publish: the build failed (gradle exit $code). Nothing was published.")
           return 3
@@ -255,6 +270,12 @@ object KeliverPublish {
       return 5
     }
     println("keliver-publish: the manifest is signed with this app's $PORTAL_SIGNING_KEY_NAME key; every module is present")
+    if (results.any { result -> signedAudience(File(result.dir, "manifest.zipline.json").readText()).channels == null }) {
+      System.err.println(
+        "keliver-publish WARNING: the manifest names no signed $CHANNEL_METADATA_KEY, so any host with this key takes the bundle, whatever " +
+          "its channel, if the bundle server offers it. The app's signing block predates it: run keliver-new-publish-target.sh to replace it.",
+      )
+    }
     for (result in results) {
       println(
         "keliver-publish: published v${result.version} (sequence ${result.sequence}, channel ${channel ?: DEFAULT_CHANNEL}, " +
@@ -276,13 +297,26 @@ object KeliverPublish {
     publicKeyHex: String,
     channel: String?,
     constraints: Constraints,
-    resign: (File, File, Long) -> Int,
+    resign: ((File, File, Long) -> Int)?,
     acceptKeyChange: Boolean,
+    signedChannels: List<String>?,
   ): Int {
     val result = try {
-      republishStatic(out, version, publicKeyHex, channel, constraints = constraints, acceptKeyChange = acceptKeyChange) { dir, sequence ->
+      republishStatic(
+        out,
+        version,
+        publicKeyHex,
+        channel,
+        constraints = constraints,
+        acceptKeyChange = acceptKeyChange,
+        signedChannels = signedChannels,
+      ) { dir, sequence, signFor ->
         println("keliver-publish: re-signing a copy of v$version for sequence $sequence (keliverResign in $repoDir); nothing is compiled")
-        resign(repoDir, dir, sequence)
+        if (resign != null) {
+          resign(repoDir, dir, sequence)
+        } else {
+          runGradlew(repoDir, "keliverResign", "-Pkeliver.resignDir=${dir.absolutePath}", *signingProperties(sequence, signFor))
+        }
       }
     } catch (e: BuildFailed) {
       System.err.println(
@@ -370,11 +404,9 @@ object KeliverPublish {
     return 0
   }
 
-  private fun gradleResign(repoDir: File, dir: File, sequence: Long): Int =
-    runGradlew(repoDir, "keliverResign", "-Pkeliver.resignDir=${dir.absolutePath}", "-Pkeliver.sequence=$sequence")
-
-  private fun gradle(repoDir: File, task: String, sequence: Long): Int =
-    runGradlew(repoDir, task, "-Pkeliver.sequence=$sequence")
+  /** What the app's signing block writes into the manifest's signed metadata: the sequence, and the channels it is for. */
+  internal fun signingProperties(sequence: Long, channels: List<String>): Array<String> =
+    arrayOf("-Pkeliver.sequence=$sequence", "-Pkeliver.signedChannels=${channels.joinToString(",")}")
 
   /** The app's ./gradlew; one that cannot start is a failed build (exit 3), not an I/O error writing the site. */
   private fun runGradlew(repoDir: File, vararg args: String): Int = try {

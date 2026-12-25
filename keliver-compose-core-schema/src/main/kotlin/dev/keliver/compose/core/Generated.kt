@@ -549,6 +549,8 @@ public data class GenLazyColumn1(
   @Property(12) @NotData val contentAfter: kotlin.Int,
   @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(14) @Report val contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(15) @StyleToken val contentSticky: kotlin.String = "",
+  @Property(16) @NeverCached val contentPinned: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -568,6 +570,8 @@ public data class GenLazyRow1(
   @Property(12) @NotData val contentAfter: kotlin.Int,
   @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(14) @Report val contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(15) @StyleToken val contentSticky: kotlin.String = "",
+  @Property(16) @NeverCached val contentPinned: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -588,6 +592,10 @@ public data class GenLazyVerticalGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @StyleToken val contentSticky: kotlin.String = "",
+  @Property(17) @NeverCached val contentPinned: kotlin.String = "",
+  @Property(18) @StyleToken val contentSpans: kotlin.String = "",
+  @Property(19) @Report val contentLanes: ((kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -608,6 +616,10 @@ public data class GenLazyHorizontalGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @StyleToken val contentSticky: kotlin.String = "",
+  @Property(17) @NeverCached val contentPinned: kotlin.String = "",
+  @Property(18) @StyleToken val contentSpans: kotlin.String = "",
+  @Property(19) @Report val contentLanes: ((kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -628,6 +640,7 @@ public data class GenLazyVerticalStaggeredGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @StyleToken val contentSpans: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -648,6 +661,7 @@ public data class GenLazyHorizontalStaggeredGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @StyleToken val contentSpans: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1087,6 +1101,7 @@ public data class GenOutlinedIconToggleButton1(
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(6) @StyleToken val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(9) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1105,6 +1120,7 @@ public data class GenAssistChip1(
   @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
   @Property(9) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(10) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1141,6 +1157,7 @@ public data class GenFilterChip1(
   @Property(8) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(9) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
   @Property(10) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(11) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1180,6 +1197,7 @@ public data class GenInputChip1(
   @Property(9) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(10) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
   @Property(11) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(12) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1195,6 +1213,7 @@ public data class GenSuggestionChip1(
   @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
   @Property(8) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(9) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

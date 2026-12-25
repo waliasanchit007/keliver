@@ -64,7 +64,7 @@ public class DefaultGuestProtocolAdapter(
   override fun sendEvent(event: Event) {
     val node = widgets[event.id.value]
     if (node != null) {
-      node.sendEvent(event)
+      node.receiveEvent(event, mismatchHandler)
     } else if (event.id.value <= Id.Root.value || event.id.value >= nextValue) {
       mismatchHandler.onUnknownEventNode(event.id, event.tag)
     } else {

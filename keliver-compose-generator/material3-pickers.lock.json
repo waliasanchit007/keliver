@@ -1,6 +1,6 @@
 {
   "group": "material3-pickers",
-  "level": 3,
+  "level": 4,
   "nextWidgetTag": 7,
   "nextModifierTag": 1,
   "widgets": {
@@ -18,7 +18,9 @@
         "focusRequester": 8,
         "state.report": 9,
         "title.present": 10,
-        "headline.present": 11
+        "headline.present": 11,
+        "title.passed": 12,
+        "headline.passed": 13
       },
       "since": 2,
       "wire": {
@@ -30,7 +32,9 @@
         "showModeToggle": 2,
         "state.report": 2,
         "title.present": 2,
-        "headline.present": 2
+        "headline.present": 2,
+        "title.passed": 4,
+        "headline.passed": 4
       },
       "defaults": {
         "colors": "DatePickerDefaults.colors()",
@@ -85,7 +89,9 @@
         "focusRequester": 8,
         "state.report": 9,
         "title.present": 10,
-        "headline.present": 11
+        "headline.present": 11,
+        "title.passed": 12,
+        "headline.passed": 13
       },
       "since": 2,
       "wire": {
@@ -97,7 +103,9 @@
         "showModeToggle": 2,
         "state.report": 2,
         "title.present": 2,
-        "headline.present": 2
+        "headline.present": 2,
+        "title.passed": 4,
+        "headline.passed": 4
       },
       "defaults": {
         "colors": "DatePickerDefaults.colors()",

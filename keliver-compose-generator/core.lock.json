@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 39,
+  "level": 41,
   "nextWidgetTag": 137,
   "nextModifierTag": 108,
   "widgets": {
@@ -235,7 +235,11 @@
         "content.before": 12,
         "content.after": 13,
         "content.viewport": 14,
-        "state.report": 15
+        "state.report": 15,
+        "content.sticky": 16,
+        "content.pinned": 17,
+        "content.spans": 18,
+        "content.lanes": 19
       },
       "since": 6,
       "wire": {
@@ -250,7 +254,11 @@
         "content.before": 6,
         "content.after": 6,
         "content.viewport": 6,
-        "state.report": 6
+        "state.report": 6,
+        "content.sticky": 40,
+        "content.pinned": 40,
+        "content.spans": 40,
+        "content.lanes": 40
       },
       "defaults": {
         "contentPadding": "PaddingValues(0.dp)",
@@ -275,7 +283,11 @@
         "content.before": 12,
         "content.after": 13,
         "content.viewport": 14,
-        "state.report": 15
+        "state.report": 15,
+        "content.sticky": 16,
+        "content.pinned": 17,
+        "content.spans": 18,
+        "content.lanes": 19
       },
       "since": 6,
       "wire": {
@@ -290,7 +302,11 @@
         "content.before": 6,
         "content.after": 6,
         "content.viewport": 6,
-        "state.report": 6
+        "state.report": 6,
+        "content.sticky": 40,
+        "content.pinned": 40,
+        "content.spans": 40,
+        "content.lanes": 40
       },
       "defaults": {
         "contentPadding": "PaddingValues(0.dp)",
@@ -315,7 +331,8 @@
         "content.before": 12,
         "content.after": 13,
         "content.viewport": 14,
-        "state.report": 15
+        "state.report": 15,
+        "content.spans": 16
       },
       "since": 6,
       "wire": {
@@ -330,7 +347,8 @@
         "content.before": 6,
         "content.after": 6,
         "content.viewport": 6,
-        "state.report": 6
+        "state.report": 6,
+        "content.spans": 40
       },
       "defaults": {
         "contentPadding": "PaddingValues(0.dp)",
@@ -355,7 +373,8 @@
         "content.before": 12,
         "content.after": 13,
         "content.viewport": 14,
-        "state.report": 15
+        "state.report": 15,
+        "content.spans": 16
       },
       "since": 6,
       "wire": {
@@ -370,7 +389,8 @@
         "content.before": 6,
         "content.after": 6,
         "content.viewport": 6,
-        "state.report": 6
+        "state.report": 6,
+        "content.spans": 40
       },
       "defaults": {
         "contentPadding": "PaddingValues(0.dp)",
@@ -394,7 +414,9 @@
         "content.before": 11,
         "content.after": 12,
         "content.viewport": 13,
-        "content.scroll": 14
+        "content.scroll": 14,
+        "content.sticky": 15,
+        "content.pinned": 16
       },
       "since": 1,
       "wire": {
@@ -408,7 +430,9 @@
         "content.before": 1,
         "content.after": 1,
         "content.viewport": 1,
-        "content.scroll": 38
+        "content.scroll": 38,
+        "content.sticky": 40,
+        "content.pinned": 40
       },
       "defaults": {
         "contentPadding": "PaddingValues(0.dp)",
@@ -432,7 +456,9 @@
         "content.before": 11,
         "content.after": 12,
         "content.viewport": 13,
-        "content.scroll": 14
+        "content.scroll": 14,
+        "content.sticky": 15,
+        "content.pinned": 16
       },
       "since": 1,
       "wire": {
@@ -446,7 +472,9 @@
         "content.before": 1,
         "content.after": 1,
         "content.viewport": 1,
-        "content.scroll": 38
+        "content.scroll": 38,
+        "content.sticky": 40,
+        "content.pinned": 40
       },
       "defaults": {
         "contentPadding": "PaddingValues(0.dp)",
@@ -986,9 +1014,11 @@
         "colors": 10,
         "elevation": 10,
         "leadingIcon.present": 10,
-        "trailingIcon.present": 10
+        "trailingIcon.present": 10,
+        "border": 41
       },
       "defaults": {
+        "border": "dev.keliver.compose.foundation.HostDefaultBorderStroke;host:AssistChipDefaults.assistChipBorder(enabled)",
         "colors": "AssistChipDefaults.assistChipColors()",
         "elevation": "AssistChipDefaults.assistChipElevation()",
         "shape": "AssistChipDefaults.shape"
@@ -1807,9 +1837,11 @@
         "colors": 10,
         "elevation": 10,
         "leadingIcon.present": 10,
-        "trailingIcon.present": 10
+        "trailingIcon.present": 10,
+        "border": 41
       },
       "defaults": {
+        "border": "dev.keliver.compose.foundation.HostDefaultBorderStroke;host:FilterChipDefaults.filterChipBorder(enabled, selected)",
         "colors": "FilterChipDefaults.filterChipColors()",
         "elevation": "FilterChipDefaults.filterChipElevation()",
         "shape": "FilterChipDefaults.shape"
@@ -1987,9 +2019,11 @@
         "elevation": 10,
         "leadingIcon.present": 10,
         "avatar.present": 10,
-        "trailingIcon.present": 10
+        "trailingIcon.present": 10,
+        "border": 41
       },
       "defaults": {
+        "border": "dev.keliver.compose.foundation.HostDefaultBorderStroke;host:InputChipDefaults.inputChipBorder(enabled, selected)",
         "colors": "InputChipDefaults.inputChipColors()",
         "elevation": "InputChipDefaults.inputChipElevation()",
         "shape": "InputChipDefaults.shape"
@@ -2599,9 +2633,11 @@
         "enabled": 10,
         "shape": 10,
         "colors": 10,
-        "content": 10
+        "content": 10,
+        "border": 41
       },
       "defaults": {
+        "border": "dev.keliver.compose.foundation.HostDefaultBorderStroke;host:IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked)",
         "colors": "IconButtonDefaults.outlinedIconToggleButtonColors()",
         "shape": "IconButtonDefaults.outlinedShape"
       }
@@ -3489,9 +3525,11 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "icon.present": 10
+        "icon.present": 10,
+        "border": 41
       },
       "defaults": {
+        "border": "dev.keliver.compose.foundation.HostDefaultBorderStroke;host:SuggestionChipDefaults.suggestionChipBorder(enabled)",
         "colors": "SuggestionChipDefaults.suggestionChipColors()",
         "elevation": "SuggestionChipDefaults.suggestionChipElevation()",
         "shape": "SuggestionChipDefaults.shape"

@@ -263,11 +263,11 @@ public fun BorderStroke(width: Any?, color: Any?): Nothing = throw UnsupportedOp
 @dev.keliver.compose.KeliverErrorStub
 public fun BoxWithTooltip(tooltip: Any?, modifier: Any? = null, contentAlignment: Any? = null, propagateMinConstraints: Any? = null, delay: Any? = null, tooltipPlacement: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Draw with Canvas(modifier) { … }, Modifier.drawBehind { … } or Modifier.drawWithContent { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Canvas(modifier: Any?, onDraw: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Draw with Canvas(modifier) { … }, Modifier.drawBehind { … } or Modifier.drawWithContent { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Canvas(modifier: Any?, contentDescription: Any?, onDraw: Any?): Unit = throw UnsupportedOperationException()
 
@@ -375,11 +375,11 @@ public fun rememberScrollState(initial: Any?): Nothing = throw UnsupportedOperat
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberScrollbarAdapter(scrollState: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host, and MS4-15 delivers it. Modifier.scrollable over a ScrollState is generated (MS4-47). Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host. Use Modifier.scrollable(state, orientation) over a ScrollState, or verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollableArea(state: Any?, orientation: Any?, enabled: Any? = null, reverseScrolling: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null, bringIntoViewSpec: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host, and MS4-15 delivers it. Modifier.scrollable over a ScrollState is generated (MS4-47). Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host. Use Modifier.scrollable(state, orientation) over a ScrollState, or verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollableArea(state: Any?, orientation: Any?, overscrollEffect: Any?, enabled: Any? = null, reverseScrolling: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null, bringIntoViewSpec: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

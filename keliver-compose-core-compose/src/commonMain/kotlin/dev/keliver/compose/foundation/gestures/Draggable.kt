@@ -24,6 +24,7 @@ import dev.keliver.compose.foundation.MutatePriority
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.internal.ModifierWordsEventElement
 import dev.keliver.compose.internal.interactionReport
+import dev.keliver.compose.internal.reportUnknownKind
 import dev.keliver.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -122,6 +123,7 @@ public fun Modifier.draggable(
             val velocity = words.float(1)
             scope.launch(start = CoroutineStart.UNDISPATCHED) { onDragStopped(velocity) }
           }
+          else -> reportUnknownKind("Modifier.draggable", words[0])
         }
       }
     },

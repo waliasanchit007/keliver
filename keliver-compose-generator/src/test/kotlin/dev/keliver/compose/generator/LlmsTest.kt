@@ -172,7 +172,7 @@ class LlmsTest {
 
       ## Start here
 
-      - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules
+      - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (compiled examples), data over HTTP, what replaces a ViewModel and what state survives, tests, and the rules
       - [0.5 quick start](docs/QUICKSTART_0.5.md): a new app, a second screen, your API, your hosts
       - [Moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md): imports, `viewModel()` and Hilt, navigation and back, icons
       - [Notes for a new adopter (0.5.0)](docs/ADOPTER_NOTES_0.5.0.md): what this release is, what a first app needs, Google's samples as examples
@@ -565,6 +565,62 @@ class LlmsTest {
     val txt = files.getValue("llms.txt")
     assertFalse("SCREEN_ARCHITECTURE" in txt, "llms.txt does not send an agent to the legacy examples")
     assertFalse("## Optional" in txt)
+  }
+
+  /** `Modifier.draggable` and its like are not in the editor metadata, so the page reads them from the sources. */
+  @Test fun handWrittenModifiersAreListedAndErrorsAreNot() {
+    val root = Files.createTempDirectory("hand-written").toFile()
+    File(root, "Drag.kt").writeText(
+      """
+      package dev.keliver.compose.demo
+
+      /** Compose's. */
+      public fun <T> Modifier.slide(
+        state: SlideState<T>,
+        onStop: suspend (Float) -> Unit = NoStop,
+        enabled: Boolean = (1 > 0),
+      ): Modifier = this
+
+      @Deprecated(REASON, level = DeprecationLevel.ERROR)
+      public fun Modifier.slide(state: Any?): Modifier = this
+
+      @Composable
+      public fun rememberSlideState(onDelta: (Float) -> Unit): SlideState = TODO()
+
+      @Composable
+      @KeliverGeneratedApi
+      public fun rememberSlideBinding(): Any = TODO()
+
+      public fun notComposable(): Int = 1
+      """.trimIndent(),
+    )
+    File(root, "GeneratedDrag.kt").writeText("package dev.keliver.compose.demo\n\npublic fun Modifier.generated(): Modifier = this\n")
+    File(root, "Plumbing.kt").writeText("package dev.keliver.compose.internal\n\npublic fun Modifier.wire(): Modifier = this\n")
+    assertEquals(
+      listOf(
+        "Modifier.slide(state: SlideState<T>, onStop: suspend (Float) -> Unit = …, enabled: Boolean = (1 > 0))",
+        "rememberSlideState(onDelta: (Float) -> Unit)",
+      ),
+      scanHandWritten(root).map { it.signature },
+    )
+    val core = llmsFiles(loadLlmsInput(File("llms.json"))).getValue("docs/agent/core.md")
+    for (listed in listOf("Modifier.draggable(state: DraggableState, orientation: Orientation", "rememberDraggableState(onDelta", "Modifier.anchoredDraggable(", "Modifier.drawBehind(", "LazyListScope.items(")) {
+      assertTrue("- `$listed" in core, "$listed is on the core page")
+    }
+  }
+
+  @Test fun theGuideCarriesTheExampleAppAndItsTest() {
+    val guide = llmsFiles(loadLlmsInput(File("llms.json"))).getValue("docs/AGENT_GUIDE.md")
+    for (heading in listOf("Data over HTTP", "Instead of a ViewModel", "Not a JVM", "Your own icons", "An example app of plain screens", "Test a screen")) {
+      assertTrue("### $heading\n" in guide, "the guide has: $heading")
+    }
+    assertTrue("fun ShopApp(state: ProductsState, onSignOut: () -> Unit)" in guide && "import kotlin.test.Test\n" in guide, "both files are embedded, the test with its imports")
+    assertTrue("fun KeepCoveredScreens(" in guide && "import dev.keliver.nav.core.CoreKeliverNavFrame\n" in guide, "and the retention opt-in, with its imports")
+    assertFalse("### An example app" in llmsFiles(input()).getValue("docs/AGENT_GUIDE.md"), "without an example the section is left out")
+    val e = assertFailsWith<IllegalArgumentException> {
+      llmsFiles(LlmsInput("D", "d", emptyList(), "", appExample = "import dev.keliver.compose.material3.Gone"))
+    }
+    assertTrue("dev.keliver.compose.material3.Gone" in e.message.orEmpty(), e.message)
   }
 
   @Test fun everyCoreWidgetAndModifierIsOnItsPage() {

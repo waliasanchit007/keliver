@@ -1,6 +1,6 @@
 {
   "group": "material3-overlays",
-  "level": 7,
+  "level": 8,
   "nextWidgetTag": 14,
   "nextModifierTag": 3,
   "widgets": {
@@ -99,7 +99,8 @@
         "content": 17,
         "topBar.present": 18,
         "content.padding": 19,
-        "content.paddingReport": 20
+        "content.paddingReport": 20,
+        "sheetDragHandle.passed": 21
       },
       "since": 2,
       "wire": {
@@ -118,7 +119,9 @@
         "content": 2,
         "topBar.present": 2,
         "content.padding": 2,
-        "content.paddingReport": 2
+        "content.paddingReport": 2,
+        "sheetDragHandle": 8,
+        "sheetDragHandle.passed": 8
       },
       "defaults": {
         "containerColor": "MaterialTheme.colorScheme.surface",
@@ -303,7 +306,8 @@
         "contentWindowInsets": 12,
         "properties": 13,
         "content": 14,
-        "sheetState.report": 15
+        "sheetState.report": 15,
+        "dragHandle.passed": 16
       },
       "since": 2,
       "wire": {
@@ -318,7 +322,9 @@
         "scrimColor": 2,
         "content": 2,
         "sheetState.report": 2,
-        "contentWindowInsets": 6
+        "contentWindowInsets": 6,
+        "dragHandle": 8,
+        "dragHandle.passed": 8
       },
       "defaults": {
         "containerColor": "BottomSheetDefaults.ContainerColor",

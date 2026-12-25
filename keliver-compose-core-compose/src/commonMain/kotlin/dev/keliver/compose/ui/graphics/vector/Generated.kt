@@ -13,7 +13,7 @@ public fun Group(name: Any? = null, rotation: Any? = null, pivotX: Any? = null, 
 @dev.keliver.compose.KeliverErrorStub
 public fun Path(pathData: Any?, pathFillType: Any? = null, name: Any? = null, fill: Any? = null, fillAlpha: Any? = null, stroke: Any? = null, strokeAlpha: Any? = null, strokeLineWidth: Any? = null, strokeLineCap: Any? = null, strokeLineJoin: Any? = null, strokeLineMiter: Any? = null, trimPathStart: Any? = null, trimPathEnd: Any? = null, trimPathOffset: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'block': `androidx.compose.ui.graphics.vector.PathBuilder.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `androidx.compose.ui.graphics.vector.PathBuilder.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PathData(block: Any?): Nothing = throw UnsupportedOperationException()
 

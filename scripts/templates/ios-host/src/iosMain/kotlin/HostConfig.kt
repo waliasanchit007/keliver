@@ -11,8 +11,26 @@ package @@PACKAGE@@
 // rotated: then it is the NEXT key's public half, and the host trusts bundles
 // signed by either key (docs/KEY_ROTATION.md).
 //
+// PORTAL_DEBUG_PUBLIC_KEY_HEX (optional, empty by default) is for a production key
+// of its own (docs/DEVICE_HOST.md): the development store's keys/ed25519.pub,
+// which a DEBUG binary then trusts INSTEAD of the two keys above, to run your
+// relay's bundles. A release binary never reads it, and does not contain it.
+//
 // CHANNEL is the release channel this host takes from bundles/index.json,
 // besides stable (W4.4): e.g. beta for testers. Lower-case letters, digits and '-'.
+// A bundle signed for other channels only is refused, whatever the index says.
+//
+// MIN_SEQUENCE is the lowest bundle sequence this build of the app runs; 0: no
+// minimum. A new install has run nothing yet, so without it any older bundle
+// your key signed (one with a bug you have fixed since, say) would run there if
+// the bundle server served it. Before each store release, set it to the newest
+// sequence you have published to every host (bundles/index.json). A debug build
+// has no minimum: a development relay numbers its bundles from 1.
+//
+// BACKUP_GUEST_DATABASE: false (the default) keeps the guest's SQLite database
+// (its sessions, a person's data) out of iCloud and computer backups; true puts
+// it in Application Support with the app's other files, which are backed up.
+// Changing it moves the database; nothing is lost.
 //
 // BUNDLE_SERVER is where bundles come from. A DEBUG build also takes it from
 // the KELIVER_BUNDLE_SERVER launch environment variable, when set (a tunnel's
@@ -55,9 +73,12 @@ internal const val CRASH_THRESHOLD: Int = 2
 internal const val CRASH_WINDOW_MILLIS: Long = 10_000L
 internal const val PORTAL_PUBLIC_KEY_HEX: String = "@@KEY_HEX@@"
 internal const val PORTAL_NEXT_PUBLIC_KEY_HEX: String = ""
+internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = ""
 internal const val BUNDLE_SERVER: String = "@@BUNDLE_SERVER@@"
 internal const val API_BASE_URL: String = "@@API_BASE_URL@@"
 internal const val CHANNEL: String = "@@CHANNEL@@"
+internal const val MIN_SEQUENCE: Long = 0L
+internal const val BACKUP_GUEST_DATABASE: Boolean = false
 internal const val UPDATES: String = ""
 internal const val REPORT_URL: String = ""
 internal const val START_POLICY: String = ""

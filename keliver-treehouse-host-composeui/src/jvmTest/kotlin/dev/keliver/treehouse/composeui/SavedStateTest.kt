@@ -79,6 +79,8 @@ import dev.keliver.widget.compose.ComposeWidgetChildren
 import hosttemplate.KeliverCachedFrames
 import hosttemplate.KeliverSwapContent
 import hosttemplate.KeliverTreehouseContent
+import javax.swing.SwingUtilities
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -88,9 +90,13 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.plus
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.Json
 
@@ -604,7 +610,12 @@ class SavedStateTest {
     val out = System.out
     System.setOut(java.io.PrintStream(log, true, "UTF-8"))
     try {
-      screen.asZiplineTreehouseUi(lifecycle()).start(GuestHost(MutableStateFlow(UiConfiguration()), null))
+      // Closed: a guest that stays watches every write of every later test in this process.
+      SwingUtilities.invokeAndWait {
+        val ui = screen.asZiplineTreehouseUi(lifecycle())
+        ui.start(GuestHost(MutableStateFlow(UiConfiguration()), null))
+        ui.close()
+      }
     } finally {
       System.setOut(out)
     }
@@ -961,7 +972,18 @@ private class GuestHost(
   override fun addOnBackPressedCallback(onBackPressedCallbackService: OnBackPressedCallbackService): CancellableService = error("unexpected")
 }
 
-private fun lifecycle() = StandardAppLifecycle(NoGuestWidgets, Json, 1U).also { it.start(NoFrames) }
+private fun lifecycle() = StandardAppLifecycle(NoGuestWidgets, Json, 1U).also {
+  // A guest has one thread, its engine's. On the JVM the scope of its lifecycle, which is internal to the guest's module, would
+  // take the default pool: then a guest applies snapshots and changes the theme's one holder (ThemeSnapshotState) on a worker while
+  // the test's own UI runs, and a list broken there fails every later test of the process. Here it is the UI's thread.
+  val scope = StandardAppLifecycle::class.java.getDeclaredField("coroutineScope").apply { isAccessible = true }
+  scope.set(it, (scope.get(it) as CoroutineScope) + UiThread)
+  it.start(NoFrames)
+}
+
+private object UiThread : CoroutineDispatcher() {
+  override fun dispatch(context: CoroutineContext, block: Runnable) = SwingUtilities.invokeLater(block)
+}
 
 private object NoFrames : AppLifecycle.Host {
   override val hostProtocolVersion: RedwoodVersion get() = RedwoodVersion.Unknown

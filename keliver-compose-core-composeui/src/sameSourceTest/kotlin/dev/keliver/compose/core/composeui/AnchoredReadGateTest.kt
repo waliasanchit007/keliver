@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
 
 /**
  * U64 (17) (design §41.4): the host reports an `AnchoredDraggableState`'s offset and velocity only once the guest has read them. The
- * events the host sends to the guest are counted frame by frame (one report is [REPORT_EVENTS]: eleven words and the handle) over a
+ * events the host sends to the guest are counted frame by frame (one report is [REPORT_EVENTS]) over a
  * drag of ten frames, a hold, the release and the settle, against native Compose's final reading.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -174,7 +174,7 @@ class AnchoredReadGateTest {
   }
 
   private companion object {
-    /** One snapshot: eleven words (kind, three value ids, offset and velocity as two words each, animating, applied anchors, flags) and the handle. */
-    const val REPORT_EVENTS = 12
+    /** One snapshot is one event (§57); it was twelve, one for each of its eleven words and one for the handle. */
+    const val REPORT_EVENTS = 1
   }
 }

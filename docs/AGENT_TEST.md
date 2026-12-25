@@ -29,8 +29,8 @@ instead is everything that would make it fail for a reason of ours:
    picker, a text field with an error state and a bottom sheet.
 3. For each screen record: did it compile (`./gradlew compileKotlinJs`) on the first try, how many repairs
    (a repair = one compile error read and fixed), did any name come from outside the pages (a hallucinated
-   widget fails with a "not supported" message: note whether the message steered it right), did it use the
-   Screen / Presenter shape, and does it render (`keliver-portal .` preview, or an emulator).
+   widget fails with a "not supported" message: note whether the message steered it right), and
+   does it render (`keliver-portal .` preview, or an emulator).
 4. Pass: all three compile within three repairs each, none ends on a name the pages do not list, and all
    three render. Any miss is a catalog or page defect (a missing default, an unclear slot, an unhelpful
    stub message), logged against the page, not against the model.
