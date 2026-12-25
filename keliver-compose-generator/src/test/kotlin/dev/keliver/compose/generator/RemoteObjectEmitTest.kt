@@ -218,6 +218,7 @@ class RemoteObjectEmitTest {
     assertTrue("confirmValueChange: (dev.keliver.compose.material3.SheetValue) -> kotlin.Boolean = { true }): SheetState" in guest, guest)
     assertTrue("confirmValueChangeAhead.toWire()?.let { put(\"confirmValueChange\", it) }" in guest)
     assertTrue("r.onAsked = confirmValueChangeAhead::onAsked" in guest)
+    assertTrue("`confirmValueChange` is asked AHEAD" in guest && "`onDismissRequest`" in guest, "the author is told: $guest")
     // Unqualified: this group has no base; the overlays' own file names core's.
     assertTrue("confirmValueChange = rememberAskedAhead(wire, \"confirmValueChange\", report)" in host, host)
     assertEquals("(androidx.compose.material3.SheetValue)->kotlin.Boolean", lock.remotes.getValue(fq).types["@init.confirmValueChange"])
@@ -260,6 +261,8 @@ class RemoteObjectEmitTest {
     assertTrue("} else {\n        androidx.compose.material3.rememberModalBottomSheetState(" in host, host)
     // Compose refuses a sheet that starts hidden and may not be hidden.
     assertTrue("contentOrNull != \"Hidden\"" in host.substringAfter("skipHiddenState = "), host)
+    // The guest says so from the start, by the app's argument: by the live position the host would make a new state once it moved.
+    assertTrue("JsonPrimitive((skipHiddenState && initialValue.name != \"Hidden\"))" in standard, standard)
     val types = lock.remotes.getValue(fq).types
     assertEquals("androidx.compose.material3.SheetValue", types["@init.initialValue"])
     assertEquals("kotlin.Boolean", types["@init.skipPartiallyExpanded"])
@@ -299,6 +302,15 @@ class RemoteObjectEmitTest {
     val command = entry.params.keys.first { it.startsWith("showSnackbar(message") && '#' !in it }
     val crosses = assertFailsWith<IllegalArgumentException> { emitWritten(HandWrittenMember(fq, command, "kotlin.Unit", null, null, "x()")) }
     assertTrue("crosses without it" in crosses.message.orEmpty(), crosses.message)
+    // With no host text it is the guest's half only: the command keeps its tag, its types and the host's generated call.
+    val (half, sameLock) = emitWritten(field, answer, HandWrittenMember(fq, command, "x", "fun mine() = {tag:data.dismiss()}", null, null))
+    val halfGuest = half.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    assertTrue("  fun mine() = $invoke\n" in halfGuest && "fun showSnackbar(message" !in halfGuest, halfGuest)
+    assertTrue("public enum class SnackbarResult {" in halfGuest, halfGuest)
+    assertEquals(host, half.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt"))
+    assertEquals(entry, sameLock.remotes.getValue(fq))
+    val nothing = assertFailsWith<IllegalArgumentException> { emitWritten(HandWrittenMember(fq, "data.more()", "x", "y", null, null)) }
+    assertTrue("no command that crosses" in nothing.message.orEmpty(), nothing.message)
   }
 
   @Test fun aStateHolderSaysWhatCrossesForIt() {

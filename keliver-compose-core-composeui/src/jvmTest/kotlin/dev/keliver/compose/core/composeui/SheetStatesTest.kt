@@ -18,11 +18,18 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue as NativeSheetValue
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import dev.keliver.compose.core.composeui.windows.guest.LockedSheet as GuestLockedSheet
 import dev.keliver.compose.core.composeui.windows.guest.SheetByButtons as GuestSheetByButtons
+import dev.keliver.compose.core.composeui.windows.guest.SheetHiddenByMistake as GuestSheetHiddenByMistake
 import dev.keliver.compose.core.composeui.windows.guest.SheetWithItsOwnState as GuestSheetWithItsOwnState
+import dev.keliver.compose.core.composeui.windows.native.LockedSheet as NativeLockedSheet
 import dev.keliver.compose.core.composeui.windows.native.SheetByButtons as NativeSheetByButtons
 import dev.keliver.compose.core.composeui.windows.native.SheetWithItsOwnState as NativeSheetWithItsOwnState
 import dev.keliver.compose.material3.SheetValue as GuestSheetValue
@@ -96,5 +103,40 @@ class SheetStatesTest {
     assertEquals(expected, guest.map { it.first }, "the guest")
     for ((n, g) in native zip guest) assertEquals(n.second, g.second, "${n.first}: semantics")
     assertTrue("Undo" in native.single { it.first.startsWith("saved") }.second, "the message is described")
+  }
+
+  private fun OneSourceRun.place(): String =
+    test.onNode(hasText("sheet: ", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+
+  /** `confirmValueChange` of a sheet that is part of its screen: a finger cannot fold it while the app refuses, and can after. */
+  @Test fun aLockedSheetStaysOpenUnderAFinger() {
+    val (native, guest) = bothSides({ NativeLockedSheet() }, { GuestLockedSheet() }) {
+      fun pullDown(): Pair<String, String> {
+        test.onNodeWithText("inside").performTouchInput { swipe(topCenter + Offset(0f, 5f), topCenter + Offset(0f, 145f), 100) }
+        settle()
+        return place() to semantics()
+      }
+      val locked = pullDown()
+      press("Unlock")
+      listOf(locked, pullDown())
+    }
+    val expected = listOf("sheet: Expanded", "sheet: PartiallyExpanded")
+    assertEquals(expected, native.map { it.first }, "native Compose")
+    assertEquals(expected, guest.map { it.first }, "the guest")
+    assertEquals(native.map { it.second }, guest.map { it.second }, "semantics")
+  }
+
+  /**
+   * Compose throws for a sheet that starts hidden with `skipHiddenState = true`; a released host must not, and makes one that can be
+   * hidden. It stays that one wherever the sheet goes: a new state would be a new position.
+   */
+  @Test fun aSheetHiddenByMistakeKeepsItsPlace() = runOneSource(true, {}, { GuestSheetHiddenByMistake() }) {
+    assertEquals("sheet: Hidden", place())
+    press("Open")
+    assertEquals("sheet: Expanded", place())
+    press("Hide")
+    assertEquals("sheet: Hidden", place())
+    press("Open")
+    assertEquals("sheet: Expanded", place())
   }
 }

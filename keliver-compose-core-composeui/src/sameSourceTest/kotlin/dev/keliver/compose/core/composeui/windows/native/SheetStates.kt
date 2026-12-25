@@ -85,3 +85,48 @@ fun SheetWithItsOwnState() {
     sheetContent = { Text("inside", Modifier.fillMaxWidth().height(200.dp)) },
   ) { Text("sheet: ${scaffoldState.bottomSheetState.currentValue}") }
 }
+
+/** A sheet of the screen that stays open while it is locked: `confirmValueChange` refuses every other place. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun LockedSheet() {
+  var locked by remember { mutableStateOf(true) }
+  val scaffoldState = rememberBottomSheetScaffoldState(
+    bottomSheetState = rememberStandardBottomSheetState(
+      initialValue = SheetValue.Expanded,
+      confirmValueChange = { !locked || it == SheetValue.Expanded },
+    ),
+  )
+  BottomSheetScaffold(
+    scaffoldState = scaffoldState,
+    sheetPeekHeight = 90.dp,
+    sheetContent = { Text("inside", Modifier.fillMaxWidth().height(200.dp)) },
+  ) { padding ->
+    Column(Modifier.padding(padding)) {
+      Text("sheet: ${scaffoldState.bottomSheetState.currentValue}")
+      TextButton(onClick = { locked = false }) { Text("Unlock") }
+    }
+  }
+}
+
+/** Starts hidden with `skipHiddenState` left at Compose's default, which Compose itself refuses. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun SheetHiddenByMistake() {
+  val scope = rememberCoroutineScope()
+  val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = rememberStandardBottomSheetState(initialValue = SheetValue.Hidden))
+  val sheet = scaffoldState.bottomSheetState
+  BottomSheetScaffold(
+    scaffoldState = scaffoldState,
+    sheetPeekHeight = 90.dp,
+    sheetContent = { Text("inside", Modifier.fillMaxWidth().height(200.dp)) },
+  ) { padding ->
+    Column(Modifier.padding(padding)) {
+      Text("sheet: ${sheet.currentValue}")
+      TextButton(onClick = { scope.launch { sheet.expand() } }) { Text("Open") }
+      TextButton(onClick = { scope.launch { sheet.hide() } }) { Text("Hide") }
+    }
+  }
+}
