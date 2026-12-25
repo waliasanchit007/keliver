@@ -177,7 +177,8 @@ class GeneratedCorpusIngestTest {
     "GeneratedCorpusPickers.kt" to Totals(
       // MS4-29c: the picker states (`rememberTimePickerState()` …) are `remember<X>State` code references: 14 fewer rows.
       functions = 18,
-      widgets = 18,
+      // MS4-08: the two explicit date picker samples pass their `title` and `headline` (a slot and its Text each): 18 -> 26.
+      widgets = 26,
       raws = mapOf(
         "is not an action" to 4,
       ),
@@ -195,7 +196,8 @@ class GeneratedCorpusIngestTest {
       // MS4-17h2 on top: + `exposedDropdownSize`'s two samples (an `onExpandedChange = { }` is not an action).
       functions = 38,
       // MS4-29 (slot parameter): BottomSheetScaffold's two samples (S005, S006) read their `{ padding -> … }` content: 118 -> 126.
-      widgets = 126,
+      // MS4-08: the explicit one passes its `sheetDragHandle` (a slot and its Text): 128.
+      widgets = 128,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
         "is not an action" to 25,
