@@ -17,6 +17,7 @@
     <property tag="2" name="contentDescription" type="kotlin.String?" />
     <property tag="4" name="placeholder" type="dev.keliver.compose.ui.graphics.painter.Painter?" />
     <property tag="5" name="error" type="dev.keliver.compose.ui.graphics.painter.Painter?" />
+    <property tag="6" name="fallback" type="dev.keliver.compose.ui.graphics.painter.Painter?" />
     <property tag="10" name="alignment" type="dev.keliver.compose.ui.Alignment" />
     <property tag="11" name="contentScale" type="dev.keliver.compose.ui.layout.ContentScale" />
     <property tag="12" name="alpha" type="kotlin.Float?" />

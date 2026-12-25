@@ -9,10 +9,12 @@
     <property tag="9" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp" />
     <property tag="10" name="scrimColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="12" name="contentWindowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
+    <property tag="16" name="dragHandlePresent" type="kotlin.Boolean?" />
     <event tag="1" name="onDismissRequest" nullable="true" />
     <event tag="15" name="sheetStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <event tag="1001" name="windowBack" nullable="true" />
+    <children tag="11" name="dragHandle" />
     <children tag="14" name="content" />
   </widget>
   <widget tag="2" type="dev.keliver.compose.material3overlays.GenBottomSheetScaffold1">
@@ -28,9 +30,11 @@
     <property tag="16" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="18" name="topBarPresent" type="kotlin.Boolean" />
     <property tag="19" name="contentPadding" type="kotlin.Int" />
+    <property tag="21" name="sheetDragHandlePresent" type="kotlin.Boolean?" />
     <event tag="20" name="contentPaddingReport" params="kotlin.Float,kotlin.Float,kotlin.Float,kotlin.Float" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="sheetContent" />
+    <children tag="11" name="sheetDragHandle" />
     <children tag="13" name="topBar" />
     <children tag="17" name="content" />
   </widget>
