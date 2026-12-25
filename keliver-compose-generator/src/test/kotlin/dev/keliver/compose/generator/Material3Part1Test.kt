@@ -117,7 +117,7 @@ class Material3Part1Test {
       assertTrue(widget != null, "$chip is generated")
       val (params, body) = widget.destructured
       assertTrue("border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke," in params, "$chip: $params")
-      assertTrue(Regex("""border = if \(border == [\w.]+\) null else \(border \?: dev\.keliver\.compose\.foundation\.BorderStroke\.ExplicitNull\),""").containsMatchIn(body), "$chip: $body")
+      assertTrue(Regex("""border = if \(border == [\w.]+\) null else \(border\?\.atThisPlace\(here\) \?: dev\.keliver\.compose\.foundation\.BorderStroke\.ExplicitNull\),""").containsMatchIn(body), "$chip: $body")
       assertTrue(default in host, "$chip: the host evaluates Compose's own default")
     }
     // The elevated chips' border defaults to null, which is a literal, so they keep the parameter.
