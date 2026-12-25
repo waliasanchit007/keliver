@@ -16,13 +16,12 @@ Bridges are new in Keliver 0.5.0.
 
 - **The libraries are not published yet** (`dev.keliver:keliver-bridge-annotations`,
   `keliver-bridge`, `keliver-bridge-codegen`). You cannot add them from Maven Central today.
-- **No scaffolder wires your interface's module into the Android host, the iOS host or the
-  editor.** That step is designed but not built
-  ([`BRIDGE_CODEGEN_DESIGN.md`](BRIDGE_CODEGEN_DESIGN.md), "B5c").
+- **Nothing creates the interface's module for you.** You copy its build file (below). Wiring a
+  module you have into both hosts and the editor is [one line](#wire-the-module-one-line).
 - **What is compiled and tested in this repository:** the interface, the processor's output, a
   call from a guest through a real runtime (JVM and iOS simulator), and the host's binding
-  code. **What is not:** an app's own host build and Swift class using a real bridge. Those
-  parts are marked **not compiled** below.
+  code. The scaffolders' self-tests check the wiring's text. **What is not:** an app's own host
+  build and Swift class using a real bridge. Those parts are marked **not compiled** below.
 
 ## The example
 
@@ -170,8 +169,8 @@ Keliver.shared.bridges = [
 Notes, from the generator's design: a primitive result is boxed (`done(KotlinBoolean(bool: true))`);
 check `call.isCancelled` or set `call.onCancel` for long work. The closure runs off the main
 thread, and your callbacks run on `scope.main`. In Swift 6 it needs `@Sendable`. The iOS
-framework must `api`-depend on and `export` both your interface module and `keliver-bridge`
-(**not compiled**: that is the unbuilt wiring).
+framework must `api`-depend on and `export` both your interface module and `keliver-bridge`:
+the one line in [Wire the module](#wire-the-module-one-line) does that.
 
 ## Test it
 
@@ -208,6 +207,36 @@ class CartPresenterTest {
 
 The generated classes themselves are tested in
 [`keliver-bridge-fixture`](../keliver-bridge-fixture/src/jvmTest/kotlin/dev/keliver/bridge/fixture/GeneratedBridgeTest.kt).
+
+## Wire the module: one line
+
+On the 0.5 line, name the module in your app's `keliver.portal.json`:
+
+```json
+"bridgeModules": [":bridge"]
+```
+
+That is a list of Gradle project paths in your app's own build, so the module is in the app's
+`settings.gradle` like any other. Both scaffolded hosts and the scaffolded editor read this line at
+every build. The hosts take the module from your app's build and depend on it, and the iOS framework
+exports it to Swift together with `keliver-bridge`. The editor compiles its `src/commonMain/kotlin`.
+To add or remove a module later, change the line: no host file changes.
+
+| You still write | Where |
+|---|---|
+| the module's `include`, and its build file (next section) | your app's build |
+| `implementation project(':bridge')` | the guest's `build.gradle` |
+| the binding | `HostApp.kt` and `iOSApp.swift` (steps 3 and 4 above) |
+
+The module needs the targets that use it: `jvm` (the Android host), the iOS targets (the iOS host) and
+`js` (the guest). A scaffolder refuses a module without its host's target and writes nothing. If the
+line names a module your app does not have, the host's build stops and says which one.
+
+- **An Android host embedded in another app** (`--embed`): the scaffolder prints the `includeBuild`
+  lines for that app's `settings.gradle`, because it never edits your files.
+- **The 0.4 line** does not read this line: there you wire the module by hand.
+- **A host scaffolded before this** has no such wiring. Scaffold it again into a new directory and move
+  your own files over.
 
 ## The interface module's build
 

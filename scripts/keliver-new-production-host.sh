@@ -850,12 +850,27 @@ if [ "$KELIVER_LINE" = 0.5 ]; then
       || fail "${AC_OUT#ERROR }"
     case "$AC_OUT" in ok*) ;; *) fail "unexpected app-components output: $AC_OUT" ;; esac
   fi
+  # The app's own bridge modules (docs/BRIDGES_HOWTO.md): the build files read "bridgeModules" of keliver.portal.json at every
+  # build, so an app that adds a bridge later edits that line only. After the components: both use one includeBuild.
+  BR_KIND=android; BR_PATH=".."; BR_FLAG=""
+  if $EMBED; then
+    BR_KIND=embed; [ "$INTO" != "$APP" ] || BR_FLAG=--into-app
+    BR_PATH="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$TARGET")"
+  fi
+  BR_OUT="$(python3 "$HERE/keliver-app-components.py" bridges "$BR_KIND" "$APP" "$STAGE" "$LINE_SRC/.." "$BR_PATH" "$KELIVER_VERSION" ${BR_FLAG:+"$BR_FLAG"})" \
+    || fail "${BR_OUT#ERROR }"
+  case "$BR_OUT" in ok*) ;; *) fail "unexpected bridge-module output: $BR_OUT" ;; esac
 fi
-# The summary's app-components lines: what was wired, and what the embed host's app must add.
+# The summary's app-components and bridge lines: what was wired, and what the embed host's app must add.
 ac_report() {
-  [ -n "${AC_OUT:-}" ] || return 0
-  echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
-  printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+  if [ -n "${AC_OUT:-}" ]; then
+    echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
+    printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+  fi
+  case "${BR_OUT:-}" in "ok "*)
+    echo "  bridge modules   ${BR_OUT%%$'\n'*}" | sed 's/bridge modules   ok /bridge modules   /'
+    printf '%s\n' "$BR_OUT" | sed -n 's/^note /  note: /p' ;;
+  esac
 }
 # ED3: the debug link, in the debug source set only (its activity, its check and its intent
 # filter): a release build compiles and merges none of it. The library's debug variant is the

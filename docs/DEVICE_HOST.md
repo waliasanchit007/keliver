@@ -850,9 +850,11 @@ carry `constraints`:
   16 lowercase hex digits, a name twice, `HostSqlDriver`, `HostHttp` (on the 0.5
   line `storage` too), or a name starting with `Keliver`, which the host keeps for its own services such as
   a debug build's `KeliverTrace`) is refused when it is set. In an embedded Android host
-  (`--embed`), Zipline is the library's own dependency: your module will reach
+  (`--embed`), Zipline is the library's own dependency: your module reaches
   `scope.zipline`'s type through the contract module, which depends on Zipline
-  with `api` (B5c). Each code load binds your bridges
+  with `api`. On the 0.5 line the hosts take that module from your app's build:
+  name it in `bridgeModules` in `keliver.portal.json`
+  ([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md), "Wire the module"). Each code load binds your bridges
   first, on Zipline's thread, then the host's own services. A binding must
   bind exactly its declared name, once; one that binds anything else, or
   throws, fails the load as `bridge bind failed: …` (reason `bridge-bind`), the

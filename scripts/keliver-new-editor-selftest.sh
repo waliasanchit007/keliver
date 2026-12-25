@@ -93,8 +93,14 @@ for v in 0.5.0 0.5.0-SNAPSHOT 0.5.0-pre.1; do
 done
 # The same editor without source dirs still names the groups (the canvas is generated, not the app's sources).
 A="$(app nosrc 0.5.0)"; editor "$A" "$ED" > "$RUN/nosrc.log" 2>&1; rc=$?
-[ "$rc" = 0 ] && grep -q 'keliver-compose-core-compose:0.5.0' "$A/editor/build.gradle.kts" && ! grep -q 'kotlin.srcDir' "$A/editor/build.gradle.kts" \
+[ "$rc" = 0 ] && grep -q 'keliver-compose-core-compose:0.5.0' "$A/editor/build.gradle.kts" && ! grep -q 'kotlin.srcDir(' "$A/editor/build.gradle.kts" \
   && ok "0.5.0 without source dirs still names the groups" || bad "0.5.0 without source dirs (rc=$rc)"
+# The app's bridge modules: the editor's build reads bridgeModules of keliver.portal.json itself, as both hosts' do.
+grep -q '^val bridgeModules = file("../keliver.portal.json").takeIf { it.isFile }$' "$A/editor/build.gradle.kts" \
+  && grep -q '^      kotlin.srcDirs(bridgeSources)$' "$A/editor/build.gradle.kts" \
+  && grep -q '^          implementation("dev.keliver:keliver-bridge-annotations:0.5.0")$' "$A/editor/build.gradle.kts" \
+  && ! grep -q 'bridge' "$RUN/acme041/editor/build.gradle.kts" \
+  && ok "0.5.0 compiles the sources of the app's bridge modules; the 0.4 editor knows none" || bad "the editor's bridge modules"
 # keliver.portal.json's composeGroups picks the groups: pickers and overlays come with --pickers and --overlays.
 A="$(app picked 0.5.0 '["core", "coil", "values", "icons-core", "material3-pickers"]')"
 editor "$A" "$ED" src/jsMain/kotlin/logic > "$RUN/picked.log" 2>&1; rc=$?

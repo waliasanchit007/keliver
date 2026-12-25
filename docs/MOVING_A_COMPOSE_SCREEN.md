@@ -39,9 +39,8 @@ APIs.
   development host never calls a real API.
 - **Native things** (share, haptics, open one of your app's screens, pick an address): a bridge. You
   write one annotated interface in a module the guest and the hosts share, and the hosts implement it.
-  How a bridge is shaped is in the design record,
-  [`BRIDGE_CODEGEN_DESIGN.md`](BRIDGE_CODEGEN_DESIGN.md) (sections 3 to 5); there is no step-by-step
-  guide yet. The `keliver-bridge*` libraries publish with 0.5.0.
+  One line in `keliver.portal.json` wires the module into both hosts and the editor. The guide is
+  [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md). The `keliver-bridge*` libraries publish with 0.5.0.
 
 ## 3. Navigation
 

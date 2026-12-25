@@ -517,11 +517,20 @@ if [ "$KELIVER_LINE" = 0.5 ]; then
       || fail "${AC_OUT#ERROR }"
     case "$AC_OUT" in ok*) ;; *) fail "unexpected app-components output: $AC_OUT" ;; esac
   fi
+  # The app's own bridge modules (docs/BRIDGES_HOWTO.md), read from keliver.portal.json at every build, as in the Android host;
+  # the framework exports them. After the components: both use one includeBuild.
+  BR_PATH=".."
+  $EMBED && BR_PATH="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$TARGET")"
+  BR_OUT="$(python3 "$HERE/keliver-app-components.py" bridges ios "$APP" "$STAGE" "$LINE_SRC/.." "$BR_PATH" "$KELIVER_VERSION")" \
+    || fail "${BR_OUT#ERROR }"
+  case "$BR_OUT" in ok*) ;; *) fail "unexpected bridge-module output: $BR_OUT" ;; esac
 fi
 ac_report() {
-  [ -n "${AC_OUT:-}" ] || return 0
-  echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
-  printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+  if [ -n "${AC_OUT:-}" ]; then
+    echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
+    printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+  fi
+  case "${BR_OUT:-}" in "ok "*) echo "  bridge modules   ${BR_OUT#ok }" ;; esac
 }
 # Timing marks (M0), the guest frame profile (M4) and the memory profile (M5): the real ones when Xcode's KELIVER_TIMING
 # is YES (Debug, Benchmark), a no-op otherwise. C16: the 0.5 line edits the timing set (the guest's composed(), and its split

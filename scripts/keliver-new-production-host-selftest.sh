@@ -1026,9 +1026,55 @@ diffs="$(diff -rq "$APPN/host-android" "$APPC/host-android" | sed -E 's#^(Only i
 APPC4="$DISP/components-0-4-1"; mkcomp "$APPC4" 0.4.1
 ( cd "$APPC4" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" > /dev/null 2>&1 )
 ! ls "$APPC4/host-android/src/main/kotlin/com/example/demo/host" | grep -q AppComponents && ! grep -q includeBuild "$APPC4/host-android/settings.gradle" \
-  && ! ls "$APPN/host-android/src/main/kotlin/com/example/demo/host" | grep -q AppComponents && ! grep -q 'includeBuild\|keliver-app:' "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
+  && ! ls "$APPN/host-android/src/main/kotlin/com/example/demo/host" | grep -q AppComponents && ! grep -q "^includeBuild\|keliver-app:app-components" "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
   && ok "MS4-32 slice 3: the 0.4 line (components or not) and a 0.5 app without components get no app-components wiring" \
   || bad "MS4-32 slice 3: app-components wiring where there must be none"
+# The app's own bridge modules (docs/BRIDGES_HOWTO.md): one line in keliver.portal.json, "bridgeModules", read by every 0.5 host's build
+# files at each build. Idempotent by design (nothing is copied from the line); a half-wired module is refused with what to do.
+brname() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["bridgeModules"]=json.loads(sys.argv[2]); json.dump(d, open(sys.argv[1], "w"))' "$1/keliver.portal.json" "$2"; }
+grep -qF 'for (m in bridgeModules) implementation "keliver-app:bridge$' "$APPN/host-android/build.gradle" \
+  && grep -q "^def keliverPortalJson = file('../keliver.portal.json')$" "$APPN/host-android/build.gradle" \
+  && [ "$(grep -c "includeBuild('" "$APPN/host-android/settings.gradle")" = 1 ] && grep -q "^  includeBuild('..') {$" "$APPN/host-android/settings.gradle" \
+  && ! grep -q '@@' "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
+  && ! grep -q 'bridgeModules' "$H/settings.gradle" "$H/build.gradle" "$APPC4/host-android/settings.gradle" "$APPC4/host-android/build.gradle" \
+  && ok "bridge modules: a 0.5 host's build reads bridgeModules from the app's keliver.portal.json; the 0.4 line has none of it" \
+  || bad "bridge modules: the 0.5 host's build files"
+[ "$(grep -c "includeBuild('" "$CS")" = 1 ] && grep -A3 "^includeBuild('..') {$" "$CS" | grep -q '^    for (m in bridgeModules) substitute module(' && grep -q '^def bridgeModules = ' "$CS" \
+  && ok "bridge modules: an app with components too: both come through the one includeBuild" || bad "bridge modules: the components' includeBuild"
+APPB="$DISP/bridge-module"; mkdir -p "$APPB/src/jsMain/kotlin/screens"
+cp "$DISP/fork-0-5-0/keliver.portal.json" "$APP/settings.gradle" "$APPB/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPB/src/jsMain/kotlin/screens/"
+keliver_require_isolated_store "$DISP" "$APPB" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+brhost() { ( cd "$APPB" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" "$@" 2>&1 ); }
+brname "$APPB" '[":bridge"]'
+out="$(brhost)"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "names :bridge, but bridge has no build.gradle(.kts): create that module" && [ ! -e "$APPB/host-android" ] \
+  && ok "bridge modules: a module that does not exist is refused, with what to do (nothing written)" || bad "bridge modules: a missing module (rc=$rc): $(printf '%s' "$out" | head -1)"
+mkdir -p "$APPB/bridge"; printf 'kotlin {\n  js()\n}\n' > "$APPB/bridge/build.gradle"
+out="$(brhost)"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "settings.gradle does not include it: add include ':bridge' there" && [ ! -e "$APPB/host-android" ] \
+  && ok "bridge modules: a module the app's settings do not include is refused, with the line to add" || bad "bridge modules: a module not included (rc=$rc): $(printf '%s' "$out" | head -1)"
+printf "\ninclude ':bridge'\n" >> "$APPB/settings.gradle"
+out="$(brhost)"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "the app's bridge module bridge/build.gradle declares targets but neither jvm() nor an Android target" && [ ! -e "$APPB/host-android" ] \
+  && ok "bridge modules: a module the host has no variant of is refused, with the target to add" || bad "bridge modules: a module without jvm() (rc=$rc): $(printf '%s' "$out" | head -1)"
+printf 'kotlin {\n  jvm()\n  js()\n  iosArm64()\n  iosSimulatorArm64()\n}\n' > "$APPB/bridge/build.gradle"
+out="$(brhost)"; rc=$?
+[ "$rc" = 0 ] && printf '%s' "$out" | grep -q '^  bridge modules   :bridge$' && diff -r "$APPN/host-android" "$APPB/host-android" > /dev/null \
+  && ok "bridge modules: with the module there, the host is the one every 0.5 app gets (the line is read, not copied)" \
+  || bad "bridge modules: the host of an app with one (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ') $(diff -rq "$APPN/host-android" "$APPB/host-android" | head -3 | tr '\n' ' ')"
+brname "$APPB" '"bridge"'; rm -rf "$APPB/host-android"; out="$(brhost)"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -qF 'bridgeModules in keliver.portal.json is a list of Gradle project paths' && [ ! -e "$APPB/host-android" ] \
+  && ok "bridge modules: a value that is not a list of project paths is refused" || bad "bridge modules: a bare string (rc=$rc): $(printf '%s' "$out" | head -1)"
+brname "$APPB" '[":bridge"]'
+out="$(brhost --embed --into "$APPB")"; rc=$?
+[ "$rc" = 0 ] && grep -q '^  for (m in bridgeModules) api(project(m))$' "$APPB/keliver-host/build.gradle" && ! printf '%s' "$out" | grep -q 'keliver-app:bridge' \
+  && ok "bridge modules: --embed into the app's own build depends on the module itself (api: the app names its types)" || bad "bridge modules: --embed into the app (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+EXB="$DISP/bridge-embed-other"; mkdir -p "$EXB"; printf "rootProject.name = 'other'\n" > "$EXB/settings.gradle"
+out="$(brhost --embed --into "$EXB")"; rc=$?
+[ "$rc" = 0 ] && grep -q "^def keliverPortalJson = file('../../bridge-module/keliver.portal.json')$" "$EXB/keliver-host/build.gradle" \
+  && printf '%s' "$out" | grep -qF "includeBuild('../bridge-module') {" \
+  && printf '%s' "$out" | grep -qF "substitute module('keliver-app:bridge-bridge') using project(':bridge')" && [ "$(cat "$EXB/settings.gradle")" = "rootProject.name = 'other'" ] \
+  && ok "bridge modules: --embed into ANOTHER app prints the lines for its settings.gradle (nothing of it changed)" || bad "bridge modules: --embed into another app (rc=$rc): $(printf '%s' "$out" | tail -8 | tr '\n' ' ')"
 # An app root that lists the pickers: --pickers wires them; without the flag the root gets none (the factory is null).
 APPCP="$DISP/components-pickers"; mkcomp "$APPCP" 0.5.0 "'core', 'material3pickers'"
 out="$( cd "$APPCP" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --pickers 2>&1 )"; rc=$?
