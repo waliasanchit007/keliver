@@ -1389,7 +1389,7 @@ After #624 (#622, #626 and #628 have not been run on a phone):
   cases that are left are in KNOWN_BUGS U90.
 - **`fillParentMaxWidth`, `fillParentMaxHeight` and `fillParentMaxSize` apply where you write them (#637),** as in Compose:
   `padding(8.dp).fillParentMaxWidth()` in a lazy list's item is as wide as the list. They work on a widget nested in the item
-  too.
+  too. The host applies them, so a bundle that was built earlier also draws this way on a new host.
 - **A 0.5 host says that it has HTTP only when its API base is set (#636),** and a request that fails without one names the
   setting. A host that binds an `HostHttp` of its own without an API base passes `httpBound = true`. New host feature:
   `keliver.hostSql@1`, for the guest's own database.
