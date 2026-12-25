@@ -230,6 +230,7 @@ internal fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: Remote
 }
 
 /** [RemoteHost]; [reportStart] also sends the first settled values (a list, whose guest does not know its layout). */
+@Suppress("ktlint:compose:mutable-params-check") // `outcomes` is the effects' ledger; nothing drawn depends on it
 @Composable
 @OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class) // LocalContentShown: is a cached frame still over this content?
 internal fun <S> RemoteHostReporting(
