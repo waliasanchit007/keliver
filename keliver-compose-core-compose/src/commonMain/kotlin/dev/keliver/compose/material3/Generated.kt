@@ -11,6 +11,7 @@ import dev.keliver.compose.core.compose.GenBadge1
 import dev.keliver.compose.core.compose.GenBadgedBox1
 import dev.keliver.compose.core.compose.GenBottomAppBar1
 import dev.keliver.compose.core.compose.GenBottomAppBar2
+import dev.keliver.compose.core.compose.GenBottomSheetDefaultsDragHandle1
 import dev.keliver.compose.core.compose.GenButton1
 import dev.keliver.compose.core.compose.GenCard1
 import dev.keliver.compose.core.compose.GenCard2
@@ -77,6 +78,7 @@ import dev.keliver.compose.core.compose.GenRangeSlider1
 import dev.keliver.compose.core.compose.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.compose.GenScaffold1
 import dev.keliver.compose.core.compose.GenScrollableTabRow1
+import dev.keliver.compose.core.compose.GenSearchBarDefaultsInputField1
 import dev.keliver.compose.core.compose.GenSecondaryScrollableTabRow1
 import dev.keliver.compose.core.compose.GenSecondaryTabRow1
 import dev.keliver.compose.core.compose.GenSecureTextField1
@@ -3510,14 +3512,6 @@ public fun SnackbarHost(
   )
 }
 
-@Deprecated("Keliver: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun SnackbarHost(
-  hostState: dev.keliver.compose.material3.SnackbarHostState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  snackbar: @androidx.compose.runtime.Composable (dev.keliver.compose.material3.SnackbarData) -> kotlin.Unit = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
-
 /** [Material Design snackbar](https://m3.material.io/components/snackbar/overview) Snackbars provide brief messages about app processes at the bottom of the screen. */
 @androidx.compose.runtime.Composable
 public fun Snackbar(
@@ -3740,6 +3734,66 @@ public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
   )
 }
 
+/** The guest's `androidx.compose.material3.BottomSheetDefaults`: the members the generated API names (design §5–§7). */
+public object BottomSheetDefaults {
+  /** A reference: the host reads `BottomSheetDefaults.ContainerColor` where the widget renders. */
+  public val ContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsColorHere("BottomSheetDefaults.ContainerColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
+
+  /** A reference: the host reads `BottomSheetDefaults.ExpandedShape` where the widget renders. */
+  public val ExpandedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsShapeHere("BottomSheetDefaults.ExpandedShape")
+
+  @Deprecated("Keliver: `BottomSheetDefaults.HiddenShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val HiddenShape: Nothing get() = throw UnsupportedOperationException()
+
+  /** A reference: the host reads `BottomSheetDefaults.ScrimColor` where the widget renders. */
+  public val ScrimColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsColorHere("BottomSheetDefaults.ScrimColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val SheetMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(640f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val SheetPeekHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  /** A reference: the host reads `BottomSheetDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("BottomSheetDefaults.windowInsets")
+
+  /** The optional visual marker placed on top of a bottom sheet to indicate it may be dragged. */
+  @androidx.compose.runtime.Composable
+  public fun DragHandle(
+    modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+    width: dev.keliver.compose.ui.unit.Dp = 32.dp,
+    height: dev.keliver.compose.ui.unit.Dp = 4.dp,
+    shape: dev.keliver.compose.ui.graphics.Shape = MaterialTheme.shapes.extraLarge,
+    color: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+  ) {
+    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+    val default_shape = MaterialTheme.shapes.extraLarge
+    val default_color = MaterialTheme.colorScheme.onSurfaceVariant
+    val here = androidx.compose.runtime.currentComposer
+    GenBottomSheetDefaultsDragHandle1(
+      width = width,
+      height = height,
+      shape = if (shape == default_shape) null else shape.atThisPlace(here),
+      color = if (color == default_color) null else color.atThisPlace(here),
+      modifierEvent = split.events,
+      modifier = split.modifier,
+    )
+  }
+}
+
 /** The guest's `androidx.compose.material3.ExposedDropdownMenuDefaults`: the members the generated API names (design §5–§7). */
 public object ExposedDropdownMenuDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -3849,6 +3903,158 @@ public object ExposedDropdownMenuDefaults {
   }
 }
 
+/** The guest's `androidx.compose.material3.SearchBarDefaults`: the members the generated API names (design §5–§7). */
+public object SearchBarDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  @Deprecated("Compose: Renamed to TonalElevation. Not to be confused with ShadowElevation.", ReplaceWith("TonalElevation"))
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val InputFieldHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ShadowElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Creates a [SearchBarColors] that represents the different colors used in parts of the search bar in different states. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    dividerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.outline,
+    inputFieldColors: dev.keliver.compose.material3.TextFieldColors = inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, ),
+  ): dev.keliver.compose.material3.SearchBarColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (MaterialTheme.colorScheme.surfaceContainerHigh)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (dividerColor != (MaterialTheme.colorScheme.outline)) args[2] = dev.keliver.compose.wire.defaultsArg(dividerColor.atThisPlace(here))
+    if (inputFieldColors != (inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, ))) args[3] = dev.keliver.compose.wire.defaultsArg(inputFieldColors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) })
+    return dev.keliver.compose.material3.SearchBarColors(dev.keliver.compose.wire.defaultsCallHere(104, args))
+  }
+
+  /** A reference: the host reads `SearchBarDefaults.dockedShape` where the widget renders. */
+  public val dockedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsShapeHere("SearchBarDefaults.dockedShape")
+
+  @Deprecated("Keliver: `SearchBarDefaults.enterAlwaysSearchBarScrollBehavior`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun enterAlwaysSearchBarScrollBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `SearchBarDefaults.fullScreenShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val fullScreenShape: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `SearchBarDefaults.fullScreenWindowInsets`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val fullScreenWindowInsets: Nothing get() = throw UnsupportedOperationException()
+
+  /** Creates a [TextFieldColors] that represents the different colors used in the search bar input field in different states. */
+  @androidx.compose.runtime.Composable
+  public fun inputFieldColors(
+    focusedTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    cursorColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    focusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    unfocusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    focusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    focusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    focusedPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f ),
+    focusedSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f ),
+    focusedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+  ): dev.keliver.compose.material3.TextFieldColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    val here = androidx.compose.runtime.currentComposer
+    if (focusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor.atThisPlace(here))
+    if (unfocusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor.atThisPlace(here))
+    if (disabledTextColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace(here))
+    if (cursorColor != (MaterialTheme.colorScheme.primary)) args[4] = dev.keliver.compose.wire.defaultsArg(cursorColor.atThisPlace(here))
+    if (focusedLeadingIconColor != (MaterialTheme.colorScheme.onSurface)) args[6] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor.atThisPlace(here))
+    if (unfocusedLeadingIconColor != (MaterialTheme.colorScheme.onSurface)) args[7] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[8] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (focusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[9] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor.atThisPlace(here))
+    if (unfocusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[10] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[11] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
+    if (focusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor.atThisPlace(here))
+    if (unfocusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor.atThisPlace(here))
+    if (disabledPlaceholderColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[14] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor.atThisPlace(here))
+    if (focusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[15] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor.atThisPlace(here))
+    if (unfocusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[16] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor.atThisPlace(here))
+    if (disabledPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f ))) args[17] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor.atThisPlace(here))
+    if (focusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[18] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor.atThisPlace(here))
+    if (unfocusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[19] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor.atThisPlace(here))
+    if (disabledSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f ))) args[20] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor.atThisPlace(here))
+    if (focusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHigh)) args[21] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor.atThisPlace(here))
+    if (unfocusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHigh)) args[22] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor.atThisPlace(here))
+    if (disabledContainerColor != (MaterialTheme.colorScheme.surfaceContainerHigh)) args[23] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.defaultsCallHere(105, args))
+  }
+
+  /** A reference: the host reads `SearchBarDefaults.inputFieldShape` where the widget renders. */
+  public val inputFieldShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsShapeHere("SearchBarDefaults.inputFieldShape")
+
+  /** A reference: the host reads `SearchBarDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("SearchBarDefaults.windowInsets")
+
+  /** A text field to input a query in a search bar. */
+  @androidx.compose.runtime.Composable
+  public fun InputField(
+    query: kotlin.String,
+    onQueryChange: (kotlin.String) -> kotlin.Unit,
+    onSearch: (kotlin.String) -> kotlin.Unit,
+    expanded: kotlin.Boolean,
+    onExpandedChange: (kotlin.Boolean) -> kotlin.Unit,
+    modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+    enabled: kotlin.Boolean = true,
+    placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+    leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+    trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+    colors: dev.keliver.compose.material3.TextFieldColors = inputFieldColors(),
+    interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  ) {
+    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+    val default_colors = inputFieldColors()
+    val queryAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val here = androidx.compose.runtime.currentComposer
+    GenSearchBarDefaultsInputField1(
+      query = query,
+      queryAnswered = queryAnswered.intValue,
+      onQueryChange = { v -> queryAnswered.intValue++; onQueryChange(v) },
+      onSearch = onSearch,
+      expanded = expanded,
+      onExpandedChange = onExpandedChange,
+      enabled = enabled,
+      placeholder = dev.keliver.compose.wire.placeSlot("SearchBarDefaults.InputField.placeholder", placeholder) { f -> f() },
+      placeholderPresent = placeholder != null,
+      leadingIcon = dev.keliver.compose.wire.placeSlot("SearchBarDefaults.InputField.leadingIcon", leadingIcon) { f -> f() },
+      leadingIconPresent = leadingIcon != null,
+      trailingIcon = dev.keliver.compose.wire.placeSlot("SearchBarDefaults.InputField.trailingIcon", trailingIcon) { f -> f() },
+      trailingIconPresent = trailingIcon != null,
+      colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
+      modifierEvent = split.events,
+      modifier = split.modifier,
+    )
+  }
+}
+
 /** The guest's `androidx.compose.material3.TopAppBarDefaults`: the members the generated API names (design §5–§7). */
 public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollBehaviors {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -3925,14 +4131,6 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
 
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
 public object TooltipDefaults {
-  @Deprecated("Keliver: `TooltipDefaults.caretShape`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  @dev.keliver.compose.KeliverErrorStub
-  public fun caretShape(vararg args: Any?): Nothing = throw UnsupportedOperationException()
-
-  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val caretSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
-
   /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
   public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -4025,6 +4223,14 @@ public object TooltipDefaults {
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val richTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(320f)
+
+  /** Compose's `caretSize`: the size of a tooltip's arrow. */
+  public val caretSize: dev.keliver.compose.ui.unit.DpSize = dev.keliver.compose.ui.unit.DpSize(dev.keliver.compose.ui.unit.Dp(16f), dev.keliver.compose.ui.unit.Dp(8f))
+
+  /** Compose's `caretShape`: a tooltip's arrow of [caretSize], for `PlainTooltip` and `RichTooltip`'s `caretShape`. */
+  @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+  public fun caretShape(caretSize: dev.keliver.compose.ui.unit.DpSize = this.caretSize): dev.keliver.compose.ui.graphics.Shape =
+    dev.keliver.compose.ui.graphics.TooltipCaretShape(caretSize)
 }
 
 /** The guest's `androidx.compose.material3.MultiChoiceSegmentedButtonRowScope`. */
@@ -4067,9 +4273,6 @@ public interface TooltipScope {
 
 @PublishedApi
 internal object TooltipScopeInstance : TooltipScope
-
-/** Placeholder: Compose's `SnackbarData` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class SnackbarData private constructor()
 
 /** Placeholder: Compose's `TabIndicatorScope` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TabIndicatorScope private constructor()
@@ -4157,10 +4360,6 @@ public fun Slider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabl
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null, thumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Snackbar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun Snackbar(snackbarData: Any?, modifier: Any? = null, actionOnNewLine: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, actionColor: Any? = null, actionContentColor: Any? = null, dismissActionContentColor: Any? = null): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `TopSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TopSearchBar(state: Any?, inputField: Any?, modifier: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, windowInsets: Any? = null, scrollBehavior: Any? = null): Unit = throw UnsupportedOperationException()
@@ -4181,10 +4380,6 @@ public fun dev.keliver.compose.ui.Modifier.minimumInteractiveComponentSize(): de
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberBottomAppBarState(initialHeightOffsetLimit: Any? = null, initialHeightOffset: Any? = null, initialContentOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberBottomSheetScaffoldState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberBottomSheetScaffoldState(bottomSheetState: Any? = null, snackbarHostState: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `rememberDrawerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmStateChange': `(androidx.compose.material3.DrawerValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberDrawerState(initialValue: Any?, confirmStateChange: Any?): Nothing = throw UnsupportedOperationException()
@@ -4200,10 +4395,6 @@ public fun rememberSearchBarState(initialValue: Any? = null, animationSpecForExp
 @Deprecated("Keliver: `rememberSliderState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberSliderState(value: Any?, steps: Any? = null, onValueChangeFinished: Any? = null, valueRange: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberStandardBottomSheetState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmValueChange': `(androidx.compose.material3.SheetValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberStandardBottomSheetState(initialValue: Any? = null, confirmValueChange: Any? = null, skipHiddenState: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag. Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4265,10 +4456,6 @@ public interface BottomAppBarScrollBehavior
 @dev.keliver.compose.KeliverErrorStub
 public interface BottomAppBarState
 
-@Deprecated("Keliver: `BottomSheetScaffoldState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class BottomSheetScaffoldState private constructor()
-
 @Deprecated("Keliver: `ChipBorder` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ChipBorder private constructor()
@@ -4293,19 +4480,11 @@ public class DragHandleSizes private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public object ModalBottomSheetDefaults
 
-@Deprecated("Keliver: the window of the sheet or rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ModalBottomSheetProperties private constructor()
-
-@Deprecated("Keliver: the window of the sheet or rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ModalBottomSheetProperties(shouldDismissOnBackPress: Any? = null, shouldDismissOnClickOutside: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: the window of the sheet or rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the window of the rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ModalWideNavigationRailProperties private constructor()
 
-@Deprecated("Keliver: the window of the sheet or rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the window of the rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ModalWideNavigationRailProperties(shouldDismissOnBackPress: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -4352,10 +4531,6 @@ public object ShortNavigationBarItemDefaults
 @Deprecated("Keliver: `SliderPositions` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SliderPositions private constructor()
-
-@Deprecated("Keliver: `SnackbarVisuals` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SnackbarVisuals
 
 @Deprecated("Keliver: `SwipeToDismissBoxDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
