@@ -528,6 +528,7 @@ private fun shortName(fq: String): String {
 
 private fun StringBuilder.unsupportedSection(g: LlmsGroup, catalog: Set<String>) {
   val config = g.config ?: return
+
   // [overloads]: the config says the guest has the name and only some of its overloads are stubs (`RoundedCornerShape(8f)`).
   class Item(val names: List<String>, val message: String, val kind: String, val overloads: Boolean = false)
   val items = mutableListOf<Item>()

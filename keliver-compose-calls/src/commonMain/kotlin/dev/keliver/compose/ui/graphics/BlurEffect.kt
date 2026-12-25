@@ -23,7 +23,7 @@ import dev.keliver.calls.runtime.tileModeRecord
  */
 
 /** As `androidx.compose.ui.graphics.BlurEffect(radiusX, radiusY, edgeTreatment)`. */
-public fun BlurEffect(radiusX: Float, radiusY: Float, edgeTreatment: TileMode = TileMode.Clamp): RecordedBlurEffect =
+public fun BlurEffect(radiusX: Float, radiusY: Float, edgeTreatment: TileMode = TileMode.Clamp): BlurEffect =
   RecordedBlurEffect(radiusX, radiusY, tileModeRecord(edgeTreatment))
 
 /** As the constructor `androidx.compose.ui.graphics.BlurEffect(renderEffect, radiusX, radiusY, edgeTreatment)`. */
@@ -32,4 +32,4 @@ public fun BlurEffect(
   radiusX: Float,
   radiusY: Float = radiusX,
   edgeTreatment: TileMode = TileMode.Clamp,
-): RecordedBlurEffect = RecordedBlurEffect(renderEffect, radiusX, radiusY, tileModeRecord(edgeTreatment))
+): BlurEffect = RecordedBlurEffect(renderEffect, radiusX, radiusY, tileModeRecord(edgeTreatment))

@@ -359,7 +359,8 @@ class ScreenNeedsNoOptInTest {
       "keyframesWithSpline<Float> { durationMillis = 1 }" to "keyframes",
     )
     val imports = listOf(
-      "androidx.compose.ui.geometry.Offset", "androidx.compose.ui.geometry.Rect",
+      "androidx.compose.ui.geometry.Offset",
+      "androidx.compose.ui.geometry.Rect",
     ) + listOf(
       "animation.core.*", "foundation.shape.*", "foundation.text.input.*", "foundation.text.selection.*", "material3.*", "ui.*", "ui.draw.*",
       "ui.graphics.*", "ui.graphics.painter.*", "ui.graphics.shadow.Shadow", "ui.layout.*", "ui.text.AnnotatedString", "ui.text.font.*",
