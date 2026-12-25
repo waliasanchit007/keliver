@@ -62,7 +62,7 @@ internal class ComposeUiGenSectionCard1 : GenSectionCard1<@Composable (Modifier)
       example.app.SectionCard(
         title = title,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSectionCard1),
-        content = { this@ComposeUiGenSectionCard1.content.Render(null) },
+        content = { this@ComposeUiGenSectionCard1.content.RenderPlace(null, window = false) },
       )
     }
   }
