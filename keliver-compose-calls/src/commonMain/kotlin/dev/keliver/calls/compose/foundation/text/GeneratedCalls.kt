@@ -62,6 +62,7 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
     capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
     keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType? = null,
     imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
+    showKeyboardOnFocus: kotlin.Boolean? = null,
   ): dev.keliver.calls.compose.foundation.text.KeyboardOptions = dev.keliver.calls.compose.foundation.text.KeyboardOptions(
     dev.keliver.calls.runtime.CallRecord(
       202,
@@ -69,44 +70,7 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
         if (capitalization != null) put("capitalization", capitalization.call.toJson())
         if (keyboardType != null) put("keyboardType", keyboardType.call.toJson())
         if (imeAction != null) put("imeAction", imeAction.call.toJson())
-      },
-      on = call,
-    ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (capitalization != null) put("capitalization", capitalization); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction) } },
-  )
-  /** `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?)` on a recorded value: the call carries the receiver (lock tag 202). */
-  public fun copy(
-    capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
-    autoCorrectEnabled: kotlin.Boolean?,
-    keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType? = null,
-    imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
-  ): dev.keliver.calls.compose.foundation.text.KeyboardOptions = dev.keliver.calls.compose.foundation.text.KeyboardOptions(
-    dev.keliver.calls.runtime.CallRecord(
-      202,
-      kotlinx.serialization.json.buildJsonObject {
-        if (capitalization != null) put("capitalization", capitalization.call.toJson())
-        put("autoCorrectEnabled", autoCorrectEnabled?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
-        if (keyboardType != null) put("keyboardType", keyboardType.call.toJson())
-        if (imeAction != null) put("imeAction", imeAction.call.toJson())
-      },
-      on = call,
-    ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (capitalization != null) put("capitalization", capitalization); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction) } },
-  )
-  /** `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?)` on a recorded value: the call carries the receiver (lock tag 202). */
-  public fun copy(
-    capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
-    keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType? = null,
-    imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
-    showKeyboardOnFocus: kotlin.Boolean?,
-  ): dev.keliver.calls.compose.foundation.text.KeyboardOptions = dev.keliver.calls.compose.foundation.text.KeyboardOptions(
-    dev.keliver.calls.runtime.CallRecord(
-      202,
-      kotlinx.serialization.json.buildJsonObject {
-        if (capitalization != null) put("capitalization", capitalization.call.toJson())
-        if (keyboardType != null) put("keyboardType", keyboardType.call.toJson())
-        if (imeAction != null) put("imeAction", imeAction.call.toJson())
-        put("showKeyboardOnFocus", showKeyboardOnFocus?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        if (showKeyboardOnFocus != null) put("showKeyboardOnFocus", kotlinx.serialization.json.JsonPrimitive(showKeyboardOnFocus))
       },
       on = call,
     ),
@@ -118,7 +82,7 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
     autoCorrectEnabled: kotlin.Boolean?,
     keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType? = null,
     imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
-    showKeyboardOnFocus: kotlin.Boolean?,
+    showKeyboardOnFocus: kotlin.Boolean? = null,
   ): dev.keliver.calls.compose.foundation.text.KeyboardOptions = dev.keliver.calls.compose.foundation.text.KeyboardOptions(
     dev.keliver.calls.runtime.CallRecord(
       202,
@@ -127,7 +91,7 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
         put("autoCorrectEnabled", autoCorrectEnabled?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
         if (keyboardType != null) put("keyboardType", keyboardType.call.toJson())
         if (imeAction != null) put("imeAction", imeAction.call.toJson())
-        put("showKeyboardOnFocus", showKeyboardOnFocus?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        if (showKeyboardOnFocus != null) put("showKeyboardOnFocus", kotlinx.serialization.json.JsonPrimitive(showKeyboardOnFocus))
       },
       on = call,
     ),
