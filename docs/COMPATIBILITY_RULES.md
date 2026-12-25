@@ -112,7 +112,7 @@ To change one, read the old name too and move what is there, as the database and
 | `<key>` | the directory of the downloaded bundles: Android `getDir(<key>)`, iOS Application Support (before 0.5.0 `Library/Caches`) | the bundles: a start without a network has none |
 | `keliver-host` | Android's preferences file; iOS uses the app's own `NSUserDefaults` | every row below it |
 | `lastGoodManifestUrl`, `lastGoodManifestSha256`, `lastGoodEngine`, `lastGoodSequence`, `lastGoodModuleDigest`, each `-<key>` | what the cached release is | the start from the cache |
-| `highestSequence-<key>` | the rollback floor | the protection: an older signed release runs again |
+| `highestSequence`, with `-<key>` | the rollback floor | the protection: an older signed release runs again |
 | `crashLedger`, `crashCandidate`, `crashHealthy`, each `-<key>` | crash rollback's records: `2;trial;failures;running;setAside;healthy;pid;markedAt` (a `1;` record is still read), and a kept release as `sequence`, URL and manifest on lines of their own | a release that was set aside is tried again, and there is none to go back to |
 | `startPolicyOverride`, `newestSeenSequence`, `checkedChannel`, each `-<key>` | what the last lookup said about the start | one start by the app's own setting |
 | `installId` | staged rollouts and reports | the install's place in every rollout |
