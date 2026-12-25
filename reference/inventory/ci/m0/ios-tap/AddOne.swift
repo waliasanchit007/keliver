@@ -50,10 +50,20 @@ final class AddOne: XCTestCase {
     // tappable, so wait (bounded, 30 s; no retry of the tap) for it to be hittable. The code
     // cannot show the exact cause; this is the bounded wait for the list's first item, and the
     // PR that added it says so.
+    // Missed again on 2026-12-24 although the row was hittable, so it must also stand still: the
+    // same frame for a second.
     func waitHittable(_ e: XCUIElement, timeout: TimeInterval) -> Bool {
       let deadline = Date().addingTimeInterval(timeout)
+      var frame = CGRect.null
+      var since = Date()
       while Date() < deadline {
-        if e.exists && e.isHittable { return true }
+        if e.exists && e.isHittable {
+          let now = e.frame
+          if now != frame { frame = now; since = Date() }
+          if Date().timeIntervalSince(since) >= 1 { return true }
+        } else {
+          frame = .null
+        }
         Thread.sleep(forTimeInterval: 0.25)
       }
       return e.exists && e.isHittable
@@ -74,6 +84,14 @@ final class AddOne: XCTestCase {
       arrow.tap()
     }
     let add = labelled("label == %@", "Add 1")
+    // The first tap follows the switch from the test runner to the host by about two seconds. On a slow runner it was lost
+    // twice on 2026-12-25 (the list on screen and whole, the host idle, no frame of the guest after it): most likely the
+    // system still had the switch's animation. So this one tap, which only opens a screen, may be made once more, and tap.sh
+    // says so. "Add 1" is never repeated: a tap the app loses there is a failure.
+    if !add.waitForExistence(timeout: 10) && headline.exists && waitHittable(headline, timeout: 10) {
+      print("AddOne: RETRY the first tap opened nothing within 10 s; tapping the row once more")
+      headline.tap()
+    }
     XCTAssertTrue(add.waitForExistence(timeout: 30), "F1: no item opened:\n\(app.debugDescription)")
     XCTAssertTrue(labelled("label == %@", name).exists, "F1: the open item is not Espresso beans:\n\(app.debugDescription)")
     let n = try XCTUnwrap(onHand(), "F1: no 'On hand: N' on the item:\n\(app.debugDescription)")
