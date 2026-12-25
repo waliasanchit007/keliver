@@ -1387,6 +1387,14 @@ After #624 (#622, #626 and #628 have not been run on a phone):
   `TreehouseContent`, that app takes no back, and on iOS no back swipe, while the screen around it is covered. It has it again
   once the screen is on show, without starting again. The same holds for a `BackHandler` in `RedwoodContent` on Android. Rare
   cases that are left are in KNOWN_BUGS U90.
+- **`fillParentMaxWidth`, `fillParentMaxHeight` and `fillParentMaxSize` apply where you write them (#637),** as in Compose:
+  `padding(8.dp).fillParentMaxWidth()` in a lazy list's item is as wide as the list. They work on a widget nested in the item
+  too.
+- **A 0.5 host says that it has HTTP only when its API base is set (#636),** and a request that fails without one names the
+  setting. A host that binds an `HostHttp` of its own without an API base passes `httpBound = true`. New host feature:
+  `keliver.hostSql@1`, for the guest's own database.
+- **An iOS host made with `--embed` leaves your app's Coil image loader alone (#636).** Before, it replaced the loader, and the
+  app lost its image cache and its login headers.
 
 ## Keliver 0.4.1 - 2026-10-27
 
