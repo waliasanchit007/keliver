@@ -133,6 +133,7 @@ val WAITING: List<String> = listOf(
   "A snackbar of your own layout: waits for #622",
   "A search bar's input field: waits for #622",
   "An app's own VisualTransformation: not in 0.5.0",
+  "A dropdown menu's offset: not in the generated API",
 )
 
 /** What all the screens share: the "Slow" switch, what was tapped last, and the device's capabilities. */

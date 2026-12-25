@@ -85,7 +85,7 @@ fun BackScreen(level: Int) {
         Text("Cancelled swipe: look, swipe and bring the finger back: this screen stays and nothing changes.")
         Text("Dialog, sheet, drawer: look, back closes only that one, and no dimming is left.")
         Text("Keyboard: look, the first back hides the keyboard, this screen and its text stay.")
-        Text("Push and swipe at once: look, tap Go deeper and swipe immediately: you stay in the app.")
+        Text("Push and swipe at once: look, tap Go deeper and swipe immediately: note whether you stay (the system may go home).")
       }
     }
   }

@@ -225,5 +225,4 @@ class SavedListTest {
       saved = kept(next.end())
     }
   }
-
-  /** [values] saved by a guest as Treehouse asks for them, and read by the next one. */}
+}

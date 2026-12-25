@@ -639,11 +639,12 @@ private class ChecksGuest(
 
   /**
    * The nodes of the screen on top. The screens below stay in the tree (retention): the root is the retained container, its
-   * children the entries in stack order, a prepared one after them.
+   * children the entries in stack order, a prepared one after them. Only so many are kept below, and none that was never
+   * shown (a guest given its stack back), so the tree can hold fewer than the stack; nothing is prepared then.
    */
   private fun nodes(): List<GuestNode> {
     val entries = folder.snapshot().root.single().allChildren
-    return entries[nav.backstack.size - 1].descendants()
+    return entries[minOf(nav.backstack.size, entries.size) - 1].descendants()
   }
 
   private fun strings(node: GuestNode): List<String> = node.properties.values.flatMap { it.strings() }

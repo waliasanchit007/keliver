@@ -10,8 +10,7 @@ compare. A `look` line turns to `FAIL` when what reached the app is already wron
 
 It is built from **this checkout**: its libraries go into a disposable Maven repository, and its app, hosts and
 bundles come from this checkout's scaffolders (the reference app's local-maven route). The menu shows the
-commit it was built from. Screens whose API is not in `main` yet are listed at the bottom of the menu
-(`waits for #…`); their sources are in [`waiting/`](waiting/README.md).
+commit it was built from. What the walk cannot check yet is listed at the bottom of the menu.
 
 ## Build
 
@@ -41,7 +40,7 @@ has no way to close itself, and the Close row needs it.
 ## Serve
 
 ```sh
-bash reference/checks/serve.sh            # Android: https://127.0.0.1:8497 (and /api/*, used by the Http screen)
+bash reference/checks/serve.sh            # Android: https://127.0.0.1:8497 (and /api/*, used by Http and Upload)
 bash reference/checks/serve.sh --lan      # iPhone: plain http on this Mac's address
 bash reference/checks/serve.sh v2         # publish v2 while a server runs (v1 puts v1 back)
 bash reference/checks/serve.sh --bad-cert # a certificate the app does not trust (stop the other server first)
@@ -49,7 +48,8 @@ bash reference/checks/serve.sh --bad-cert # a certificate the app does not trust
 
 ## Run on an Android emulator
 
-From the checkout, with one emulator running (`adb devices` names it; `emulator-5554` here):
+From the checkout, with one emulator running (`adb devices` names it; `emulator-5554` here). Take API 34 or newer for
+the Back row, and on API 34 turn on "Predictive back animations" in Developer options.
 
 ```sh
 bash reference/checks/build.sh android
@@ -76,38 +76,55 @@ On an iOS simulator: `build.sh ios`, `serve.sh --lan`, then
   there is no gfxinfo. Judge smoothness by eye or with Instruments.
 - Settings changes (keyboards, TalkBack, VoiceOver, RTL) need the owner's yes.
 
-## Android (A0 to A7)
+## Android (A0 to A19)
 
-| | Do | Read |
-|---|---|---|
-| A0 | Install, `adb reverse`, open (the commands above) | the menu says `built from commit <the one you built>` |
-| A1 | **Scroll: Plain**, then **Scroll: Reports**, then **Scroll: Reports, slow guest**. In each: reset gfxinfo, 10 flings, read gfxinfo | Reports' janky frames are at most Plain's + 5; the position shown when the list stops is the row at the top; note the guest's longest gap |
-| A2 | On Reports: fling, stop it with a finger, then tap a row. 10 times | the list stops 10 of 10; the right row opens 10 of 10 |
-| A3 | **Drag and slider**: drag the box out and back onto the mark 5 times; drag the slider end to end | the counter reads 0 dp on the mark each time; the slider line says `PASS` and the thumb reaches both ends |
-| A4 | **List**: with `adb shell screenrecord /sdcard/Download/a4.mp4` running, open an item, go back, fling at once, 10 times. Then `Open the slow item` | no blank or old frame; the list keeps its place; the slow item shows `Loading`, then its content |
-| A5 | **Http**: get and post 1, 5 and 10 MiB; press back during the last one. Then the four request buttons, each as it says (server up, server stopped, the 90 s timeout, `serve.sh --bad-cert`) | every line says `PASS` twice, for the answer and for the gap (at most 700 ms); note the gap and `adb shell dumpsys meminfo dev.keliver.sample` |
-| A6 | **Typing**: steps 1–3 and 6–10 below (the others if you have the keyboards), then again with `Slow` on | no `FAIL`, and each field shows what its line says |
-| A7 | **Swap**: note the version, `serve.sh v2`, wait 30 s, press Home (leave the **app**, not the screen) and open it again, with the field focused | the label turns to v2 with no blank frame; the field is still usable |
+In the menu's order. The minutes are what each row is planned to take, not a measurement: under 25 in all.
+
+| | Min | Do | Read |
+|---|---|---|---|
+| A0 | 1 | Install, `adb reverse`, open (the commands above) | the menu says `built from commit <the one you built>` |
+| A1 | 3 | **Scroll: Plain**, then **Scroll: Reports**, then **Scroll: Reports, slow guest**. In each: reset gfxinfo, 10 flings, read gfxinfo | Reports' janky frames are at most Plain's + 5; the position shown when the list stops is the row at the top; note the guest's longest gap |
+| A2 | 1 | On **Scroll: Reports**: fling, stop it with a finger, then tap a row. 10 times | the list stops 10 of 10; the right row opens 10 of 10 |
+| A3 | 1 | **Drag and slider**: drag the box out and back onto the mark 5 times; drag the slider end to end | the counter reads 0 dp on the mark each time; the slider line says `PASS` and the thumb reaches both ends |
+| A4 | 1.5 | **List**: with `adb shell screenrecord /sdcard/Download/a4.mp4` running, open an item, go back, fling at once, 5 times. Then `Open the slow item` | no blank or old frame; the list keeps its place; the slow item shows `Loading`, then its content |
+| A5 | 3 | **Http**: get and post 1, 5 and 10 MiB; press back during the last one. Then the four request buttons, each as it says (server up, server stopped, the 90 s timeout, `serve.sh --bad-cert`; start the plain server again after) | every line says `PASS` twice, for the answer and for the gap (at most 700 ms); note the gap and `adb shell dumpsys meminfo dev.keliver.sample` |
+| A6 | 0.5 | **Upload with progress**: `Upload 8 MiB` | the bar moves in 8 steps, then `PASS` |
+| A7 | 2.5 | **Typing**: steps 1–3 and 7–10 below (the others if you have the keyboards), then 1–3 and 8 with `Slow` on | no `FAIL`, and each field shows what its line says |
+| A8 | 1.5 | **Typing: values**: steps 1, 6, 11 and 12 | no `FAIL`; the caret is where each line says |
+| A9 | 1.5 | **Swap**: note the version, `serve.sh v2`, wait 30 s, press Home (leave the **app**, not the screen) and open it again. Then open **Swap** again | you come back to the menu, which reads v2, with no blank frame (an update starts clean); on Swap the label reads v2 and the field takes text |
+| A10 | 0.5 | **Sheets and tabs**: every button once; on the Second tab, press back | back closes the top thing; on the Second tab it goes to First |
+| A11 | 1 | **Windows**: `Open a Dialog`, type; close it. `Open the menu`, pick one. `Toggle a Popup`, then tap outside | the dialog's text goes into the dialog only (no `FAIL`); the menu and the popup show over the screen and close |
+| A12 | 2.5 | **Back**: the list below | the list below |
+| A13 | 0.5 | **Sections**: scroll the list and the grid | a header stays at the top until the next pushes it away; the grid's wide items fill their columns |
+| A14 | 0.5 | **Themes**: press each button and chip | the two halves have their own colours; in each button the star has the colour of its words; the counts go up |
+| A15 | 0.3 | **Icons and pictures** (right-to-left needs the owner's yes) | both arrows one colour, pointing the same way (left in right-to-left); the flag is sharp |
+| A16 | 0.3 | **Links**: the web link | the browser opens and you can come back |
+| A17 | 1 | **Platform**: each button and text | each does what the line under it says |
+| A18 | 1 | **Survives a kill**: choose a tab, type, `Count up`, scroll the lines; press Home, `adb shell am kill dev.keliver.sample`, open the app again | the same screen, tab, text, lines and `Kept`; `not kept` reads 0 (that shows the app was ended) |
+| A19 | 0.5 | **Close**: type, press back; `Stay`; then `Close`, `Discard` | `Discard?` once; `Stay` keeps what you typed; `Discard` sends the app home, once; no `FAIL` line |
 
 The app looks for a new bundle when it comes back to the front, at most every 30 s.
 
-Then the rest of the menu:
+### A12: what back does
 
-- **Sheets and tabs**: every button once; back closes the top thing; on the Second tab, back goes to First.
-- **Close**: type, press back: `Discard?` once; `Stay` keeps what you typed. Then `Close`, `Discard`: the app goes home,
-  once. A `FAIL` line on the screen means it did not close.
-- **Links**: the web link opens the browser and you can come back.
-- **Platform**: each button and text does what the line under it says.
+Android 12 and older show no back animation; the rest still holds.
+
+1. On the **menu**, swipe back slowly: the app shrinks, then goes to the background. Open it, repeat and let go early: it stays.
+2. **Back**, `Go deeper` twice: swipe back once; then swipe and bring the finger back: the screen stays.
+3. From screen 1 (menu under it), two quick swipes: the menu, then the app leaves (on Android 16 the second may do nothing).
+4. `Go deeper` and swipe at once: note whether you stay in the app (the system may go home).
+5. Swipe back with each open: `Back dialog`, `Back sheet`, `Back drawer`, the keyboard. Only that one closes, no dimming is left, and `Last back` has no `FAIL`.
+6. Repeat 1 to 3 with the navigation bar's Back button and with `adb shell input keyevent 4`.
+7. Swipe back while the slow item of **List** appears (on Android 16 it may be ignored), and on A9 just as v2 comes in: nothing breaks.
 
 ## Typing: the 12 steps (#585's script)
 
 Each step, normally and then with `Slow` on. In a chat, tap its `Clear` button before each step: the chat's line
-judges one send. Steps that need a `TextFieldValue` field (6 and 12 with a caret in the middle) wait for #585: the
-String field here is what `main` has, so a caret may jump there, and step 11's refused characters may merge.
-Record what you see.
+judges one send. Steps 6, 11 and 12 are on **Typing: values** (a `TextFieldValue` field, the text and its caret);
+the others are on **Typing**. Record what you see.
 
 1. Chat echo: `hello`, keyboard Send, `you` at once: one `hello` sent, the field reads `you`. Also the Send
-   button and the StateFlow chat.
+   button, the StateFlow chat, and `Chat value` on **Typing: values**.
 2. Slow app chat: double-tap Send. If it sends twice its line says `FAIL`: a known limit, record it.
 3. Autocorrect: `helo ` then Send at once: the corrected word once, the field empty.
 4. A Hindi word, Send, the next word at once.
@@ -118,28 +135,39 @@ Record what you see.
 9. Tap the chip, then type ` please`: `Yes please`.
 10. Type, then tap outside: the final text is validated.
 11. Refusing field: `12a34`: `1234`. Empty it, `12a3b4`: `1234` again.
-12. Empty the phone field, eight digits fast (`98765432`), then tap between the 2nd and 3rd: the caret stays when
-    the dash appears.
+12. In the second phone field, eight digits fast (`98765432`), then tap between the 2nd and 3rd: the caret stays
+    where you tapped.
 
 The fields below step 1 (`Upper case`, `At most 10`, the tags) each say what to type.
 
-## iPhone (I0 to I10)
+## iPhone (I0 to I20)
 
-Build with `KELIVER_IOS_TEAM=… bash reference/checks/build.sh ios`, serve with `serve.sh --lan`, then:
+Build with `KELIVER_IOS_TEAM=… bash reference/checks/build.sh ios`, serve with `serve.sh --lan`, then, in the menu's
+order:
 
 | | Do | Read |
 |---|---|---|
 | I0 | `xcrun devicectl device install app --device <id> reference/checks/build/Checks.app`; trust the profile; open; allow Local Network | the chooser shows `Checks` and `Native list`; the menu names your commit |
-| I1 | **List**: edge swipe back 10 times (slow, fast, cancelled half way); then the same swipes from mid-screen | a cancelled one stays, a completed one goes back, every time; the same as in `Native list` |
-| I2 | Swipe from the edge on the pager, slider (**Drag and slider**) and tabs (**Sheets and tabs**), and with right-to-left set on the phone | the page wins at the edge, the control elsewhere |
-| I3 | **Sheets and tabs**: swipe back with a dialog, then a sheet, open | the dialog or sheet goes first; the page stays; no dimming is left |
-| I4 | **Close**: type, swipe back: `Discard?`, `Stay`. Wait 2 s, `Close`, `Stay`. Then tap `Close` while a back animation still runs, `Discard` | the dialog comes back each time; the text stays; the screen closes to the chooser once; nothing freezes |
-| I5 | A2 and A3, and 10 flings on Reports | as on Android |
-| I6 | Typing steps 1–3 and 6–10 | as above |
-| I7 | A5 (**Http**), without the bad certificate: the iPhone app uses plain http | as on Android; memory from Xcode |
-| I8 | Stop the Mac server, close the app, open it | the last version runs |
-| I9 | **Links**: the web link | Safari opens and you can return |
-| I10 | `bash scripts/keliver-gateb-ios-device.sh --device <id> --bundle-id dev.keliver.local.phonerun --team-file FILE --runs 10` | the script's table (it installs its own app) |
+| I1 | 10 flings on **Scroll: Reports**; fling, stop with a finger, tap a row | as on Android |
+| I2 | **Drag and slider**: as A3; then swipe from the edge on the slider | as on Android; the control keeps its drag |
+| I3 | **List**: edge swipe back 10 times (slow, fast, cancelled half way); then the same swipes from mid-screen | a cancelled one stays, a completed one goes back, every time; the same as in `Native list` |
+| I4 | **Http**, without the bad certificate (the iPhone app uses plain http) | as on Android; memory from Xcode |
+| I5 | **Upload with progress**: `Upload 8 MiB` | the bar moves in 8 steps, then `PASS` |
+| I6 | **Typing**: steps 1–3 and 7–10 | as above |
+| I7 | **Typing: values**: steps 1, 6, 11 and 12 | as above |
+| I8 | **Swap**: `serve.sh v2`, wait 30 s, leave the app and come back; open Swap again | the menu reads v2; the field takes text |
+| I9 | **Sheets and tabs**: swipe back with a dialog, then a sheet, open; swipe from the edge on the tabs, also with right-to-left set on the phone | the dialog or sheet goes first and no dimming is left; the page wins at the edge, the control elsewhere |
+| I10 | **Windows**: as A11 | as on Android |
+| I11 | **Back**: `Go deeper` twice, edge swipes (completed and cancelled); swipe back with the dialog, the sheet, the drawer and the keyboard open | one screen at a time; only the open thing closes; `Last back` has no `FAIL` |
+| I12 | **Sections** | as A13 |
+| I13 | **Themes** | as A14 |
+| I14 | **Icons and pictures** (right-to-left needs the owner's yes) | as A15 |
+| I15 | **Links**: the web link | Safari opens and you can return |
+| I16 | **Platform** | each does what the line under it says |
+| I17 | **Survives a kill**: choose, type, count, scroll; leave and come back; then end the app from the app switcher and open it | after leaving, all is there; after ending it, the app starts clean (as a Compose Multiplatform app) |
+| I18 | **Close**: type, swipe back: `Discard?`, `Stay`. Wait 2 s, `Close`, `Stay`. Then tap `Close` while a back animation still runs, `Discard` | the dialog comes back each time; the text stays; the screen closes to the chooser once; nothing freezes |
+| I19 | Stop the Mac server, close the app, open it | the last version runs |
+| I20 | `bash scripts/keliver-gateb-ios-device.sh --device <id> --bundle-id dev.keliver.local.phonerun --team-file FILE --runs 10` | the script's table (it installs its own app) |
 
 ## Keyboards and screen readers (needs the owner's yes)
 
@@ -148,7 +176,8 @@ button, and on **Swap**: each control is read once, in order.
 
 ## Proof without a phone
 
-`./gradlew :keliver-nav-testing:test` opens every screen once and works the ones that can be driven without a
-finger (`keliver-nav-testing/src/test/kotlin/checks/ChecksAppTest.kt`). It reads this app's sources, not a
-build of the hosts. `bash scripts/keliver-checks-serve-selftest.sh` runs the server against a made-up build
-folder (needs port 8497 free).
+`./gradlew :keliver-nav-testing:test` opens every screen once, works the ones that can be driven without a
+finger and gives a new guest the saved state of an ended one
+(`keliver-nav-testing/src/test/kotlin/checks/ChecksAppTest.kt`). It reads this app's sources, not a build of the
+hosts. `bash scripts/keliver-checks-serve-selftest.sh` runs the server against a made-up build folder (needs port
+8497 free).
