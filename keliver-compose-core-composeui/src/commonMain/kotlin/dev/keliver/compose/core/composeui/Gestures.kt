@@ -37,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -220,9 +219,12 @@ internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: Gene
 internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, owner: GeneratedWidget?, interaction: MutableInteractionSource?): Modifier {
   val wire = e.state
   val initial = wire.init["initial"]?.jsonPrimitive?.int ?: 0
-  val state = remember(wire.id) { AnchoredDraggableState(initialValue = initial) }
   val handle by rememberUpdatedState(e.onEvent)
   val sink by rememberUpdatedState(owner)
+  // One real state for every widget that takes the guest's (§32.1); each reports to its own guest widget, one runs the commands.
+  val state = hostedRemoteState(wire, AnchoredDraggableRemote, anchoredAcknowledge({ handle }, { sink })) {
+    remember { AnchoredDraggableState(initialValue = initial) }
+  }
   val anchorsJson = wire.init["anchors"]
   val anchors = remember(anchorsJson) { hostAnchors(anchorsJson) }
   val target = wire.init["target"]?.jsonPrimitive?.int ?: -1
@@ -235,9 +237,6 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
       if (target >= 0) state.updateAnchors(anchors, target) else state.updateAnchors(anchors)
       applied.intValue = generation
     }
-  }
-  key(wire.id) {
-    RemoteHost(wire, state, AnchoredDraggableRemote, anchoredAcknowledge({ handle }, { sink }))
   }
   // U64 (17): the offset and the velocity are reported only once the guest has read them (its read signal puts them in the wire's
   // `observed`). A guest that does not mark itself (`ReadGatedReports`, from before this) is reported both on every change.

@@ -1163,9 +1163,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
   stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be
   read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list (a 0.5.x row in docs/MS4_PLAN.md, with the `contentPadding` factories).
-- **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
-  passing one state to two fields shows typing in neither of the other (remote objects have one host state per
-  widget, `RemoteObject.kt`); nothing detects it.
+- **One state, two fields (review L4): FIXED by §32.1.** Each renderer made its own host state for a `TextFieldState` wire, so
+  typing in one field did not show in the other. Both fields now have the one real state, as in Compose.
 - **A `TextFieldState` edited while its field is hidden (review M2)** updates the guest's copy only (the
   command is not sent when no field is bound, `RemoteObject.isBound`), and the wire's `init` carries the text and
   selection into the host state of the field when it is shown again. The commands still queued from when the field
@@ -1824,9 +1823,8 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
     the error overload is gone. A guest that passes no indicator composes the default one as a child, which the host draws.
     A guest built before this level (core 20) sent no indicator and now draws none: the lock is unfrozen until 0.5.0.
   - *Host.* The member's renderer calls `Owner.member(…)`. It takes a `PullToRefreshState`, which must be the state of the box it sits
-    in (a second real state would not follow the gesture), so a widget that takes a state class an object-member widget also takes hands
-    its real state down its slots (`ProvideHostedState`, a composition local keyed by the guest's id: two guests in one process both
-    have an `r1`) and the member finds it (`hostedState`), or makes its own when stray. Only `PullToRefreshBox`'s output changed.
+    in (a second real state would not follow the gesture). Built here as a hand-down through the box's slots; since §32.1 every
+    remote state is one real state per guest state, and the hand-down is gone.
   - *A branching indicator is no K7 error.* The task text expected one; `indicator` is Compose's plain `BoxScope.() -> Unit` (K3), and a
     guest reading `state.distanceFraction` in it is an observed field of the remote state (one frame behind). Gated
     (`aCustomIndicatorThatBranchesOnTheStateFollowsTheRealPull`). A slot parameterised by a state (Slider's `thumb`) stays K7.
@@ -2104,6 +2102,71 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   modifier of a based group (a based group has widgets only; core's `applyScoped` would have to dispatch to the group), and
   both take the `ExposedDropdownMenuAnchorType` call record, which factories do not. Each is a generator change of its own
   (member widgets; cross-group scoped modifiers; call records as widget arguments). It stays an error stub with its reason.
+
+### 32.1 One guest state is one real state on the host (`fix/shared-host-state`)
+
+A guest state object (`rememberDrawerState()`, `rememberPagerState()`, …) crosses as a `RemoteObjectWire` with an id. Until 0.5.0 every
+WIDGET that took it made a real state of its own. Seen on an emulator: `ModalNavigationDrawer(drawerState = drawer, drawerContent = {
+ModalDrawerSheet(drawer) { … } })` had one state in the drawer and one in the sheet. Material's back handler is in the sheet, so back closed
+the sheet's copy, which nobody sees; the drawer stayed open and the next back left the screen under it.
+
+The rule, for every remote class and not for a list of pairs: **the widgets of one root that take the same guest state (class and id) use
+one real state.** The generated host creator calls `hostedRemoteState(wire, dispatcher, report) { init -> <Compose's own factory> }`
+(`SharedRemoteState.kt`).
+
+- *Who makes it.* The first widget that composes with the id. A stray sheet (no drawer around it) is simply the first.
+- *How long it lives.* Until the last widget that takes it leaves. A widget joins while it composes and leaves when the change is
+  applied, so `if (keyboard) TimeInput(time) else TimePicker(time)` keeps the one state through the swap. When no widget has it for a
+  frame or longer, the next one starts from the guest's `init`, which is the last value the guest was told (as before).
+- *Commands and reports run once.* One place is the reporter (the oldest). It runs the guest's commands and reports the fields. When it
+  leaves, the next oldest takes over: it says at once where the state is, and for a command that is still on the wire but already
+  finished it repeats the answer instead of running it again (`outcomes`). A command still running at the hand-over is cancelled with its
+  widget and run again by the next one: a snackbar that is showing goes on showing in the new host. Not `scrollBy` and `animateScrollBy`:
+  run again they would go too far, so the caller's coroutine is told the scroll was cancelled, and it stops where it was. (In Compose the
+  scroll belongs to the state and goes on.) If no widget takes the state at that moment, nobody can tell the guest anything: a widget that
+  takes it later runs what is still on the wire from the start.
+- *A widget on its way out is not the reporter.* `AnimatedContent` and `Crossfade` go on drawing the old content while it leaves, from
+  widgets the guest has removed: nothing they report arrives, and no command comes to them. So a widget of the new content reports from the
+  start, however old the other one is (`LocalContentLeaving`), and the old one's `init` no longer counts.
+- *`init` lambdas* (`pageCount`) read the newest `init`, whichever widget brought it.
+- *Answers given ahead* (`confirmValueChange`, §58.3) are the newest too, and "this answer was used" goes to the guest through the widget
+  that is the reporter then (`HostedStateScope`, the receiver of the lambda that makes the state). The widget that made the state may be
+  gone: a sheet in `if (wide) … else …` kept refusing after the draft was discarded, and its question reached nobody.
+- *A rule that a factory updates in the widget's composition* (the date pickers' `selectableDates`, the only one) follows the newest `init`
+  too: the pickers get the real state behind a wrapper that reads the rule from there (`HostDatePickers.kt`). The state itself stays, so the
+  chosen day, the shown month and the input mode do. A new answer is a new rule object, because Compose remembers each day by the object it
+  asked.
+- *Not across roots.* A guest composition's root has its own registry (`HostRemoteObjects`), so two guests that both have an `r1` never meet.
+- *Not across guests in one root.* Every guest counts its ids from `r1`, and one container shows many guests: an update in place, another
+  app loaded in it, another try after a crash, a development reload, a start from the stored copy followed by the network's version, a view
+  bound again. What they have in common is that each is a new `HostProtocolAdapter`, which takes the old widgets out and puts the new ones in
+  within one frame. So the adapter tells the container before its first changes (`GuestContainer.guestStarting`), and
+  `ComposeWidgetChildren` gives everything below it new `RootObjects` for each guest: this registry, the shared scroll states, the held
+  commands, the focus requesters and the nested-scroll connections. A guest's container is a root of its own inside another guest's, too.
+- *The class* is the dispatcher object, not the class tag: tags repeat between the groups (`PagerState` and `DatePickerState` are both 1).
+- `AnchoredDraggableState`, `TextFieldState`, `FocusRequester` and a top app bar's scroll behaviour go through the same function;
+  `ScrollState` had its own (`sharedScrollState`, §45.9). The slot hand-down PullToRefreshBox used is gone.
+
+**What stays apart: two lists that show one `LazyListState` at the same time.** The guest composes only the rows a list shows, so each list
+has a window of its own and a host state that belongs to it. Each scrolls on its own and the guest's log says so once. One list that
+moves in the tree keeps its position (it starts where the state was last reported).
+
+**Back inside a drawer's sheet or a search bar.** Their own back handler is around their content, so in Compose a `BackHandler` inside is
+newer and goes first. The generator's `contentBack` list (`core.json`: the modal and the dismissible drawer sheet; `material3-overlays.json`:
+`SearchBar`, `DockedSearchBar`) gives such a widget the hidden `windowBack` event of §55, and the host takes back inside the `content` slot
+(`ContentBack`), where a handler written there would be. So Compose's exception holds too: a `DockedSearchBar` that is expanded from its
+first composition has its own back first, because Material's handler comes after the content. It is not a window: its focus, its keyboard and what it saves are the screen's. `PermanentDrawerSheet` has no back of its
+own, so a handler inside it is one of the screen's, as before.
+
+Content that is not on show takes no back there (`ContentBack` asks what a window asks before it opens). And where a host goes back on its own
+(`LocalHostBackDispatcher`, a retained stack), the entry must not allow it while such a widget is open or a handler in a drawer's sheet is
+enabled: the host's callback would be the newest and pop the screen under an open drawer. So the guest's `WindowBack` tells the screen
+around it (`KeliverOwnBackDispatcher`, which keliver-nav's entries provide). A collapsed search bar tells nothing: Compose does not compose
+its content.
+
+No lock line changed; the only new thing on the wire is that hidden event on these four widgets. Compared with native Compose in one source
+(`SharedStateTest`: the same screen and steps on both, then the values the screen reads and every text's place), through the back dispatcher
+(`WindowBackTest`) and with one guest after another in one container (`GuestReplacedTest`).
 
 ## 33. MS4-23: the compatibility gate for the generated API (`keliver.compose`)
 
@@ -3924,8 +3987,8 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   (the group config's `perFrameFields`, MS4-51b) so a drag-following lambda is host-evaluated each frame instead of one guest frame late.
   Not in this slice.
 - **`Modifier.scrollable(ScrollState, orientation, …)`** (`ExtraScrollable`, tag 517) is Compose's own `scrollable` on the host over the real
-  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. One host state per widget: the same guest `ScrollState` on two widgets
-  scrolls two host states, and the guest cannot read its `value` (U64 (16)). Other states still give §41's K13 error.
+  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. The same guest `ScrollState` on two widgets is one host state
+  since §45.9 (`sharedScrollState`; U64 (16)). Other states still give §41's K13 error.
 - **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
   from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
 - **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made
@@ -5528,7 +5591,7 @@ as code with that reason, and the device and the compiled preview draw it.
 1. **Every generated window opens through `GeneratedWindow` (core-composeui).** A renderer that `Emitter.isWindow` calls a window wraps its call to the real Compose function in it, so a new overlay in a schema gets the rule with nothing to add by hand (`WindowHostInputTest` reads the generated files). It composes nothing while the screen is not shown: `LocalRetainedHidden` (a hidden or a prepared entry; a stack nested in one is hidden with it), an inert shell (`LocalRetainedInert`), or `LocalContentShown` false (a cached frame covers the live content). What the renderer holds (the sheet's state, the guest's children) is outside it and stays; what the window's content saves with `rememberSaveable` goes to a holder around the window, because Android gives a dialog a registry of its own that would leave with it. A `TooltipBox` is not a window (it draws its anchor); it gets a state that reads as not visible meanwhile.
 2. **`Dialog`, `Popup` (both), `DialogProperties`, `PopupProperties`** are core declarations and values classes with the constructor Compose has on every platform. `properties` of `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`, `DatePickerDialog` and `TimePickerDialog` crosses with it. The wire holds only what differs from Compose's defaults; a name of a newer guest is reported and the others are kept. None is replayable in a frame.
 3. **The date pickers' factories are hand-written on both sides** (`handWrittenFactories` in the config: the proxy, the lock's tags and the host's dispatcher stay generated), because `selectableDates` is guest code. `SelectableDatesQuestions` asks it: all years and 24 months (the one shown, the 12 before it and the 11 after) before the first message, then 6 months on each side a frame, published each time the number of answered months doubles. It is asked again when a composition brings another instance, and when state the rule read changes (whichever month read it). The answer (`SelectableDatesAnswer`, form `selectable-dates` v1) is the selectable years as ranges and one 31-bit mask per month, each distinct mask once. The host gives Compose a `SelectableDates` that says yes only to what the answer says yes to; a month outside it, an unreadable answer, or an unreadable `yearRange` is no. A new answer is a new instance, which Compose's own factory gives to the state it already made, as it does with an app's changed rule. A date outside the range throws in the guest, as Compose does; on the host the same argument is reported and left out. A new instance, and a change of state the rule read, start from no answers: a month nobody asked this rule about is never a yes. So a rule written in the call without `remember`, on a screen that keeps recomposing, has answers only for the first 24 months. A throw is the app's for the month shown and a reported no for any other.
-4. **Back inside a window: one hidden event, `windowBack`, tag 1001 on every window widget** (`WINDOW_BACK_TAG`, next to `modifierEvent`'s 1000; no other widget has it). Guest: the window's slots provide a back dispatcher of their own (`WindowBack`), so a `BackHandler` in them registers there and not with the screen; the event is non-null while one of them is enabled. An event crosses as its presence, so that is the flag too. Host: `GeneratedWindow` takes the event, and each slot of the window composes a `BackHandler` of the platform (`WindowBackHandler`: activity-compose on Android, navigationevent elsewhere), enabled while the event is there, before the content. It is in the window's own content, so it stands in the order Compose gives a handler written there, on every platform. A press runs the newest enabled handler of the guest; if there is none any more (the second of two quick presses) the guest does what the window would have: `onDismissRequest`, unless the properties' `dismissOnBackPress` is false, or the window is a `Popup` that is not focusable: natively back is the screen's there, and never dismisses it. (That one press then does nothing; it does not go on to the screen, as it would natively.) With no handler inside, nothing is sent and back is the platform window's alone. The host's own back (a retained stack's, a reveal's) is off inside a window: its dispatcher is the screen's.
+4. **Back inside a window: one hidden event, `windowBack`, tag 1001 on every window widget** (`WINDOW_BACK_TAG`, next to `modifierEvent`'s 1000; besides windows only the four `contentBack` widgets of §32.1 have it). Guest: the window's slots provide a back dispatcher of their own (`WindowBack`), so a `BackHandler` in them registers there and not with the screen; the event is non-null while one of them is enabled. An event crosses as its presence, so that is the flag too. Host: `GeneratedWindow` takes the event, and each slot of the window composes a `BackHandler` of the platform (`WindowBackHandler`: activity-compose on Android, navigationevent elsewhere), enabled while the event is there, before the content. It is in the window's own content, so it stands in the order Compose gives a handler written there, on every platform. A press runs the newest enabled handler of the guest; if there is none any more (the second of two quick presses) the guest does what the window would have: `onDismissRequest`, unless the properties' `dismissOnBackPress` is false, or the window is a `Popup` that is not focusable: natively back is the screen's there, and never dismisses it. (That one press then does nothing; it does not go on to the screen, as it would natively.) With no handler inside, nothing is sent and back is the platform window's alone. The host's own back (a retained stack's, a reveal's) is off inside a window: its dispatcher is the screen's.
 5. **No window for a frame in an entry with sections.** A section registers with its entry while the content composes, so a window composed before it cannot know that the entry is held. In an entry that declares its state (only a stack with prepared kinds does) a window opens one frame after the composition it appears in, when the container has read its entries again.
 6. **A window has a focus manager and a keyboard controller of its own, as in Compose.** `LocalFocusManager` and `LocalSoftwareKeyboardController` read inside a window run on a widget of that window (`LocalGuestWindow`, `ChannelScope.window`): `moveFocus(FocusDirection.Down)` from a dialog's `TextField` goes to the dialog's next one, not to one of the screen behind it. The commands' channels are per window for these two only; a link, a clipboard text or a haptic sent as its dialog closes stays the composition's, so it still runs. Between a window's keyboard and those there is therefore no order. A window that closes takes the commands nothing could carry yet with it. Nothing on the wire changed.
 7. **A default that is internal to Compose is left to Compose.** `DropdownMenu`'s `properties` is `DefaultMenuProperties`, `internal expect`. The config names a stand-in with `host:omit`: the guest sends an explicit value always, the stand-in never, and the renderer then calls Compose without the argument.

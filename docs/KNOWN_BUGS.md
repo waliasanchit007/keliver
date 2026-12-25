@@ -1114,10 +1114,8 @@ is a command that is not awaited. (9) `pinnedScrollBehavior(state)` and the othe
 and `flingAnimationSpec` are ERROR overloads (they are answered per scroll on the host, K13). (10) A behaviour is registered in its
 root's registry when the bar that takes it composes: a `nestedScroll(sb.nestedScrollConnection)` on content with NO bar taking `sb` is
 reported once, a frame after composition, as a connection the host does not have (it still applies if a bar registers later: the
-registry is observable, so the modifier then resolves). (12) **Two bars that take one behaviour** each make their own host state and
-behaviour (the guest's single state proxy gets both reports, the last write wins): the connection drives the newest-registered bar's
-host state, so the other bar does not collapse with it where in Compose both would; when the newest bar leaves, the older one's
-connection is back. Not shared per root and id (costed above 1.5 h).
+registry is observable, so the modifier then resolves). (12) **FIXED (design §32.1): two bars that take one behaviour** have one host
+state and collapse together, as in Compose (each had its own, and only the newest bar followed the list).
 **Slice 3 (design §41.2):** (13) an `AnchoredDraggableState`'s fields (`currentValue`, `settledValue`, `targetValue`, `offset`, `lastVelocity`,
 `isAnimationRunning`) are the host's as of its last event, a guest frame after the host moved; a visual that follows the drag reads the
 guest's copy one frame late — **except in a per-frame lambda since MS4-47's remainder (design §41.4)**: `Modifier.offset { IntOffset(
@@ -1138,8 +1136,8 @@ came back: behind an `if`, a lazy item scrolled away and back) starts at the gue
 position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each
 `updateAnchors` is numbered, the host's report ends with the number it has applied; a report from before the host composed them does not
 clear the target). `interactionSource` is reported (design §46b).
-(16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
-two host states, and the guest cannot read its `value`. (17) **FIXED (design §41.4, MS4-47's last item).** The host reported the offset and the velocity on every frame of every drag,
+(16) **FIXED (design §45.9, tested with §32.1):** the same `ScrollState` on two widgets, or on a `verticalScroll` and a `scrollable`, is one
+host state, and the guest reads its `value`. (17) **FIXED (design §41.4, MS4-47's last item).** The host reported the offset and the velocity on every frame of every drag,
 settle and `animateTo`, even for a screen that reads only `currentValue`. Now they are reported only once the guest has read them
 (`RemoteObject`'s rule): the guest's first read outside a per-frame lambda goes through the read-signal channel
 (`RemoteObject.observe`, which writes no state), into the wire's `observed`. Unread, a ten-frame drag and its settle send 2 reports
@@ -4089,3 +4087,11 @@ A card number in groups, an amount with separators, a date with its placeholder 
 - **A cached first frame (NF5)** shows the field empty, also where the filter shows something for an empty text (`+91 `).
 - **The portal's editor** keeps such a field as code; the compiled preview draws it.
 - **Not built:** `outputTransformation` and `inputTransformation` of the `TextFieldState` fields are still compile errors (§59.5).
+
+### U90. One state on two widgets: what is still not Compose's — OPEN, RECORDED (`fix/shared-host-state`, 2026-12-25; design §32.1)
+
+One state object given to two widgets is now one real state on the host, as in Compose. Before, each widget had a copy: back closed the copy of a drawer's sheet, the drawer stayed open, and the next back left the screen under it. What still differs:
+- **One `LazyListState` on two lists at the same time.** Each list scrolls on its own, and the state tells the position of whichever moved last. The guest's log says so once. Compose does not keep two such lists together either: scrolling the first moved only the second in the test (`SharedStateTest.twoListsOfOneState`). Give each list a `rememberLazyListState()` of its own. One list that moves to another place in the screen keeps its position.
+- **One `PagerState` on two pagers at the same time.** Both pagers follow the state. In Compose only the one drawn last does; the other stays at its old page. The page the screen reads is the same. In an `AnimatedContent` or a `Crossfade` that has a pager of one state in the old and the new content, a scroll while the old one fades out takes the old one along, to an empty page.
+- **A scroll by a distance (`scrollBy`, `animateScrollBy`) that is still running when its widget is replaced** by another one with the same state is cancelled: the screen stops where it was and the calling coroutine is cancelled. In Compose the scroll belongs to the state and goes on. A scroll to a place (`animateScrollToPage`, `scrollTo`) is finished by the new widget.
+- **Closed: a `BackHandler` inside a drawer's sheet, or inside an expanded `SearchBar` or `DockedSearchBar`,** came after the widget's own back; it has Compose's place now, which is first (`WindowBackTest`, on the JVM; Android's own back path is seen only on a device).

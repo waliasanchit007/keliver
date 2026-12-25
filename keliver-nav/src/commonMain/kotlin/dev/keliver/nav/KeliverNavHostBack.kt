@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import dev.keliver.compose.ExperimentalKeliverBackApi
+import dev.keliver.compose.KeliverOwnBackDispatcher
 import dev.keliver.compose.LocalBackHandlersEnabled
 import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.LocalOnBackPressedDispatcher
@@ -304,17 +305,25 @@ private class BooleanBox(var value: Boolean)
 /**
  * The dispatcher one retained entry's `BackHandler`s register with: it passes every callback on to
  * [delegate] and tracks whether any of them is enabled, so the host is told when it must not go
- * back from the entry on its own.
+ * back from the entry on its own. Content of the entry that takes back itself (an open drawer's sheet,
+ * an expanded search bar) is tracked too ([addOwnBack]), and is no callback of [delegate]'s.
  */
-internal class BackHandlerTracker(private val delegate: OnBackPressedDispatcher) : OnBackPressedDispatcher {
+@OptIn(ExperimentalKeliverBackApi::class)
+internal class BackHandlerTracker(private val delegate: OnBackPressedDispatcher) : KeliverOwnBackDispatcher {
   private val callbacks = ArrayList<OnBackPressedCallback>()
   private val enabled = mutableStateOf(false)
 
   /** Whether a callback added here is enabled. */
   val anyEnabled: State<Boolean> get() = enabled
 
-  override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
-    val cancellable = delegate.addCallback(onBackPressedCallback)
+  override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable =
+    track(onBackPressedCallback, delegate.addCallback(onBackPressedCallback))
+
+  /** Passed on to the entry of the stack around this one, if this stack is nested. */
+  override fun addOwnBack(callback: OnBackPressedCallback): Cancellable =
+    track(callback, (delegate as? KeliverOwnBackDispatcher)?.addOwnBack(callback))
+
+  private fun track(onBackPressedCallback: OnBackPressedCallback, cancellable: Cancellable?): Cancellable {
     // The delegate may forward enabled changes through this slot (the guest's bridge to the host):
     // keep its callback and add ours.
     val previous = onBackPressedCallback.enabledChangedCallback
@@ -332,7 +341,7 @@ internal class BackHandlerTracker(private val delegate: OnBackPressedDispatcher)
         }
         callbacks -= onBackPressedCallback
         recompute()
-        cancellable.cancel()
+        cancellable?.cancel()
       }
     }
   }

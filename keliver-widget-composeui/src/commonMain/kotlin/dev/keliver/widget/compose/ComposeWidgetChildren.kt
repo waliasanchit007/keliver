@@ -23,6 +23,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.widget.GuestContainer
 import dev.keliver.widget.Widget
 import kotlin.jvm.JvmOverloads
 
@@ -37,18 +39,28 @@ import kotlin.jvm.JvmOverloads
  */
 public var keliverVisualModifierApplier: (Modifier, KeliverModifier) -> Modifier = { m, _ -> m }
 
+@OptIn(RedwoodCodegenApi::class)
 public class ComposeWidgetChildren @JvmOverloads constructor(
   private val onModifierUpdated: () -> Unit = {},
-) : Widget.Children<@Composable (Modifier) -> Unit> {
+) : Widget.Children<@Composable (Modifier) -> Unit>,
+  GuestContainer {
   private var modifierTick by mutableIntStateOf(0)
+
+  /** How many guests this container has shown; none for one that is a widget's slot. */
+  private var guests by mutableIntStateOf(0)
+
+  override fun guestStarting() {
+    guests++
+  }
 
   private val _widgets = mutableStateListOf<Widget<@Composable (Modifier) -> Unit>>()
   override val widgets: List<Widget<@Composable (Modifier) -> Unit>> get() = _widgets
 
   @Composable
   public fun Render() {
-    // The outermost Render is the root: it gives everything below it the root's objects (RootObjects).
-    ProvideRootObjects { KeepRootUriHandler { RenderChildren() } }
+    // The outermost Render is the root: it gives everything below it the root's objects (RootObjects). A guest's container is a root
+    // wherever it is, with new objects for each guest: the ids they are kept by start again in every guest.
+    ProvideRootObjects(guest = guests) { KeepRootUriHandler { RenderChildren() } }
   }
 
   @Composable

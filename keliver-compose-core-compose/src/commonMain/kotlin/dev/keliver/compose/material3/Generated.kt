@@ -3359,6 +3359,7 @@ public fun ModalDrawerSheet(
   val default_drawerTonalElevation = DrawerDefaults.ModalDrawerElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val drawerStateWire = drawerState.remote.bind()
+  val windowBack = dev.keliver.compose.internal.rememberDrawerContentBack(drawerState)
   val here = androidx.compose.runtime.currentComposer
   GenModalDrawerSheet2(
     drawerState = drawerStateWire,
@@ -3368,7 +3369,8 @@ public fun ModalDrawerSheet(
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = dev.keliver.compose.wire.placeSlotIn("ModalDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
+    content = dev.keliver.compose.wire.placeSlotIn("ModalDrawerSheet.content", content) { f -> windowBack.Content { f(ColumnScopeInstance) } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3421,6 +3423,7 @@ public fun DismissibleDrawerSheet(
   val default_drawerTonalElevation = DrawerDefaults.DismissibleDrawerElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val drawerStateWire = drawerState.remote.bind()
+  val windowBack = dev.keliver.compose.internal.rememberDrawerContentBack(drawerState)
   val here = androidx.compose.runtime.currentComposer
   GenDismissibleDrawerSheet2(
     drawerState = drawerStateWire,
@@ -3430,7 +3433,8 @@ public fun DismissibleDrawerSheet(
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = dev.keliver.compose.wire.placeSlotIn("DismissibleDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
+    content = dev.keliver.compose.wire.placeSlotIn("DismissibleDrawerSheet.content", content) { f -> windowBack.Content { f(ColumnScopeInstance) } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )

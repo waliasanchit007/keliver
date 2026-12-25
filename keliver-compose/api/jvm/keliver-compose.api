@@ -121,6 +121,10 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public final fun missingRequirements (Ljava/util/Set;)Ljava/util/Map;
 }
 
+public abstract interface class dev/keliver/compose/KeliverOwnBackDispatcher : dev/keliver/ui/OnBackPressedDispatcher {
+	public abstract fun addOwnBack (Ldev/keliver/ui/OnBackPressedCallback;)Ldev/keliver/ui/Cancellable;
+}
+
 public abstract interface class dev/keliver/compose/KeliverScreenPresence {
 	public abstract fun getVisit ()I
 	public abstract fun isGone ()Z

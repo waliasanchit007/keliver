@@ -2227,6 +2227,7 @@ public data class GenModalDrawerSheet2(
   @Property(6) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -2256,6 +2257,7 @@ public data class GenDismissibleDrawerSheet2(
   @Property(6) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

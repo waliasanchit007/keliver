@@ -318,7 +318,7 @@ public final class dev/keliver/compose/core/compose/GenDismissibleDrawerSheet1Kt
 }
 
 public final class dev/keliver/compose/core/compose/GenDismissibleDrawerSheet2Kt {
-	public static final fun GenDismissibleDrawerSheet2-Lgv8gpk (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenDismissibleDrawerSheet2-YNsBvdI (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenDismissibleNavigationDrawer1Kt {
@@ -523,7 +523,7 @@ public final class dev/keliver/compose/core/compose/GenModalDrawerSheet1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenModalDrawerSheet2Kt {
-	public static final fun GenModalDrawerSheet2-Lgv8gpk (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenModalDrawerSheet2-YNsBvdI (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenModalNavigationDrawer1Kt {
@@ -2033,14 +2033,17 @@ public final class dev/keliver/compose/internal/VisualTransformationsKt {
 	public static final fun visualTransformationWire (Ldev/keliver/compose/ui/text/input/VisualTransformation;)Ldev/keliver/compose/wire/CallRecordWire;
 }
 
-public final class dev/keliver/compose/internal/WindowBack : dev/keliver/ui/OnBackPressedDispatcher {
+public final class dev/keliver/compose/internal/WindowBack : dev/keliver/compose/KeliverOwnBackDispatcher {
 	public static final field $stable I
 	public final fun Content (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun addCallback (Ldev/keliver/ui/OnBackPressedCallback;)Ldev/keliver/ui/Cancellable;
+	public fun addOwnBack (Ldev/keliver/ui/OnBackPressedCallback;)Ldev/keliver/ui/Cancellable;
 	public final fun getOnBack ()Lkotlin/jvm/functions/Function0;
 }
 
 public final class dev/keliver/compose/internal/WindowBackKt {
+	public static final fun rememberContentBack (ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/WindowBack;
+	public static final fun rememberDrawerContentBack (Ldev/keliver/compose/material3/DrawerState;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/WindowBack;
 	public static final fun rememberWindowBack (Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/WindowBack;
 }
 

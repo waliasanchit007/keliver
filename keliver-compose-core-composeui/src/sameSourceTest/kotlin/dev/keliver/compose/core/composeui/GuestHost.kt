@@ -170,6 +170,8 @@ internal fun guestOnHost(
   uiConfigurations: MutableStateFlow<UiConfiguration> = MutableStateFlow(UiConfiguration(density = density)),
   /** The container is a `ComposeWidgetChildren`, as in `TreehouseContent` and `CachedFrameContent`; render it with `host.productionRoot!!.Render()`. */
   productionRoot: Boolean = false,
+  /** A container that is on screen already, with another guest's widgets: this guest takes their place in its first batch, as an update in place does. */
+  into: dev.keliver.widget.compose.ComposeWidgetChildren? = null,
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
@@ -191,7 +193,7 @@ internal fun guestOnHost(
     uiConfigurations = uiConfigurations,
   )
   val root = ScopedChildren()
-  val production = if (productionRoot) dev.keliver.widget.compose.ComposeWidgetChildren() else null
+  val production = into ?: if (productionRoot) dev.keliver.widget.compose.ComposeWidgetChildren() else null
   val protocol = KeliverComposeHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
   val hostAdapter = HostProtocolAdapter(
     guestVersion = guestRedwoodVersion,
@@ -213,6 +215,8 @@ internal fun guestOnHost(
   }
   val host = GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, cancel = composition::cancel, scope = scope, productionRoot = production)
   try {
+    // As `TreehouseAppContent` before a guest's first batch, in the same UI task.
+    into?.let { it.remove(0, it.widgets.size) }
     host.pump()
   } catch (t: Throwable) {
     host.close()

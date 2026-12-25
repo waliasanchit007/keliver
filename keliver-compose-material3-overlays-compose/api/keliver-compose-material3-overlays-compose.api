@@ -125,7 +125,7 @@ public abstract interface class dev/keliver/compose/material3overlays/compose/Ge
 }
 
 public final class dev/keliver/compose/material3overlays/compose/GenDockedSearchBar1Kt {
-	public static final fun GenDockedSearchBar1-8qrQDsM (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SearchBarColors;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenDockedSearchBar1-ddN93MQ (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SearchBarColors;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/material3overlays/compose/GenDropdownMenu1Kt {
@@ -156,7 +156,7 @@ public final class dev/keliver/compose/material3overlays/compose/GenModalBottomS
 }
 
 public final class dev/keliver/compose/material3overlays/compose/GenSearchBar1Kt {
-	public static final fun GenSearchBar1-ddN93MQ (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SearchBarColors;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenSearchBar1-JxnzECE (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SearchBarColors;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/material3overlays/compose/GenTooltipBox1Kt {

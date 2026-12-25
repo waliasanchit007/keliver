@@ -23,6 +23,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +84,8 @@ internal fun RenderKept(
   val widgets = if (key == current) children.widgets else kept.widgets[key].orEmpty()
   // MS4-48 (design §42.2): the target's real `AnimatedContentScope` (an `AnimatedVisibilityScope`), on the scope chain of its
   // content, which is what a shared element's `animatedVisibilityScope` names (the live and the leaving target each have their own).
-  children.RenderSnapshot(widgets, scope)
+  // A state used in both contents is reported by the new one: the guest no longer has the widgets of the old (§32.1).
+  CompositionLocalProvider(LocalContentLeaving provides (LocalContentLeaving.current || key != current)) { children.RenderSnapshot(widgets, scope) }
   DisposableEffect(key) {
     onDispose { if (key != kept.current) kept.widgets.remove(key) }
   }

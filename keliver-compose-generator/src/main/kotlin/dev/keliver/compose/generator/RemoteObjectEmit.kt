@@ -915,11 +915,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   private val hostImports = listOfNotNull(
     // A based group (SIZE_OPTIONS step 3) runs its states on its base's host runtime, public behind @RedwoodCodegenApi.
     config.base?.let { "$it.composeui.RemoteDispatcher" },
-    config.base?.let { "$it.composeui.RemoteHost" },
+    config.base?.let { "$it.composeui.hostedRemoteState" },
     "androidx.compose.runtime.Composable",
-    "androidx.compose.runtime.getValue",
-    "androidx.compose.runtime.key",
-    "androidx.compose.runtime.rememberUpdatedState",
     "dev.keliver.compose.remote.RemoteObjectWire",
     "dev.keliver.compose.remote.RemoteReport",
     "kotlinx.serialization.json.JsonElement",
@@ -1072,23 +1069,21 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String, byHand: Boolean, jsonTags: List<Int>, more: List<MoreFactory>): String {
     val head = "  /** The real `$fq` for [wire] (class tag $typeTag), or null when [wire] is another class. */\n" +
       "  @Composable\n  ${vis}fun ${creatorName(sn)}(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): $fq? {\n    if (wire.type != $typeTag) return null\n    return "
-    if (ctor) {
-      return head + "key(wire.id) {\n      val state = androidx.compose.runtime.remember { $fq() }\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
-    }
-    if (byHand) {
-      return head + "key(wire.id) {\n      val state = rememberHost$sn(wire)\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
-    }
+    // Design §32.1: the runtime makes the state for the first widget that takes the guest's, and gives that one to every other.
+    val hosted = hostedCall(fq, sn, jsonTags)
+    if (ctor) return head + "$hosted {\n      androidx.compose.runtime.remember { $fq() }\n    }\n  }\n\n"
+    // `init` reads the guest's newest arguments, whichever widget brought them: what a state follows later (`selectableDates`).
+    if (byHand) return head + "$hosted { init ->\n      rememberHost$sn(wire, init)\n    }\n  }\n\n"
+    // A lambda reads the guest's newest `init` (`pageCount`), whichever widget brought it; the rest is where the state starts.
+    val init = if ((more.map { it.params } + ps).any { f -> f.sent.any { isSupplier(it.type) } }) " init ->" else ""
     if (more.isNotEmpty()) {
       // Which of Compose's functions made the guest's state is which arguments it sent; a state keeps the ones it was made with.
       val calls = more.joinToString("") { f ->
         "if (\"${f.mark}\" in wire.init) {\n        $pkg.${f.function.name}(\n            ${hostArguments(f.params)}\n        )\n      } else "
       }
-      return head + "key(wire.id) {\n      val init = rememberUpdatedState(wire.init)\n      val state = $calls{\n        $pkg.$factoryName(\n            ${hostArguments(ps)}\n        )\n      }\n" +
-        "      ${remoteHostCall(fq, sn, jsonTags)}\n      state\n    }\n  }\n\n"
+      return head + "$hosted {$init\n      $calls{\n        $pkg.$factoryName(\n            ${hostArguments(ps)}\n        )\n      }\n    }\n  }\n\n"
     }
-    // Keyed by the guest's id: a binding that receives another proxy of the same class gets its own state (and its own commands).
-    return head + "key(wire.id) {\n      val init = rememberUpdatedState(wire.init)\n      val state = $pkg.$factoryName(\n            ${hostArguments(ps)}\n      )\n" +
-      "      ${remoteHostCall(fq, sn, jsonTags)}\n      state\n    }\n  }\n\n"
+    return head + "$hosted {$init\n      $pkg.$factoryName(\n            ${hostArguments(ps)}\n      )\n    }\n  }\n\n"
   }
 
   /** The argument that can start a state `Hidden` (a sheet's `initialValue`). */
@@ -1104,10 +1099,11 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val hidden = hiddenStart(ps)
     return ps.sent.joinToString(",\n            ") { p ->
       if (isQuestion(p.type)) {
-        "${p.name} = ${if (config.base == null) "" else "${config.base}.composeui."}rememberAskedAhead(wire, \"${p.name}\", report)"
+        // Of the lambda's receiver (`HostedStateScope`): the state outlives the widget that made it, and so do the answers.
+        "${p.name} = rememberAskedAhead(\"${p.name}\")"
       } else if (isSupplier(p.type)) {
         val t = p.type.arguments.single().type!!
-        "${p.name} = { ${inRange(p.name, decodeInit(t, "init.value[\"${p.name}\"]", null))} }"
+        "${p.name} = { ${inRange(p.name, decodeInit(t, "init()[\"${p.name}\"]", null))} }"
       } else {
         val kept = inRange(p.name, decodeInit(p.type, "wire.init[\"${p.name}\"]", ps.defaults[p.name]))
         val legal = when {
@@ -1122,12 +1118,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
 
   /**
    * A state that scrolls says where it starts (`reportStart`): two states that take turns in one place can leave the guest with a
-   * late report of the one before, and the first report puts it right. `RemoteHostReporting` is core's own.
+   * late report of the one before, and the first report puts it right. The overload with `reportStart` is core's own.
    */
-  private fun remoteHostCall(fq: String, sn: String, jsonTags: List<Int>): String = when {
-    jsonTags.isNotEmpty() -> "RemoteHostReporting(wire, state, ${sn}Remote, reportStart = true, report = report, compareBy = compareLayout(${jsonTags.single()}))"
+  private fun hostedCall(fq: String, sn: String, jsonTags: List<Int>): String = when {
+    jsonTags.isNotEmpty() -> "hostedRemoteState(wire, ${sn}Remote, report, reportStart = true, compareBy = compareLayout(${jsonTags.single()}))"
     config.base == null && "androidx.compose.foundation.gestures.ScrollableState" in index.allSupertypes(fq) ->
-      "RemoteHostReporting(wire, state, ${sn}Remote, reportStart = true, report = report)"
-    else -> "RemoteHost(wire, state, ${sn}Remote, report)"
+      "hostedRemoteState(wire, ${sn}Remote, report, reportStart = true)"
+    else -> "hostedRemoteState(wire, ${sn}Remote, report)"
   }
 }
