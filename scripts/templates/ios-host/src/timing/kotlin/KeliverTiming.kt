@@ -342,6 +342,7 @@ internal object KeliverTiming {
     dispatch_async(dispatch_get_main_queue()) { record("frames", nanos, line) }
   }
 
+  @OptIn(kotlin.experimental.ExperimentalNativeApi::class) // Platform.isDebugBinary
   private fun record(name: String, nanos: Long, detail: String? = null) {
     if (detail != null) {
       // A frame profile or memory line: the console and the file, not onTrace, whose marks are moments.
