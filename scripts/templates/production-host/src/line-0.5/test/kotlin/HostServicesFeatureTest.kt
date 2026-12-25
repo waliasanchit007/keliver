@@ -21,12 +21,13 @@ import kotlin.test.assertTrue
 /**
  * `keliver.hostHttp@2` and `keliver.hostStorage@1`: this host declares them (HostFeatures.kt), because its HostHttp serves
  * bytes and repeated names, and because it binds HostStorage. A guest refuses such a request, with a message, on a host that
- * does not declare the first.
+ * does not declare the first. `keliver.hostHttp@3`: it tells a guest that asks how far its request is.
  */
 class HostServicesFeatureTest {
   @Test
   fun thisLineDeclaresTheHttpServicesLevel() {
     assertTrue("keliver.hostHttp@2" in HostFeatures.implemented, "${HostFeatures.implemented}")
+    assertTrue("keliver.hostHttp@3" in HostFeatures.implemented, "${HostFeatures.implemented}")
   }
 
   @Test
