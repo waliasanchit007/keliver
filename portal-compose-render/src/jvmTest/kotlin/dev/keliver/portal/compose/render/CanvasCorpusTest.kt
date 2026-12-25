@@ -306,11 +306,15 @@ class CanvasCorpusTest {
 
   /**
    * A `ScrollState`'s id is random (two guests of one host must not share a state), so the same screen sent twice carries two. Each id
-   * a scroll report names becomes its place in the message, wherever it is sent.
+   * a scroll report names becomes its place in the message, wherever it is sent. So does a remote object's (`"id":"r7"`), whose number
+   * counts on in one process.
    */
-  private fun withoutScrollStateIds(wire: String): String =
-    Regex("\"stateId\":\"(-?\\d+)\"").findAll(wire).map { it.groupValues[1] }.distinct().toList()
+  private fun withoutStateIds(wire: String): String {
+    val scrolls = Regex("\"stateId\":\"(-?\\d+)\"").findAll(wire).map { it.groupValues[1] }.distinct().toList()
       .foldIndexed(wire) { i, text, id -> text.replace(Regex("(?<![\\d-])" + Regex.escape(id) + "(?!\\d)"), "#$i").replace("ss$id", "ss#$i") }
+    return Regex("\"id\":\"(r\\d+)\"").findAll(scrolls).map { it.groupValues[1] }.distinct().toList()
+      .foldIndexed(scrolls) { i, text, id -> text.replace("\"$id\"", "\"r#$i\"") }
+  }
 
   private fun run(s: Sample): Outcome {
     val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true)
@@ -324,7 +328,7 @@ class CanvasCorpusTest {
     resetPaddingHandles()
     val canvas = GuestWire { ComposeCanvas(rec.root, env) }
     val actual = try {
-      withoutScrollStateIds(canvas.take())
+      withoutStateIds(canvas.take())
     } finally {
       canvas.cancel()
     }
@@ -337,7 +341,7 @@ class CanvasCorpusTest {
     resetPaddingHandles()
     val compiled = GuestWire { call() }
     val expected = try {
-      withoutScrollStateIds(compiled.take())
+      withoutStateIds(compiled.take())
     } finally {
       compiled.cancel()
     }

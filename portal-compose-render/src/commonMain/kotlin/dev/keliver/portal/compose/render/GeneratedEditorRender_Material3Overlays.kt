@@ -14,6 +14,7 @@ import dev.keliver.compose.material3.MenuDefaults
 import dev.keliver.compose.material3.PlainTooltip
 import dev.keliver.compose.material3.RichTooltip
 import dev.keliver.compose.material3.SearchBarDefaults
+import dev.keliver.compose.material3.SnackbarHost
 import dev.keliver.compose.material3.TooltipDefaults
 import dev.keliver.compose.material3.contentColorFor
 import dev.keliver.compose.material3.rememberBottomSheetScaffoldState
@@ -54,7 +55,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         sheetDragHandle = if (slots.has("sheetDragHandle")) ({ slots.Render("sheetDragHandle", null) }) else dev.keliver.compose.wire.HostDefaultSlot,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else null,
-        snackbarHost = { _ ->slots.Render("snackbarHost", null) },
+        snackbarHost = if (slots.has("snackbarHost")) ({ _ ->slots.Render("snackbarHost", null) }) else ({ SnackbarHost(it) }),
         containerColor = containerColor,
         contentColor = contentColor,
         content = { slotValue -> slots.Render("content", null, slotValue) },

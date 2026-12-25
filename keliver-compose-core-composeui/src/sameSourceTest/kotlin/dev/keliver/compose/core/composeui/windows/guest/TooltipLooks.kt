@@ -54,22 +54,24 @@ fun PlainWithArrow(size: DpSize?, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlainWithoutArrow() {
-  Shown { PlainTooltip { Text("Add to favorites") } }
+fun PlainWithoutArrow(modifier: Modifier = Modifier) {
+  Shown { PlainTooltip(modifier) { Text("Add to favorites") } }
 }
 
 /** A rich tooltip with an arrow and the author's elevations. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RichRaised(tonal: Dp, shadow: Dp) {
+fun RichRaised(tonal: Dp, shadow: Dp, modifier: Modifier = Modifier) {
   Shown {
-    RichTooltip(title = { Text("Title") }, caretShape = TooltipDefaults.caretShape(), tonalElevation = tonal, shadowElevation = shadow) { Text("Rich text") }
+    RichTooltip(modifier, title = { Text("Title") }, caretShape = TooltipDefaults.caretShape(), tonalElevation = tonal, shadowElevation = shadow) {
+      Text("Rich text")
+    }
   }
 }
 
 /** The same with Compose's own elevations. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RichPlain() {
-  Shown { RichTooltip(title = { Text("Title") }, caretShape = TooltipDefaults.caretShape()) { Text("Rich text") } }
+fun RichPlain(modifier: Modifier = Modifier) {
+  Shown { RichTooltip(modifier, title = { Text("Title") }, caretShape = TooltipDefaults.caretShape()) { Text("Rich text") } }
 }
