@@ -12,6 +12,10 @@ the pull request's merge ref already contains: every `since` the head has and th
 than the base's level, so an addition that shares its level with what the base already holds is refused. A
 `since` that changed on an existing entry is refused too (append-only already says so; this is the cheap net).
 
+Everything the base's lock holds must still be there, under the same `tag` and parameter tags: two branches both take the next tag, a
+conflict resolved by hand renumbers the entry already on the base (its `since` unchanged), and released hosts would replay the wrong
+call. The one removal passed is an entry the head records in `moved` (another group's now), while the base lock is not frozen.
+
 It compares the recorded defaults the same way (`defaults` of an entry, `value` of an extras member): a bundle leaves out what equals
 its default, so another one is another meaning of the same bundle. The generator refuses that against the lock it starts from, but a merge
 can take the wrong side of a lock, and after the freeze only the entries in the frozen copies are compared with anything else. A default
@@ -84,6 +88,28 @@ def walk(head, base, path, base_level, problems, in_wire=False):
                 problems.append(f"{where} changed from level {before} to {value}")
         elif isinstance(value, dict):
             walk(value, before if isinstance(before, dict) else None, here, base_level, problems, key == "wire")
+
+
+# A product lock's sections, and the word its `moved` uses for an entry of each (Lock.kt).
+MOVABLE = {"widgets": "widget", "modifiers": "modifier", "factories": "factory", "remotes": "remote object"}
+
+
+def kept_problems(head, base, path, moved, problems):
+    """Collect a problem for whatever `base` holds that `head` lost or renumbered (`walk` sees only what the head has)."""
+    for key, was in base.items():
+        if key in ("defaults", "changedDefaults") and isinstance(was, dict):
+            continue  # default_problems'
+        if not path and key == "forms":
+            continue  # form_problems'
+        here = path + [key]
+        where = "/".join(here)
+        if key not in head:
+            if not (len(here) == 2 and f"{MOVABLE.get(here[0])} {key}" in moved):
+                problems.append(f"{where} is on the base and not in the head: a lock only grows")
+        elif isinstance(was, dict):
+            kept_problems(head[key] if isinstance(head[key], dict) else {}, was, here, moved, problems)
+        elif (key == "tag" or (path and path[-1] == "params")) and head[key] != was:
+            problems.append(f"{where} changed from tag {was} to {head[key]}: released hosts would read it as another one")
 
 
 def collect_since(node, path, out, in_wire=False):
@@ -160,6 +186,7 @@ def check_file(base, path, copy_dir=None):
         return [], f"level {head_level} < the base's {base_level}: a pre-freeze reset (level 1, every `since` 1), passed"
     problems = []
     walk(head, old, [], base_level, problems)
+    kept_problems(head, old, [], {} if old.get("frozen") is True else head.get("moved") or {}, problems)
     problems += form_problems(head, old, base_level)
     return [f"{path}: {p}" for p in problems], None
 
@@ -188,8 +215,8 @@ def main():
             print(f"  {path}: ok")
     if failed:
         print(
-            "keliver-lock-levels-check: a lock level is shared with what the base branch already holds (KNOWN_BUGS U69), or a recorded default is not the base's. "
-            "Merge the base branch with the base's side of the locks, regenerate (`./gradlew :keliver-compose-generator:generateComposeApi`) so that additions move to the next level and "
+            "keliver-lock-levels-check: a lock level is shared with what the base branch already holds (KNOWN_BUGS U69), or an entry, tag or "
+            "recorded default is not the base's. Merge the base branch with the base's side of the locks, regenerate (`./gradlew :keliver-compose-generator:generateComposeApi`) so that additions move to the next level and "
             "the defaults are compared again, and commit.",
             file=sys.stderr,
         )
