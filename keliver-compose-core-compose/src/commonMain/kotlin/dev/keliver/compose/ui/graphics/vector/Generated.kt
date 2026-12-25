@@ -37,122 +37,10 @@ public fun rememberVectorPainter(defaultWidth: Any?, defaultHeight: Any?, viewpo
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberVectorPainter(image: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `DefaultFillType` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultFillType: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultGroupName` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultGroupName: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultPathName` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultPathName: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultPivotX` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultPivotX: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultPivotY` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultPivotY: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultRotation` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultRotation: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultScaleX` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultScaleX: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultScaleY` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultScaleY: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultStrokeLineCap` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultStrokeLineCap: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultStrokeLineJoin` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultStrokeLineJoin: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultStrokeLineMiter` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultStrokeLineMiter: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultStrokeLineWidth` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultStrokeLineWidth: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultTintBlendMode` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultTintBlendMode: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultTintColor` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultTintColor: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultTranslationX` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultTranslationX: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultTranslationY` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultTranslationY: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultTrimPathEnd` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultTrimPathEnd: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultTrimPathOffset` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultTrimPathOffset: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DefaultTrimPathStart` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val DefaultTrimPathStart: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `EmptyPath` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val EmptyPath: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `RootGroupName` (property in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val RootGroupName: Any?
   get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `PathBuilder` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PathBuilder private constructor()
-
-@Deprecated("Keliver: `PathNode` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PathNode private constructor()
-
-@Deprecated("Keliver: `PathParser` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PathParser private constructor()
 
 @Deprecated("Keliver: `VNode` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -170,21 +58,9 @@ public annotation class VectorComposable
 @dev.keliver.compose.KeliverErrorStub
 public interface VectorConfig
 
-@Deprecated("Keliver: `VectorGroup` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class VectorGroup private constructor()
-
-@Deprecated("Keliver: `VectorNode` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class VectorNode private constructor()
-
 @Deprecated("Keliver: `VectorPainter` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class VectorPainter private constructor()
-
-@Deprecated("Keliver: `VectorPath` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class VectorPath private constructor()
 
 @Deprecated("Keliver: `VectorProperty` (class in `androidx.compose.ui.graphics.vector`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

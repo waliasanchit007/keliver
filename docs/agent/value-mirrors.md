@@ -201,6 +201,8 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.material.icons.*`
 
 - `Icons` — object
+- `materialIcon` — function
+- `materialPath` — extension function on `ImageVector.Builder`
 
 ### `import dev.keliver.compose.material3.*`
 
@@ -312,6 +314,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DefaultShadowColor` — property
 - `FilterQuality` — class
 - `PathEffect` — class
+- `PathFillType` — class
 - `RectangleShape` — property
 - `Shadow` — class
 - `Shape` — class
@@ -339,7 +342,37 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.graphics.vector.*`
 
+- `DefaultFillType` — property
+- `DefaultGroupName` — property
+- `DefaultPathName` — property
+- `DefaultPivotX` — property
+- `DefaultPivotY` — property
+- `DefaultRotation` — property
+- `DefaultScaleX` — property
+- `DefaultScaleY` — property
+- `DefaultStrokeLineCap` — property
+- `DefaultStrokeLineJoin` — property
+- `DefaultStrokeLineMiter` — property
+- `DefaultStrokeLineWidth` — property
+- `DefaultTintBlendMode` — property
+- `DefaultTintColor` — property
+- `DefaultTranslationX` — property
+- `DefaultTranslationY` — property
+- `DefaultTrimPathEnd` — property
+- `DefaultTrimPathOffset` — property
+- `DefaultTrimPathStart` — property
+- `EmptyPath` — property
 - `ImageVector` — class
+- `PathBuilder` — class
+- `PathData` — function
+- `PathNode` — class
+- `PathParser` — class
+- `VectorGroup` — class
+- `VectorNode` — class
+- `VectorPath` — class
+- `addPathNodes` — function
+- `group` — extension function on `ImageVector.Builder`
+- `path` — extension function on `ImageVector.Builder`
 - `rememberVectorPainter` — function
 
 ### `import dev.keliver.compose.ui.layout.*`

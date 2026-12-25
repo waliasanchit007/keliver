@@ -15,6 +15,8 @@ internal object FormGoldens {
   const val DEFAULTS_CALL: String = "{\"f\":3,\"a\":{\"1\":4279983648,\"2\":2}}"
   const val ENTER_EXIT_TRANSITION_VERSION: Int = 2
   const val ENTER_EXIT_TRANSITION: String = "{\"enter\":[{\"fadeIn\":{\"spec\":{\"tween\":[100,0,\"linear\"]},\"alpha\":0}}],\"exit\":[{\"fadeOut\":{\"spec\":{\"tween\":[50,0,\"linear\"]},\"alpha\":0}}],\"z\":0,\"size\":null}\n{\"enter\":[{\"slideIn\":{\"spec\":{\"tween\":[100,0,\"linear\"]},\"x\":[-0.5,0],\"y\":[0,40]}}],\"exit\":[{\"slideOutOfContainerBy\":{\"spec\":{\"tween\":[50,0,\"linear\"]},\"towards\":0,\"by\":[0.25,0]}}],\"z\":0,\"size\":null}"
+  const val IMAGE_VECTOR_VERSION: Int = 2
+  const val IMAGE_VECTOR: String = "\"Filled.Info\"\n{\"s\":[24,20,48,40],\"n\":\"Bell\",\"t\":4294901760,\"b\":9,\"m\":1,\"p\":[\"M1 2l-3.5 .25z\",{\"g\":[{\"d\":\"M1 1a2 2 0 1 0 3 4\",\"n\":\"ring\",\"s\":4294967295,\"sa\":0.5,\"w\":2,\"c\":1,\"j\":2,\"mi\":1}],\"n\":\"turned\",\"r\":45,\"px\":1,\"py\":2,\"sx\":0.5,\"sy\":2,\"tx\":-3,\"ty\":4.25,\"clip\":\"M0 0H8v8z\"},{\"d\":\"M0 0L9 9\",\"e\":1,\"f\":[\"w\",[4294901760,4278190335],null,null],\"fa\":0.5,\"t0\":0.25,\"t1\":0.75,\"to\":0.125}]}"
   const val KEYBOARD_ACTIONS_VERSION: Int = 1
   const val KEYBOARD_ACTIONS: String = "[3,1,2]"
   const val PER_FRAME_VERSION: Int = 2
