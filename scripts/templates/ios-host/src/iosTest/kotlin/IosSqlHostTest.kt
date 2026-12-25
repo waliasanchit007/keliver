@@ -323,6 +323,21 @@ class IosSqlHostTest {
     assertEquals(clear + "copy support-wal" + moved("-wal", "-shm"), steps(killedApps.getValue("an unfinished WAL"), backUp = false))
   }
 
+  /** The start after one that was killed between the rename and its sync: the rename may still not be on the disk. */
+  @Test
+  fun theNextStartSyncsTheFoldersBeforeItDeletesOldJournals() {
+    for ((kind, left) in killedApps) {
+      val install = Install(left, backUp = false)
+      val untilRename = steps(left, backUp = false).indexOf("rename support") + 1
+      assertTrue(runCatching { install.start(disk = KillingDisk(untilRename)) }.exceptionOrNull() is Killed, kind)
+      val next = KillingDisk(Int.MAX_VALUE).also { install.start(disk = it) }.done
+      assertEquals(listOf("sync", "sync"), next.take(2), kind)
+      assertTrue(next.size > 2 && next.drop(2).all { it.startsWith("delete support") }, "$kind: $next")
+      // Nothing is left to delete: nothing to sync.
+      assertEquals(emptyList<String>(), KillingDisk(Int.MAX_VALUE).also { install.start(disk = it) }.done, kind)
+    }
+  }
+
   /** The same version of the app, or one with the other setting: both find the last commit, and what they commit is found after them. */
   @Test
   fun theNextStartFindsTheLastCommit() {

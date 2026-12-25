@@ -1669,6 +1669,9 @@ starts without it, unless the app opts in with `keliver.backupGuestDatabase=true
 ["Backups"](#4-embedding-the-host-in-an-existing-app)). The 0.5 host moves the database it finds to the new place at its first start, so an **older
 version of the app installed over it starts with an empty database**; what that version writes is kept when the newer one returns, but not read.
 An app that is killed during the move, or a phone too full for it, loses nothing: the database is used where it is, whole, until it has moved.
+On Android, when several hosts or processes of the app start at once, one moves it and the others wait up to 2 seconds for that (a lock on
+the empty file `portal-app.db.lock` in `noBackupFilesDir/keliver`). One that waited longer, or could not lock at all, uses the database where
+it is, and it moves at a later start; it does not move while a process that waited too long still has it open.
 An app that bound its own `"storage"` service has one thing to do: ["Storage for guests"](#storage-for-guests-the-05-lines-hosts).
 
 **The keyboard on iOS: not yet checked.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`,
