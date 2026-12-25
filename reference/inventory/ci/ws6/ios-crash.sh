@@ -19,8 +19,9 @@
 #       then the app is ended: the next start counts no failure (the host heard the background)
 # (Android's C7, a force-stop inside the window that is not counted, has no iOS row: iOS
 # keeps no record of how a process ended, so there it counts; see docs/DEVICE_HOST.md.)
-# Every other launch here and in the scenarios after it (ios.sh's launch, M0's m0_launch) keeps the
-# process 25-30 s, past the 10 s crash window, before terminating it. Afterwards CRASH_THRESHOLD
+# Every other launch here and in the scenarios after it keeps the process past the 10 s crash window
+# before terminating it: ios.sh's launch waits until the console has settled, which it never has while
+# a bundle is on trial, and 30 s at most (launch-wait.sh); M0's m0_launch waits 30 s. Afterwards CRASH_THRESHOLD
 # is set to 0 in HostConfig.kt, so the hosts M0 and W8 build have crash rollback off and their
 # terminates can never set a bundle aside; the Debug host M0's T1 runs was built before, and
 # relies on that wait.

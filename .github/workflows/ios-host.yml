@@ -27,12 +27,18 @@
 #    repository in the runner's temp space (never ~/.m2;
 #    reference/inventory/ci/local-maven), and this checkout's scaffolders,
 #    publish wiring and relay. The app moves to their version and line, its
-#    guest and the iOS host build against them, P1-P7 run, and P2 checks that
-#    the host printed this checkout's keliver-treehouse-host version. The rows
-#    after P7 stay on the central leg (Maven Central) for now. When it runs:
+#    guest and the iOS host build against them, P1-P7, W3, R2 and M0 run, and P2
+#    checks that the host printed this checkout's keliver-treehouse-host version.
+#    W2, W5, WS6 and W8 stay on the central leg (Maven Central). When they run:
 #    - a pull request that triggers this workflow (the paths below: the harness
-#      and the route's own files) runs both legs. A library-only pull request
-#      does not trigger it (the maintainer's decision, for runner capacity);
+#      and the route's own files) runs the local-maven leg, and the central leg
+#      ONLY when it changes something that leg alone can catch: the 0.4 line's
+#      host (scripts/fixtures/host-0.4.1, which the self-test compares on every
+#      pull request), or what only that leg runs. The `legs` job decides
+#      (reference/inventory/ci/legs.sh, with the list); a leg it leaves out is
+#      green, does nothing, and says why in the run's summary. A library-only
+#      pull request does not trigger the workflow (the maintainer's decision,
+#      for runner capacity);
 #    - the nightly run, on main, runs both legs, so a library regression shows
 #      within a day; a push to main runs the central leg only;
 #    - by hand, one leg (input `libraries`): `gh workflow run ios-host.yml
@@ -46,8 +52,8 @@
 #
 # Speed (docs/PLAN_2026-11.md section 14). The self-test and the OTA route run
 # as two jobs at once. A pull request that touches none of the timing paths
-# skips T2's two release-type builds (about 50 minutes on a hosted runner);
-# pushes to main, the nightly run and a run started by hand always run
+# skips T2's two release-type builds (about 50 minutes on a hosted runner), on a
+# self-hosted runner too since 2026-12-25; pushes to main, the nightly run and a run started by hand always run
 # everything. A newer push to the same pull request cancels the older run;
 # runs on main never cancel each other. Hosted runners restore the
 # Kotlin/Native toolchain and Gradle's downloads (both jobs point
@@ -60,20 +66,22 @@
 # hand restore it.
 #
 # The repository variable IOS_RUNNER routes both jobs to another runner label
-# (unset: macos-15); since 2026-11-10 it is the self-hosted Mac (the owner's
-# decision). A pull request from a fork always runs on a hosted runner, so no
+# (unset: macos-15); since 2026-12-25 it is the self-hosted Mac again (the
+# owner's decision). A pull request from a fork always runs on a hosted runner, so no
 # outside code runs on that machine. On a self-hosted runner: the relay moves
 # to KELIVER_RELAY_PORT=8478 (the machine's own portal keeps :8077), Gradle and
 # Kotlin/Native use persistent homes under ~/.keliver-ci (a gradle.properties
-# placed there by the machine's owner carries any proxy trust store), T2 always
-# runs (it is fast there), a release download the network refuses falls back to
-# a copy under ~/.keliver-ci/dl that must match the pinned hash (recorded in the
+# placed there by the machine's owner carries any proxy trust store), a release
+# download the network refuses falls back to a copy under ~/.keliver-ci/dl that must match the pinned hash (recorded in the
 # evidence), and ci/selfhosted/reset.sh (at the start of each job, after its
 # own stand-in test reset-test.sh) removes what a cancelled or orphaned run
 # left behind. If the machine's owner names a "one heavy build at a time"
 # wrapper in ~/.keliver-ci/lock-cmd (machine-local, not in the repo), each
 # job's harness waits for and holds that lock, and the log says whether it
-# did. The two jobs share the one runner, so they run one after the other.
+# did. The lock is held for the whole harness: publishes and xcodebuilds come
+# throughout it, and each release would send the job to the back of the queue.
+# The jobs share the one runner, so they run one after the other, the
+# local-maven leg before the central one.
 name: ios-host
 on:
   pull_request:
@@ -100,7 +108,13 @@ on:
       - "reference/inventory/ci/w2/**"
       - "reference/inventory/ci/w5/**"
       - "reference/inventory/ci/w8/**"
+      - "reference/inventory/ci/ws6/ios-crash.sh"
       - "reference/inventory/ci/m0/**"
+      - "reference/inventory/ci/legs*.sh"
+      - "reference/inventory/ci/launch-wait*.sh"
+      - "reference/inventory/ci/start-lines*.sh"
+      # A tools release being prepared: both legs.
+      - "build-support/portal-tools.version"
       - "reference/inventory/ci/selfhosted/**"
       - "reference/inventory/app/build.gradle"
       - "reference/inventory/app/src/jsMain/kotlin/device/**"
@@ -145,7 +159,13 @@ on:
       - "reference/inventory/ci/w2/**"
       - "reference/inventory/ci/w5/**"
       - "reference/inventory/ci/w8/**"
+      - "reference/inventory/ci/ws6/ios-crash.sh"
       - "reference/inventory/ci/m0/**"
+      - "reference/inventory/ci/legs*.sh"
+      - "reference/inventory/ci/launch-wait*.sh"
+      - "reference/inventory/ci/start-lines*.sh"
+      # A tools release being prepared: both legs.
+      - "build-support/portal-tools.version"
       - "reference/inventory/ci/selfhosted/**"
       - "reference/inventory/app/build.gradle"
       - "reference/inventory/app/src/jsMain/kotlin/device/**"
@@ -167,8 +187,8 @@ on:
   workflow_dispatch:
     inputs:
       # local-maven: check a branch's LIBRARY change on the iOS host by hand (a
-      # pull request this workflow's paths trigger, and the nightly run, run both
-      # legs of the OTA job; a library-only pull request does not trigger it).
+      # library-only pull request does not trigger this workflow). central or both:
+      # the leg a pull request left out (the `legs` job).
       libraries:
         description: "central (the published-only proof), local-maven: this checkout's libraries, from a local Maven repository, or both (the two legs, then the legacy-to-Compose comparison job)"
         type: choice
@@ -186,6 +206,44 @@ concurrency:
   group: ios-host-${{ github.event_name }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # Which legs of the ios-host job run, and whether with T2: ci/legs.sh. If this job fails, both legs run, with T2.
+  legs:
+    name: ios-host (which legs run)
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.legs.outputs.matrix }}
+      central: ${{ steps.legs.outputs.central }}
+      central_why: ${{ steps.legs.outputs.central_why }}
+      t2_central: ${{ steps.legs.outputs.t2_central }}
+      t2_local: ${{ steps.legs.outputs.t2_local }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The harness's own cases (no simulator)
+        run: |
+          bash reference/inventory/ci/legs-test.sh
+          bash reference/inventory/ci/launch-wait-test.sh
+      - id: legs
+        name: Which legs run
+        env:
+          EVENT: ${{ github.event_name }}
+          LIBRARIES: ${{ inputs.libraries }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash reference/inventory/ci/legs.sh "$EVENT" "$LIBRARIES" "$BASE" HEAD | tee "$RUNNER_TEMP/legs.txt"
+          cat "$RUNNER_TEMP/legs.txt" >> "$GITHUB_OUTPUT"
+          get(){ sed -n "s/^$1=//p" "$RUNNER_TEMP/legs.txt"; }
+          { echo "### ios-host: which legs run"; echo
+            echo "- central (Maven Central, the 0.4 line): **$(get central)**: $(get central_why)"
+            echo "- T2 (the release-type builds): central $(get t2_central), local-maven $(get t2_local)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   selftest:
     name: ios-host self-test (xcodebuild)
     if: ${{ !github.event.pull_request.draft }}
@@ -285,15 +343,18 @@ jobs:
 
   ios-host:
     # The central leg keeps the job's name (ios-host); the other is named for its route.
-    # Both legs on a pull request and on the nightly run; one on a push to main
-    # (central) and by hand (input libraries).
+    # The legs job says which run: on a pull request local-maven, and central when it is
+    # needed; both on the nightly run; one on a push to main (central) and by hand (input
+    # libraries). A central leg that is not needed (matrix.skip) still reports, green, under its
+    # name, so a required check never waits for it: a minute on ubuntu, no step but the one that
+    # says so. Without an answer from the legs job, both legs run.
     name: ${{ matrix.libraries == 'local-maven' && 'ios-host (local-maven)' || 'ios-host' }}
-    if: ${{ !github.event.pull_request.draft }}
+    needs: legs
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
     strategy:
       fail-fast: false
-      matrix:
-        libraries: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) && '["central","local-maven"]' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'local-maven') && '["local-maven"]' || '["central"]') }}
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || 'macos-15' }}
+      matrix: ${{ fromJSON(needs.legs.outputs.matrix || '{"include":[{"libraries":"local-maven","skip":"no"},{"libraries":"central","skip":"no"}]}') }}
+    runs-on: ${{ matrix.skip == 'yes' && 'ubuntu-latest' || (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || 'macos-15' }}
     # Observed 99-175 minutes with M0 and T2 (runner speed varies: one run took
     # 366, and run 42691755854 was cut off at 200 minutes, every phase about 1.6x
     # slower than usual, no FAIL). A full run (main, nightly, by hand, or a pull
@@ -313,10 +374,17 @@ jobs:
       # NF5 B2 S10: set only by a run started by hand with nf5_kind (ios.sh sources ci/nf5/ios-kind.sh on local-maven).
       KELIVER_NF5_KIND: ${{ (github.event_name == 'workflow_dispatch' && inputs.nf5_kind) && '1' || '' }}
     steps:
+      - name: Not needed on this pull request
+        if: matrix.skip == 'yes'
+        env:
+          WHY: ${{ needs.legs.outputs.central_why }}
+        run: echo "**ios-host (central) was SKIPPED, not passed:** $WHY. By hand - gh workflow run ios-host.yml --ref BRANCH -f libraries=both" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
+        if: matrix.skip != 'yes'
         with:
           fetch-depth: 0
       - uses: actions/setup-java@v4
+        if: matrix.skip != 'yes'
         with:
           distribution: temurin
           java-version: 17
@@ -332,34 +400,20 @@ jobs:
           exit 1
 
       # T2 (m0/ios-timing.sh) on a pull request only when it touches what T2
-      # checks: the host's Kotlin (timing, no-timing, the debug link (ED3: its
-      # sets, and its check under production-host/src/debug), iosMain: HostConfig's
-      # release checks), the app shell and its Info.plist, the build
-      # configurations, the host's Gradle build, the harness's timing scripts or
-      # this workflow.
+      # checks: legs.sh has the list of files, per leg.
       - id: groups
         name: Which groups run
+        if: matrix.skip != 'yes'
         env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -euo pipefail
-          t2=run
-          if [ "$EVENT" = pull_request ]; then
-            changed="$(git diff --name-only "$BASE" HEAD)"
-            while IFS= read -r f; do echo "  $f"; done <<<"$changed"
-            # A here-string, not a pipe: `echo | grep -q` under pipefail reads a
-            # SIGPIPE'd echo as no match on a long list, and would skip T2.
-            grep -Eq '^scripts/templates/ios-host[^/]*/(src/(timing|notiming|debuglink|nodebuglink|iosMain)/|iosApp/|Configuration/|iosApp\.xcodeproj/|build\.gradle|settings\.gradle|gradle\.properties)|^reference/inventory/ci/(m0/|ios\.sh$)|^scripts/templates/production-host/src/(debug/kotlin/DebugBundleLink\.kt$|main/kotlin/ReleaseIdentity\.kt$|line-)|^scripts/keliver-new-ios-host\.sh$|^\.github/workflows/ios-host\.yml$' <<<"$changed" || t2=skip
-          fi
-          echo "KELIVER_IOS_T2=$t2" | tee -a "$GITHUB_ENV"
+          T2: ${{ (matrix.libraries == 'local-maven' && needs.legs.outputs.t2_local || needs.legs.outputs.t2_central) || 'run' }}
+        run: echo "KELIVER_IOS_T2=$T2" | tee -a "$GITHUB_ENV"
 
       # Not in a run started by hand: the published-only proof resolves from
       # scratch. ios.sh moves user.home into its work dir, so GRADLE_USER_HOME and
       # KONAN_DATA_DIR are set explicitly, or the cache would never be read.
       - name: Restore the Kotlin/Native toolchain and Gradle downloads
         id: cache
-        if: runner.environment == 'github-hosted' && github.event_name != 'workflow_dispatch' && matrix.libraries != 'local-maven'
+        if: matrix.skip != 'yes' && runner.environment == 'github-hosted' && github.event_name != 'workflow_dispatch' && matrix.libraries != 'local-maven'
         uses: actions/cache/restore@v4
         timeout-minutes: 10
         continue-on-error: true
@@ -391,14 +445,14 @@ jobs:
       # local-maven: in a run started by hand too, so the publish and the app's
       # builds (whose user.home the harness moves) share one Gradle home and Konan dir.
       - name: Use the cache
-        if: runner.environment == 'github-hosted' && (github.event_name != 'workflow_dispatch' || matrix.libraries == 'local-maven')
+        if: matrix.skip != 'yes' && runner.environment == 'github-hosted' && (github.event_name != 'workflow_dispatch' || matrix.libraries == 'local-maven')
         run: |
           mkdir -p "$HOME/ci-cache/gradle-home" "$HOME/ci-cache/konan"
           echo "GRADLE_USER_HOME=$HOME/ci-cache/gradle-home" >> "$GITHUB_ENV"
           echo "KONAN_DATA_DIR=$HOME/ci-cache/konan" >> "$GITHUB_ENV"
 
       - name: Self-hosted runner setup
-        if: runner.environment == 'self-hosted'
+        if: matrix.skip != 'yes' && runner.environment == 'self-hosted'
         run: |
           mkdir -p "$HOME/.keliver-ci/gradle-home" "$HOME/.keliver-ci/konan"
           relay_port=8478
@@ -406,7 +460,6 @@ jobs:
             echo "KELIVER_RELAY_PORT=$relay_port"
             echo "GRADLE_USER_HOME=$HOME/.keliver-ci/gradle-home"
             echo "KONAN_DATA_DIR=$HOME/.keliver-ci/konan"
-            echo "KELIVER_IOS_T2=run"
           } >> "$GITHUB_ENV"
           bash reference/inventory/ci/selfhosted/reset-test.sh "$RUNNER_TEMP/reset-test"
           bash reference/inventory/ci/selfhosted/reset.sh "$(dirname "$RUNNER_TEMP")" "$relay_port"
@@ -420,6 +473,7 @@ jobs:
       # self-test job above installs the same init script in its own home (hosted with the cache,
       # self-hosted); a hand-started self-test run is not covered.
       - name: Resolve Zipline's plugin from Maven Central
+        if: matrix.skip != 'yes'
         run: |
           home="${GRADLE_USER_HOME:-}"
           if [ -z "$home" ]; then
@@ -430,12 +484,14 @@ jobs:
           cp .github/ci/zipline-plugin-from-central.init.gradle "$home/init.d/"
 
       - name: The toolchain
+        if: matrix.skip != 'yes'
         run: |
           xcodebuild -version
           xcrun simctl list runtimes | grep -i ios || true
           java -version 2>&1 | head -1
 
       - name: Download the PUBLIC tools 0.3.18 release, as the adopter guide does
+        if: matrix.skip != 'yes'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/dl" "$GITHUB_WORKSPACE/ios-evidence"
@@ -482,6 +538,7 @@ jobs:
             cat "$GITHUB_WORKSPACE/ios-evidence/local-maven-publish.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: iOS production OTA on the simulator — P1–P7 (local-maven also W3, R2 and M0 T1–T4)
+        if: matrix.skip != 'yes'
         env:
           SELF_HOSTED: ${{ runner.environment == 'self-hosted' }}
         run: |
@@ -495,7 +552,7 @@ jobs:
       # A job's log is readable only once every job of the run has ended; an
       # annotation shows as soon as this one does (gh run view).
       - name: On failure, the failed rows as an annotation
-        if: failure()
+        if: failure() && matrix.skip != 'yes'
         env:
           LEG: ${{ matrix.libraries }}
         run: |
@@ -525,7 +582,7 @@ jobs:
           key: ${{ steps.cache-lm.outputs.cache-primary-key }}
 
       - name: Keep the evidence
-        if: always()
+        if: always() && matrix.skip != 'yes'
         uses: actions/upload-artifact@v4
         with:
           name: ios-host${{ matrix.libraries == 'local-maven' && '-local-maven' || '' }}-evidence-${{ github.run_id }}
@@ -537,12 +594,13 @@ jobs:
   # port onto the generated API (the local-maven leg), by the app's accessibility tree (ci/m0/ios-tap's
   # DumpStrings, <label>.ax.tsv; the OCR of the screenshots is a diagnostic only) for the same states (P2 "Inventory", the item screen of P3, P4 and P6 "Stockroom"). The gate is
   # the same visible strings in the same order on each screen; a per-screen similarity score is recorded and
-  # never gates. It needs both legs of one run (a pull request, the nightly run, or a run by hand with
-  # libraries=both), and only reads their text files: no simulator, no build.
+  # never gates. It needs both legs of one run (the nightly run, a run by hand with libraries=both, or a pull
+  # request that runs both: legs.sh always does for the app, its port and the comparison itself), and only reads
+  # their text files: no simulator, no build.
   compare:
     name: ios-host (legacy-to-Compose comparison)
-    needs: ios-host
-    if: ${{ !cancelled() && !github.event.pull_request.draft && (github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) }}
+    needs: [legs, ios-host]
+    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.legs.outputs.central != 'skip' && (github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
