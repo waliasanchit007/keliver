@@ -802,6 +802,22 @@ final class <#A: kotlin/Any?> dev.keliver.compose.perframe/RememberedLayer { // 
         final fun <get-value>(): #A // dev.keliver.compose.perframe/RememberedLayer.value.<get-value>|<get-value>(){}[0]
 }
 
+final class <#A: kotlin/Enum<#A>> dev.keliver.compose.remote/AskedAhead { // dev.keliver.compose.remote/AskedAhead|null[0]
+    constructor <init>(kotlin.collections/List<#A>, kotlin/Function0<kotlin/Function1<#A, kotlin/Boolean>>) // dev.keliver.compose.remote/AskedAhead.<init>|<init>(kotlin.collections.List<1:0>;kotlin.Function0<kotlin.Function1<1:0,kotlin.Boolean>>){}[0]
+
+    final fun onAsked(kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/AskedAhead.onAsked|onAsked(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toWire(): kotlinx.serialization.json/JsonObject? // dev.keliver.compose.remote/AskedAhead.toWire|toWire(){}[0]
+
+    final object Companion { // dev.keliver.compose.remote/AskedAhead.Companion|null[0]
+        final const val NO // dev.keliver.compose.remote/AskedAhead.Companion.NO|{}NO[0]
+            final fun <get-NO>(): kotlin/String // dev.keliver.compose.remote/AskedAhead.Companion.NO.<get-NO>|<get-NO>(){}[0]
+        final const val TELL // dev.keliver.compose.remote/AskedAhead.Companion.TELL|{}TELL[0]
+            final fun <get-TELL>(): kotlin/String // dev.keliver.compose.remote/AskedAhead.Companion.TELL.<get-TELL>|<get-TELL>(){}[0]
+
+        final fun field(kotlin/Enum<*>): kotlin/Int // dev.keliver.compose.remote/AskedAhead.Companion.field|field(kotlin.Enum<*>){}[0]
+    }
+}
+
 final class dev.keliver.compose.animation.core/AnimatedRef { // dev.keliver.compose.animation.core/AnimatedRef|null[0]
     constructor <init>(kotlin/Int, dev.keliver.compose.animation.core/AnimationSpecWire?, kotlin/Float? = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonElement? = ..., kotlin/Int = ..., kotlin/Int = ...) // dev.keliver.compose.animation.core/AnimatedRef.<init>|<init>(kotlin.Int;dev.keliver.compose.animation.core.AnimationSpecWire?;kotlin.Float?;kotlin.String?;kotlinx.serialization.json.JsonElement?;kotlin.Int;kotlin.Int){}[0]
 
@@ -1624,6 +1640,23 @@ final class dev.keliver.compose.material3/MenuItemColors : dev.keliver.compose.w
     }
 }
 
+final class dev.keliver.compose.material3/ModalBottomSheetProperties { // dev.keliver.compose.material3/ModalBottomSheetProperties|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.keliver.compose.material3/ModalBottomSheetProperties.<init>|<init>(kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val shouldDismissOnBackPress // dev.keliver.compose.material3/ModalBottomSheetProperties.shouldDismissOnBackPress|{}shouldDismissOnBackPress[0]
+        final fun <get-shouldDismissOnBackPress>(): kotlin/Boolean // dev.keliver.compose.material3/ModalBottomSheetProperties.shouldDismissOnBackPress.<get-shouldDismissOnBackPress>|<get-shouldDismissOnBackPress>(){}[0]
+    final val shouldDismissOnClickOutside // dev.keliver.compose.material3/ModalBottomSheetProperties.shouldDismissOnClickOutside|{}shouldDismissOnClickOutside[0]
+        final fun <get-shouldDismissOnClickOutside>(): kotlin/Boolean // dev.keliver.compose.material3/ModalBottomSheetProperties.shouldDismissOnClickOutside.<get-shouldDismissOnClickOutside>|<get-shouldDismissOnClickOutside>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.material3/ModalBottomSheetProperties.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.material3/ModalBottomSheetProperties.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.material3/ModalBottomSheetProperties.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.material3/ModalBottomSheetProperties.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.material3/ModalBottomSheetProperties> // dev.keliver.compose.material3/ModalBottomSheetProperties.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class dev.keliver.compose.material3/NavigationBarItemColors : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/NavigationBarItemColors|null[0]
     constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.material3/NavigationBarItemColors.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
 
@@ -2033,6 +2066,9 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
     final var memberNames // dev.keliver.compose.remote/RemoteObject.memberNames|{}memberNames[0]
         final fun <get-memberNames>(): kotlin/Function1<kotlin/Int, kotlin/String>? // dev.keliver.compose.remote/RemoteObject.memberNames.<get-memberNames>|<get-memberNames>(){}[0]
         final fun <set-memberNames>(kotlin/Function1<kotlin/Int, kotlin/String>?) // dev.keliver.compose.remote/RemoteObject.memberNames.<set-memberNames>|<set-memberNames>(kotlin.Function1<kotlin.Int,kotlin.String>?){}[0]
+    final var onAsked // dev.keliver.compose.remote/RemoteObject.onAsked|{}onAsked[0]
+        final fun <get-onAsked>(): kotlin/Function1<kotlinx.serialization.json/JsonElement, kotlin/Unit>? // dev.keliver.compose.remote/RemoteObject.onAsked.<get-onAsked>|<get-onAsked>(){}[0]
+        final fun <set-onAsked>(kotlin/Function1<kotlinx.serialization.json/JsonElement, kotlin/Unit>?) // dev.keliver.compose.remote/RemoteObject.onAsked.<set-onAsked>|<set-onAsked>(kotlin.Function1<kotlinx.serialization.json.JsonElement,kotlin.Unit>?){}[0]
     final var onDrained // dev.keliver.compose.remote/RemoteObject.onDrained|{}onDrained[0]
         final fun <get-onDrained>(): kotlin/Function0<kotlin/Unit>? // dev.keliver.compose.remote/RemoteObject.onDrained.<get-onDrained>|<get-onDrained>(){}[0]
         final fun <set-onDrained>(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.remote/RemoteObject.onDrained.<set-onDrained>|<set-onDrained>(kotlin.Function0<kotlin.Unit>?){}[0]
@@ -3152,6 +3188,8 @@ final class dev.keliver.compose.ui.unit/DpOffset { // dev.keliver.compose.ui.uni
             final fun <get-Unspecified>(): dev.keliver.compose.ui.unit/DpOffset // dev.keliver.compose.ui.unit/DpOffset.Companion.Unspecified.<get-Unspecified>|<get-Unspecified>(){}[0]
         final val Zero // dev.keliver.compose.ui.unit/DpOffset.Companion.Zero|{}Zero[0]
             final fun <get-Zero>(): dev.keliver.compose.ui.unit/DpOffset // dev.keliver.compose.ui.unit/DpOffset.Companion.Zero.<get-Zero>|<get-Zero>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.ui.unit/DpOffset> // dev.keliver.compose.ui.unit/DpOffset.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -5613,6 +5651,11 @@ final object dev.keliver.compose.material3/MenuDefaults { // dev.keliver.compose
     final fun itemColors(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.material3/MenuItemColors // dev.keliver.compose.material3/MenuDefaults.itemColors|itemColors(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 }
 
+final object dev.keliver.compose.material3/ModalBottomSheetPropertiesCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.material3/ModalBottomSheetProperties> { // dev.keliver.compose.material3/ModalBottomSheetPropertiesCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.material3/ModalBottomSheetProperties // dev.keliver.compose.material3/ModalBottomSheetPropertiesCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.material3/ModalBottomSheetProperties): kotlinx.serialization.json/JsonElement // dev.keliver.compose.material3/ModalBottomSheetPropertiesCodec.toJson|toJson(dev.keliver.compose.material3.ModalBottomSheetProperties){}[0]
+}
+
 final object dev.keliver.compose.material3/NavigationBarDefaults { // dev.keliver.compose.material3/NavigationBarDefaults|null[0]
     final val Elevation // dev.keliver.compose.material3/NavigationBarDefaults.Elevation|{}Elevation[0]
         final fun <get-Elevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/NavigationBarDefaults.Elevation.<get-Elevation>|<get-Elevation>(){}[0]
@@ -6249,6 +6292,11 @@ final object dev.keliver.compose.ui.unit/DpCodec : dev.keliver.compose.wire/Json
     final fun toJson(dev.keliver.compose.ui.unit/Dp): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.unit/DpCodec.toJson|toJson(dev.keliver.compose.ui.unit.Dp){}[0]
 }
 
+final object dev.keliver.compose.ui.unit/DpOffsetCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.unit/DpOffset> { // dev.keliver.compose.ui.unit/DpOffsetCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.unit/DpOffset // dev.keliver.compose.ui.unit/DpOffsetCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.ui.unit/DpOffset): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.unit/DpOffsetCodec.toJson|toJson(dev.keliver.compose.ui.unit.DpOffset){}[0]
+}
+
 final object dev.keliver.compose.ui.unit/IntOffsetSerializer : kotlinx.serialization/KSerializer<dev.keliver.compose.ui.unit/IntOffset> { // dev.keliver.compose.ui.unit/IntOffsetSerializer|null[0]
     final val descriptor // dev.keliver.compose.ui.unit/IntOffsetSerializer.descriptor|{}descriptor[0]
         final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.compose.ui.unit/IntOffsetSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
@@ -6617,6 +6665,8 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_MaterialTh
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_MenuDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_MenuDefaults$stableprop|#static{}dev_keliver_compose_material3_MenuDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_MenuItemColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_MenuItemColors$stableprop|#static{}dev_keliver_compose_material3_MenuItemColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_MenuItemColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_MenuItemColors_Codec$stableprop|#static{}dev_keliver_compose_material3_MenuItemColors_Codec$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_ModalBottomSheetProperties$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ModalBottomSheetProperties$stableprop|#static{}dev_keliver_compose_material3_ModalBottomSheetProperties$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_ModalBottomSheetPropertiesCodec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ModalBottomSheetPropertiesCodec$stableprop|#static{}dev_keliver_compose_material3_ModalBottomSheetPropertiesCodec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarDefaults$stableprop|#static{}dev_keliver_compose_material3_NavigationBarDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarItemColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarItemColors$stableprop|#static{}dev_keliver_compose_material3_NavigationBarItemColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarItemColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarItemColors_Codec$stableprop|#static{}dev_keliver_compose_material3_NavigationBarItemColors_Codec$stableprop[0]
@@ -6686,6 +6736,7 @@ final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLamb
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop|#static{}dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop|#static{}dev_keliver_compose_perframe_PerFrameProbeStats$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_RememberedLayer$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_RememberedLayer$stableprop|#static{}dev_keliver_compose_perframe_RememberedLayer$stableprop[0]
+final val dev.keliver.compose.remote/dev_keliver_compose_remote_AskedAhead$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_AskedAhead$stableprop|#static{}dev_keliver_compose_remote_AskedAhead$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop|#static{}dev_keliver_compose_remote_CommandLedger$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop|#static{}dev_keliver_compose_remote_PerFrameField$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop|#static{}dev_keliver_compose_remote_RemoteCommand$stableprop[0]
@@ -6839,6 +6890,7 @@ final val dev.keliver.compose.ui.unit/center // dev.keliver.compose.ui.unit/cent
     final fun (dev.keliver.compose.ui.unit/IntSize).<get-center>(): dev.keliver.compose.ui.unit/IntOffset // dev.keliver.compose.ui.unit/center.<get-center>|<get-center>@dev.keliver.compose.ui.unit.IntSize(){}[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop|#static{}dev_keliver_compose_ui_unit_DpCodec$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpOffset$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpOffset$stableprop|#static{}dev_keliver_compose_ui_unit_DpOffset$stableprop[0]
+final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpOffsetCodec$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpOffsetCodec$stableprop|#static{}dev_keliver_compose_ui_unit_DpOffsetCodec$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpSize$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpSize$stableprop|#static{}dev_keliver_compose_ui_unit_DpSize$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset$stableprop|#static{}dev_keliver_compose_ui_unit_IntOffset$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop|#static{}dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop[0]
@@ -7263,6 +7315,8 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_MaterialTh
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_MenuDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_MenuDefaults$stableprop_getter|dev_keliver_compose_material3_MenuDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_MenuItemColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_MenuItemColors$stableprop_getter|dev_keliver_compose_material3_MenuItemColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_MenuItemColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_MenuItemColors_Codec$stableprop_getter|dev_keliver_compose_material3_MenuItemColors_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ModalBottomSheetProperties$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ModalBottomSheetProperties$stableprop_getter|dev_keliver_compose_material3_ModalBottomSheetProperties$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ModalBottomSheetPropertiesCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ModalBottomSheetPropertiesCodec$stableprop_getter|dev_keliver_compose_material3_ModalBottomSheetPropertiesCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarDefaults$stableprop_getter|dev_keliver_compose_material3_NavigationBarDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarItemColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarItemColors$stableprop_getter|dev_keliver_compose_material3_NavigationBarItemColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarItemColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationBarItemColors_Codec$stableprop_getter|dev_keliver_compose_material3_NavigationBarItemColors_Codec$stableprop_getter(){}[0]
@@ -7341,6 +7395,7 @@ final fun dev.keliver.compose.perframe/perFrameIntOffset(kotlin/String, kotlin/F
 final fun dev.keliver.compose.perframe/perFrameLayer(kotlin/String, kotlin/Boolean?, kotlin/Function1<kotlin/FloatArray, kotlin/Unit>): dev.keliver.compose.wire/PerFrameForm? // dev.keliver.compose.perframe/perFrameLayer|perFrameLayer(kotlin.String;kotlin.Boolean?;kotlin.Function1<kotlin.FloatArray,kotlin.Unit>){}[0]
 final fun dev.keliver.compose.perframe/perFrameRefusalsPending(): kotlin/Boolean // dev.keliver.compose.perframe/perFrameRefusalsPending|perFrameRefusalsPending(){}[0]
 final fun dev.keliver.compose.perframe/settlePerFrameRefusals(kotlin/Boolean) // dev.keliver.compose.perframe/settlePerFrameRefusals|settlePerFrameRefusals(kotlin.Boolean){}[0]
+final fun dev.keliver.compose.remote/dev_keliver_compose_remote_AskedAhead$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_AskedAhead$stableprop_getter|dev_keliver_compose_remote_AskedAhead$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop_getter|dev_keliver_compose_remote_CommandLedger$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop_getter|dev_keliver_compose_remote_PerFrameField$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop_getter|dev_keliver_compose_remote_RemoteCommand$stableprop_getter(){}[0]
@@ -7481,6 +7536,7 @@ final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyleCodec
 final fun dev.keliver.compose.ui.unit/TextUnit(kotlin/Float, dev.keliver.compose.ui.unit/TextUnitType): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.unit/TextUnit|TextUnit(kotlin.Float;dev.keliver.compose.ui.unit.TextUnitType){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop_getter|dev_keliver_compose_ui_unit_DpCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpOffset$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpOffset$stableprop_getter|dev_keliver_compose_ui_unit_DpOffset$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpOffsetCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpOffsetCodec$stableprop_getter|dev_keliver_compose_ui_unit_DpOffsetCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpSize$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpSize$stableprop_getter|dev_keliver_compose_ui_unit_DpSize$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset$stableprop_getter|dev_keliver_compose_ui_unit_IntOffset$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop_getter|dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop_getter(){}[0]

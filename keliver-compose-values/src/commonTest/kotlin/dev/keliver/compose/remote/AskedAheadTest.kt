@@ -28,6 +28,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Design §58: a state's `confirmValueChange`, asked by the guest before the host needs the answer. */
@@ -36,7 +37,7 @@ class AskedAheadTest {
 
   private fun ahead(question: (Place) -> Boolean) = AskedAhead(Place.entries) { question }
 
-  private fun json(text: String) = Json.parseToJsonElement(text)
+  private fun json(text: String): JsonElement? = Json.parseToJsonElement(text)
 
   @Test fun onlyWhatIsRefusedCrosses() {
     assertNull(ahead { true }.toWire())

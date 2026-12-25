@@ -218,7 +218,8 @@ class RemoteObjectEmitTest {
     assertTrue("confirmValueChange: (dev.keliver.compose.material3.SheetValue) -> kotlin.Boolean = { true }): SheetState" in guest, guest)
     assertTrue("confirmValueChangeAhead.toWire()?.let { put(\"confirmValueChange\", it) }" in guest)
     assertTrue("r.onAsked = confirmValueChangeAhead::onAsked" in guest)
-    assertTrue("confirmValueChange = dev.keliver.compose.core.composeui.rememberAskedAhead(wire, \"confirmValueChange\", report)" in host, host)
+    // Unqualified: this group has no base; the overlays' own file names core's.
+    assertTrue("confirmValueChange = rememberAskedAhead(wire, \"confirmValueChange\", report)" in host, host)
     assertEquals("(androidx.compose.material3.SheetValue)->kotlin.Boolean", lock.remotes.getValue(fq).types["@init.confirmValueChange"])
 
     val (without, plain) = emitAsked(spec)

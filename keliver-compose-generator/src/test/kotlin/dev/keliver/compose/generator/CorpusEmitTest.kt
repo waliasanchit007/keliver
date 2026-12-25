@@ -420,7 +420,8 @@ class CorpusEmitTest {
       // A factory the config lists in `handWrittenFactories` is in a hand-written file of the same package (DatePickers.kt).
       val byHand = file.parentFile.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && !it.name.startsWith("Generated") }.map { it.readText() }
       for ((cls, factory) in messages) {
-        val declaration = Regex("public fun $factory\\([^{]*\\): $cls \\{")
+        // A question's default is a lambda (`confirmValueChange: … = { true }`, design §58): the only braces a parameter list has.
+        val declaration = Regex("public fun $factory\\((?:[^{]|\\{ true \\})*\\): $cls \\{")
         val source = (listOf(remote) + byHand).firstOrNull { declaration.containsMatchIn(it) }
         assertTrue(source != null, "$cls: `$factory` is not its factory (${file.name})")
         assertTrue("return remember(remote) { $cls(remote) }" in source, "$cls: the factory constructs through the primary constructor")

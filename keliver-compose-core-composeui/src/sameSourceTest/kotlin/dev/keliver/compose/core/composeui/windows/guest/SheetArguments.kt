@@ -87,6 +87,7 @@ fun PlainSheet(onDismiss: () -> Unit = {}) {
  * "Keep" takes the question away, so that the next tap outside asks again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun DraftSheet() {
   var open by remember { mutableStateOf(true) }

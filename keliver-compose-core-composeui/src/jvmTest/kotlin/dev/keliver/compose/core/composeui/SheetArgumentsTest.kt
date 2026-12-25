@@ -61,6 +61,19 @@ class SheetArgumentsTest {
   private val movedMenu = "MovedMenu" to @Composable { NativeMovedMenu() }
   private val stayingSheet = "StayingSheet" to @Composable { NativeStayingSheet() }
 
+  /**
+   * The semantics of the screen and of every window over it. [renderPair]'s own describe only what is below the sample's place in the
+   * screen: a sheet and a menu are windows beside it, so theirs would be compared as two empty texts.
+   */
+  private fun semantics(content: @Composable () -> Unit, onGuest: Boolean, inside: String): String {
+    var seen = ""
+    run(if (onGuest) null else content, content, inside) { _, _ ->
+      seen = onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().joinToString("--\n") { SemanticsOracle.describe(it) }
+    }
+    assertTrue(inside in seen, "the window's content is described: $seen")
+    return seen
+  }
+
   @Test fun oneSourceDrawsWhatNativeComposeDraws() {
     val pairs = listOf(
       movedMenu to ("MovedMenu" to @Composable { GuestMovedMenu() }),
@@ -75,7 +88,8 @@ class SheetArgumentsTest {
       val name = p.first.first
       assertTrue(o.drew, "$name draws something")
       assertEquals(0, o.pixels, "$name: pixels that differ")
-      assertEquals(o.nativeSemantics, o.guestSemantics, "$name: semantics")
+      val inside = if ("Menu" in name) "Rename" else "inside"
+      assertEquals(semantics(p.first.second, false, inside), semantics(p.second.second, true, inside), "$name: semantics")
     }
   }
 
@@ -83,8 +97,11 @@ class SheetArgumentsTest {
   @Test fun aLostArgumentIsSeen() {
     val menu = pair(10, movedMenu, "PlainMenu" to @Composable { GuestPlainMenu() })
     assertNotEquals(0, menu.pixels, "a menu that was not moved")
-    val sheet = pair(11, stayingSheet, "PlainSheet" to @Composable { GuestPlainSheet() })
-    assertNotEquals(sheet.nativeSemantics, sheet.guestSemantics, "a scrim that closes the sheet")
+    assertNotEquals(
+      semantics(stayingSheet.second, false, "inside"),
+      semantics({ GuestPlainSheet() }, true, "inside"),
+      "a scrim that closes the sheet",
+    )
   }
 
   // -- what closes a sheet -------------------------------------------------------------------------------------------------
@@ -108,7 +125,12 @@ class SheetArgumentsTest {
   }
 
   /** [steps] on [content], or on [guest] over its host, with `back()` as a real window gives it (`WindowsAndDatesTest.pressBack`). */
-  private fun run(content: (@Composable () -> Unit)?, guest: @Composable () -> Unit, steps: ComposeUiTest.(GuestOnHost?, back: () -> Unit) -> Unit) = runComposeUiTest {
+  private fun run(
+    content: (@Composable () -> Unit)?,
+    guest: @Composable () -> Unit,
+    inside: String = "inside",
+    steps: ComposeUiTest.(GuestOnHost?, back: () -> Unit) -> Unit,
+  ) = runComposeUiTest {
     val input = DirectNavigationEventInput()
     val host = if (content == null) guestOnHost { guest() } else null
     setContent {
@@ -120,7 +142,7 @@ class SheetArgumentsTest {
       CorpusTheme { Box(Modifier.fillMaxSize()) { content?.invoke() ?: host!!.root.Render(null) } }
     }
     settle(host)
-    onNodeWithText("inside").assertExists()
+    onNodeWithText(inside).assertExists()
     steps(host) {
       runOnIdle { input.backCompleted() }
       settle(host)
@@ -132,7 +154,7 @@ class SheetArgumentsTest {
   private fun dismissals(native: @Composable (() -> Unit) -> Unit, guest: @Composable (() -> Unit) -> Unit, onGuest: Boolean): List<Int> {
     fun count(steps: ComposeUiTest.(GuestOnHost?, () -> Unit) -> Unit): Int {
       var n = 0
-      run(if (onGuest) null else ({ native { n++ } }), { guest { n++ } }, steps)
+      run(if (onGuest) null else ({ native { n++ } }), { guest { n++ } }, steps = steps)
       return n
     }
     return listOf(count { host, _ -> tapOutside(host) }, count { _, back -> back() })

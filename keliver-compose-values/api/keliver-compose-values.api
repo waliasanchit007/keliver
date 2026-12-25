@@ -2315,6 +2315,33 @@ public final class dev/keliver/compose/material3/MenuItemColors$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/keliver/compose/material3/ModalBottomSheetProperties {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/ModalBottomSheetProperties$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShouldDismissOnBackPress ()Z
+	public final fun getShouldDismissOnClickOutside ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/material3/ModalBottomSheetProperties$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/ModalBottomSheetPropertiesCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ModalBottomSheetPropertiesCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/material3/ModalBottomSheetProperties;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/material3/ModalBottomSheetProperties;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
 public final class dev/keliver/compose/material3/NavigationBarDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationBarDefaults;
@@ -3000,6 +3027,20 @@ public final class dev/keliver/compose/perframe/RememberedLayer {
 	public final fun getValue ()Ljava/lang/Object;
 }
 
+public final class dev/keliver/compose/remote/AskedAhead {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/remote/AskedAhead$Companion;
+	public static final field NO Ljava/lang/String;
+	public static final field TELL Ljava/lang/String;
+	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
+	public final fun onAsked (Lkotlinx/serialization/json/JsonElement;)V
+	public final fun toWire ()Lkotlinx/serialization/json/JsonObject;
+}
+
+public final class dev/keliver/compose/remote/AskedAhead$Companion {
+	public final fun field (Ljava/lang/Enum;)I
+}
+
 public abstract interface class dev/keliver/compose/remote/CommandGate {
 	public abstract fun isDead ()Z
 	public abstract fun isOpen ()Z
@@ -3078,6 +3119,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun getItemKeyOf ()Lkotlin/jvm/functions/Function1;
 	public final fun getMemberNames ()Lkotlin/jvm/functions/Function1;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getOnAsked ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnDrained ()Lkotlin/jvm/functions/Function0;
 	public final fun getQueueLimit ()I
 	public final fun getType ()I
@@ -3099,6 +3141,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun setGateSource (Lkotlin/jvm/functions/Function0;)V
 	public final fun setItemKeyOf (Lkotlin/jvm/functions/Function1;)V
 	public final fun setMemberNames (Lkotlin/jvm/functions/Function1;)V
+	public final fun setOnAsked (Lkotlin/jvm/functions/Function1;)V
 	public final fun setOnDrained (Lkotlin/jvm/functions/Function0;)V
 	public final fun setQueueLimit (I)V
 	public final fun targetEntered ()V
@@ -5488,6 +5531,17 @@ public final class dev/keliver/compose/ui/unit/DpOffset {
 public final class dev/keliver/compose/ui/unit/DpOffset$Companion {
 	public final fun getUnspecified ()Ldev/keliver/compose/ui/unit/DpOffset;
 	public final fun getZero ()Ldev/keliver/compose/ui/unit/DpOffset;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/unit/DpOffsetCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/unit/DpOffsetCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/unit/DpOffset;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/ui/unit/DpOffset;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/ui/unit/DpSize {

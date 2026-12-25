@@ -9,6 +9,7 @@
     <property tag="9" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp" />
     <property tag="10" name="scrimColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="12" name="contentWindowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
+    <property tag="13" name="properties" type="dev.keliver.compose.material3.ModalBottomSheetProperties?" />
     <property tag="16" name="dragHandlePresent" type="kotlin.Boolean?" />
     <event tag="1" name="onDismissRequest" nullable="true" />
     <event tag="15" name="sheetStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
@@ -68,6 +69,7 @@
   </widget>
   <widget tag="5" type="dev.keliver.compose.material3overlays.GenDropdownMenu1">
     <property tag="1" name="expanded" type="kotlin.Boolean" />
+    <property tag="4" name="offset" type="dev.keliver.compose.ui.unit.DpOffset?" />
     <property tag="5" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
     <property tag="6" name="properties" type="dev.keliver.compose.ui.window.PopupProperties?" />
     <property tag="7" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
