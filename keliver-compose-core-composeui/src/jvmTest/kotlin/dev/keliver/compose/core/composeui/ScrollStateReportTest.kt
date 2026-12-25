@@ -281,7 +281,7 @@ class ScrollStateReportTest {
     assertEquals(true, job.isCompleted)
     assertSame(state, "after the scroll")
     // Six positions on the way and the one at the end; the flags (a scroll began, and ended) travel with two of them.
-    assertEquals(7,tap.sent.size - events, "events of a two second scroll")
+    assertEquals(7, tap.sent.size - events, "events of a two second scroll")
     assertEquals(batches, guest.wire.size, "the guest sent nothing back")
     assertEquals(composed, compositions, "and recomposed nothing")
     guest.close()
