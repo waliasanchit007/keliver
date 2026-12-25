@@ -39,19 +39,25 @@ public const val HOST_HTTP_CAPABILITY_2: String = "HostHttp@2"
  *
  * - 1: method, path, one value per query name and per header, a text body;
  * - 2: bytes ([HostHttpRequest.bodyBase64], [HostHttpRequest.wantsBytes]), repeated query names
- *   ([HostHttpRequest.repeatedQuery]) and repeated headers ([HostHttpRequest.repeatedHeaders]).
+ *   ([HostHttpRequest.repeatedQuery]) and repeated headers ([HostHttpRequest.repeatedHeaders]);
+ * - 3: a call of its own that tells how far the request is ([withRequestProgress]), with the messages of level 2. No
+ *   capability asks for it: without it the request is made all the same, and the guest logs that no progress will come.
  *
  * How it grows, so that no host and no guest ever drops a field of the other without a word:
  *
  * - a new request field is a new level, with a host feature of its own: the guest sends it only to a host that declares
  *   the feature, because an older host would drop it silently;
+ * - so is a new call, which an older host does not have;
  * - a new answer field is sent only when a request field of that level asks for it, because an older guest would drop it
  *   silently. ([HostHttpResponse.repeatedHeaders] needs no asking: it repeats what [HostHttpResponse.headers] says.)
  */
-public const val HOST_HTTP_LEVEL: Int = 2
+public const val HOST_HTTP_LEVEL: Int = 3
 
 /** The host feature a host of level 2 declares (`KeliverHostFeatures.HOST_HTTP_2`); level 1 has none. */
 public const val HOST_HTTP_FEATURE_2: String = "keliver.hostHttp@2"
+
+/** The host feature a host of level 3 declares beside level 2's (`KeliverHostFeatures.HOST_HTTP_3`). */
+public const val HOST_HTTP_FEATURE_3: String = "keliver.hostHttp@3"
 
 /**
  * The largest body, in bytes, that a request or an answer may have (10 MiB): a body is held whole in memory on both
