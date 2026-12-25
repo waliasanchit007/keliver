@@ -802,7 +802,7 @@ class CallRecordEmitter(
       val out = file(packageOf(fq))
       cfg.notImplementable[fq]?.let { message ->
         require(abstract) { "notImplementable: $fq is not an interface in the guest" }
-        out.appendLine("/** Carries the message a screen gets when it implements `$name` ([ValuesConfig.notImplementable]); never opt in to it. */")
+        out.appendLine("/** Carries the message a screen gets when it implements `$name`; never opt in to it. */")
         out.appendLine("@RequiresOptIn(level = RequiresOptIn.Level.ERROR, message = ${kotlinString("Keliver: $message")})")
         out.appendLine("@Retention(AnnotationRetention.BINARY)")
         out.appendLine("@Target(AnnotationTarget.CLASS)")
