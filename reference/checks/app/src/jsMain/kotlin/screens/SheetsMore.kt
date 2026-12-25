@@ -58,23 +58,8 @@ fun SheetsMoreScreen() {
       sheetContent = { Text("The scaffold's sheet: drag it up and down.", Modifier.height(160.dp).padding(16.dp)) },
       snackbarHost = { host -> SnackbarHost(host) { data -> OwnSnackbar(data) } },
     ) { padding ->
-      Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
-        Button(onClick = { open = true }) { Text("Open the draft sheet") }
-        Text("Draft: \"$draft\", the sheet is ${if (open) "open" else "closed"}")
-        Text("Look: with a draft, swipe down, the scrim and back leave the sheet open; after Discard each closes it.")
-        Button(
-          onClick = {
-            undone = ""
-            for (item in 1..2) {
-              scope.launch {
-                val answer = scaffold.snackbarHostState.showSnackbar("Item deleted", "Undo").name
-                undone += " item $item: $answer."
-              }
-            }
-          },
-        ) { Text("Delete two") }
-        Text("Answers:$undone")
-        Text("Look: two \"Item deleted\" snackbars, one after the other; each Undo answers for its own item.")
+      Column(Modifier.fillMaxSize().padding(padding)) {
+        // Not in the scrolling column: an open search bar is as high as it may be, and there that has no end (Compose throws).
         SearchBar(
           inputField = {
             SearchBarDefaults.InputField(
@@ -94,7 +79,28 @@ fun SheetsMoreScreen() {
         ) {
           Text("Results for \"$query\"", Modifier.padding(16.dp))
         }
-        Text("Searched: $searched")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+          Button(onClick = { open = true }) { Text("Open the draft sheet") }
+          Text("Draft: \"$draft\", the sheet is ${if (open) "open" else "closed"}")
+          Text(
+            "Look: with a draft, swiping down and the scrim leave the sheet open; after Discard each closes it. " +
+              "Back closes it with a draft too: Compose calls onDismissRequest whatever confirmValueChange said.",
+          )
+          Button(
+            onClick = {
+              undone = ""
+              for (item in 1..2) {
+                scope.launch {
+                  val answer = scaffold.snackbarHostState.showSnackbar("Item deleted", "Undo").name
+                  undone += " item $item: $answer."
+                }
+              }
+            },
+          ) { Text("Delete two") }
+          Text("Answers:$undone")
+          Text("Look: two \"Item deleted\" snackbars, one after the other; each Undo answers for its own item.")
+          Text("Searched: $searched")
+        }
       }
     }
   }

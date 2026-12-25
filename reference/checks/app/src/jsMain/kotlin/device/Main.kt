@@ -32,7 +32,7 @@ private val hostHttp: HostHttpProvider by lazy { Zipline.get().take<HostHttpProv
 /** The host's HTTP as an app uses it (`asHostHttp`): `withRequestProgress` and `withRequestTimeout` work through it. */
 private object HostWeb : Web {
   override suspend fun send(method: String, path: String, query: Map<String, String>, body: String?): WebResponse {
-    val response = hostHttp.asHostHttp().execute(HostHttpRequest(method = method, path = path, query = query, body = body))
+    val response = hostHttp.asHostHttp().execute(HostHttpRequest(method = method, path = "/$path", query = query, body = body))
     return WebResponse(response.status, response.body, response.headers)
   }
 }
