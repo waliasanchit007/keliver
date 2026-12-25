@@ -46,6 +46,10 @@ import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.RecordingPlace
+import dev.keliver.compose.wire.placeIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -170,9 +174,12 @@ public class RecordedBlock(
   private var version by mutableIntStateOf(0)
   private var width by mutableIntStateOf(0)
   private var height by mutableIntStateOf(0)
-  private val recorded = derivedStateOf {
+  private var usedIn: Place? = null
+  private var recorded = derivedStateOf { recordNow() }
+
+  private fun recordNow(): String {
     version // a new block from the caller's recomposition
-    if (!recordAtZero && (width <= 0 || height <= 0)) {
+    return if (!recordAtZero && (width <= 0 || height <= 0)) {
       // No size yet (M6): record at zero. A block that never read `size` does not depend on it, so that
       // recording is sent at once; one that did waits for the host's report, so it never draws at a wrong size.
       val first = record(0f, 0f)
@@ -195,6 +202,18 @@ public class RecordedBlock(
 
   /** The recording, read by the stub that sends it. */
   public val json: String get() = recorded.value
+
+  /**
+   * [json], for a widget in [place]: a colour of the block that was read further out says so (design §51, "Places"). A modifier used by
+   * widgets in two places is recorded for each.
+   */
+  public fun jsonIn(place: Place): String {
+    if (usedIn !== place) {
+      usedIn = place
+      recorded = derivedStateOf { RecordingPlace.recordIn(place) { recordNow() } }
+    }
+    return recorded.value
+  }
 
   /** The caller recomposed with [record] (not read in composition: only the stub's read subscribes). */
   public fun update(record: (widthPx: Float, heightPx: Float) -> BlockRecording) {
@@ -416,9 +435,17 @@ internal object StaleModifierEvents {
  * many words as its type needs.
  *
  * Outside composition (a hand-written stub that has not moved to [rememberModifierEvents]) a remote
- * element's object is sent unbound, and an element that needs a host feature is sent as if the host had it.
+ * element's object is sent unbound, an element that needs a host feature is sent as if the host had it, and a value
+ * read in another place ([ModifierPlacedElement]) as if it had been read by this widget.
  */
-public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifier, features = null, append = emptyList())
+public fun splitModifierEvents(modifier: Modifier): SplitModifier {
+  var placed = false
+  modifier.forEach { if (it is ModifierPlacedElement) placed = true }
+  if (!placed) return split(modifier, features = null, append = emptyList())
+  var out: Modifier = Modifier
+  modifier.forEach { out = out then (if (it is ModifierPlacedElement) it.element else it) }
+  return split(out, features = null, append = emptyList())
+}
 
 /**
  * The generated stubs' split (MS4-44), in the stub's composition: as [splitModifierEvents], and also
@@ -431,7 +458,21 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  */
 @Composable
 public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier =
-  rememberResolvedModifierEvents(resolveSharedElements(modifier))
+  rememberResolvedModifierEvents(resolvePlaceDependent(modifier))
+
+/**
+ * A modifier with a value that means something else in another place (design §51, "Places": `background(LocalContentColor.current)`)
+ * before it reaches the protocol. A modifier is made outside a composition and may be passed down into another widget's slot, so
+ * [resolve] is called where the widget that carries it is emitted ([rememberModifierEvents]). Never sent. [element] is the same modifier
+ * with the value as it was read: two are equal when those are.
+ */
+public class ModifierPlacedElement(
+  public val element: Modifier.Element,
+  public val resolve: (Place) -> Modifier.Element,
+) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean = other is ModifierPlacedElement && other.element == element
+  override fun hashCode(): Int = element.hashCode()
+}
 
 /**
  * A shared-element modifier before it reaches the protocol (MS4-48, design §42.2): it names the guest scopes it needs as OBJECTS
@@ -458,15 +499,43 @@ private const val SHARED_NOT_AN_ANCESTOR =
     "(docs/COMPOSE_GENERATOR_DESIGN.md §42.2)"
 
 /**
+ * A generated modifier with a colour, a shape or the like: [make]'s element, given the place of the widget that carries it only when one of
+ * the values [isPlaced]. Inlined: an ordinary modifier makes its element and nothing else.
+ */
+@KeliverGeneratedApi
+public inline fun placedElement(isPlaced: Boolean, crossinline make: (Place?) -> Modifier.Element): Modifier.Element {
+  val element = make(null)
+  return if (isPlaced) ModifierPlacedElement(element) { place -> make(place) } else element
+}
+
+/** Replaces the elements of [modifier] that depend on where it is used ([ModifierPlacedElement], [ModifierSharedElement]); almost no chain has one. */
+@Composable
+private fun resolvePlaceDependent(modifier: Modifier = Modifier): Modifier {
+  val composer = currentComposer
+  var placed = false
+  var shared = false
+  modifier.forEach {
+    if (it is ModifierPlacedElement) placed = true
+    if (it is ModifierSharedElement) shared = true
+  }
+  if (!placed && !shared) return modifier
+  var resolved = modifier
+  if (placed) {
+    val place = placeIn(composer)
+    var out: Modifier = Modifier
+    modifier.forEach { out = out then (if (it is ModifierPlacedElement) it.resolve(place) else it) }
+    resolved = out
+  }
+  return if (shared) resolveSharedElements(resolved) else resolved
+}
+
+/**
  * Replaces each [ModifierSharedElement] of [modifier] by its wire element, the distances measured from this composition's place
  * in the chains of enclosing scopes. A scope that is not an ancestor fails here (design §37): a debug host (one that declares
  * `keliver.animationAudit@1`) throws, any other reports the message once and leaves the modifier out.
  */
 @Composable
 private fun resolveSharedElements(modifier: Modifier = Modifier): Modifier {
-  var has = false
-  modifier.forEach { if (it is ModifierSharedElement) has = true }
-  if (!has) return modifier
   val layouts = dev.keliver.compose.animation.LocalSharedTransitionScopes.current
   val visibilities = dev.keliver.compose.animation.LocalVisibilityScopes.current
   val debug = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
@@ -504,11 +573,15 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   var hasRemote = false
   // Design §46: the chain's interaction elements (almost no chain has one, so the list is made only for those that do).
   var interactions: ArrayList<ModifierInteractionElement>? = null
+  var hasRecorded = false
   modifier.forEach {
+    if (it is ModifierRecordedElement) hasRecorded = true
     if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true
     if (it is ModifierRemoteElement) hasRemote = true
     if (it is ModifierInteractionElement) (interactions ?: ArrayList<ModifierInteractionElement>(1).also { l -> interactions = l }) += it
   }
+  val composer = currentComposer
+  val place = if (hasRecorded) placeIn(composer) else null
   var guestConnection: ModifierGuestConnectionElement? = null
   modifier.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
   guestConnection?.let { e ->
@@ -532,7 +605,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   val plain = !needsFeature && !hasRemote && carried == null
   // A chain with no source leaves here, before the block below, which costs a slot-table group.
   if (plain && interactions == null) {
-    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations)
+    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations, place = place)
   }
   // Design §46b: each interaction element's slot. What a slot reported is released when the element leaves the chain (another
   // source, the widget gone) or nobody reads the source any more.
@@ -548,7 +621,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     }
   }
   if (plain) {
-    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations, slots = slots)
+    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations, slots = slots, place = place)
   }
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
@@ -614,7 +687,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
       }, onFailed = platform.reports::say)
     }
   }
-  return split(modifier, features, append, gestureScope, generations, slots)
+  return split(modifier, features, append, gestureScope, generations, slots, place)
 }
 
 /** Of the two scopes, those whose wires this widget carries; null for none. */
@@ -691,6 +764,8 @@ private fun split(
   generations: ChainGenerations? = null,
   // Design §46: the slot of each interaction element, in chain order; null outside composition.
   slots: List<InteractionSlot>? = null,
+  // Design §51: where the widget is, for what a recorded block says of its colours; null outside composition.
+  place: Place? = null,
 ): SplitModifier {
   if (!chainHasEvents(modifier, append.isNotEmpty())) {
     generations?.finish(0) // every slot it had is vacated: an event still in flight for one is dropped
@@ -826,11 +901,11 @@ private fun split(
           Modifier
         } else {
           // Outside composition nothing keeps a slot: the element gets one of its own.
-          val place = slots?.get(ordinal) ?: InteractionSlot(source)
-          val report = words { w -> place.report(w.getOrElse(0) { 0 }) }
+          val kept = slots?.get(ordinal) ?: InteractionSlot(source)
+          val report = words { w -> kept.report(w.getOrElse(0) { 0 }) }
           val index = lambdas.size
           val provisional = gens.handleAt(index)
-          val ack = place.reportCount
+          val ack = kept.reportCount
           var element = ExtraInteractionImpl(onState = provisional, mask = mask, ack = ack, target = INTERACTION_SELF)
           val handle = slot(source to "interaction", report)
           if (handle != provisional) element = ExtraInteractionImpl(onState = handle, mask = mask, ack = ack, target = INTERACTION_SELF)
@@ -846,7 +921,7 @@ private fun split(
           }
           payload.clear()
         }
-        val json = e.block.json
+        val json = if (place == null) e.block.json else e.block.jsonIn(place)
         elementSlot(recorded) { handle -> e.factory(json, handle) }
       }
       is ModifierWordsEventElement -> {

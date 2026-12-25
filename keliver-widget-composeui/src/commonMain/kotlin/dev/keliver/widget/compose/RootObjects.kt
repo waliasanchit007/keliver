@@ -16,9 +16,12 @@
 package dev.keliver.widget.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalMap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.remember
+import dev.keliver.RedwoodCodegenApi
 
 /**
  * Objects that belong to one ROOT of rendered widgets (what [ComposeWidgetChildren.Render] draws at the top of a tree) and are
@@ -27,6 +30,14 @@ import androidx.compose.runtime.remember
  */
 public class RootObjects {
   private val objects = HashMap<Any, Any>()
+
+  /**
+   * The composition locals around the root, for a widget further in that must read one as it is out here (the content colour a guest read
+   * outside its Buttons, docs/COMPOSE_GENERATOR_DESIGN.md §51). A read through it is a read of that local. Null until the root is composed.
+   */
+  @RedwoodCodegenApi
+  public var locals: CompositionLocalMap? = null
+    internal set
 
   /** The object for [key], made by [create] on the first ask. Called in composition, on the main thread. */
   @Suppress("UNCHECKED_CAST")
@@ -37,10 +48,12 @@ public class RootObjects {
 public val LocalRootObjects: androidx.compose.runtime.ProvidableCompositionLocal<RootObjects?> = compositionLocalOf { null }
 
 /** Gives [content] the root's [RootObjects]: the nearest root's if one is provided, else a new one (this is the root). */
+@OptIn(RedwoodCodegenApi::class)
 @Composable
 public fun ProvideRootObjects(content: @Composable () -> Unit) {
   if (LocalRootObjects.current == null) {
     val root = remember { RootObjects() }
+    root.locals = currentComposer.currentCompositionLocalMap
     CompositionLocalProvider(LocalRootObjects provides root, content)
   } else {
     content()

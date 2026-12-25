@@ -124,7 +124,8 @@ class ThemeSnapshotTest {
     val colors = snapshot!!.colors
     assertEquals(36, colors.keys.count { it.startsWith("colorScheme.") })
     val differing = ThemeSnapshot.Baseline.colors
-      .filter { (name, argb) -> name != "LocalContentColor" && colors[name] != argb }
+      // The fixed roles are not sent when they are the baseline's: ThemeScopeTest compares them with lightColorScheme()'s.
+      .filter { (name, argb) -> name != "LocalContentColor" && "Fixed" !in name && colors[name] != argb }
       .map { (name, argb) -> "$name baseline ${argb.toUInt().toString(16)}, Material3 ${colors[name]?.toUInt()?.toString(16)}" }
     assertEquals(emptyList(), differing)
   }
@@ -138,8 +139,14 @@ class ThemeSnapshotTest {
     assertEquals(16f, s.textStyles["typography.titleMedium"]!!.fontSize)
     assertEquals(500, s.textStyles["typography.titleMedium"]!!.fontWeight)
     assertEquals(12f, s.shapes["shapes.medium"]!!.topStart)
-    // A theme read through a reference is still a reference: the same wire as before.
-    assertEquals("colorScheme.primary", dev.keliver.compose.material3.ColorScheme.primary.referenceName)
+  }
+
+  /** The twelve fixed roles are sent only when a theme changes them: a guest reads the baseline for a name it was not sent. */
+  @Test fun aFixedRoleIsSentOnlyWhenTheThemeChangesIt() = runComposeUiTest {
+    var snapshot: ThemeSnapshot? = null
+    setContent { MaterialTheme(colorScheme = lightColorScheme().copy(primaryFixed = androidx.compose.ui.graphics.Color.Red)) { snapshot = themeSnapshot() } }
+    waitForIdle()
+    assertEquals(mapOf("colorScheme.primaryFixed" to 0xFFFF0000.toInt()), snapshot!!.colors.filterKeys { "Fixed" in it })
   }
 
   @Test fun theFirstFrameReadsTheSnapshotTheHostBoundWith() = runComposeUiTest {

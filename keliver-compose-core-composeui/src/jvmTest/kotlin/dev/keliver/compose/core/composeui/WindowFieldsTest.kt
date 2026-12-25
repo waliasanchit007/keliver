@@ -96,7 +96,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Text fields inside a window (design §51), against native Compose. A window has its own focus and its own keyboard controller, so the
+ * Text fields inside a window (design §55), against native Compose. A window has its own focus and its own keyboard controller, so the
  * locals read inside it are the window's: `onNext = { focusManager.moveFocus(…) }` in a dialog moves the dialog's focus. And back inside it.
  */
 class WindowFieldsTest {

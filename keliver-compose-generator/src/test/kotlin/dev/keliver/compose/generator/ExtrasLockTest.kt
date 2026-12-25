@@ -61,7 +61,7 @@ class ExtrasLockTest {
     // ExtraSharedTransitionLayout, #473; 509: NF5 B0's ExtraContentEpoch) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..510).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..511).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)
@@ -265,6 +265,33 @@ class ExtrasLockTest {
     assertEquals(10, checkedIn.modifiers.getValue("523").since)
   }
 
+  /**
+   * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51) is the extras level 13 addition: one new widget (511), so nothing level 12
+   * locked moved. Its values are typed, so a changed type is refused; their own forms are the codecs' (`ThemeScopeCodecTest`).
+   */
+  @Test fun theThemeScopeIsLockedAtLevelThirteen() {
+    historyUpTo(13)
+    assertTrue(checkedIn.level >= 13)
+    val w = checkedIn.widgets.getValue("511")
+    assertEquals("ExtraThemeScope", w.name)
+    assertEquals(13, w.since)
+    assertEquals(
+      mapOf(
+        "property:1" to "kotlin.Boolean",
+        "property:2" to "dev.keliver.compose.material3.ColorScheme?",
+        "property:3" to "dev.keliver.compose.material3.Typography?",
+        "property:4" to "dev.keliver.compose.material3.Shapes?",
+        "property:5" to "dev.keliver.compose.ui.graphics.Color?",
+        "property:6" to "dev.keliver.compose.ui.text.TextStyle?",
+        "property:7" to "kotlin.Boolean",
+        "property:8" to "dev.keliver.compose.ui.unit.Dp?",
+      ),
+      w.members.filterKeys { it.startsWith("property:") }.mapValues { it.value.type },
+    )
+    assertTrue(w.members.filterKeys { it.startsWith("property:") }.values.all { it.default }, "every value is optional")
+    assertEquals(12, checkedIn.modifiers.getValue("524").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)
@@ -392,7 +419,7 @@ class ExtrasLockTest {
         "modifier:518:property:boundsTransform",
         // The platform commands' members, arguments and haptic codes (design §45.8).
         "modifier:522:property:commands",
-        // A ScrollState's remote object, as JSON text (design §45.9, extras level 11).
+        // A ScrollState's remote object, as JSON text (design §45.9, extras level 12).
         "modifier:524:property:state",
         // NF5 B4a: the reveal's answers and ack on the retained container (extras level 6).
         "widget:502:property:3",

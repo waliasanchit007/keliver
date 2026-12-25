@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.ui.graphics
 
@@ -22,6 +22,8 @@ import androidx.compose.runtime.Stable
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
 import dev.keliver.ui.ThemeSnapshot
 import kotlin.jvm.JvmInline
 import kotlin.math.pow
@@ -32,6 +34,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
@@ -46,7 +49,8 @@ import kotlinx.serialization.json.put
  *   alpha byte, so `.copy(alpha = …)` works on it and the host resolves it under its own theme
  *   (docs/COMPOSE_GENERATOR_DESIGN.md §7).
  *
- * Wire: an ARGB number, `"u"`, or `{"ref":"colorScheme.primary","a":0.5}`.
+ * Wire: an ARGB number, `"u"`, or `{"ref":"colorScheme.primary","a":0.5}`; `{"ref":"LocalContentColor","up":2}` when the reference was
+ * read further out than the widget it is sent to ([up], §51 "Places").
  */
 @Immutable
 @JvmInline
@@ -55,7 +59,37 @@ public value class Color(public val value: ULong) {
   public val isReference: Boolean get() = (value and 0x3FUL) == REF_SPACE
 
   /** The reference's name ([ColorRefs]), or null for a literal colour. */
-  public val referenceName: String? get() = if (isReference) ColorRefs.names[((value shr 16) and 0xFFFFUL).toInt()] else null
+  public val referenceName: String? get() = if (isReference) ColorRefs.names[referenceIndex] else null
+
+  internal val referenceIndex: Int get() = ((value shr 16) and 0xFFFFUL).toInt()
+
+  /** Where this reference was read ([Place.serial]), in bits 32 to 47: only `LocalContentColor` and `*Defaults` colours have one. */
+  private val placeSerial: Int get() = ((value shr 32) and 0xFFFFUL).toInt()
+
+  /**
+   * How many places further out than the widget that carries it this reference was read (docs/COMPOSE_GENERATOR_DESIGN.md §51, "Places"):
+   * 0 the widget's own, -1 a place that is not around the widget. For the host's converters.
+   */
+  @KeliverGeneratedApi
+  public val up: Int get() = if (isReference) (value shr 48).toInt().let { if (it == NO_PLACE) Place.UNKNOWN else it } else 0
+
+  /** Whether this colour means something else in another place ([Color.at]). */
+  internal val placed: Boolean
+    get() = isReference && (value shr 48) == 0UL && referenceIndex.let { it == ColorRefs.CONTENT_COLOR || it > ColorRefs.LAST_ROLE }
+
+  /** This `*Defaults` colour as read in [place]. */
+  internal fun readIn(place: Place): Color = Color(value or (place.serial.toULong() shl 32))
+
+  /** This [placed] colour as [use] sends it. */
+  internal fun inPlace(use: Place): Color {
+    val here = if (referenceIndex == ColorRefs.CONTENT_COLOR) use.contentColorPlace else use.themePlace
+    if (here.hasSerial(placeSerial)) return this
+    val up = use.upToSerial(placeSerial)
+    return if (up == 0) this else withUp(up)
+  }
+
+  private fun withUp(up: Int): Color = Color((value and 0xFFFFFFFFUL) or ((up and NO_PLACE).toULong() shl 48))
+
   public val alpha: Float get() = when {
     isReference -> ((value shr 8) and 0xFFUL).toInt() / 255f
     this == Unspecified -> 0f
@@ -75,18 +109,15 @@ public value class Color(public val value: ULong) {
    * The sRGB ARGB int the host's theme snapshot holds for this reference (a state read, so a recording that reads it is made again when
    * the theme changes), or null: not a reference, or a name the snapshot lacks. For the recorded draw members, which send literal colours.
    */
-  @dev.keliver.compose.wire.KeliverGeneratedApi
-  public fun themeArgbOrNull(): Int? =
-    if (isReference) (ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]) else null
+  @KeliverGeneratedApi
+  public fun themeArgbOrNull(): Int? {
+    if (!isReference) return null
+    return ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]
+  }
 
-  private val readArgb: Int
-    get() = if (isReference) {
-      // A name the snapshot lacks (a `*Defaults` colour such as DividerDefaults.color, which only the host can evaluate, or a
-      // host older than a name) reads as the baseline's value, else as transparent black (0).
-      (ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]) ?: 0
-    } else {
-      argb
-    }
+  // A name the snapshot lacks (a `*Defaults` colour such as DividerDefaults.color, which only the host can evaluate, or a
+  // host older than a name) reads as the baseline's value, else as transparent black (0).
+  private val readArgb: Int get() = if (isReference) themeArgbOrNull() ?: 0 else argb
 
   @Stable
   public fun copy(
@@ -95,7 +126,7 @@ public value class Color(public val value: ULong) {
     green: Float = this.green,
     blue: Float = this.blue,
   ): Color = when {
-    isReference -> reference(referenceName!!, alpha)
+    isReference -> Color((value and 0xFF00UL.inv()) or (alphaByte(alpha) shl 8))
     else -> Color(red = red, green = green, blue = blue, alpha = alpha)
   }
 
@@ -138,15 +169,26 @@ public value class Color(public val value: ULong) {
      * A reference to a host theme value by [name]: one of [ColorRefs.names], or a generated
      * `*Defaults` colour (`DividerDefaults.color`), which the host resolves by calling it.
      */
-    public fun reference(name: String, alpha: Float = 1f): Color {
-      val index = ColorRefs.indexOf(name)
-      val a = (alpha.coerceIn(0f, 1f) * 255f).roundToInt().toULong()
-      return Color((index.toULong() shl 16) or (a shl 8) or REF_SPACE)
-    }
+    public fun reference(name: String, alpha: Float = 1f): Color =
+      Color((ColorRefs.indexOf(name).toULong() shl 16) or (alphaByte(alpha) shl 8) or REF_SPACE)
+
+    internal fun reference(name: String, alpha: Float, up: Int): Color =
+      reference(name, alpha).let { if (up == 0) it else it.withUp(if (up in 1 until NO_PLACE) up else Place.UNKNOWN) }
+
+    /** The reference with [ColorRefs]' index [index], without looking a name up. */
+    internal fun reference(index: Int): Color = Color((index.toULong() shl 16) or 0xFF00UL or REF_SPACE)
+
+    /** `LocalContentColor.current` in the place [serial], whose content colour only the host knows. */
+    internal fun contentColorOf(serial: Int): Color = Color((serial.toULong() shl 32) or reference(ColorRefs.CONTENT_COLOR).value)
   }
 }
 
-private val REF_SPACE: ULong = 0x3FUL
+private fun alphaByte(alpha: Float): ULong = (alpha.coerceIn(0f, 1f) * 255f).roundToInt().toULong()
+
+private const val REF_SPACE: ULong = 0x3FUL
+
+/** [Color.up]'s bits (48 to 63) for a place that is not around the widget. */
+private const val NO_PLACE: Int = 0xFFFF
 
 @Stable public fun Color(color: Long): Color = Color((color.toULong() and 0xFFFFFFFFUL) shl 32)
 
@@ -182,39 +224,6 @@ public fun Color.luminance(): Float {
 /** Shadows' default colour, as `androidx.compose.ui.graphics.DefaultShadowColor`. */
 public val DefaultShadowColor: Color = Color(0xFF000000)
 
-/**
- * The theme values a [Color] can refer to; the index is part of the guest's packing only (the wire
- * carries the name). The fixed names come first; a generated `*Defaults` colour (`Xxx.yyy` where
- * `Xxx` ends in `Defaults`) is added the first time it is referenced.
- */
-@dev.keliver.compose.wire.KeliverGeneratedApi
-public object ColorRefs {
-  private val all: MutableList<String> = mutableListOf(
-    "LocalContentColor",
-    "colorScheme.primary", "colorScheme.onPrimary", "colorScheme.primaryContainer", "colorScheme.onPrimaryContainer",
-    "colorScheme.inversePrimary", "colorScheme.secondary", "colorScheme.onSecondary", "colorScheme.secondaryContainer",
-    "colorScheme.onSecondaryContainer", "colorScheme.tertiary", "colorScheme.onTertiary", "colorScheme.tertiaryContainer",
-    "colorScheme.onTertiaryContainer", "colorScheme.background", "colorScheme.onBackground", "colorScheme.surface",
-    "colorScheme.onSurface", "colorScheme.surfaceVariant", "colorScheme.onSurfaceVariant", "colorScheme.surfaceTint",
-    "colorScheme.inverseSurface", "colorScheme.inverseOnSurface", "colorScheme.error", "colorScheme.onError",
-    "colorScheme.errorContainer", "colorScheme.onErrorContainer", "colorScheme.outline", "colorScheme.outlineVariant",
-    "colorScheme.scrim", "colorScheme.surfaceBright", "colorScheme.surfaceContainer", "colorScheme.surfaceContainerHigh",
-    "colorScheme.surfaceContainerHighest", "colorScheme.surfaceContainerLow", "colorScheme.surfaceContainerLowest",
-    "colorScheme.surfaceDim",
-  )
-
-  public val names: List<String> get() = all
-
-  public fun indexOf(name: String): Int {
-    val i = all.indexOf(name)
-    if (i >= 0) return i
-    require(name.substringBefore('.').endsWith("Defaults")) { "unknown colour reference $name" }
-    require(all.size < 0xFFFF) { "too many colour references" }
-    all += name
-    return all.size - 1
-  }
-}
-
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object ColorCodec : JsonCodec<Color>("dev.keliver.compose.Color") {
   /** Unspecified: Compose uses its own default. */
@@ -223,13 +232,15 @@ public object ColorCodec : JsonCodec<Color>("dev.keliver.compose.Color") {
     value.isReference -> buildJsonObject {
       put("ref", value.referenceName)
       if (value.alpha != 1f) put("a", value.alpha)
+      if (value.up != 0) put("up", value.up)
     }
     value == Color.Unspecified -> JsonPrimitive("u")
     else -> JsonPrimitive(value.argb.toLong() and 0xFFFFFFFFL)
   }
 
   override fun fromJson(json: JsonElement): Color = when {
-    json is JsonObject -> Color.reference(json["ref"]!!.jsonPrimitive.content, json["a"]?.jsonPrimitive?.float ?: 1f)
+    json is JsonObject ->
+      Color.reference(json["ref"]!!.jsonPrimitive.content, json["a"]?.jsonPrimitive?.float ?: 1f, json["up"]?.jsonPrimitive?.int ?: 0)
     json.jsonPrimitive.isString -> Color.Unspecified
     else -> Color(json.jsonPrimitive.long)
   }

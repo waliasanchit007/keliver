@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.ui.text
 
 import androidx.compose.runtime.Immutable
@@ -59,6 +61,9 @@ import dev.keliver.compose.ui.text.style.TextMotionCodec
 import dev.keliver.compose.ui.text.style.isUnspecified
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.TextUnitCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.at
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -292,6 +297,17 @@ public class SpanStyle private constructor(
   @Stable
   public operator fun plus(other: SpanStyle): SpanStyle = this.merge(other)
 
+  /** Whether a colour of this style means something else in another place (docs/COMPOSE_GENERATOR_DESIGN.md §51). */
+  internal val placed: Boolean
+    get() = foregroundColor.placed || background.placed || brush?.placed == true || shadow?.color?.placed == true
+
+  /** This [placed] style as [use] sends it. */
+  internal fun inPlace(use: Place): SpanStyle = SpanStyle(
+    foregroundColor.at(use), brush?.at(use), brushAlpha, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings,
+    letterSpacing, baselineShift, textGeometricTransform, localeList, background.at(use), textDecoration,
+    shadow?.let { it.copy(color = it.color.at(use)) }, platformStyle, drawStyle,
+  )
+
   override fun equals(other: Any?): Boolean = other is SpanStyle &&
     other.foregroundColor == foregroundColor &&
     other.brush == brush &&
@@ -502,6 +518,12 @@ public class TextLinkStyles(
     other.focusedStyle == focusedStyle &&
     other.hoveredStyle == hoveredStyle &&
     other.pressedStyle == pressedStyle
+
+  /** These styles as [use] sends them. */
+  internal fun at(use: Place): TextLinkStyles {
+    fun SpanStyle.here() = if (placed) inPlace(use) else this
+    return TextLinkStyles(style?.here(), focusedStyle?.here(), hoveredStyle?.here(), pressedStyle?.here())
+  }
 
   override fun hashCode(): Int = listOf(style, focusedStyle, hoveredStyle, pressedStyle).hashCode()
   override fun toString(): String = "TextLinkStyles(style=$style, …)"

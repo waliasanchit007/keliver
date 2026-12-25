@@ -5,7 +5,11 @@
 package dev.keliver.compose.ui.text.font
 
 
-@Deprecated("Keliver: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a font the host registers.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily(\"Brand\", ...) in the host, FontFamily.named(\"Brand\") here.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Font(resId: Any? = null, weight: Any? = null, style: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a guest has no font files to make a family of. Use the theme's typography, a generic family (FontFamily.Serif), or a family the host registers: HostResources.registerFontFamily(\"Brand\", ...) in the host, FontFamily.named(\"Brand\") here.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun FontFamily(vararg fonts: Any?): Nothing = throw UnsupportedOperationException()
 

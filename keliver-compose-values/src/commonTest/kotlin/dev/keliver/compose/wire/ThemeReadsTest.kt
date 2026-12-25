@@ -40,22 +40,22 @@ import kotlinx.serialization.json.put
  */
 class ThemeReadsTest {
   @Test fun aReferenceWithoutASnapshotReadsUnspecifiedAndSendsOnlyItsName() {
-    val style = Typography.titleMedium
+    val style = Typography.Host.titleMedium
     assertEquals(TextUnit.Unspecified, style.fontSize)
     assertEquals(null, style.fontWeight)
     assertEquals("""{"ref":"typography.titleMedium"}""", TextStyleCodec.toJson(style).toString())
   }
 
   @Test fun copyOfAReferenceKeepsOnlyWhatTheGuestSet() {
-    val copy = Typography.titleMedium.copy(color = Color.Red)
+    val copy = Typography.Host.titleMedium.copy(color = Color.Red)
     assertEquals("typography.titleMedium", copy.reference)
     val wire = TextStyleCodec.toJson(copy).toString()
     assertTrue("fontSize" !in wire && "fontWeight" !in wire && "lineHeight" !in wire && "letterSpacing" !in wire, wire)
     // An explicit field is an override and is sent.
-    val sized = Typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    val sized = Typography.Host.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold)
     assertTrue(""""fontSize"""" in TextStyleCodec.toJson(sized).toString())
     assertEquals(20.sp, sized.fontSize)
-    assertNotEquals(Typography.titleMedium, sized)
+    assertNotEquals(Typography.Host.titleMedium, sized)
   }
 
   @Test fun aMergeOverAReferenceKeepsTheReferenceAndTheStoredFields() {
@@ -67,7 +67,7 @@ class ThemeReadsTest {
   }
 
   @Test fun aShapeReferenceReadsZeroWithoutASnapshotAndStaysAReference() {
-    val medium = Shapes.medium
+    val medium = Shapes.Host.medium
     assertEquals(0f, medium.topStart.dpOrNull()!!.value)
     assertEquals(ShapeReference.of("shapes.medium"), medium)
     assertNotEquals<Shape>(ShapeReference.of("shapes.small"), medium)

@@ -67,8 +67,8 @@ class CodecTest {
   @Test fun colours() {
     roundTrip(Color.serializer(), Color(0xFF1F1F1F), "4280229663")
     roundTrip(Color.serializer(), Color.Unspecified, "\"u\"")
-    roundTrip(Color.serializer(), ColorScheme.primary, "{\"ref\":\"colorScheme.primary\"}")
-    roundTrip(Color.serializer(), ColorScheme.primary.copy(alpha = 0f), "{\"ref\":\"colorScheme.primary\",\"a\":0}")
+    roundTrip(Color.serializer(), ColorScheme.Host.primary, "{\"ref\":\"colorScheme.primary\"}")
+    roundTrip(Color.serializer(), ColorScheme.Host.primary.copy(alpha = 0f), "{\"ref\":\"colorScheme.primary\",\"a\":0}")
   }
 
   @Test fun layout() {
@@ -86,7 +86,7 @@ class CodecTest {
     roundTrip(Shape.serializer(), RoundedCornerShape(12.dp), "{\"rr\":[12,12,12,12]}")
     roundTrip(Shape.serializer(), CircleShape, "{\"rr\":[\"50%\",\"50%\",\"50%\",\"50%\"]}")
     roundTrip(Shape.serializer(), RectangleShape, "\"rect\"")
-    roundTrip(TextStyle.serializer(), Typography.titleMedium.copy(fontWeight = FontWeight.Bold), "{\"ref\":\"typography.titleMedium\",\"set\":{\"fontWeight\":700}}")
+    roundTrip(TextStyle.serializer(), Typography.Host.titleMedium.copy(fontWeight = FontWeight.Bold), "{\"ref\":\"typography.titleMedium\",\"set\":{\"fontWeight\":700}}")
   }
 
   /** Review of #576, blocking 2: `copy` is Compose's (`copy(width, brush)`); `stroke.copy(width = 4.dp)` keeps a gradient. */
@@ -114,7 +114,7 @@ class CodecTest {
     roundTrip(BorderStroke.serializer(), BorderStroke.ofCall(DefaultsCall(7, mapOf(1 to defaultsArg(true)))), "{\"f\":7,\"a\":{\"1\":true}}")
     roundTrip(BorderStroke.serializer(), BorderStroke.ExplicitNull, "{\"f\":0}")
     roundTrip(Painter.serializer(), VectorPainter.of(ImageVector("Filled.Info")), "{\"vec\":\"Filled.Info\"}")
-    roundTrip(Painter.serializer(), ColorPainter(ColorScheme.primary), "{\"color\":{\"ref\":\"colorScheme.primary\"}}")
+    roundTrip(Painter.serializer(), ColorPainter(ColorScheme.Host.primary), "{\"color\":{\"ref\":\"colorScheme.primary\"}}")
     // MS4-13: a painter and a font family the host registered by name.
     roundTrip(Painter.serializer(), dev.keliver.compose.ui.graphics.painter.hostPainter("logo"), "{\"res\":\"logo\"}")
     roundTrip(dev.keliver.compose.ui.text.font.FontFamily.serializer(), dev.keliver.compose.ui.text.font.FontFamily.named("Brand"), "\"Brand\"")
@@ -126,8 +126,8 @@ class CodecTest {
   }
 
   @Test fun defaultsCallArguments() {
-    val call = DefaultsCall(3, mapOf(1 to defaultsArg(ColorScheme.primary), 2 to defaultsArg(2.dp)))
-    assertEquals(ColorScheme.primary, call.arg<Color>(1))
+    val call = DefaultsCall(3, mapOf(1 to defaultsArg(ColorScheme.Host.primary), 2 to defaultsArg(2.dp)))
+    assertEquals(ColorScheme.Host.primary, call.arg<Color>(1))
     assertEquals(2.dp, call.arg<Dp>(2))
     assertEquals(null, call.arg<Dp>(3))
     assertEquals(call, DefaultsCall.fromJson(call.toJson()))

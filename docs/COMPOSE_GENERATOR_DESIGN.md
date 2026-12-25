@@ -4835,7 +4835,7 @@ type that has a class in the calls module (a call record: the host replays it) A
 stub), or a class in two guest modules. A call record behind a typealias in the guest's package is ONE class (the alias is how a screen names it) and is not a duplicate. The test FAILS on a
 type that is not in `keliver-compose-generator/guest-type-duplicates.txt` (today's list, one line per type with the family of the other class), and on a line whose type stopped being a
 duplicate; its input is declared in build.gradle, so a cached pass cannot outlive a source change. Done from the sources, not from the API dumps: the stubs are `@KeliverErrorStub` and are outside
-the dumps. The sweep found **193** Compose types with two or more guest classes; **16 are one class now (`AnnotatedString` and 15 aliases), 177 are listed** (81 stub, 85 values, 10 core-compose, 1 overlays; since §51 `DisplayMode` is a values class, not a stub: 80 and 86). (`fun interface` counts as an interface: it added `Easing`.) Since §52 `AlignmentLine` and `HorizontalAlignmentLine` are aliases too, so two stubs fewer are listed.
+the dumps. The sweep found **193** Compose types with two or more guest classes; **16 are one class now (`AnnotatedString` and 15 aliases), 177 are listed** (81 stub, 85 values, 10 core-compose, 1 overlays; since §55 `DisplayMode` is a values class, not a stub: 80 and 86). (`fun interface` counts as an interface: it added `Easing`.) Since §52 `AlignmentLine` and `HorizontalAlignmentLine` are aliases too, so two stubs fewer are listed.
 A second pass in the same test reads top-level and extension FUNCTIONS: `guest-function-gaps.txt` lists the 38 lower-case functions declared in `dev.keliver.calls.compose.…` that the guest's own package has no working function of the same name for
 (none, or only an ERROR stub): `drawText`, `inset`, `translate`, `rotate`, `rotateRad`, `scale`, `clipRect`, `clipPath`, `withTransform`, `draw`, `drawIntoCanvas`, `addSvg`, `addOutline`, `reverse`, `copy`, `lerp`, `ripple`, … The test fails on a function not in the file and on a listed one that now resolves, so U77's import half is guarded.
 
@@ -4997,7 +4997,7 @@ What is on the wire before 0.5.0 works on every 0.5 host; what comes later needs
 
 **The scrollable tab rows and the old `TabRow` (row A4).** Four generated widgets in core (`core.json`, tags 127 to 130, `since` 34): `PrimaryScrollableTabRow`, `SecondaryScrollableTabRow`, `ScrollableTabRow` and `TabRow`, each with Compose's own signature and defaults; the generated corpus (§24) covers them (the same source compiled once against real Compose and once against the guest, compared). `scrollState` of the two new rows is the guest's `ScrollState` (the host-owned state `verticalScroll` already takes, with `rememberScrollState()` as its default). `ScrollableTabRow` and `TabRow` carry Compose's own deprecation ("Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants"), a warning as in Compose. A custom `indicator` stays refused as `PrimaryTabRow`'s is (the deprecated overload that names the reason); the two old rows' `indicator` takes `List<TabPosition>`, so `TabPosition` is a hand-written class with no constructor (`material3/TabPosition.kt`): it exists so that overload's signature is Compose's (the generated stub for it had been `@Deprecated(ERROR)` itself, which does not compile as a parameter type). `Modifier.tabIndicatorOffset` and `TabRowDefaults.SecondaryIndicator(...)` with a position stay compile errors, as before.
 
-### 45.9 Scroll positions as in Compose (`feat/scroll-positions`, core level 36, extras level 11; row A3 and the silent difference C1)
+### 45.9 Scroll positions as in Compose (`feat/scroll-positions`, core level 38, extras level 12; row A3 and the silent difference C1)
 
 **The difference.** `LazyListState.firstVisibleItemScrollOffset` (and `canScrollBackward`, worked out from it) was set only when the host's first or last visible item
 changed. `derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0 }` (a shadow under the top bar, a scroll-to-top button) therefore
@@ -5111,7 +5111,7 @@ handler of `pageCount`, `canScrollForward` and the others is right too.
 
 **Left:** only un-observing, and it needs no host change.
 
-#### `ScrollState` as in Compose, and the rest of the scroll states (extras level 11)
+#### `ScrollState` as in Compose, and the rest of the scroll states (extras level 12)
 
 **The places that take a `ScrollState`** (all from the generated code): `verticalScroll`, `horizontalScroll`, `scrollable(ScrollState, …)`, the state-based
 `BasicTextField`, `TextField` and `OutlinedTextField` (`scrollState`), the scrollable tab rows (`scrollState`), and the overlays group's `DropdownMenu` and
@@ -5216,7 +5216,7 @@ Built before the freeze because a host must know a call to replay it: what is on
   colours, or a radial one with no radius above zero, is a solid colour, and stops that do not match the colours are dropped;
   a slider range that ends before it starts is empty at its start; a repeat of fewer than one iteration runs once; and a
   remembered state's arguments are kept in Compose's range (indexes, pages, steps and counts not negative, the page offset in
-  -0.5..0.5, hour and minute in range, a date outside the picker's years is no date, §51). A value the guest's own class refuses in its
+  -0.5..0.5, hour and minute in range, a date outside the picker's years is no date, §55). A value the guest's own class refuses in its
   constructor (`GridCells.Adaptive(0.dp)`, a line height ratio of 2) is refused in the host's decoder too, which draws the
   harmless value. The list comes from trying values, so it is not a proof that no number is left.
   A range slider's value is kept inside its `valueRange` and its state inside 0..1; a date range's end without a start, or before
@@ -5235,20 +5235,6 @@ Built before the freeze because a host must know a call to replay it: what is on
 - **Limits.** A tab index past the last tab of a row with any other child (an app component, which may draw several tabs or none,
   or another widget such as a `Text`) is passed as sent, and Compose throws for it. An unknown key is ignored, so a key that is
   added is safe; a key whose meaning **changes** must raise the level (the three remote wire classes are not in `FormsLockTest`).
-
-## 51. Windows of screens that are not shown, `Dialog` and `Popup`, dates that cannot be picked (`feat/windows-and-dates`, KNOWN_BUGS U85, U86)
-
-**Locks, one raise each:** core 36 to 37 (`Dialog` 134, `Popup` 135 and 136), material3-overlays 6 to 7, material3-pickers 2 to 3. (The new form `selectable-dates` v1 is named at values level 4: naming a form raises none, core's level gates it.)
-
-1. **Every generated window opens through `GeneratedWindow` (core-composeui).** A renderer that `Emitter.isWindow` calls a window wraps its call to the real Compose function in it, so a new overlay in a schema gets the rule with nothing to add by hand (`WindowHostInputTest` reads the generated files). It composes nothing while the screen is not shown: `LocalRetainedHidden` (a hidden or a prepared entry; a stack nested in one is hidden with it), an inert shell (`LocalRetainedInert`), or `LocalContentShown` false (a cached frame covers the live content). What the renderer holds (the sheet's state, the guest's children) is outside it and stays; what the window's content saves with `rememberSaveable` goes to a holder around the window, because Android gives a dialog a registry of its own that would leave with it. A `TooltipBox` is not a window (it draws its anchor); it gets a state that reads as not visible meanwhile.
-2. **`Dialog`, `Popup` (both), `DialogProperties`, `PopupProperties`** are core declarations and values classes with the constructor Compose has on every platform. `properties` of `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`, `DatePickerDialog` and `TimePickerDialog` crosses with it. The wire holds only what differs from Compose's defaults; a name of a newer guest is reported and the others are kept. None is replayable in a frame.
-3. **The date pickers' factories are hand-written on both sides** (`handWrittenFactories` in the config: the proxy, the lock's tags and the host's dispatcher stay generated), because `selectableDates` is guest code. `SelectableDatesQuestions` asks it: all years and 24 months (the one shown, the 12 before it and the 11 after) before the first message, then 6 months on each side a frame, published each time the number of answered months doubles. It is asked again when a composition brings another instance, and when state the rule read changes (whichever month read it). The answer (`SelectableDatesAnswer`, form `selectable-dates` v1) is the selectable years as ranges and one 31-bit mask per month, each distinct mask once. The host gives Compose a `SelectableDates` that says yes only to what the answer says yes to; a month outside it, an unreadable answer, or an unreadable `yearRange` is no. A new answer is a new instance, which Compose's own factory gives to the state it already made, as it does with an app's changed rule. A date outside the range throws in the guest, as Compose does; on the host the same argument is reported and left out. A new instance, and a change of state the rule read, start from no answers: a month nobody asked this rule about is never a yes. So a rule written in the call without `remember`, on a screen that keeps recomposing, has answers only for the first 24 months. A throw is the app's for the month shown and a reported no for any other.
-4. **Back inside a window: one hidden event, `windowBack`, tag 1001 on every window widget** (`WINDOW_BACK_TAG`, next to `modifierEvent`'s 1000; no other widget has it). Guest: the window's slots provide a back dispatcher of their own (`WindowBack`), so a `BackHandler` in them registers there and not with the screen; the event is non-null while one of them is enabled. An event crosses as its presence, so that is the flag too. Host: `GeneratedWindow` takes the event, and each slot of the window composes a `BackHandler` of the platform (`WindowBackHandler`: activity-compose on Android, navigationevent elsewhere), enabled while the event is there, before the content. It is in the window's own content, so it stands in the order Compose gives a handler written there, on every platform. A press runs the newest enabled handler of the guest; if there is none any more (the second of two quick presses) the guest does what the window would have: `onDismissRequest`, unless the properties' `dismissOnBackPress` is false, or the window is a `Popup` that is not focusable: natively back is the screen's there, and never dismisses it. (That one press then does nothing; it does not go on to the screen, as it would natively.) With no handler inside, nothing is sent and back is the platform window's alone. The host's own back (a retained stack's, a reveal's) is off inside a window: its dispatcher is the screen's.
-5. **No window for a frame in an entry with sections.** A section registers with its entry while the content composes, so a window composed before it cannot know that the entry is held. In an entry that declares its state (only a stack with prepared kinds does) a window opens one frame after the composition it appears in, when the container has read its entries again.
-6. **A window has a focus manager and a keyboard controller of its own, as in Compose.** `LocalFocusManager` and `LocalSoftwareKeyboardController` read inside a window run on a widget of that window (`LocalGuestWindow`, `ChannelScope.window`): `moveFocus(FocusDirection.Down)` from a dialog's `TextField` goes to the dialog's next one, not to one of the screen behind it. The commands' channels are per window for these two only; a link, a clipboard text or a haptic sent as its dialog closes stays the composition's, so it still runs. Between a window's keyboard and those there is therefore no order. A window that closes takes the commands nothing could carry yet with it. Nothing on the wire changed.
-7. **A default that is internal to Compose is left to Compose.** `DropdownMenu`'s `properties` is `DefaultMenuProperties`, `internal expect`. The config names a stand-in with `host:omit`: the guest sends an explicit value always, the stand-in never, and the renderer then calls Compose without the argument.
-
-**What an app author must write that Compose does not have: nothing.**
 
 ## 47. The device's settings a guest reads: languages, 24-hour clock, animation scale (MS4 everyday gaps 2 and 9, 2026-12-24)
 
@@ -5304,6 +5290,82 @@ The four callbacks of Coil's `AsyncImage` are real. **A state crosses only when 
 - **In the generator:** `eventValues` in a group's config maps a type that an event carries and no guest can make to its wire class; the host's renderer hands the state to the group's `rememberReports`, which sends it as its wire class; the guest's stub calls `toEventValue<T>(request)`. The number is the synthetic field `model.request` of the lock, and it alone may join an existing entry late, because it has a default (`null`).
 - **Late by a message**, as every event: the picture shows first, the guest's own error content a guest frame after it. A placeholder that must be there from the first frame is `placeholder`/`error` (painters, drawn by the host).
 - **Not built: `rememberAsyncImagePainter` and `SubcomposeAsyncImage`**, each a compile error that names `AsyncImage` and its callbacks. The painter is a host object a guest cannot hold, and its `state` flow would cross for every image that makes one; the subcomposed slots are composed inside the host's measurement. `transform` and `fallback` do not cross, as before.
+
+## 51. A guest themes part of a screen (`feat/theme-scope`)
+
+`MaterialTheme(colorScheme = …) { }`, `ProvideTextStyle`, `CompositionLocalProvider(LocalContentColor provides …) { }`, `lightColorScheme(…)`: without them an ordinary `AppTheme { }` did not compile in a guest, and no 0.5.0 host could have provided a theme later. **A lock change: the extras from level 12 to 13, one new widget (tag 511).**
+
+**One host widget with children, `ExtraThemeScope`.** The guest never applies a theme itself (a Button sets its own content colour inside it, a dialog is a window of its own), so the scope is a widget and the host provides its values with Compose's own `MaterialTheme` and `CompositionLocalProvider`. Every real function below reads them as it would natively: nested scopes, a dialog's window and a prepared screen's own composition included. All its fields are optional:
+
+| Field | From |
+|---|---|
+| `materialTheme`, `colorScheme`, `typography`, `shapes` | `MaterialTheme(…)`; a null is the theme around the scope. `materialTheme` alone makes the host call Compose's `MaterialTheme`, which also sets the text style to `bodyLarge`, the ripple and the selection colours |
+| `contentColor` | `LocalContentColor provides …` |
+| `textStyle`, `textStyleMerges` | `LocalTextStyle provides …` (replaces), `ProvideTextStyle` (merges) |
+| `minimumInteractiveComponentSize` | `LocalMinimumInteractiveComponentSize provides …` |
+
+**It adds no layout.** `ScopedChildren` renders a `TransparentWidget`'s children as its own: `Modifier.weight` in a scope is the Row's, and the window's input observer passes through.
+
+**What a reference means (decided).** On the wire `colorScheme.*`, `typography.*` and `shapes.*` always name the HOST's own theme, at any depth: the outermost scope keeps it (`LocalHostTheme`) and the converters resolve there. Otherwise a colour captured outside a scope and used inside it (`val c = MaterialTheme.colorScheme.primary; MaterialTheme(other) { Text(color = c) }`) would change its meaning. Inside a scope the guest's `MaterialTheme.colorScheme.primary` is the scheme's own entry, a literal or a reference, so nothing depends on where it is resolved. `LocalContentColor`, `LocalTextStyle` and what `*Defaults` returns are resolved by the host, because only it knows a Button's, and they say how far out they were read (**Places**, below).
+
+**The guest's classes.** `ColorScheme`, `Typography` and `Shapes` were objects of references and are now classes with Compose's constructors, `copy` and structural equality; `lightColorScheme`, `darkColorScheme`, `Typography()` and `Shapes()` hold Material's values (compared with Compose's in `ThemeScopeTest`). A `Typography()` style is a `baselineTypography.<name>` reference with its numbers, since Material's styles hold fields that do not cross. A screen that provides nothing holds the host's instance, whose entries are the references it always sent.
+
+**Reads take no round trip.** `MaterialTheme.*` reads a composition local of the guest. `LocalContentColor.current` and `LocalTextStyle.current` in a scope are what the scope provided, so `luminance()`, `fontSize` and `copy` answer from it; a merged style keeps, for reads only, the fields it was merged over. `contentColorFor` compares by value as Compose does, a reference by the host's theme snapshot (§44).
+
+### Places: a value read in one place and used in another
+
+`val tint = LocalContentColor.current; Button(…) { Icon(…, tint = tint) }` draws the OUTER colour in Compose. A reference that the host resolves where it draws would give the Button's. So the reference keeps **where it was read**, and the widget that is given it says how many places further out that is:
+
+```
+{"ref":"LocalContentColor","a":0.5,"up":2}        {"ref":"LocalTextStyle","up":1,"set":{…}}
+{"ref":"DividerDefaults.color","up":1}            {"f":3,"up":1,"a":{…}}          (a *Defaults call)
+```
+
+- **A place** is one slot of a library's widget (`placeSlot("Button.content", …)` in the generated stub, `RenderPlace` in the generated renderer) or one theme scope of the guest's. Compose's own layouts, windows and animations are none: they give their content no colour. One rule decides for both sides (`slotPlace` in `Emit.kt`; `PlacesEmitTest` compares the checked-in files).
+- **Nothing is sent when it is 0**, the widget's own place, so an ordinary screen's bytes are what they were (`PlacesTest`). `colorScheme.*`, `typography.*` and `shapes.*` have no place: they are the host's own theme everywhere.
+- **The host** keeps, per place, the map of locals Compose has there, and walks out `up` places. A read through that map is a read of the local, so a widget with an outer colour is drawn again when that colour changes. A `*Defaults` call is made under the theme, content colour and text style of its place.
+- **`up: -1`**, and a depth the host does not have: the value was read in a place that is not around the widget (kept in an object and given to another screen). The current one is used, and reported once. What a scope PROVIDED is known by its value, so it crosses to another screen as it is.
+- **A draw or layer block** is recorded for one widget, whose place is taken (`RecordingPlace`).
+- **An older host** ignores `up` (it resolves the reference where it draws, as before); an older guest never sends it.
+
+**What it costs a screen that captures nothing** (JVM, medians, before and after; the changes sent are the same byte for byte). In the guest, composition with the changes as JSON:
+
+| Screen | Before | After | |
+|---|---|---|---|
+| 500 `Button { Text }`, the worst case: nothing but slots | 3.16 ms | 3.25 ms | +2.7 % |
+| 100 rows of an ordinary list | 2.16 ms | 2.16 ms | 0 |
+| 1000 `Text`s, no slot | 3.58 ms | 3.52 ms | −2 % |
+| 500 Buttons given a new `onClick` | 0.41 ms | 0.43 ms | +4 % |
+
+The host's part of the 500 Buttons is 12 to 14 ms, with 0 to 0.9 % more; so guest and host together are about 1 % slower on the worst case. Three things keep it there. The guest's provider is written without `CompositionLocalProvider`'s own group, which alone was 3 % more. Its lambda is kept for as long as the content is the same (`placeSlot`), else every new `onClick` would compose the Button's content again (`StubRecompositionPinTest`). And a stub's `style = LocalTextStyle.current` is a constant that means "of here" (`LocalTextStyleHere`), so a `Text` that names no style looks up no place.
+
+**The text style of a slot.** `LocalTextStyle.current.fontSize` inside a Button is `labelLarge`'s, not that of the scope around it. The guest knows it from a table of Material's slots (`SlotTextStyles`), each entry compared with the real Material slot (`SlotTextStylesTest`). In a slot the table does not name (a text field's label, a `MediumTopAppBar`'s title, a picker, an app's own component) a read answers from the host's theme snapshot, as before scopes existed, never from the scope around the widget. What is DRAWN never depends on the table.
+
+**`CompositionLocalProvider` keeps Compose's import.** `LocalContentColor provides c` cannot be a `ProvidedValue` (that would stay in the guest), so it is a `HostProvidedValue`, and core-compose adds an overload to Compose's own package that takes both kinds in one call: the app's own locals are provided in the guest, the host's by the widget.
+
+**A screen that uses none of it** sends no scope and the same bytes as before (`aScreenThatThemesNothingSendsNothing`). Its host asks one static local per theme reference it resolves.
+
+**On an older or a newer host.** The level gate refuses a bundle that uses the scope on a host below extras level 13. Inside the values, a colour role this host does not know, a style, a corner or a colour it cannot read is reported once and leaves the host theme's own; the others stand.
+
+**Compile errors with their reason:** `providesDefault` and `providesComputed` on the three locals (the guest does not know the value they start from).
+
+**What an app author must write that Compose does not have: nothing**, unless the typography uses a font file: a guest has none, so it names a family the host registered (`FontFamily.named("Brand")`, `docs/DEVICE_HOST.md`). Only the imports change, as everywhere.
+
+**Limits.**
+| Limit | Why |
+|---|---|
+| a value kept in an object and used on another screen (or in a part of this one that is not inside the slot that read it) is the CURRENT one, and is reported | the host keeps the places around a widget, not every place there is; what a scope provided is known by its value and does cross |
+| a colour in a semantics block, or given to a factory that is not `@Composable`, has no place, and is resolved where the widget is | those are recorded without a composition around them |
+| an app's own component that puts a `MaterialTheme` of its own around its slot is one place less than the guest thinks | the generator knows a component's slots, not what it draws around them |
+| `luminance()` and the channels of `LocalContentColor.current` read INSIDE a library's slot are those of the theme snapshot, the colour around the guest's screen (what is drawn is right) | which of its colours a Button takes (enabled, disabled, its `colors`) is known by the host only |
+| the text style's numbers in a slot `SlotTextStyles` does not name are the theme snapshot's | Material animates or measures those (a text field's label, a large top bar's title), or the slot is an app's own |
+| a scheme whose roles animate (`scheme.copy(primary = animateColorAsState(…).value)`) does not cross-fade: the widgets' own colours change at once | an animated colour travels as its target, and only a widget's parameter can animate towards one; a colour passed to a widget may still animate |
+| the page behind the guest and the system bars keep the host's theme | the scope starts where the guest's screen starts; a `Surface` or `Scaffold` in it draws the page |
+| `dynamicLightColorScheme` and `dynamicDarkColorScheme` are compile errors | the wallpaper's colours are the host's (`DYNAMIC_COLOR`); a guest that passes no scheme has them |
+| `fontFamily`, `fontStyle` and the like of a style that is a theme reference read as unset | the snapshot holds the five fields of §44 |
+| `LocalRippleConfiguration` is not provided | it needs a wire form of `RippleAlpha` |
+| the deprecated `ColorScheme` constructors (29 and 36 roles) are absent, so a call of one does not compile | Compose deprecates them for the 48-role one |
+| the portal shows a scope as code it does not edit | the recognizer does not know these calls |
 
 ## 52. Text on one baseline (`feat/baselines`)
 
@@ -5363,7 +5425,6 @@ What an ordinary screen writes and the guest lacked, though nothing new has to c
 **Needs the host after all, costed.**
 | Item | Why | Cost |
 |---|---|---|
-| `ProvideTextStyle`, `LocalTextStyle provides`, `LocalContentColor provides` | the host's widgets read them where they draw (a Button provides its own inside) | a host widget with children (`feat/theme-scope`) |
 | the outlined, rounded, sharp and two-tone icons | the host draws an icon by name from the list it was built with | no wire change: names in `icons-core.json`; the host grows by the icons linked |
 | `BottomAppBarDefaults.bottomAppBarFabColor` and its siblings | the host resolves a member by the names it was built with | hours: a config entry, but only a host built with it resolves the name |
 | `TextMeasurer.measure` | the answer is synchronous | not possible; `drawText` and `onSizeChanged` cover the usual cases |
@@ -5410,4 +5471,18 @@ composed by the app) is a compile error with the reason. So is `rememberAnimated
 so its import does not resolve. Reading `root` of an icon of the host's (`Icons.Filled.Home.root`) throws with the reason:
 its paths are in the host. The editor's canvas does not draw an own icon, since Kotlin code of the app's makes it: the element stays
 as code with that reason, and the device and the compiled preview draw it.
+**What an app author must write that Compose does not have: nothing.**
+
+## 55. Windows of screens that are not shown, `Dialog` and `Popup`, dates that cannot be picked (`feat/windows-and-dates`, KNOWN_BUGS U85, U86)
+
+**Locks, one raise each:** core 36 to 37 (`Dialog` 134, `Popup` 135 and 136), material3-overlays 6 to 7, material3-pickers 2 to 3. (The new form `selectable-dates` v1 is named at values level 4: naming a form raises none, core's level gates it.)
+
+1. **Every generated window opens through `GeneratedWindow` (core-composeui).** A renderer that `Emitter.isWindow` calls a window wraps its call to the real Compose function in it, so a new overlay in a schema gets the rule with nothing to add by hand (`WindowHostInputTest` reads the generated files). It composes nothing while the screen is not shown: `LocalRetainedHidden` (a hidden or a prepared entry; a stack nested in one is hidden with it), an inert shell (`LocalRetainedInert`), or `LocalContentShown` false (a cached frame covers the live content). What the renderer holds (the sheet's state, the guest's children) is outside it and stays; what the window's content saves with `rememberSaveable` goes to a holder around the window, because Android gives a dialog a registry of its own that would leave with it. A `TooltipBox` is not a window (it draws its anchor); it gets a state that reads as not visible meanwhile.
+2. **`Dialog`, `Popup` (both), `DialogProperties`, `PopupProperties`** are core declarations and values classes with the constructor Compose has on every platform. `properties` of `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`, `DatePickerDialog` and `TimePickerDialog` crosses with it. The wire holds only what differs from Compose's defaults; a name of a newer guest is reported and the others are kept. None is replayable in a frame.
+3. **The date pickers' factories are hand-written on both sides** (`handWrittenFactories` in the config: the proxy, the lock's tags and the host's dispatcher stay generated), because `selectableDates` is guest code. `SelectableDatesQuestions` asks it: all years and 24 months (the one shown, the 12 before it and the 11 after) before the first message, then 6 months on each side a frame, published each time the number of answered months doubles. It is asked again when a composition brings another instance, and when state the rule read changes (whichever month read it). The answer (`SelectableDatesAnswer`, form `selectable-dates` v1) is the selectable years as ranges and one 31-bit mask per month, each distinct mask once. The host gives Compose a `SelectableDates` that says yes only to what the answer says yes to; a month outside it, an unreadable answer, or an unreadable `yearRange` is no. A new answer is a new instance, which Compose's own factory gives to the state it already made, as it does with an app's changed rule. A date outside the range throws in the guest, as Compose does; on the host the same argument is reported and left out. A new instance, and a change of state the rule read, start from no answers: a month nobody asked this rule about is never a yes. So a rule written in the call without `remember`, on a screen that keeps recomposing, has answers only for the first 24 months. A throw is the app's for the month shown and a reported no for any other.
+4. **Back inside a window: one hidden event, `windowBack`, tag 1001 on every window widget** (`WINDOW_BACK_TAG`, next to `modifierEvent`'s 1000; no other widget has it). Guest: the window's slots provide a back dispatcher of their own (`WindowBack`), so a `BackHandler` in them registers there and not with the screen; the event is non-null while one of them is enabled. An event crosses as its presence, so that is the flag too. Host: `GeneratedWindow` takes the event, and each slot of the window composes a `BackHandler` of the platform (`WindowBackHandler`: activity-compose on Android, navigationevent elsewhere), enabled while the event is there, before the content. It is in the window's own content, so it stands in the order Compose gives a handler written there, on every platform. A press runs the newest enabled handler of the guest; if there is none any more (the second of two quick presses) the guest does what the window would have: `onDismissRequest`, unless the properties' `dismissOnBackPress` is false, or the window is a `Popup` that is not focusable: natively back is the screen's there, and never dismisses it. (That one press then does nothing; it does not go on to the screen, as it would natively.) With no handler inside, nothing is sent and back is the platform window's alone. The host's own back (a retained stack's, a reveal's) is off inside a window: its dispatcher is the screen's.
+5. **No window for a frame in an entry with sections.** A section registers with its entry while the content composes, so a window composed before it cannot know that the entry is held. In an entry that declares its state (only a stack with prepared kinds does) a window opens one frame after the composition it appears in, when the container has read its entries again.
+6. **A window has a focus manager and a keyboard controller of its own, as in Compose.** `LocalFocusManager` and `LocalSoftwareKeyboardController` read inside a window run on a widget of that window (`LocalGuestWindow`, `ChannelScope.window`): `moveFocus(FocusDirection.Down)` from a dialog's `TextField` goes to the dialog's next one, not to one of the screen behind it. The commands' channels are per window for these two only; a link, a clipboard text or a haptic sent as its dialog closes stays the composition's, so it still runs. Between a window's keyboard and those there is therefore no order. A window that closes takes the commands nothing could carry yet with it. Nothing on the wire changed.
+7. **A default that is internal to Compose is left to Compose.** `DropdownMenu`'s `properties` is `DefaultMenuProperties`, `internal expect`. The config names a stand-in with `host:omit`: the guest sends an explicit value always, the stand-in never, and the renderer then calls Compose without the argument.
+
 **What an app author must write that Compose does not have: nothing.**

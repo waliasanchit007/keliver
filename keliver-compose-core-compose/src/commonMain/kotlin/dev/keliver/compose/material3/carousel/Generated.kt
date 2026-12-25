@@ -13,6 +13,8 @@ import dev.keliver.compose.core.compose.GenHorizontalUncontainedCarousel1
 import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.wire.at
+import dev.keliver.compose.wire.isPlaced
 
 /** [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
 @androidx.compose.runtime.Composable
@@ -170,7 +172,7 @@ public interface CarouselItemScope {
   public fun dev.keliver.compose.ui.Modifier.maskClip(
     shape: dev.keliver.compose.ui.graphics.Shape,
   ): dev.keliver.compose.ui.Modifier {
-    return then(GenCarouselItemScopeMaskClip1Impl(shape = shape))
+    return then(dev.keliver.compose.internal.placedElement(shape.isPlaced) { place -> GenCarouselItemScopeMaskClip1Impl(shape = shape.at(place)) })
   }
   
   /** Draw a border on the composable using the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
@@ -179,7 +181,7 @@ public interface CarouselItemScope {
     border: dev.keliver.compose.foundation.BorderStroke,
     shape: dev.keliver.compose.ui.graphics.Shape,
   ): dev.keliver.compose.ui.Modifier {
-    return then(GenCarouselItemScopeMaskBorder1Impl(border = border, shape = shape))
+    return then(dev.keliver.compose.internal.placedElement(border.isPlaced || shape.isPlaced) { place -> GenCarouselItemScopeMaskBorder1Impl(border = border.at(place), shape = shape.at(place)) })
   }
   
   @Deprecated("Keliver: `rememberMaskShape` (composable function in `androidx.compose.material3.carousel`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)

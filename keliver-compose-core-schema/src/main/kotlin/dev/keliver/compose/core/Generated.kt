@@ -172,6 +172,7 @@ import dev.keliver.schema.StyleToken
     ExtraSharedTransitionLayout::class,
     ExtraContentEpoch::class,
     ExtraEntrySection::class,
+    ExtraThemeScope::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,

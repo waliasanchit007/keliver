@@ -4033,7 +4033,7 @@ trapped a screen reader; a prepared screen that opens with a dialog could show i
 entry, or under a cached frame. The window opens when its screen is shown, with what it held (a list's position, a field's text); the guest is not asked to dismiss it and needs nothing for this. Tests: `HiddenWindowsTest`.
 **Left:** a window that an app's own host component opens is not covered: read `LocalRetainedHidden` (and `LocalContentShown`) in it. A sheet closed this way slides in again when its screen is shown, where one of a native `NavHost` does the same.
 
-### U86. `Dialog`, `Popup` and the date pickers' arguments: what a guest can write, what differs — built in `feat/windows-and-dates` (design §51; found 2026-12-23, the everyday-screens review)
+### U86. `Dialog`, `Popup` and the date pickers' arguments: what a guest can write, what differs — built in `feat/windows-and-dates` (design §55; found 2026-12-23, the everyday-screens review)
 `Dialog`, `Popup`, `DialogProperties`, `PopupProperties` and `rememberDatePickerState` / `rememberDateRangePickerState` with all their arguments are Compose's, with these differences:
 - **`SelectableDates` is asked ahead.** The host never waits for the guest, so the guest asks the app's rule for 24 months (the one shown, the 12 before it and the 11 after) before the picker is drawn, then for the rest of `yearRange`, 12 months a frame (about 3 seconds for
   1900..2100, if the rule stays the same object that long). A day without an answer yet is disabled. **Write the rule in a `remember`:** one that is another object at each recomposition (`object : SelectableDates { … }` written in the call) starts again each time, so on a screen that keeps recomposing

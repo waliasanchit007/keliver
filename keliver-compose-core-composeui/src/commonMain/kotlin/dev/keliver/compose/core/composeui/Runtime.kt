@@ -27,6 +27,7 @@ import androidx.compose.material3.carousel.CarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -537,6 +538,18 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     }
   }
 
+  /**
+   * [Render], for a slot whose widget may give its content a colour or a text style of its own (a Button's, a Card's, a TopAppBar's
+   * title): a place of the guest's (design §51, "Places"), as the generated stub's `placeSlot` around the same slot. Generated code only.
+   */
+  @Composable
+  @RedwoodCodegenApi
+  public fun RenderPlace(scope: Any?, window: Boolean) {
+    val place = rememberHostPlace()
+    place.locals = currentComposer.currentCompositionLocalMap
+    CompositionLocalProvider(LocalHostPlace provides place) { Render(scope, window) }
+  }
+
   @Composable
   private fun RenderScoped(scope: Any?, widgets: List<Widget<@Composable (Modifier) -> Unit>> = _widgets, window: Boolean = false) {
     // §31: a scope some scope-receiving renderer needs is also given to the widgets nested below this slot's own children.
@@ -561,6 +574,13 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     KeepRootUriHandler { RenderScoped(scope, widgets) }
   }
 
+  /**
+   * A [TransparentWidget]'s children, rendered as if they were the slot's own ([scope] is the slot's): the scope chain already has a
+   * node for [scope], so none is added (a guest counts one).
+   */
+  @Composable
+  internal fun RenderThrough(scope: Any?, window: Boolean) = RenderChildren(scope, _widgets, window)
+
   @OptIn(KeliverWidgetDecoratorApi::class)
   @Composable
   private fun RenderChildren(scope: Any?, widgets: List<Widget<@Composable (Modifier) -> Unit>> = _widgets, window: Boolean = false) {
@@ -573,18 +593,23 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     for (index in widgets.indices) {
       val widget = widgets[index]
       key(widget) {
-        val decoration = decorator?.decorate(widget.modifier) ?: Modifier
-        // A window's child observes the host's input, last in the chain: where the child is, not where it was put.
-        val placed = decoration.applyScoped(widget.modifier, scope).observeHostInput(hostInput, widget)
-        // Last in the chain, so that a move by the widget's own modifiers (an offset, a changed padding) is seen too.
-        val scoped = if (shiftProbe != null) placed.then(shiftProbe.track(widget)) else placed
-        if (widget is ScopeReceiving) {
-          // §31: an extension widget is called on the parent's real scope.
-          widget.RenderIn(scope, scoped)
-        } else if (widget is GeneratedWidget) {
-          widget.value(scoped)
+        if (widget is TransparentWidget) {
+          // §51: a theme scope. Its children stand where it stands: this slot's scope, and this window's input observer, are theirs.
+          widget.RenderThrough(scope, window)
         } else {
-          widget.value(keliverVisualModifierApplier(scoped, widget.modifier))
+          val decoration = decorator?.decorate(widget.modifier) ?: Modifier
+          // A window's child observes the host's input, last in the chain: where the child is, not where it was put.
+          val placed = decoration.applyScoped(widget.modifier, scope).observeHostInput(hostInput, widget)
+          // Last in the chain, so that a move by the widget's own modifiers (an offset, a changed padding) is seen too.
+          val scoped = if (shiftProbe != null) placed.then(shiftProbe.track(widget)) else placed
+          if (widget is ScopeReceiving) {
+            // §31: an extension widget is called on the parent's real scope.
+            widget.RenderIn(scope, scoped)
+          } else if (widget is GeneratedWidget) {
+            widget.value(scoped)
+          } else {
+            widget.value(keliverVisualModifierApplier(scoped, widget.modifier))
+          }
         }
       }
     }

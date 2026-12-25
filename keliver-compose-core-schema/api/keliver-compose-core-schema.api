@@ -562,6 +562,34 @@ public final class dev/keliver/compose/core/ExtraSlotPlaceholder {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraThemeScope {
+	public synthetic fun <init> (ZLdev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;ZLdev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZLdev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;ZLdev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/keliver/compose/material3/ColorScheme;
+	public final fun component3 ()Ldev/keliver/compose/material3/Typography;
+	public final fun component4 ()Ldev/keliver/compose/material3/Shapes;
+	public final fun component5-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component6 ()Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun component7 ()Z
+	public final fun component8-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public final fun component9 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy-PpCCrSo (ZLdev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;ZLdev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/core/ExtraThemeScope;
+	public static synthetic fun copy-PpCCrSo$default (Ldev/keliver/compose/core/ExtraThemeScope;ZLdev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;ZLdev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/compose/core/ExtraThemeScope;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColorScheme ()Ldev/keliver/compose/material3/ColorScheme;
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getMaterialTheme ()Z
+	public final fun getMinimumInteractiveComponentSize-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public final fun getShapes ()Ldev/keliver/compose/material3/Shapes;
+	public final fun getTextStyle ()Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun getTextStyleMerges ()Z
+	public final fun getTypography ()Ldev/keliver/compose/material3/Typography;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/ExtraTransformable {
 	public fun <init> (ZZII)V
 	public synthetic fun <init> (ZZIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
