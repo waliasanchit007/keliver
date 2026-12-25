@@ -57,7 +57,7 @@ import org.junit.Test
 
 /**
  * MS4-33 slice 1, the golden screens on a real Android device or emulator: each generated corpus sample (the same
- * 537 samples MS4-05a's CorpusTest renders on the JVM and the iOS simulator) is drawn natively and then through
+ * samples MS4-05a's CorpusTest renders on the JVM and the iOS simulator) is drawn natively and then through
  * the guest (the real protocol into the generated host renderers) IN THE SAME PLACE: one activity window, one slot at
  * the same position, one run of the activity's own frame clock. The two pictures are compared pixel by pixel and the
  * two UNMERGED semantics trees by [SemanticsOracle].
@@ -67,7 +67,7 @@ import org.junit.Test
  * platform finding. Differences are not hidden: [EXPECTED_DIFFERENCES] lists each with its bound and cause, and the
  * test makes CorpusTest's checks (review of #450, I1): a difference not listed, a listed one that now matches or that
  * got worse than its bound, a listed id that names no sample, a blank native picture not in [EXPECTED_BLANK], an
- * explicit sample that looks like its defaults not in [EXPECTED_UNOBSERVABLE], and a run of fewer samples than the corpus.
+ * explicit sample that looks like its defaults not in [UNOBSERVABLE], and a run of fewer samples than the corpus.
  *
  * NOT compared (a window of its own on Android, outside the slot): the overlays a sample opens (dialogs, sheets, menus)
  * are windows of their own, so the slot's picture does not contain them. Their rows say `not compared (own window)`,
@@ -89,6 +89,9 @@ class CorpusGoldenAndroidTest {
     val overlayIds = nativeCorpusOverlays.map { it.id }.toSet() +
       nativeCorpus.map { it.id }.filter { it.startsWith("Dialog(") || it.startsWith("Popup(") } +
       nativeCorpusPickers.map { it.id }.filter { it.startsWith("DatePickerDialog(") || it.startsWith("TimePickerDialog(") }
+    // The two copies are generated together, so a list missing from both would still match (review of #640).
+    val lists = mapOf("core" to nativeCorpus, "pickers" to nativeCorpusPickers, "overlays" to nativeCorpusOverlays, "icons" to nativeIconCorpus)
+    assertEquals("a list of the corpus is empty", emptyList<String>(), lists.filterValues { it.isEmpty() }.keys.toList())
     val rows = mutableListOf<String>()
     val failed = mutableListOf<String>()
     val compared = mutableListOf<Pair<String, Int>>()
@@ -144,9 +147,12 @@ class CorpusGoldenAndroidTest {
       if (native.size < MIN_SAMPLES) add("the corpus lists ${native.size} samples, fewer than the minimum $MIN_SAMPLES")
       addAll(failed.map { "failed to render: $it" })
       addAll(checkPixels(compared, EXPECTED_DIFFERENCES.mapValues { "<=${it.value.first}" }))
-      if (EXPECTED_BLANK.keys.sorted() != blank.sorted()) add("native pictures that draw nothing: expected ${EXPECTED_BLANK.keys.sorted()}, got ${blank.sorted()}")
-      if (EXPECTED_UNOBSERVABLE.keys.sorted() != unobserved.sorted()) {
-        add("explicit samples that look like their defaults: expected ${EXPECTED_UNOBSERVABLE.keys.sorted()}, got ${unobserved.sorted()}")
+      // The shared lists (CorpusExpectations.kt), without the samples whose pixels are not compared here.
+      val expectedBlank = EXPECTED_BLANK.keys - overlayIds
+      if (expectedBlank != blank.toSet()) add("native pictures that draw nothing: missing ${expectedBlank - blank.toSet()}, not listed ${blank.toSet() - expectedBlank}")
+      val expectedUnobserved = UNOBSERVABLE.keys - overlayIds
+      if (expectedUnobserved != unobserved.toSet()) {
+        add("explicit samples that look like their defaults: missing ${expectedUnobserved - unobserved.toSet()}, not listed ${unobserved.toSet() - expectedUnobserved}")
       }
       addAll(checkSemantics(semantics, EXPECTED_SEMANTICS_DIFFERENCES))
     }
@@ -330,8 +336,8 @@ class CorpusGoldenAndroidTest {
     /** Extra frames after the fixed ones, at most, for a picture to stop changing. */
     const val SETTLE_EXTRA = 20
 
-    /** The corpus has 537 samples today; fewer than this is a corpus that failed to load, not a verdict. */
-    const val MIN_SAMPLES = 500
+    /** The corpus has 608 samples (2026-12-26); fewer than this is a corpus that failed to load, not a verdict. */
+    const val MIN_SAMPLES = 600
 
     /**
      * Samples whose pixels differ on Android between native Compose and the guest: sample id → (the bound on differing pixels, the cause).
@@ -344,39 +350,5 @@ class CorpusGoldenAndroidTest {
 
     /** Samples whose semantics trees differ on Android (sample id → the oracle's exact difference text). */
     val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = emptyMap()
-
-    /** Compared samples whose native picture is one colour, each with why (the same as CorpusTest's on the Skiko platforms). */
-    val EXPECTED_BLANK: Map<String, String> = listOf(
-      "AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
-      "ColumnScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
-      "RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
-      "Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults",
-    ).associateWith { "visible = false hides the content (the opposite of the defaults sample), or a Tab with no text and no icon draws nothing: see CorpusTest.EXPECTED_BLANK" }
-
-    /** Compared explicit samples whose native picture equals their defaults sample's (CorpusTest's UNOBSERVABLE; overlays are not compared). */
-    val EXPECTED_UNOBSERVABLE: Map<String, String> = listOf(
-      "LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit",
-      "LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit",
-      "LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit",
-      "animateContentSize(animationSpec,alignment,finishedListener)#explicit",
-      "animateContentSize(animationSpec,finishedListener)#explicit",
-      "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit",
-      "clickable(enabled,onClickLabel,role,interactionSource,onClick)#explicit",
-      "focusable(enabled,interactionSource)#explicit",
-      "horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit",
-      "onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit",
-      "onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit",
-      "paddingFrom(alignmentLine,before:Dp,after)#explicit",
-      "paddingFrom(alignmentLine,before:TextUnit,after)#explicit",
-      "paddingFromBaseline(top:Dp,bottom)#explicit",
-      "paddingFromBaseline(top:TextUnit,bottom)#explicit",
-      "selectable(selected,enabled,role,interactionSource,onClick)#explicit",
-      "toggleable(value,enabled,role,interactionSource,onValueChange)#explicit",
-      "triStateToggleable(state,enabled,role,interactionSource,onClick)#explicit",
-      "verticalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit",
-      "wrapContentHeight(align,unbounded)#explicit",
-      "wrapContentSize(align,unbounded)#explicit",
-      "wrapContentWidth(align,unbounded)#explicit",
-    ).associateWith { "draws nothing, or nothing to show in the slot: see CorpusTest.UNOBSERVABLE for each cause" }
   }
 }

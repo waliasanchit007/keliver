@@ -44,9 +44,11 @@ jobs:
     # or memory pressure at -Xmx6g on the whole graph; the shards' work totals about 45 minutes, so it
     # was not throughput. Four shards (.github/nightly/shard.init.gradle) run in parallel: the first
     # sharded run (45302672562, 2026-11-24) ran every project's build in 3-16 minutes of Gradle time
-    # per shard. 90 leaves room for a cold cache and catches a stall if one comes back. Shards may
-    # queue for hosted macOS runners behind ci.yml and ios-host; the timeout counts from job start.
-    timeout-minutes: 90
+    # per shard. The graph has grown since: from 2026-12-23 two shards were still working when the old limit of
+    # 90 cut them off (keliver-compose-generator:test alone is about half an hour). 180 lets them end and still
+    # catches a stall. Shards may queue for hosted macOS runners behind ci.yml and ios-host; the
+    # timeout counts from job start.
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
