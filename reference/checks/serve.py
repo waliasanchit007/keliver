@@ -47,8 +47,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         url = urllib.parse.urlsplit(self.path)
         if url.path == "/api/get":
             mib = urllib.parse.parse_qs(url.query).get("mib", ["1"])[0]
-            if mib not in ("1", "5", "10"):
-                return self.send_error(400, "mib is 1, 5 or 10")
+            if mib not in ("1", "5", "8", "10"):
+                return self.send_error(400, "mib is 1, 5, 8 or 10")
             size = int(mib) * MIB
             body = (LETTERS * (size // len(LETTERS) + 1))[:size]
             return self.answer(body, [("x-crc32", "%08x" % zlib.crc32(body))])

@@ -66,3 +66,6 @@ fun tagVerdict(tags: List<String>, field: String): Verdict {
 /** Typing step 10: the validator, run on losing focus, must have seen the final text: nothing arrives after it. */
 fun blurVerdict(validatorSaw: String?, field: String): Verdict =
   if (validatorSaw == null || validatorSaw == field) Verdict.WAITING else Verdict.FAIL
+
+/** A field with a mask of the app's own: the app holds what was typed, never the mask's spaces or dots. */
+fun maskVerdict(held: String): Verdict = if (held.any { it == ' ' || it == '\u2022' }) Verdict.FAIL else Verdict.WAITING

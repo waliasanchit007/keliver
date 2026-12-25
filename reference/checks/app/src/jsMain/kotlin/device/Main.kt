@@ -9,10 +9,11 @@ import checks.logic.ChecksEnv
 import checks.logic.Web
 import checks.logic.WebResponse
 import checks.screens.ChecksApp
+import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.hostkit.KeliverScreenHost
 import dev.keliver.http.HostHttpProvider
-import dev.keliver.http.HttpRequest
+import dev.keliver.http.asHostHttp
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.StandardAppLifecycle
 import dev.keliver.treehouse.TreehouseUi
@@ -28,9 +29,10 @@ interface PortalPresenter : AppService, ZiplineService {
 /** The host's HostHttp, taken once per code load and never closed. */
 private val hostHttp: HostHttpProvider by lazy { Zipline.get().take<HostHttpProvider>("HostHttp") }
 
+/** The host's HTTP as an app uses it (`asHostHttp`): `withRequestProgress` and `withRequestTimeout` work through it. */
 private object HostWeb : Web {
   override suspend fun send(method: String, path: String, query: Map<String, String>, body: String?): WebResponse {
-    val response = hostHttp.execute(HttpRequest(method = method, path = path, query = query, body = body))
+    val response = hostHttp.asHostHttp().execute(HostHttpRequest(method = method, path = path, query = query, body = body))
     return WebResponse(response.status, response.body, response.headers)
   }
 }

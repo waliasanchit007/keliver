@@ -62,7 +62,7 @@ private fun DragBox() {
     x += px / density
     farthest = maxOf(farthest, abs(x))
   }
-  Text("Drag the red box away and back onto the grey mark")
+  Text("Drag the red box away and back under the grey mark")
   Box(Modifier.size(64.dp).background(Color.LightGray))
   Box(
     Modifier.offset(x = x.dp).size(64.dp).background(Color.Red).draggable(

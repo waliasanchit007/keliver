@@ -13,7 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, RedwoodCodegenApi::class)
+@file:OptIn(
+  ExperimentalKeliverNavApi::class,
+  ExperimentalKeliverHostFeaturesApi::class,
+  RedwoodCodegenApi::class,
+  InternalKeliverGuestApi::class,
+)
 
 package checks
 
@@ -33,16 +38,23 @@ import checks.logic.chatVerdict
 import checks.logic.errorKind
 import checks.logic.fieldVerdict
 import checks.logic.gapVerdict
+import checks.logic.maskVerdict
 import checks.logic.sliderVerdict
 import checks.logic.tagVerdict
+import checks.screens.CardGroups
 import checks.screens.ChecksApp
+import checks.screens.HideAtTwelve
+import checks.screens.LastFour
 import checks.screens.MENU
 import checks.screens.Route
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.capabilities.InternalKeliverGuestApi
+import dev.keliver.capabilities.RequestProgress
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
+import dev.keliver.compose.ui.text.AnnotatedString
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.testing.GuestNode
@@ -66,6 +78,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -114,8 +127,9 @@ class ChecksAppTest {
     assertEquals(
       listOf(
         "Scroll: Plain", "Scroll: Reports", "Scroll: Reports, slow guest", "Drag and slider", "List", "Http",
-        "Upload with progress", "Typing", "Typing: values", "Swap", "Sheets and tabs", "Windows", "Back", "Sections",
-        "Themes", "Icons and pictures", "Links", "Platform", "Survives a kill", "Close",
+        "Upload with progress", "Typing", "Typing: values", "Masks", "Swap", "Sheets and tabs", "Sheets: more", "Windows",
+        "Back", "Back: handlers", "Shared states", "Sections", "Themes", "Icons and pictures", "Links", "Platform",
+        "Survives a kill", "Close",
       ),
       MENU.map { it.first },
     )
@@ -266,20 +280,60 @@ class ChecksAppTest {
     assertShows("Last back: FAIL: screen 2 left with its dialog open")
   }
 
-  @Test fun theUploadCountsItsParts() = guest {
+  /** The fake tells the counts where keliver-http's adapter would; a real host's counts only a device shows. */
+  @Test fun theUploadAndTheDownloadShowTheirCounts() = guest {
     click("Upload with progress")
     click("Upload 8 MiB")
-    runFor(40, 20)
-    assertShows("8 of 8 parts sent")
-    assertShows("PASS: upload 8 MiB")
+    runFor(80, 20)
+    assertShows("Up: ${8 * MIB} of ${8 * MIB} bytes, 2 calls")
+    assertShows("PASS: post 8 MiB: status 200")
+    click("Download 8 MiB")
+    runFor(80, 20)
+    assertShows("Down: ${8 * MIB} of ${8 * MIB} bytes, 2 calls")
+    assertShows("PASS: get 8 MiB: status 200, size ${8 * MIB}")
   }
 
-  @Test fun anUploadPartThatArrivesWrongFails() = guest(web = FakeWeb(corrupt = true)) {
+  @Test fun anUploadThatArrivesWrongFails() = guest(web = FakeWeb(corrupt = true)) {
     click("Upload with progress")
     click("Upload 8 MiB")
-    runFor(10, 20)
-    assertShows("0 of 8 parts sent")
-    assertShows("FAIL: part 1 of 8, post 1 MiB: status 200")
+    runFor(80, 20)
+    assertShows("FAIL: post 8 MiB: status 200")
+  }
+
+  /** The filters and their caret offsets; how the field draws them only a device shows. */
+  @Test fun theMasksShowTheirTextAndKeepTheCaret() {
+    assertEquals("4242 4242 42", CardGroups.filter(AnnotatedString("4242424242")).text.text)
+    val card = CardGroups.filter(AnnotatedString("4242424242424242"))
+    assertEquals("4242 4242 4242 4242", card.text.text)
+    for (offset in 0..16) {
+      val shown = card.offsetMapping.originalToTransformed(offset)
+      assertTrue(shown in 0..card.text.text.length, "$offset shows at $shown")
+      assertEquals(offset, card.offsetMapping.transformedToOriginal(shown), "offset $offset")
+    }
+    assertEquals("\u2022".repeat(8) + "9012", LastFour.filter(AnnotatedString("123456789012")).text.text)
+    assertEquals("123", LastFour.filter(AnnotatedString("123")).text.text)
+    assertEquals("12345678901", HideAtTwelve.filter(AnnotatedString("12345678901")).text.text)
+    assertEquals("\u2022".repeat(12), HideAtTwelve.filter(AnnotatedString("123456789012")).text.text)
+    assertEquals(Verdict.WAITING, maskVerdict("123456789012"))
+    assertEquals(Verdict.FAIL, maskVerdict("4242 4242"))
+    assertEquals(Verdict.FAIL, maskVerdict("\u2022\u2022"))
+  }
+
+  @Test fun theMaskedFieldsHoldWhatWasTyped() = guest {
+    click("Masks")
+    type("Card number", "42424242424242429")
+    assertShows("Card number, the app holds: \"4242424242424242\"")
+    type("12 digits, hidden when whole", "123456789012")
+    assertShows("12 digits, hidden when whole, the app holds: \"123456789012\"")
+  }
+
+  /** Both are asked of the host, each with a name of its own; which one is on show, and its Undo, only a host tells. */
+  @Test fun deleteTwoAsksForTwoSnackbars() = guest {
+    click("Sheets: more")
+    click("Delete two")
+    assertShows("g:1")
+    assertShows("g:2")
+    assertShows("Answers:")
   }
 
   /** The system ended the process: the host kept text, and a new guest is given it back. */
@@ -550,16 +604,27 @@ private class FakeWeb(
 
   override suspend fun send(method: String, path: String, query: Map<String, String>, body: String?): WebResponse = when (path) {
     "get" -> {
-      if (crc.isEmpty()) crc = Crc32.of(this.body)
-      WebResponse(200, if (corrupt) "b" + this.body.drop(1) else this.body, mapOf("x-crc32" to crc))
+      val answer = this.body.repeat(query.getValue("mib").toInt())
+      if (crc.isEmpty()) crc = Crc32.of(answer)
+      tell(currentCoroutineContext()[RequestProgress]?.onDownload, answer.length)
+      WebResponse(200, if (corrupt) "b" + answer.drop(1) else answer, mapOf("x-crc32" to crc))
     }
-    "post" -> WebResponse(200, "size=${body!!.length} crc32=${Crc32.of(if (corrupt) "" else body)}")
+    "post" -> {
+      tell(currentCoroutineContext()[RequestProgress]?.onUpload, body!!.length)
+      WebResponse(200, "size=${body.length} crc32=${Crc32.of(if (corrupt) "" else body)}")
+    }
     else -> {
       queries += query
       delay(delayMillis) // virtual time
       if (error != null) error(error)
       WebResponse(200, path)
     }
+  }
+
+  /** Half, then all. */
+  private fun tell(listener: ((Long, Long?) -> Unit)?, bytes: Int) {
+    listener?.invoke(bytes / 2L, bytes.toLong())
+    listener?.invoke(bytes.toLong(), bytes.toLong())
   }
 }
 

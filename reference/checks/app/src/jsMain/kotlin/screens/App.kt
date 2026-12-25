@@ -30,7 +30,6 @@ import dev.keliver.compose.foundation.layout.safeDrawingPadding
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Button
-import dev.keliver.compose.material3.HorizontalDivider
 import dev.keliver.compose.material3.Surface
 import dev.keliver.compose.material3.Switch
 import dev.keliver.compose.material3.Text
@@ -102,6 +101,14 @@ sealed interface Route {
   @Serializable data object Platform : Route
 
   @Serializable data object Survives : Route
+
+  @Serializable data object Masks : Route
+
+  @Serializable data object SheetsMore : Route
+
+  @Serializable data object BackHandlers : Route
+
+  @Serializable data object Shared : Route
 }
 
 /** The menu's entries, in the order the sheet walks them (README.md). The test opens each. */
@@ -115,10 +122,14 @@ val MENU: List<Pair<String, Route>> = listOf(
   "Upload with progress" to Route.Upload,
   "Typing" to Route.Typing,
   "Typing: values" to Route.Values,
+  "Masks" to Route.Masks,
   "Swap" to Route.Swap,
   "Sheets and tabs" to Route.Sheets,
+  "Sheets: more" to Route.SheetsMore,
   "Windows" to Route.Windows,
   "Back" to Route.Back(1),
+  "Back: handlers" to Route.BackHandlers,
+  "Shared states" to Route.Shared,
   "Sections" to Route.Sections,
   "Themes" to Route.Themes,
   "Icons and pictures" to Route.Icons,
@@ -126,14 +137,6 @@ val MENU: List<Pair<String, Route>> = listOf(
   "Platform" to Route.Platform,
   "Survives a kill" to Route.Survives,
   "Close" to Route.Close,
-)
-
-/** What the sheet cannot check yet. */
-val WAITING: List<String> = listOf(
-  "A snackbar of your own layout: waits for #622",
-  "A search bar's input field: waits for #622",
-  "An app's own VisualTransformation: not in 0.5.0",
-  "A dropdown menu's offset: not in the generated API",
 )
 
 /** What all the screens share: the "Slow" switch, what was tapped last, and the device's capabilities. */
@@ -201,6 +204,10 @@ fun ChecksApp(env: ChecksEnv, onNavigator: (KeliverNavController<Route>) -> Unit
         Route.Links -> LinksScreen()
         Route.Platform -> PlatformScreen()
         Route.Survives -> SurvivesScreen()
+        Route.Masks -> MasksScreen()
+        Route.SheetsMore -> SheetsMoreScreen()
+        Route.BackHandlers -> BackHandlersScreen()
+        Route.Shared -> SharedScreen()
       }
     }
   }
@@ -221,8 +228,6 @@ private fun MenuScreen() {
       MENU.forEach { (name, route) ->
         Button(onClick = { nav.navigate(route) }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) { Text(name) }
       }
-      HorizontalDivider()
-      WAITING.forEach { Text(it, fontSize = 12.sp) }
     }
   }
 }

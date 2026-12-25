@@ -57,8 +57,8 @@ fun SwapScreen() {
     )
     Text("Field holds: $text")
     Text(
-      "Look: after v2 you come back to the menu, which reads v2, with no blank frame: an update starts clean. " +
-        "Open Swap again: the label reads v2 and the field takes text.",
+      "Look: after a start from the stored copy the update is announced and applied at the next start; after a start from " +
+        "the network, when the app comes back to the front. v2 starts clean on the menu, with no blank frame.",
     )
   }
 }

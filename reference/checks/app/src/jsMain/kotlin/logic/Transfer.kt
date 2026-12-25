@@ -1,5 +1,6 @@
 package checks.logic
 
+import dev.keliver.capabilities.withRequestProgress
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 
@@ -57,18 +58,23 @@ suspend fun postCheck(web: Web, mib: Int): TransferResult = attempt("post $mib M
   )
 }
 
-/**
- * [parts] posts of 1 MiB, one after the other, because HostHttp reports nothing while one request runs: [sent] is told the
- * count after each good one, and the first bad one ends it.
- */
-suspend fun uploadCheck(web: Web, parts: Int, sent: (Int) -> Unit): TransferResult {
-  for (part in 1..parts) {
-    val result = postCheck(web, 1)
-    if (result.verdict != Verdict.PASS) return TransferResult(Verdict.FAIL, "part $part of $parts, ${result.text}")
-    sent(part)
-  }
-  return TransferResult(Verdict.PASS, "upload $parts MiB: the server has every part whole")
+/** What a progress listener was told: the newest count, and how often it was called. */
+data class Progress(val done: Long = 0, val total: Long? = null, val calls: Int = 0) {
+  fun told(done: Long, total: Long?) = Progress(done, total, calls + 1)
+
+  /** For a determinate bar: 0 while the total is not known. */
+  val fraction: Float get() = if (total == null || total <= 0) 0f else (done.toDouble() / total).toFloat()
+
+  val line: String get() = "$done of ${total ?: "?"} bytes, $calls calls"
 }
+
+/** [postCheck] with the host telling how much of the body is out. */
+suspend fun uploadProgressCheck(web: Web, mib: Int, told: (Long, Long?) -> Unit): TransferResult =
+  withRequestProgress(onUpload = told) { postCheck(web, mib) }
+
+/** [getCheck] with the host telling how much of the answer is in. */
+suspend fun downloadProgressCheck(web: Web, mib: Int, told: (Long, Long?) -> Unit): TransferResult =
+  withRequestProgress(onDownload = told) { getCheck(web, mib) }
 
 /**
  * How long the server is asked to hold the "timeout" request: longer than any limit of the hosts, which are at most 30 s

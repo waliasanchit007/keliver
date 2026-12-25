@@ -32,6 +32,8 @@ dependencies {
   testImplementation projects.keliverComposeCoreCompose
   testImplementation projects.keliverComposeIconsCoreCompose
   testImplementation projects.keliverComposeMaterial3OverlaysCompose
+  // The check app's upload screen counts with withRequestProgress; its fake host tells the counts.
+  testImplementation projects.keliverCapabilities
   // SavedListTest: what a guest saves goes through the text it hands to the host.
   testImplementation projects.keliverTreehouseGuest
 }

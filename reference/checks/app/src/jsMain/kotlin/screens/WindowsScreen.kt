@@ -21,6 +21,7 @@ import dev.keliver.compose.material3.Surface
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.unit.DpOffset
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.window.Dialog
 import dev.keliver.compose.ui.window.Popup
@@ -55,7 +56,7 @@ fun WindowsScreen() {
       )
       Box {
         Button(onClick = { menu = true }) { Text("Open the menu") }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, offset = DpOffset(48.dp, 0.dp)) {
           for (choice in listOf("First choice", "Second choice")) {
             DropdownMenuItem(
               text = { Text(choice) },
@@ -68,7 +69,7 @@ fun WindowsScreen() {
         }
       }
       Text("Picked: $picked")
-      Text("Look: the menu opens at its button, over the screen, and back or a tap outside closes it.")
+      Text("Look: the menu opens a little to the right of its button, over the screen, and back or a tap outside closes it.")
       Button(onClick = { popup = !popup }) { Text("Toggle a Popup") }
       Text("Look: \"A popup\" shows over the screen; back or a tap outside closes it.")
       if (popup) {

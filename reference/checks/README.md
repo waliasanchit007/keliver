@@ -78,23 +78,28 @@ On an iOS simulator: `build.sh ios`, `serve.sh --lan`, then
 
 ## Android (A0 to A19)
 
-In the menu's order. The minutes are what each row is planned to take, not a measurement: under 25 in all.
+In the menu's order. The minutes are what each row is planned to take, not a measurement: about 30 in all. Rows with a
+letter (A8b and the others) came with the last bundle before 0.5.0 and take about 5 of them.
 
 | | Min | Do | Read |
 |---|---|---|---|
 | A0 | 1 | Install, `adb reverse`, open (the commands above) | the menu says `built from commit <the one you built>` |
 | A1 | 3 | **Scroll: Plain**, then **Scroll: Reports**, then **Scroll: Reports, slow guest**. In each: reset gfxinfo, 10 flings, read gfxinfo | Reports' janky frames are at most Plain's + 5; the position shown when the list stops is the row at the top; note the guest's longest gap |
 | A2 | 1 | On **Scroll: Reports**: fling, stop it with a finger, then tap a row. 10 times | the list stops 10 of 10; the right row opens 10 of 10 |
-| A3 | 1 | **Drag and slider**: drag the box out and back onto the mark 5 times; drag the slider end to end | the counter reads 0 dp on the mark each time; the slider line says `PASS` and the thumb reaches both ends |
+| A3 | 1 | **Drag and slider**: drag the box out and back under the grey mark 5 times; drag the slider end to end | the counter reads 0 dp under the mark each time; the slider line says `PASS` and the thumb reaches both ends |
 | A4 | 1.5 | **List**: with `adb shell screenrecord /sdcard/Download/a4.mp4` running, open an item, go back, fling at once, 5 times. Then `Open the slow item` | no blank or old frame; the list keeps its place; the slow item shows `Loading`, then its content |
 | A5 | 3 | **Http**: get and post 1, 5 and 10 MiB; press back during the last one. Then the four request buttons, each as it says (server up, server stopped, the 90 s timeout, `serve.sh --bad-cert`; start the plain server again after) | every line says `PASS` twice, for the answer and for the gap (at most 700 ms); note the gap and `adb shell dumpsys meminfo dev.keliver.sample` |
-| A6 | 0.5 | **Upload with progress**: `Upload 8 MiB` | the bar moves in 8 steps, then `PASS` |
+| A6 | 0.5 | **Upload with progress**: `Upload 8 MiB`, then `Download 8 MiB` | each bar ends full, with the last count and the number of calls; `PASS` twice |
 | A7 | 2.5 | **Typing**: steps 1–3 and 7–10 below (the others if you have the keyboards), then 1–3 and 8 with `Slow` on | no `FAIL`, and each field shows what its line says |
 | A8 | 1.5 | **Typing: values**: steps 1, 6, 11 and 12 | no `FAIL`; the caret is where each line says |
-| A9 | 1.5 | **Swap**: note the version, `serve.sh v2`, wait 30 s, press Home (leave the **app**, not the screen) and open it again. Then open **Swap** again | you come back to the menu, which reads v2, with no blank frame (an update starts clean); on Swap the label reads v2 and the field takes text |
+| A8b | 1 | **Masks**: tap each field and type: 16 digits, then 12, then 12 (`adb shell input text`) | each line shows the digits the app holds, never dots or spaces; the fields show groups of four, the last four only, all dots from the 12th |
+| A9 | 1.5 | **Swap**: note the version, `serve.sh v2`, wait 30 s, press Home (leave the **app**, not the screen) and open it again. Then open **Swap** again | after a start from the network the update is applied on return: the menu reads v2, with no blank frame; on Swap the label reads v2 and the field takes text. After a start from the stored copy it is only announced, and applied at the next start |
 | A10 | 0.5 | **Sheets and tabs**: every button once; on the Second tab, press back | back closes the top thing; on the Second tab it goes to First |
-| A11 | 1 | **Windows**: `Open a Dialog`, type; close it. `Open the menu`, pick one. `Toggle a Popup`, then tap outside | the dialog's text goes into the dialog only (no `FAIL`); the menu and the popup show over the screen and close |
+| A10b | 2 | **Sheets: more**: `Open the draft sheet`; swipe it down, tap the scrim, press back; `Discard`, then close it. Open, `Write a draft`, turn `The other sheet` on, `Discard`, press back. `Delete two`, `Undo` twice. Tap the search field, type, Enter | with a draft the sheet stays, after `Discard` it closes, on the other sheet too; the answers name item 1 and then item 2; `Searched:` shows what you typed |
+| A11 | 1 | **Windows**: `Open a Dialog`, type; close it. `Open the menu`, pick one. `Toggle a Popup`, then tap outside | the dialog's text goes into the dialog only (no `FAIL`); the menu opens a little to the right of its button; the menu and the popup show over the screen and close |
 | A12 | 2.5 | **Back**: the list below | the list below |
+| A12b | 1 | **Back: handlers**: `Open the drawer`, press back; turn `Back handler on` off (in the drawer), press back twice. Again on the screen: tap the search field, press back (the keyboard goes), back again; switch off, back twice | switch on: the count goes up and the drawer or search stays; off: back closes it, the next back leaves the screen |
+| A12c | 1 | **Shared states**: type in the first field, `Change the field`; `Open the shared drawer`, `Change the sheet`, press back; `Next page`, `Change the pager` | both fields hold the one text; back closes the changed drawer; the changed pager stays on its page |
 | A13 | 0.5 | **Sections**: scroll the list and the grid | a header stays at the top until the next pushes it away; the grid's wide items fill their columns |
 | A14 | 0.5 | **Themes**: press each button and chip | the two halves have their own colours; in each button the star has the colour of its words; the counts go up |
 | A15 | 0.3 | **Icons and pictures** (right-to-left needs the owner's yes) | both arrows one colour, pointing the same way (left in right-to-left); the flag is sharp |
@@ -152,13 +157,17 @@ order:
 | I2 | **Drag and slider**: as A3; then swipe from the edge on the slider | as on Android; the control keeps its drag |
 | I3 | **List**: edge swipe back 10 times (slow, fast, cancelled half way); then the same swipes from mid-screen | a cancelled one stays, a completed one goes back, every time; the same as in `Native list` |
 | I4 | **Http**, without the bad certificate (the iPhone app uses plain http) | as on Android; memory from Xcode |
-| I5 | **Upload with progress**: `Upload 8 MiB` | the bar moves in 8 steps, then `PASS` |
+| I5 | **Upload with progress**: `Upload 8 MiB`, then `Download 8 MiB` | as A6 |
 | I6 | **Typing**: steps 1–3 and 7–10 | as above |
 | I7 | **Typing: values**: steps 1, 6, 11 and 12 | as above |
-| I8 | **Swap**: `serve.sh v2`, wait 30 s, leave the app and come back; open Swap again | the menu reads v2; the field takes text |
+| I7b | **Masks**: as A8b | as on Android |
+| I8 | **Swap**: `serve.sh v2`, wait 30 s, leave the app and come back; open Swap again | as A9: after a start from the network the menu reads v2 and the field takes text |
 | I9 | **Sheets and tabs**: swipe back with a dialog, then a sheet, open; swipe from the edge on the tabs, also with right-to-left set on the phone | the dialog or sheet goes first and no dimming is left; the page wins at the edge, the control elsewhere |
+| I9b | **Sheets: more**: as A10b, without back: swipe the sheet down and tap the scrim | as on Android |
 | I10 | **Windows**: as A11 | as on Android |
 | I11 | **Back**: `Go deeper` twice, edge swipes (completed and cancelled); swipe back with the dialog, the sheet, the drawer and the keyboard open | one screen at a time; only the open thing closes; `Last back` has no `FAIL` |
+| I11b | **Back: handlers**: as A12b, with an edge swipe for back | as on Android |
+| I11c | **Shared states**: as A12c, with an edge swipe for back | as on Android |
 | I12 | **Sections** | as A13 |
 | I13 | **Themes** | as A14 |
 | I14 | **Icons and pictures** (right-to-left needs the owner's yes) | as A15 |
