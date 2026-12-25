@@ -419,7 +419,9 @@ class Emitter(
           }
           imports(d.mirrorPkg) += "$composePkg.${sent(p)}" + if (d.kind == DeclKind.WIDGET) "" else "Impl"
           if (d.kind == DeclKind.WIDGET) sb.append(widgetStub(p, imports(d.mirrorPkg))) else sb.append(modifierStub(p, imports(d.mirrorPkg), member = false))
-          if (p.dropped.isNotEmpty()) sb.append(errorStub(d, p.params, p.dropped.joinToString(" ") { dropMessage(config, it) }, imports(d.mirrorPkg)))
+          // Design §58: the overload that takes what this one drops may be written by hand (`SnackbarHost`'s `snackbar`).
+          val byHand = "${d.pkg}.${d.name}" in config.handWrittenFunctions
+          if (p.dropped.isNotEmpty() && !byHand) sb.append(errorStub(d, p.params, p.dropped.joinToString(" ") { dropMessage(config, it) }, imports(d.mirrorPkg)))
         }
         is Plan.ErrorStub -> sb.append(errorStub(d, p.params, p.message, imports(d.mirrorPkg)))
       }

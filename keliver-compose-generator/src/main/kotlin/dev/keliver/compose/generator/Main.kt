@@ -83,6 +83,12 @@ fun loadConfig(file: File): Config {
     askedAheadArguments = strings("askedAheadArguments"),
     moreFactories = strings("moreFactories"),
     stateHolders = strings("stateHolders"),
+    handWrittenMembers = o["handWrittenMembers"]?.jsonArray?.map {
+      val e = it.jsonObject
+      fun text(name: String) = e[name]?.jsonPrimitive?.content
+      HandWrittenMember(e.getValue("class").jsonPrimitive.content, e.getValue("key").jsonPrimitive.content, e.getValue("type").jsonPrimitive.content, text("guest"), text("read"), text("invoke"))
+    }.orEmpty(),
+    extraConstants = strings("extraConstants"),
     enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
     eventValues = o["eventValues"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
@@ -170,6 +176,10 @@ fun loadConfig(file: File): Config {
     val remoteClasses = c.remoteObjects.map { it.substringBefore('|').substringBefore('#') }.toSet()
     val strayMore = c.moreFactories.filter { it.substringBefore('|').substringBefore('#') !in remoteClasses - c.handWrittenFactories.toSet() }
     require(strayMore.isEmpty()) { "moreFactories: no remote object with a generated factory: $strayMore" }
+    for (m in c.handWrittenMembers) {
+      require(m.owner in remoteClasses) { "handWrittenMembers: ${m.owner} is not one of remoteObjects" }
+      require((m.read == null) != (m.invoke == null)) { "handWrittenMembers: ${m.owner}.${m.key} is either read or invoked" }
+    }
     for (h in c.stateHolders.map(StateHolder::parse)) {
       require(h.crossing.type in remoteClasses) { "stateHolders: ${h.fq}: its first part ${h.crossing.type} is not one of remoteObjects" }
     }
@@ -446,6 +456,11 @@ fun generate(
     val owner = f.substringBeforeLast('.')
     val resolved = defaults.resolve("${owner.substringAfterLast('.')}.${f.substringAfterLast('.')}()", emptyMap(), packageOf(owner))
     require(resolved.singleOrNull() is DefaultsMirror.Member.Factory) { "extraFactories: $f is not a factory callable with no arguments: $resolved" }
+  }
+  for (c in config.extraConstants) {
+    val owner = c.substringBeforeLast('.')
+    val resolved = defaults.resolve("${owner.substringAfterLast('.')}.${c.substringAfterLast('.')}", emptyMap(), packageOf(owner))
+    require(resolved.singleOrNull() is DefaultsMirror.Member.Reference) { "extraConstants: $c is not a colour or shape the host reads by name: $resolved" }
   }
   repeat(2) {
     for (f in defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().toList()) {

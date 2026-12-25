@@ -175,6 +175,8 @@ import dev.keliver.schema.StyleToken
     ExtraContentEpoch::class,
     ExtraEntrySection::class,
     ExtraThemeScope::class,
+    ExtraSnackbarHost::class,
+    ExtraSnackbar::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,

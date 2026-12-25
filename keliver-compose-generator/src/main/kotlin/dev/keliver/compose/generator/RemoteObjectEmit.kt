@@ -61,9 +61,21 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
      * SETTER: a `var`'s setter, which crosses as a command that is not awaited (the field is [OBSERVED] by the same name).
      * FIELD_FUNCTION: a no-argument `Float` function the config lists as a per-frame field (`requireOffset()`, design §37.1):
      * a field in disguise, read from the host's last report like an [OBSERVED] field.
+     * HAND: a member whose two ends the config writes ([Config.handWrittenMembers]).
      */
-    enum class Kind { OBSERVED, AWAITED, UNAWAITED, SETTER, STUB, FIELD_FUNCTION }
+    enum class Kind { OBSERVED, AWAITED, UNAWAITED, SETTER, STUB, FIELD_FUNCTION, HAND }
   }
+
+  /** `handWrittenMembers` by class, then by member key. */
+  private val writtenMembers: Map<String, Map<String, HandWrittenMember>> =
+    config.handWrittenMembers.groupBy { it.owner }.mapValues { (_, ms) -> ms.associateBy { it.key } }
+
+  /** A hand-written member's text with the lock's tags in it. */
+  private fun withTags(text: String, own: Member, members: List<Member>, tag: (Member) -> Int): String =
+    Regex("""\{tag(?::([^}]*))?}""").replace(text) { m ->
+      val key = m.groupValues[1].ifEmpty { own.key }
+      tag(members.firstOrNull { it.key == key } ?: error("handWrittenMembers: `$text` names no member `$key`")).toString()
+    }
 
   /** A per-frame member's domain and usual range (config `perFrameFields`, design §37.1). */
   class PerFrameRange(val lo: Float, val hi: Float, val usualLo: Float, val usualHi: Float) {
@@ -407,6 +419,13 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         }
       }
     }
+    // A hand-written member takes the place of the stub it is, or is one the class itself does not have (a field's value's own function).
+    for (h in writtenMembers[fq].orEmpty().values) {
+      val at = out.indexOfFirst { it.key == h.key }
+      require(at < 0 || out[at].kind == Member.Kind.STUB) { "handWrittenMembers: $fq.${h.key} crosses without it" }
+      val member = Member(h.key, Member.Kind.HAND, h.key.substringBefore('('), "${h.key}: ${h.type}")
+      if (at < 0) out += member else out[at] = member
+    }
     return out
   }
 
@@ -438,6 +457,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     for (m in crossing) {
       out[m.key] = when (m.kind) {
         Member.Kind.OBSERVED, Member.Kind.SETTER -> jsonFields["$fq.${m.name}"]?.type ?: typeKey(propertyType(fq, m.name))
+        Member.Kind.HAND -> writtenMembers.getValue(fq).getValue(m.key).type
         else -> typeKey(commands.getValue(m.key).second.returnType)
       }
     }
@@ -502,7 +522,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val commands = commandsOf(fq)
     val out = linkedMapOf<String, String>()
     for (m in crossing) {
-      if (m.kind == Member.Kind.OBSERVED || m.kind == Member.Kind.SETTER) continue
+      if (m.kind == Member.Kind.OBSERVED || m.kind == Member.Kind.SETTER || m.kind == Member.Kind.HAND) continue
       val (owner, f) = commands[m.key] ?: continue
       val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
       for (p in ps.sent) if (p.name in ps.optional) out["${m.key}#${p.name}"] = typeKey(p.type)
@@ -693,8 +713,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val commands = commandsOf(fq)
     val stubNames = mutableSetOf<String>()
     for (m in members) {
+      val written = if (m.kind == Member.Kind.HAND) writtenMembers.getValue(fq).getValue(m.key).guest ?: continue else null
       g.append("\n")
       when (m.kind) {
+        Member.Kind.HAND -> g.append(withTags(written!!, m, members, tag).prependIndent("  ")).append("\n")
         Member.Kind.OBSERVED -> {
           val json = jsonFields["$fq.${m.name}"]
           if (json != null) {
@@ -901,6 +923,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     for (m in members.filter { it.kind == Member.Kind.FIELD_FUNCTION }) {
       append("    ${tag(m)} -> try {\n      kotlinx.serialization.json.JsonPrimitive(state.${m.name}())\n    } catch (e: IllegalStateException) {\n      null\n    }\n")
     }
+    val written = members.filter { it.kind == Member.Kind.HAND }.map { it to writtenMembers.getValue(fq).getValue(it.key) }
+    for ((m, h) in written) h.read?.let { append("    ${tag(m)} -> ${withTags(it, m, members, tag)}\n") }
     append("    else -> null\n  }\n\n")
     // §45.9: a JSON field is encoded only when it is sent; while the state moves, its Compose object says that it changed.
     val jsonMembers = members.filter { it.kind == Member.Kind.OBSERVED && jsonFields.containsKey("$fq.${it.name}") }
@@ -965,6 +989,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val unit = fqOf(f.returnType) == "kotlin.Unit"
       append("${branchIndent}${tag(m)} -> ${if (unit) "{\n$branchIndent  $call\n$branchIndent  JsonNull\n$branchIndent}" else encodeHost(f.returnType, call)}\n")
     }
+    for ((m, h) in written) h.invoke?.let { append("$branchIndent${tag(m)} -> ${withTags(it, m, members, tag)}\n") }
     if (enumArguments) {
       append("      else -> null\n    }\n  }\n}\n")
     } else {

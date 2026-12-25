@@ -225,6 +225,16 @@ class Config(
    */
   val stateHolders: List<String> = emptyList(),
   /**
+   * Design §58: members of a generated remote object whose two ends are written by hand, because what crosses is not the member's own
+   * type (`SnackbarHostState.currentSnackbarData`: an object with functions). The generator keeps the tag, the lock line and the dispatch.
+   */
+  val handWrittenMembers: List<HandWrittenMember> = emptyList(),
+  /**
+   * Design §58: constants of a `*Defaults` object (`<package>.<Owner>Defaults.<name>`) that only a hand-written function's default names
+   * (`SnackbarDefaults.actionColor`), as if a generated parameter's default named them.
+   */
+  val extraConstants: List<String> = emptyList(),
+  /**
    * Platform locals slice (design §45.8): remote-object COMMANDS (`pkg.Owner.name`) that also send an enum argument whatever its default
    * is, copied from the source as written (`showSnackbar(duration = if (actionLabel == null) Short else Indefinite)`). The host takes
    * the argument as optional: a bundle from before it was sent (no key) is the command called without it, so Compose's own default.
@@ -374,6 +384,14 @@ class Config(
   var publicConverterTypes: Set<String> = emptySet()
     get() = field + publicConverters
 }
+
+/**
+ * See [Config.handWrittenMembers]: member [key] of the remote object [owner] (a field's name, a command's `name(p:Type,…)`, or the member
+ * of a field's value, `currentSnackbarData.dismiss()`), recorded in the lock as [type]. [guest] is its text in the guest's class (null:
+ * another member's text uses it); [read] is the host's expression for a field, [invoke] the one for a command, over `state` and `args`.
+ * `{tag}` in a text is the member's lock tag, `{tag:<key>}` another's.
+ */
+data class HandWrittenMember(val owner: String, val key: String, val type: String, val guest: String?, val read: String?, val invoke: String?)
 
 /** See [Config.corpusCoveredBy]: [spec]'s samples are [samples] (ids, `#defaults` and `#explicit`) in the test [by]. */
 data class CorpusCoveredBy(val spec: String, val by: String, val samples: List<String>)
