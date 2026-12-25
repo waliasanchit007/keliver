@@ -5356,6 +5356,7 @@ The host's part of the 500 Buttons is 12 to 14 ms, with 0 to 0.9 % more; so gues
 |---|---|
 | a value kept in an object and used on another screen (or in a part of this one that is not inside the slot that read it) is the CURRENT one, and is reported | the host keeps the places around a widget, not every place there is; what a scope provided is known by its value and does cross |
 | a colour in a semantics block, or given to a factory that is not `@Composable`, has no place, and is resolved where the widget is | those are recorded without a composition around them |
+| a path of an app's own icon filled with `SolidColor(LocalContentColor.current)`, read outside a slot and drawn inside it, takes the slot's colour, in silence | an `ImageVector` and its `VectorPainter` do not carry the place |
 | an app's own component that puts a `MaterialTheme` of its own around its slot is one place less than the guest thinks | the generator knows a component's slots, not what it draws around them |
 | `luminance()` and the channels of `LocalContentColor.current` read INSIDE a library's slot are those of the theme snapshot, the colour around the guest's screen (what is drawn is right) | which of its colours a Button takes (enabled, disabled, its `colors`) is known by the host only |
 | the text style's numbers in a slot `SlotTextStyles` does not name are the theme snapshot's | Material animates or measures those (a text field's label, a large top bar's title), or the slot is an app's own |
