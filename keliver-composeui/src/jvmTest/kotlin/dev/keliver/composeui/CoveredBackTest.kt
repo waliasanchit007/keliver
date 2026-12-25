@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.window.Dialog
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventDispatcher
@@ -144,12 +145,34 @@ class CoveredBackTest {
     }
   }
 
-  /** A gesture that another handler follows goes on when something beside it is covered. */
-  @Test fun aGestureOfAnotherHandlerGoesOn() = runComposeUiTest {
-    show(after = { Handler("newer") }) { Handler("inner") }
-    runOnIdle { input.backStarted(NavigationEvent()) }
-    cover(true)
+  /** The windows here listen on the scene's dispatcher, and get [CoveredBack]'s child of it: a handler inside one still comes first. */
+  @Test fun aHandlerInADialogComesBeforeItsDismissal() = runComposeUiTest {
+    var enabled by mutableStateOf(true)
+    show { Dialog(onDismissRequest = { log += "dismiss" }) { Handler("inside", enabled) } }
     back()
-    assertEquals(listOf("newer"), log)
+    runOnIdle { enabled = false }
+    back()
+    assertEquals(listOf("inside", "dismiss"), log)
+  }
+
+  /** The platform may dispose its dispatcher before the content leaves. */
+  @Test fun coveredAfterTheDispatcherAroundIsDisposed() = runComposeUiTest {
+    var there by mutableStateOf(true)
+    show { if (there) Handler("inner") }
+    runOnIdle { there = false }
+    waitForIdle()
+    runOnIdle { root.navigationEventDispatcher.dispose() }
+    cover(true)
+    cover(false)
+  }
+
+  @Test fun withoutADispatcher() = runComposeUiTest {
+    var owners: Any? = "not composed"
+    val none = (LocalNavigationEventDispatcherOwner provides root).nullableLocal()
+    setContent {
+      CompositionLocalProvider(none provides null) { CoveredBack(covered) { owners = LocalNavigationEventDispatcherOwner.current } }
+    }
+    cover(true)
+    assertEquals(null, owners)
   }
 }

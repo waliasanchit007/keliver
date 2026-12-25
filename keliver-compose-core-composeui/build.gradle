@@ -13,6 +13,7 @@ redwoodBuild {
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization' // The tests' only: main declares no @Serializable type.
+apply from: rootProject.file('gradle/robolectric-offline.gradle')
 
 configurations {
   googleSamples { canBeConsumed = false }
@@ -97,6 +98,14 @@ kotlin {
     androidMain {
       dependencies {
         implementation libs.androidx.activity.compose
+      }
+    }
+    // WindowBackAndroidTest: a real dialog, with Android's own back dispatcher, under Robolectric.
+    androidUnitTest {
+      dependencies {
+        implementation libs.androidx.compose.ui.test.manifest
+        implementation libs.androidx.compose.ui.test.junit4
+        implementation libs.robolectric
       }
     }
     nonAndroidMain {
@@ -244,6 +253,9 @@ android {
 
   defaultConfig {
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+  }
+  testOptions {
+    unitTests.includeAndroidResources = true // Required by Robolectric.
   }
   sourceSets {
     androidTest {

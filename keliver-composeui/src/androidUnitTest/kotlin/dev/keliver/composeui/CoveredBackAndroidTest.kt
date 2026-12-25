@@ -19,7 +19,11 @@ package dev.keliver.composeui
 
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
@@ -29,13 +33,25 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.LifecycleOwner
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import androidx.navigationevent.setViewTreeNavigationEventDispatcherOwner
 import dev.keliver.RedwoodCodegenApi
 import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Assert.assertEquals
@@ -44,6 +60,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /** [CoveredBack] on Android's own back dispatcher, with Material's real drawer and search bar in the content that is covered. */
 @RunWith(RobolectricTestRunner::class)
@@ -134,6 +151,95 @@ class CoveredBackAndroidTest {
     cover(false)
     back()
     assertEquals(listOf("on show", "inner"), log)
+  }
+
+  /** A back pressed in the newest dialog: Android sends it to the dialog's own dispatcher. */
+  private fun backInDialog() {
+    rule.runOnIdle { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+    rule.waitForIdle()
+  }
+
+  /** An app widget's own dialog is a window with a dispatcher of its own: a handler inside it is there, before its dismissal. */
+  @Test fun aHandlerInADialogTakesTheDialogsBack() {
+    show {
+      CoveredBack(covered = false) {
+        Dialog(onDismissRequest = { log += "dismiss" }) {
+          BackHandler { log += "inside" }
+          Text("dialog")
+        }
+      }
+    }
+    backInDialog()
+    assertEquals(listOf("inside"), log)
+    // Covered and on show again, with the dialog still open.
+    cover(true)
+    cover(false)
+    backInDialog()
+    assertEquals(listOf("inside", "inside"), log)
+  }
+
+  /** Activity 1.12 and later: the activity's view and each dialog's have a navigation event dispatcher, set by hand here. */
+  @Test fun aDialogKeepsItsOwnNavigationEventDispatcher() {
+    class Window : NavigationEventDispatcherOwner {
+      val input = DirectNavigationEventInput()
+      override val navigationEventDispatcher = NavigationEventDispatcher().also { it.addInput(input) }
+    }
+
+    val activity = Window()
+    val dialog = Window()
+
+    @Composable fun Handler(name: String) =
+      NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = { log += name })
+    rule.runOnUiThread { rule.activity.window.decorView.setViewTreeNavigationEventDispatcherOwner(activity) }
+    rule.setContent {
+      Handler("on show")
+      CoveredBack(covered) {
+        CoveredBack(covered = false) {
+          Handler("inner")
+          Dialog(onDismissRequest = {}) {
+            val view = LocalView.current
+            remember(view) { view.setViewTreeNavigationEventDispatcherOwner(dialog) }
+            Handler("inside")
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    for (now in listOf(false, true, false)) {
+      cover(now)
+      rule.runOnIdle { activity.input.backCompleted() }
+      rule.runOnIdle { dialog.input.backCompleted() }
+    }
+    assertEquals(listOf("inner", "inside", "on show", "inside", "inner", "inside"), log)
+  }
+
+  /** A screen that says it is on show, inside one that is covered. */
+  @Test fun coveredInCoveredContent() {
+    covered = true
+    show { CoveredBack(covered = false) { BackHandler { log += "inner" } } }
+    back()
+    cover(false)
+    back()
+    assertEquals(listOf("on show", "inner"), log)
+  }
+
+  /** An app that embeds Keliver and provides an owner of its own: the content stays on it. */
+  @Test fun anOwnerThatIsProvidedExplicitly() {
+    val own = object : OnBackPressedDispatcherOwner, LifecycleOwner by rule.activity {
+      override val onBackPressedDispatcher = OnBackPressedDispatcher()
+    }
+    rule.setContent {
+      CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides own) {
+        BackHandler { log += "on show" }
+        CoveredBack(covered) { BackHandler { log += "inner" } }
+      }
+    }
+    rule.waitForIdle()
+    for (now in listOf(false, true, false)) {
+      cover(now)
+      rule.runOnIdle { own.onBackPressedDispatcher.onBackPressed() }
+    }
+    assertEquals(listOf("inner", "on show", "inner"), log)
   }
 
   /** The gesture is cancelled for the handler that followed it, and the next back goes to the screen on show. */

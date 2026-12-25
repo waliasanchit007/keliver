@@ -17,7 +17,12 @@ package dev.keliver.composeui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidedValue
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 /** The navigation event dispatcher, which [CoveredBack] covers, is the only one here. */
 @Composable
 internal actual fun coveredPlatformBack(covered: Boolean): ProvidedValue<*>? = null
+
+/** The scene provides its own to every window, so [owner] takes its place in all of them. */
+@Composable
+internal actual fun provideInThisWindow(owner: ChildOwner): ProvidedValue<*> = LocalNavigationEventDispatcherOwner provides owner
