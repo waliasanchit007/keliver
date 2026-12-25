@@ -70,7 +70,8 @@ public enum class KeliverNavDropReason {
    * A tap arrived during the preparation: the route was composed fresh, inline. (A tap right after a back is none of these: the
    * kept entry is bound. It is dropped at the tap only when the one who calls `navigate` is a coroutine of the visit before,
    * which is still running and so cannot be told from a leaked one, or when its content throws as it goes back to the shell:
-   * that is an error of the screen like any other thrown while composing, which a host ends the session for.)
+   * that is an error of the screen like any other thrown while composing, which a host ends the session for. Such a
+   * coroutine is not reported as a leak, so a visit that navigates this way is prepared again, and dropped again, every time.)
    */
   Tap,
 
