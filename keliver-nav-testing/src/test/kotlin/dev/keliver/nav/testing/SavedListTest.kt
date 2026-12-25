@@ -86,20 +86,22 @@ import kotlinx.serialization.json.Json
  * inside a row.
  */
 class SavedListTest {
-  /** What each row holds: the last composition's. */
+  /** What each row holds, in the screen on show (it has its route) and in the prepared one (it has none yet). */
   private val typed = mutableMapOf<String, MutableState<String>>()
+  private val prepared = mutableMapOf<String, MutableState<String>>()
 
   @Composable
-  private fun Row(name: String) {
+  private fun Row(name: String, profile: Route.Profile?) {
     Text(name)
-    typed[name] = rememberSaveable { mutableStateOf("") }
+    val rows = if (profile == null) prepared else typed
+    rows[name] = rememberSaveable { mutableStateOf("") }
   }
 
-  private val kind = KeliverNavKind.simple<Route, Route.Profile>("profile", { it as? Route.Profile }) { _ ->
+  private val kind = KeliverNavKind.simple<Route, Route.Profile>("profile", { it as? Route.Profile }) { profile ->
     LazyColumn {
       items(100, key = { "row-$it" }) { index ->
-        Row("row $index")
-        if (index == 3) LazyRow { items(5) { Row("inner $it") } }
+        Row("row $index", profile)
+        if (index == 3) LazyRow { items(5) { Row("inner $it", profile) } }
       }
     }
   }
@@ -140,8 +142,8 @@ class SavedListTest {
         CompositionLocalProvider(
           LocalHostFeatures provides setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
         ) {
-          KeliverNavHost(nav, KeliverNavRetention(CoreKeliverNavFrame, 2), { KeliverNavEntryRetention.Retain }, KeliverNavKinds(kind)) { _ ->
-            KeliverNavPrepare(nav, kind)
+          KeliverNavHost(nav, KeliverNavRetention(CoreKeliverNavFrame, 2), { KeliverNavEntryRetention.Retain }, KeliverNavKinds(kind)) { route ->
+            if (route is Route.Profile) kind.Destination(route) else KeliverNavPrepare(nav, kind)
           }
         }
       }
@@ -172,10 +174,10 @@ class SavedListTest {
 
   private fun TestScope.rowsComeBack(kept: (Map<String, List<Any?>>) -> Map<String, List<Any?>>) {
     val first = Life(this)
-    val prepared = typed.getValue("row 2")
+    val row = prepared.getValue("row 2")
     nav.navigate(Route.Profile(7))
     first.settle()
-    assertSame(prepared, typed.getValue("row 2"), "the screen on show is the prepared one")
+    assertSame(row, typed.getValue("row 2"), "the screen on show is the prepared one")
     typed.getValue("row 2").value = "a comment"
     typed.getValue("inner 1").value = "another"
     var saved = kept(first.end())
