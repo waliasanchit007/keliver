@@ -382,7 +382,7 @@ fun slotMessage(name: String, t: TypeRef): String? {
       "`$shape` must answer the host at once (K13), and the guest runs a message away. " +
         "Handle the change in an event that does not need an answer, and decide in the guest ($DESIGN §11)."
     SlotKind.K14 ->
-      "`$shape` runs on every pointer event, on the host (K14). Use `Modifier.clickable` for a tap, `Modifier.draggable` or `anchoredDraggable` for a drag, and `Modifier.transformable` for a pinch ($DESIGN §11)."
+      "`$shape` runs on every pointer event, on the host (K14). Use `Modifier.clickable` for a tap, `combinedClickable` for a long press or a double tap, `Modifier.draggable` or `anchoredDraggable` for a drag, and `Modifier.transformable` for a pinch ($DESIGN §11)."
     SlotKind.K10 ->
       "`$shape` is a block the host runs (K10), and the guest does not record it here. " + recordedAlternative((t.receiver ?: t.functionParams.firstOrNull())?.fq) + " ($DESIGN §10)."
     SlotKind.K5 ->

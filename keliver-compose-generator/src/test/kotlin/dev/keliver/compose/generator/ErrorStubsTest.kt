@@ -119,8 +119,8 @@ class ErrorStubsTest {
   }
 
   private val layout = "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."
-  private val pointer = "raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch."
-  private val gestures = "gesture detectors read raw pointer events on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch."
+  private val pointer = "raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch."
+  private val gestures = "gesture detectors read raw pointer events on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch."
   private val android = "and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."
   private val resources = "and a guest has none."
 
