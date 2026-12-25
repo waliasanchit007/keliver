@@ -148,7 +148,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
 
 private val declaration = Regex(
   "^(?:@\\w+(?:\\([^)]*\\))?\\s+)*public\\s+(?:(?:value|data|sealed|enum|annotation|abstract|open|inline|operator|infix|const|suspend|fun)\\s+)*?" +
-    "(class|interface|object|typealias|fun|val|var)\\s+(?:<[^>]*>\\s*)?([A-Za-z_][\\w.]*)",
+    "(class|interface|object|typealias|fun(?!\\s+interface\\b)|val|var)\\s+(?:<[^>]*>\\s*)?([A-Za-z_][\\w.]*)",
 )
 
 /**
@@ -356,6 +356,7 @@ private fun slotType(p: JsonObject): String = when (p.str("slotArg")) {
   "padding" -> "@Composable (PaddingValues) -> Unit"
   "inline" -> "Map<String, InlineTextContent>"
   "placer" -> "@Composable (innerTextField: @Composable () -> Unit) -> Unit"
+  "state" -> "@Composable (${simple(p.str("slotArgType") ?: "Any")}) -> Unit"
   else -> "@Composable " + (p.str("scope")?.let { "${simple(it)}." } ?: "") + "() -> Unit"
 }
 
@@ -528,10 +529,12 @@ private fun shortName(fq: String): String {
 
 private fun StringBuilder.unsupportedSection(g: LlmsGroup, catalog: Set<String>) {
   val config = g.config ?: return
-  class Item(val names: List<String>, val message: String, val kind: String)
+
+  // [overloads]: the config says the guest has the name and only some of its overloads are stubs (`RoundedCornerShape(8f)`).
+  class Item(val names: List<String>, val message: String, val kind: String, val overloads: Boolean = false)
   val items = mutableListOf<Item>()
   for (s in config.objs("stubMessages")) {
-    items += Item(s.arr("match").map { shortName(it.jsonPrimitive.content) }, s.getValue("message").jsonPrimitive.content, s.str("kind") ?: "curated")
+    items += Item(s.arr("match").map { shortName(it.jsonPrimitive.content) }, s.getValue("message").jsonPrimitive.content, s.str("kind") ?: "curated", s.bool("overloads"))
   }
   for (s in config.objs("extraStubs")) items += Item(listOf(shortName(s.getValue("name").jsonPrimitive.content)), s.getValue("message").jsonPrimitive.content, "never")
   for (s in config.objs("errors")) {
@@ -549,7 +552,7 @@ private fun StringBuilder.unsupportedSection(g: LlmsGroup, catalog: Set<String>)
     // A stub for one overload of a name the group also generates (Slider's SliderState overload) is not "Slider is not
     // supported": it says so. Identical lines (two configs naming the same stub) are written once.
     val lines = ofKind.sortedWith(compareBy({ it.names.firstOrNull() ?: "" }, { it.message })).map { i ->
-      val names = i.names.distinct().sorted().joinToString(", ") { if (it in catalog) "other overloads of `$it`" else "`$it`" }
+      val names = i.names.distinct().sorted().joinToString(", ") { if (i.overloads || it in catalog) "other overloads of `$it`" else "`$it`" }
       "- $names: ${i.message.replace(Regex("\\s+"), " ")}\n"
     }
     lines.distinct().forEach { append(it) }
@@ -584,7 +587,7 @@ private fun StringBuilder.iconsBody(g: LlmsGroup) {
  */
 private fun unsupportedMatchers(input: LlmsInput): List<Regex> =
   input.groups.mapNotNull { it.config }.flatMap { c ->
-    c.objs("stubMessages").flatMap { s -> s.arr("match").map { it.jsonPrimitive.content } } +
+    c.objs("stubMessages").filterNot { it.bool("overloads") }.flatMap { s -> s.arr("match").map { it.jsonPrimitive.content } } +
       c.objs("extraStubs").filter { it["kind"]?.jsonPrimitive?.content != "fun" }.map { it.getValue("name").jsonPrimitive.content } +
       (c["typeMessages"] as? JsonObject)?.keys.orEmpty()
   }.distinct().map { glob -> Regex(glob.split('*').joinToString(".*") { Regex.escape(it) } + "(\\..*)?") }
@@ -688,7 +691,7 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("### A second screen, your data, a screen you already have\n\n")
   append("- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. ")
   append("It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. ")
-  append("On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host has none, so give a pushed screen a back button.\n")
+  append("On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.\n")
   append("- There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).\n")
   append("- For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.\n")
   append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` ")

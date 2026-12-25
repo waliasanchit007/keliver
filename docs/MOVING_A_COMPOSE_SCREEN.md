@@ -17,7 +17,7 @@ To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` i
 | `androidx.compose.runtime.*` (`remember`, `mutableStateOf`, `LaunchedEffect`, `collectAsState`, `@Composable`) | unchanged |
 | `androidx.compose.ui.geometry.*` (`Offset`, `Size`, `Rect`) | unchanged |
 | `androidx.compose.ui`, `foundation`, `material3`, `animation` | the same path under `dev.keliver.compose` |
-| `androidx.activity.compose.BackHandler` | `dev.keliver.compose.BackHandler` |
+| `androidx.activity.compose.BackHandler` | `dev.keliver.activity.compose.BackHandler` |
 | `coil3.compose.AsyncImage` | `dev.keliver.coil3.compose.AsyncImage` (see [the coil page](agent/coil.md)) |
 
 A name that exists in Compose but not in Keliver fails to compile with a message that says what to use
@@ -52,6 +52,20 @@ APIs.
   `keliver.portal.json` wires the module into both hosts and the editor. [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md)
   shows how, and what has not been tried yet. The `keliver-bridge*` libraries publish with 0.5.0. Haptics
   need no bridge: `LocalHapticFeedback` is in the guest, as in Compose.
+- **The wallpaper's colours** (`dynamicLightColorScheme(context)` in your `Theme.kt`): write
+  `val colorScheme = if (isSystemInDarkTheme()) DarkColorScheme else LightColorScheme` and drop the
+  `Build.VERSION` and `LocalContext` branch. If you want the wallpaper's colours, pass no `colorScheme`
+  to `MaterialTheme` and set `DYNAMIC_COLOR` to `true` in your Android host's `KeliverLine.kt`: the
+  screen then draws with the host's theme (Android 12 or later).
+
+Some things that look like they need a change do not:
+
+- `Dialog` and `Popup` are in the core group and need no host flag (`AlertDialog`, `DropdownMenu` and
+  sheets do: section 5). A `PopupPositionProvider` of your own does not compile.
+- `TextField` and `BasicTextField` take a `TextFieldValue`, as well as a `String`.
+- `stickyHeader` is in lazy lists and grids.
+- An enum in `rememberSaveable` needs no `Saver`. Two rare cases do, and the log names them
+  ([what a screen saves](DEVICE_HOST.md#what-a-screen-saves-a-rotation-and-a-process-death-the-05-lines-hosts)).
 
 ## 3. Navigation
 
@@ -101,8 +115,9 @@ screen, and what the user typed in `rememberSaveable`.
 On Android the back stack survives a rotation and a process death when the route type and every route are
 `@Serializable`, as above (the app needs the Kotlin serialization plugin, which `keliver-init` applies).
 
-**On iOS a swipe from the leading edge is a back press** on a 0.5 host, as system back is on Android. A
-0.4 host has none, and many people look for a button: give each pushed screen one.
+**On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler** (a `BackHandler`,
+or the pop of `KeliverNavHost`), as system back does on Android; 0.4 hosts have none. Many people look for a
+button: give each pushed screen one.
 
 The screen pops when the back gesture ends. `NavHost`'s preview of the previous screen under the
 finger (Android's predictive back) is not there yet; [what a person sees](DEVICE_HOST.md) is under
@@ -118,14 +133,60 @@ draw it; the device and the compiled preview do. A photo or another bitmap is an
 `AsyncImage`.
 
 A bundle carries no `res/` folder, so your brand's font and any image that must be there without a
-network belong to the host. Register them by name before the first screen (Android: in
-`Application.onCreate`; iOS: before the host starts):
+network belong to the host. Register them by name, once, before the first screen. On Android that is
+`onCreate` of the host's `Application` (`HostApp.kt`, or your own class if the host is a module of your
+app), before `keliver.start()`, with the files in that module's `res/`.
 
 ```kotlin
-// host: import dev.keliver.compose.core.composeui.HostResources
+// Android host: import dev.keliver.compose.core.composeui.HostResources
 HostResources.registerFontFamily("Brand", FontFamily(Font(R.font.brand_regular), Font(R.font.brand_bold, FontWeight.Bold)))
 HostResources.registerPainter("logo") { painterResource(R.drawable.logo) }
 ```
+
+On iOS there is no `R.`: add the files to the app target in Xcode, and read their bytes in
+`host-ios`'s `MainViewController.kt`. These lines compile; they have not been run on a device.
+
+```kotlin
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font
+import dev.keliver.compose.core.composeui.HostResources
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import org.jetbrains.skia.Image
+import platform.Foundation.NSBundle
+import platform.Foundation.NSData
+import platform.Foundation.dataWithContentsOfFile
+import platform.posix.memcpy
+
+private var brandRegistered = false
+
+private fun registerBrand() {
+  if (brandRegistered) return
+  brandRegistered = true
+  HostResources.registerFontFamily(
+    "Brand",
+    FontFamily(
+      Font("brand_regular", bundled("brand_regular", "ttf")),
+      Font("brand_bold", bundled("brand_bold", "ttf"), FontWeight.Bold),
+    ),
+  )
+  val logo = BitmapPainter(Image.makeFromEncoded(bundled("logo", "png")).toComposeImageBitmap())
+  HostResources.registerPainter("logo") { logo }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun bundled(name: String, type: String): ByteArray {
+  val path = NSBundle.mainBundle.pathForResource(name, type) ?: error("$name.$type is not in the app")
+  val data = NSData.dataWithContentsOfFile(path) ?: error("cannot read $path")
+  return ByteArray(data.length.toInt()).apply { usePinned { memcpy(it.addressOf(0), data.bytes, data.length) } }
+}
+```
+
+Call `registerBrand()` in `MainViewController()`, before `Keliver.viewController()`.
 
 ```kotlin
 // guest: in place of FontFamily(Font(R.font.…)) and painterResource(R.drawable.…)
@@ -141,5 +202,5 @@ host with a new font or image before the bundle that names it.
 Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can
 use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. The flags are
 the host's half: to compile a screen that uses one, the guest also depends on
-`dev.keliver:keliver-compose-material3-overlays-compose` (dialogs, menus, sheets) or
+`dev.keliver:keliver-compose-material3-overlays-compose` (`AlertDialog`, menus, sheets) or
 `dev.keliver:keliver-compose-material3-pickers-compose` (date and time pickers).

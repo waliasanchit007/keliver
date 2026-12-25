@@ -74,7 +74,17 @@ data class ValuesEntry(
   @OptIn(ExperimentalSerializationApi::class)
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   val defaults: Map<String, String>? = null,
-)
+  /** Those of [defaults] that were changed on purpose after they were recorded (the config's `changedDefaults`), with the reason. */
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val changedDefaults: Map<String, ChangedDefault>? = null,
+) {
+  /** This entry, whose [key] is the lock's, with the defaults [now], joined with those of [old] (the entry it was). */
+  internal fun recording(key: String, old: ValuesEntry?, now: Map<String, String>, record: DefaultsRecord): ValuesEntry {
+    val merged = record.merge(key, old?.defaults, now)
+    return copy(defaults = merged, changedDefaults = record.changes(key, old?.defaults, old?.changedDefaults, merged))
+  }
+}
 
 /**
  * Builds the new lock from what the generator emitted. It is NOT seeded from the old lock: a key the
@@ -107,7 +117,7 @@ class ValuesLockBuilder internal constructor(private val old: ValuesLock, privat
       lateRequiredFields("producer", key, existing, wire, required)?.let { problems += it }
       if (wire.any { it !in existing.wire }) appended = true
       existing.copy(wire = wire.associateWith { existing.wire[it] ?: newLevel })
-    }.let { it.copy(defaults = record.merge(key, existing?.defaults, defaults)) }
+    }.recording(key, existing, defaults, record)
     producers[key] = entry
     return entry
   }
@@ -119,7 +129,7 @@ class ValuesLockBuilder internal constructor(private val old: ValuesLock, privat
    */
   fun keep(key: String, defaults: Map<String, String> = emptyMap()): ValuesEntry? = old.producers[key]?.let { existing ->
     val leftOut = defaults.filterKeys { it in (existing.defaults?.keys ?: existing.wire.keys) }
-    existing.copy(defaults = record.merge(key, existing.defaults, leftOut)).also { producers[key] = it }
+    existing.recording(key, existing, leftOut, record).also { producers[key] = it }
   }
 
   fun build(): ValuesLock = ValuesLock(
@@ -149,7 +159,7 @@ fun checkValuesAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = buil
       now.tag != entry.tag -> add("producer $key changed its tag")
       now.since != entry.since -> add("producer $key changed its level")
       entry.wire.any { (p, level) -> now.wire[p] != level } -> add("producer $key stopped sending a parameter, or changed when it started")
-      else -> addAll(defaultProblems("producer $key", entry.defaults, now.defaults) { it in entry.wire })
+      else -> addAll(defaultProblems("producer $key", entry.defaults, now.defaults, now.changedDefaults) { it in entry.wire })
     }
   }
   for ((key, entry) in old.scopes) {
@@ -159,7 +169,7 @@ fun checkValuesAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = buil
       now.tag != entry.tag -> add("scope member $key changed its tag")
       now.since != entry.since -> add("scope member $key changed its level")
       entry.wire.any { (p, level) -> now.wire[p] != level } -> add("scope member $key stopped sending a parameter, or changed when it started")
-      else -> addAll(defaultProblems("scope member $key", entry.defaults, now.defaults) { it in entry.wire })
+      else -> addAll(defaultProblems("scope member $key", entry.defaults, now.defaults, now.changedDefaults) { it in entry.wire })
     }
   }
   addAll(checkFormsAppendOnly(old, new))

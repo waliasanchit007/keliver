@@ -67,7 +67,7 @@ compose.material3.IconButtonColors values
 compose.material3.IconToggleButtonColors values
 compose.material3.ListItemColors values
 compose.material3.MenuItemColors values
-compose.material3.ModalBottomSheetProperties stub
+compose.material3.ModalBottomSheetProperties values
 compose.material3.ModalWideNavigationRailProperties stub
 compose.material3.NavigationBarItemColors values
 compose.material3.NavigationItemColors values
@@ -102,7 +102,6 @@ compose.ui.BiasAlignment values
 compose.ui.FrameRateCategory stub
 compose.ui.graphics.BlendMode values
 compose.ui.graphics.BlendModeColorFilter stub
-compose.ui.graphics.BlurEffect stub
 compose.ui.graphics.Brush values
 compose.ui.graphics.ColorFilter values
 compose.ui.graphics.ColorMatrix stub
@@ -112,12 +111,9 @@ compose.ui.graphics.GraphicsLayerScope stub
 compose.ui.graphics.ImageBitmapConfig stub
 compose.ui.graphics.Interpolatable stub
 compose.ui.graphics.LightingColorFilter stub
-compose.ui.graphics.Matrix stub
-compose.ui.graphics.OffsetEffect stub
 compose.ui.graphics.PathEffect values
 compose.ui.graphics.PathFillType values
 compose.ui.graphics.PathSegment stub
-compose.ui.graphics.RenderEffect stub
 compose.ui.graphics.Shader stub
 compose.ui.graphics.Shadow values
 compose.ui.graphics.Shape values
@@ -161,11 +157,9 @@ compose.ui.text.input.EditingBuffer stub
 compose.ui.text.input.FinishComposingTextCommand stub
 compose.ui.text.input.ImeOptions stub
 compose.ui.text.input.MoveCursorCommand stub
-compose.ui.text.input.OffsetMapping stub
 compose.ui.text.input.SetComposingRegionCommand stub
 compose.ui.text.input.SetComposingTextCommand stub
 compose.ui.text.input.SetSelectionCommand stub
-compose.ui.text.input.TransformedText stub
 compose.ui.text.style.BaselineShift values
 compose.ui.text.style.Hyphens values
 compose.ui.text.style.LineBreak values

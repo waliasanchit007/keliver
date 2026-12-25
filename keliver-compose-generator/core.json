@@ -216,6 +216,8 @@
     "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
     "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)",
     "androidx.compose.material3.ExposedDropdownMenuDefaults#TrailingIcon(expanded,modifier)",
+    "androidx.compose.material3.SearchBarDefaults#InputField(query,onQueryChange,onSearch,expanded,onExpandedChange,modifier,enabled,placeholder,leadingIcon,trailingIcon,colors,interactionSource)",
+    "androidx.compose.material3.BottomSheetDefaults#DragHandle(modifier,width,height,shape,color)",
     "androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.MultiChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)",
@@ -313,7 +315,46 @@
     "androidx.compose.ui.unit",
     "androidx.compose.ui.window"
   ],
+  "factoryOnly": ["androidx.compose.material3.*Colors"],
   "stubMessages": [
+    {"match": ["androidx.compose.foundation.shape.GenericShape"], "kind": "never",
+     "message": "a GenericShape's block runs on the host for each size, which a guest cannot answer. Use RoundedCornerShape or CutCornerShape; for an outline of your own draw a Path of the size you are given: Modifier.drawBehind { drawPath(path, color) }, or clipPath(path) { … } in a draw block."},
+    {"match": ["androidx.compose.ui.graphics.Outline"], "kind": "never",
+     "message": "an Outline is what a shape of your own answers, and a shape runs on the host. Use RoundedCornerShape or CutCornerShape, or draw a Path in Modifier.drawBehind."},
+    {"match": ["androidx.compose.foundation.shape.AbsoluteRoundedCornerShape"], "kind": "curated",
+     "message": "use RoundedCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout."},
+    {"match": ["androidx.compose.foundation.shape.AbsoluteCutCornerShape"], "kind": "curated",
+     "message": "use CutCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout."},
+    {"match": ["androidx.compose.foundation.shape.RoundedCornerShape", "androidx.compose.foundation.shape.CutCornerShape", "androidx.compose.foundation.shape.CornerSize"], "overloads": true, "kind": "curated",
+     "message": "a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp)."},
+    {"match": ["androidx.compose.ui.graphics.Shader", "androidx.compose.ui.graphics.ShaderBrush", "androidx.compose.ui.graphics.ImageShader", "androidx.compose.ui.graphics.LinearGradientShader", "androidx.compose.ui.graphics.RadialGradientShader", "androidx.compose.ui.graphics.SweepGradientShader", "androidx.compose.ui.graphics.CompositeShader", "androidx.compose.ui.graphics.CompositeShaderBrush"], "kind": "never",
+     "message": "a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage."},
+    {"match": ["androidx.compose.ui.graphics.ColorMatrix", "androidx.compose.ui.graphics.ColorMatrixColorFilter", "androidx.compose.ui.graphics.LightingColorFilter"], "kind": "curated",
+     "message": "the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey)."},
+    {"match": ["androidx.compose.ui.graphics.painter.BrushPainter"], "kind": "curated",
+     "message": "a brush is drawn by a modifier in the guest. Use Modifier.background(brush), or drawRect(brush) in Modifier.drawBehind."},
+    {"match": ["androidx.compose.ui.graphics.ImageBitmap"], "kind": "never",
+     "message": "an ImageBitmap's pixels stay on the host. Use AsyncImage with a URL, an icon of the icon group, an image the host registers, or draw in a Canvas."},
+    {"match": ["androidx.compose.ui.graphics.shadow.*", "androidx.compose.ui.draw.dropShadow", "androidx.compose.ui.draw.innerShadow"], "kind": "curated",
+     "message": "a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface."},
+    {"match": ["androidx.compose.ui.layout.FixedScale", "androidx.compose.ui.layout.ScaleFactor"], "kind": "curated",
+     "message": "the guest's scales are ContentScale's own. Use ContentScale.Crop, Fit, FillWidth, FillHeight, FillBounds, Inside or None, with Modifier.size for a fixed size or Modifier.scale for a factor."},
+    {"match": ["androidx.compose.ui.BiasAbsoluteAlignment", "androidx.compose.ui.AbsoluteAlignment"], "kind": "curated",
+     "message": "use BiasAlignment(horizontalBias, verticalBias), BiasAlignment.Horizontal(bias) or an Alignment constant (Alignment.TopStart): start and end change sides in a right-to-left layout."},
+    {"match": ["androidx.compose.ui.unit.Constraints"], "kind": "never",
+     "message": "Constraints belong to custom layouts, which measure on the host. Use Modifier.size, widthIn, heightIn, sizeIn, fillMaxWidth or aspectRatio."},
+    {"match": ["androidx.compose.ui.unit.DpRect", "androidx.compose.ui.unit.IntRect"], "kind": "curated",
+     "message": "nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own."},
+    {"match": ["androidx.compose.ui.unit.Velocity"], "kind": "curated",
+     "message": "nothing in the guest takes one: flings run on the host. Keep a speed in a Float, or in an androidx.compose.ui.geometry.Offset."},
+    {"match": ["androidx.compose.material3.ModalWideNavigationRailProperties"], "kind": "curated",
+     "message": "the window of the rail keeps the host's settings. Leave it out."},
+    {"match": ["androidx.compose.material3.RippleConfiguration", "androidx.compose.material3.LocalRippleConfiguration"], "kind": "curated",
+     "message": "the ripple is the host's. Leave it out: the theme's ripple applies."},
+    {"match": ["androidx.compose.animation.core.PathEasing"], "kind": "curated",
+     "message": "use CubicBezierEasing(a, b, c, d) or one of FastOutSlowInEasing, LinearOutSlowInEasing, FastOutLinearInEasing and LinearEasing; for a curve with more points use keyframes { … }."},
+    {"match": ["androidx.compose.animation.core.keyframesWithSpline", "androidx.compose.animation.core.KeyframesWithSplineSpec"], "kind": "curated",
+     "message": "use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them."},
     {"match": ["androidx.compose.ui.input.key.*"], "kind": "never",
      "message": "a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element."},
     {"match": ["androidx.compose.foundation.relocation.*"], "kind": "notYet",
@@ -325,7 +366,7 @@
     {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "never",
      "message": "this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame, or the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
     {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "never",
-     "message": "not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops)."},
+     "message": "not generated, by design: this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops)."},
     {"match": ["androidx.compose.material3.Divider"], "kind": "never",
      "message": "Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height."},
     {"match": ["androidx.compose.ui.layout.Layout", "androidx.compose.ui.layout.SubcomposeLayout"], "kind": "never",
@@ -343,7 +384,7 @@
     {"match": ["androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.scrollableArea"], "kind": "notYet",
      "message": "Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host. Use Modifier.scrollable(state, orientation) over a ScrollState, or verticalScroll, horizontalScroll, LazyColumn or LazyRow."},
     {"match": ["androidx.compose.material3.rememberSwipeToDismissBoxState"], "kind": "never",
-     "message": "the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }."},
+     "message": "the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag. Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }."},
     {"match": ["androidx.compose.ui.unit.takeOrElse", "androidx.compose.ui.graphics.takeOrElse"], "kind": "curated",
      "message": "'block': `takeOrElse { … }` is not in the generated API. Use `if (value.isSpecified) value else other`."},
     {"match": ["androidx.compose.foundation.layout.FlexBox*", "androidx.compose.foundation.layout.Flex*", "androidx.compose.foundation.layout.Grid*"], "kind": "notYet",
@@ -401,20 +442,20 @@
   ],
   "typeMessages": {
     "androidx.compose.ui.text.TextLayoutResult": "a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.",
-    "androidx.compose.foundation.text.TextAutoSize": "auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow.",
+    "androidx.compose.foundation.text.TextAutoSize": "auto-sized text is not in the generated API yet. Use fontSize with maxLines and overflow.",
     "androidx.compose.foundation.gestures.FlingBehavior": "custom fling behaviour runs per frame on the host.",
     "androidx.compose.foundation.OverscrollEffect": "custom overscroll runs per frame on the host.",
     "androidx.compose.foundation.gestures.TargetedFlingBehavior": "custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling).",
     "androidx.compose.ui.input.nestedscroll.NestedScrollConnection": "a nested-scroll connection runs per scroll delta on the host. The pager's own applies.",
-    "androidx.compose.foundation.interaction.MutableInteractionSource": "interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.",
+    "androidx.compose.foundation.interaction.MutableInteractionSource": "interaction sources are host state. Leave it out: the host makes its own, with the same press and ripple.",
     "androidx.compose.foundation.Indication": "custom indications run per frame on the host. Leave it out: the theme's ripple applies.",
-    "androidx.compose.ui.unit.IntSize": "sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.",
+    "androidx.compose.ui.unit.IntSize": "sizes are measured on the host, and the end of the host's animation is not reported to the guest yet. Leave it out.",
     "androidx.compose.ui.layout.LayoutBoundsHolder": "a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.",
     "androidx.compose.foundation.text.input.InputTransformation": "an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers).",
-    "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation)."
+    "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: use a field that takes a value and an onValueChange, and give it a VisualTransformation of your own (or PasswordVisualTransformation)."
   },
-  "handWrittenFunctions": ["androidx.compose.foundation.layout.WindowInsets", "androidx.compose.foundation.layout.add", "androidx.compose.foundation.layout.exclude", "androidx.compose.foundation.layout.union", "androidx.compose.foundation.layout.only", "androidx.compose.foundation.layout.asPaddingValues", "androidx.compose.animation.AnimatedContent", "androidx.compose.animation.SharedTransitionLayout", "androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.animation.slideIn", "androidx.compose.animation.slideOut", "androidx.compose.animation.slideInHorizontally", "androidx.compose.animation.slideOutHorizontally", "androidx.compose.animation.slideInVertically", "androidx.compose.animation.slideOutVertically", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior", "androidx.compose.foundation.gestures.anchoredDraggable", "androidx.compose.foundation.gestures.DraggableAnchors", "androidx.compose.ui.text.TextRange", "androidx.compose.foundation.LocalIndication", "androidx.compose.material3.ripple", "androidx.compose.foundation.isSystemInDarkTheme", "androidx.compose.foundation.layout.absolutePadding", "androidx.compose.foundation.layout.absoluteOffset", "androidx.compose.foundation.layout.size", "androidx.compose.foundation.layout.requiredSize", "androidx.compose.ui.unit.DpOffset", "androidx.compose.ui.unit.DpSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.TextUnit", "androidx.compose.ui.unit.lerp", "androidx.compose.ui.unit.takeOrElse", "androidx.compose.ui.unit.toOffset", "androidx.compose.ui.unit.toSize", "androidx.compose.ui.text.rememberTextMeasurer", "androidx.compose.material3.MaterialTheme", "androidx.compose.material3.ProvideTextStyle", "androidx.compose.material3.lightColorScheme", "androidx.compose.material3.darkColorScheme", "androidx.compose.material3.contentColorFor", "androidx.compose.foundation.lazy.grid.GridItemSpan"],
-  "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade", "InlineContent", "SharedTransitionLayout", "ContentEpoch", "EntrySection", "ThemeScope"],
+  "handWrittenFunctions": ["androidx.compose.foundation.layout.WindowInsets", "androidx.compose.foundation.layout.add", "androidx.compose.foundation.layout.exclude", "androidx.compose.foundation.layout.union", "androidx.compose.foundation.layout.only", "androidx.compose.foundation.layout.asPaddingValues", "androidx.compose.animation.AnimatedContent", "androidx.compose.animation.SharedTransitionLayout", "androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.animation.slideIn", "androidx.compose.animation.slideOut", "androidx.compose.animation.slideInHorizontally", "androidx.compose.animation.slideOutHorizontally", "androidx.compose.animation.slideInVertically", "androidx.compose.animation.slideOutVertically", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior", "androidx.compose.foundation.gestures.anchoredDraggable", "androidx.compose.foundation.gestures.DraggableAnchors", "androidx.compose.ui.text.TextRange", "androidx.compose.foundation.LocalIndication", "androidx.compose.material3.ripple", "androidx.compose.foundation.isSystemInDarkTheme", "androidx.compose.foundation.layout.absolutePadding", "androidx.compose.foundation.layout.absoluteOffset", "androidx.compose.foundation.layout.size", "androidx.compose.foundation.layout.requiredSize", "androidx.compose.ui.unit.DpOffset", "androidx.compose.ui.unit.DpSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.TextUnit", "androidx.compose.ui.unit.lerp", "androidx.compose.ui.unit.takeOrElse", "androidx.compose.ui.unit.toOffset", "androidx.compose.ui.unit.toSize", "androidx.compose.ui.text.rememberTextMeasurer", "androidx.compose.material3.MaterialTheme", "androidx.compose.material3.ProvideTextStyle", "androidx.compose.material3.lightColorScheme", "androidx.compose.material3.darkColorScheme", "androidx.compose.material3.contentColorFor", "androidx.compose.foundation.lazy.grid.GridItemSpan", "androidx.compose.material3.SnackbarHost", "androidx.compose.material3.Snackbar"],
+  "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade", "InlineContent", "SharedTransitionLayout", "ContentEpoch", "EntrySection", "ThemeScope", "SnackbarHost", "Snackbar"],
   "scopeWrappers": {"androidx.compose.animation.AnimatedVisibilityScope": "dev.keliver.compose.animation.WithAnimatedVisibilityScope"},
   "listFields": true,
   "jsonFields": [
@@ -458,8 +499,22 @@
     "androidx.compose.material3.SegmentedButton@MultiChoiceSegmentedButtonRowScope(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
     "androidx.compose.material3.TextFieldDefaults.colors#selectionColors",
     "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors",
-    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#selectionColors"
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#selectionColors",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#selectionColors"
   ],
+  "handWrittenMembers": [
+    {"class": "androidx.compose.material3.SnackbarHostState", "key": "currentSnackbarData", "type": "androidx.compose.material3.SnackbarData?",
+     "guest": "private val shown = ShownSnackbars(remote, field = {tag}, performAction = {tag:currentSnackbarData.performAction()}, dismiss = {tag:currentSnackbarData.dismiss()})\n\n/** The snackbar the host shows now, as last reported (observed from the first read), or null. */\npublic val currentSnackbarData: SnackbarData? get() = shown.current",
+     "read": "snackbarDataToJson(state.currentSnackbarData)"},
+    {"class": "androidx.compose.material3.SnackbarHostState", "key": "currentSnackbarData.performAction()", "type": "kotlin.Unit",
+     "invoke": "onShownSnackbar(state, args) { performAction() }"},
+    {"class": "androidx.compose.material3.SnackbarHostState", "key": "currentSnackbarData.dismiss()", "type": "kotlin.Unit",
+     "invoke": "onShownSnackbar(state, args) { dismiss() }"},
+    {"class": "androidx.compose.material3.SnackbarHostState", "key": "showSnackbar(visuals:androidx.compose.material3.SnackbarVisuals)", "type": "androidx.compose.material3.SnackbarResult",
+     "guest": "/** As Compose's, with a message object of the app's own: the host shows its four values, and [currentSnackbarData] has the object itself. */\npublic suspend fun showSnackbar(visuals: SnackbarVisuals): SnackbarResult = shown.show({tag}, visuals)",
+     "invoke": "showGuestSnackbar(state, args)"}
+  ],
+  "extraConstants": ["androidx.compose.material3.SnackbarDefaults.actionColor"],
   "enumDefaultCommands": ["androidx.compose.material3.SnackbarHostState.showSnackbar"],
   "enumDefaultFactories": [
     "androidx.compose.material3.rememberSwipeToDismissBoxState",
@@ -469,6 +524,7 @@
     "androidx.compose.material3.SwipeToDismissBoxValue"
   ],
   "themeTokenDefaults": [
+    "androidx.compose.material3.BottomSheetDefaults#DragHandle(modifier,width,height,shape,color)#color",
     "androidx.compose.material3.NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#shape",
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedContainerColor",
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedIconColor",
@@ -513,6 +569,30 @@
     "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedSuffixColor",
     "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledSuffixColor",
     "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.colors#containerColor",
+    "androidx.compose.material3.SearchBarDefaults.colors#dividerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#cursorColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedContainerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedContainerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledContainerColor",
     "androidx.compose.material3.SwitchDefaults.colors#checkedThumbColor",
     "androidx.compose.material3.SwitchDefaults.colors#checkedTrackColor",
     "androidx.compose.material3.SwitchDefaults.colors#checkedBorderColor",
@@ -531,6 +611,8 @@
     "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedIconColor"
   ],
   "defaultOverrides": [
+    "androidx.compose.material3.BottomSheetDefaults#DragHandle(modifier,width,height,shape,color)#width=32.dp;import:androidx.compose.ui.unit.dp",
+    "androidx.compose.material3.BottomSheetDefaults#DragHandle(modifier,width,height,shape,color)#height=4.dp;import:androidx.compose.ui.unit.dp",
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding=if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() };host:if (p_labelPresent != true) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() };import:androidx.compose.material3.TextFieldDefaults",
     "androidx.compose.material3.SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#contentPadding=if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() };host:if (p_labelPresent != true) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() };import:androidx.compose.material3.TextFieldDefaults",
     "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#iconPosition=if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top;import:androidx.compose.material3.NavigationItemIconPosition",
@@ -554,7 +636,8 @@
     "androidx.compose.material3.OutlinedTextField(value:TextFieldValue,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
     "androidx.compose.material3.OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
     "androidx.compose.foundation.text.BasicTextField(value:TextFieldValue,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)",
-    "androidx.compose.foundation.text.BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)"
+    "androidx.compose.foundation.text.BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)",
+    "androidx.compose.material3.SearchBarDefaults#InputField(query,onQueryChange,onSearch,expanded,onExpandedChange,modifier,enabled,placeholder,leadingIcon,trailingIcon,colors,interactionSource)"
   ],
   "handWrittenRemoteObjects": [
     "androidx.compose.foundation.text.input.TextFieldState",
@@ -582,6 +665,7 @@
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "guestComputedDefaults": [
     "androidx.compose.material3.SegmentedButtonDefaults.itemShape",
+    "androidx.compose.material3.TooltipDefaults.caretShape",
     "androidx.compose.material3.TextFieldDefaults.contentPaddingWithLabel",
     "androidx.compose.material3.TextFieldDefaults.contentPaddingWithoutLabel",
     "androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding"
@@ -590,7 +674,9 @@
     "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
-    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors"
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors",
+    "androidx.compose.material3.SearchBarDefaults.colors",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors"
   ],
   "moved": [
     {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},
@@ -705,6 +791,22 @@
         "reason": "its consumer is a TextField inside an ExposedDropdownMenuBox (the optional group material3-overlays); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample (design §40 (5)); the factory is core's (the values owner's lock and the shared call-record replay)"
       },
       {
+        "spec": "androidx.compose.material3.SearchBarDefaults#InputField(query,onQueryChange,onSearch,expanded,onExpandedChange,modifier,enabled,placeholder,leadingIcon,trailingIcon,colors,interactionSource)",
+        "reason": "a member of an object, drawn in the inputField slot of a SearchBar (the optional group material3-overlays); SearchFieldTest's SearchPanel is the same-source sample, closed and expanded, typed into, with the icons and the placeholder, and its ColouredSearch the one with the colours (design §58)"
+      },
+      {
+        "spec": "androidx.compose.material3.BottomSheetDefaults#DragHandle(modifier,width,height,shape,color)",
+        "reason": "a member of an object, drawn in the dragHandle slot of a sheet (the optional group material3-overlays); SheetArgumentsTest's TitledHandle, OwnHandle and ScaffoldHandle are the same-source samples, in both sheets, with Compose's own values and with the app's (design §58)"
+      },
+      {
+        "spec": "androidx.compose.material3.SearchBarDefaults.colors",
+        "reason": "its consumers, SearchBar and DockedSearchBar, are the optional group material3-overlays' (core's factoriesOf, design §29), and are sampled there with this factory (corpus.material3-overlays.report.md); SearchFieldTest's ColouredSearch passes one too (design §58)"
+      },
+      {
+        "spec": "androidx.compose.material3.SearchBarDefaults.inputFieldColors",
+        "reason": "its consumer is InputField, above; SearchFieldTest's ColouredSearch is the same-source sample, with this factory (design §58)"
+      },
+      {
         "spec": "androidx.compose.material3.SnackbarHostState",
         "reason": "a screen makes it as in Compose (`remember { SnackbarHostState() }`), but it draws only in a SnackbarHost after a `showSnackbar`, which a still sample does not call: ContainersTest's M3SnackbarCommands, M3SnackbarDismissed, M3SnackbarBeforeItsHost and M3ScaffoldComplete are the same-source samples"
       },
@@ -816,6 +918,7 @@
       {"spec": "androidx.compose.ui.window.Dialog(onDismissRequest,properties,content)", "notReplayable": true, "why": "a dialog opens its own window, which a frame's inert container cannot cover: never replayed"},
       {"spec": "androidx.compose.ui.window.Popup(alignment,offset,onDismissRequest,properties,content)", "notReplayable": true, "why": "a popup opens its own window: never replayed"},
       {"spec": "androidx.compose.ui.window.Popup(popupPositionProvider,onDismissRequest,properties,content)", "notReplayable": true, "why": "a popup opens its own window: never replayed"},
+      {"spec": "androidx.compose.material3.SearchBarDefaults#InputField(query,onQueryChange,onSearch,expanded,onExpandedChange,modifier,enabled,placeholder,leadingIcon,trailingIcon,colors,interactionSource)", "notReplayable": true, "why": "live text input in a search bar, which is never replayed either"},
       {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)", "param": "isRefreshing", "rule": "BlocksFrameWhenTrue", "why": "a refreshing indicator is a spinner that restarts at the replay and waits for data the frame does not hold"},
       {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)", "param": "isRefreshing", "rule": "BlocksFrameWhenTrue", "why": "a refreshing box draws a spinner that restarts at the replay and waits for data the frame does not hold"},
       {"param": "maxLines", "rule": "NotData", "why": "a line limit: layout"},

@@ -175,6 +175,13 @@ public object KeliverHostFeatures {
   public const val HOST_HTTP_2: String = "keliver.hostHttp@2"
 
   /**
+   * The HTTP service's level 3: the host counts a request's bytes as they go out and come in, and tells the guest through
+   * `HostHttpProvider.executeWithProgress`. On a host without it `withRequestProgress` makes the request all the same and
+   * logs that no progress will come.
+   */
+  public const val HOST_HTTP_3: String = "keliver.hostHttp@3"
+
+  /**
    * Key-value storage: the host binds keliver-storage's `HostStorage` under `HOST_STORAGE_SERVICE`. A guest that can do without
    * storage reads this before it takes the service; one that cannot names `HostStorage@1` in `capabilities.txt`.
    */
@@ -211,6 +218,7 @@ public object KeliverHostFeatures {
     THEME_SNAPSHOT_1 to emptySet(),
     HOST_SIGNALS_1 to emptySet(),
     HOST_HTTP_2 to emptySet(),
+    HOST_HTTP_3 to setOf(HOST_HTTP_2),
     HOST_STORAGE_1 to emptySet(),
     BACK_GESTURE_1 to emptySet(),
   )

@@ -73,9 +73,10 @@ public const val HOST_HTTP_SERVICE: String = "HostHttp"
  *
  * Authentication, retries, timeouts, base URL — all configured once on the
  * host's `HttpClient` (or its interceptors / engine configuration). The wire
- * surface deliberately stays minimal. A field added to it (cache policy,
- * streaming) is a new level with a host feature of its own, so that a guest
- * never sends one to a host that would drop it.
+ * surface deliberately stays minimal. A field added to it (a cache policy) or a
+ * function (a body in pieces, a request that is paused and resumed) is a new
+ * level with a host feature of its own, so that a guest never sends one to a
+ * host that would drop it: [executeWithProgress] is level 3.
  */
 public interface HostHttpProvider : ZiplineService {
   /**
@@ -97,4 +98,21 @@ public interface HostHttpProvider : ZiplineService {
    * only the host's limit.
    */
   public suspend fun execute(request: HttpRequest): HttpResponse
+
+  /**
+   * As [execute], in every rule, and tells [listener] how far the request is
+   * meanwhile. A guest calls it only when the app asks (`withRequestProgress`),
+   * and only on a host that declares `keliver.hostHttp@3`: an older host does
+   * not have it, and gets [execute].
+   *
+   * A host counts in its HTTP client and passes the counts on through
+   * [reporting], which keeps the pace and the order and closes the listener.
+   * This body does the request without a word of its progress, so a host that
+   * cannot count is still right, but should then not declare the feature: a
+   * guest that knows logs that no progress will come.
+   */
+  public suspend fun executeWithProgress(
+    request: HttpRequest,
+    listener: HostHttpProgressListener,
+  ): HttpResponse = listener.reporting { execute(request) }
 }

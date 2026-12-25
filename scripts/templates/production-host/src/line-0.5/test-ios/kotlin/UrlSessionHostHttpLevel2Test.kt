@@ -263,9 +263,9 @@ class UrlSessionHostHttpLevel2Test {
   }
 
   @Test fun aRequestFromANewerKeliverIsRefusedAndNothingIsSent() {
-    val newer = Json.decodeFromString(HttpRequest.serializer(), """{"method":"GET","path":"/items","level":3}""")
+    val newer = Json.decodeFromString(HttpRequest.serializer(), """{"method":"GET","path":"/items","level":4}""")
     val why = failure(HostHttpFailureKind.Refused) { send(newer) }
-    assertTrue("the request needs level 3 of the HTTP service, and this host has level 2" in why, why)
+    assertTrue("the request needs level 4 of the HTTP service, and this host has level 3" in why, why)
     assertTrue(server.requests.isEmpty())
   }
 }

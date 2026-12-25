@@ -36,8 +36,11 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getSheetContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getSheetDragHandle ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSnackbarHost ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTopBar ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun scaffoldState (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun scaffoldStateReport (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun sheetContainerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun sheetContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun sheetDragHandlePresent (Ljava/lang/Boolean;)V
@@ -51,6 +54,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenDockedSearchBar1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/SearchBarColors;)V
 	public abstract fun expanded (Z)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getInputField ()Ldev/keliver/widget/Widget$Children;
@@ -68,6 +72,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun expanded (Z)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun offset (Ldev/keliver/compose/ui/unit/DpOffset;)V
 	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun properties (Ldev/keliver/compose/ui/window/PopupProperties;)V
 	public abstract fun scrollState (Ldev/keliver/compose/foundation/ScrollStateWire;)V
@@ -121,6 +126,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun getDragHandle ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun properties (Ldev/keliver/compose/material3/ModalBottomSheetProperties;)V
 	public abstract fun scrimColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public abstract fun sheetGesturesEnabled (Z)V
@@ -132,6 +138,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenSearchBar1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/SearchBarColors;)V
 	public abstract fun expanded (Z)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getInputField ()Ldev/keliver/widget/Widget$Children;
@@ -178,8 +185,10 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun maxWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun shadowElevation-Gh-9aM4 (F)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public abstract fun titlePresent (Z)V
+	public abstract fun tonalElevation-Gh-9aM4 (F)V
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory {

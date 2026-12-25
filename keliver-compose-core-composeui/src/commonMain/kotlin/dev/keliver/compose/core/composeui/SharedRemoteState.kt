@@ -26,10 +26,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.remote.AskedAhead
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 // Design §32.1: one guest state is ONE real state on the host, however many widgets take it (a drawer and its sheet, two pagers, a
 // time picker and the time input that replaces it), as in Compose. The widgets of one root find it by the guest's id.
@@ -78,6 +81,9 @@ internal class RemotePlace(
   /** Whether this place makes the real state: it is the first. */
   val makes: Boolean = shared.places.isEmpty()
 
+  /** What this widget sends the guest's state, as of the newest composition: for what the real state itself asks to report. */
+  var report: (RemoteReport) -> Unit = {}
+
   /** [LocalContentLeaving], as of the newest composition. */
   var leaving: Boolean = leaving
     set(value) {
@@ -104,6 +110,27 @@ internal class RemotePlace(
   override fun onAbandoned() = leave()
 }
 
+/** What a state is made with that must outlive the widget that made it ([hostedRemoteState]). */
+@RedwoodCodegenApi
+public class HostedStateScope internal constructor(private val shared: SharedRemoteState) {
+  /**
+   * A state factory's `(E) -> Boolean` argument (`confirmValueChange`): it answers at once with what the guest said ahead
+   * ([AskedAhead], design §58), yes for an entry the guest did not name, and tells the guest when it used an answer the guest wants to
+   * know of. The answers are the guest's newest, and the widget that tells it is the one that reports for the state, whichever widgets
+   * have the state by then. One lambda for the life of the state: Compose makes a new state for a new one.
+   */
+  @Composable
+  public fun <E : Enum<E>> rememberAskedAhead(argument: String): (E) -> Boolean = remember(shared, argument) {
+    { entry ->
+      val name = JsonPrimitive(entry.name)
+      val answers = shared.init[argument] as? JsonObject
+      fun names(key: String) = (answers?.get(key) as? JsonArray).orEmpty()
+      if (name in names(AskedAhead.TELL)) shared.reporter?.report?.invoke(RemoteReport(fields = mapOf(AskedAhead.field(entry) to name)))
+      name !in names(AskedAhead.NO)
+    }
+  }
+}
+
 /**
  * The real state of the guest's [wire], shared by every widget of the root that takes it: the first makes it with [make], whose
  * argument reads the guest's newest `init`, and it lives until the last of them leaves. One of them (the first, then the next) runs the
@@ -115,7 +142,7 @@ public fun <S : Any> hostedRemoteState(
   wire: RemoteObjectWire,
   dispatcher: RemoteDispatcher<S>,
   report: (RemoteReport) -> Unit,
-  make: @Composable (init: () -> JsonObject) -> S,
+  make: @Composable HostedStateScope.(init: () -> JsonObject) -> S,
 ): S = hostedRemoteState(wire, dispatcher, report, reportStart = false, make = make)
 
 /** [hostedRemoteState] with [RemoteHostReporting]'s own arguments (a state that scrolls). */
@@ -127,7 +154,7 @@ internal fun <S : Any> hostedRemoteState(
   report: (RemoteReport) -> Unit,
   reportStart: Boolean,
   compareBy: (member: Int, value: JsonElement, observed: List<Int>) -> Any = { _, v, _ -> v },
-  make: @Composable (init: () -> JsonObject) -> S,
+  make: @Composable HostedStateScope.(init: () -> JsonObject) -> S,
 ): S {
   // Keyed by the guest's id: a widget that receives another state of the same class gets that one (and its commands). The class is its
   // dispatcher, the one object there is of it: a class tag repeats between the groups, and a state of another class must not be found.
@@ -136,10 +163,12 @@ internal fun <S : Any> hostedRemoteState(
     val leaving = LocalContentLeaving.current
     val place = remember(registry) { RemotePlace(registry, dispatcher to wire.id, wire.init, leaving) }
     place.leaving = leaving
+    place.report = report
     val shared = place.shared
     if (!leaving) shared.init = wire.init
     if (place.makes) {
-      val made = make { shared.init }
+      val scope = remember(shared) { HostedStateScope(shared) }
+      val made = scope.make { shared.init }
       if (shared.state == null) shared.state = made
     }
     @Suppress("UNCHECKED_CAST")

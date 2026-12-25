@@ -19,9 +19,8 @@ import dev.keliver.compose.core.compose.ExtraProgressSemanticsImpl
 import dev.keliver.compose.ui.Modifier
 
 /**
- * MS4-45: `Modifier.progressSemantics(value, valueRange, steps)`. Compose sets `progressBarRangeInfo` from a
- * `ProgressBarRangeInfo` (whose range is not a call record), so this is its own wire element and the host
- * calls Compose's `progressSemantics` itself.
+ * MS4-45: `Modifier.progressSemantics(value, valueRange, steps)`: its own wire element, and the host calls Compose's
+ * `progressSemantics` itself.
  */
 public fun Modifier.progressSemantics(
   value: Float,

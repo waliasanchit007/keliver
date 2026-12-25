@@ -1,3 +1,13 @@
+[dev.keliver.http.HostHttpProgressListener]
+
+functions = [
+  # fun close(): kotlin.Unit
+  "moYx+T3e",
+
+  # fun onProgress(dev.keliver.http.HttpProgress): kotlin.Unit
+  "ydzY516w",
+]
+
 [dev.keliver.http.HostHttpProvider]
 
 functions = [
@@ -6,4 +16,7 @@ functions = [
 
   # suspend fun execute(dev.keliver.http.HttpRequest): dev.keliver.http.HttpResponse
   "lttQP8/c",
+
+  # suspend fun executeWithProgress(dev.keliver.http.HttpRequest, dev.keliver.http.HostHttpProgressListener): dev.keliver.http.HttpResponse
+  "YGdRV8Jc",
 ]

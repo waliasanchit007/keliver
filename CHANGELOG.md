@@ -56,7 +56,8 @@ the project has adopted Keliver").
 - **Optional groups keep the app small.** Core, values and the core icons are always in. Coil images are in every new
   app. The date and time pickers, the overlays (dialogs, menus and sheets) and the extended icons are separate groups:
   the guest and the host must both have them. **A host's groups are fixed until its next store release**, so scaffold it
-  with `--overlays --pickers` unless you are sure (docs/QUICKSTART_0.5.md; #362, #385).
+  with `--overlays --pickers` unless you are sure (docs/QUICKSTART_0.5.md; #362, #385). The extended icons have no
+  scaffold flag: put the icon's `ImageVector` file in the app (docs/MOVING_A_COMPOSE_SCREEN.md).
 - **Your own components.** Annotate a composable of your own with `@KeliverAppComponent` and the build makes it
   available to your screens and to the editor (docs/USAGE.md, "App components"; #393).
 - **The editor.** The web editor reads Compose screens, shows their named states, and writes an edit back as a small
@@ -122,7 +123,7 @@ the detail):
    `BackHandler(enabled = nav.canPop) { nav.pop() }`, or keep it, one press pops once. A `BackHandler` that does something
    else must be inside a screen or after the host (#604).
 6. **Check saved state.** Mark your routes `@Serializable`, or the stack starts again after a rotation, and give a class
-   of your own in `rememberSaveable` a `Saver` (#596). An enum needs none (#623).
+   of your own in `rememberSaveable` a `Saver` (#596). An enum needs none (two rare cases do, and the log names them) (#623).
 7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
    is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
    `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a screen

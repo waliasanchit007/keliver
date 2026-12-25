@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -32,8 +33,11 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -44,6 +48,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -57,10 +62,14 @@ import dev.keliver.compose.core.composeui.sharedstate.guest.DatePickerThatMoves 
 import dev.keliver.compose.core.composeui.sharedstate.guest.DatePickerWhoseRuleChanges as GuestDatePickerWhoseRuleChanges
 import dev.keliver.compose.core.composeui.sharedstate.guest.DateRangePickerWhoseRuleChanges as GuestDateRangePickerWhoseRuleChanges
 import dev.keliver.compose.core.composeui.sharedstate.guest.DismissibleDrawerAndSheet as GuestDismissibleDrawerAndSheet
+import dev.keliver.compose.core.composeui.sharedstate.guest.DraftScaffoldThatMoves as GuestDraftScaffoldThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.guest.DraftSheetThatMoves as GuestDraftSheetThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.guest.DrawerAndSheet as GuestDrawerAndSheet
 import dev.keliver.compose.core.composeui.sharedstate.guest.DrawerInCrossfade as GuestDrawerInCrossfade
 import dev.keliver.compose.core.composeui.sharedstate.guest.ListThatMoves as GuestListThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.guest.OwnSnackbarOnTwoHosts as GuestOwnSnackbarOnTwoHosts
 import dev.keliver.compose.core.composeui.sharedstate.guest.PagerInAnimatedContent as GuestPagerInAnimatedContent
+import dev.keliver.compose.core.composeui.sharedstate.guest.ScaffoldStatesThatMove as GuestScaffoldStatesThatMove
 import dev.keliver.compose.core.composeui.sharedstate.guest.SheetThatChanges as GuestSheetThatChanges
 import dev.keliver.compose.core.composeui.sharedstate.guest.SnackbarThatMoves as GuestSnackbarThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.guest.SourceOfTwoButtons as GuestSourceOfTwoButtons
@@ -79,10 +88,14 @@ import dev.keliver.compose.core.composeui.sharedstate.native.DatePickerThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.native.DatePickerWhoseRuleChanges as NativeDatePickerWhoseRuleChanges
 import dev.keliver.compose.core.composeui.sharedstate.native.DateRangePickerWhoseRuleChanges as NativeDateRangePickerWhoseRuleChanges
 import dev.keliver.compose.core.composeui.sharedstate.native.DismissibleDrawerAndSheet as NativeDismissibleDrawerAndSheet
+import dev.keliver.compose.core.composeui.sharedstate.native.DraftScaffoldThatMoves as NativeDraftScaffoldThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.native.DraftSheetThatMoves as NativeDraftSheetThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.native.DrawerAndSheet as NativeDrawerAndSheet
 import dev.keliver.compose.core.composeui.sharedstate.native.DrawerInCrossfade as NativeDrawerInCrossfade
 import dev.keliver.compose.core.composeui.sharedstate.native.ListThatMoves as NativeListThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.native.OwnSnackbarOnTwoHosts as NativeOwnSnackbarOnTwoHosts
 import dev.keliver.compose.core.composeui.sharedstate.native.PagerInAnimatedContent as NativePagerInAnimatedContent
+import dev.keliver.compose.core.composeui.sharedstate.native.ScaffoldStatesThatMove as NativeScaffoldStatesThatMove
 import dev.keliver.compose.core.composeui.sharedstate.native.SheetThatChanges as NativeSheetThatChanges
 import dev.keliver.compose.core.composeui.sharedstate.native.SnackbarThatMoves as NativeSnackbarThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.native.SourceOfTwoButtons as NativeSourceOfTwoButtons
@@ -449,6 +462,63 @@ class SharedStateTest {
     "visible: true",
     Step("visible: false", to = 1),
     Step("visible: true", to = 2),
+  )
+
+  private val tapOutside: ComposeUiTest.() -> Unit = { onAllNodes(isRoot()).onFirst().performTouchInput { click(Offset(2f, 2f)) } }
+
+  /** Down by 250 px, starting on the scaffold's sheet. */
+  private val dragSheetDown: ComposeUiTest.() -> Unit = {
+    onNodeWithTag("sheet").performTouchInput { swipe(center, center + Offset(0f, 250f), durationMillis = 400) }
+  }
+
+  /**
+   * Design §58: the guest answers `confirmValueChange` ahead. The sheet that made the state is gone from step 1 on: the answers are still
+   * the guest's newest, and the guest still hears that one was used.
+   */
+  @Test fun aSheetThatMovesAsksWhatTheGuestSaysNow() = compare(
+    { step, read -> NativeDraftSheetThatMoves(step, read) },
+    { step, read -> GuestDraftSheetThatMoves(step, read) },
+    "open: true, asking: false",
+    Step("open: true, asking: true", act = tapOutside),
+    Step("open: true, asking: false", to = 1),
+    Step("open: true, asking: true", act = tapOutside),
+    Step("open: true, asking: false", to = 2),
+    Step("open: false, asking: false", act = tapOutside),
+  )
+
+  /** Compose asks once by itself, when it first lays this sheet out. */
+  @Test fun aScaffoldsSheetThatMovesAsksWhatTheGuestSaysNow() = compare(
+    { step, read -> NativeDraftScaffoldThatMoves(step, read) },
+    { step, read -> GuestDraftScaffoldThatMoves(step, read) },
+    "Expanded, asking: true",
+    Step("Expanded, asking: false", to = 1),
+    Step("Expanded, asking: true", act = dragSheetDown),
+    Step("Expanded, asking: true", to = 2),
+    Step("Expanded, asking: false", to = 3),
+    Step("Expanded, asking: true", act = dragSheetDown),
+    Step("Expanded, asking: false", to = 4),
+    Step("PartiallyExpanded, asking: false", act = dragSheetDown),
+  )
+
+  @Test fun aScaffoldsSheetAndItsSnackbarMove() = compare(
+    { step, read -> NativeScaffoldStatesThatMove(step, read) },
+    { step, read -> GuestScaffoldStatesThatMove(step, read) },
+    "PartiallyExpanded, result: none",
+    Step("Expanded, result: none", to = 1),
+    Step("Expanded, result: none", to = 2),
+    Step("PartiallyExpanded, result: none", to = 3),
+    Step("PartiallyExpanded, result: ActionPerformed") { onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick) },
+  )
+
+  @Test fun anOwnSnackbarOnTwoHosts() = compare(
+    { step, read -> NativeOwnSnackbarOnTwoHosts(step, read) },
+    { step, read -> GuestOwnSnackbarOnTwoHosts(step, read) },
+    "on show: null, results: ",
+    Step("on show: Tea, results: ", to = 1),
+    Step("on show: null, results: ActionPerformed") { onNodeWithText("b: Bring back").performClick() },
+    Step("on show: Milk, results: ActionPerformed", to = 2),
+    Step("on show: Milk, results: ActionPerformed", to = 3),
+    Step("on show: null, results: ActionPerformedDismissed") { onNodeWithText("b: Fine").performClick() },
   )
 
   @Test fun twoSwipeBoxesOfOneState() = compare(

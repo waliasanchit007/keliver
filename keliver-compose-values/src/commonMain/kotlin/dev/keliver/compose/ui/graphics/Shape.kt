@@ -27,6 +27,7 @@ import dev.keliver.compose.foundation.shape.CutCornerShape
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.foundation.shape.ZeroCornerSize
 import dev.keliver.compose.ui.unit.Dp
+import dev.keliver.compose.ui.unit.DpSize
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -49,7 +50,8 @@ import kotlinx.serialization.json.put
  * shape (per-layout code) is not possible (docs/COMPOSE_GENERATOR_DESIGN.md §6, §11).
  *
  * Wire: `"rect"`, `{"rr":[ts,te,be,bs]}`, `{"cut":[…]}` (each corner a dp number or `"50%"`), or
- * `{"ref":"shapes.medium"}` (with `"up"` for a `*Defaults` shape read outside a theme scope and used inside it, §51 "Places").
+ * `{"ref":"shapes.medium"}` (with `"up"` for a `*Defaults` shape read outside a theme scope and used inside it, §51 "Places"), or
+ * `{"caret":[width,height]}` for a tooltip's arrow (§58).
  */
 @Immutable
 @Serializable(with = ShapeCodec::class)
@@ -120,6 +122,15 @@ private object Rectangle : Shape() {
 
 @Stable public val RectangleShape: Shape = Rectangle
 
+/** `TooltipDefaults.caretShape(caretSize)`: a tooltip's arrow, which the host makes, for it points at the tooltip's anchor. */
+@KeliverGeneratedApi
+@Immutable
+public class TooltipCaretShape(public val caretSize: DpSize) : Shape() {
+  override fun equals(other: Any?): Boolean = other is TooltipCaretShape && other.caretSize == caretSize
+  override fun hashCode(): Int = caretSize.hashCode()
+  override fun toString(): String = "TooltipCaretShape(caretSize=$caretSize)"
+}
+
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object ShapeCodec : JsonCodec<Shape>("dev.keliver.compose.Shape") {
   override fun harmless(): Shape = RectangleShape
@@ -130,12 +141,19 @@ public object ShapeCodec : JsonCodec<Shape>("dev.keliver.compose.Shape") {
       put("ref", value.name)
       if (value.up != 0) put("up", value.up)
     }
+    is TooltipCaretShape -> buildJsonObject {
+      put("caret", JsonArray(listOf(JsonPrimitive(value.caretSize.width.value), JsonPrimitive(value.caretSize.height.value))))
+    }
     else -> JsonPrimitive("rect")
   }
 
   override fun fromJson(json: JsonElement): Shape {
     if (json !is JsonObject) return RectangleShape
     json["ref"]?.let { return ShapeReference.of(it.jsonPrimitive.content, json["up"]?.jsonPrimitive?.int ?: 0) }
+    json["caret"]?.let {
+      val (width, height) = it.jsonArray.map { side -> Dp(side.jsonPrimitive.content.toFloat()) }
+      return TooltipCaretShape(DpSize(width, height))
+    }
     val rounded = json["rr"]
     val c = (rounded ?: json["cut"]!!).jsonArray.map(::corner)
     return if (rounded != null) RoundedCornerShape(c[0], c[1], c[2], c[3]) else CutCornerShape(c[0], c[1], c[2], c[3])

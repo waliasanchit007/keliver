@@ -103,6 +103,7 @@ class UnknownFormsAreNeverThrownTest {
     "keyboard-actions" to "wire.KeyboardActionsWire\$Codec",
     "per-frame" to "wire.PerFrameForm\$Codec",
     "selectable-dates" to "material3.SelectableDatesAnswerCodec",
+    "transformed-text" to "wire.TransformedTextWire\$Codec",
     "window-insets" to "foundation.layout.WindowInsetsCodec",
     "lazy-runs" to "none: a string property; LazyRuns.read answers null (LazyRunsTest) and the host reports it (LazyShapeTest)",
     "per-frame-layer" to "none: a host compiles it with PerFrameForm.compile, whose PerFrameFormException it catches",

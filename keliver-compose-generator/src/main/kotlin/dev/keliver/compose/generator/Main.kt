@@ -51,6 +51,7 @@ fun loadConfig(file: File): Config {
     sharedRuntime = o["sharedRuntime"]?.jsonPrimitive?.boolean ?: false,
     frameRules = o["frameRules"]?.jsonObject?.let(::loadFrameRules),
     includePackages = strings("includePackages"),
+    factoryOnly = strings("factoryOnly"),
     stubMessages = o["stubMessages"]?.jsonArray?.map {
       val m = it.jsonObject
       StubMessage(
@@ -79,8 +80,18 @@ fun loadConfig(file: File): Config {
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
     sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    changedDefaults = changedDefaultsOf(o),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
+    askedAheadArguments = strings("askedAheadArguments"),
+    moreFactories = strings("moreFactories"),
+    stateHolders = strings("stateHolders"),
+    handWrittenMembers = o["handWrittenMembers"]?.jsonArray?.map {
+      val e = it.jsonObject
+      fun text(name: String) = e[name]?.jsonPrimitive?.content
+      HandWrittenMember(e.getValue("class").jsonPrimitive.content, e.getValue("key").jsonPrimitive.content, e.getValue("type").jsonPrimitive.content, text("guest"), text("read"), text("invoke"))
+    }.orEmpty(),
+    extraConstants = strings("extraConstants"),
     enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
     eventValues = o["eventValues"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
@@ -157,8 +168,7 @@ fun loadConfig(file: File): Config {
     val reconcileUnknown = c.reconcileStringValue.filter { it !in c.declarations }
     require(reconcileUnknown.isEmpty()) { "reconcileStringValue: not in declarations: $reconcileUnknown" }
     for (spec in c.reconcileStringValue) {
-      val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
-      require("value" in names && "onValueChange" in names) { "reconcileStringValue: $spec needs value and onValueChange" }
+      require(TypeMap.reconciledParam(spec) != null) { "reconcileStringValue: $spec needs value and onValueChange (or query and onQueryChange)" }
     }
     val unknownHandWritten = c.handWrittenRemoteObjects.filter { it !in KNOWN_HAND_WRITTEN_REMOTE }
     require(unknownHandWritten.isEmpty()) {
@@ -166,6 +176,16 @@ fun loadConfig(file: File): Config {
     }
     val strayFactories = c.handWrittenFactories - c.remoteObjects.map { it.substringBefore('|').substringBefore('#') }.toSet()
     require(strayFactories.isEmpty()) { "handWrittenFactories: not in remoteObjects: $strayFactories" }
+    val remoteClasses = c.remoteObjects.map { it.substringBefore('|').substringBefore('#') }.toSet()
+    val strayMore = c.moreFactories.filter { it.substringBefore('|').substringBefore('#') !in remoteClasses - c.handWrittenFactories.toSet() }
+    require(strayMore.isEmpty()) { "moreFactories: no remote object with a generated factory: $strayMore" }
+    for (m in c.handWrittenMembers) {
+      require(m.owner in remoteClasses) { "handWrittenMembers: ${m.owner} is not one of remoteObjects" }
+      require((m.read == null) != (m.invoke == null)) { "handWrittenMembers: ${m.owner}.${m.key} is either read or invoked" }
+    }
+    for (h in c.stateHolders.map(StateHolder::parse)) {
+      require(h.crossing.type in remoteClasses) { "stateHolders: ${h.fq}: its first part ${h.crossing.type} is not one of remoteObjects" }
+    }
     // MS4-17d: the renderer's replay helper (`replayAs`) is the core runtime's; since MS4-17h (§40) it is public for generated code,
     // so a group with a base may list call-record types (its scoped modifiers and `*Defaults` factories take them).
     require(c.base == null || c.guestDefaultsOwners.isEmpty()) { "${c.group}: guestDefaultsOwners is the values owner's (a group without a base)" }
@@ -289,14 +309,21 @@ fun baseFactoryMadeTypes(roots: List<File>): Set<String> = roots.flatMap { root 
 
 private val ERROR_STUB_CLASS = Regex("""^@dev\.keliver\.compose\.KeliverErrorStub\npublic (?:class|object|interface) (\w+)""", RegexOption.MULTILINE)
 
+private val ERROR_STUB_FUNCTION = Regex("""^@dev\.keliver\.compose\.KeliverErrorStub\npublic fun (\w+)\(""", RegexOption.MULTILINE)
+
 /** The base's error-stub classes under [roots] (mirror package → names): a based group's signature names none of them (design §29). */
-fun baseErrorStubClasses(roots: List<File>): Map<String, Set<String>> {
+fun baseErrorStubClasses(roots: List<File>): Map<String, Set<String>> = errorStubNames(roots, ERROR_STUB_CLASS)
+
+/** The base's error-stub functions, its constructor stubs (`TextFieldColors`, §60) with them: a based group writes none of these again. */
+fun baseErrorStubFunctions(roots: List<File>): Map<String, Set<String>> = errorStubNames(roots, ERROR_STUB_FUNCTION)
+
+private fun errorStubNames(roots: List<File>, stub: Regex): Map<String, Set<String>> {
   val out = mutableMapOf<String, MutableSet<String>>()
   for (root in roots) {
     for (f in root.walk().filter { it.isFile && it.name.endsWith(".kt") }) {
       val text = f.readText()
       val pkg = Regex("""^package ([\w.]+)""", RegexOption.MULTILINE).find(text)?.groupValues?.get(1) ?: continue
-      ERROR_STUB_CLASS.findAll(text).forEach { out.getOrPut(pkg) { mutableSetOf() } += it.groupValues[1] }
+      stub.findAll(text).forEach { out.getOrPut(pkg) { mutableSetOf() } += it.groupValues[1] }
     }
   }
   return out
@@ -351,9 +378,9 @@ fun generate(
   val src = SourceReader(sources)
   TypeMap.callRecord.clear()
   TypeMap.callRecord += config.callRecordTypes
-  // Each call-record type's widget-API name must exist (the values' alias), or the stubs would not compile.
+  // Each call-record type's widget-API name must exist (the values' alias, or a class written by hand), or the stubs would not compile.
   val aliased = scanDeclaredNames(callsRoots, emptySet())
-  val unaliased = config.callRecordTypes.filter { fq -> fq.substringAfterLast('.') !in aliased[mirrorPackage(packageOf(fq))].orEmpty() }
+  val unaliased = config.callRecordTypes.filter { it !in ADOPTED_GUEST_TYPES }.filter { fq -> fq.substringAfterLast('.') !in aliased[mirrorPackage(packageOf(fq))].orEmpty() }
   require(unaliased.isEmpty()) { "callRecordTypes: no widgetAliases entry in values.json (GeneratedCallAliases.kt under --calls-guest) for $unaliased" }
   // A widget parameter of a remote object's class is bound to its widget (MS4-43).
   TypeMap.remoteState.clear()
@@ -370,10 +397,13 @@ fun generate(
   TypeMap.hostConstants += config.hostConstants
   TypeMap.reportsInteraction = "Interaction" in config.extraModifiers || config.interactionSources
   TypeMap.reconciled.clear()
-  TypeMap.reconciled += config.reconcileStringValue
+  TypeMap.reconciled += config.reconcileStringValue.associateWith { TypeMap.reconciledParam(it)!! }
   TypeMap.handWrittenRemote.clear()
   TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
   TypeMap.remoteState += config.handWrittenRemoteObjects
+  TypeMap.stateHolders.clear()
+  TypeMap.stateHolders += config.stateHolders.map(StateHolder::parse).associateBy { it.fq }
+  TypeMap.remoteState += TypeMap.stateHolders.keys
   // MS4-18 (design §29): a based group knows its base's factory-made types (`TextFieldColors`, which only core's own
   // widgets resolve), so a factory overload that takes one (`DatePickerDefaults.colors(…, dateTextFieldColors)`) is the
   // same plan, with the same wire, as the owner's, and the group's corpus can sample it.
@@ -440,6 +470,11 @@ fun generate(
     val resolved = defaults.resolve("${owner.substringAfterLast('.')}.${f.substringAfterLast('.')}()", emptyMap(), packageOf(owner))
     require(resolved.singleOrNull() is DefaultsMirror.Member.Factory) { "extraFactories: $f is not a factory callable with no arguments: $resolved" }
   }
+  for (c in config.extraConstants) {
+    val owner = c.substringBeforeLast('.')
+    val resolved = defaults.resolve("${owner.substringAfterLast('.')}.${c.substringAfterLast('.')}", emptyMap(), packageOf(owner))
+    require(resolved.singleOrNull() is DefaultsMirror.Member.Reference) { "extraConstants: $c is not a colour or shape the host reads by name: $resolved" }
+  }
   repeat(2) {
     for (f in defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().toList()) {
       for (o in f.overloads) for (p in o.params) p.defaultText?.let { defaults.resolve(it, o.imports, o.pkg) }
@@ -460,7 +495,7 @@ fun generate(
   }
   if (orphans.isNotEmpty()) error(orphans.joinToString("\n"))
   // An app's components group (no marker) records no defaults: the app owns both sides (LockEntry.defaults).
-  val lock = LockBuilder(oldLock, factoryOwner, config.sameDefaults, recordsDefaults = config.composeGroupMarker)
+  val lock = LockBuilder(oldLock, factoryOwner, config.sameDefaults, recordsDefaults = config.composeGroupMarker, changedDefaults = config.changedDefaults)
   for (m in config.moved) lock.move(m.kind, if (m.kind == "widget") api.find(m.id).key else m.id, m.to)
   val plans = plan(config, decls, lock, defaults) + errorDecls.map { (d, message) -> Plan.ErrorStub(d, classify(d), "Keliver: $message") }
   val factories = planFactories(config, defaults, lock)
@@ -542,6 +577,7 @@ fun generate(
     require(config.base != null) { "${config.group}: --base-guest is for a group with a base" }
     e.baseNames = scanDeclaredNames(baseGuestRoots, emptySet())
     e.baseErrorStubs = baseErrorStubClasses(baseGuestRoots)
+    e.baseErrorStubFunctions = baseErrorStubFunctions(baseGuestRoots)
   }
   // MS4-17b (design §31): the slot scopes of the widgets this group writes the factories of are declared in its guest, so
   // the optional group's slots and scope-receiving widgets (`TooltipScope.PlainTooltip`) name them.
@@ -555,7 +591,7 @@ fun generate(
     remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
     excludedConstants = defaults.excludedConstants,
     carriedDeprecations = defaults.carriedDeprecations,
-    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans) + lock.lateSynthetic + lock.sameDefaultsProblems +
+    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans) + lock.lateSynthetic + lock.defaultsProblems +
       // Every field that joined the wire after its entry's level, against the recorded locks: only the 9 named ones are accepted.
       wireFieldsWithoutDefaultSince(built, plans).filter { late -> ACCEPTED_LATE_FIELDS.none { it in late } },
   )

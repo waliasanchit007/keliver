@@ -49,8 +49,9 @@ class CallRecordParamTest {
     }
     // Both KeyboardOptions constructors the mirror has forward, with the mirror's parameters.
     assertEquals(2, Regex("""public fun KeyboardOptions\(""").findAll(text).count())
-    // MS4-17e (§30.2): a Char crosses in a record, so the mask is the mirror's own parameter (it was an error overload).
-    assertTrue(Regex("""public fun PasswordVisualTransformation\(\n {2}mask: kotlin\.Char\? = null,\n\): dev\.keliver\.calls\.compose\.ui\.text\.input\.PasswordVisualTransformation = """).containsMatchIn(text))
+    // §59: an app writes its own VisualTransformation, so these four are classes by hand and have no recorded mirror.
+    assertTrue("VisualTransformation" !in text)
+    assertTrue("VisualTransformation" !in File("../keliver-compose-calls/src/commonMain/kotlin/dev/keliver/calls/compose/ui/text/input/GeneratedCalls.kt").readText())
     // The placeholders they replace are gone from the guest module.
     assertTrue("public class KeyboardOptions private constructor()" !in guest)
   }
@@ -68,6 +69,11 @@ class CallRecordParamTest {
       Regex("""val keyboardOptions = \(p_keyboardOptions as dev\.keliver\.compose\.wire\.CallRecordWire\?\)\?\.replayAs<androidx\.compose\.foundation\.text\.KeyboardOptions>\(\) \?: KeyboardOptions\.Default""").findAll(host).count(),
     )
     assertEquals(6, Regex("""replayAs<androidx\.compose\.ui\.text\.input\.VisualTransformation>\(\) \?: VisualTransformation\.None""").findAll(host).count())
+    // §59: an app's own transformation crosses as what it gave: a late property, null by default, never in a stored frame.
+    assertEquals(6, Regex("""@NeverCached val visualTransformationResult: dev\.keliver\.compose\.wire\.TransformedTextWire\? = null,""").findAll(schema).count())
+    assertEquals(6, Regex("""visualTransformation = dev\.keliver\.compose\.internal\.visualTransformationWire\(visualTransformation\),\n +visualTransformationResult = dev\.keliver\.compose\.internal\.rememberTransformedText\(value, visualTransformation\),""").findAll(guest).count())
+    assertEquals(3, Regex("""val visualTransformation = p_visualTransformationResult\?\.let \{ rememberHostVisualTransformation\(it, value\) } \?: """).findAll(host).count())
+    assertEquals(3, Regex("""val visualTransformation = p_visualTransformationResult\?\.let \{ rememberHostVisualTransformation\(it, value\.text\) } \?: """).findAll(host).count())
     // The secure fields' own default (Compose's is private to material3): a password keyboard without auto-correct.
     assertEquals(
       2,
@@ -118,7 +124,8 @@ class CallRecordParamTest {
     assertEquals(6, Regex("""keyboardActions = keyboardActionsBinding\.wire,\n {4}keyboardActionsEvent = keyboardActionsBinding::onEvent,""").findAll(guest).count())
     assertEquals(6, Regex("""val keyboardActions = rememberHostKeyboardActions\(p_keyboardActions as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> flushHeld\(mayEmptyField\(code\)\); p_keyboardActionsEvent\?\.invoke\(code\) \}""").findAll(host).count())
     // A modifier's event (a size, the focus) is not a key of the keyboard: it sends the held text, and says nothing of a Send.
-    assertEquals(6, Regex("""\{ handle -> flushHeld\(false\); send\(handle\) \}""").findAll(host).count())
+    // (Seven: the search field of design §58 holds text too, and has no `keyboardActions`.)
+    assertEquals(7, Regex("""\{ handle -> flushHeld\(false\); send\(handle\) \}""").findAll(host).count())
     // No `String` field's stub fails on it any more, and the placeholder class is gone (the hand-written one replaces it).
     assertTrue("'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross" !in guest)
     assertTrue("public class KeyboardActions private constructor()" !in guest)

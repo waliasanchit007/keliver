@@ -222,3 +222,11 @@ public fun TimePickerDialog(
 
 private object ColumnScopeInstancePickers : dev.keliver.compose.foundation.layout.ColumnScope
 
+@Deprecated("Keliver: a `DatePickerColors` is made by the component's defaults, from the theme the host draws with. Use DatePickerDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DatePickerColors(containerColor: Any?, titleContentColor: Any?, headlineContentColor: Any?, weekdayContentColor: Any?, subheadContentColor: Any?, navigationContentColor: Any?, yearContentColor: Any?, disabledYearContentColor: Any?, currentYearContentColor: Any?, selectedYearContentColor: Any?, disabledSelectedYearContentColor: Any?, selectedYearContainerColor: Any?, disabledSelectedYearContainerColor: Any?, dayContentColor: Any?, disabledDayContentColor: Any?, selectedDayContentColor: Any?, disabledSelectedDayContentColor: Any?, selectedDayContainerColor: Any?, disabledSelectedDayContainerColor: Any?, todayContentColor: Any?, todayDateBorderColor: Any?, dayInSelectionRangeContainerColor: Any?, dayInSelectionRangeContentColor: Any?, dividerColor: Any?, dateTextFieldColors: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `TimePickerColors` is made by the component's defaults, from the theme the host draws with. Use TimePickerDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TimePickerColors(clockDialColor: Any?, selectorColor: Any?, containerColor: Any?, periodSelectorBorderColor: Any?, clockDialSelectedContentColor: Any?, clockDialUnselectedContentColor: Any?, periodSelectorSelectedContainerColor: Any?, periodSelectorUnselectedContainerColor: Any?, periodSelectorSelectedContentColor: Any?, periodSelectorUnselectedContentColor: Any?, timeSelectorSelectedContainerColor: Any?, timeSelectorUnselectedContainerColor: Any?, timeSelectorSelectedContentColor: Any?, timeSelectorUnselectedContentColor: Any?): Nothing = throw UnsupportedOperationException()
+

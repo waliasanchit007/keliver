@@ -31,6 +31,8 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
@@ -85,6 +88,7 @@ import dev.keliver.compose.ui.graphics.ColorFilter as K_ColorFilter
 import dev.keliver.compose.ui.graphics.FilterQuality as K_FilterQuality
 import dev.keliver.compose.ui.graphics.Shape as K_Shape
 import dev.keliver.compose.ui.graphics.ShapeReference as K_ShapeReference
+import dev.keliver.compose.ui.graphics.TooltipCaretShape as K_TooltipCaretShape
 import dev.keliver.compose.ui.graphics.painter.ColorPainter as K_ColorPainter
 import dev.keliver.compose.ui.graphics.painter.HostPainter as K_HostPainter
 import dev.keliver.compose.ui.graphics.painter.Painter as K_Painter
@@ -102,6 +106,7 @@ import dev.keliver.compose.ui.text.style.TextAlign as K_TextAlign
 import dev.keliver.compose.ui.text.style.TextDecoration as K_TextDecoration
 import dev.keliver.compose.ui.text.style.TextOverflow as K_TextOverflow
 import dev.keliver.compose.ui.unit.Dp as K_Dp
+import dev.keliver.compose.ui.unit.DpSize as K_DpSize
 import dev.keliver.compose.ui.unit.IntOffset as K_IntOffset
 import dev.keliver.compose.ui.unit.TextUnit as K_TextUnit
 import dev.keliver.compose.ui.unit.TextUnitType as K_TextUnitType
@@ -263,6 +268,10 @@ private fun K_CornerSize.toCompose(): CornerSize =
 /** A negative dp is zero; `Unspecified` stays. */
 private fun Dp.atLeastZero(): Dp = if (value < 0f) Dp(0f) else this
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun tooltipCaretShape(size: K_DpSize): Shape = TooltipDefaults.caretShape(DpSize(size.width.toCompose(), size.height.toCompose()))
+
 @Composable
 @RedwoodCodegenApi
 public fun K_Shape.toCompose(): Shape = when (this) {
@@ -283,6 +292,7 @@ public fun K_Shape.toCompose(): Shape = when (this) {
       }
     }
   }
+  is K_TooltipCaretShape -> tooltipCaretShape(caretSize)
   is K_CornerBasedShape -> RoundedCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
   else -> RectangleShape
 }

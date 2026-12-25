@@ -94,12 +94,53 @@ public class SheetState(public val remote: RemoteObject) {
  * whenever it changes.
  */
 @Composable
-public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false): SheetState {
+public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false, confirmValueChange: (dev.keliver.compose.material3.SheetValue) -> kotlin.Boolean = { true }): SheetState {
+  val confirmValueChangeLatest by rememberUpdatedState(confirmValueChange)
   val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val confirmValueChangeAhead = remember(visit) { dev.keliver.compose.remote.AskedAhead(dev.keliver.compose.material3.SheetValue.entries) { confirmValueChangeLatest } }
   val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 1, "SheetState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
         put("skipPartiallyExpanded", kotlinx.serialization.json.JsonPrimitive(skipPartiallyExpanded))
+        confirmValueChangeAhead.toWire()?.let { put("confirmValueChange", it) }
+      }
+    }.also { r ->
+      r.onAsked = confirmValueChangeAhead::onAsked
+    }
+  }
+  return remember(remote) { SheetState(remote) }
+}
+
+/**
+ * Creates the proxy of a host `SheetState`, made on the host by `rememberStandardBottomSheetState` with these arguments. A lambda is sampled: its value is sent
+ * whenever it changes.
+ * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
+ * reported of `initialValue`'s fields (once the state has been still: a scroll reports nothing per frame unless the
+ * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ */
+@Composable
+public fun rememberStandardBottomSheetState(initialValue: dev.keliver.compose.material3.SheetValue = SheetValue.PartiallyExpanded, confirmValueChange: (dev.keliver.compose.material3.SheetValue) -> kotlin.Boolean = { true }, skipHiddenState: kotlin.Boolean = true): SheetState {
+  val confirmValueChangeLatest by rememberUpdatedState(confirmValueChange)
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val confirmValueChangeAhead = remember(visit) { dev.keliver.compose.remote.AskedAhead(dev.keliver.compose.material3.SheetValue.entries) { confirmValueChangeLatest } }
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
+    RemoteObject(RemoteObject.nextId(), 1, "SheetState", listOf(1)) {
+      kotlinx.serialization.json.buildJsonObject {
+        put("initialValue", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+        confirmValueChangeAhead.toWire()?.let { put("confirmValueChange", it) }
+        put("skipHiddenState", kotlinx.serialization.json.JsonPrimitive(skipHiddenState))
+      }
+    }.also { r ->
+      r.seed(2, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.onAsked = confirmValueChangeAhead::onAsked
+      r.seed(1, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(3, kotlinx.serialization.json.JsonPrimitive(r.peek(1)?.jsonPrimitive?.contentOrNull != "Hidden"))
+      restore.saved = null
+      restore.live = {
+        kotlinx.serialization.json.buildJsonObject {
+          r.peek(1)?.let { put("initialValue", it) }
+        }
       }
     }
   }

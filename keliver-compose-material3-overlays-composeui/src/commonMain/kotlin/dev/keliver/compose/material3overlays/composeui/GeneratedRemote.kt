@@ -106,9 +106,18 @@ public object GeneratedRemoteObjects {
   public fun hostSheetState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SheetState? {
     if (wire.type != 1) return null
     return hostedRemoteState(wire, SheetStateRemote, report) {
-      androidx.compose.material3.rememberModalBottomSheetState(
-            skipPartiallyExpanded = (wire.init["skipPartiallyExpanded"] as? JsonPrimitive)?.booleanOrNull ?: false
-      )
+      if ("initialValue" in wire.init) {
+        androidx.compose.material3.rememberStandardBottomSheetState(
+            initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.SheetValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.SheetValue.PartiallyExpanded,
+            confirmValueChange = rememberAskedAhead("confirmValueChange"),
+            skipHiddenState = ((wire.init["skipHiddenState"] as? JsonPrimitive)?.booleanOrNull ?: true) && (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull != "Hidden"
+        )
+      } else {
+        androidx.compose.material3.rememberModalBottomSheetState(
+            skipPartiallyExpanded = (wire.init["skipPartiallyExpanded"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            confirmValueChange = rememberAskedAhead("confirmValueChange")
+        )
+      }
     }
   }
 

@@ -225,6 +225,8 @@ sourceSets.test.kotlin.srcDir(legacyHostTestSource)
 // The 0.5 line's HTTP and storage services as the scaffolder writes them into an Android host: the shared files with the line's
 // edits applied (as scripts/keliver-line-edits.py does), and the hosts' own tests of them, the shared ones included, so the edits
 // keep what those hold. HostHttpTemplateStubs.kt and AndroidLogStub.kt stand in for the rest of the host.
+// OwnStorageRefusedTest needs the line's BundleIndex.kt, which refuses an app's own `storage`: both go in the package of the
+// line's declaration (hostline_0_5, hostLineTestSource above), whose HostFeatures.kt BundleIndex.kt reads.
 def hostHttpTestSource = tasks.register('hostHttpTestSource') {
   def templates = rootProject.file('scripts/templates/production-host/src')
   def output = layout.buildDirectory.dir('generated/hostHttp/kotlin')
@@ -236,9 +238,13 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
     out.mkdirs()
     ['main/kotlin/OkHttpHostHttp.kt', 'main/kotlin/RequestPolicy.kt', 'main/kotlin/HostPrefetch.kt', 'line-0.5/kotlin/SqlHostStorage.kt',
      'test/kotlin/AppClientHostHttpTest.kt', 'test/kotlin/RequestPolicyTest.kt', 'test/kotlin/HostPrefetchTest.kt',
-     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt',
+     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt', 'line-0.5/test/kotlin/OkHttpHostHttpProgressTest.kt',
+     // A held app's calls wait for its gate (StartPolicy.kt's, compiled above), the line's own call among them.
+     'main/kotlin/CallGates.kt', 'test/kotlin/CallGatesTest.kt', 'line-0.5/test/kotlin/CallGatesProgressTest.kt',
      // C16: the guest frame profile's window with the 0.5 line's split, under the 0.4 line's tests and its own.
      'timing/kotlin/KeliverFrames.kt', 'testDebug/kotlin/FrameWindowTest.kt', 'line-0.5/testDebug/kotlin/FrameSplitTest.kt',
+     // BundleIndex.kt, what it reads beside it, and the test of its 0.5 edit: the line's package (below).
+     'main/kotlin/BundleIndex.kt', 'main/kotlin/CrashRollback.kt', 'main/kotlin/StartPolicy.kt', 'line-0.5/test/kotlin/OwnStorageRefusedTest.kt',
     ].each { path ->
       def source = new File(templates, path)
       def text = source.getText('UTF-8')
@@ -257,7 +263,8 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
         if (cut < 0 || text.indexOf('@Test', cut + 10) >= 0) throw new GradleException("${source.name}: anAppsClientNeedsAPolicy is not its last test")
         text = text.substring(0, cut).stripTrailing() + '\n}\n'
       }
-      new File(out, source.name).setText(text.replace('@@PACKAGE@@', 'hosthttptemplate'), 'UTF-8')
+      def pkg = source.name in ['BundleIndex.kt', 'CrashRollback.kt', 'StartPolicy.kt', 'OwnStorageRefusedTest.kt'] ? 'hostline_0_5' : 'hosthttptemplate'
+      new File(out, source.name).setText(text.replace('@@PACKAGE@@', pkg), 'UTF-8')
     }
   }
 }

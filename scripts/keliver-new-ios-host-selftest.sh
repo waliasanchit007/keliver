@@ -909,7 +909,7 @@ MV="${KF%/*}/MainViewController.kt"
   || bad "NF5 A5: the iOS host's MainViewController.kt edits or KeliverPlatformFrames.kt of an app on 0.5.0"
 # The 0.5 line's services, as in the Android host: HostHttp level 2 and HostStorage over the guest's own database.
 [ -n "$PH" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { refused(it) }$' "${KF%/*}/IosHttp.kt" \
-  && grep -q '^    val answer = sendForAnswer(session, call, maxBodyBytes)$' "${KF%/*}/IosHttp.kt" && grep -q '^    return request.responseOf($' "${KF%/*}/IosHttp.kt" \
+  && grep -q '^    val answer = sendForAnswer(session, call, maxBodyBytes, counter)$' "${KF%/*}/IosHttp.kt" && grep -q '^    return request.responseOf($' "${KF%/*}/IosHttp.kt" \
   && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
   && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)' "$MV" \
   && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, shared.storage)' "$MV" \
@@ -921,6 +921,14 @@ MV="${KF%/*}/MainViewController.kt"
   && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
   && ok "HTTP and storage: an app on 0.5.0 gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database in its iOS host; the 0.4 line has neither" \
   || bad "HTTP and storage: the 0.5 line's IosHttp.kt edits, KeliverHostHttpAnswer.kt, SqlHostStorage.kt, their bindings or their test, for an app on 0.5.0"
+# HostHttp level 3, as in the Android host: how far a request is, for a guest that asks, and a held app's waits for its gate.
+[ -n "$PH" ] && grep -q '^    listener.reporting { counter -> guestExchange(request, counter) }$' "${KF%/*}/IosHttp.kt" \
+  && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \
+  && grep -q '^    "keliver.hostHttp@3",$' "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/UrlSessionHostHttpProgressTest.kt" ] \
+  && ! grep -rq 'executeWithProgress\|hostHttp@3' "$H/src" \
+  && ok "HTTP progress: an app on 0.5.0 gets HostHttp level 3 in its iOS host, through a held app's gate too, and its test; the 0.4 line has none of it" \
+  || bad "HTTP progress: the 0.5 line's IosHttp.kt or CallGates.kt edits, its HostFeatures.kt or the test, for an app on 0.5.0"
 # C16: the timing set takes the guest's composed() and splits a frame's lead with it, as in the Android host.
 TS="$APPF/host-ios/src/timing/kotlin/com/example/demo/host"
 [ -n "$PH" ] && grep -A8 '^public interface KeliverTrace : ZiplineService {$' "$TS/KeliverTiming.kt" | grepq -q '^  fun composed()$' \

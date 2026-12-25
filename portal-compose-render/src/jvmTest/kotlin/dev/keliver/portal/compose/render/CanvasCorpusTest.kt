@@ -306,11 +306,15 @@ class CanvasCorpusTest {
 
   /**
    * A `ScrollState`'s id is random (two guests of one host must not share a state), so the same screen sent twice carries two. Each id
-   * a scroll report names becomes its place in the message, wherever it is sent.
+   * a scroll report names becomes its place in the message, wherever it is sent. So does a remote object's (`"id":"r7"`), whose number
+   * counts on in one process.
    */
-  private fun withoutScrollStateIds(wire: String): String =
-    Regex("\"stateId\":\"(-?\\d+)\"").findAll(wire).map { it.groupValues[1] }.distinct().toList()
+  private fun withoutStateIds(wire: String): String {
+    val scrolls = Regex("\"stateId\":\"(-?\\d+)\"").findAll(wire).map { it.groupValues[1] }.distinct().toList()
       .foldIndexed(wire) { i, text, id -> text.replace(Regex("(?<![\\d-])" + Regex.escape(id) + "(?!\\d)"), "#$i").replace("ss$id", "ss#$i") }
+    return Regex("\"id\":\"(r\\d+)\"").findAll(scrolls).map { it.groupValues[1] }.distinct().toList()
+      .foldIndexed(scrolls) { i, text, id -> text.replace("\"$id\"", "\"r#$i\"") }
+  }
 
   private fun run(s: Sample): Outcome {
     val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true)
@@ -324,7 +328,7 @@ class CanvasCorpusTest {
     resetPaddingHandles()
     val canvas = GuestWire { ComposeCanvas(rec.root, env) }
     val actual = try {
-      withoutScrollStateIds(canvas.take())
+      withoutStateIds(canvas.take())
     } finally {
       canvas.cancel()
     }
@@ -337,7 +341,7 @@ class CanvasCorpusTest {
     resetPaddingHandles()
     val compiled = GuestWire { call() }
     val expected = try {
-      withoutScrollStateIds(compiled.take())
+      withoutStateIds(compiled.take())
     } finally {
       compiled.cancel()
     }
@@ -448,6 +452,8 @@ class CanvasCorpusTest {
     // Everyday API (§53): + the snackbar-state sample, RawCode as the other snackbar samples are: 681.
     // The prototype is gone: its `GradientBorders` sample moved to the product (RawCode): 682.
     // The colours factories' places (#605, §51): three samples move from equal to a named exemption (270 -> 267, 4 -> 7).
-    const val EXPECTED_TOTALS = "682 samples: {K11 event=1, RawCode=306, drawn and equal=267, drawn, exempt or unequal=7, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
+    // The overlay widgets' last parameters (§58): + a search bar's colours (RawCode, as the other search bars are) and a tooltip (remote state), 684;
+    // S006 names `snackbarHost = { _ -> }`, whose argument is a state, so it is RawCode now (drawn and equal 267 -> 266).
+    const val EXPECTED_TOTALS = "684 samples: {K11 event=1, RawCode=308, drawn and equal=266, drawn, exempt or unequal=7, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=47, required argument missing=1, unreadable value=24}"
   }
 }

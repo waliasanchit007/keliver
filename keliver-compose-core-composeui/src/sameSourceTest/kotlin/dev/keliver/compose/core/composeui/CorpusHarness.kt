@@ -32,7 +32,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -111,7 +113,7 @@ internal fun renderPair(
       }
       repeat(CORPUS_SETTLE) { mainClock.advanceTimeByFrame() }
       val nativeImage = captureToImage()
-      val nativeSemantics = SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
+      val nativeSemantics = everyWindowsSemantics()
       if (pausedClock) {
         side = SIDE_NONE
         mainClock.advanceTimeByFrame()
@@ -122,7 +124,7 @@ internal fun renderPair(
         host.pump(mainClock.currentTime * 1_000_000)
       }
       val guestImage = captureToImage()
-      val guestSemantics = SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
+      val guestSemantics = everyWindowsSemantics()
       val pixels = if (nativeImage.width to nativeImage.height != guestImage.width to guestImage.height) {
         -1
       } else {
@@ -145,6 +147,17 @@ internal fun renderPair(
     }
   }
   return outcome!!
+}
+
+/**
+ * The sample's semantics below its wrapper, then those of every window over the screen (a dialog, a sheet, a menu, a tooltip: a root of
+ * its own beside the screen's), in the order they were opened. Below the wrapper alone a sample that only opens a window describes nothing.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.everyWindowsSemantics(): String {
+  val sample = onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode()
+  val windows = onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().filter { it.root !== sample.root }
+  return SemanticsOracle.describe(sample) + windows.joinToString("") { "-- a window --\n" + SemanticsOracle.describe(it) }
 }
 
 /** More than one colour in the image. */

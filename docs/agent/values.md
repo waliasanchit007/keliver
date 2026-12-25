@@ -6,7 +6,7 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 
 **Depend on:** `dev.keliver:keliver-compose-calls`. Always present.
 
-37 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
+31 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
 
 ## Values
 
@@ -116,37 +116,9 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 - `ContentType.SmsOtpCode`
 - `ContentType.Username`
 
-### `CornerRadius`
-
-`import dev.keliver.calls.compose.ui.geometry.CornerRadius`
-
-- `<CornerRadius>.component7()`
-- `<CornerRadius>.component8()`
-- `<CornerRadius>.copy(x: Float = …, y: Float = …)`
-- `<CornerRadius>.div(operand: Float)`
-- `<CornerRadius>.minus(other: CornerRadius)`
-- `<CornerRadius>.plus(other: CornerRadius)`
-- `<CornerRadius>.times(operand: Float)`
-- `<CornerRadius>.unaryMinus()`
-- `CornerRadius(packedValue: Long)`
-- `CornerRadius.Zero`
-- `lerp(start: CornerRadius, stop: CornerRadius, fraction: Float)`
-
-### `RoundRect`
-
-`import dev.keliver.calls.compose.ui.geometry.RoundRect`
-
-- `<RoundRect>.copy(left: Float = …, top: Float = …, right: Float = …, bottom: Float = …, topLeftCornerRadius: CornerRadius = …, topRightCornerRadius: CornerRadius = …, bottomRightCornerRadius: CornerRadius = …, bottomLeftCornerRadius: CornerRadius = …)`
-- `RoundRect(left: Float, top: Float, right: Float, bottom: Float, cornerRadius: CornerRadius)`
-- `RoundRect(left: Float, top: Float, right: Float, bottom: Float, radiusX: Float, radiusY: Float)`
-- `RoundRect(rect: Rect, cornerRadius: CornerRadius)`
-- `RoundRect(rect: Rect, radiusX: Float, radiusY: Float)`
-- `RoundRect.Zero`
-- `lerp(start: RoundRect, stop: RoundRect, fraction: Float)`
-
 ### `BlurEffect`
 
-`import dev.keliver.calls.compose.ui.graphics.BlurEffect`
+`import dev.keliver.compose.ui.graphics.BlurEffect`
 
 - `BlurEffect(radiusX: Float, radiusY: Float, edgeTreatment: TileMode = …)`
 - `BlurEffect(renderEffect: RenderEffect?, radiusX: Float, radiusY: Float = …, edgeTreatment: TileMode = …)`
@@ -177,13 +149,13 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 
 ### `Matrix`
 
-`import dev.keliver.calls.compose.ui.graphics.Matrix`
+`import dev.keliver.compose.ui.graphics.Matrix`
 
 - `Matrix()`
 
 ### `OffsetEffect`
 
-`import dev.keliver.calls.compose.ui.graphics.OffsetEffect`
+`import dev.keliver.compose.ui.graphics.OffsetEffect`
 
 - `OffsetEffect(offsetX: Float, offsetY: Float)`
 - `OffsetEffect(renderEffect: RenderEffect?, offset: Offset)`
@@ -215,7 +187,7 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 
 ### `RenderEffect`
 
-`import dev.keliver.calls.compose.ui.graphics.RenderEffect`
+`import dev.keliver.compose.ui.graphics.RenderEffect`
 
 
 ### `TileMode`
@@ -284,6 +256,7 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 
 `import dev.keliver.compose.ui.semantics.ProgressBarRangeInfo`
 
+- `ProgressBarRangeInfo(current: Float, range: ClosedFloatingPointRange<Float>, steps: Int = …)`
 - `ProgressBarRangeInfo.Indeterminate`
 
 ### `ImeAction`
@@ -340,28 +313,3 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 - `KeyboardType.Time`
 - `KeyboardType.Unspecified`
 - `KeyboardType.Uri`
-
-### `OffsetMapping`
-
-`import dev.keliver.calls.compose.ui.text.input.OffsetMapping`
-
-- `OffsetMapping.Identity`
-
-### `PasswordVisualTransformation`
-
-`import dev.keliver.compose.ui.text.input.PasswordVisualTransformation`
-
-- `PasswordVisualTransformation(mask: Char = …)`
-
-### `TransformedText`
-
-`import dev.keliver.calls.compose.ui.text.input.TransformedText`
-
-- `<TransformedText>.filter(text: AnnotatedString)`
-- `TransformedText(text: AnnotatedString, offsetMapping: OffsetMapping)`
-
-### `VisualTransformation`
-
-`import dev.keliver.compose.ui.text.input.VisualTransformation`
-
-- `VisualTransformation.None`

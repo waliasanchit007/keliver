@@ -29,15 +29,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
@@ -50,9 +56,17 @@ import dev.keliver.compose.foundation.text.BasicTextField
 import dev.keliver.compose.foundation.text.input.rememberTextFieldState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.DatePicker
+import dev.keliver.compose.material3.ModalBottomSheet
 import dev.keliver.compose.material3.SecureTextField
+import dev.keliver.compose.material3.SheetValue
+import dev.keliver.compose.material3.SnackbarDuration
+import dev.keliver.compose.material3.SnackbarHost
+import dev.keliver.compose.material3.SnackbarHostState
+import dev.keliver.compose.material3.SnackbarVisuals
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.TextButton
 import dev.keliver.compose.material3.rememberDatePickerState
+import dev.keliver.compose.material3.rememberModalBottomSheetState
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.platform.testTag
@@ -211,6 +225,79 @@ class GuestReplacedTest {
     show { Rows("new", to = 0) }
     assertEquals(0, at)
     onNodeWithText("new 0").assertIsDisplayed()
+  }
+
+  /** Design §58: the old guest's answer for `Hidden` is no. The new guest's sheet has no question: it closes, and the old one is not told. */
+  @Test fun whatTheOldGuestAnsweredAheadIsNotTheNewGuests() = runComposeUiTest {
+    root()
+    var asked = 0
+    val tapOutside = { onAllNodes(isRoot()).onFirst().performTouchInput { click(Offset(2f, 2f)) } }
+
+    @Composable
+    fun Sheet(name: String, veto: Boolean, onDismiss: () -> Unit) {
+      var refused by remember { mutableStateOf(false) }
+      if (refused) asked++
+      val sheet = rememberModalBottomSheetState(
+        confirmValueChange = { value ->
+          if (veto && value == SheetValue.Hidden) refused = true
+          !(veto && value == SheetValue.Hidden)
+        },
+      )
+      ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) { Text(name) }
+    }
+    var closed = ""
+    val old = show { Sheet("old sheet", veto = true) { closed += "old" } }
+    tapOutside()
+    settle(old)
+    onNodeWithText("old sheet").assertExists()
+    assertEquals("" to true, closed to (asked > 0), "the old guest refuses, and hears it")
+    val before = asked
+    val new = show { Sheet("new sheet", veto = false) { closed += "new" } }
+    onNodeWithText("new sheet").assertExists()
+    tapOutside()
+    settle(new)
+    assertEquals("new" to before, closed to asked)
+  }
+
+  private class Own(val item: String) : SnackbarVisuals {
+    override val message = item
+    override val actionLabel: String? = null
+    override val withDismissAction = false
+    override val duration = SnackbarDuration.Indefinite
+  }
+
+  /** Every guest names its own messages from one: the old guest's first message is not the new guest's first one, on show or answered. */
+  @Test fun aSnackbarIsNotTheNextGuests() = runComposeUiTest {
+    root()
+    var shown: String? = null
+    var result: String? = null
+    var go by mutableStateOf(false)
+
+    @Composable
+    fun Messages(name: String, atOnce: Boolean) {
+      val messages = remember { SnackbarHostState() }
+      shown = (messages.currentSnackbarData?.visuals as? Own)?.item
+      LaunchedEffect(go) { if (atOnce || go) result = messages.showSnackbar(Own(name)).name }
+      SnackbarHost(messages) { data ->
+        GuestColumn {
+          Text("${(data.visuals as Own).item} message")
+          TextButton(onClick = { data.dismiss() }) { Text("$name: Fine") }
+        }
+      }
+    }
+    show { Messages("old", atOnce = true) }
+    onNodeWithText("old message").assertExists()
+    assertEquals("old", shown)
+    val new = show { Messages("new", atOnce = false) }
+    assertEquals(null to null, shown to result, "the new guest has no message yet")
+    onNodeWithText("old message").assertDoesNotExist()
+    go = true
+    settle(new)
+    onNodeWithText("new message").assertExists()
+    assertEquals("new" to null, shown to result)
+    onNodeWithText("new: Fine").performClick()
+    settle(new)
+    assertEquals(null to "Dismissed", shown to result)
   }
 
   /** An app's own widget may show a guest inside another guest's screen. */

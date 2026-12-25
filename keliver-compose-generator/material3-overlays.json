@@ -6,6 +6,7 @@
   "windowInsets": true,
   "interactionSources": true,
   "guestFileSuffix": "Overlays",
+  "factoryOnly": ["androidx.compose.material3.*Colors"],
   "declarations": [
     "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)",
     "androidx.compose.material3.BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)",
@@ -30,7 +31,20 @@
     "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)"
   ],
   "defaultOverrides": [
-    "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#properties=HostDefaultPopupProperties;host:omit;import:androidx.compose.ui.window.HostDefaultPopupProperties"
+    "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#properties=HostDefaultPopupProperties;host:omit;import:androidx.compose.ui.window.HostDefaultPopupProperties",
+    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#tonalElevation=0.dp",
+    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#shadowElevation=3.dp"
+  ],
+  "askedAheadArguments": [
+    "androidx.compose.material3.rememberModalBottomSheetState#confirmValueChange",
+    "androidx.compose.material3.rememberStandardBottomSheetState#confirmValueChange"
+  ],
+  "enumDefaultFactories": ["androidx.compose.material3.rememberStandardBottomSheetState"],
+  "moreFactories": [
+    "androidx.compose.material3.SheetState#rememberStandardBottomSheetState|initialValue=currentValue|isVisible=currentValue!=Hidden"
+  ],
+  "stateHolders": [
+    "androidx.compose.material3.BottomSheetScaffoldState|rememberBottomSheetScaffoldState|bottomSheetState:androidx.compose.material3.SheetState|snackbarHostState:androidx.compose.material3.SnackbarHostState"
   ],
   "callRecordTypes": [
     "androidx.compose.material3.ExposedDropdownMenuAnchorType",
@@ -39,9 +53,42 @@
   "extraFactories": [
     "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
-    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"
+    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors"
+  ],
+  "dropParams": [
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#selectionColors"
+  ],
+  "themeTokenDefaults": [
+    "androidx.compose.material3.SearchBarDefaults.colors#containerColor",
+    "androidx.compose.material3.SearchBarDefaults.colors#dividerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#cursorColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedContainerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedContainerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledContainerColor"
   ],
   "frameRules": {
+    "origins": [
+      {"spec": "androidx.compose.material3.BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)", "param": "scaffoldState", "why": "a sheet at rest at its peek is what the first frame draws; an open, hidden or moving one, and one that starts so, blocks (BottomSheetScaffoldState.atFrameOrigin)"}
+    ],
     "exceptions": [
       {"spec": "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)", "notReplayable": true, "why": "a modal sheet opens its own window: never replayed"},
       {"spec": "androidx.compose.material3.AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)", "notReplayable": true, "why": "a dialog opens its own window: never replayed"},
@@ -56,7 +103,14 @@
       {"spec": "androidx.compose.material3.ExposedDropdownMenuBoxScope#ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)", "notReplayable": true, "why": "a menu opens a popup window: never replayed"}
     ]
   },
-  "corpus": {},
+  "corpus": {
+    "exempt": [
+      {
+        "spec": "androidx.compose.material3.SearchBarDefaults.inputFieldColors",
+        "reason": "core's factory, read here only as the default of SearchBarDefaults.colors' inputFieldColors, and sampled in core (corpus.core.report.md); SearchFieldTest's ColouredSearch is the same-source sample of both (design §58)"
+      }
+    ]
+  },
   "remoteObjects": [
     "androidx.compose.material3.SheetState#rememberModalBottomSheetState",
     "androidx.compose.material3.TooltipState|initialIsVisible=isVisible"

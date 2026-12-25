@@ -58,7 +58,7 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 
 /** What a key's content was, for the keys the host still shows (the current one and the outgoing ones). */
-private class KeptContent {
+internal class KeptContent {
   val widgets = mutableMapOf<String, List<Widget<@Composable (Modifier) -> Unit>>>()
 
   /** The key the guest's children belong to now (set in composition, read when a kept copy is dropped). */
@@ -70,7 +70,7 @@ private class KeptContent {
  * A copy is dropped when its content leaves the composition (the transition has finished with it).
  */
 @Composable
-private fun RenderKept(
+internal fun RenderKept(
   kept: KeptContent,
   children: ScopedChildren,
   current: String,

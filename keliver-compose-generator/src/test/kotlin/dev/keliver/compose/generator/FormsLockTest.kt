@@ -111,7 +111,7 @@ class FormsLockTest {
       setOf(
         "animated-ref", "animation-spec", "annotated-string", "call-record", "defaults-call", "enter-exit-transition",
         "image-vector", "keyboard-actions", "lazy-runs", "per-frame", "per-frame-layer", "reveal-ack", "reveal-answers", "selectable-dates",
-        "semantics-actions", "style-wire", "window-insets",
+        "semantics-actions", "style-wire", "transformed-text", "window-insets",
       ),
       lock.forms.keys,
     )

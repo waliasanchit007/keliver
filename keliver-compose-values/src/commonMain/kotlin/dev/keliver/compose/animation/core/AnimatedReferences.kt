@@ -683,7 +683,7 @@ internal fun dpReference(targetValue: Dp, animationSpec: AnimationSpec<Dp>, labe
 }
 
 @Deprecated(
-  "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet (Gate B-e). " +
+  "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet. " +
     "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect, which needs " +
     "@OptIn(KeliverGuestClockedAnimation::class) because it sends one change over the bridge per frame.",
   level = DeprecationLevel.ERROR,
@@ -698,7 +698,7 @@ public fun animateFloatAsState(
 ): State<Float> = throw UnsupportedOperationException()
 
 @Deprecated(
-  "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet (Gate B-e). " +
+  "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet. " +
     "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect, which needs " +
     "@OptIn(KeliverGuestClockedAnimation::class) because it sends one change over the bridge per frame.",
   level = DeprecationLevel.ERROR,

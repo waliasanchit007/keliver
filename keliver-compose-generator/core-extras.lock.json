@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 13,
+  "level": 14,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -336,6 +336,126 @@
           "type": "",
           "since": 13,
           "default": false
+        }
+      }
+    },
+    "512": {
+      "name": "ExtraSnackbarHost",
+      "since": 14,
+      "members": {
+        "property:1": {
+          "name": "hostState",
+          "type": "dev.keliver.compose.remote.RemoteObjectWire",
+          "since": 14,
+          "default": false
+        },
+        "property:3": {
+          "name": "key",
+          "type": "kotlin.String?",
+          "since": 14,
+          "default": true
+        },
+        "event:2": {
+          "name": "hostStateReport",
+          "type": "(dev.keliver.compose.remote.RemoteReport)?",
+          "since": 14,
+          "default": false
+        },
+        "event:1000": {
+          "name": "modifierEvent",
+          "type": "(kotlin.Int)?",
+          "since": 14,
+          "default": true
+        },
+        "children:1": {
+          "name": "content",
+          "type": "",
+          "since": 14,
+          "default": false
+        }
+      }
+    },
+    "513": {
+      "name": "ExtraSnackbar",
+      "since": 14,
+      "members": {
+        "property:1": {
+          "name": "message",
+          "type": "kotlin.String",
+          "since": 14,
+          "default": false
+        },
+        "property:2": {
+          "name": "actionLabel",
+          "type": "kotlin.String?",
+          "since": 14,
+          "default": false
+        },
+        "property:3": {
+          "name": "withDismissAction",
+          "type": "kotlin.Boolean",
+          "since": 14,
+          "default": false
+        },
+        "property:4": {
+          "name": "actionOnNewLine",
+          "type": "kotlin.Boolean",
+          "since": 14,
+          "default": true
+        },
+        "property:5": {
+          "name": "shape",
+          "type": "dev.keliver.compose.ui.graphics.Shape?",
+          "since": 14,
+          "default": true
+        },
+        "property:6": {
+          "name": "containerColor",
+          "type": "dev.keliver.compose.ui.graphics.Color?",
+          "since": 14,
+          "default": true
+        },
+        "property:7": {
+          "name": "contentColor",
+          "type": "dev.keliver.compose.ui.graphics.Color?",
+          "since": 14,
+          "default": true
+        },
+        "property:8": {
+          "name": "actionColor",
+          "type": "dev.keliver.compose.ui.graphics.Color?",
+          "since": 14,
+          "default": true
+        },
+        "property:9": {
+          "name": "actionContentColor",
+          "type": "dev.keliver.compose.ui.graphics.Color?",
+          "since": 14,
+          "default": true
+        },
+        "property:10": {
+          "name": "dismissActionContentColor",
+          "type": "dev.keliver.compose.ui.graphics.Color?",
+          "since": 14,
+          "default": true
+        },
+        "event:11": {
+          "name": "onAction",
+          "type": "()",
+          "since": 14,
+          "default": false
+        },
+        "event:12": {
+          "name": "onDismiss",
+          "type": "()",
+          "since": 14,
+          "default": false
+        },
+        "event:1000": {
+          "name": "modifierEvent",
+          "type": "(kotlin.Int)?",
+          "since": 14,
+          "default": true
         }
       }
     }

@@ -568,6 +568,7 @@ public object GeneratedReplay {
       913 -> c913(a, on) // androidx.compose.ui.semantics.InputTextSuggestionState#<init>(isCommittedByInputMethodEditor:Boolean,isTransliterationSuggestionSelected:Boolean)
       914 -> c914(a, on) // androidx.compose.ui.semantics.LiveRegionMode.Companion#Assertive
       915 -> c915(a, on) // androidx.compose.ui.semantics.LiveRegionMode.Companion#Polite
+      961 -> c961(a, on) // androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)
       916 -> c916(a, on) // androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate
       495 -> c495(a, on) // androidx.compose.ui.text.AnnotatedString#<init>(text:String,annotations:List<AnnotatedString.Range<AnnotatedString.Annotation>>)
       496 -> c496(a, on) // androidx.compose.ui.text.AnnotatedString#plus(other:AnnotatedString)
@@ -2539,6 +2540,11 @@ public object GeneratedReplay {
     )
   private fun c914(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.LiveRegionMode.Assertive
   private fun c915(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.LiveRegionMode.Polite
+  private fun c961(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.ProgressBarRangeInfo(
+      current = a.getValue("current").let { decodeFloat(it) },
+      range = a.getValue("range").let { it.jsonArray.let { decodeFloat(it[0])..decodeFloat(it[1]) } },
+      steps = a["steps"]?.let { it.jsonPrimitive.int } ?: (0)
+    )
   private fun c916(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.ProgressBarRangeInfo.Indeterminate
   private fun c495(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.AnnotatedString(
       text = a.getValue("text").let { it.jsonPrimitive.content }

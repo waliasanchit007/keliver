@@ -11,6 +11,7 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
@@ -67,6 +68,7 @@ public data class GenModalBottomSheet1(
   @Children(11) val dragHandle: () -> Unit,
   @Property(16) @NotData val dragHandlePresent: kotlin.Boolean?,
   @Property(12) val contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
+  @Property(13) @NotData val properties: dev.keliver.compose.material3.ModalBottomSheetProperties?,
   @Children(14) val content: GenColumnScope.() -> Unit,
   @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
@@ -74,9 +76,12 @@ public data class GenModalBottomSheet1(
 
 /** `androidx.compose.material3.BottomSheetScaffold`: [Material Design standard bottom sheet scaffold](https://m3.material.io/components/bottom-sheets/overview) Standard bottom sheets co-exist with the screen’s main UI region and allow for simultaneously viewing and interacting with both regions. */
 @Replayable
+@AtOrigin
 @Widget(2)
 public data class GenBottomSheetScaffold1(
   @Children(1) val sheetContent: GenColumnScope.() -> Unit,
+  @Property(3) @StyleToken val scaffoldState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(22) @Report val scaffoldStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @NotData val sheetPeekHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(5) @NotData val sheetMaxWidth: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @StyleToken val sheetShape: dev.keliver.compose.ui.graphics.Shape?,
@@ -89,6 +94,7 @@ public data class GenBottomSheetScaffold1(
   @Property(12) val sheetSwipeEnabled: kotlin.Boolean,
   @Children(13) val topBar: () -> Unit,
   @Property(18) @NotData val topBarPresent: kotlin.Boolean,
+  @Children(14) val snackbarHost: () -> Unit,
   @Property(15) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(16) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(17) val content: () -> Unit,
@@ -136,6 +142,7 @@ public data class GenBasicAlertDialog1(
 public data class GenDropdownMenu1(
   @Property(1) val expanded: kotlin.Boolean,
   @Property(2) val onDismissRequest: (() -> Unit)?,
+  @Property(4) @NotData val offset: dev.keliver.compose.ui.unit.DpOffset?,
   @Property(5) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(6) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
   @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
@@ -171,6 +178,7 @@ public data class GenSearchBar1(
   @Property(2) val expanded: kotlin.Boolean,
   @Property(3) val onExpandedChange: ((kotlin.Boolean) -> Unit)?,
   @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) @StyleToken val colors: dev.keliver.compose.material3.SearchBarColors?,
   @Property(7) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(9) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
@@ -186,6 +194,7 @@ public data class GenDockedSearchBar1(
   @Property(2) val expanded: kotlin.Boolean,
   @Property(3) val onExpandedChange: ((kotlin.Boolean) -> Unit)?,
   @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) @StyleToken val colors: dev.keliver.compose.material3.SearchBarColors?,
   @Property(7) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Children(9) val content: GenColumnScope.() -> Unit,
@@ -233,6 +242,8 @@ public data class GenTooltipScopeRichTooltip1(
   @Property(5) @NotData val maxWidth: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.RichTooltipColors?,
+  @Property(8) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp,
   @Children(10) val text: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

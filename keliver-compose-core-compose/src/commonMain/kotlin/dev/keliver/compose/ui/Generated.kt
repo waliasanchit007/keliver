@@ -90,13 +90,17 @@ public val LocalSystemTheme: Any?
 public val LocalUiMediaScope: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AbsoluteAlignment` (class in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use BiasAlignment(horizontalBias, verticalBias), BiasAlignment.Horizontal(bias) or an Alignment constant (Alignment.TopStart): start and end change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object AbsoluteAlignment
 
-@Deprecated("Keliver: `BiasAbsoluteAlignment` (class in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use BiasAlignment(horizontalBias, verticalBias), BiasAlignment.Horizontal(bias) or an Alignment constant (Alignment.TopStart): start and end change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class BiasAbsoluteAlignment private constructor()
+
+@Deprecated("Keliver: use BiasAlignment(horizontalBias, verticalBias), BiasAlignment.Horizontal(bias) or an Alignment constant (Alignment.TopStart): start and end change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun BiasAbsoluteAlignment(horizontalBias: Any?, verticalBias: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `CombinedModifier` (class in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

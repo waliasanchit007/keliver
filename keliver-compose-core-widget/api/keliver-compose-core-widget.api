@@ -66,6 +66,30 @@ public abstract interface class dev/keliver/compose/core/widget/ExtraSlotPlaceho
 	public abstract fun slot (Ljava/lang/String;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/ExtraSnackbar : dev/keliver/widget/Widget {
+	public abstract fun actionColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun actionContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun actionLabel (Ljava/lang/String;)V
+	public abstract fun actionOnNewLine (Z)V
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun dismissActionContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun message (Ljava/lang/String;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onAction (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun onDismiss (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun withDismissAction (Z)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/ExtraSnackbarHost : dev/keliver/widget/Widget {
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun hostState (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun hostStateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun key (Ljava/lang/String;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/ExtraThemeScope : dev/keliver/widget/Widget {
 	public abstract fun colorScheme (Ldev/keliver/compose/material3/ColorScheme;)V
 	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
@@ -155,6 +179,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicTextFiel
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenBasicTextField2 : dev/keliver/widget/Widget {
@@ -188,6 +213,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicTextFiel
 	public abstract fun value (Ldev/keliver/compose/wire/TextFieldValueWire;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenBottomAppBar1 : dev/keliver/widget/Widget {
@@ -210,6 +236,14 @@ public abstract interface class dev/keliver/compose/core/widget/GenBottomAppBar2
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun windowInsets (Ldev/keliver/compose/foundation/layout/WindowInsets;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenBottomSheetDefaultsDragHandle1 : dev/keliver/widget/Widget {
+	public abstract fun color-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun height-Gh-9aM4 (F)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun width-Gh-9aM4 (F)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenBox1 : dev/keliver/widget/Widget {
@@ -1120,6 +1154,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextField3 : dev/keliver/widget/Widget {
@@ -1154,6 +1189,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun value (Ldev/keliver/compose/wire/TextFieldValueWire;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenPermanentDrawerSheet1 : dev/keliver/widget/Widget {
@@ -1303,6 +1339,24 @@ public abstract interface class dev/keliver/compose/core/widget/GenScrollableTab
 	public abstract fun getTabs ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun selectedTabIndex (I)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenSearchBarDefaultsInputField1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/TextFieldColors;)V
+	public abstract fun enabled (Z)V
+	public abstract fun expanded (Z)V
+	public abstract fun getLeadingIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getPlaceholder ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun leadingIconPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onExpandedChange (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onQueryChange (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onSearch (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun placeholderPresent (Z)V
+	public abstract fun query (Ljava/lang/String;)V
+	public abstract fun queryAnswered (I)V
+	public abstract fun trailingIconPresent (Z)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenSecondaryScrollableTabRow1 : dev/keliver/widget/Widget {
@@ -1655,6 +1709,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField2 : 
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenTextField3 : dev/keliver/widget/Widget {
@@ -1689,6 +1744,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField3 : 
 	public abstract fun value (Ldev/keliver/compose/wire/TextFieldValueWire;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenTopAppBar1 : dev/keliver/widget/Widget {
@@ -1794,6 +1850,8 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraSharedTransitionLayout ()Ldev/keliver/compose/core/widget/ExtraSharedTransitionLayout;
 	public abstract fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public abstract fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
+	public abstract fun ExtraSnackbar ()Ldev/keliver/compose/core/widget/ExtraSnackbar;
+	public abstract fun ExtraSnackbarHost ()Ldev/keliver/compose/core/widget/ExtraSnackbarHost;
 	public abstract fun ExtraThemeScope ()Ldev/keliver/compose/core/widget/ExtraThemeScope;
 	public abstract fun ExtraTransformable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
 	public abstract fun GenAbsoluteOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
@@ -1817,6 +1875,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenBorder3 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder3;)V
 	public abstract fun GenBottomAppBar1 ()Ldev/keliver/compose/core/widget/GenBottomAppBar1;
 	public abstract fun GenBottomAppBar2 ()Ldev/keliver/compose/core/widget/GenBottomAppBar2;
+	public abstract fun GenBottomSheetDefaultsDragHandle1 ()Ldev/keliver/compose/core/widget/GenBottomSheetDefaultsDragHandle1;
 	public abstract fun GenBox1 ()Ldev/keliver/compose/core/widget/GenBox1;
 	public abstract fun GenBox2 ()Ldev/keliver/compose/core/widget/GenBox2;
 	public abstract fun GenBoxWithConstraints1 ()Ldev/keliver/compose/core/widget/GenBoxWithConstraints1;
@@ -1962,6 +2021,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public abstract fun GenScale2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale2;)V
 	public abstract fun GenScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenScrollableTabRow1;
+	public abstract fun GenSearchBarDefaultsInputField1 ()Ldev/keliver/compose/core/widget/GenSearchBarDefaultsInputField1;
 	public abstract fun GenSecondaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryScrollableTabRow1;
 	public abstract fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public abstract fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;
