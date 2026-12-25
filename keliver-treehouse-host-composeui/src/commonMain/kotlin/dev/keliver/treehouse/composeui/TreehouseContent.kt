@@ -18,6 +18,7 @@
   KeliverFrameWidgetApi::class,
   ExperimentalKeliverHostFeaturesApi::class,
   KeliverGuestStateApi::class,
+  RedwoodCodegenApi::class,
 )
 
 package dev.keliver.treehouse.composeui
@@ -41,8 +42,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.composeui.CoveredBack
 import dev.keliver.composeui.deviceSettings
 import dev.keliver.composeui.safeAreaInsets
 import dev.keliver.treehouse.AppService
@@ -71,6 +74,7 @@ import dev.keliver.widget.SavedStateRegistry
 import dev.keliver.widget.WidgetSystem
 import dev.keliver.widget.compose.ComposeWidgetChildren
 import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.LocalContentShown
 import dev.keliver.widget.compose.LocalFrameListening
 import dev.keliver.widget.compose.ProvideHostInput
 import dev.keliver.widget.compose.observeHostInput
@@ -333,7 +337,8 @@ private fun <A : AppService> GatedTreehouseContent(
       // its own identity, `ComposeWidgetChildren`), so it only grew with every rotation and held what a person typed, whoever came next.
       // What a screen keeps, its guest saves.
       CompositionLocalProvider(LocalFrameListening provides listening, LocalSaveableStateRegistry provides null) {
-        treehouseView.value(Modifier)
+        // The gate above holds the guest's handlers back; this one the platform's own in the host's widgets (Material's drawer).
+        CoveredBack(covered = !backEnabled || !LocalContentShown.current) { treehouseView.value(Modifier) }
       }
     }
   }

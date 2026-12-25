@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -45,9 +46,20 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.material3.Button as GuestButton
+import dev.keliver.compose.material3.DrawerValue as GuestDrawerValue
+import dev.keliver.compose.material3.ModalDrawerSheet as GuestModalDrawerSheet
+import dev.keliver.compose.material3.ModalNavigationDrawer as GuestModalNavigationDrawer
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.rememberDrawerState as guestRememberDrawerState
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.Create
@@ -97,13 +109,15 @@ class CachedFrameContentTest {
   private val widgetSystem by lazy { coreWidgetSystem() }
 
   /** A real frame: the guest's screen, folded, as a stored frame. */
-  private fun androidx.compose.ui.test.ComposeUiTest.storedFrame(): StoredFrame {
-    val guest = guestOnHost {
+  private fun androidx.compose.ui.test.ComposeUiTest.storedFrame(
+    content: @Composable () -> Unit = {
       GuestColumn {
         GuestText("Hello, orders")
         GuestButton(onClick = {}) { GuestText("Track") }
       }
-    }.also { hosts += it }
+    },
+  ): StoredFrame {
+    val guest = guestOnHost(content = content).also { hosts += it }
     repeat(3) { guest.pump() }
     val batches = guest.wire.map { Json.decodeFromString(ListSerializer(Change.serializer()), it) }
     return StoredFrame(SnapshotChangeList(fold(batches)), FrameFoldContent.Whole, createdAtMillis = 0, maxAgeMillis = 60_000)
@@ -154,6 +168,35 @@ class CachedFrameContentTest {
     onAllNodesWithTag("live").assertCountEquals(0)
     // Drawn pixels exist: the frame is not blank. (Its text is in the replayed widgets.)
     assertThat(handOff.reason).isNull()
+  }
+
+  /** Material's own back handler in the frame's drawer takes no back: the frame is a picture. */
+  @Test fun aBackIsNotTakenByADrawerThatIsOpenInTheFrame() = runComposeUiTest {
+    val frame = storedFrame {
+      val drawer = guestRememberDrawerState(GuestDrawerValue.Open)
+      GuestModalNavigationDrawer(drawerState = drawer, drawerContent = { GuestModalDrawerSheet(drawer) { GuestText("sheet") } }) {
+        GuestText("page")
+      }
+    }
+    val input = DirectNavigationEventInput()
+    val root = object : NavigationEventDispatcherOwner {
+      override val navigationEventDispatcher = NavigationEventDispatcher().also { it.addInput(input) }
+    }
+    var backs = 0
+    setContent {
+      CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides root) {
+        NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = { backs++ })
+        Screen(frame)
+      }
+    }
+    waitForIdle()
+    onAllNodesWithText("sheet", useUnmergedTree = true).assertCountEquals(1) // The drawer is in the frame.
+    assertThat(handOff.reason).isNull()
+
+    runOnIdle { input.backCompleted() }
+    waitForIdle()
+
+    assertThat(backs).isEqualTo(1)
   }
 
   @Test fun aTapReachesNothingBeneathAndShowsTheIndicatorAtOnce() = runComposeUiTest {

@@ -26,6 +26,8 @@ kotlin {
         implementation libs.jetbrains.compose.foundation
         api projects.keliverCompose
         implementation projects.keliverWidgetComposeui
+        // CoveredBack. On Android too: activity-compose 1.12 and later, which an app may bring, looks for this dispatcher first.
+        implementation libs.androidx.navigationevent.compose
       }
     }
     commonTest {
@@ -51,6 +53,7 @@ kotlin {
         implementation libs.androidx.compose.ui.test.manifest
         implementation libs.androidx.compose.ui.test.junit4
         implementation libs.robolectric
+        implementation libs.jetbrains.compose.material3 // CoveredBackTest: the real drawer and search bar.
       }
     }
   }

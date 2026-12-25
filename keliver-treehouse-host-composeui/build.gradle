@@ -33,7 +33,9 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   }
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/test/kotlin')) {
     // It needs the Android host's OkHttpHostHttp.kt and a local server: portal-relay's tests compile and run it.
-    exclude 'OkHttpHostHttpLevel2Test.kt'
+    exclude 'OkHttpHostHttpLevel2Test.kt', 'OkHttpHostHttpProgressTest.kt'
+    // It needs the hosts' CallGates.kt: the same.
+    exclude 'CallGatesProgressTest.kt'
     // It needs the host's BundleIndex.kt, which this module does not compile: portal-relay's tests compile and run it.
     exclude 'OwnStorageRefusedTest.kt'
   }
@@ -82,6 +84,7 @@ kotlin {
         implementation libs.kotlin.test
         implementation libs.assertk
         implementation libs.jetbrains.compose.ui.test
+        implementation libs.androidx.navigationevent.compose // CoveredContentBackTest: the platform's back.
         implementation rootProject.ext.skikoHostRuntime()
         // MS4-32: the line file names the generated root's widget system and host protocol, and the
         // host features read the shipped groups' levels (core, coil, values): compiling them here needs

@@ -35,6 +35,7 @@ import dev.keliver.compose.KeliverOwnBackDispatcher
 import dev.keliver.compose.LocalBackHandlersEnabled
 import dev.keliver.compose.LocalOnBackPressedDispatcher
 import dev.keliver.compose.material3.DrawerState
+import dev.keliver.compose.material3.DrawerValue
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
@@ -155,7 +156,8 @@ public fun rememberContentBack(open: Boolean, onDismiss: () -> Unit): WindowBack
 @Composable
 public fun rememberDrawerContentBack(state: DrawerState): WindowBack {
   val scope = rememberCoroutineScope()
-  return rememberContentBack({ state.isOpen }, true) { scope.launch { state.close() } }
+  // Not `isOpen`: a drawer that starts or is restored open reads false there until the host's first report.
+  return rememberContentBack({ state.currentValue == DrawerValue.Open }, true) { scope.launch { state.close() } }
 }
 
 /** [open] may read state: its changes are followed without composing anything. */

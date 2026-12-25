@@ -24,6 +24,10 @@ import dev.keliver.ui.OnBackPressedDispatcher
  * an expanded search bar, and the [BackHandler]s inside them. Those are not callbacks of this dispatcher (the host asks them first). Navigation
  * whose host goes back on its own (keliver-nav's retained stack) provides one for each screen, and says "the host may go back from here"
  * only while nothing in the screen takes back.
+ *
+ * An app that provides a dispatcher of its own between the two (`LocalOnBackPressedDispatcher`) must implement this interface too and pass
+ * [addOwnBack] on to the one around it. Otherwise the navigation never hears of the content, keeps saying that the host may go back, and
+ * the host leaves the screen while, say, its drawer is open.
  */
 @ExperimentalKeliverBackApi
 public interface KeliverOwnBackDispatcher : OnBackPressedDispatcher {
