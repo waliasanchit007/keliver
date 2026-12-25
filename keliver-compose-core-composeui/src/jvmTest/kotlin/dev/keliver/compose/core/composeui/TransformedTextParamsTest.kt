@@ -245,6 +245,8 @@ class TransformedTextParamsTest {
       "letters" to { it.replace(Regex("[a-zA-Z]"), "*") },
       "signs" to { it.replace(Regex("[^a-zA-Z0-9]"), "?") },
       "capitals" to { it.replace(Regex("[A-Z]"), "*") },
+      "nines" to { it.replace('9', '•') },
+      "a complete identity number" to { if (it.length == 12) "•".repeat(12) else it },
       "the last four visible" to { "•".repeat(maxOf(it.length - 4, 0)) + it.takeLast(4) },
       "the first three visible" to { it.take(3) + "•".repeat(maxOf(it.length - 3, 0)) },
       "the last one visible" to { "•".repeat(maxOf(it.length - 1, 0)) + it.takeLast(1) },
@@ -285,6 +287,70 @@ class TransformedTextParamsTest {
       assertEquals("ab", shown(visible, "abc"), visible)
     }
     assertEquals(emptyList(), reports)
+  }
+
+  /**
+   * A character that is not drawn is still in the text: a tap at the end, or the End key, puts the caret after it, or the next one would be typed
+   * before it, and stay there. The start stays the start.
+   */
+  @Test fun theEndIsTheEndOfTheTextWhileACharacterIsNotDrawn() {
+    val shows = drawn { it }
+    val numbers = drawn { text -> text.also { require(it.all(Char::isDigit)) } }
+    val cases = listOf(
+      drawn { it.replace(Regex("\\d"), "•") } to listOf("", "1", "123-", "a1-b2"),
+      drawn { "•".repeat(maxOf(it.length - 4, 0)) + it.takeLast(4) } to listOf("", "12", "123456"),
+      shows to listOf("", "123-", "word"),
+      numbers to listOf("", "123"),
+      GuestCardNumber() to listOf("", "4242", "42424"),
+      // One that leaves letters out.
+      GuestVisualTransformation { text ->
+        val places = text.text.indices.filter { text.text[it].isDigit() }
+        GuestTransformedText(
+          GuestAnnotatedString(text.text.filter(Char::isDigit)),
+          object : GuestOffsetMapping {
+            override fun originalToTransformed(offset: Int) = places.count { it < offset }
+            override fun transformedToOriginal(offset: Int) = if (offset == places.size) {
+              text.text.length
+            } else if (offset == 0) {
+              0
+            } else {
+              places[offset]
+            }
+          },
+        )
+      } to listOf("ab", "1a2b", "12abc"),
+    ).flatMap { (filter, texts) -> texts.map { filter to it } }
+    val asked = host(cases.map { (filter, text) -> asked(filter, text) to text })
+    val alone = host(cases.map { (filter, text) -> TransformedTextQuestions().wire(GuestAnnotatedString(text), text.length, text.length, filter, ahead = false, place = null) { error(it) } to text })
+    var undrawn = 0
+    for ((index, case) in cases.withIndex()) {
+      val text = case.second
+      for (start in 0..text.length) {
+        for (end in start..text.length) {
+          for (insert in listOf("", "4", "45", "x", "98765432109876543")) {
+            val now = text.replaceRange(start, end, insert)
+            for (here in listOf(asked[index], alone[index])) {
+              assertUsable(here, now)
+              val shown = here.filter(AnnotatedString(now))
+              if (shown.text.length < now.length) undrawn++
+              assertEquals(now.length, shown.offsetMapping.transformedToOriginal(shown.text.length), "'$text', then '$now' is drawn as '${shown.text}'")
+              if (shown.text.isNotEmpty()) assertEquals(0, shown.offsetMapping.transformedToOriginal(0), "'$text', then '$now' is drawn as '${shown.text}'")
+            }
+          }
+        }
+      }
+    }
+    assertTrue(undrawn > 100, "$undrawn")
+  }
+
+  /** The order of the results sent ahead counts: one for `9` alone before the one for all digits (a guest whose filter hides that one). */
+  @Test fun theFirstResultSentAheadThatFitsIsTheOneShown() {
+    val nine = """[1,0,"9",{"t":"1•"}]"""
+    val digit = """[1,0,"5",{"t":"15"},[1,0,0]]"""
+    fun shown(first: String, second: String, now: String) = host("""{"t":"1","a":[$first,$second]}""", "1").filter(AnnotatedString(now)).text.text
+    assertEquals("1•", shown(nine, digit, "19"))
+    assertEquals("17", shown(nine, digit, "17"))
+    assertEquals("19", shown(digit, nine, "19"))
   }
 
   /** The host reads 64 results sent ahead, and as many statements of what is visible: a wire cannot make a keystroke cost more. */

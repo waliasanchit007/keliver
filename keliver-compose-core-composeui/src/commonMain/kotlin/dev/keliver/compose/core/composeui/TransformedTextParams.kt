@@ -277,7 +277,10 @@ internal class Shown(
       source.removeRange(start, end),
       text.edited(text.text.removeRange(from, to), moved, moved),
       IntArray(toTransformed.size - gone) { if (it <= start) toTransformed[it] else toTransformed[it + gone] - goneShown },
-      IntArray(toOriginal.size - goneShown) { if (it <= from) minOf(toOriginal[it], start) else maxOf(toOriginal[it + goneShown], end) - gone },
+      // As in `with`: what is left after them and not drawn stays before a caret at the end.
+      IntArray(toOriginal.size - goneShown) {
+        if (it < from || (it == 0 && text.length > goneShown)) minOf(toOriginal[it], start) else maxOf(toOriginal[it + goneShown], end) - gone
+      },
     )
   }
 
@@ -300,9 +303,10 @@ internal class Shown(
           else -> toTransformed[it - count] + shown
         }
       },
+      // Where they are drawn, or would be, is after them: a caret put there (the end of the text) must not come before what is not drawn yet.
       IntArray(toOriginal.size + shown) {
         when {
-          it <= place -> minOf(toOriginal[it], at)
+          it < place || (it == 0 && text.isNotEmpty()) -> minOf(toOriginal[it], at)
           it < place + shown -> at + it - place
           else -> maxOf(toOriginal[it - shown], at) + count
         }

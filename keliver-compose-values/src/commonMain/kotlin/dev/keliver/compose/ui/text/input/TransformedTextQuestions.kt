@@ -31,12 +31,13 @@ import kotlinx.serialization.json.JsonPrimitive
  * as Compose asks (once per text and transformation), and ahead of the user the results for the texts one or two keystrokes away. One per
  * text field; pure but for what it remembers of the last question.
  *
- * What is asked ahead, around the caret: one and two more characters of the kind before the caret (a digit after a digit), one and two
- * deleted. An insertion is asked with two different samples: where the two results differ, the inserted characters are, so the one entry
- * holds for all characters of the kind. If they differ otherwise (a check digit's colour, a rounded amount) nothing is sent for it.
+ * What is asked ahead, around the caret: one and two more characters of the kind before the caret (a digit after a digit; after a sign, one
+ * sign and one digit), one and two deleted. An insertion is asked with two different samples: where the two results differ, the inserted
+ * characters are, so the one entry holds for all characters of the kind. If they differ otherwise (a check digit's colour, a rounded amount)
+ * nothing is sent for it. Of a filter that hides some digits and shows others, each of the ten is asked by itself.
  *
  * For every other text (a paste, an edit in the middle) the host draws a new character as typed only where it is told that nothing is hidden
- * ([Visible]). To find out, the filter is asked for two or more texts nobody typed ([probe]), once per transformation, and all that it
+ * ([Visible]). To find out, the filter is asked for four or more texts nobody typed ([probe]), once per transformation, and all that it
  * answered for this field is checked: one hidden character, and nothing is said to be visible.
  */
 @KeliverGeneratedApi
@@ -54,11 +55,18 @@ public class TransformedTextQuestions {
     private fun placeOf(offset: Int): String =
       text.text.substring(toTransformed[offset], maxOf(toTransformed[offset], toTransformed[offset + 1]))
 
-    /** Something else stands where a character should be. (A character that is left out hides nothing the host could show.) */
-    fun hidesOne(): Boolean = source.indices.any { i ->
-      val place = placeOf(i)
-      place.isNotBlank() && TransformedTextWire.FORMS.none { TransformedTextWire.drawnIn(source[i], it) in place }
+    /** Something else stands where the character should be. (One that is left out hides nothing the host could show.) */
+    private fun hides(offset: Int): Boolean {
+      val place = placeOf(offset)
+      return place.isNotBlank() && TransformedTextWire.FORMS.none { TransformedTextWire.drawnIn(source[offset], it) in place }
     }
+
+    fun hidesOne(): Boolean = source.indices.any(::hides)
+
+    /** The kinds with a character that is hidden wherever it stands and another that never is. One that is both is hidden by its place. */
+    fun unevenKinds(): Set<Int> = source.indices.groupBy { TransformedTextWire.kindOf(source[it]) }.filterValues { places ->
+      places.groupBy({ source[it] }, ::hides).values.map { it.distinct().singleOrNull() ?: return@filterValues false }.distinct().size == 2
+    }.keys
 
     /** How many of the first characters are shown in [form], when all after them are left out; -1 when one is hidden or shown otherwise. */
     fun shownIn(form: Int): Int {
@@ -90,6 +98,9 @@ public class TransformedTextQuestions {
   private var probed: VisualTransformation? = null
   private var probes: Map<String, Answer?> = emptyMap()
   private var visible: List<Visible> = emptyList()
+
+  /** The kinds of which the filter hides some characters and shows others, whatever their place ([Answer.unevenKinds]): two samples do not speak for the rest. */
+  private var uneven: Set<Int> = emptySet()
 
   /** What the author's code gave for the texts near the field's, since the last question. */
   private val near = mutableListOf<Answer>()
@@ -153,9 +164,10 @@ public class TransformedTextQuestions {
    * a result: then the filter is taken to do what the last one did.
    *
    * The mixed text decides for all texts. A filter that takes digits only (an amount read as a number) throws for it or leaves half of it
-   * out; then sixteen digits, or eight, decide for the texts that are no longer, and with a point in them for those with signs. A filter
-   * that hides something in the mixed text hides, so what it does with signs is not asked. Sixteen digits are asked in any case: it is
-   * the length of a card number, and a filter may hide a complete one only.
+   * out; then the longest of sixteen, twelve, ten and eight digits that it takes decides for the texts that are no longer, and one with a
+   * point in it for those with signs. A filter that hides something in the mixed text hides, so what it does with signs is not asked.
+   * Sixteen, twelve and ten digits are asked in any case: a card, an identity and a telephone number, and a filter may hide a complete one
+   * only.
    */
   private fun probe(transformation: VisualTransformation): Boolean {
     if (probed == transformation) return true
@@ -166,13 +178,15 @@ public class TransformedTextQuestions {
     fun found(): List<Visible> {
       val mixed = ask(MIXED)
       val digits = ask(DIGITS)
-      if (digits?.hidesOne() == true) return emptyList()
-      mixed?.shows(kinds = ALL, length = -1)?.takeIf { digits == null || it.agreesWith(digits) }?.let { return listOf(it) }
-      val short = digits == null
-      val number = if (short) ask(DIGITS.take(SHORT)) else digits
-      val ofDigits = number?.shows(kinds = 1 shl TransformedTextWire.DIGIT, length = number.source.length) ?: return emptyList()
+      val numbers = listOfNotNull(digits, ask(DIGITS.take(12)), ask(DIGITS.take(10)))
+      uneven = (mixed ?: numbers.firstOrNull())?.unevenKinds().orEmpty()
+      if (numbers.any { it.hidesOne() }) return emptyList()
+      mixed?.shows(kinds = ALL, length = -1)?.takeIf { numbers.all(it::agreesWith) }?.let { return listOf(it) }
+      val number = numbers.firstOrNull() ?: ask(DIGITS.take(SHORT))
+      val ofDigits = number?.shows(kinds = 1 shl TransformedTextWire.DIGIT, length = number.source.length)?.takeIf { numbers.all(it::agreesWith) }
+        ?: return emptyList()
       if (mixed?.hidesOne() == true) return listOf(ofDigits)
-      val decimal = ask(if (short) SHORT_DECIMAL else DECIMAL)
+      val decimal = ask(if (digits == null) SHORT_DECIMAL else DECIMAL)
       val signs = (1 shl TransformedTextWire.DIGIT) or (1 shl TransformedTextWire.OTHER)
       val ofNumbers = decimal?.shows(kinds = signs, length = decimal.source.length)
       return listOf(ofNumbers?.takeIf { it.agreesWith(number) } ?: ofDigits)
@@ -240,23 +254,33 @@ public class TransformedTextQuestions {
     } else {
       val kind = TransformedTextWire.kindOf(text[maxOf(start - 1, 0)])
       entries += insertion(transformation, text, start, end, kind, 1, place)
-      if (kind != TransformedTextWire.OTHER) entries += insertion(transformation, text, start, end, kind, 2, place)
+      // After a sign (a separator, a decimal point) a digit is as likely as another one.
+      if (kind == TransformedTextWire.OTHER) {
+        entries += insertion(transformation, text, start, end, TransformedTextWire.DIGIT, 1, place)
+      } else {
+        entries += insertion(transformation, text, start, end, kind, 2, place)
+      }
     }
     if (start < end) {
-      entries += deletion(transformation, text, start, end, place)
+      entries += exactly(transformation, text, start, end, "", place)
     } else if (start > 0) {
       val one = text.text.characterBefore(start)
-      entries += deletion(transformation, text, one, start, place)
-      if (one > 0) entries += deletion(transformation, text, text.text.characterBefore(one), start, place)
+      entries += exactly(transformation, text, one, start, "", place)
+      if (one > 0) entries += exactly(transformation, text, text.text.characterBefore(one), start, "", place)
+    }
+    if (TransformedTextWire.DIGIT in uneven && (text.length == 0 || TransformedTextWire.kindOf(text[maxOf(start - 1, 0)]) != TransformedTextWire.LETTER)) {
+      for (digit in DIGITS.take(10)) entries += exactly(transformation, text, start, end, digit.toString(), place)
     }
     return entries.filterNotNull()
   }
 
-  private fun deletion(transformation: VisualTransformation, text: AnnotatedString, start: Int, end: Int, place: Place?): JsonArray? {
-    val result = guess(transformation, text.replaced(start, end, ""))?.also { near += it } ?: return null
-    return TransformedTextWire.entry(start, end - start, "", result.toWire(place), holes = null)
+  /** The result for this one text: nothing is said of other characters. */
+  private fun exactly(transformation: VisualTransformation, text: AnnotatedString, start: Int, end: Int, insert: String, place: Place?): JsonArray? {
+    val result = guess(transformation, text.replaced(start, end, insert))?.also { near += it } ?: return null
+    return TransformedTextWire.entry(start, end - start, insert, result.toWire(place), holes = null)
   }
 
+  /** The result for one or two characters of [kind], whichever they are; null when the two samples do not say it, or the filter hides some of the kind only. */
   private fun insertion(
     transformation: VisualTransformation,
     text: AnnotatedString,
@@ -266,6 +290,7 @@ public class TransformedTextQuestions {
     count: Int,
     place: Place?,
   ): JsonArray? {
+    if (kind in uneven) return null
     val (one, other) = SAMPLES[kind].map { it.take(count) }
     val result = guess(transformation, text.replaced(start, end, one))?.also { near += it } ?: return null
     val check = guess(transformation, text.replaced(start, end, other))?.also { near += it } ?: return null
@@ -308,11 +333,11 @@ public class TransformedTextQuestions {
     /** The probe for all texts: two scripts, both cases, digits alone and in a row, signs, an emoji, an address, a password after its name. */
     private const val MIXED = "+\u04161\uD83D\uDE42\u00E9- jane.Doe+b@example.com, \u041F\u0430\u0440\u043E\u043B\u044C: 1234567890123456/Ab_7"
 
-    /** The probes for a filter that takes numbers only: as long as a card number and, for one that reads an `Int`, shorter. */
+    /** The probes in digits: as long as a card number, and what a filter that takes less gets (one that reads an `Int`: ten). */
     private const val DIGITS = "1234567890123456"
     private const val SHORT = 8
     private const val DECIMAL = "1234567890123.45"
-    private const val SHORT_DECIMAL = "12345.67"
+    private const val SHORT_DECIMAL = "1234567.89"
 
     fun AnnotatedString.replaced(start: Int, end: Int, insert: String): AnnotatedString =
       subSequence(0, start) + AnnotatedString(insert) + subSequence(end, length)

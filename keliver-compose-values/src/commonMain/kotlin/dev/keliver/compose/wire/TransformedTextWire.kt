@@ -45,7 +45,8 @@ import kotlinx.serialization.json.jsonPrimitive
  *   in them: their first `drawn` characters (-1: all) are shown in `form`, a hole's, and the others are left out. **Without one for its
  *   text a host never draws such a character as typed**: it shows the mask of the character before it, or nothing.
  *
- * A host reads the first [MOST] elements of `v` and of `a`. Append-only: a host leaves out keys and elements it does not know, does not
+ * **The first element of `a` that is for the text shown is used**, so one for a particular character goes before one with `holes` for all
+ * characters of its kind. A host reads the first [MOST] elements of `v` and of `a`. Append-only: a host leaves out keys and elements it does not know, does not
  * use an entry with a hole form it does not know, nor an element of `v` with anything it does not know (which may narrow it), and never
  * throws. Offsets outside the text are clamped and falling ones made to rise ([offsets]).
  *

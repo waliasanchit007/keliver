@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
@@ -41,10 +42,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
@@ -263,7 +266,6 @@ class VisualTransformationTest {
       listOf(
         // Compose's own drawing puts the date's separators between the halves of the emoji, too.
         "paste \uD83D\uDE42: 1\uD83D/\uDE42M/YYYY | 1\uD83D\uDE42D/MM/YYYY",
-        "type 2: 1\uD83D/\uDE422/YYYY | 1\uD83D/\uDE422M/YYYY",
         "paste \uD83D\uDE42\uD83D\uDE80: 1\uD83D/\uDE42\uD83D/\uDE80YYY | 1\uD83D\uDE42\uD83D\uDE80D/MM/YYYY",
       ),
       compare("emoji", 2, emoji),
@@ -335,8 +337,22 @@ class VisualTransformationTest {
   /** Digits are hidden and signs are not: a digit typed after a sign looked like its neighbour, and was shown. */
   @Test fun aDigitAfterAVisibleSignIsNotShown() {
     val digits = Regex("\\d")
-    assertEquals(listOf("•••-", "•••-", "•••-", "•••-•••"), held("123-", type("456")) { it.replace(digits, "•") })
+    // The first one is foreseen, and drawn as Compose draws it; the next ones are not.
+    assertEquals(listOf("•••-•", "•••-", "•••-", "•••-•••"), held("123-", type("456")) { it.replace(digits, "•") })
     assertEquals(listOf("•••-", "•••-•••"), held("123-", paste("456")) { it.replace(digits, "•") })
+  }
+
+  /** What is not drawn yet is still there: after a tap at the end, and the End key, the next character comes after it. */
+  @Test fun aTapAtTheEndIsAfterWhatIsNotDrawnYet() {
+    val tap = listOf(Step("tap") { it.performTouchInput { click(centerRight - Offset(2f, 0f)) } })
+    val end = press("End", Key.MoveEnd)
+    val digits = Regex("\\d")
+    // A field that hides something, and an ordinary one: numbers only, and a paste longer than it was asked about.
+    for (move in listOf(tap, end)) {
+      assertEquals("•••-••x", held("123-", paste("45") + move + type("x")) { it.replace(digits, "•") }.last())
+      val long = "12345678901234567"
+      assertEquals(long + "8", held("", paste(long) + move + type("8")) { text -> text.also { require(it.all(Char::isDigit)) } }.last())
+    }
   }
 
   /** The last four are visible, so a single digit is, and a whole pasted (or autofilled) card number was. */

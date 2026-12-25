@@ -104,7 +104,32 @@ class TransformedTextQuestionsTest {
     val capitals = drawn { it.replace(Regex("[A-Z]"), "*") }
     assertEquals(listOf("0-1+:  for this text"), TransformedTextQuestions().ask("x", capitals).ahead())
     val words = drawn { it.replace(Regex("\\w"), "*") }
-    assertEquals(listOf("0-1+:  for this text"), TransformedTextQuestions().ask(".", words).ahead())
+    assertEquals(listOf("1-0+5: .* []", "0-1+:  for this text"), TransformedTextQuestions().ask(".", words).ahead())
+  }
+
+  /** After a separator comes a digit: hidden, it is masked at once; shown, it is right at once (the first decimal, whose separators differ). */
+  @Test fun afterASignADigitIsAskedToo() {
+    val digits = drawn { it.replace(Regex("\\d"), "•") }
+    assertEquals(
+      listOf("4-0+.: •••-. [4,0,0]", "4-0+5: •••-• []", "3-1+: ••• for this text", "2-2+: •• for this text"),
+      TransformedTextQuestions().ask("123-", digits).ahead(),
+    )
+    assertEquals("3-0+5: 12.5 [3,0,0]", TransformedTextQuestions().ask("12.", Groups(9)).ahead()[1])
+  }
+
+  /** A filter that hides `9` and shows `5` and `7`, the samples: each digit is asked by itself, and two at once are not. */
+  @Test fun ofAFilterThatHidesSomeDigitsEachIsAsked() {
+    val nines = drawn { it.replace('9', '•') }
+    val each = { at: Int, before: String -> "1234567890".map { "$at-0+$it: $before${if (it == '9') '•' else it} for this text" } }
+    assertEquals(listOf("0-1+:  for this text") + each(1, "4"), TransformedTextQuestions().ask("4", nines).ahead())
+    assertEquals(listOf("0-0+a: a [0,0,0]", "0-0+.: . [0,0,0]") + each(0, ""), TransformedTextQuestions().ask("", nines).ahead())
+    assertEquals("hidden", visible("4", nines))
+    // There are too many letters to ask for each: nothing is sent, and a new one is not drawn until the answer.
+    val vowels = drawn { it.replace(Regex("[aeiou]"), "•") }
+    assertEquals(listOf("0-1+:  for this text"), TransformedTextQuestions().ask("j", vowels).ahead())
+    // Hidden by its place, not by what it is: two samples say it all.
+    val last = drawn { "•".repeat(maxOf(it.length - 4, 0)) + it.takeLast(4) }
+    assertEquals(listOf("1-0+5: 45 [1,0,0]", "1-0+56: 456 [1,0,0,2,1,0]", "0-1+:  for this text"), TransformedTextQuestions().ask("4", last).ahead())
   }
 
   /** A filter that gives a character for each. */
@@ -139,7 +164,8 @@ class TransformedTextQuestionsTest {
     fun amount(read: (String) -> Unit) = drawn { it.also { text -> if (text != "") read(text) } }
     assertEquals("[[5,16,-1,0]]", visible("12", amount { it.toDouble() }))
     assertEquals("[[1,16,-1,0]]", visible("12", amount { it.toLong() }))
-    assertEquals("[[1,8,-1,0]]", visible("12", amount { it.toInt() }))
+    assertEquals("[[1,10,-1,0]]", visible("12", amount { it.toInt() }))
+    assertEquals("[[1,8,-1,0]]", visible("12", amount { require(it.length <= 8) }))
     assertEquals("hidden", visible("12", amount { require(it.length < 5) }))
     val digitsOnly = VisualTransformation { text ->
       val places = text.text.runningFold(0) { kept, c -> if (c.isDigit()) kept + 1 else kept }
@@ -164,6 +190,8 @@ class TransformedTextQuestionsTest {
       "the first three visible" to { it.take(3) + "•".repeat(maxOf(it.length - 3, 0)) },
       "the last one visible" to { "•".repeat(maxOf(it.length - 1, 0)) + it.takeLast(1) },
       "a complete card number" to { if (it.length == 16) "•".repeat(16) else it },
+      "a complete identity number" to { if (it.length == 12) "•".repeat(8) + it.takeLast(4) else it },
+      "a complete telephone number" to { if (it.length == 10) "•".repeat(10) else it },
       "digits alone" to { if (it.all(Char::isDigit)) it.replace(digits, "0") else it },
     )
     for ((name, mask) in masks) {
@@ -252,27 +280,30 @@ class TransformedTextQuestionsTest {
     return asked - before
   }
 
-  /** How often the author's `filter` runs: once to open, seven times per keystroke and twice more for a new one, never for an unchanged field. */
+  /** How often the author's `filter` runs: once to open, seven times per keystroke and four more for a new one, never for an unchanged field. */
   @Test fun theFilterRunsAFewTimesPerKeystroke() {
     val questions = TransformedTextQuestions()
     val groups = Groups(4)
     assertEquals(1, questions.cost { ask("4242", groups, ahead = false) }, "opened")
-    assertEquals(6 + 2, questions.cost { ask("4242", groups) }, "the next texts, and what it hides")
+    assertEquals(6 + 4, questions.cost { ask("4242", groups) }, "the next texts, and what it hides")
     assertEquals(0, questions.cost { ask("4242", groups) }, "nothing changed")
     assertEquals(7, questions.cost { ask("42424", groups) }, "a keystroke")
-    assertEquals(7 + 2, questions.cost { ask("4242", Groups(4)) }, "a keystroke, and a new object that may do otherwise")
-    assertEquals(1 + 2, questions.cost { ask("4".repeat(101), groups) }, "a long text is not guessed: each guess holds all of it")
+    assertEquals(7 + 4, questions.cost { ask("4242", Groups(4)) }, "a keystroke, and a new object that may do otherwise")
+    assertEquals(1 + 4, questions.cost { ask("4".repeat(101), groups) }, "a long text is not guessed: each guess holds all of it")
     assertEquals(1, questions.cost { ask("4".repeat(102), groups) }, "typed on")
-    val number = drawn { text -> text.also { it.toInt() } }
-    assertEquals(7 + 4, questions.cost { ask("4242", number) }, "the most: one that takes short numbers only")
+    val short = drawn { text -> text.also { require(it.length <= 8) } }
+    assertEquals(7 + 6, questions.cost { ask("4242", short) }, "one that takes short texts only")
+    val nines = drawn { it.replace('9', '•') }
+    assertEquals(13 + 4, questions.cost { ask("42424", nines) }, "the most: one that hides some digits")
+    assertEquals(13, questions.cost { ask("4242", nines) }, "a keystroke in it")
   }
 
   /** `visualTransformation = VisualTransformation { … }` without `remember`: a new object at every recomposition, also when nothing changed. */
-  @Test fun aNewLambdaThatDoesTheSameIsAskedThreeTimesAndSendsNothing() {
+  @Test fun aNewLambdaThatDoesTheSameIsAskedFiveTimesAndSendsNothing() {
     val questions = TransformedTextQuestions()
     val sent = questions.ask("4242", Groups(4))
-    assertEquals(3, questions.cost { assertSame(sent, ask("4242", Groups(4))) })
-    assertEquals(3, questions.cost { assertSame(sent, ask("4242", Groups(4))) })
+    assertEquals(5, questions.cost { assertSame(sent, ask("4242", Groups(4))) })
+    assertEquals(5, questions.cost { assertSame(sent, ask("4242", Groups(4))) })
     assertNotSame(sent, questions.ask("4242", Groups(2)), "it shows this text otherwise")
     // The text is shown as before (there is none), and what is typed next is not: the button "hide" of a password.
     val shown = questions.ask("", drawn { it })
