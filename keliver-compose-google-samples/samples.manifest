@@ -571,7 +571,7 @@ ui/ComposeViewContextSample.kt/ComposeViewContextUnattachedSample	android-only	u
 ui/DialogSample.kt/DialogFromServiceSample	android-only	unresolved reference 'android'.
 ui/DialogSample.kt/DialogSample	compiles
 ui/DrawModifierSample.kt/DrawModifierNodeSample	never	Modifier.Node API (guest node code) [Node]
-ui/DrawModifierSample.kt/DrawWithCacheContentSample	ms4	stub: 'content': `@Composable (kotlin.Float,kotlin.Float)->kotlin.Unit` is a ['content']; stub: `Path` (composable function in `androidx.compose.ui.graphics.vector`)  [Path]; stub: 'block': `androidx.compose.ui.graphics.vector.PathBuilder.()->kotlin.U ['block']; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G3 [drawContent, drawRect, onDrawWithContent]
+ui/DrawModifierSample.kt/DrawWithCacheContentSample	ms4	stub: `rememberVectorPainter` with a composable content is not available: it [rememberVectorPainter]; stub: `Path` (composable function in `androidx.compose.ui.graphics.vector`)  [Path]; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G3 [drawContent, drawRect, onDrawWithContent]
 ui/DrawModifierSample.kt/DrawWithCacheModifierSample	ms4	stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G3 [drawRect, onDrawBehind]
 ui/DrawModifierSample.kt/DrawWithCacheModifierStateParameterSample	ms4	stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G3 [drawRect, onDrawBehind]
 ui/FocusAwareInputSamples.kt/KeyEventIsAltPressedSample	never	guest pointer code (pointerInput) [a, isAltPressed, key]

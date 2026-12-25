@@ -434,11 +434,12 @@ class WindowBackTest {
               nav.navigate("two")
               nav.navigate("three")
             }
+            KeliverNavHost(nav, retention) { GuestText(it) }
+            // The host pops on its own; written after it, the app's handler is asked first.
             GuestBackHandler(nav.canPop) {
               log += "leaves ${nav.current}"
               nav.pop()
             }
-            KeliverNavHost(nav, retention) { GuestText(it) }
           }
         }
       }
