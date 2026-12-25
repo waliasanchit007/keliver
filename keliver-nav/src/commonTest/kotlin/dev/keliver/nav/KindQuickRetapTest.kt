@@ -18,10 +18,15 @@
 package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import kotlin.test.Test
@@ -29,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -243,6 +249,114 @@ class KindQuickRetapTest {
       r.close()
     }
   }
+
+  @Test
+  fun theOldVisitsDisposableEffectsGoBeforeTheNewOnesAndItsSaveableStateIsGone() = runTest {
+    var picked: MutableState<Int>? = null
+    val r = rigWith(this) { route, probe ->
+      if (route != null) {
+        val saved = rememberSaveable { mutableStateOf(0) }
+        picked = saved
+        Leaf("profile:${route.id} picked:${saved.value}")
+      } else {
+        Leaf("shell")
+      }
+      DisposableEffect(route) {
+        probe += "in ${route?.id}"
+        onDispose { probe += "out ${route?.id}" }
+      }
+    }
+    try {
+      r.prepare()
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      picked!!.value = 5
+      r.h.settle()
+      assertTrue("[profile:7 picked:5]" in r.dump, r.dump)
+      r.probe.log.clear()
+      r.nav.pop()
+      r.nav.navigate(KRoute.Profile(8))
+      r.h.settle()
+      assertEquals(emptyList(), r.dropped())
+      assertEquals(listOf("out 7", "in null", "out null", "in 8"), r.probe.log)
+      assertTrue("[profile:8 picked:0]" in r.dump, r.dump)
+    } finally {
+      r.close()
+    }
+  }
+
+  /** The throw is the screen's own composition error: it is not swallowed, and a host ends the session for it. */
+  @Test
+  fun aParkThatThrowsAtTheQuickTapDropsTheEntryAndReportsTheError() = runTest {
+    var visited = false
+    lateinit var r: KindRig
+    r = KindRig(this, isolated = true) { route ->
+      if (route != null) {
+        visited = true
+      } else if (visited) {
+        throw IllegalStateException("boom")
+      }
+      Leaf("profile:${route?.id}")
+    }
+    try {
+      r.prepare()
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      r.nav.pop()
+      r.nav.navigate(KRoute.Profile(8))
+      r.h.settle()
+      assertEquals(listOf("dropped profile Tap 2"), r.dropped(), "the tap does not bind what could not be composed")
+      assertEquals(KRoute.Profile(8), r.nav.entries.last().route, "and the tap's route is on the stack")
+      assertEquals(listOf("boom"), r.h.uncaught.map { it.message }, "the guest scope's handler was told")
+    } finally {
+      r.close()
+    }
+  }
+
+  /** A "next item" button of the screen: its own coroutine pops and navigates, and is still running when the park is checked. */
+  private fun nextFromTheVisitsOwnCoroutine(anotherOutlivesIt: Boolean, dropped: String, leaks: Int) = runTest {
+    var next: () -> Unit = {}
+    lateinit var r: KindRig
+    r = rigWith(this) { route, probe ->
+      Leaf("profile:${route?.id}")
+      val scope = rememberCoroutineScope()
+      if (route != null) {
+        SideEffect {
+          next = {
+            scope.launch {
+              r.nav.pop()
+              r.nav.navigate(KRoute.Profile(route.id + 1))
+              probe += "returned"
+            }
+          }
+        }
+      }
+      if (anotherOutlivesIt) {
+        LaunchedEffect(Unit) { awaitCancellation() }
+      }
+    }
+    try {
+      r.prepare()
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      next()
+      r.h.settle()
+      assertEquals(listOf("returned"), r.probe.log)
+      assertEquals(listOf(dropped), r.dropped())
+      assertEquals(leaks, r.nav.kindController.leakedParks)
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S1][epoch(1)[profile:8]]]]", r.dump, "composed fresh")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun popThenNavigateInTheVisitsOwnCoroutineIsNotCountedAsALeak() =
+    nextFromTheVisitsOwnCoroutine(anotherOutlivesIt = false, dropped = "dropped profile Tap 2", leaks = 0)
+
+  @Test
+  fun popThenNavigateInTheVisitsOwnCoroutineBesideALeakIsStillALeak() =
+    nextFromTheVisitsOwnCoroutine(anotherOutlivesIt = true, dropped = "dropped profile LeakedPark 2", leaks = 1)
 
   // --- Two kinds kept. ---
 

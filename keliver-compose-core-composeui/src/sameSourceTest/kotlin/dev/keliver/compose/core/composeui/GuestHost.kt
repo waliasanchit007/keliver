@@ -134,7 +134,7 @@ internal class EventTap {
 
   /** Delivers the oldest queued event, if any, and keeps holding. */
   fun releaseOne() {
-    held.removeFirstOrNull()?.let(deliver)
+    held.removeFirstOrNull()?.let { deliver(it.toProtocol()) }
   }
 
   /** How many events wait. */

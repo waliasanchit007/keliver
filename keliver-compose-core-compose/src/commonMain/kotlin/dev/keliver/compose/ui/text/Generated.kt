@@ -37,7 +37,7 @@ public fun ParagraphIntrinsics(text: Any?, style: Any?, spanStyles: Any? = null,
 @dev.keliver.compose.KeliverErrorStub
 public fun ParagraphIntrinsics(text: Any?, style: Any?, annotations: Any?, density: Any?, fontFamilyResolver: Any?, placeholders: Any?, softWrap: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'builder': `androidx.compose.ui.text.AnnotatedString.Builder.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'builder': `androidx.compose.ui.text.AnnotatedString.Builder.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun buildAnnotatedString(builder: Any?): Nothing = throw UnsupportedOperationException()
 

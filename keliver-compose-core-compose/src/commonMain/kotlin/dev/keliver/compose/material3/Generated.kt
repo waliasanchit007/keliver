@@ -1134,12 +1134,14 @@ public fun OutlinedIconToggleButton(
   enabled: kotlin.Boolean = true,
   shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
   colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = IconButtonDefaults.outlinedShape
   val default_colors = IconButtonDefaults.outlinedIconToggleButtonColors()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   val here = androidx.compose.runtime.currentComposer
   GenOutlinedIconToggleButton1(
     checked = checked,
@@ -1147,25 +1149,12 @@ public fun OutlinedIconToggleButton(
     enabled = enabled,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     content = dev.keliver.compose.wire.placeSlot("OutlinedIconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun OutlinedIconToggleButton(
-  checked: kotlin.Boolean,
-  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
-  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1179,12 +1168,14 @@ public fun AssistChip(
   shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = AssistChipDefaults.shape
   val default_colors = AssistChipDefaults.assistChipColors()
   val default_elevation = AssistChipDefaults.assistChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   val here = androidx.compose.runtime.currentComposer
   GenAssistChip1(
     onClick = onClick,
@@ -1197,26 +1188,11 @@ public fun AssistChip(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun AssistChip(
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
-  colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
-  elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1268,12 +1244,14 @@ public fun FilterChip(
   shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = FilterChipDefaults.shape
   val default_colors = FilterChipDefaults.filterChipColors()
   val default_elevation = FilterChipDefaults.filterChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   val here = androidx.compose.runtime.currentComposer
   GenFilterChip1(
     selected = selected,
@@ -1287,27 +1265,11 @@ public fun FilterChip(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SelectableChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun FilterChip(
-  selected: kotlin.Boolean,
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
-  colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
-  elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1362,12 +1324,14 @@ public fun InputChip(
   shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = InputChipDefaults.shape
   val default_colors = InputChipDefaults.inputChipColors()
   val default_elevation = InputChipDefaults.inputChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   val here = androidx.compose.runtime.currentComposer
   GenInputChip1(
     selected = selected,
@@ -1383,28 +1347,11 @@ public fun InputChip(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SelectableChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun InputChip(
-  selected: kotlin.Boolean,
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  avatar: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
-  colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
-  elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1417,12 +1364,14 @@ public fun SuggestionChip(
   shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = SuggestionChipDefaults.shape
   val default_colors = SuggestionChipDefaults.suggestionChipColors()
   val default_elevation = SuggestionChipDefaults.suggestionChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   val here = androidx.compose.runtime.currentComposer
   GenSuggestionChip1(
     onClick = onClick,
@@ -1433,25 +1382,11 @@ public fun SuggestionChip(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun SuggestionChip(
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
-  colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
-  elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1675,7 +1610,7 @@ public fun LinearProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Draw with Canvas(modifier) { … }, Modifier.drawBehind { … } or Modifier.drawWithContent { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun LinearProgressIndicator(
   progress: () -> kotlin.Float,
@@ -1685,7 +1620,7 @@ public fun LinearProgressIndicator(
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
   drawStopIndicator: dev.keliver.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Draw with Canvas(modifier) { … }, Modifier.drawBehind { … } or Modifier.drawWithContent { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
 
 /** [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
 @androidx.compose.runtime.Composable
@@ -2990,7 +2925,7 @@ public fun PrimaryTabRow(
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun PrimaryTabRow(
   selectedTabIndex: kotlin.Int,
@@ -3000,7 +2935,7 @@ public fun PrimaryTabRow(
   indicator: @androidx.compose.runtime.Composable dev.keliver.compose.material3.TabIndicatorScope.() -> kotlin.Unit = TODO("unreachable"),
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design fixed secondary tabs](https://m3.material.io/components/tabs/overview) Secondary tabs are used within a content area to further separate related content and establish hierarchy. */
 @androidx.compose.runtime.Composable
@@ -3027,7 +2962,7 @@ public fun SecondaryTabRow(
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SecondaryTabRow(
   selectedTabIndex: kotlin.Int,
@@ -3037,7 +2972,7 @@ public fun SecondaryTabRow(
   indicator: @androidx.compose.runtime.Composable dev.keliver.compose.material3.TabIndicatorScope.() -> kotlin.Unit = TODO("unreachable"),
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design scrollable primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
 @androidx.compose.runtime.Composable
@@ -3072,7 +3007,7 @@ public fun PrimaryScrollableTabRow(
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun PrimaryScrollableTabRow(
   selectedTabIndex: kotlin.Int,
@@ -3085,7 +3020,7 @@ public fun PrimaryScrollableTabRow(
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design scrollable secondary tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
 @androidx.compose.runtime.Composable
@@ -3120,7 +3055,7 @@ public fun SecondaryScrollableTabRow(
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SecondaryScrollableTabRow(
   selectedTabIndex: kotlin.Int,
@@ -3133,7 +3068,7 @@ public fun SecondaryScrollableTabRow(
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
 @Deprecated("Compose: Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants.")
@@ -3164,7 +3099,7 @@ public fun ScrollableTabRow(
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun ScrollableTabRow(
   selectedTabIndex: kotlin.Int,
@@ -3175,7 +3110,7 @@ public fun ScrollableTabRow(
   indicator: @androidx.compose.runtime.Composable (kotlin.collections.List<dev.keliver.compose.material3.TabPosition>) -> kotlin.Unit = TODO("unreachable"),
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design fixed tabs. */
 @Deprecated("Compose: Replaced with PrimaryTabRow and SecondaryTabRow.")
@@ -3203,7 +3138,7 @@ public fun TabRow(
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun TabRow(
   selectedTabIndex: kotlin.Int,
@@ -3213,7 +3148,7 @@ public fun TabRow(
   indicator: @androidx.compose.runtime.Composable (kotlin.collections.List<dev.keliver.compose.material3.TabPosition>) -> kotlin.Unit = TODO("unreachable"),
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design tab](https://m3.material.io/components/tabs/overview) A default Tab, also known as a Primary Navigation Tab. */
 @androidx.compose.runtime.Composable
@@ -3709,7 +3644,7 @@ public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.Seg
   )
 }
 
-@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.SegmentedButton(
   selected: kotlin.Boolean,
@@ -3723,7 +3658,7 @@ public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.Seg
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   icon: @androidx.compose.runtime.Composable () -> kotlin.Unit = TODO("unreachable"),
   label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design segmented Button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @androidx.compose.runtime.Composable
@@ -3755,7 +3690,7 @@ public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.Segm
   )
 }
 
-@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.SegmentedButton(
   checked: kotlin.Boolean,
@@ -3769,7 +3704,7 @@ public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.Segm
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   icon: @androidx.compose.runtime.Composable () -> kotlin.Unit = TODO("unreachable"),
   label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Material Design navigation bar item. */
 @androidx.compose.runtime.Composable
@@ -4162,7 +4097,7 @@ public fun BottomAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset
 @dev.keliver.compose.KeliverErrorStub
 public fun Checkbox(checked: Any?, onCheckedChange: Any?, checkmarkStroke: Any?, outlineStroke: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame, or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -4186,7 +4121,7 @@ public fun Icon(bitmap: Any?, contentDescription: Any?, modifier: Any? = null, t
 @dev.keliver.compose.KeliverErrorStub
 public fun Label(label: Any?, modifier: Any? = null, interactionSource: Any? = null, isPersistent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame, or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -4248,7 +4183,7 @@ public fun rememberBottomSheetScaffoldState(bottomSheetState: Any? = null, snack
 
 @Deprecated("Keliver: `rememberDrawerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmStateChange': `(androidx.compose.material3.DrawerValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberDrawerState(initialValue: Any?, confirmStateChange: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberDrawerState(initialValue: Any?, confirmStateChange: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberRangeSliderState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4266,13 +4201,13 @@ public fun rememberSliderState(value: Any?, steps: Any? = null, onValueChangeFin
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberStandardBottomSheetState(initialValue: Any? = null, confirmValueChange: Any? = null, skipHiddenState: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberSwipeToDismissBoxState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'positionalThreshold': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberSwipeToDismissBoxState(initialValue: Any?, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberSwipeToDismissBoxState(initialValue: Any? = null, positionalThreshold: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberSwipeToDismissBoxState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmValueChange': `(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberSwipeToDismissBoxState(initialValue: Any?, confirmValueChange: Any? = null, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberSwipeToDismissBoxState(initialValue: Any? = null, confirmValueChange: Any?, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberTopAppBarState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

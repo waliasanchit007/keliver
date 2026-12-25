@@ -81,6 +81,7 @@ import kotlinx.coroutines.launch
  * **Memory and background.** A memory warning drops every prepared and parked kind ([KeliverNavController.discardAll]) and
  * holds preparation for [memoryHoldMillis] (60 s), restarted by each new warning, or until the next return to the front,
  * whichever comes first. The background drops everything too and nothing is prepared until the app is in front again.
+ * The return to the front also forgets which kinds were too slow ([KeliverNavListener.prepareTooSlow]).
  *
  * **Order.** When two kinds wait, the one whose [KeliverNavPrepare] was composed first is prepared first; at most two
  * kinds are prepared at once.
@@ -147,7 +148,12 @@ public class KeliverNavIdle(
   /** Debug and tests: whether this gate listens to a host's signals now. */
   internal val listeningToHost: Boolean get() = signalHandle != null
 
-  private class Host(val scope: CoroutineScope, val ownWrites: () -> Boolean, val discardAll: (KeliverNavDiscardReason) -> Unit)
+  private class Host(
+    val scope: CoroutineScope,
+    val ownWrites: () -> Boolean,
+    val discardAll: (KeliverNavDiscardReason) -> Unit,
+    val returnedToFront: () -> Unit,
+  )
 
   private val hosts = mutableListOf<Host>()
   private var observer: ObserverHandle? = null
@@ -240,6 +246,8 @@ public class KeliverNavIdle(
       pressured = false
       holdJob?.cancel()
       holdJob = null
+      // Before the wait starts over: what was marked too slow gets another chance at its end.
+      hosts.toList().forEach { it.returnedToFront() }
       reanchor()
     } else {
       discardEverywhere(KeliverNavDiscardReason.Background)
@@ -366,15 +374,17 @@ public class KeliverNavIdle(
 
   /**
    * A host starts the gate on its [scope] (while it is composed); [ownWrites] tells whether that host's controller is
-   * applying writes of its own (a call, a re-preparation), which are not "something happened".
+   * applying writes of its own (a call, a re-preparation), which are not "something happened". [returnedToFront] is
+   * called at each return to the front.
    */
   internal fun start(
     scope: CoroutineScope,
     ownWrites: () -> Boolean,
     discardAll: (KeliverNavDiscardReason) -> Unit,
     signals: HostSignalHub? = null,
+    returnedToFront: () -> Unit = {},
   ) {
-    hosts += Host(scope, ownWrites, discardAll)
+    hosts += Host(scope, ownWrites, discardAll, returnedToFront)
     // B3b: listening is what tells the host to send. One registration for all the hosts that share this gate.
     if (signals != null && signalHandle == null) signalHandle = signals.listen(signalListener)
     if (observer == null) {

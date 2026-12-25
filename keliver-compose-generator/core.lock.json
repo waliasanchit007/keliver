@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 40,
+  "level": 41,
   "nextWidgetTag": 137,
   "nextModifierTag": 108,
   "widgets": {
@@ -908,7 +908,8 @@
         "colors": 10,
         "elevation": 10,
         "leadingIcon.present": 10,
-        "trailingIcon.present": 10
+        "trailingIcon.present": 10,
+        "border": 41
       }
     },
     "androidx.compose.material3/Badge(modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,content:(@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)?)": {
@@ -1589,7 +1590,8 @@
         "colors": 10,
         "elevation": 10,
         "leadingIcon.present": 10,
-        "trailingIcon.present": 10
+        "trailingIcon.present": 10,
+        "border": 41
       }
     },
     "androidx.compose.material3/FloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
@@ -1740,7 +1742,8 @@
         "elevation": 10,
         "leadingIcon.present": 10,
         "avatar.present": 10,
-        "trailingIcon.present": 10
+        "trailingIcon.present": 10,
+        "border": 41
       }
     },
     "androidx.compose.material3/LargeFloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
@@ -2243,7 +2246,8 @@
         "enabled": 10,
         "shape": 10,
         "colors": 10,
-        "content": 10
+        "content": 10,
+        "border": 41
       }
     },
     "androidx.compose.material3/OutlinedSecureTextField(state:androidx.compose.foundation.text.input.TextFieldState,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,labelPosition:androidx.compose.material3.TextFieldLabelPosition,label:(@Composable androidx.compose.material3.TextFieldLabelScope.()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,inputTransformation:androidx.compose.foundation.text.input.InputTransformation?,textObfuscationMode:androidx.compose.foundation.text.input.TextObfuscationMode,textObfuscationCharacter:kotlin.Char,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,onKeyboardAction:androidx.compose.foundation.text.input.KeyboardActionHandler?,onTextLayout:(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -3013,7 +3017,8 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "icon.present": 10
+        "icon.present": 10,
+        "border": 41
       }
     },
     "androidx.compose.material3/Surface(checked:kotlin.Boolean,onCheckedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,color:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {

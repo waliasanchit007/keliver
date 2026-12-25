@@ -62,7 +62,7 @@ Widgets: 107 (overloads: 135). Modifiers: 79 (overloads: 107). Write them exactl
 
 ### `import dev.keliver.compose.material3.*`
 
-- `AssistChip(onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leadingIcon: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), shape: Shape = AssistChipDefaults.shape, colors: ChipColors = AssistChipDefaults.assistChipColors(), elevation: ChipElevation? = AssistChipDefaults.assistChipElevation(), border: unsupported = AssistChipDefaults.assistChipBorder(enabled) (leave it out), interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
+- `AssistChip(onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leadingIcon: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), shape: Shape = AssistChipDefaults.shape, colors: ChipColors = AssistChipDefaults.assistChipColors(), elevation: ChipElevation? = AssistChipDefaults.assistChipElevation(), border: BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke, interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
 - `Badge(modifier: Modifier = Modifier, containerColor: Color = BadgeDefaults.containerColor, contentColor: Color = contentColorFor(containerColor), content: @Composable RowScope.() -> Unit (optional))` — A badge represents dynamic information such as a number of pending requests in a navigation bar.
 - `BadgedBox(badge: @Composable BoxScope.() -> Unit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)` — Material Design badge box.
 - `BottomAppBar(actions: @Composable RowScope.() -> Unit, modifier: Modifier = Modifier, floatingActionButton: @Composable () -> Unit (optional), containerColor: Color = BottomAppBarDefaults.containerColor, contentColor: Color = contentColorFor(containerColor), tonalElevation: Dp = BottomAppBarDefaults.ContainerElevation, contentPadding: PaddingValues = BottomAppBarDefaults.ContentPadding, windowInsets: WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInse…)` — A bottom app bar displays navigation and key actions at the bottom of small screens.
@@ -90,14 +90,14 @@ Widgets: 107 (overloads: 135). Modifiers: 79 (overloads: 107). Write them exactl
 - `FilledTonalButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = ButtonDefaults.filledTonalShape, colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(), elevation: ButtonElevation? = ButtonDefaults.filledTonalButtonElevation(), border: BorderStroke? = null, contentPadding: PaddingValues = ButtonDefaults.ContentPadding, interactionSource: mutableInteractionSource? = null, content: @Composable RowScope.() -> Unit)` — Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post.
 - `FilledTonalIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = IconButtonDefaults.filledShape, colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(), interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — Icon buttons help people take supplementary actions with a single tap.
 - `FilledTonalIconToggleButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = IconButtonDefaults.filledShape, colors: IconToggleButtonColors = IconButtonDefaults.filledTonalIconToggleButtonColors(), interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — Icon buttons help people take supplementary actions with a single tap.
-- `FilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leadingIcon: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), shape: Shape = FilterChipDefaults.shape, colors: SelectableChipColors = FilterChipDefaults.filterChipColors(), elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(), border: unsupported = FilterChipDefaults.filterChipBorder(enabled, selected) (leave it out), interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
+- `FilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leadingIcon: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), shape: Shape = FilterChipDefaults.shape, colors: SelectableChipColors = FilterChipDefaults.filterChipColors(), elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(), border: BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke, interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
 - `FloatingActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, shape: Shape = FloatingActionButtonDefaults.shape, containerColor: Color = FloatingActionButtonDefaults.containerColor, contentColor: Color = contentColorFor(containerColor), elevation: FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(), interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — The FAB represents the most important action on a screen.
 - `HorizontalDivider(modifier: Modifier = Modifier, thickness: Dp = DividerDefaults.Thickness, color: Color = DividerDefaults.color)` — A divider is a thin line that groups content in lists and layouts.
 - `Icon(imageVector: ImageVector, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current)` — A Material Design icon component that draws imageVector using tint, with a default value of LocalContentColor.
 - `Icon(painter: Painter, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current)` — A Material Design icon component that draws painter using tint, with a default value of LocalContentColor.
 - `IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, colors: IconButtonColors = IconButtonDefaults.iconButtonColors(), interactionSource: mutableInteractionSource? = null, shape: Shape = IconButtonDefaults.standardShape, content: @Composable () -> Unit)` — Icon buttons help people take supplementary actions with a single tap.
 - `IconToggleButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, colors: IconToggleButtonColors = IconButtonDefaults.iconToggleButtonColors(), interactionSource: mutableInteractionSource? = null, shape: Shape = IconButtonDefaults.standardShape, content: @Composable () -> Unit)` — Icon buttons help people take supplementary actions with a single tap.
-- `InputChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leadingIcon: @Composable () -> Unit (optional), avatar: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), shape: Shape = InputChipDefaults.shape, colors: SelectableChipColors = InputChipDefaults.inputChipColors(), elevation: SelectableChipElevation? = InputChipDefaults.inputChipElevation(), border: unsupported = InputChipDefaults.inputChipBorder(enabled, selected) (leave it out), interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
+- `InputChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leadingIcon: @Composable () -> Unit (optional), avatar: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), shape: Shape = InputChipDefaults.shape, colors: SelectableChipColors = InputChipDefaults.inputChipColors(), elevation: SelectableChipElevation? = InputChipDefaults.inputChipElevation(), border: BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke, interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
 - `LargeFloatingActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, shape: Shape = FloatingActionButtonDefaults.largeShape, containerColor: Color = FloatingActionButtonDefaults.containerColor, contentColor: Color = contentColorFor(containerColor), elevation: FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(), interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — The FAB represents the most important action on a screen.
 - `LargeTopAppBar(title: @Composable () -> Unit, modifier: Modifier = Modifier, navigationIcon: @Composable () -> Unit (optional), actions: @Composable RowScope.() -> Unit (optional), collapsedHeight: Dp = TopAppBarDefaults.LargeAppBarCollapsedHeight, expandedHeight: Dp = TopAppBarDefaults.LargeAppBarExpandedHeight, windowInsets: WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInse…, colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(), scrollBehavior: TopAppBarScrollBehavior? = null)` — Top app bars display information and actions at the top of a screen.
 - `LeadingIconTab(selected: Boolean, onClick: () -> Unit, text: @Composable () -> Unit, icon: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, selectedContentColor: Color = LocalContentColor.current, unselectedContentColor: Color = selectedContentColor, interactionSource: mutableInteractionSource? = null)` — Tabs organize content across different screens, data sets, and other interactions.
@@ -118,7 +118,7 @@ Widgets: 107 (overloads: 135). Modifiers: 79 (overloads: 107). Write them exactl
 - `OutlinedCard(modifier: Modifier = Modifier, shape: Shape = CardDefaults.outlinedShape, colors: CardColors = CardDefaults.outlinedCardColors(), elevation: CardElevation = CardDefaults.outlinedCardElevation(), border: BorderStroke = CardDefaults.outlinedCardBorder(), content: @Composable ColumnScope.() -> Unit)` — Outlined cards contain content and actions that relate information about a subject.
 - `OutlinedCard(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = CardDefaults.outlinedShape, colors: CardColors = CardDefaults.outlinedCardColors(), elevation: CardElevation = CardDefaults.outlinedCardElevation(), border: BorderStroke = CardDefaults.outlinedCardBorder(enabled), interactionSource: mutableInteractionSource? = null, content: @Composable ColumnScope.() -> Unit)` — Outlined cards contain content and actions that relate information about a subject.
 - `OutlinedIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = IconButtonDefaults.outlinedShape, colors: IconButtonColors = IconButtonDefaults.outlinedIconButtonColors(), border: BorderStroke? = IconButtonDefaults.outlinedIconButtonBorder(enabled), interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — Icon buttons help people take supplementary actions with a single tap.
-- `OutlinedIconToggleButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = IconButtonDefaults.outlinedShape, colors: IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(), border: unsupported = IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, … (leave it out), interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — Icon buttons help people take supplementary actions with a single tap.
+- `OutlinedIconToggleButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = IconButtonDefaults.outlinedShape, colors: IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(), border: BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke, interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — Icon buttons help people take supplementary actions with a single tap.
 - `OutlinedSecureTextField(state: TextFieldState, modifier: Modifier = Modifier, enabled: Boolean = true, textStyle: TextStyle = LocalTextStyle.current, labelPosition: unsupported = TextFieldLabelPosition.Attached() (leave it out), label: @Composable TextFieldLabelScope.() -> Unit (optional), placeholder: @Composable () -> Unit (optional), leadingIcon: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), prefix: @Composable () -> Unit (optional), suffix: @Composable () -> Unit (optional), supportingText: @Composable () -> Unit (optional), isError: Boolean = false, inputTransformation: unsupported = null (leave it out), textObfuscationMode: TextObfuscationMode = TextObfuscationMode.RevealLastTyped, textObfuscationCharacter: Char = '\u2022', keyboardOptions: KeyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = …, onKeyboardAction: KeyboardActionHandler? = null, onTextLayout: unsupported = null (leave it out), shape: Shape = OutlinedTextFieldDefaults.shape, colors: TextFieldColors = OutlinedTextFieldDefaults.colors(), contentPadding: PaddingValues = OutlinedTextFieldDefaults.contentPadding(), interactionSource: mutableInteractionSource? = null)` — Text fields allow users to enter text into a UI.
 - `OutlinedTextField(state: TextFieldState, modifier: Modifier = Modifier, enabled: Boolean = true, readOnly: Boolean = false, textStyle: TextStyle = LocalTextStyle.current, labelPosition: unsupported = TextFieldLabelPosition.Attached() (leave it out), label: @Composable TextFieldLabelScope.() -> Unit (optional), placeholder: @Composable () -> Unit (optional), leadingIcon: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), prefix: @Composable () -> Unit (optional), suffix: @Composable () -> Unit (optional), supportingText: @Composable () -> Unit (optional), isError: Boolean = false, inputTransformation: unsupported = null (leave it out), outputTransformation: unsupported = null (leave it out), keyboardOptions: KeyboardOptions = KeyboardOptions.Default, onKeyboardAction: KeyboardActionHandler? = null, lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default, onTextLayout: unsupported = null (leave it out), scrollState: ScrollState = rememberScrollState(), shape: Shape = OutlinedTextFieldDefaults.shape, colors: TextFieldColors = OutlinedTextFieldDefaults.colors(), contentPadding: PaddingValues = OutlinedTextFieldDefaults.contentPadding(), interactionSource: mutableInteractionSource? = null)` — Text fields allow users to enter text into a UI.
 - `OutlinedTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, readOnly: Boolean = false, textStyle: TextStyle = LocalTextStyle.current, label: @Composable () -> Unit (optional), placeholder: @Composable () -> Unit (optional), leadingIcon: @Composable () -> Unit (optional), trailingIcon: @Composable () -> Unit (optional), prefix: @Composable () -> Unit (optional), suffix: @Composable () -> Unit (optional), supportingText: @Composable () -> Unit (optional), isError: Boolean = false, visualTransformation: VisualTransformation = VisualTransformation.None, keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default, singleLine: Boolean = false, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, minLines: Int = 1, interactionSource: mutableInteractionSource? = null, shape: Shape = OutlinedTextFieldDefaults.shape, colors: TextFieldColors = OutlinedTextFieldDefaults.colors())` — Text fields allow users to enter text into a UI.
@@ -141,7 +141,7 @@ Widgets: 107 (overloads: 135). Modifiers: 79 (overloads: 107). Write them exactl
 - `SmallFloatingActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, shape: Shape = FloatingActionButtonDefaults.smallShape, containerColor: Color = FloatingActionButtonDefaults.containerColor, contentColor: Color = contentColorFor(containerColor), elevation: FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(), interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — The FAB represents the most important action on a screen.
 - `Snackbar(modifier: Modifier = Modifier, action: @Composable () -> Unit (optional), dismissAction: @Composable () -> Unit (optional), actionOnNewLine: Boolean = false, shape: Shape = SnackbarDefaults.shape, containerColor: Color = SnackbarDefaults.color, contentColor: Color = SnackbarDefaults.contentColor, actionContentColor: Color = SnackbarDefaults.actionContentColor, dismissActionContentColor: Color = SnackbarDefaults.dismissActionContentColor, content: @Composable () -> Unit)` — Snackbars provide brief messages about app processes at the bottom of the screen.
 - `SnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier, snackbar: unsupported = { Snackbar(it) } (leave it out))` — Host for Snackbars to be used in Scaffold to properly show, hide and dismiss items based on Material specification and the hostState.
-- `SuggestionChip(onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: @Composable () -> Unit (optional), shape: Shape = SuggestionChipDefaults.shape, colors: ChipColors = SuggestionChipDefaults.suggestionChipColors(), elevation: ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(), border: unsupported = SuggestionChipDefaults.suggestionChipBorder(enabled) (leave it out), interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
+- `SuggestionChip(onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: @Composable () -> Unit (optional), shape: Shape = SuggestionChipDefaults.shape, colors: ChipColors = SuggestionChipDefaults.suggestionChipColors(), elevation: ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(), border: BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke, interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
 - `Surface(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = RectangleShape, color: Color = MaterialTheme.colorScheme.surface, contentColor: Color = contentColorFor(color), tonalElevation: Dp = 0.dp, shadowElevation: Dp = 0.dp, border: BorderStroke? = null, interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — Material surface is the central metaphor in material design.
 - `Surface(modifier: Modifier = Modifier, shape: Shape = RectangleShape, color: Color = MaterialTheme.colorScheme.surface, contentColor: Color = contentColorFor(color), tonalElevation: Dp = 0.dp, shadowElevation: Dp = 0.dp, border: BorderStroke? = null, content: @Composable () -> Unit)` — Material surface is the central metaphor in material design.
 - `Surface(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = RectangleShape, color: Color = MaterialTheme.colorScheme.surface, contentColor: Color = contentColorFor(color), tonalElevation: Dp = 0.dp, shadowElevation: Dp = 0.dp, border: BorderStroke? = null, interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — Material surface is the central metaphor in material design.
@@ -326,6 +326,114 @@ Widgets: 107 (overloads: 135). Modifiers: 79 (overloads: 107). Write them exactl
 - `Modifier.onSizeChanged(onSizeChanged: (IntSize) -> Unit)` — Invoked with the size of the modified Compose UI element when the element is first measured or when the size of the element changes.
 - `Modifier.onVisibilityChanged(minDurationMs: Long = 0, minFractionVisible: Float = 1f, viewportBounds: unsupported = null (leave it out), callback: (Boolean) -> Unit)` — Registers a callback to monitor whether or not the node is inside of the viewport of the window or not.
 
+## More modifiers and functions
+
+Gestures, focus, drawing, semantics, a lazy list's `items` and more, also with Compose's names and parameters. Drag something with `Modifier.draggable(rememberDraggableState { delta -> … }, Orientation.Vertical)`. The visual editor does not offer them; a screen written by hand may call every one.
+
+### `import androidx.compose.runtime.*`
+
+- `CompositionLocalProvider(value: HostProvidedValue, vararg values: Any, content: @Composable () -> Unit)`
+- `CompositionLocalProvider(value: ProvidedValue<*>, vararg values: Any, content: @Composable () -> Unit)`
+
+### `import dev.keliver.activity.compose.*`
+
+- `BackHandler(enabled: Boolean = true, onBack: () -> Unit)`
+
+### `import dev.keliver.compose.animation.*`
+
+- `AnimatedContent(targetState: S, modifier: Modifier = Modifier, transitionSpec: AnimatedContentTransitionScope<S>.() -> ContentTransform = { defaultContentTransform() }, contentAlignment: Alignment = Alignment.TopStart, label: String = "AnimatedContent", contentKey: (targetState: S) -> Any? = { it }, content: @Composable AnimatedContentScope.(targetState: S) -> Unit)`
+- `Crossfade(targetState: T, modifier: Modifier = Modifier, animationSpec: FiniteAnimationSpec<Float> = tween(), label: String = "Crossfade", contentKey: (targetState: T) -> Any? = { it }, content: @Composable (targetState: T) -> Unit)`
+- `SharedTransitionLayout(modifier: Modifier = Modifier, content: @Composable SharedTransitionScope.() -> Unit)`
+
+### `import dev.keliver.compose.foundation.*`
+
+- `Canvas(modifier: Modifier = Modifier, onDraw: DrawScope.() -> Unit)`
+- `Modifier.progressSemantics()`
+- `Modifier.progressSemantics(value: Float, valueRange: ClosedFloatingPointRange<Float> = 0f..1f, steps: Int = 0)`
+- `isSystemInDarkTheme()`
+
+### `import dev.keliver.compose.foundation.gestures.*`
+
+- `Modifier.anchoredDraggable(state: AnchoredDraggableState<T>, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, overscrollEffect: OverscrollEffect? = null, flingBehavior: AnchoredFlingBehavior<T>)`
+- `Modifier.anchoredDraggable(state: AnchoredDraggableState<T>, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, overscrollEffect: OverscrollEffect? = null, flingBehavior: FlingBehavior? = null)`
+- `Modifier.anchoredDraggable(state: AnchoredDraggableState<T>, reverseDirection: Boolean, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, overscrollEffect: OverscrollEffect? = null, flingBehavior: AnchoredFlingBehavior<T>)`
+- `Modifier.anchoredDraggable(state: AnchoredDraggableState<T>, reverseDirection: Boolean, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, overscrollEffect: OverscrollEffect? = null, flingBehavior: FlingBehavior? = null)`
+- `Modifier.draggable(state: DraggableState, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, startDragImmediately: Boolean = false, onDragStarted: suspend CoroutineScope.(startedPosition: Offset) -> Unit = …, onDragStopped: suspend CoroutineScope.(velocity: Float) -> Unit = …, reverseDirection: Boolean = false)`
+- `Modifier.scrollable(state: ScrollState, orientation: Orientation, enabled: Boolean = true, reverseDirection: Boolean = false, flingBehavior: FlingBehavior? = null, interactionSource: MutableInteractionSource? = null)`
+- `Modifier.scrollable(state: ScrollState, orientation: Orientation, overscrollEffect: OverscrollEffect?, enabled: Boolean = true, reverseDirection: Boolean = false, flingBehavior: FlingBehavior? = null, interactionSource: MutableInteractionSource? = null, bringIntoViewSpec: Any? = null)`
+- `Modifier.transformable(state: TransformableState, canPan: (Offset) -> Boolean, lockRotationOnZoomPan: Boolean = false, enabled: Boolean = true)`
+- `Modifier.transformable(state: TransformableState, lockRotationOnZoomPan: Boolean = false, enabled: Boolean = true)`
+- `rememberDraggableState(onDelta: (Float) -> Unit)`
+- `rememberTransformableState(onTransformation: (zoomChange: Float, panChange: Offset, rotationChange: Float) -> Unit)`
+
+### `import dev.keliver.compose.foundation.layout.*`
+
+- `Modifier.absoluteOffset(x: Dp = 0.dp, y: Dp = 0.dp)`
+- `Modifier.absolutePadding(left: Dp = 0.dp, top: Dp = 0.dp, right: Dp = 0.dp, bottom: Dp = 0.dp)`
+- `Modifier.requiredSize(size: DpSize)`
+- `Modifier.size(size: DpSize)`
+
+### `import dev.keliver.compose.foundation.lazy.*`
+
+- `LazyListScope.items(items: Array<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyItemScope.(item: T) -> Unit)`
+- `LazyListScope.items(items: List<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyItemScope.(item: T) -> Unit)`
+- `LazyListScope.itemsIndexed(items: Array<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit)`
+- `LazyListScope.itemsIndexed(items: List<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit)`
+
+### `import dev.keliver.compose.foundation.lazy.grid.*`
+
+- `LazyGridScope.items(items: Array<T>, key: ((item: T) -> Any)? = null, span: (LazyGridItemSpanScope.(item: T) -> GridItemSpan)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyGridItemScope.(item: T) -> Unit)`
+- `LazyGridScope.items(items: List<T>, key: ((item: T) -> Any)? = null, span: (LazyGridItemSpanScope.(item: T) -> GridItemSpan)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyGridItemScope.(item: T) -> Unit)`
+- `LazyGridScope.itemsIndexed(items: Array<T>, key: ((index: Int, item: T) -> Any)? = null, span: (LazyGridItemSpanScope.(index: Int, item: T) -> GridItemSpan)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyGridItemScope.(index: Int, item: T) -> Unit)`
+- `LazyGridScope.itemsIndexed(items: List<T>, key: ((index: Int, item: T) -> Any)? = null, span: (LazyGridItemSpanScope.(index: Int, item: T) -> GridItemSpan)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyGridItemScope.(index: Int, item: T) -> Unit)`
+
+### `import dev.keliver.compose.foundation.lazy.staggeredgrid.*`
+
+- `LazyStaggeredGridScope.items(items: Array<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, span: ((item: T) -> StaggeredGridItemSpan)? = null, itemContent: @Composable LazyStaggeredGridItemScope.(item: T) -> Unit)`
+- `LazyStaggeredGridScope.items(items: List<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, span: ((item: T) -> StaggeredGridItemSpan)? = null, itemContent: @Composable LazyStaggeredGridItemScope.(item: T) -> Unit)`
+- `LazyStaggeredGridScope.itemsIndexed(items: Array<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, span: ((index: Int, item: T) -> StaggeredGridItemSpan)? = null, itemContent: @Composable LazyStaggeredGridItemScope.(index: Int, item: T) -> Unit)`
+- `LazyStaggeredGridScope.itemsIndexed(items: List<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, span: ((index: Int, item: T) -> StaggeredGridItemSpan)? = null, itemContent: @Composable LazyStaggeredGridItemScope.(index: Int, item: T) -> Unit)`
+
+### `import dev.keliver.compose.material3.*`
+
+- `MaterialTheme(colorScheme: ColorScheme = MaterialTheme.colorScheme, shapes: Shapes = MaterialTheme.shapes, typography: Typography = MaterialTheme.typography, content: @Composable () -> Unit)`
+- `ProvideTextStyle(value: TextStyle, content: @Composable () -> Unit)`
+
+### `import dev.keliver.compose.ui.autofill.*`
+
+- `Modifier.contentType(contentType: ContentType)`
+
+### `import dev.keliver.compose.ui.draw.*`
+
+- `Modifier.drawBehind(onDraw: DrawScope.() -> Unit)`
+- `Modifier.drawWithContent(onDraw: ContentDrawScope.() -> Unit)`
+
+### `import dev.keliver.compose.ui.focus.*`
+
+- `Modifier.focusProperties(scope: FocusProperties.() -> Unit)`
+- `Modifier.focusRequester(focusRequester: FocusRequester)`
+- `Modifier.focusRestorer(fallback: FocusRequester? = null)`
+- `Modifier.onFocusChanged(onFocusChanged: (FocusState) -> Unit)`
+- `Modifier.onFocusEvent(onFocusEvent: (FocusState) -> Unit)`
+
+### `import dev.keliver.compose.ui.graphics.*`
+
+- `Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit)`
+- `Modifier.graphicsLayer(scaleX: Float = 1f, scaleY: Float = 1f, alpha: Float = 1f, translationX: Float = 0f, translationY: Float = 0f, shadowElevation: Float = 0f, rotationX: Float = 0f, rotationY: Float = 0f, rotationZ: Float = 0f, cameraDistance: Float = 8f, transformOrigin: TransformOrigin = TransformOrigin.Center, shape: Shape = RectangleShape, clip: Boolean = false, ambientShadowColor: Color = Color.Black, spotShadowColor: Color = Color.Black, compositingStrategy: CompositingStrategy = CompositingStrategy.Auto, blendMode: BlendMode = BlendMode.SrcOver, colorFilter: ColorFilter? = null)`
+
+### `import dev.keliver.compose.ui.input.nestedscroll.*`
+
+- `Modifier.nestedScroll(connection: NestedScrollConnection)`
+
+### `import dev.keliver.compose.ui.platform.*`
+
+- `Modifier.testTag(tag: String)`
+
+### `import dev.keliver.compose.ui.semantics.*`
+
+- `Modifier.clearAndSetSemantics(properties: SemanticsPropertyReceiver.() -> Unit)`
+- `Modifier.semantics(mergeDescendants: Boolean = false, properties: SemanticsPropertyReceiver.() -> Unit)`
+
 ## Default factories
 
 Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.
@@ -449,14 +557,14 @@ These names exist in the guest so that using one fails to compile with a message
 - `HorizontalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. Use FirstBaseline or LastBaseline, or an app component.
 - `Layout`, `SubcomposeLayout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - `Layout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
-- other overloads of `CircularProgressIndicator`, other overloads of `LinearProgressIndicator`: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().
+- other overloads of `CircularProgressIndicator`, other overloads of `LinearProgressIndicator`: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame, or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().
 - `LocalActivity`: LocalActivity is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalContext`: LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalLifecycleOwner`: LocalLifecycleOwner is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalOnBackPressedDispatcherOwner`: the back dispatcher's owner is Android's, and a guest has no Android. Use BackHandler { } for the back press; to go back, call your navigation's own back.
 - `LocalView`: LocalView is an Android View, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `IntrinsicMeasurable`, `LayoutModifier`, `Measurable`, `MeasurePolicy`, `MeasureScope`, `ParentDataModifier`, `Placeable`, `SubcomposeMeasureScope`: custom layouts measure and place per frame on the host and can never run in the guest. Use Row, Column or Box with weight and align, FlowRow, or an app component.
-- `AwaitPointerEventScope`, `PointerEvent`, `PointerInputChange`, `PointerInputEventHandler`, `PointerInputScope`: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
+- `AwaitPointerEventScope`, `PointerEvent`, `PointerInputChange`, `PointerInputEventHandler`, `PointerInputScope`: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
 - `PredictiveBackHandler`: the progress of a back gesture stays on the host, which animates it itself. Use BackHandler, which runs when the gesture ends.
 - other overloads of `RangeSlider`, other overloads of `Slider`: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).
 - `VerticalAlignmentLine`: Compose has no vertical alignment line of its own, and one of yours is measured on the host. Use align(Alignment.Start), CenterHorizontally or End in a Column; otherwise an app component.
@@ -464,7 +572,7 @@ These names exist in the guest so that using one fails to compile with a message
 - `Density`, `ViewConfiguration`: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.
 - other overloads of `alignBy`: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. Use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline) in a Row or FlowRow; in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.
 - `colorResource`: colorResource reads Android resources, and a guest has none. Use a Color in the guest, or a MaterialTheme colour.
-- `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
+- `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
 - `dimensionResource`: dimensionResource reads Android resources, and a guest has none. Use a Dp in the guest.
 - `dynamicDarkColorScheme`: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).
 - `dynamicLightColorScheme`: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).
@@ -473,10 +581,10 @@ These names exist in the guest so that using one fails to compile with a message
 - `painterResource`: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.
 - `painterResource`: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.
 - `pluralStringResource`: pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
-- `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
-- `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
+- `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
 - `rememberAnimatedVectorPainter`: Animated vectors read Android resources, and a guest has none. Animate an icon of your own (ImageVector.Builder) with Modifier.graphicsLayer, or cross-fade two icons.
 - `rememberLauncherForActivityResult`: an activity result (a permission, a picked file) is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
+- `rememberSwipeToDismissBoxState`: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.
 - `stringResource`: Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `stringResource`: stringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `foundation.draganddrop.*`, `ui.draganddrop.*`: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.
@@ -491,12 +599,13 @@ These names exist in the guest so that using one fails to compile with a message
 - `LayoutBoundsHolder`, `layoutBounds`: a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.
 - `foundation.relocation.*`: not yet (0.5.x): bringing an element into view is a command to the host's scroller. A focused text field is brought into view by itself; for a list use LazyListState.animateScrollToItem.
 - `foundation.style.*`: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.
-- `scrollable`, `scrollableArea`: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host, and MS4-15 delivers it. Modifier.scrollable over a ScrollState is generated (MS4-47). Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.
+- other overloads of `scrollable`, `scrollableArea`: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host. Use Modifier.scrollable(state, orientation) over a ScrollState, or verticalScroll, horizontalScroll, LazyColumn or LazyRow.
 
 ### curated
 
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
+- `takeOrElse`: 'block': `takeOrElse { … }` is not in the generated API. Use `if (value.isSpecified) value else other`.
 
 ### Parameter types that do not cross
 

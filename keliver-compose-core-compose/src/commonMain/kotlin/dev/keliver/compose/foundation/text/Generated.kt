@@ -319,7 +319,7 @@ public fun BasicTextField(value: Any?, onValueChange: Any?, modifier: Any? = nul
 @dev.keliver.compose.KeliverErrorStub
 public fun ClickableText(text: Any?, modifier: Any? = null, style: Any? = null, softWrap: Any? = null, overflow: Any? = null, maxLines: Any? = null, onTextLayout: Any? = null, onClick: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'onAny': `androidx.compose.foundation.text.KeyboardActionScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onAny': `androidx.compose.foundation.text.KeyboardActionScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Use the named actions (`KeyboardActions(onDone = { … })`) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun KeyboardActions(onAny: Any?): Nothing = throw UnsupportedOperationException()
 

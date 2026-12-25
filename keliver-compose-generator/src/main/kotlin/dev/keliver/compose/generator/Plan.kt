@@ -395,8 +395,7 @@ fun slotMessage(name: String, t: TypeRef): String? {
   return when (slotKind(t)) {
     SlotKind.K12 ->
       "`$shape` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). " +
-        perFrameAlternative(name, t.functionReturn!!) +
-        " A lambda that follows host values each frame binds in MS4-51b ($DESIGN §10)."
+        perFrameAlternative(name, t.functionReturn!!) + " ($DESIGN §10)"
     SlotKind.K7 ->
       "`$shape` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. " +
         "Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds ($DESIGN §9)."
@@ -404,12 +403,12 @@ fun slotMessage(name: String, t: TypeRef): String? {
       "`$shape` must answer the host at once (K13), and the guest runs a message away. " +
         "Handle the change in an event that does not need an answer, and decide in the guest ($DESIGN §11)."
     SlotKind.K14 ->
-      "`$shape` runs on every pointer event, on the host (K14). Use `Modifier.clickable`, or the gesture modifiers (MS4-47) ($DESIGN §11)."
+      "`$shape` runs on every pointer event, on the host (K14). Use `Modifier.clickable` for a tap, `combinedClickable` for a long press or a double tap, `Modifier.draggable` or `anchoredDraggable` for a drag, and `Modifier.transformable` for a pinch ($DESIGN §11)."
     SlotKind.K10 ->
-      "`$shape` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) ($DESIGN §10)."
+      "`$shape` is a block the host runs (K10), and the guest does not record it here. " + recordedAlternative((t.receiver ?: t.functionParams.firstOrNull())?.fq) + " ($DESIGN §10)."
     SlotKind.K5 ->
-      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it needs a host mechanism that keeps the outgoing content alive, which is not built yet (AnimatedContent and Crossfade; MS4-20c, $DESIGN §28). " +
-        "Until then show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut()), or animate an alpha per state with animateFloatAsState."
+      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); the guest builds that for AnimatedContent and Crossfade only ($DESIGN §28). " +
+        "Use one of those, or show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut())."
     SlotKind.K11 ->
       "`$shape` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet ($DESIGN §9)."
     else -> null
@@ -418,21 +417,35 @@ fun slotMessage(name: String, t: TypeRef): String? {
 
 /**
  * The declarative alternative to a K12 lambda returning [ret], in that type's own terms. What the guest has today is stated
- * as it is (review of #351, Low 3): the value-taking overload exists only where Compose has one and the guest generates it,
- * and `animate*AsState` is an error stub until MS4-20; MS4-51b is where the lambda itself binds.
+ * as it is (review of #351, Low 3): the value-taking overload exists only where Compose has one and the guest generates it.
+ * The guest's `animate*AsState` are `animateFloatAsState`, `animateDpAsState` and `animateColorAsState`.
  */
 private fun perFrameAlternative(name: String, ret: TypeRef): String = when (ret.fq) {
   "kotlin.Float", "kotlin.Double" ->
-    "Where the widget has an overload that takes the value itself (`$name = 0.4f`), pass that; an animated value (`animateFloatAsState`) comes with MS4-20."
+    "Where the widget has an overload that takes the value itself (`$name = 0.4f`), pass that; `animateFloatAsState` gives an animated one."
   "androidx.compose.ui.unit.Dp" ->
-    "Where the widget has an overload that takes the value itself (`$name = 8.dp`), pass that; an animated value (`animateDpAsState`) comes with MS4-20."
+    "Where the widget has an overload that takes the value itself (`$name = 8.dp`), pass that; `animateDpAsState` gives an animated one."
   "androidx.compose.ui.graphics.Color" ->
-    "Where the widget has an overload that takes the value itself (`$name = Color.Red`), pass that; an animated value (`animateColorAsState`) comes with MS4-20."
+    "Where the widget has an overload that takes the value itself (`$name = Color.Red`), pass that; `animateColorAsState` gives an animated one."
   "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.geometry.Offset" ->
-    "Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`); animating it (`animateDpAsState`) comes with MS4-20."
+    "Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`), animated with `animateDpAsState`."
   "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.geometry.Size" ->
-    "Give the size as `Dp` values instead (`Modifier.size(width, height)`); animating it (`animateDpAsState`) comes with MS4-20."
-  else -> "Pass the value itself (`$name = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20."
+    "Give the size as `Dp` values instead (`Modifier.size(width, height)`), animated with `animateDpAsState`."
+  else ->
+    "Pass the value itself (`$name = …`) where the widget has an overload for it; `animateFloatAsState`, `animateDpAsState` and `animateColorAsState` give animated ones."
+}
+
+/** What a screen writes instead of a K10 block on [receiver] that is not recorded: the recorded modifiers the guest has. */
+private fun recordedAlternative(receiver: String?): String {
+  val scope = receiver.orEmpty().substringAfterLast('.')
+  return when {
+    scope.startsWith("Semantics") -> "Use Modifier.semantics { … } or clearAndSetSemantics { … }"
+    scope.startsWith("Focus") -> "Use Modifier.focusProperties { … }"
+    scope.startsWith("GraphicsLayer") -> "Use Modifier.graphicsLayer { … }"
+    scope.startsWith("KeyboardAction") -> "Use the named actions (`KeyboardActions(onDone = { … })`)"
+    "Draw" in scope -> "Draw with Canvas(modifier) { … }, Modifier.drawBehind { … } or Modifier.drawWithContent { … }"
+    else -> "Leave it out"
+  }
 }
 
 /** The main stub's signature without dropped parameters, to find overloads that would clash. */

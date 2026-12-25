@@ -233,6 +233,27 @@ class ErrorStubs(
     "$vararg${id(p.name)}: Any?$default"
   }
 
+  /**
+   * The parameters of a stub that is an overload of a remote object's real factory in the guest: the first one the factory
+   * does not have is required, the others keep Compose's defaults. So `rememberSwipeToDismissBoxState(confirmValueChange = { … })`
+   * reaches the stub and its message, and a call the real factory takes never does. Null when the stub is no such overload, or
+   * when it has a second such parameter no overload requires (`rememberSliderState(value, valueRange = …)` would then miss
+   * `onValueChangeFinished`): the first parameter is required there, as beside any name the guest has.
+   */
+  private fun paramListBesideFactory(f: KmFunction, pkg: String): String? {
+    val prefix = "$pkg|${f.name}|"
+    val real = remoteFactories.filter { it.startsWith(prefix) }.flatMap { it.removePrefix(prefix).split(',') }.toSet()
+    val lacking = f.valueParameters.filter { it.name !in real }
+    if (real.isEmpty() || lacking.isEmpty() || f.valueParameters.any { it.varargElementType != null }) return null
+    val required = index.packageFunctions[pkg].orEmpty()
+      .filter { it.fn.name == f.name && !index.isHidden(it.facade, it.fn) }
+      .mapNotNull { o -> o.fn.valueParameters.firstOrNull { it.name !in real }?.name }
+    if (lacking.any { it.name !in required }) return null
+    return f.valueParameters.joinToString(", ") { p ->
+      "${id(p.name)}: Any?" + if (p.declaresDefaultValue && p !== lacking.first()) " = null" else ""
+    }
+  }
+
   private fun render(message: String, decl: String): String =
     "@Deprecated(${kotlinString(message)}, level = DeprecationLevel.ERROR)\n@$STUB_MARKER\n$decl\n\n"
 
@@ -275,7 +296,8 @@ class ErrorStubs(
     }
     val receiver = receiverName?.let { "$it." } ?: ""
     val ret = returnText(f)
-    val text = render(msg, "public fun $receiver${id(f.name)}(${paramList(f, requireFirst = nameTaken)}): $ret = ${body()}")
+    val paramsText = (if (receiverSimple == null) paramListBesideFactory(f, pkg) else null) ?: paramList(f, requireFirst = nameTaken)
+    val text = render(msg, "public fun $receiver${id(f.name)}($paramsText): $ret = ${body()}")
     // Two overloads that differ only in parameter names have one signature in Kotlin: the first stays.
     // The receiver is a parameter on the JVM, so it is part of the signature, as an `Any?` one is `Object`.
     val erased = f.name + "(" + (listOfNotNull(receiver.removeSuffix(".").ifEmpty { null }) + f.valueParameters.map { if (it.varargElementType != null) "vararg" else "Any?" }).joinToString(",") + ")"
