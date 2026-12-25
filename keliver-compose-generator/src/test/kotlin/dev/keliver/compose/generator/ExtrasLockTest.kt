@@ -254,6 +254,17 @@ class ExtrasLockTest {
     assertEquals(10, checkedIn.modifiers.getValue("523").since)
   }
 
+  /** A `ScrollState`'s remote object on the element that scrolls (design §45.9): one new modifier (524) at extras level 12. */
+  @Test fun theScrollStateReportIsLockedAtLevelTwelve() {
+    historyUpTo(12)
+    assertTrue(checkedIn.level >= 12)
+    val m = checkedIn.modifiers.getValue("524")
+    assertEquals("ExtraScrollStateReport", m.name)
+    assertEquals(12, m.since)
+    assertEquals(setOf("property:state", "property:stateId", "property:onReport"), m.members.keys)
+    assertEquals(10, checkedIn.modifiers.getValue("523").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)
@@ -356,6 +367,8 @@ class ExtrasLockTest {
         "modifier:518:property:boundsTransform",
         // The platform commands' members, arguments and haptic codes (design §45.8).
         "modifier:522:property:commands",
+        // A ScrollState's remote object, as JSON text (design §45.9, extras level 11).
+        "modifier:524:property:state",
         // NF5 B4a: the reveal's answers and ack on the retained container (extras level 6).
         "widget:502:property:3",
         "widget:502:property:4",

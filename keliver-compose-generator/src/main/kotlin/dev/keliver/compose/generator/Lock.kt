@@ -266,10 +266,12 @@ class LockBuilder(
       val newSynthetic = synthetic.filter { it !in existing.params }
       // A synthetic counter (`content.before`, `value.answered`, a report or event) an existing entry gains later: an older bundle
       // never sends it, and the schema declares it without a default (U67, the synthetic half). Refused here.
-      // (But for the one the schema gives a default, `null`: [REQUEST_SUFFIX].)
-      val counters = newSynthetic.filterNot { it.endsWith(REQUEST_SUFFIX) }
-      if (counters.isNotEmpty()) {
-        lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${counters.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
+      // Two are allowed: the one the schema gives a default, `null` ([REQUEST_SUFFIX]), and a list's report event (`content.scroll`,
+      // §45.9): an event is a nullable lambda the host sets only when the bundle sends it, so an older bundle leaves it null and the
+      // host reports nothing.
+      val refusedSynthetic = newSynthetic.filterNot { it.endsWith(REQUEST_SUFFIX) || it == "content.scroll" }
+      if (refusedSynthetic.isNotEmpty()) {
+        lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${refusedSynthetic.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
       }
       val params = existing.params + newSynthetic.associateWith { next++ }
       // A lock from before wire tracking: the entry's current wire shape is the one it was created with.

@@ -45,8 +45,8 @@ public class LazyStaggeredGridState(public val remote: RemoteObject) {
   /** The host's `firstVisibleItemScrollOffset`, as last reported (observed from the first read; at most once a frame). */
   public val firstVisibleItemScrollOffset: kotlin.Int get() = remote.read(2)?.jsonPrimitive?.intOrNull ?: 0
 
-  @Deprecated("Keliver: `LazyStaggeredGridState.layoutInfo` (LazyStaggeredGridLayoutInfo) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val layoutInfo: Nothing get() = error("not remote")
+  /** The host's `layoutInfo`, as last reported (observed from the first read; decoded once per report). */
+  public val layoutInfo: LazyStaggeredGridLayoutInfo get() = remote.decode(11, ::lazyStaggeredGridLayoutInfoFromJson)
 
   /** The host's `canScrollForward`, as last reported (observed from the first read; at most once a frame). */
   public val canScrollForward: kotlin.Boolean get() = remote.read(3)?.jsonPrimitive?.booleanOrNull ?: false
@@ -109,14 +109,16 @@ public class LazyStaggeredGridState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberLazyStaggeredGridState(initialFirstVisibleItemIndex: kotlin.Int = 0, initialFirstVisibleItemScrollOffset: kotlin.Int = 0): LazyStaggeredGridState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 3, "LazyStaggeredGridState", listOf(1, 2)) {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
+    RemoteObject(RemoteObject.nextId(), 3, "LazyStaggeredGridState", listOf(1, 2, 11, 3, 4, 5, 6, 7)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialFirstVisibleItemIndex", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemIndex))
         put("initialFirstVisibleItemScrollOffset", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemScrollOffset))
       }
     }.also { r ->
+      r.whenGone(7) { kotlinx.serialization.json.JsonPrimitive(false) }
       r.seed(1, restore.saved?.get("initialFirstVisibleItemIndex") ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemIndex))
       r.seed(2, restore.saved?.get("initialFirstVisibleItemScrollOffset") ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemScrollOffset))
       restore.saved = null

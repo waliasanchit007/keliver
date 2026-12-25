@@ -1815,7 +1815,7 @@ public fun TextField(
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() },
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)).then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_textStyle = LocalTextStyle.current
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default
@@ -1913,7 +1913,7 @@ public fun OutlinedTextField(
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = OutlinedTextFieldDefaults.contentPadding(),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)).then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_textStyle = LocalTextStyle.current
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default
@@ -2985,7 +2985,7 @@ public fun PrimaryScrollableTabRow(
   minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
   val default_containerColor = TabRowDefaults.primaryContainerColor
   val default_contentColor = TabRowDefaults.primaryContentColor
   val default_edgePadding = TabRowDefaults.ScrollableTabRowEdgeStartPadding
@@ -3032,7 +3032,7 @@ public fun SecondaryScrollableTabRow(
   minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
   val default_containerColor = TabRowDefaults.secondaryContainerColor
   val default_contentColor = TabRowDefaults.secondaryContentColor
   val default_edgePadding = TabRowDefaults.ScrollableTabRowEdgeStartPadding

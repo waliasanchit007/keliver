@@ -117,6 +117,15 @@ class WireDefaultsTest {
     assertEquals(emptyList(), again.lateSynthetic)
   }
 
+  @Test fun onlyAListsReportEventMayBeGainedLater() {
+    val d = decl(DeclKind.WIDGET, "Pane", ParamInfo("content", string, false))
+    val first = LockBuilder(Lock("g")).apply { widget(d, listOf("content")) }.build()
+    val scroll = LockBuilder(first).apply { widget(d, listOf("content"), listOf("content.scroll")) }
+    assertEquals(emptyList(), scroll.lateSynthetic)
+    val other = LockBuilder(first).apply { widget(d, listOf("content"), listOf("title.scroll")) }
+    assertTrue(other.lateSynthetic.single().contains("title.scroll"), other.lateSynthetic.toString())
+  }
+
   @Test fun aLateValuesFieldWithoutAComposeDefaultIsRefused() {
     val existing = ValuesEntry(tag = 7, since = 1, wire = mapOf("a" to 1))
     assertEquals(null, lateRequiredFields("producer", "k", existing, listOf("a", "b"), required = setOf("a")))

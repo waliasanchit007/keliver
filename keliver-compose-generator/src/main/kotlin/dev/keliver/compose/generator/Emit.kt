@@ -177,6 +177,22 @@ class Emitter(
 
   /** NF5 B4c: the group owns `Modifier.revealsPrepared`, so its `clickable` and its widgets' `onClick` ask the container (RevealClick.kt). */
   private val revealsClicks = "RevealsPrepared" in config.extraModifiers
+
+  /**
+   * §45.9: whether a place that takes a `ScrollState` reports it back (core's `ExtraScrollStateReport`, which a group based on
+   * core sends too). A group with its own runtime (gatea) does not, so its guest's `ScrollState` keeps the commands-only path.
+   */
+  private val reportsScroll = "ScrollStateReport" in config.extraModifiers || config.base != null
+
+  private fun scrollStates(p: Plan.Generated): List<String> = if (!reportsScroll) {
+    emptyList()
+  } else {
+    p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq == "androidx.compose.foundation.ScrollState" && !it.param.type.nullable }
+      .map { it.param.name }
+  }
+
+  private fun scrollReports(p: Plan.Generated): String =
+    scrollStates(p).joinToString("") { ".then(dev.keliver.compose.internal.scrollStateReport($it))" }
   private fun sent(p: Plan.Generated): String = (aliases[p] ?: p).entry.name
   private val schemaPkg = config.schemaPackage
   private val composePkg = "$schemaPkg.compose"
@@ -238,6 +254,9 @@ class Emitter(
               append("  @Property(${p.getValue("$n.before")}) ${frameRules.bookkeepingAnnotation()}val ${n}Before: kotlin.Int,\n")
               append("  @Property(${p.getValue("$n.after")}) ${frameRules.bookkeepingAnnotation()}val ${n}After: kotlin.Int,\n")
               append("  @Property(${p.getValue("$n.viewport")}) ${frameRules.reportAnnotation()}val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
+              if (listScrollReport(w.params, config.listFields)) {
+                append("  @Property(${p.getValue("$n.scroll")}) ${frameRules.reportAnnotation()}val ${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,\n")
+              }
             }
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
@@ -580,10 +599,11 @@ class Emitter(
     // composition, which binds the remote objects a modifier carries (a FocusRequester) and the composition's
     // FocusManager; the prototype's own runtime has no focus and keeps the plain split.
     val split = if (config.sharedRuntime || config.base != null) "rememberModifierEvents" else "splitModifierEvents"
-    // Design §46: the widget's own source travels in its chain.
+    require(hasModifier || scrollStates(p).isEmpty()) { "${d.spec}: a ScrollState is reported through the modifier chain, and this has no modifier" }
+    // Design §46: the widget's own source travels in its chain, last (an element that follows it would be whose source it is).
     val own = p.params.firstOrNull { it.kind == ParamKind.CONST && it.param.type.fq == TypeMap.INTERACTION_SOURCE }
-    val chain = if (own != null) "modifier.then(dev.keliver.compose.internal.widgetInteraction(${own.param.name}))" else "modifier"
-    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split($chain)\n")
+    val ownSource = if (own != null) ".then(dev.keliver.compose.internal.widgetInteraction(${own.param.name}))" else ""
+    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split(modifier${scrollReports(p)}$ownSource)\n")
     p.params.filter { it.defaultCase == DefaultCase.EXPRESSION }.forEach {
       append("  val default_${it.param.name} = ${it.param.defaultText}\n")
     }
@@ -693,6 +713,7 @@ class Emitter(
           append("    ${n}Before = window_$n.before,\n")
           append("    ${n}After = window_$n.after,\n")
           append("    ${n}Viewport = window_$n::onViewport,\n")
+          if (listScrollReport(p.params, config.listFields)) append("    ${n}Scroll = window_$n::onScroll,\n")
         }
         ParamKind.VALUE -> when {
           // A remote object's state (MS4-43): bound to this widget from its first composition (the wire is the
@@ -873,7 +894,7 @@ class Emitter(
       val identity = if (arg == null) "" else ", identity = ${event.param.name}"
       append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda$identity) { handle -> $construct })\n}\n")
     } else {
-      append("  return ${before}then($construct)\n}\n")
+      append("  return ${before}then($construct)${scrollReports(p)}\n}\n")
     }
   }
 
@@ -1050,6 +1071,10 @@ class Emitter(
             body.append("  private fun laidOutRows_$n(host: LazyHost): IntRange = host.laidOutPositions(count_${n}Before, $n.widgets.size)\n")
             body.append("  private var p_${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null\n")
             body.append("  override fun ${n}Viewport(${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_${n}Viewport = ${n}Viewport }\n")
+            if (listScrollReport(w.params, config.listFields)) {
+              body.append("  private var p_${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null\n")
+              body.append("  override fun ${n}Scroll(${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_${n}Scroll = ${n}Scroll }\n")
+            }
           }
           ParamKind.EVENT -> {
             body.append("  private var p_$n: Any? = null\n")
@@ -1242,6 +1267,11 @@ class Emitter(
       for (c in lazyParams) {
         val n = c.param.name
         body.append("      ReportLazyViewport(lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
+        // §45.9: the fields the guest reads of the list's state come back by the list's own report event.
+        if (listScrollReport(w.params, config.listFields)) {
+          val state = w.params.first { it.kind == ParamKind.VALUE && it.param.type.fq == LAZY_LIST_STATE }.param.name
+          body.append("      ReportListFields((p_$state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, $state, lazyHost_$n, p_${n}Scroll)\n")
+        }
       }
       body.append("    }\n  }\n}\n\n")
     }

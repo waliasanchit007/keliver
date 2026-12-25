@@ -118,7 +118,7 @@ public fun BasicTextField(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)).then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_textStyle = TextStyle.Default
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default

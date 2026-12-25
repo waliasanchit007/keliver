@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 11,
+  "level": 12,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -934,6 +934,30 @@
           "default": false
         }
       }
+    },
+    "524": {
+      "name": "ExtraScrollStateReport",
+      "since": 12,
+      "members": {
+        "property:onReport": {
+          "name": "onReport",
+          "type": "kotlin.Int",
+          "since": 12,
+          "default": true
+        },
+        "property:state": {
+          "name": "state",
+          "type": "kotlin.String",
+          "since": 12,
+          "default": true
+        },
+        "property:stateId": {
+          "name": "stateId",
+          "type": "kotlin.String",
+          "since": 12,
+          "default": true
+        }
+      }
     }
   },
   "jsonShapes": {
@@ -941,6 +965,7 @@
     "modifier:516:property:fling": "{\"pt\":[[Float,Float]],\"spec\":AnimationSpecWire}",
     "modifier:518:property:boundsTransform": "\"\"",
     "modifier:522:property:commands": "{\"1:openUri\":{\"uri\":String},\"2:setClipboardText\":{\"text\":String|null},\"3:showKeyboard\":{},\"4:hideKeyboard\":{},\"5:performHapticFeedback\":{\"type\":Int}} haptic 0:LongPress,1:TextHandleMove,2:Confirm,3:ContextClick,4:GestureEnd,5:GestureThresholdActivate,6:Reject,7:SegmentFrequentTick,8:SegmentTick,9:ToggleOff,10:ToggleOn,11:VirtualKey,12:KeyboardTap",
+    "modifier:524:property:state": "RemoteObjectWire",
     "widget:502:property:3": "[{\"t\":token,\"o\":\"bind\"|\"noNavigation\"|\"otherKind\"|\"cancelled\",\"k\":entryKey}]",
     "widget:502:property:4": "{\"t\":token,\"e\":{entryKey:epoch}}",
     "widget:505:property:2": "{\"enter\":EnterTransitionCodec,\"exit\":ExitTransitionCodec,\"size\":{\"spec\":AnimationSpecWire,\"clip\":Boolean}|null,\"z\":Float}"

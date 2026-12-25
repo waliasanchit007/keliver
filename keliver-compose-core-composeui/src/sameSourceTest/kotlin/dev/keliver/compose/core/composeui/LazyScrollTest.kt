@@ -71,8 +71,9 @@ class LazyScrollTest {
   }
 
   /** The viewport reports among the host's events (`LongList` sends no other events). */
-  private fun EventTap.viewports(from: Int = 0): List<Viewport> = sent.drop(from)
+  private fun EventTap.viewports(from: Int = 0): List<Viewport> = sent
     .filter { it.args.size == 3 }
+    .drop(from)
     .map { e -> e.args.map { it.jsonPrimitive.int }.let { Viewport(it[0], it[1], it[2]) } }
 
   private fun ComposeUiTest.guestList(

@@ -128,6 +128,13 @@ internal open class ItemIntervals {
     count += n
   }
 
+  /** The guest's key for the item at [index] (its `key`, or the index), as `LazyListItemInfo.key` reports it. */
+  fun keyAt(index: Int): Any {
+    if (list.isEmpty() || index < 0 || index >= count) return index
+    val interval = locate(index)
+    return interval.key?.invoke(index - interval.start) ?: index
+  }
+
   fun locate(index: Int): Interval {
     var lo = 0
     var hi = list.size - 1
@@ -181,7 +188,10 @@ public class LazyWindow internal constructor(
     state: LazyListState,
     site: Int = 0,
     viewports: MeasuredViewports = MeasuredViewports.Shared,
-  ) : this(state.firstVisibleItemIndex, { state.pendingScroll }, state::onHostViewport, site, viewports)
+  ) : this(state.startIndex, { state.pendingScroll }, state::onHostViewport, site, viewports) {
+    // A command that ran before this list showed the state is where the state was sent then, not where it is.
+    lastCommand = state.ranCommand
+  }
 
   private val strategy = ViewportSizedStrategy(
     preload,
@@ -215,7 +225,20 @@ public class LazyWindow internal constructor(
     update(Intervals().apply(content))
   }
 
+  /** The state this window follows, when it is a list's: `layoutInfo` gives the guest's keys back through it (§45.9). */
+  internal var listState: LazyListState? = null
+
+  /** As [listState] for a grid: told how to find an item's key. */
+  internal var onKeys: (((Int) -> Any) -> Unit)? = null
+
+  /** The host's report of the fields a composition reads of the list's state (the generated stub's `contentScroll` event). */
+  public fun onScroll(report: dev.keliver.compose.remote.RemoteReport) {
+    listState?.remote?.onHostReport(report)
+  }
+
   internal fun update(intervals: ItemIntervals) {
+    listState?.itemKeyOf = intervals::keyAt
+    onKeys?.invoke(intervals::keyAt)
     uncoveredReports // read: see its KDoc
     pendingScroll()?.let { c ->
       if (c.id != lastCommand) {
@@ -403,7 +426,14 @@ internal fun checkWireKey(sent: MutableMap<String, Any>, wire: String, key: Any)
 @Composable
 public fun rememberLazyWindow(state: LazyListState, content: LazyListScope.() -> Unit): LazyWindow {
   val site = currentCompositeKeyHash
-  val window = remember(state) { LazyWindow(state, site) }
+  // How many states this place has shown: the host makes a new real state for each turn (two hoisted states on one list).
+  val turns = remember { intArrayOf(0) }
+  val window = remember(state) {
+    state.shownAt(turns[0]++)
+    LazyWindow(state, site).also { it.listState = state }
+  }
+  // The binding records the fields a composition reads (§45.9) and moves them to the wire; the host reports only those.
+  state.remote.bind()
   window.update(content)
   return window
 }

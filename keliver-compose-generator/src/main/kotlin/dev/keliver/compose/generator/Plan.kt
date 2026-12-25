@@ -140,6 +140,16 @@ class Config(
    */
   val handWrittenFactories: List<String> = emptyList(),
   /**
+   * §45.9: `<class fq>.<property>|<guest type fq>|<guest decode function>|<host encode function>`: a remote object's field of a type that is
+   * not primitive, carried as JSON by the two hand-written functions (a grid's `layoutInfo`). Only a group whose host is core's runtime.
+   */
+  val jsonFields: List<String> = emptyList(),
+  /**
+   * §45.9: a lazy list over a `LazyListState` has the event the fields a screen reads of its state come back by
+   * (`content.scroll`, [listScrollReport]). Only a group whose host runs remote objects (core) can report them.
+   */
+  val listFields: Boolean = false,
+  /**
    * MS4-47 slice 2 (design §41): `<pkg>.<Owner>:<supertype fq>` entries. The guest's `object <Owner>` (a `*Defaults` object) is written by
    * this group's guest, as an owner of object-member widgets is (§32: one object cannot be declared in two modules), and implements the
    * hand-written interface `<supertype>`, whose members have bodies (`TopAppBarDefaults.pinnedScrollBehavior`, which needs the guest's
@@ -447,8 +457,8 @@ fun isEventValue(c: Classified): Boolean =
   c.kind == ParamKind.EVENT && c.param.type.functionParams.singleOrNull()?.let { it.fq in TypeMap.eventValues } == true
 
 /** Extra tagged properties a parameter needs: a lazy list's window (`content.before` …). */
-fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = params.filter { it.kind == ParamKind.LAZY }
-  .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } } +
+fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean = false): List<String> = params.filter { it.kind == ParamKind.LAZY }
+  .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } + listOfNotNull("${c.param.name}.scroll".takeIf { listScrollReport(params, listFields) }) } +
   // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
   // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
   listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
@@ -468,6 +478,15 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = par
   }
 
 val LAZY_SYNTHETIC: List<String> = listOf("before", "after", "viewport")
+
+/**
+ * §45.9: a lazy list over a `LazyListState` (a `LazyColumn`, a `LazyRow`) also has the event its observed fields come back by
+ * (`content.scroll`, a `RemoteReport`): the grids and pagers' states are remote objects with a report event of their own.
+ */
+fun listScrollReport(params: List<Classified>, enabled: Boolean): Boolean =
+  enabled && params.any { it.kind == ParamKind.LAZY } && params.any { it.kind == ParamKind.VALUE && it.param.type.fq == LAZY_LIST_STATE }
+
+const val LAZY_LIST_STATE: String = "androidx.compose.foundation.lazy.LazyListState"
 
 /**
  * The visible overload a hidden one maps to: a configured, visible declaration with the same
@@ -634,7 +653,7 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
         } else {
           val animated = decl.spec in config.animated
           val entry = if (decl.kind == DeclKind.WIDGET) {
-            lock.widget(decl, wireNames(params), syntheticNames(params, decl), animated)
+            lock.widget(decl, wireNames(params), syntheticNames(params, decl, config.listFields), animated)
           } else {
             lock.modifier(decl, wireNames(params), animated)
           }

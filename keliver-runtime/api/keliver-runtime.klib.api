@@ -66,6 +66,13 @@ abstract interface dev.keliver/Modifier { // dev.keliver/Modifier|null[0]
     }
 }
 
+abstract interface dev.keliver/SupersedableEventArg { // dev.keliver/SupersedableEventArg|null[0]
+    open val supersedeKind // dev.keliver/SupersedableEventArg.supersedeKind|{}supersedeKind[0]
+        open fun <get-supersedeKind>(): kotlin/Any? // dev.keliver/SupersedableEventArg.supersedeKind.<get-supersedeKind>|<get-supersedeKind>(){}[0]
+
+    abstract fun superseding(kotlin/Any): kotlin/Any? // dev.keliver/SupersedableEventArg.superseding|superseding(kotlin.Any){}[0]
+}
+
 abstract class dev.keliver.ui/OnBackPressedCallback { // dev.keliver.ui/OnBackPressedCallback|null[0]
     constructor <init>(kotlin/Boolean) // dev.keliver.ui/OnBackPressedCallback.<init>|<init>(kotlin.Boolean){}[0]
 

@@ -256,7 +256,7 @@
     "androidx.compose.ui.draw.rotate(degrees)",
     "androidx.compose.ui.draw.scale(scale)"
   ],
-  "extraModifiers": ["Animated", "Press", "DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement", "RevealsPrepared", "EntryKind", "RevealBack", "PlatformCommands", "Interaction"],
+  "extraModifiers": ["Animated", "Press", "DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement", "RevealsPrepared", "EntryKind", "RevealBack", "PlatformCommands", "Interaction", "ScrollStateReport"],
   "errors": [
     {"spec": "androidx.compose.ui.layout.Layout(content,modifier,measurePolicy)",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
@@ -371,6 +371,12 @@
   "handWrittenFunctions": ["androidx.compose.foundation.layout.WindowInsets", "androidx.compose.foundation.layout.add", "androidx.compose.foundation.layout.exclude", "androidx.compose.foundation.layout.union", "androidx.compose.foundation.layout.only", "androidx.compose.foundation.layout.asPaddingValues", "androidx.compose.animation.AnimatedContent", "androidx.compose.animation.SharedTransitionLayout", "androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.animation.slideIn", "androidx.compose.animation.slideOut", "androidx.compose.animation.slideInHorizontally", "androidx.compose.animation.slideOutHorizontally", "androidx.compose.animation.slideInVertically", "androidx.compose.animation.slideOutVertically", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior", "androidx.compose.foundation.gestures.anchoredDraggable", "androidx.compose.foundation.gestures.DraggableAnchors", "androidx.compose.ui.text.TextRange", "androidx.compose.foundation.LocalIndication", "androidx.compose.material3.ripple"],
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade", "InlineContent", "SharedTransitionLayout", "ContentEpoch", "EntrySection"],
   "scopeWrappers": {"androidx.compose.animation.AnimatedVisibilityScope": "dev.keliver.compose.animation.WithAnimatedVisibilityScope"},
+  "listFields": true,
+  "jsonFields": [
+    "androidx.compose.foundation.lazy.grid.LazyGridState.layoutInfo|dev.keliver.compose.foundation.lazy.grid.LazyGridLayoutInfo|lazyGridLayoutInfoFromJson|lazyGridLayoutInfoToJson",
+    "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState.layoutInfo|dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridLayoutInfo|lazyStaggeredGridLayoutInfoFromJson|lazyStaggeredGridLayoutInfoToJson",
+    "androidx.compose.foundation.pager.PagerState.layoutInfo|dev.keliver.compose.foundation.pager.PagerLayoutInfo|pagerLayoutInfoFromJson|pagerLayoutInfoToJson"
+  ],
   "remoteObjects": [
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
     "androidx.compose.foundation.lazy.grid.LazyGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",

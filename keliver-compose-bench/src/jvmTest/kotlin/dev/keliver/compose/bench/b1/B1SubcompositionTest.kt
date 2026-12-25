@@ -241,8 +241,10 @@ class B1SubcompositionTest {
 
   @Test
   fun aGuestLazyListInAHeldEntryNeedsNoEffect() {
-    // The guest's lazy list (gate A's generated LazyColumn) sizes its window from the host's viewport
-    // report, an event that writes snapshot state: no effect, so holding effects does not hold it.
+    // The guest's lazy list (the core group's LazyColumn) sizes its window from the host's viewport
+    // report, an event that writes snapshot state: no effect, so holding effects does not hold it. The one
+    // effect it does launch is its state's binding (which scroll fields the guest reads, and commands that
+    // wait for a list: design 45.8), and that one is still held when the window arrives.
     start {
       LazyColumn {
         items((0 until 100).toList()) { Line(it) }
@@ -251,7 +253,7 @@ class B1SubcompositionTest {
     val sub = sub!!
     sub.complete()
     guest.settle()
-    assertEquals(0, sub.held.heldTasks, "the lazy list launched nothing")
+    assertEquals(1, sub.held.heldTasks, "the lazy list launched its state's binding only, and it is held")
     assertTrue(hostTexts().isNotEmpty(), "its first window reached the host")
   }
 

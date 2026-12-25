@@ -186,6 +186,7 @@ import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraRevealBack
 import dev.keliver.compose.core.modifier.ExtraRevealsPrepared
+import dev.keliver.compose.core.modifier.ExtraScrollStateReport
 import dev.keliver.compose.core.modifier.ExtraScrollable
 import dev.keliver.compose.core.modifier.ExtraSemantics
 import dev.keliver.compose.core.modifier.ExtraSharedElement
@@ -1081,6 +1082,8 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private var p_contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun contentScroll(contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_contentScroll = contentScroll }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1106,6 +1109,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
         flingBehavior = lazyHost_content.fling,
       )
       ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportListFields((p_state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, state, lazyHost_content, p_contentScroll)
     }
   }
 }
@@ -1137,6 +1141,8 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private var p_contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun contentScroll(contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_contentScroll = contentScroll }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1162,6 +1168,7 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
         flingBehavior = lazyHost_content.fling,
       )
       ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportListFields((p_state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, state, lazyHost_content, p_contentScroll)
     }
   }
 }
@@ -7091,6 +7098,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraRevealBack(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealBack) {}
   override fun ExtraPlatformCommands(value: @Composable (Modifier) -> Unit, modifier: ExtraPlatformCommands) {}
   override fun ExtraInteraction(value: @Composable (Modifier) -> Unit, modifier: ExtraInteraction) {}
+  override fun ExtraScrollStateReport(value: @Composable (Modifier) -> Unit, modifier: ExtraScrollStateReport) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -7238,6 +7246,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraEntryKind -> m.applyExtraEntryKind(e, owner)
         is ExtraRevealBack -> m.applyExtraRevealBack(e, owner)
         is ExtraPlatformCommands -> m.applyExtraPlatformCommands(e, owner)
+        is ExtraScrollStateReport -> m.applyExtraScrollStateReport(e, owner)
         else -> m
       }
     }

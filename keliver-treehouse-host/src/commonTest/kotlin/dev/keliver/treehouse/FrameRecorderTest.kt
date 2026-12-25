@@ -361,6 +361,7 @@ class FrameRecorderTest {
     recorder.feed(withHostReportModifier())
     sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(-1 - 640)))) // a payload word (-1 - w)
     sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(41)))) // the handle
+    sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(0x8000 or 7)))) // a one-event field report
     recorder.feed(ready(true))
     assertThat(recorder.recording is FrameRecording.Written).isTrue()
   }

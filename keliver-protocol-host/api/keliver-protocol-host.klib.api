@@ -27,7 +27,11 @@ abstract interface dev.keliver.protocol.host/ProtocolMismatchHandler { // dev.ke
 }
 
 abstract interface dev.keliver.protocol.host/UiEvent { // dev.keliver.protocol.host/UiEvent|null[0]
+    open val supersedeKey // dev.keliver.protocol.host/UiEvent.supersedeKey|{}supersedeKey[0]
+        open fun <get-supersedeKey>(): kotlin/Any? // dev.keliver.protocol.host/UiEvent.supersedeKey.<get-supersedeKey>|<get-supersedeKey>(){}[0]
+
     abstract fun toProtocol(): dev.keliver.protocol/Event // dev.keliver.protocol.host/UiEvent.toProtocol|toProtocol(){}[0]
+    open fun superseding(dev.keliver.protocol.host/UiEvent): dev.keliver.protocol.host/UiEvent? // dev.keliver.protocol.host/UiEvent.superseding|superseding(dev.keliver.protocol.host.UiEvent){}[0]
 }
 
 sealed interface dev.keliver.protocol.host/HostProtocol { // dev.keliver.protocol.host/HostProtocol|null[0]

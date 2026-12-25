@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -527,7 +528,10 @@ internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
 @Composable
 @RedwoodCodegenApi
 public fun K_ScrollStateWire.toCompose(): ScrollState {
-  val state = rememberScrollState(initial)
+  // Keyed: two guest states that take turns in this place are two real states, each with its own position.
+  val own = key(stateId) { rememberScrollState(initial) }
+  // §45.9: every place that takes the guest's state shares one real state, as in Compose.
+  val state = if (stateId == 0) own else sharedScrollState(stateId, own)
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(stateId, command?.id) {
@@ -555,8 +559,18 @@ public fun K_ScrollStateWire.toCompose(): ScrollState {
 internal fun K_LazyListStateWire.toCompose(): LazyListState {
   // A kept (prepared) kind entry's list starts again at the wire's initial position at each visit: the entry is parked, not
   // disposed, so a state that outlived the park would open the next item where the last one was left. Null outside a kind's entry.
-  // A negative index or offset throws in Compose's list state.
-  val state = key(LocalEntryVisit.current) { rememberLazyListState(initialIndex.coerceAtLeast(0), initialOffset.coerceAtLeast(0)) }
+  // §45.9: another turn is another guest state on this list, and starts where that one was (its start position counts for the visit
+  // it came in; the next visit starts at the initial one).
+  val visit = LocalEntryVisit.current
+  val state = key(turn) {
+    val shownIn = remember { visit }
+    key(visit) {
+      val index = if (visit == shownIn) startIndex else initialIndex
+      val offset = if (visit == shownIn) startOffset else initialOffset
+      // A negative index or offset throws in Compose's list state.
+      rememberLazyListState(index.coerceAtLeast(0), offset.coerceAtLeast(0))
+    }
+  }
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(stateId, command?.id) {

@@ -218,10 +218,12 @@ entry; it is not parked afterwards).
   entry's content sees the entry's declared epoch as `LocalEntryVisit`, and `LazyListStateWire.toCompose` keys the remembered state
   on it, so the list starts again at the wire's initial position at each bind and park (the entry is hidden at the park; within a
   visit the epoch is constant and the position is left alone). Nothing for the author to write: a list is ordinary Compose, and there
-  is no helper (`rememberPerVisitLazyListState` was removed). An entry of no kind is never parked and is not touched. Limits: a
-  program-scrolled (`scrollToItem`) guest list that was moved by a command in visit 1 is back at the top on the host while the guest's
-  own state still holds that command; and a `LazyListState` the author holds in their own `remember` (not the wire's) is not reset
-  on the guest. Test: `EntryListResetTest` (core-composeui).
+  is no helper (`rememberPerVisitLazyListState` was removed). An entry of no kind is never parked and is not touched.
+  `rememberLazyListState()`, `rememberScrollState()`, `rememberPagerState { … }`, the grids' and the other generated `remember…State`
+  functions start fresh at the park too, on the guest: hoisted above `if (loading) … else LazyColumn`, item 8 reads 0 and opens at the
+  top, and a product's photos open at the first one. Limits: a state made without them (`remember { LazyListState() }`, or one held in a
+  view model) is one object for every visit, and so is `rememberTextFieldState()`; make those with the item as key
+  (`key(id) { rememberTextFieldState() }`). Tests: `EntryListResetTest`, `EntryHoistedListTest` (core-composeui).
 - **The screen's name for a screen reader: the kind's `paneTitle`, or your own, not both.** `KeliverNavKind.simple(…, paneTitle = {
   "Order" }, …)` puts that title on the content root while a route is bound (never on the shell or a parked entry), and the screen
   reader announces it once per visit. A screen that also sets `Modifier.semantics { paneTitle = … }` on its own root (or a

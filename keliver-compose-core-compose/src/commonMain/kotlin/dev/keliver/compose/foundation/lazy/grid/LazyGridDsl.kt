@@ -167,7 +167,7 @@ public fun rememberLazyGridWindow(state: LazyGridState, content: LazyGridScope.(
   val site = currentCompositeKeyHash
   val window = remember(state) {
     val initial = state.remote.peek(LAZY_GRID_FIRST_VISIBLE_ITEM_INDEX)?.jsonPrimitive?.intOrNull ?: 0
-    LazyWindow(initial, { null }, { _, _, _ -> }, site)
+    LazyWindow(initial, { null }, { _, _, _ -> }, site).also { w -> w.onKeys = { state.remote.itemKeyOf = it } }
   }
   window.update(GridIntervals().apply(content))
   return window

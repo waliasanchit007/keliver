@@ -34,6 +34,11 @@ public abstract interface class dev/keliver/Modifier$UnscopedElement : dev/keliv
 public abstract interface annotation class dev/keliver/RedwoodCodegenApi : java/lang/annotation/Annotation {
 }
 
+public abstract interface class dev/keliver/SupersedableEventArg {
+	public fun getSupersedeKind ()Ljava/lang/Object;
+	public abstract fun superseding (Ljava/lang/Object;)Ljava/lang/Object;
+}
+
 public abstract interface class dev/keliver/ui/Cancellable {
 	public abstract fun cancel ()V
 }

@@ -631,23 +631,29 @@ private class EventBridge(
   // Only accessed on the Zipline dispatcher and null after cancel().
   var delegate: EventSink? = null
 
-  /** Send an event from the UI to Zipline. */
+  private val events = SupersedingEvents(
+    post = { deliver ->
+      // Send UI events on the zipline dispatcher.
+      val dispatcher = this.ziplineDispatcher
+      val bindingScope = this.bindingScope
+      if (dispatcher != null && bindingScope != null) bindingScope.launch(dispatcher) { deliver() }
+    },
+    // Perform initial serialization of event arguments into JSON model after the thread hop.
+    send = { uiEvent -> delegate?.sendEvent(uiEvent.toProtocol()) },
+  )
+
+  /** Send an event from the UI to Zipline. A newer state report replaces an undelivered one ([SupersedingEvents]). */
   override fun sendEvent(uiEvent: UiEvent) {
     // NF5 B4c: inside EventBatch.together (a reveal and the click it belongs to) the events leave as ONE Zipline task.
     if (EventBatch.take(this, uiEvent, ::sendTogether)) return
-    // Send UI events on the zipline dispatcher.
-    val dispatcher = this.ziplineDispatcher ?: return
-    val bindingScope = this.bindingScope ?: return
-    bindingScope.launch(dispatcher) {
-      // Perform initial serialization of event arguments into JSON model after the thread hop.
-      val event = uiEvent.toProtocol()
-
-      delegate?.sendEvent(event)
-    }
+    // After cancel() no task runs any more: nothing would take the event off the waiting list.
+    if (ziplineDispatcher == null || bindingScope == null) return
+    events.event(uiEvent)
   }
 
   /** The events of one [EventBatch], in the order they were sent, in a single task: no guest frame can run between them. */
   private fun sendTogether(events: List<Any>) {
+    this.events.seal()
     val dispatcher = this.ziplineDispatcher ?: return
     val bindingScope = this.bindingScope ?: return
     bindingScope.launch(dispatcher) {

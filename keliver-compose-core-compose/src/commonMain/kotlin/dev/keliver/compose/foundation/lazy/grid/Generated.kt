@@ -167,17 +167,9 @@ public fun rememberLazyGridState(initialFirstVisibleItemIndex: Any?, initialFirs
 @dev.keliver.compose.KeliverErrorStub
 public class GridItemSpan private constructor()
 
-@Deprecated("Keliver: `LazyGridItemInfo` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface LazyGridItemInfo
-
 @Deprecated("Keliver: `LazyGridItemSpanScope` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface LazyGridItemSpanScope
-
-@Deprecated("Keliver: `LazyGridLayoutInfo` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface LazyGridLayoutInfo
 
 @Deprecated("Keliver: `LazyGridPrefetchResultScope` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
