@@ -358,6 +358,31 @@ class ExtrasLockTest {
     assertEquals(listOf("extra modifier 511 (ExtraSemantics) member property:actions (actions) lost its default: add a new member instead"), lost)
   }
 
+  /**
+   * The hidden events a widget has beside its own members: 1000 is every widget's modifier channel, 1001 is kept for back
+   * inside a window. The group locks do not record them, and `redwoodApiGenerate` writes any change into the XML, so they are
+   * pinned here. Add a line for a new one; never change one (docs/COMPATIBILITY_RULES.md).
+   */
+  @Test fun theHiddenEventTagsAreReserved() {
+    val reserved = mapOf(
+      "1000" to """name="modifierEvent" params="kotlin.Int"""",
+      "1001" to """name="windowBack"""",
+    )
+    assertEquals(1000, MODIFIER_EVENT_TAG)
+    val member = Regex("""<(?:event|property|children) tag="(\d{4,})" ([^>]*)""")
+    for (group in listOf("core", "coil", "material3-pickers", "material3-overlays")) {
+      val xml = File("../keliver-compose-$group-schema/keliver-api.xml").readText()
+      for (widget in xml.split("<widget ").drop(1)) {
+        val name = widget.substringBefore('>')
+        val hidden = member.findAll(widget).associate { it.groupValues[1] to it.groupValues[2] }
+        assertTrue(".Extra" in name || "1000" in hidden, "$group: $name has no modifierEvent")
+        for ((tag, text) in hidden) assertTrue(reserved[tag]?.let { text.startsWith(it) } == true, "$group: $name: tag $tag is not reserved for $text")
+      }
+      val lock = lockJson.decodeFromString(Lock.serializer(), File("$group.lock.json").readText())
+      assertEquals(emptyList(), lock.widgets.filterValues { e -> e.params.values.any { it >= 1000 } }.keys.toList())
+    }
+  }
+
   /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
   @Test fun aChangeOfAJsonInStringMembersShapeIsRefused() {
     assertEquals(
@@ -476,7 +501,24 @@ class ExtrasLockTest {
       return
     }
     // The freeze rehearsal (scripts/keliver-freeze-rehearsal.sh) reads this line to show the guard compared something.
-    println("extras lock compared with its frozen copy (level ${lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText()).level})")
-    assertEquals(emptyList(), checkExtrasAppendOnly(lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText()), checkedIn))
+    val frozen = lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText())
+    println("extras lock compared with its frozen copy (level ${frozen.level})")
+    assertEquals(emptyList(), checkExtrasAppendOnly(frozen, checkedIn))
+    assertEquals(emptyList(), modifierDefaultsGained(frozen, checkedIn))
+  }
+
+  /**
+   * Modifier members with a default that [frozen] required. A guest leaves out a member that equals its default, so a host built
+   * from [frozen] cannot decode the modifier, and no level moves.
+   */
+  private fun modifierDefaultsGained(frozen: ExtrasLock, now: ExtrasLock): List<String> = frozen.modifiers.flatMap { (tag, e) ->
+    e.members.filter { (k, m) -> !m.default && now.modifiers[tag]?.members?.get(k)?.default == true }.keys.map { "$tag $it" }
+  }
+
+  @Test fun aDefaultAddedAfterTheFreezeIsFound() {
+    val semantics = checkedIn.modifiers.getValue("511")
+    val block = semantics.members.getValue("property:block").copy(default = true)
+    val now = checkedIn.copy(modifiers = checkedIn.modifiers + ("511" to semantics.copy(members = semantics.members + ("property:block" to block))))
+    assertEquals(listOf("511 property:block"), modifierDefaultsGained(checkedIn, now))
   }
 }
