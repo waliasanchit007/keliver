@@ -4227,7 +4227,7 @@ public val LocalAbsoluteTonalElevation: Any?
 public val LocalMinimumInteractiveComponentEnforcement: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LocalRippleConfiguration` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the ripple is the host's. Leave it out: the theme's ripple applies.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalRippleConfiguration: Any?
   get() = throw UnsupportedOperationException()
@@ -4289,17 +4289,29 @@ public class DragHandleSizes private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public object ModalBottomSheetDefaults
 
-@Deprecated("Keliver: `ModalBottomSheetProperties` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the window of the sheet or rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ModalBottomSheetProperties private constructor()
 
-@Deprecated("Keliver: `ModalWideNavigationRailProperties` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the window of the sheet or rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ModalBottomSheetProperties(shouldDismissOnBackPress: Any? = null, shouldDismissOnClickOutside: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: the window of the sheet or rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ModalWideNavigationRailProperties private constructor()
 
-@Deprecated("Keliver: `RippleConfiguration` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the window of the sheet or rail keeps the host's settings. Leave it out.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ModalWideNavigationRailProperties(shouldDismissOnBackPress: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: the ripple is the host's. Leave it out: the theme's ripple applies.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class RippleConfiguration private constructor()
+
+@Deprecated("Keliver: the ripple is the host's. Leave it out: the theme's ripple applies.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun RippleConfiguration(color: Any? = null, rippleAlpha: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `RippleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4356,6 +4368,82 @@ public class TimePickerSelectionMode private constructor()
 @Deprecated("Keliver: `VerticalDragHandleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object VerticalDragHandleDefaults
+
+@Deprecated("Keliver: a `ButtonColors` is made by the component's defaults, from the theme the host draws with. Use ButtonDefaults.buttonColors(…) or ButtonDefaults.textButtonColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ButtonColors(containerColor: Any?, contentColor: Any?, disabledContainerColor: Any?, disabledContentColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `CardColors` is made by the component's defaults, from the theme the host draws with. Use CardDefaults.cardColors(…) or CardDefaults.elevatedCardColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun CardColors(containerColor: Any?, contentColor: Any?, disabledContainerColor: Any?, disabledContentColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `CheckboxColors` is made by the component's defaults, from the theme the host draws with. Use CheckboxDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun CheckboxColors(checkedCheckmarkColor: Any?, uncheckedCheckmarkColor: Any?, checkedBoxColor: Any?, uncheckedBoxColor: Any?, disabledCheckedBoxColor: Any?, disabledUncheckedBoxColor: Any?, disabledIndeterminateBoxColor: Any?, checkedBorderColor: Any?, uncheckedBorderColor: Any?, disabledBorderColor: Any?, disabledUncheckedBorderColor: Any?, disabledIndeterminateBorderColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `ChipColors` is made by the component's defaults, from the theme the host draws with. Use AssistChipDefaults.assistChipColors(…) or AssistChipDefaults.elevatedAssistChipColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ChipColors(containerColor: Any?, labelColor: Any?, leadingIconContentColor: Any?, trailingIconContentColor: Any?, disabledContainerColor: Any?, disabledLabelColor: Any?, disabledLeadingIconContentColor: Any?, disabledTrailingIconContentColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `IconButtonColors` is made by the component's defaults, from the theme the host draws with. Use IconButtonDefaults.iconButtonColors(…) or IconButtonDefaults.filledIconButtonColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun IconButtonColors(containerColor: Any?, contentColor: Any?, disabledContainerColor: Any?, disabledContentColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `IconToggleButtonColors` is made by the component's defaults, from the theme the host draws with. Use IconButtonDefaults.iconToggleButtonColors(…) or IconButtonDefaults.filledIconToggleButtonColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun IconToggleButtonColors(containerColor: Any?, contentColor: Any?, disabledContainerColor: Any?, disabledContentColor: Any?, checkedContainerColor: Any?, checkedContentColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `ListItemColors` is made by the component's defaults, from the theme the host draws with. Use ListItemDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ListItemColors(containerColor: Any?, headlineColor: Any?, leadingIconColor: Any?, overlineColor: Any?, supportingTextColor: Any?, trailingIconColor: Any?, disabledHeadlineColor: Any?, disabledLeadingIconColor: Any?, disabledTrailingIconColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `NavigationBarItemColors` is made by the component's defaults, from the theme the host draws with. Use NavigationBarItemDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun NavigationBarItemColors(selectedIconColor: Any?, selectedTextColor: Any?, selectedIndicatorColor: Any?, unselectedIconColor: Any?, unselectedTextColor: Any?, disabledIconColor: Any?, disabledTextColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `NavigationItemColors` is made by the component's defaults, from the theme the host draws with. Use WideNavigationRailItemDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun NavigationItemColors(selectedIconColor: Any?, selectedTextColor: Any?, selectedIndicatorColor: Any?, unselectedIconColor: Any?, unselectedTextColor: Any?, disabledIconColor: Any?, disabledTextColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `NavigationRailItemColors` is made by the component's defaults, from the theme the host draws with. Use NavigationRailItemDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun NavigationRailItemColors(selectedIconColor: Any?, selectedTextColor: Any?, selectedIndicatorColor: Any?, unselectedIconColor: Any?, unselectedTextColor: Any?, disabledIconColor: Any?, disabledTextColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `RadioButtonColors` is made by the component's defaults, from the theme the host draws with. Use RadioButtonDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun RadioButtonColors(selectedColor: Any?, unselectedColor: Any?, disabledSelectedColor: Any?, disabledUnselectedColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `SegmentedButtonColors` is made by the component's defaults, from the theme the host draws with. Use SegmentedButtonDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SegmentedButtonColors(activeContainerColor: Any?, activeContentColor: Any?, activeBorderColor: Any?, inactiveContainerColor: Any?, inactiveContentColor: Any?, inactiveBorderColor: Any?, disabledActiveContainerColor: Any?, disabledActiveContentColor: Any?, disabledActiveBorderColor: Any?, disabledInactiveContainerColor: Any?, disabledInactiveContentColor: Any?, disabledInactiveBorderColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `SelectableChipColors` is made by the component's defaults, from the theme the host draws with. Use FilterChipDefaults.filterChipColors(…) or FilterChipDefaults.elevatedFilterChipColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SelectableChipColors(containerColor: Any?, labelColor: Any?, leadingIconColor: Any?, trailingIconColor: Any?, disabledContainerColor: Any?, disabledLabelColor: Any?, disabledLeadingIconColor: Any?, disabledTrailingIconColor: Any?, selectedContainerColor: Any?, disabledSelectedContainerColor: Any?, selectedLabelColor: Any?, selectedLeadingIconColor: Any?, selectedTrailingIconColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `SliderColors` is made by the component's defaults, from the theme the host draws with. Use SliderDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SliderColors(thumbColor: Any?, activeTrackColor: Any?, activeTickColor: Any?, inactiveTrackColor: Any?, inactiveTickColor: Any?, disabledThumbColor: Any?, disabledActiveTrackColor: Any?, disabledActiveTickColor: Any?, disabledInactiveTrackColor: Any?, disabledInactiveTickColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `SwitchColors` is made by the component's defaults, from the theme the host draws with. Use SwitchDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SwitchColors(checkedThumbColor: Any?, checkedTrackColor: Any?, checkedBorderColor: Any?, checkedIconColor: Any?, uncheckedThumbColor: Any?, uncheckedTrackColor: Any?, uncheckedBorderColor: Any?, uncheckedIconColor: Any?, disabledCheckedThumbColor: Any?, disabledCheckedTrackColor: Any?, disabledCheckedBorderColor: Any?, disabledCheckedIconColor: Any?, disabledUncheckedThumbColor: Any?, disabledUncheckedTrackColor: Any?, disabledUncheckedBorderColor: Any?, disabledUncheckedIconColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `TextFieldColors` is made by the component's defaults, from the theme the host draws with. Use TextFieldDefaults.colors(…) or OutlinedTextFieldDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TextFieldColors(focusedTextColor: Any?, unfocusedTextColor: Any?, disabledTextColor: Any?, errorTextColor: Any?, focusedContainerColor: Any?, unfocusedContainerColor: Any?, disabledContainerColor: Any?, errorContainerColor: Any?, cursorColor: Any?, errorCursorColor: Any?, textSelectionColors: Any?, focusedIndicatorColor: Any?, unfocusedIndicatorColor: Any?, disabledIndicatorColor: Any?, errorIndicatorColor: Any?, focusedLeadingIconColor: Any?, unfocusedLeadingIconColor: Any?, disabledLeadingIconColor: Any?, errorLeadingIconColor: Any?, focusedTrailingIconColor: Any?, unfocusedTrailingIconColor: Any?, disabledTrailingIconColor: Any?, errorTrailingIconColor: Any?, focusedLabelColor: Any?, unfocusedLabelColor: Any?, disabledLabelColor: Any?, errorLabelColor: Any?, focusedPlaceholderColor: Any?, unfocusedPlaceholderColor: Any?, disabledPlaceholderColor: Any?, errorPlaceholderColor: Any?, focusedSupportingTextColor: Any?, unfocusedSupportingTextColor: Any?, disabledSupportingTextColor: Any?, errorSupportingTextColor: Any?, focusedPrefixColor: Any?, unfocusedPrefixColor: Any?, disabledPrefixColor: Any?, errorPrefixColor: Any?, focusedSuffixColor: Any?, unfocusedSuffixColor: Any?, disabledSuffixColor: Any?, errorSuffixColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `TopAppBarColors` is made by the component's defaults, from the theme the host draws with. Use TopAppBarDefaults.topAppBarColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TopAppBarColors(containerColor: Any?, scrolledContainerColor: Any?, navigationIconContentColor: Any?, titleContentColor: Any?, actionIconContentColor: Any?, subtitleContentColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `TopAppBarColors` is made by the component's defaults, from the theme the host draws with. Use TopAppBarDefaults.topAppBarColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TopAppBarColors(containerColor: Any?, scrolledContainerColor: Any?, navigationIconContentColor: Any?, titleContentColor: Any?, actionIconContentColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `WideNavigationRailColors` is made by the component's defaults, from the theme the host draws with. Use WideNavigationRailDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun WideNavigationRailColors(containerColor: Any?, contentColor: Any?, modalContainerColor: Any?, modalScrimColor: Any?, modalContentColor: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

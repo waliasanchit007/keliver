@@ -550,11 +550,14 @@ These names exist in the guest so that using one fails to compile with a message
 
 - `AndroidView`: AndroidView embeds a native View, and a guest has no Android. Use an app component (a widget the host registers) instead.
 - `BitmapPainter`: an ImageBitmap does not cross to the host. Use AsyncImage with a URL, an icon of the icon group, or an app component.
+- `Constraints`: Constraints belong to custom layouts, which measure on the host. Use Modifier.size, widthIn, heightIn, sizeIn, fillMaxWidth or aspectRatio.
 - `Divider`: Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height.
 - `Font`: Compose resources are packaged with the app, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
 - `Font`: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
 - `FontFamily`: a guest has no font files to make a family of. Use the theme's typography, a generic family (FontFamily.Serif), or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
+- `GenericShape`: a GenericShape's block runs on the host for each size, which a guest cannot answer. Use RoundedCornerShape or CutCornerShape; for an outline of your own draw a Path of the size you are given: Modifier.drawBehind { drawPath(path, color) }, or clipPath(path) { … } in a draw block.
 - `HorizontalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. Use FirstBaseline or LastBaseline, or an app component.
+- `ImageBitmap`: an ImageBitmap's pixels stay on the host. Use AsyncImage with a URL, an icon of the icon group, an image the host registers, or draw in a Canvas.
 - `Layout`, `SubcomposeLayout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - `Layout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - other overloads of `CircularProgressIndicator`, other overloads of `LinearProgressIndicator`: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame, or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().
@@ -564,9 +567,12 @@ These names exist in the guest so that using one fails to compile with a message
 - `LocalOnBackPressedDispatcherOwner`: the back dispatcher's owner is Android's, and a guest has no Android. Use BackHandler { } for the back press; to go back, call your navigation's own back.
 - `LocalView`: LocalView is an Android View, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `IntrinsicMeasurable`, `LayoutModifier`, `Measurable`, `MeasurePolicy`, `MeasureScope`, `ParentDataModifier`, `Placeable`, `SubcomposeMeasureScope`: custom layouts measure and place per frame on the host and can never run in the guest. Use Row, Column or Box with weight and align, FlowRow, or an app component.
+- `Outline`: an Outline is what a shape of your own answers, and a shape runs on the host. Use RoundedCornerShape or CutCornerShape, or draw a Path in Modifier.drawBehind.
 - `AwaitPointerEventScope`, `PointerEvent`, `PointerInputChange`, `PointerInputEventHandler`, `PointerInputScope`: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
 - `PredictiveBackHandler`: the progress of a back gesture stays on the host, which animates it itself. Use BackHandler, which runs when the gesture ends.
+- `CompositeShader`, `CompositeShaderBrush`, `ImageShader`, `LinearGradientShader`, `RadialGradientShader`, `Shader`, `ShaderBrush`, `SweepGradientShader`: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.
 - other overloads of `RangeSlider`, other overloads of `Slider`: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).
+- `OffsetMapping`, `TransformedText`: a visual transformation of your own runs on every keystroke on the host. Format the text in the guest (`onValueChange = { text = format(it) }`), or use PasswordVisualTransformation().
 - `VerticalAlignmentLine`: Compose has no vertical alignment line of its own, and one of yours is measured on the host. Use align(Alignment.Start), CenterHorizontally or End in a Column; otherwise an app component.
 - `VerticalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. In a Column use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.
 - `Density`, `ViewConfiguration`: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.
@@ -595,16 +601,31 @@ These names exist in the guest so that using one fails to compile with a message
 
 ### notYet
 
+- `ColorMatrix`, `ColorMatrixColorFilter`, `LightingColorFilter`: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).
 - `Flex*`, `FlexBox*`, `Grid*`: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow.
 - `LayoutBoundsHolder`, `layoutBounds`: a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.
 - `foundation.relocation.*`: not yet (0.5.x): bringing an element into view is a command to the host's scroller. A focused text field is brought into view by itself; for a list use LazyListState.animateScrollToItem.
 - `foundation.style.*`: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.
 - other overloads of `scrollable`, `scrollableArea`: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host. Use Modifier.scrollable(state, orientation) over a ScrollState, or verticalScroll, horizontalScroll, LazyColumn or LazyRow.
+- `dropShadow`, `innerShadow`, `ui.graphics.shadow.*`: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.
 
 ### curated
 
+- `AbsoluteCutCornerShape`: use CutCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout.
+- `AbsoluteRoundedCornerShape`: use RoundedCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout.
+- `AbsoluteAlignment`, `BiasAbsoluteAlignment`: use BiasAlignment(horizontalBias, verticalBias), BiasAlignment.Horizontal(bias) or an Alignment constant (Alignment.TopStart): start and end change sides in a right-to-left layout.
+- `BrushPainter`: a brush is drawn by a modifier in the guest. Use Modifier.background(brush), or drawRect(brush) in Modifier.drawBehind.
+- other overloads of `CutCornerShape`: the guest's CutCornerShape takes one Dp, one percent or four CornerSize: CutCornerShape(8.dp), CutCornerShape(50), CutCornerShape(CornerSize(8.dp), CornerSize(0.dp), CornerSize(0.dp), CornerSize(0.dp)).
+- `DpRect`, `IntRect`: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.
+- `FixedScale`, `ScaleFactor`: the guest's scales are ContentScale's own. Use ContentScale.Crop, Fit, FillWidth, FillHeight, FillBounds, Inside or None, with Modifier.size for a fixed size or Modifier.scale for a factor.
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
+- `ModalBottomSheetProperties`, `ModalWideNavigationRailProperties`: the window of the sheet or rail keeps the host's settings. Leave it out.
+- `PathEasing`: use CubicBezierEasing(a, b, c, d) or one of FastOutSlowInEasing, LinearOutSlowInEasing, FastOutLinearInEasing and LinearEasing; for a curve with more points use keyframes { … }.
+- `LocalRippleConfiguration`, `RippleConfiguration`: the ripple is the host's. Leave it out: the theme's ripple applies.
+- other overloads of `CornerSize`, other overloads of `RoundedCornerShape`: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).
+- `Velocity`: nothing in the guest takes one: flings run on the host. Keep a speed in a Float, or in an androidx.compose.ui.geometry.Offset.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
+- `KeyframesWithSplineSpec`, `keyframesWithSpline`: use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them.
 - `takeOrElse`: 'block': `takeOrElse { … }` is not in the generated API. Use `if (value.isSpecified) value else other`.
 
 ### Parameter types that do not cross

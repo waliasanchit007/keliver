@@ -462,6 +462,19 @@ class ErrorStubsTest {
     assertEquals(null, firstKindMessage(generic, listOf(KindCandidate("a", false, null))))
   }
 
+  /** Design §58: a constructor call says what to write; `ScreenNeedsNoOptInTest` compiles such calls as a screen writes them. */
+  @Test fun aPublicConstructorIsAStubWhereItsMessageSaysWhatToWrite() {
+    fun stubsOf(name: String) = core.errorStubs.filter { it.name == name && "fun $name(" in it.text }
+    // A class whose message is curated, and a class the guest makes with a `*Defaults` factory only: its message names the factory.
+    assertTrue(stubsOf("GenericShape").single().message.contains("RoundedCornerShape"))
+    val button = stubsOf("ButtonColors").single()
+    assertTrue("ButtonDefaults.buttonColors(…)" in button.message, button.message)
+    assertTrue("containerColor: Any?, contentColor: Any?, disabledContainerColor: Any?, disabledContentColor: Any?" in button.text, button.text)
+    // A class with only the generic message keeps its class stub alone.
+    assertTrue(core.errorStubs.any { it.name == "AnimationVector1D" && it.kind == "generic" })
+    assertEquals(emptyList(), stubsOf("AnimationVector1D").map { it.text })
+  }
+
   @Test fun globsMatchByNameAndAMessageNeedsAMatch() {
     val stubs = ErrorStubs(
       Config(

@@ -391,8 +391,13 @@ class ErrorStubs(
 
   private val factoryOnly = config.factoryOnly.map(::globToRegex)
 
-  /** §58: `ButtonColors(…)` and its like: the message names the factories the guest has (two at most). */
-  private fun factoryOnlyStubs(): List<Stub> = factories.toSortedMap().filterKeys { fq -> factoryOnly.any { it.matches(fq) } }.flatMap { (fq, names) ->
+  /**
+   * §58: `ButtonColors(…)` and its like: the message names the factories the guest has (two at most). A class another group's guest
+   * declares (`MenuItemColors`) is that group's, as every name of a sibling is.
+   */
+  private fun factoryOnlyStubs(): List<Stub> = factories.toSortedMap().filterKeys { fq ->
+    factoryOnly.any { it.matches(fq) } && fq.substringAfterLast('.') !in siblings[mirrorPackage(packageOf(fq))].orEmpty()
+  }.flatMap { (fq, names) ->
     val c = index.classes[fq] ?: return@flatMap emptyList()
     val calls = names.distinct().take(2).joinToString(" or ") { "$it(…)" }
     val msg = "Keliver: a `${fq.substringAfterLast('.')}` is made by the component's defaults, from the theme the host draws with. Use $calls, and name the colours you change."

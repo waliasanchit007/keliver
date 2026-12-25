@@ -98,11 +98,11 @@ public fun dev.keliver.compose.ui.Modifier.drawWithCache(onBuildDrawCache: Any?)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.drawWithContent(onDraw: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `dropShadow` (modifier in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.dropShadow(shape: Any?, shadow: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `innerShadow` (modifier in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.innerShadow(shape: Any?, shadow: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

@@ -132,11 +132,11 @@ public fun infiniteRepeatable(animation: Any?, repeatMode: Any? = null, initialS
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframes(init: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframesWithSpline(init: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframesWithSpline(periodicBias: Any?, init: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -418,17 +418,29 @@ public class KeyframeBaseEntity<T> private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class KeyframesSpecBaseConfig<T, E> private constructor()
 
-@Deprecated("Keliver: `KeyframesWithSplineSpec` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class KeyframesWithSplineSpec<T> private constructor()
+
+@Deprecated("Keliver: use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun KeyframesWithSplineSpec(config: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun KeyframesWithSplineSpec(config: Any?, periodicBias: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `MutableTransitionState` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class MutableTransitionState<S> private constructor()
 
-@Deprecated("Keliver: `PathEasing` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use CubicBezierEasing(a, b, c, d) or one of FastOutSlowInEasing, LinearOutSlowInEasing, FastOutLinearInEasing and LinearEasing; for a curve with more points use keyframes { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PathEasing private constructor()
+
+@Deprecated("Keliver: use CubicBezierEasing(a, b, c, d) or one of FastOutSlowInEasing, LinearOutSlowInEasing, FastOutLinearInEasing and LinearEasing; for a curve with more points use keyframes { … }.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun PathEasing(path: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `SeekableTransitionState` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

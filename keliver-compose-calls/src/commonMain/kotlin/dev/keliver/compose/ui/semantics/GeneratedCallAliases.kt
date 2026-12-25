@@ -38,3 +38,10 @@ public typealias LiveRegionMode = dev.keliver.calls.compose.ui.semantics.LiveReg
 
 /** Compose's `androidx.compose.ui.semantics.ProgressBarRangeInfo` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias ProgressBarRangeInfo = dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo
+
+/** `androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)`, recorded: the host makes the same call (lock tag 961). */
+public fun ProgressBarRangeInfo(
+  current: kotlin.Float,
+  range: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,
+  steps: kotlin.Int? = null,
+): dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo = dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo(current = current, range = range, steps = steps)

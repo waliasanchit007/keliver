@@ -5,51 +5,55 @@
 package dev.keliver.compose.foundation.shape
 
 
-@Deprecated("Keliver: `AbsoluteCutCornerShape` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use CutCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AbsoluteCutCornerShape(corner: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AbsoluteCutCornerShape` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use CutCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AbsoluteCutCornerShape(topLeft: Any? = null, topRight: Any? = null, bottomRight: Any? = null, bottomLeft: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AbsoluteRoundedCornerShape` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use RoundedCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AbsoluteRoundedCornerShape(corner: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AbsoluteRoundedCornerShape` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use RoundedCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AbsoluteRoundedCornerShape(topLeft: Any? = null, topRight: Any? = null, bottomRight: Any? = null, bottomLeft: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `CornerSize` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CornerSize(size: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `CutCornerShape` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's CutCornerShape takes one Dp, one percent or four CornerSize: CutCornerShape(8.dp), CutCornerShape(50), CutCornerShape(CornerSize(8.dp), CornerSize(0.dp), CornerSize(0.dp), CornerSize(0.dp)).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CutCornerShape(corner: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `CutCornerShape` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's CutCornerShape takes one Dp, one percent or four CornerSize: CutCornerShape(8.dp), CutCornerShape(50), CutCornerShape(CornerSize(8.dp), CornerSize(0.dp), CornerSize(0.dp), CornerSize(0.dp)).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CutCornerShape(topStart: Any?, topEnd: Any? = null, bottomEnd: Any? = null, bottomStart: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `RoundedCornerShape` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RoundedCornerShape(corner: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `RoundedCornerShape` (function in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RoundedCornerShape(topStart: Any?, topEnd: Any? = null, bottomEnd: Any? = null, bottomStart: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AbsoluteCutCornerShape` (class in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use CutCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class AbsoluteCutCornerShape private constructor()
 
-@Deprecated("Keliver: `AbsoluteRoundedCornerShape` (class in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: use RoundedCornerShape: the same shape, whose start and end corners change sides in a right-to-left layout.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class AbsoluteRoundedCornerShape private constructor()
 
-@Deprecated("Keliver: `GenericShape` (class in `androidx.compose.foundation.shape`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a GenericShape's block runs on the host for each size, which a guest cannot answer. Use RoundedCornerShape or CutCornerShape; for an outline of your own draw a Path of the size you are given: Modifier.drawBehind { drawPath(path, color) }, or clipPath(path) { … } in a draw block.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class GenericShape private constructor()
+
+@Deprecated("Keliver: a GenericShape's block runs on the host for each size, which a guest cannot answer. Use RoundedCornerShape or CutCornerShape; for an outline of your own draw a Path of the size you are given: Modifier.drawBehind { drawPath(path, color) }, or clipPath(path) { … } in a draw block.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun GenericShape(builder: Any?): Nothing = throw UnsupportedOperationException()
 

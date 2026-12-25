@@ -622,6 +622,22 @@ public interface ExposedDropdownMenuBoxScope {
 @PublishedApi
 internal object ExposedDropdownMenuBoxScopeInstance : ExposedDropdownMenuBoxScope
 
+@Deprecated("Keliver: a `MenuItemColors` is made by the component's defaults, from the theme the host draws with. Use MenuDefaults.itemColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun MenuItemColors(textColor: Any?, leadingIconColor: Any?, trailingIconColor: Any?, disabledTextColor: Any?, disabledLeadingIconColor: Any?, disabledTrailingIconColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `RichTooltipColors` is made by the component's defaults, from the theme the host draws with. Use TooltipDefaults.richTooltipColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun RichTooltipColors(containerColor: Any?, contentColor: Any?, titleContentColor: Any?, actionContentColor: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `SearchBarColors` is made by the component's defaults, from the theme the host draws with. Use SearchBarDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SearchBarColors(containerColor: Any?, dividerColor: Any?, inputFieldColors: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a `SearchBarColors` is made by the component's defaults, from the theme the host draws with. Use SearchBarDefaults.colors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SearchBarColors(containerColor: Any?, dividerColor: Any?): Nothing = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `AlertDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AlertDialog(onDismissRequest: Any?, modifier: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()

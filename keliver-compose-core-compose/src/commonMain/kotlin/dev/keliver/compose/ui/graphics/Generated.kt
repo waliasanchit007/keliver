@@ -33,7 +33,7 @@ public fun Color(color: Any?): Nothing = throw UnsupportedOperationException()
 @dev.keliver.compose.KeliverErrorStub
 public fun Color(red: Any?, green: Any?, blue: Any?, alpha: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `CompositeShader` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CompositeShader(dst: Any?, src: Any?, blendMode: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -41,11 +41,11 @@ public fun CompositeShader(dst: Any?, src: Any?, blendMode: Any?): Nothing = thr
 @dev.keliver.compose.KeliverErrorStub
 public fun GraphicsLayerScope(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ImageBitmap` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: an ImageBitmap's pixels stay on the host. Use AsyncImage with a URL, an icon of the icon group, an image the host registers, or draw in a Canvas.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ImageBitmap(width: Any?, height: Any?, config: Any? = null, hasAlpha: Any? = null, colorSpace: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ImageShader` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ImageShader(image: Any?, tileModeX: Any? = null, tileModeY: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -57,7 +57,7 @@ public fun LayerOutsets(all: Any?): Nothing = throw UnsupportedOperationExceptio
 @dev.keliver.compose.KeliverErrorStub
 public fun LayerOutsets(vertical: Any?, horizontal: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LinearGradientShader` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LinearGradientShader(from: Any?, to: Any?, colors: Any?, colorStops: Any? = null, tileMode: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -81,15 +81,15 @@ public fun PathIterator(path: Any?, conicEvaluation: Any? = null, tolerance: Any
 @dev.keliver.compose.KeliverErrorStub
 public fun PathMeasure(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `RadialGradientShader` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RadialGradientShader(center: Any?, radius: Any?, colors: Any?, colorStops: Any? = null, tileMode: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ShaderBrush` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ShaderBrush(shader: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `SweepGradientShader` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun SweepGradientShader(center: Any?, colors: Any?, colorStops: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -149,6 +149,10 @@ public fun dev.keliver.compose.ui.Modifier.graphicsLayer(scaleX: Any?, scaleY: A
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.graphicsLayer(block: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `isIdentity` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.graphics.Matrix.isIdentity(): Nothing = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `isSupported` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.BlendMode.isSupported(): Nothing = throw UnsupportedOperationException()
@@ -200,25 +204,34 @@ public val DefaultCameraDistance: Any?
 public val DoneSegment: Any?
   get() = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `skiaImageFilter` (property in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.ui.graphics.RenderEffect.skiaImageFilter: Any?
+  get() = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `BlendModeColorFilter` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class BlendModeColorFilter private constructor()
-
-@Deprecated("Keliver: `BlurEffect` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class BlurEffect private constructor()
 
 @Deprecated("Keliver: `Canvas` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface Canvas
 
-@Deprecated("Keliver: `ColorMatrix` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ColorMatrix private constructor()
 
-@Deprecated("Keliver: `ColorMatrixColorFilter` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ColorMatrix(values: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ColorMatrixColorFilter private constructor()
+
+@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ColorMatrixColorFilter(colorMatrix: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `GraphicsContext` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -228,7 +241,7 @@ public interface GraphicsContext
 @dev.keliver.compose.KeliverErrorStub
 public interface GraphicsLayerScope
 
-@Deprecated("Keliver: `ImageBitmap` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: an ImageBitmap's pixels stay on the host. Use AsyncImage with a URL, an icon of the icon group, an image the host registers, or draw in a Canvas.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface ImageBitmap
 
@@ -248,17 +261,17 @@ public class Interval<T> private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class IntervalTree<T> private constructor()
 
-@Deprecated("Keliver: `LightingColorFilter` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class LightingColorFilter private constructor()
+
+@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun LightingColorFilter(multiply: Any?, add: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LinearGradient` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class LinearGradient private constructor()
-
-@Deprecated("Keliver: `Matrix` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class Matrix private constructor()
 
 @Deprecated("Keliver: `MeshGradientPainter` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -268,11 +281,7 @@ public class MeshGradientPainter private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public interface MeshGradientScope
 
-@Deprecated("Keliver: `OffsetEffect` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class OffsetEffect private constructor()
-
-@Deprecated("Keliver: `Outline` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: an Outline is what a shape of your own answers, and a shape runs on the host. Use RoundedCornerShape or CutCornerShape, or draw a Path in Modifier.drawBehind.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class Outline private constructor()
 
@@ -304,15 +313,11 @@ public class PixelMap private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class RadialGradient private constructor()
 
-@Deprecated("Keliver: `RenderEffect` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class RenderEffect private constructor()
-
-@Deprecated("Keliver: `Shader` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class Shader private constructor()
 
-@Deprecated("Keliver: `ShaderBrush` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a Shader is a host object and does not cross. Use Brush.linearGradient, Brush.horizontalGradient, Brush.verticalGradient, Brush.radialGradient or Brush.sweepGradient; for a picture use AsyncImage.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ShaderBrush private constructor()
 

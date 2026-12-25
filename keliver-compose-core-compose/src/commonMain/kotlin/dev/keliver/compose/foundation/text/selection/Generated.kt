@@ -34,3 +34,7 @@ public class SelectionState private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class TextSelectionColors private constructor()
 
+@Deprecated("Keliver: text selection is not available in the guest: selection state is the host's. Leave it out.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TextSelectionColors(handleColor: Any?, backgroundColor: Any?): Nothing = throw UnsupportedOperationException()
+

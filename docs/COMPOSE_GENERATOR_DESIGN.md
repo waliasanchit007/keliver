@@ -5590,3 +5590,37 @@ Built before the freeze because it is a form on the wire. A **host report** is w
 6. **The cached first frame.** `FrameRecorder` reads the handle, the last argument: a `@HostReport` modifier's report is not input, a drag's or an accessibility action's is.
 
 **What an app author or a host developer must write that Compose does not have: nothing.** What an author can see: a guest that is behind gets fewer callbacks than native Compose would (the newest position, a sum of deltas, one change of a pinch); one that keeps up gets every one.
+
+## 58. Last additions before the freeze: a screen names Compose's names (`feat/freeze-last`)
+
+**What an app author must write that Compose does not have: nothing.** Each item below removes something of that kind, or replaces a bare compiler error with a sentence that says what to write.
+
+1. **`RoundRect` and `CornerRadius` are Compose's own.** A screen imports both from `androidx.compose.ui.geometry`, as it does `Offset`, `Rect` and `Size`: pure Kotlin classes the guest has through Compose's geometry artifact. `RoundRect` was a call record a screen had to import from `dev.keliver.calls`, and it did not take Compose's `CornerRadius`. The recorded scopes now take Compose's class and write the same record as before (`roundRectWire`, `ScopeValueWire.kt`): the call with one radius when the four corners are equal, a `copy` with the corners that differ otherwise. No tag, no host code and no level changed.
+2. **Four more aliases** (`widgetAliases`): `Matrix`, `RenderEffect`, `BlurEffect` and `OffsetEffect` are `dev.keliver.compose.ui.graphics` names, so nothing a screen writes comes from `dev.keliver.calls` (`screenTypes` is empty). `BlurEffect(…)` is written by hand because its `TileMode` is the values module's; the two generated functions of that name are left out (`widgetAliasSkip`).
+3. **`ProgressBarRangeInfo(current, range, steps)`** is a call record (tag 961, values level 7). `ClosedFloatingPointRange<Float>` is a type a record's argument can have; it travels as its two ends.
+4. **A default that changes on purpose** says so in the config: `changedDefaults: {"<entry>#<parameter>": {"text": …, "reason": …}}`. The lock takes the new text and keeps the reason. Before, the only ways past the check were to say that the value was the same or to keep the old one. The level check (`scripts/keliver-lock-levels-check.py`) compares the recorded defaults with the base branch's, so a changed one without a reason fails there too. The hand-written `rememberDatePickerState` and `rememberDateRangePickerState` record their defaults like every generated factory.
+5. **A value the guest does not have says what to write instead.** Three rules, all in the config:
+   - `stubMessages` has a sentence for each value a screen is likely to reach for (the table);
+   - the public constructors of a stubbed class with such a sentence are stubs too. Without them `GenericShape { … }` fails on the class stub's private constructor, and the reader sees an error about arguments;
+   - `factoryOnly` (`androidx.compose.material3.*Colors`): the constructor of a class the guest makes with a `*Defaults` factory is a stub that names this group's factories: "Use ButtonDefaults.buttonColors(…), and name the colours you change."
+
+   `"overloads": true` on a message says that the guest has the name and only some of its overloads are stubs, so the agent pages do not call `RoundedCornerShape` unsupported.
+
+| A screen writes | The message says |
+|---|---|
+| `GenericShape { }`, `Outline.*` | `RoundedCornerShape`, `CutCornerShape`, or a `Path` drawn |
+| `AbsoluteRoundedCornerShape`, `AbsoluteCutCornerShape`, `BiasAbsoluteAlignment`, `AbsoluteAlignment` | the start/end form |
+| `RoundedCornerShape(8f)`, `CornerSize(8f)`, `CutCornerShape(topStart = 8.dp)` | the overloads the guest has |
+| `ShaderBrush` and the `*Shader` functions | `Brush.*Gradient`, `AsyncImage` |
+| `ColorMatrix`, `ColorFilter.colorMatrix`, `ColorFilter.lighting` | `ColorFilter.tint`, a `BlendMode` |
+| `BrushPainter`, `BitmapPainter`, `ImageBitmap` | `Modifier.background(brush)`, `AsyncImage` |
+| `Shadow(radius, …)`, `Modifier.dropShadow`, `Modifier.innerShadow` | `Modifier.shadow` |
+| `FixedScale`, `ScaleFactor` | `ContentScale`'s constants, `Modifier.scale` |
+| `Constraints`, `DpRect`, `IntRect`, `Velocity` | size modifiers; Compose's `Rect` and `Offset` |
+| `FontFamily(Font(…))` | `FontFamily.named` |
+| `TransformedText`, a `VisualTransformation`, `InputTransformation` or `OutputTransformation` of one's own | format in `onValueChange` |
+| `TextSelectionColors`, `ModalBottomSheetProperties`, `RippleConfiguration` | leave it out |
+| `ButtonColors(…)`, `CardColors(…)` and the other `*Colors(…)` | the component's `*Defaults` factory |
+| `PathEasing`, `keyframesWithSpline` | `CubicBezierEasing`, `keyframes` |
+
+`ScreenNeedsNoOptInTest.aValueTheGuestDoesNotHaveSaysWhatToWrite` compiles one line for each, as a screen writes it, and fails when a line's errors do not name the replacement. None of these values is built: each can be added after the freeze at a new level.

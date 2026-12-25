@@ -31,6 +31,10 @@ public class DpTouchBoundsExpansion private constructor()
 
 @Deprecated("Keliver: a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
+public fun DpTouchBoundsExpansion(start: Any?, top: Any?, end: Any?, bottom: Any?, isLayoutDirectionAware: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
 public interface DrawModifierNode
 
 @Deprecated("Keliver: a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component.", level = DeprecationLevel.ERROR)

@@ -46,15 +46,12 @@ public class LiveRegionMode @dev.keliver.calls.runtime.InternalCallApi construct
 
 /** Guest mirror of `androidx.compose.ui.semantics.ProgressBarRangeInfo`: a recorded call the host replays (MS4-42, call records). */
 public class ProgressBarRangeInfo @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @dev.keliver.compose.KeliverErrorStub
-  @Deprecated("Keliver: `ProgressBarRangeInfo.current` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val current: Nothing get() = error("call-recorded")
-  @dev.keliver.compose.KeliverErrorStub
-  @Deprecated("Keliver: `ProgressBarRangeInfo.range` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val range: Nothing get() = error("call-recorded")
-  @dev.keliver.compose.KeliverErrorStub
-  @Deprecated("Keliver: `ProgressBarRangeInfo.steps` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val steps: Nothing get() = error("call-recorded")
+  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
+  public val current: kotlin.Float get() = (readValues("ProgressBarRangeInfo.current")["current"] as kotlin.Float)
+  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
+  public val range: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> get() = (readValues("ProgressBarRangeInfo.range")["range"] as kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>)
+  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
+  public val steps: kotlin.Int get() = readValues("ProgressBarRangeInfo.steps").let { v -> if (v.containsKey("steps")) v["steps"] as kotlin.Int else 0 }
   public companion object {
     /** `androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate`, recorded: the host makes the same call (lock tag 916). */
     public val Indeterminate: dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo get() = dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo(dev.keliver.calls.runtime.CallRecord(916))
@@ -108,4 +105,21 @@ public fun InputTextSuggestionState(
     },
   ),
   fieldValues = buildMap<String, Any?> { if (isCommittedByInputMethodEditor != null) put("isCommittedByInputMethodEditor", isCommittedByInputMethodEditor); if (isTransliterationSuggestionSelected != null) put("isTransliterationSuggestionSelected", isTransliterationSuggestionSelected) },
+)
+
+/** `androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)`, recorded: the host makes the same call (lock tag 961). */
+public fun ProgressBarRangeInfo(
+  current: kotlin.Float,
+  range: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,
+  steps: kotlin.Int? = null,
+): dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo = dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo(
+  dev.keliver.calls.runtime.CallRecord(
+    961,
+    kotlinx.serialization.json.buildJsonObject {
+      put("current", dev.keliver.calls.runtime.floatWire(current))
+      put("range", kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(range.start), dev.keliver.calls.runtime.floatWire(range.endInclusive))))
+      if (steps != null) put("steps", kotlinx.serialization.json.JsonPrimitive(steps))
+    },
+  ),
+  fieldValues = buildMap<String, Any?> { put("current", current); put("range", range); if (steps != null) put("steps", steps) },
 )
