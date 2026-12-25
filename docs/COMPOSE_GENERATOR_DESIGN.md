@@ -1602,9 +1602,8 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `values.lock.json` (200, 201, 641), which the core group's level does not capture, so MS4-23's manifest must carry
   the values level (it matters for `*Defaults` arguments the same way). The MS4-23 row says so.
 - **Not generated.** A call record as a modifier's parameter, as a nullable widget parameter, or as a `*Defaults`
-  factory's argument: dropped or an error stub with a message naming this section. A guest's own
-  `VisualTransformation` implementation (card or phone formatting) is not supported either: format in
-  `onValueChange` (follow-up: a type-specific message).
+  factory's argument: dropped or an error stub with a message naming this section. (A guest's own
+  `VisualTransformation`, card or phone formatting, was not supported here either; since §58 it is.)
 - **IME-action handlers are bound, not recorded (`keyboardActions`).** A handler is guest code, so it cannot ride in a
   record. `TypeMap.actionBinding` makes the parameter a binding, as a remote object's state is (MS4-43): the guest's
   stub binds the value (`rememberKeyboardActionsBinding`, core-compose's `KeyboardActionBindings.kt`) and sends
@@ -4762,8 +4761,8 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    A held selection that the guest's answer would overwrite wins when the text is the same (it is newer), and when the guest reformatted the text it stays beside its character, if that survived.
    **The caret of a `String` field**, whose guest has none: at the end it stays at the end when the guest's text differs (`123456` formatted to `12345-6`: after the 6. Compose keeps the offset, so its caret is
    before the 6 and the next digit goes there: on purpose not copied), anywhere else it keeps its offset, as Compose's does.
-8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays); the transformed text is never what crosses. So `PasswordVisualTransformation()` works, and an app's
-   own `VisualTransformation { … }` does not compile: the host would have to call it while it draws. Format the text in `onValueChange` instead (a `TextFieldValue` field lets the app say where the caret goes).
+8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays): `PasswordVisualTransformation()` works. What the user types and the guest answers is always the original text. An app's
+   own `VisualTransformation { … }` did not compile here; since §58 the guest runs it and its result crosses beside the text.
 9. **The code.** `ReconciledText` is one class for both: the `String` fields are the same class with `values = false` (they report text changes only; their tests are unchanged), the
    value fields use `currentValue`; the rules of both are `TextFieldMachine`'s (point 4), `ReconciledText` is its place in a composition. The generator routes by the parameter's type: `TypeMap.isTextFieldValue` (property, event argument, `replayEmpty`).
    The three overloads are lock entries with `value.answered` like the `String` ones (appended tags; core level 35 -> 36). Tests: `ReconciledValueTest` (the class, a manual frame),
@@ -4931,8 +4930,8 @@ What is safe either way: an app that is already built (the bundle carries its ow
 
 **What an app author must write that Compose does not have (this item): nothing.** `AnnotatedString` and the fifteen alias types are Compose's names. **Today's Keliver-only spelling that this sweep found**
 (not opt-in, not new, listed in the table above): the `dev.keliver.calls.…` imports of the draw scope's extension functions (`drawText`, `inset`, `translate`, `rotate`, `scale`, `clipRect`, `clipPath`,
-`withTransform`) and of the call records themselves, and the refusal of annotated text in a semantics property or a recorded `drawText` (a screen builds the annotated string for a `Text` widget instead), and the same
-refusal at RUNTIME, not compile time, of a styled `VisualTransformation.filter` result (for example syntax highlighting: `TransformedText` takes the one `AnnotatedString`, and a result with spans is refused where it is returned).
+`withTransform`) and of the call records themselves, and the refusal of annotated text in a semantics property or a recorded `drawText` (a screen builds the annotated string for a `Text` widget instead). (The same
+refusal of a styled `VisualTransformation.filter` result is gone since §58: `TransformedText` is a values class and its text keeps its spans.)
 The first two go away with the `feat/drawing-compose-types` work that is decided (one `DrawScope`, the scope's functions in `dev.keliver.compose.…`, the members taking the values classes); the opt-in marker adds no spelling to a screen
 if its exempt set is right (test above). No item of this section is opt-in per screen; every one is today's gap, not an addition.
 
@@ -5610,7 +5609,7 @@ Built before the freeze because a released host has to know the wire, and what t
 - `{"t": text, "o": breaks, "i": breaks, "f": text, "a": [entry, …]}`. `t` is the transformed text: a string, or `[text, [annotation, …]]` (§38) when it has spans. `o` gives a transformed offset for each original one, `i` an original offset for each transformed one, both as flat BREAKS `[at0, value0, at1, value1, …]`: from each `at` on, the value is `value` and goes up by one per offset; before the first break it is the offset itself. A card number costs `"o":[5,6,9,11]` and the like, a left-out one is the identity, and any mapping can be written. `f` is the original text the result is for; left out, it is the widget's own `value`.
 - An entry is `[at, delete, insert, {t, o, i}, holes]`: the result for B with `delete` characters at `at` replaced by `insert`. Without `holes` it is for that text only (a backspace). With `holes` it is for ANY inserted characters of the same kinds (digit, letter, other) as those of `insert`: `holes` is flat triples `[k, j, form]`: transformed character `k` is the `j`-th inserted one as typed (0), in upper case (1), in lower case (2). An empty list is a mask: the inserted characters are not shown.
 - Append-only: a reader leaves out keys and elements it does not know, and does not use an entry with a hole form it does not know. The decoder never throws: a wire that cannot be read is reported once, and the characters are drawn hidden rather than guessed.
-- It is `@NeverCached`: typed text must not reach a stored first frame (§46).
+- It is `@NeverCached`: typed text must not reach a stored first frame (NF5).
 - `PasswordVisualTransformation(mask)` and `VisualTransformation.None` cross as before (the call record 641, and nothing): the host's own Compose runs them on every keystroke, with no round trip.
 
 **58.2 The host** (`TransformedTextParams.kt`, core-composeui): a real `VisualTransformation` whose `filter(X)` is:
@@ -5623,3 +5622,33 @@ Offsets are clamped into the text and made to rise (Compose's own contract for a
 
 **58.3 The guest.** `VisualTransformation`, `TransformedText`, `OffsetMapping` (with `Identity`) and `PasswordVisualTransformation` are Compose's names, written once in the values module (`dev.keliver.compose.ui.text.input`). They replace the call-record classes, whose lock tags stay (`ADOPTED_GUEST_TYPES`, as `TextFieldValue`). The stub asks the author's `filter` as Compose does (once per text and transformation) and, once the field is on the screen, about the likely next texts around the caret: one and two more characters of the kind before the caret (each asked twice, with different characters, which shows where they land) and one and two deleted. That is at most seven calls for a keystroke. A `String` field's guest does not know the caret: it is taken from where the last two texts differ. Nothing is asked ahead for texts over 100 characters. An exception for a text nobody has typed is swallowed and that entry left out; one for the text itself is the author's, as in Compose. For a **wrong mapping** (an offset outside the text) Compose throws: on a debug host the guest throws the same message, a release guest reports it once and clamps.
 
+**58.4 Compared with Compose** (`VisualTransformationTest`: one source for both sides but for the imports, `formatted/native` and `formatted/guest`): a card number in a `BasicTextField(String)`, an amount `$1,234,567.5` in a `TextField(String)` (every digit moves all the separators) and a date `25/12/YYYY` with the untyped part in grey in an `OutlinedTextField(TextFieldValue)`. The script types, deletes across a separator, taps into the middle, steps with the arrow keys, selects, types over a selection and pastes. After the guest's answer the drawn text, its styles and the selection are native Compose's after EVERY step. Before it:
+
+| The guest answers | card, 38 steps | amount, 22 steps | date, 21 steps |
+|---|---|---|---|
+| each keystroke | 4 differ | 1 | 1 |
+| every second one | 5 | 2 | 4 |
+| every fifth one | 13 | 7 | 13 |
+
+It lasts one trip to the guest and back, as long as a text formatted in `onValueChange` is drawn unformatted (not timed on a phone). What differs in that time (nearly always where a separator or a placeholder stands):
+
+1. **A paste**: the first two characters are formatted, the rest runs on (`$7654321`, then `$7,654,321`).
+2. **The first edit after a tap into the middle of a `String` field**: its guest is not told where the caret is (Compose's `String` overload does not say it either), so nothing was sent ahead for that place. The next edit there is foreseen. A `TextFieldValue` field knows its caret.
+3. **The Delete key of a hardware keyboard**, and typing more than two characters ahead of the guest.
+4. **A filter that treats particular characters otherwise** (a check digit in red, letters turned to digits): it is asked with samples. Where the samples disagree nothing is sent and the character is drawn as its neighbour is; where they agree by chance the typed character is drawn as the sample was.
+5. **The first character in an empty field whose answer for one character cannot be foreseen** is not drawn until the answer: no neighbour says whether it may be seen.
+
+The other cases that were thought through:
+
+- **A mask of the author's own** never shows a typed or pasted character (`aMaskOfTheAppsOwnNeverShowsWhatIsTyped`): the carried-over character looks like its neighbour. A mask that leaves the last four digits readable can leave a digit readable for one trip more; it was already.
+- **IME composition**: Compose underlines the composed range through the mapping, which is defined for every text the field can show. An autocorrected word is a deletion and an insertion at once: carried over.
+- **TalkBack** reads the transformed text, as in Compose: one change for a foreseen keystroke, a second one when the answer moves a separator. With (a) it would be two for every keystroke.
+- **Saved state, a field scrolled out of a lazy list and back, a retained screen**: the value and its result cross in one message, so the first frame is right. **A cached first frame** (NF5) holds neither: the field is empty there, also where the filter shows something for an empty text (`+91 `); that appears with the live screen.
+- **Cost.** At most seven calls of the author's `filter` for a keystroke (Compose: one, and one more in Material's decoration), one when a field is opened. A card number's message with its four entries is about 430 characters (`TransformedTextQuestionsTest` prints it). A filter with side effects (a counter, a log) sees texts that nobody typed.
+- **An annotated `value`** of a `TextFieldValue` field keeps its spans for the author's `filter`, as in Compose, and the result carries what the filter leaves of them.
+
+**58.5 `OutputTransformation` and `InputTransformation` (not built).** The `TextFieldState` fields' `outputTransformation` can use this wire as it is: the guest would run it on a buffer and send the resulting text and mapping, with `f` (the text of a `TextFieldState` is the host's and moves without a message, so a result must name its text), and the host's own `OutputTransformation` would replay the replacements that the mapping describes. The property is new when it is built, so a 0.5.0 host does not draw it: a raise of the core level then. `InputTransformation` is another thing: it changes the TEXT, so it is the answer to an edit and not a way to draw it. `maxLength(n)`, `allCaps(locale)` and chains of them are Compose's own classes and could cross as recorded calls that the host runs, with no trip; an author's own filter there is what `setTextAndPlaceCursorAtEnd` after the edit is today (§30). Neither needs anything of a 0.5.0 host.
+
+**58.6 The editor.** The portal keeps a field with a transformation of the app's own as code (its canvas cannot run the author's `filter`); the compiled preview and the device draw it.
+
+**What an app author must write that Compose does not have: nothing.**

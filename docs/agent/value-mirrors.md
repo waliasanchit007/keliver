@@ -57,6 +57,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `AnimationVector4D` — class
 - `CubicBezierEasing` — class
 - `DurationBasedAnimationSpec` — interface
+- `Easing` — interface
 - `FastOutLinearInEasing` — property
 - `FastOutSlowInEasing` — property
 - `FiniteAnimationSpec` — interface
@@ -84,7 +85,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `animateFloatAsState` — function
 - `decode` — extension function on `AnimationSpecWire`
 - `infiniteRepeatable` — function
-- `interface` — function
 - `keyframes` — function
 - `rememberInfiniteTransition` — function
 - `repeatable` — function
@@ -399,6 +399,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `AnnotatedString` — class; function
 - `LinkAnnotation` — class
+- `LinkInteractionListener` — interface
 - `ParagraphStyle` — class
 - `Placeholder` — class
 - `PlaceholderVerticalAlign` — class
@@ -412,7 +413,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TextStyle` — class
 - `buildAnnotatedString` — function
 - `coerceIn` — extension function on `TextRange`
-- `interface` — function
 - `substring` — extension function on `CharSequence`
 - `withAnnotation` — extension function on `AnnotatedString.Builder`
 - `withLink` — extension function on `AnnotatedString.Builder`
@@ -430,7 +430,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `OffsetMapping` — interface
 - `PasswordVisualTransformation` — class
 - `TransformedText` — class
-- `interface` — function
+- `VisualTransformation` — interface
 
 ### `import dev.keliver.compose.ui.text.intl.*`
 

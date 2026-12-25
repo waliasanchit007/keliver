@@ -17,6 +17,7 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
@@ -39,7 +40,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** The host's side of an app's own `VisualTransformation` (design §58): what [rememberHostVisualTransformation] answers for any text and any wire. */
@@ -91,8 +92,10 @@ class TransformedTextParamsTest {
   /** For the guest's text and for one and two digits more or fewer, the host draws, and maps every offset, as Compose does with the author's class. */
   @Test fun theLikelyNextTextsAreExactInTextStyleAndEveryOffset() {
     val typed = "2512202612345678"
-    val cases = (0..typed.length).map { Triple(NativeCardNumber(), GuestCardNumber(), typed.take(it)) } +
-      (0..8).map { Triple(NativeDateDigits, GuestDateDigits, typed.take(it)) }
+    val cases = buildList<Triple<VisualTransformation, GuestVisualTransformation, String>> {
+      for (length in 0..typed.length) add(Triple(NativeCardNumber(), GuestCardNumber(), typed.take(length)))
+      for (length in 0..8) add(Triple(NativeDateDigits, GuestDateDigits, typed.take(length)))
+    }
     val hosts = host(cases.map { (_, guest, text) -> asked(guest, text) to text })
     for ((case, here) in cases.zip(hosts)) {
       val (native, _, text) = case
@@ -130,7 +133,7 @@ class TransformedTextParamsTest {
 
   private fun numbers(count: Int) = JsonArray(List(random.nextInt(count)) { JsonPrimitive(random.nextInt(-3, 14)) })
 
-  private fun garbageResult(): JsonElement {
+  private fun garbageResult(): JsonObject {
     val word = word(9)
     val text = if (random.nextBoolean()) {
       JsonPrimitive(word)
@@ -138,11 +141,7 @@ class TransformedTextParamsTest {
       val start = random.nextInt(word.length + 1)
       Json.parseToJsonElement("""["$word",[["s",$start,${random.nextInt(start, word.length + 1)},{"fontSize":"14sp"}]]]""")
     }
-    return TransformedTextWire.result(text, intArrayOf(0), intArrayOf(0)).toMutableMap().let {
-      it[TransformedTextWire.TO_TRANSFORMED] = numbers(8)
-      it[TransformedTextWire.TO_ORIGINAL] = numbers(8)
-      kotlinx.serialization.json.JsonObject(it)
-    }
+    return JsonObject(mapOf(TransformedTextWire.TEXT to text, TransformedTextWire.TO_TRANSFORMED to numbers(8), TransformedTextWire.TO_ORIGINAL to numbers(8)))
   }
 
   @Test fun noMappingAGuestSendsAndNoEditMakesTheFieldThrow() {
@@ -153,8 +152,7 @@ class TransformedTextParamsTest {
             if (random.nextBoolean()) listOf(numbers(7)) else emptyList(),
         )
       }
-      val wire = TransformedTextWire.of(kotlinx.serialization.json.JsonObject((garbageResult() as kotlinx.serialization.json.JsonObject)), entries)
-      wire to word(6)
+      TransformedTextWire.of(garbageResult(), entries) to word(6)
     }
     for ((transformation, wire) in host(wires).zip(wires)) {
       assertUsable(transformation, wire.second)
@@ -199,7 +197,8 @@ class TransformedTextParamsTest {
     // Cleared and typed anew: nothing of the old text is left.
     assertEquals("9", shown("9"))
     assertEquals("", shown(""))
-    assertEquals("4242 42456781234", shown("424242456781234"))
+    // Pasted at the end: grouped as far as a result was sent ahead, two digits.
+    assertEquals("4242 4245 6781234", shown("424242456781234"))
   }
 
   /** A style stays on the characters it was on: grey for what is not typed. */
@@ -207,6 +206,6 @@ class TransformedTextParamsTest {
     val here = host(listOf(asked(GuestDateDigits, "2512") to "2512")).single()
     val shown = here.filter(AnnotatedString("92512")).text
     assertEquals("925/12/YYYY", shown.text)
-    assertEquals(listOf(AnnotatedString.Range(SpanStyle(color = androidx.compose.ui.graphics.Color.Gray), 7, 11)), shown.spanStyles)
+    assertEquals(listOf(AnnotatedString.Range(SpanStyle(color = Color.Gray), 6, 11)), shown.spanStyles)
   }
 }

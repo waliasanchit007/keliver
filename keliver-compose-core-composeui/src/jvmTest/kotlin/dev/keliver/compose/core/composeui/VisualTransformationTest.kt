@@ -163,28 +163,37 @@ class VisualTransformationTest {
     val differ = steps.indices.filter { native[it].text.text != run.held[it].text.text || native[it].selection != run.held[it].selection }
     val styles = steps.indices.filter { it !in differ && native[it] != run.held[it] }
     println("§58 $name, the guest answers every $every: ${steps.size} steps, ${differ.size} drawn otherwise until the answer, ${styles.size} in style only")
-    return differ.map { "${steps[it].name}: ${native[it].text.text} | ${run.held[it].text.text}" }.onEach { println("  $it") }
+    return (differ + styles).sorted().map { "${steps[it].name}: ${native[it].text.text} | ${run.held[it].text.text}" }.onEach { println("  $it") }
   }
 
+  /** A `String` field: its guest does not hear of a tap into the middle, so the first edit there is carried over. */
   @Test fun aCardNumber() {
-    compare("card", 0, card)
+    assertEquals(
+      listOf(
+        "backspace: 4244 2424 2424  | 4244242 4242 4",
+        "paste 5555444433332222: 5555 4444 3333 2222 | 5555444433332222",
+        "delete: 5555 4444 3332 222 | 5555 4444 3332222",
+        "delete: 5555 4444 3322 22 | 5555 4444 332 222",
+      ),
+      compare("card", 0, card),
+    )
   }
 
+  /** Every digit moves all the separators, and still only the paste is drawn otherwise. */
   @Test fun anAmount() {
-    compare("amount", 1, amount)
+    assertEquals(listOf("paste 7654321: \$7,654,321 | \$7654321"), compare("amount", 1, amount))
   }
 
   @Test fun aDate() {
-    compare("date", 2, date)
+    assertEquals(listOf("paste 01022027: 01/02/2027 | 01/022027MM/YYYY"), compare("date", 2, date))
   }
 
-  /** A person who types faster than the guest answers: two and five keystrokes at a time. */
+  /** A person who types faster than the guest answers: two and five keystrokes at a time. A guest two behind is hardly seen, one five behind is. */
   @Test fun typingAheadOfTheGuest() {
-    for (every in listOf(2, 5)) {
-      compare("card", 0, card, every)
-      compare("amount", 1, amount, every)
-      compare("date", 2, date, every)
+    val differ = listOf(2, 5).map { every ->
+      listOf(compare("card", 0, card, every).size, compare("amount", 1, amount, every).size, compare("date", 2, date, every).size)
     }
+    assertEquals(listOf(listOf(5, 2, 4), listOf(13, 7, 13)), differ)
   }
 
   /** `PasswordVisualTransformation` still runs in the host's Compose, as its call; `None` sends nothing, an app's own no call. */

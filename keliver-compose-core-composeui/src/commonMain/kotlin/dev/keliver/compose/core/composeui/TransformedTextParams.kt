@@ -194,7 +194,7 @@ internal class Ahead(val shown: Shown, private val at: Int, private val insert: 
     }
     return Shown(
       shown.source.replaceRange(at, at + insert.length, now.substring(at, at + insert.length)),
-      shown.text.edited(text.concatToString(), { it }, { it }),
+      AnnotatedString(text.concatToString(), shown.text.spanStyles, shown.text.paragraphStyles),
       shown.toTransformed,
       shown.toOriginal,
     )

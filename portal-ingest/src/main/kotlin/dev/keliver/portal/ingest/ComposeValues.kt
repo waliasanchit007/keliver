@@ -789,7 +789,10 @@ internal object ComposeValues {
       "package_fn", "package_prop" -> producer.key.substringBefore('(')
       else -> producer.returns
     }
-    return "dev.keliver.calls." + source.removePrefix("androidx.")
+    val calls = "dev.keliver.calls." + source.removePrefix("androidx.")
+    // A type the values module writes by hand (`PasswordVisualTransformation`, `TextRange`) has no recorded class beside it.
+    val byHand = "dev.keliver." + source.removePrefix("androidx.")
+    return if (calls !in GeneratedComposeValueTable.types && byHand in GeneratedComposeValueTable.types) byHand else calls
   }
 
   private fun spellArgument(typeText: String, value: JsonElement): Spelled? {

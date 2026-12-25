@@ -253,10 +253,11 @@ The full list is the CHANGELOG's "What does not work, or works differently", and
 you are most likely to meet:
 
 - **Does not compile:** `Layout {}`, `Modifier.layout`, `pointerInput`, nested-scroll connections of your own, an
-  `inputTransformation` or a `VisualTransformation` of your own (format the text in `onValueChange`), reading the
-  clipboard, `dynamicLightColorScheme` (leave the scheme out: the host's theme follows the wallpaper once its `DYNAMIC_COLOR` is on) and
+  `inputTransformation` or `outputTransformation` of your own (use a `String` or `TextFieldValue` field: a `VisualTransformation`
+  formats what is drawn, `onValueChange` the text), reading the clipboard, `dynamicLightColorScheme` (leave the scheme out: the host's theme follows the wallpaper once its `DYNAMIC_COLOR` is on) and
   `rememberAsyncImagePainter` (use `AsyncImage`). A literal `null` in `KeyboardOptions.copy` needs its argument's name.
-- **Is a moment late:** a text formatted in `onValueChange` shows first as typed, then formatted. A visual that follows a
+- **Is a moment late:** a text formatted in `onValueChange` shows first as typed, then formatted; with a `VisualTransformation`
+  typing is right at once and a pasted text is formatted a moment later. A visual that follows a
   drag is at least one frame behind the finger, except an `AnchoredDraggableState`'s offset read in `Modifier.offset { … }`.
 - **Must stay simple:** `progress = { … }`, `offset { … }` and `graphicsLayer { … }` are read once and replayed on the
   device. Anything but simple arithmetic fails in a debug build and shows the starting value in a release build.

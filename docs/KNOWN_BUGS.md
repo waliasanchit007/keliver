@@ -4015,7 +4015,7 @@ in all; the `DrawScope` placeholder's removal must precede the freeze). DECIDED 
 **Five properties that MUST be decided before the freeze** (a property cannot be overloaded: changing its type later breaks source, changes the JVM getter and links-then-fails on a klib):
 `GraphicsLayerScope.shape`, `.blendMode`, `.colorFilter`, `.renderEffect` and `SemanticsPropertyReceiver.shape`. Nothing that compiles today with Compose's imports sets them (they take record types); the fix is the values type.
 Adding values-typed OVERLOADS of the functions is no way out either: the defaulted record parameters make `drawCircle(Color.Red)` ambiguous (design §45.5, "Why added overloads are wrong").
-An app's own `VisualTransformation` (a card number's spaces, syntax highlighting) does not compile in a guest: the host would have to call it while it draws. Format the text in `onValueChange`; `PasswordVisualTransformation()` works.
+An app's own `VisualTransformation` (a card number's spaces, syntax highlighting) did not compile in a guest: built since (U89).
 
 ### U84. A bundle that finished loading after its app was closed crashed the process — FIXED in 0.5.0 (found 2026-12-23, CI run 51302504796, emulator)
 Under the start policy `parallel` the cached release finished loading 3 ms before the lookup named a newer one; the host closed the cached release's `TreehouseApp`; the loaded code then reached `createCodeSession` on the Zipline
@@ -4065,3 +4065,16 @@ The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowIns
 - **`contentType` is accepted and not sent**, as for every lazy item: the host reuses item slots without it.
 - **A stored frame (NF5)** draws a list's first rows and does not stick a header: it is replaced by the live list.
 - **The portal's editor** keeps a `stickyHeader { }` block, and an item with `span = …`, as code (the canvas says it does not draw it).
+
+### U89. An app's own `VisualTransformation`: what a person can see before the guest has answered — OPEN, RECORDED (built in `feat/visual-transformation`, 2026-12-25; design §58)
+
+A card number in groups, an amount with separators, a date with its placeholder are ordinary Compose code in a guest: a lambda, a class or a remembered `VisualTransformation`. The guest runs it and sends its result, with the results for the likely next keystrokes, and the host draws them. After the guest's answer everything is Compose's (text, styles, caret); typing and deleting at the end of the text are right at once. For one trip to the guest and back the rest is the last result carried over the edit:
+- **A paste:** the first two characters are formatted, the others run on (`$7654321`, then `$7,654,321`).
+- **The first edit after a tap into the middle of a `String` field:** the separators are one place off. A `TextFieldValue` field's guest knows the caret, and is right at once.
+- **More than two characters typed ahead of the guest**, a hardware keyboard's Delete, an autocorrected word: separators off, until the answer.
+- **A filter that treats particular characters otherwise** (a check digit in red) can colour the typed one as its neighbour. A mask stays a mask: no typed or pasted character is shown in the clear.
+- **The filter runs up to seven times for a keystroke**, also for texts nobody typed (one or two characters more or fewer, for example `4256` after `42`): it must be a pure function, as Compose asks. What it throws for such a text is ignored. In a text over 100 characters nothing is asked ahead.
+- **A wrong `OffsetMapping`** (an offset outside the text) throws on a debug host with Compose's message. A release app reports it once and moves the offset to the text's end, where native Compose crashes.
+- **A cached first frame (NF5)** shows the field empty, also where the filter shows something for an empty text (`+91 `).
+- **The portal's editor** keeps such a field as code; the compiled preview draws it.
+- **Not built:** `outputTransformation` and `inputTransformation` of the `TextFieldState` fields are still compile errors (§58.5).
