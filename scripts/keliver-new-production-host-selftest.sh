@@ -1393,10 +1393,10 @@ LF="$EXF/keliver-host/build.gradle"
   || bad "NF2: --embed on 0.5.0 (rc=$rc): $(printf '%s' "$out" | grep warning | tr '\n' ' ')"
 ! grep -q "^  id 'org.jetbrains.kotlin.android'" "$LF" && grep -q "^  // Kotlin: AGP 9 compiles this module itself (built-in Kotlin)" "$LF" \
   && grep -qx '  compileSdk 37' "$LF" && grep -qx 'kotlin { jvmToolchain(17) }' "$LF" \
-  && printf '%s' "$out" | grepq -q "note: Keliver 0.5.0's libraries need .* on AGP 9.1.0 or newer (Keliver builds with 9.3.3) and compileSdk 37" \
+  && printf '%s' "$out" | grepq -q "note: Keliver 0.5.0's libraries need .* on AGP 9.1.1 or newer (Keliver builds with 9.3.3) and compileSdk 37" \
   && grep -q "^  implementation 'dev.keliver:keliver-image:0.5.0' //" "$LF" && ! grep -q 'io.coil-kt' "$LF" \
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$LF" \
-  && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.0+, keliver-image and OkHttp 5.5.1" \
+  && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.1+, keliver-image and OkHttp 5.5.1" \
   || bad "0.5 line: --embed's toolchain: $(grep -hE "kotlin.android|Kotlin:|compileSdk" "$LF" | tr -s ' ' | tr '\n' '|') $(printf '%s' "$out" | grep note: | head -1)"
 # review-340: an existing app that pins the fork's plugin at another version than the library gets is warned, and left as it is.
 EXS="$DISP/existing-stale-pin"; mkdir -p "$EXS/app"
@@ -1441,6 +1441,12 @@ embed_kotlin() {
     builtin-false\|*newDsl=false*|builtin\|*|applied\|*) [ "$newdsl_warned" = no ] || bad "L1: --embed, $label: warned about android.newDsl" ;;
     builtin-false\|*) [ "$newdsl_warned" = yes ] && ok "L1: --embed, $label: warns that AGP 9 also needs android.newDsl=false" || bad "L1: --embed, $label: no android.newDsl warning" ;;
   esac
+  # An app whose AGP is older than the line builds on is told so; one that is new enough, and any app on 0.4 (no floor measured), is not.
+  local agp_warned=no; printf '%s' "$out" | grepq -q "^warning: .* is on AGP [0-9.]* (.*), older than 9.1.1: " && agp_warned=yes
+  case "$label" in
+    "0.5.0 into AGP 8."*|"0.5.0 into AGP 9.1.0"*) [ "$agp_warned" = yes ] && ok "--embed, $label: says the app's AGP is older than 9.1.1" || bad "--embed, $label: no warning about the app's AGP" ;;
+    *) [ "$agp_warned" = no ] || bad "--embed, $label: warned about the app's AGP" ;;
+  esac
   rm -rf "$d"
 }
 F05="$DISP/fork-0-5-0-fresh"
@@ -1450,6 +1456,8 @@ embed_kotlin "0.5.0 into AGP 9.3.3 (settings), builtInKotlin = true" "$F05" "and
   "plugins { id 'com.android.application' version '9.3.3' apply false }\n" builtin
 embed_kotlin "0.5.0 into AGP 8.13.0 (buildscript classpath)" "$F05" - build.gradle \
   "buildscript { dependencies { classpath 'com.android.tools.build:gradle:8.13.0' } }\n" applied
+# The two sides of the floor: 9.1.0 is what the libraries' own metadata asks for, 9.1.1 what Google asks for compileSdk 37.
+for v in 9.1.0 9.1.1; do embed_kotlin "0.5.0 into AGP $v" "$F05" - build.gradle "plugins { id 'com.android.application' version '$v' apply false }\n" builtin; done
 embed_kotlin "0.4.1 into AGP 9.3.3 with built-in Kotlin (kts)" "$APP" - build.gradle.kts \
   'plugins { id("com.android.application") version "9.3.3" apply false }\n' builtin
 embed_kotlin "0.4.1 into AGP 9.3.3, builtInKotlin=false" "$APP" "org.gradle.jvmargs=-Xmx2g\nandroid.builtInKotlin=false\n" build.gradle \
