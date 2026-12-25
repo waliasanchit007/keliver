@@ -974,7 +974,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)' "$KH" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
     && grep -q "implementation 'dev.keliver:keliver-storage:$v'" "$HF" \
-    && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] \
+    && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] && [ -f "$KT/OwnStorageRefusedTest.kt" ] \
     && grep -q 'catch (e: dev.keliver.capabilities.HostHttpFailed)' "$KT/RequestPolicyTest.kt" \
     && grep -q '"failed (HostHttpFailed)" in it' "$KT/HostPrefetchTest.kt" \
     && ! grep -q 'HostStorage\|HOST_HTTP_CAPABILITY_2' "$H/src/main/kotlin/com/example/demo/host/KeliverHost.kt" \
