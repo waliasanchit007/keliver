@@ -398,6 +398,10 @@ tasks.named('test') {
     'keliver-compose-calls-composeui/src/commonMain/kotlin/dev/keliver/calls/composeui/GeneratedScopeReplay.kt',
     'keliver-compose-calls-composeui/src/commonMain/kotlin/dev/keliver/calls/composeui/GeneratedReplay.kt',
     'keliver-treehouse-host/src/commonMain/kotlin/dev/keliver/treehouse/ChangeFolder.kt',
+    // HostOnlyDefaultsTest (MS4-08) reads the pickers' schema, KeyboardOptions' overloads and the values report.
+    'keliver-compose-material3-pickers-schema/src/main/kotlin/dev/keliver/compose/material3pickers/Generated.kt',
+    'keliver-compose-calls/src/commonMain/kotlin/dev/keliver/calls/compose/foundation/text/GeneratedCalls.kt',
+    'keliver-compose-generator/values.report.md',
     // ScopeReceiverTest reads the editor canvas's generated renderer (MS4-30 slice 4's review, M3).
     'portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render/GeneratedEditorRender_Core.kt',
   ].each { path ->

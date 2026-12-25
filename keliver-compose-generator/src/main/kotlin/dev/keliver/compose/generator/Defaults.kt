@@ -359,7 +359,7 @@ class DefaultsMirror(
     // MS4-18: a `*Defaults` function that returns Unit draws (`DatePickerDefaults.DatePickerTitle(displayMode)`, the body of
     // DatePicker's default `title` slot); it makes no value, so it is not a factory (it would mirror `kotlin.Unit` as a class).
     if (visible.isNotEmpty() && visible.all { it.returns.fq == "kotlin.Unit" }) {
-      return Member.Unsupported(ownerFq, name, "it is a composable that draws, not a value", call = true)
+      return Member.Unsupported(ownerFq, name, "it is a composable that draws, not a value: where it is a slot's default, leave that slot out", call = true)
     }
     visible.map { it.returns.fq }.distinct().singleOrNull()?.let { refused[it] }
       ?.let { return Member.Unsupported(ownerFq, name, it.removeSuffix("."), call = true) }
