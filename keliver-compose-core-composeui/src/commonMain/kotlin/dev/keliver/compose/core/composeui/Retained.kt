@@ -57,6 +57,7 @@ import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraEntrySection
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
+import dev.keliver.composeui.CoveredBack
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
@@ -879,8 +880,10 @@ private fun RetainedSlot(
       // A stack nested in a hidden entry is hidden with it, also its shown entry; the same for an inert shell.
       LocalRetainedHidden provides (hidden || LocalRetainedHidden.current),
       LocalRetainedInert provides (inert || LocalRetainedInert.current),
-      content = content,
-    )
+    ) {
+      // Nor do the platform's own handlers in it: Material's in a drawer left open, an app widget's.
+      CoveredBack(covered = unreachable, content = content)
+    }
   }
 }
 

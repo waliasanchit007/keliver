@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, ExperimentalKeliverNavApi::class, KeliverFrameWidgetApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, ExperimentalKeliverNavApi::class, KeliverFrameWidgetApi::class, ExperimentalKeliverBackApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -65,6 +65,8 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.keliver.compose.BackHandler as GuestBackHandler
+import dev.keliver.compose.ExperimentalKeliverBackApi
+import dev.keliver.compose.KeliverOwnBackDispatcher
 import dev.keliver.compose.core.compose.ExtraRetained
 import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.material3.AlertDialog as GuestAlertDialog
@@ -876,6 +878,62 @@ class WindowBackTest {
     assertEquals(listOf("screen"), presses(1, mutableStateOf(true)), "covered")
     val covered = mutableStateOf(true)
     assertEquals(listOf("inner", "outer", "screen"), presses(3, covered) { covered.value = false }, "on show again")
+  }
+
+  /**
+   * An item in a drawer's sheet (a hit in a search bar) goes to the next screen and leaves the widget open. Compose disposes the first
+   * screen, so back leaves the next one at once; the retained stack keeps it composed, and the widget's own handler, Material's, must not have
+   * the press. Shown again the widget is still open, so the next back is its own.
+   */
+  private fun leftOpenBeneath(name: String, closed: String, home: @Composable (log: (String) -> Unit) -> Unit) {
+    for (host in listOf(null, PlatformBack())) {
+      val go = mutableStateOf(false)
+      val log = guestLog(3, hostBack = host, shown = { go.value = true }) { log ->
+        val nav = rememberKeliverNavController("home")
+        LaunchedEffect(go.value) { if (go.value) nav.navigate("next") }
+        LaunchedEffect(nav.current) { log += nav.current }
+        KeliverNavHost(nav, KeliverNavRetention(HostFrame)) { route -> if (route == "home") home { log += it } else GuestText("inside") }
+      }
+      assertEquals(listOf("home", "next", "home", closed, "screen"), log, "$name, the host's own back: ${host != null}")
+    }
+  }
+
+  @Test fun aDrawerLeftOpenBeneathTheScreenOnShowTakesNoBack() =
+    leftOpenBeneath("ModalNavigationDrawer", "closed") { log -> GuestModalDrawer(open = true, log) { GuestText("inside") } }
+
+  @Test fun aSearchBarLeftOpenBeneathTheScreenOnShowTakesNoBack() = leftOpenBeneath("SearchBar", "collapsed") { log ->
+    var expanded by remember { mutableStateOf(true) }
+    GuestSearchBar(
+      inputField = { GuestText("query") },
+      expanded = expanded,
+      onExpandedChange = {
+        log("collapsed")
+        expanded = it
+      },
+    ) { GuestText("inside") }
+  }
+
+  /** A drawer that starts open says so to the screen at once, not after the host's first report: no host may go back from under it. */
+  @Test fun aDrawerThatStartsOpenIsOpenBeforeTheHostReports() {
+    for (open in listOf(true, false)) {
+      val told = mutableListOf<OnBackPressedCallback>()
+      val screen = object : KeliverOwnBackDispatcher {
+        override fun addCallback(onBackPressedCallback: OnBackPressedCallback) = added()
+
+        override fun addOwnBack(callback: OnBackPressedCallback): Cancellable {
+          told += callback
+          return added()
+        }
+
+        private fun added() = object : Cancellable {
+          override fun cancel() = Unit
+        }
+      }
+      // Composed by the guest, and no batch sent to the host yet.
+      val guest = guestOnHost(backDispatcher = screen) { GuestModalDrawer(open, {}) { GuestText("inside") } }
+      assertEquals(listOf(open), told.map { it.isEnabled })
+      guest.close()
+    }
   }
 
   /**
