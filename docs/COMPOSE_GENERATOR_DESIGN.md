@@ -5590,3 +5590,36 @@ Built before the freeze because it is a form on the wire. A **host report** is w
 6. **The cached first frame.** `FrameRecorder` reads the handle, the last argument: a `@HostReport` modifier's report is not input, a drag's or an accessibility action's is.
 
 **What an app author or a host developer must write that Compose does not have: nothing.** What an author can see: a guest that is behind gets fewer callbacks than native Compose would (the newest position, a sum of deltas, one change of a pinch); one that keeps up gets every one.
+
+## 58. An app's own `VisualTransformation` (`feat/visual-transformation`)
+
+Built before the freeze because a released host has to know the wire, and what to draw while the guest has not answered. **One raise of the core lock** (one late, nullable property on the six text fields that take a `visualTransformation`; no new widget). A screen writes ordinary Compose: `visualTransformation = VisualTransformation { text -> TransformedText(AnnotatedString(…), object : OffsetMapping { … }) }`, a class of its own, or a remembered one. **An app author writes nothing that Compose does not have.**
+
+**The problem.** Compose calls `filter` inside the composition that draws the keystroke. The host cannot call the guest there and wait (K13). So the guest runs the author's `filter` and sends its RESULT: the text shown, with its spans, and the offset mapping as numbers, for the exact text it was computed for. What is left is what the host draws in the frames between a keystroke and the guest's answer. Three ways were compared:
+
+| | A card number, `4111` shown, the user types `1` (Compose shows `4111 1`) | Verdict |
+|---|---|---|
+| (a) the untransformed text until the answer | with `4111 1111` shown, a `1` gives `411111111`, then `4111 1111 1` | the whole text and the caret move twice for every keystroke, TalkBack hears two changes, and a mask of the author's own (`*` for each character) SHOWS THE SECRET for that moment. Rejected |
+| (b) the last transformation carried over the edit | `41111`, then `4111 1` | right except beside a separator, where it is one separator off until the answer; the rest of the text stands still; a mask stays a mask |
+| (c) results for the likely next texts, sent ahead | `4111 1` at once | right for every text that was sent ahead; says nothing about the others |
+
+**Chosen: (c), and (b) for what (c) did not foresee.** (a) is never drawn. The host's rule is one pure function of the guest's text B, its wire, and the text X the field shows. No clock, no state, no memory of earlier frames: when the answer comes, X is B again and the function gives the author's own result.
+
+**58.1 The wire** (`TransformedTextWire`, form `transformed-text` v1, values module; property `visualTransformationResult`, lock name `visualTransformation.result`, null by default):
+
+- `{"t": text, "o": breaks, "i": breaks, "f": text, "a": [entry, …]}`. `t` is the transformed text: a string, or `[text, [annotation, …]]` (§38) when it has spans. `o` gives a transformed offset for each original one, `i` an original offset for each transformed one, both as flat BREAKS `[at0, value0, at1, value1, …]`: from each `at` on, the value is `value` and goes up by one per offset; before the first break it is the offset itself. A card number costs `"o":[5,6,9,11]` and the like, a left-out one is the identity, and any mapping can be written. `f` is the original text the result is for; left out, it is the widget's own `value`.
+- An entry is `[at, delete, insert, {t, o, i}, holes]`: the result for B with `delete` characters at `at` replaced by `insert`. Without `holes` it is for that text only (a backspace). With `holes` it is for ANY inserted characters of the same kinds (digit, letter, other) as those of `insert`: `holes` is flat triples `[k, j, form]`: transformed character `k` is the `j`-th inserted one as typed (0), in upper case (1), in lower case (2). An empty list is a mask: the inserted characters are not shown.
+- Append-only: a reader leaves out keys and elements it does not know, and does not use an entry with a hole form it does not know. The decoder never throws: a wire that cannot be read is reported once, and the characters are drawn hidden rather than guessed.
+- It is `@NeverCached`: typed text must not reach a stored first frame (§46).
+- `PasswordVisualTransformation(mask)` and `VisualTransformation.None` cross as before (the call record 641, and nothing): the host's own Compose runs them on every keystroke, with no round trip.
+
+**58.2 The host** (`TransformedTextParams.kt`, core-composeui): a real `VisualTransformation` whose `filter(X)` is:
+
+1. X is B: the author's result.
+2. Otherwise the candidates are B and each entry (one with holes takes its characters from X). The one with the fewest characters between the common start and the common end of its text and X wins. None at all is the usual case: the author's own result for X.
+3. What is left is carried over: deleted characters take what they show with them; inserted ones are drawn as the character before them is: as typed, in upper or lower case or, when that character cannot be seen in the result, as its mask. Spans move and stretch.
+
+Offsets are clamped into the text and made to rise (Compose's own contract for a mapping) when the wire is read, so a wrong mapping (a guest's bug, a newer form) cannot throw inside Compose's layout or drawing. `TextFieldMachine` (§45.2) did not change: it decides which text is shown and does not know of a transformation.
+
+**58.3 The guest.** `VisualTransformation`, `TransformedText`, `OffsetMapping` (with `Identity`) and `PasswordVisualTransformation` are Compose's names, written once in the values module (`dev.keliver.compose.ui.text.input`). They replace the call-record classes, whose lock tags stay (`ADOPTED_GUEST_TYPES`, as `TextFieldValue`). The stub asks the author's `filter` as Compose does (once per text and transformation) and, once the field is on the screen, about the likely next texts around the caret: one and two more characters of the kind before the caret (each asked twice, with different characters, which shows where they land) and one and two deleted. That is at most seven calls for a keystroke. A `String` field's guest does not know the caret: it is taken from where the last two texts differ. Nothing is asked ahead for texts over 100 characters. An exception for a text nobody has typed is swallowed and that entry left out; one for the text itself is the author's, as in Compose. For a **wrong mapping** (an offset outside the text) Compose throws: on a debug host the guest throws the same message, a release guest reports it once and clamps.
+
