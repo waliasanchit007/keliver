@@ -407,7 +407,7 @@ class Emitter(
       val factories = defaults?.all.orEmpty().filterIsInstance<DefaultsMirror.Member.Factory>()
         .flatMap { f -> f.overloads.map { it.returns.fq to "${f.ownerFq.substringAfterLast('.')}.${f.name}" } }
         .groupBy({ it.first }, { it.second })
-      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories, factories)
+      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories, factories, baseErrorStubFunctions)
     } else {
       null
     }
@@ -574,6 +574,9 @@ class Emitter(
 
   /** The base's error-stub classes (`@KeliverErrorStub`, deprecated at ERROR level): mirror package → names. A signature cannot name one. */
   var baseErrorStubs: Map<String, Set<String>> = emptyMap()
+
+  /** The base's error-stub functions: mirror package → names. A based group writes no constructor stub of these ([ErrorStubs]). */
+  var baseErrorStubFunctions: Map<String, Set<String>> = emptyMap()
 
   /** Whether the base's guest declares Compose type [fq]'s mirror (its outermost class) as a usable type, for a group with a base. */
   private fun inBaseGuest(fq: String): Boolean {

@@ -97,6 +97,8 @@ class ErrorStubs(
   private val remoteFactories: Set<String> = emptySet(),
   /** §60: Compose class (fully qualified) → this group's `*Defaults` factories that make one (`ButtonDefaults.buttonColors`). */
   private val factories: Map<String, List<String>> = emptyMap(),
+  /** §60: mirror package → the base's error-stub functions; a constructor stub core has (`TextFieldColors`) is not written again. */
+  private val baseStubs: Map<String, Set<String>> = emptyMap(),
 ) {
   /** One stub's text and the class of its message, for the counts. */
   class Stub(
@@ -406,10 +408,12 @@ class ErrorStubs(
 
   /**
    * §60: `ButtonColors(…)` and its like: the message names the factories the guest has (two at most). A class another group's guest
-   * declares (`MenuItemColors`) is that group's, as every name of a sibling is.
+   * declares (`MenuItemColors`) is that group's, as every name of a sibling is; one the base's guest stubs is the base's
+   * (`TextFieldColors`, which `SearchBarDefaults.inputFieldColors` of an optional group makes too).
    */
   private fun factoryOnlyStubs(): List<Stub> = factories.toSortedMap().filterKeys { fq ->
-    factoryOnly.any { it.matches(fq) } && fq.substringAfterLast('.') !in siblings[mirrorPackage(packageOf(fq))].orEmpty()
+    val (name, mirror) = fq.substringAfterLast('.') to mirrorPackage(packageOf(fq))
+    factoryOnly.any { it.matches(fq) } && name !in siblings[mirror].orEmpty() && name !in baseStubs[mirror].orEmpty()
   }.flatMap { (fq, names) ->
     val c = index.classes[fq] ?: return@flatMap emptyList()
     val calls = names.distinct().take(2).joinToString(" or ") { "$it(…)" }

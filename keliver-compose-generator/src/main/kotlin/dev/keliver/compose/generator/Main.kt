@@ -305,14 +305,21 @@ fun baseFactoryMadeTypes(roots: List<File>): Set<String> = roots.flatMap { root 
 
 private val ERROR_STUB_CLASS = Regex("""^@dev\.keliver\.compose\.KeliverErrorStub\npublic (?:class|object|interface) (\w+)""", RegexOption.MULTILINE)
 
+private val ERROR_STUB_FUNCTION = Regex("""^@dev\.keliver\.compose\.KeliverErrorStub\npublic fun (\w+)\(""", RegexOption.MULTILINE)
+
 /** The base's error-stub classes under [roots] (mirror package → names): a based group's signature names none of them (design §29). */
-fun baseErrorStubClasses(roots: List<File>): Map<String, Set<String>> {
+fun baseErrorStubClasses(roots: List<File>): Map<String, Set<String>> = errorStubNames(roots, ERROR_STUB_CLASS)
+
+/** The base's error-stub functions, its constructor stubs (`TextFieldColors`, §60) with them: a based group writes none of these again. */
+fun baseErrorStubFunctions(roots: List<File>): Map<String, Set<String>> = errorStubNames(roots, ERROR_STUB_FUNCTION)
+
+private fun errorStubNames(roots: List<File>, stub: Regex): Map<String, Set<String>> {
   val out = mutableMapOf<String, MutableSet<String>>()
   for (root in roots) {
     for (f in root.walk().filter { it.isFile && it.name.endsWith(".kt") }) {
       val text = f.readText()
       val pkg = Regex("""^package ([\w.]+)""", RegexOption.MULTILINE).find(text)?.groupValues?.get(1) ?: continue
-      ERROR_STUB_CLASS.findAll(text).forEach { out.getOrPut(pkg) { mutableSetOf() } += it.groupValues[1] }
+      stub.findAll(text).forEach { out.getOrPut(pkg) { mutableSetOf() } += it.groupValues[1] }
     }
   }
   return out
@@ -566,6 +573,7 @@ fun generate(
     require(config.base != null) { "${config.group}: --base-guest is for a group with a base" }
     e.baseNames = scanDeclaredNames(baseGuestRoots, emptySet())
     e.baseErrorStubs = baseErrorStubClasses(baseGuestRoots)
+    e.baseErrorStubFunctions = baseErrorStubFunctions(baseGuestRoots)
   }
   // MS4-17b (design §31): the slot scopes of the widgets this group writes the factories of are declared in its guest, so
   // the optional group's slots and scope-receiving widgets (`TooltipScope.PlainTooltip`) name them.
