@@ -235,6 +235,117 @@ class BackGateTest {
     }
   }
 
+  /** `CoveredBack` on Android: the content around this one is covered, or shown again. */
+  @Test
+  fun movingTakesEveryCallbackAlongOnceInOrderAndEnabledAsItWas() {
+    val other = FakeAndroidBackDispatcher()
+    val android = FakeAndroidBackDispatcher()
+    val gate = BackGate(android, open = true)
+    val guests = listOf(true, true, false).mapIndexed { i, enabled -> GuestBackHandler("$i", enabled, other.received) }
+    val registrations = guests.map { gate.addCallback(it) }
+
+    gate.moveTo(other)
+    assertThat(android.registered).isEmpty()
+    assertThat(other.registered.map { it.isEnabled }).containsExactly(true, true, false)
+    other.back()
+    guests[2].isEnabled = true
+    other.back()
+    guests[2].isEnabled = false
+    guests[1].isEnabled = false
+    other.back()
+    gate.open = false
+    other.back()
+    assertThat(other.received).containsExactly("1", "2", "0", "activity")
+
+    registrations.forEach { it.cancel() }
+    assertThat(other.registered).isEmpty()
+    gate.moveTo(android)
+    assertThat(android.registered).isEmpty()
+  }
+
+  @Test
+  fun movingToTheSameDispatcherRegistersNothingAgain() {
+    val gate = BackGate(platform, open = true)
+    gate.addCallback(GuestBackHandler("guest", enabled = true, platform.received))
+    val before = platform.registered.single()
+    val android = FakeAndroidBackDispatcher()
+    val wrapped = BackGate(android, open = true)
+    wrapped.addCallback(GuestBackHandler("guest", enabled = true, android.received))
+    val wrappedBefore = android.registered.single()
+
+    gate.moveTo(platform)
+    wrapped.moveTo(android)
+
+    assertThat(platform.registered.single() === before).isTrue()
+    // The wrapper makes a new platform callback for each registration: the same one is no second registration.
+    assertThat(android.registered.single() === wrappedBefore).isTrue()
+  }
+
+  @Test
+  fun aGestureEndsForTheGuestWhenItsCallbackMoves() {
+    val gate = BackGate(platform, open = true)
+    gate.addCallback(GuestBackHandler("guest", enabled = true, platform.received, gestures = true))
+    val routed = platform.registered.single()
+    val event = BackGestureEvent(progress = 0.5f, swipeEdge = BackGestureEvent.EDGE_LEFT)
+
+    routed.handleOnBackStarted(event)
+    gate.moveTo(FakeAndroidBackDispatcher())
+    routed.handleOnBackProgressed(event)
+    routed.handleOnBackCancelled()
+
+    assertThat(platform.received).containsExactly("guest started", "guest cancelled")
+  }
+
+  /** The guest enables its handler while the wrapper of the new dispatcher registers it. */
+  @Test
+  fun aGuestChangeWhileItsCallbackMovesStillReachesThePlatform() {
+    for (enabled in listOf(true, false)) {
+      val android = FakeAndroidBackDispatcher()
+      val gate = BackGate(platform, open = true)
+      val guest = GuestBackHandler("guest", enabled = !enabled, android.received)
+      gate.addCallback(guest)
+      android.betweenReadAndListen = { guest.isEnabled = enabled }
+
+      gate.moveTo(android)
+
+      assertThat(android.registered.single().isEnabled).isEqualTo(enabled)
+    }
+  }
+
+  /** The guest registers, toggles and removes on its thread while the UI thread moves the gate and opens and closes it. */
+  @Test
+  fun callbacksRegisteredDuringMovesEndOnTheCurrentDispatcherOnceAndInOrder() {
+    repeat(200) { round ->
+      val dispatchers = List(2) { FakeAndroidBackDispatcher() }
+      for (dispatcher in dispatchers) dispatcher.betweenReadAndListen = { Thread.yield() }
+      val gate = BackGate(dispatchers[0], open = true)
+      val guests = List(20) { GuestBackHandler("guest $it", enabled = (round + it) % 3 == 0, dispatchers[0].received) }
+      val zipline = thread {
+        val registrations = guests.map { guest -> gate.addCallback(guest).also { guest.isEnabled = !guest.isEnabled } }
+        registrations.filterIndexed { i, _ -> i % 4 == 0 }.forEach { it.cancel() }
+      }
+      val ui = thread {
+        repeat(51) {
+          gate.moveTo(dispatchers[(it + 1) % 2])
+          gate.open = !gate.open
+        }
+      }
+      zipline.join()
+      ui.join()
+      val left = guests.filterIndexed { i, _ -> i % 4 != 0 }
+      assertThat(dispatchers[0].registered, "round $round").isEmpty()
+      assertThat(dispatchers[1].registered.map { it.isEnabled }, "round $round").isEqualTo(left.map { gate.open && it.isEnabled })
+      // Each in its place: only the guest that is enabled alone takes the back.
+      gate.open = true
+      for (guest in left) guest.isEnabled = false
+      for ((platformCallback, guest) in dispatchers[1].registered.zip(left)) {
+        guest.isEnabled = true
+        assertThat(platformCallback.isEnabled, "round $round, ${guest.name}").isTrue()
+        guest.isEnabled = false
+      }
+    }
+  }
+
   /** Treehouse changes a guest's callbacks on its Zipline thread while the UI thread opens the gate. */
   @Test
   fun theLastWriteAgreesWithTheGateAndTheGuestAcrossThreads() {

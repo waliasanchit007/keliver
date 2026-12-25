@@ -37,6 +37,7 @@ import dev.keliver.RedwoodCodegenApi
  * - The navigation event dispatcher (iOS, the desktop, the web, Android from activity 1.12 on): [content] always has a child of the one
  *   around it, which is turned off and on. The handlers stay registered, in their order among all others. A back gesture that one of
  *   them follows when the content is covered ends with it.
+ *   If the dispatcher around it changes, the old child is disposed: a handler that never changes its dispatcher gets no back from then on.
  * - Android's `OnBackPressedDispatcher` has no children: [content] is given one that nothing dispatches to while it is covered, and what
  *   was there before, usually nothing, while it is not ([coveredPlatformBack]). So the handlers are added again, as the newest, when it is
  *   on show. A back gesture that one of them follows when the content is covered is cancelled for it.

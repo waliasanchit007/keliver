@@ -246,7 +246,11 @@ private fun <A : AppService> GatedTreehouseContent(
   // Created with the view below (one per widget system), so the view's guest always registers
   // through the gate this composition opens and closes.
   val onBackPressedDispatcher = remember(widgetSystem) { BackGate(platformBackDispatcher, open = backEnabled) }
-  SideEffect { onBackPressedDispatcher.open = backEnabled }
+  SideEffect {
+    // Another one when content around this is covered or shown again (Android): the gate stays, so the guest does not start again.
+    onBackPressedDispatcher.moveTo(platformBackDispatcher)
+    onBackPressedDispatcher.open = backEnabled
+  }
 
   var measuredSize: Size? by remember { mutableStateOf(null) }
   val density = LocalDensity.current
