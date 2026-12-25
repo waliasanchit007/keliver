@@ -76,14 +76,14 @@ class RecordedScopeEmitTest {
   /** A screen calls the scopes' members: one that takes a type with Keliver's marker would ask the screen for an opt-in. */
   @Test fun aScopeMemberCannotTakeATypeWithTheMarker() {
     val text = File("values.json").readText()
-    val without = text.lines().filterNot { it.startsWith("    \"androidx.compose.ui.graphics.Matrix\": ") }.joinToString("\n")
+    val without = text.lines().filterNot { it == "    \"androidx.compose.ui.graphics.Matrix\"," }.joinToString("\n")
     assertTrue(without.length < text.length, "values.json lists Matrix")
     val file = File.createTempFile("values", ".json").apply { writeText(without) }
     val src = SourceReader(sources)
     val config = loadValuesConfig(file)
     val calls = CallRecordEmitter(index, src, config, ValuesLock()).generate()
     val e = assertFailsWith<IllegalArgumentException> { RecordedScopeEmitter(index, src, config, ValuesLock(), calls).generate() }
-    assertTrue("screenTypes" in e.message.orEmpty() && "[androidx.compose.ui.graphics.Matrix]" in e.message.orEmpty(), e.message)
+    assertTrue("widgetAliases" in e.message.orEmpty() && "[androidx.compose.ui.graphics.Matrix]" in e.message.orEmpty(), e.message)
   }
 
   @Test fun regeneratingFromItsOwnLockIsAFixpoint() {

@@ -21,10 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape as HostRoundedCorner
 import androidx.compose.foundation.text.KeyboardOptions as HostKeyboardOptions
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Offset as HostOffset
+import androidx.compose.ui.graphics.BlurEffect as HostBlurEffect
 import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
+import androidx.compose.ui.graphics.OffsetEffect as HostOffsetEffect
 import androidx.compose.ui.graphics.TileMode as HostTileMode
 import androidx.compose.ui.graphics.drawscope.Stroke as HostStroke
+import androidx.compose.ui.semantics.ProgressBarRangeInfo as HostProgressBarRangeInfo
 import androidx.compose.ui.text.TextRange as HostTextRange
 import androidx.compose.ui.text.TextStyle as HostTextStyle
 import androidx.compose.ui.text.font.FontWeight as HostFontWeight
@@ -45,8 +48,10 @@ import dev.keliver.calls.compose.ui.text.input.ImeAction
 import dev.keliver.calls.compose.ui.text.style.TextAlign
 import dev.keliver.calls.runtime.CallRecorded
 import dev.keliver.calls.runtime.InternalCallApi
-import dev.keliver.compose.ui.geometry.RoundRect
+import dev.keliver.compose.ui.graphics.BlurEffect
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.OffsetEffect
+import dev.keliver.compose.ui.semantics.ProgressBarRangeInfo
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
@@ -258,22 +263,22 @@ class CallRecordsTest {
     assertEquals(infRect, decodeRect(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.rectWire(infRect).toString())))
   }
 
-  /** A screen has Compose's own CornerRadius (`drawRoundRect` takes it): each of Compose's `RoundRect(…)` forms with it is Compose's value. */
-  @Test fun aRoundRectTakesComposesCornerRadius() {
-    val rect = androidx.compose.ui.geometry.Rect(1f, 2f, 30f, 40f)
-    val a = androidx.compose.ui.geometry.CornerRadius(8f)
-    val b = androidx.compose.ui.geometry.CornerRadius(0.1f, 6.5f)
-    val c = androidx.compose.ui.geometry.CornerRadius(3f, 0f)
-    assertEquals(androidx.compose.ui.geometry.RoundRect(rect, b), replay(RoundRect(rect, b)))
-    assertEquals(androidx.compose.ui.geometry.RoundRect(1f, 2f, 30f, 40f, b), replay(RoundRect(1f, 2f, 30f, 40f, b)))
-    assertEquals(androidx.compose.ui.geometry.RoundRect(rect, a, b, c), replay(RoundRect(rect, a, b, c)))
-    assertEquals(androidx.compose.ui.geometry.RoundRect(rect, topRight = a), replay(RoundRect(rect, topRight = a)))
-    assertEquals(androidx.compose.ui.geometry.RoundRect(1f, 2f, 30f, 40f, a, c, b, a), replay(RoundRect(1f, 2f, 30f, 40f, a, c, b, a)))
-    assertEquals(
-      androidx.compose.ui.geometry.RoundRect(1f, 2f, 30f, 40f, bottomLeftCornerRadius = b),
-      replay(RoundRect(1f, 2f, 30f, 40f, bottomLeftCornerRadius = b)),
-    )
-    assertEquals(androidx.compose.ui.geometry.RoundRect(1f, 2f, 30f, 40f), replay(RoundRect(1f, 2f, 30f, 40f)))
+  /** The layer effects by the names a screen imports, with the `TileMode` a screen has. */
+  @Test fun aRenderEffectIsComposesOwn() {
+    val decal = dev.keliver.compose.ui.graphics.TileMode.Decal
+    assertEquals(HostBlurEffect(8f, 4f), replay(BlurEffect(8f, 4f)))
+    assertEquals(HostBlurEffect(8f, 4f, HostTileMode.Decal), replay(BlurEffect(8f, 4f, decal)))
+    assertEquals(HostBlurEffect(null, 3f), replay(BlurEffect(null, 3f)))
+    val moved = HostOffsetEffect(HostBlurEffect(8f, 4f), HostOffset(1f, 2f))
+    assertEquals(moved, replay(OffsetEffect(BlurEffect(8f, 4f), Offset(1f, 2f))))
+    assertEquals(HostBlurEffect(moved, 3f, 3f, HostTileMode.Decal), replay(BlurEffect(OffsetEffect(BlurEffect(8f, 4f), Offset(1f, 2f)), 3f, edgeTreatment = decal)))
+  }
+
+  /** Kotlin's own `0f..1f` crosses as its two ends. */
+  @Test fun aProgressRangeIsComposesOwn() {
+    assertEquals(HostProgressBarRangeInfo(0.5f, 0f..1f), replay(ProgressBarRangeInfo(0.5f, 0f..1f)))
+    assertEquals(HostProgressBarRangeInfo(0.1f, 0.1f..6.3f, 4), replay(ProgressBarRangeInfo(0.1f, 0.1f..6.3f, steps = 4)))
+    assertEquals(HostProgressBarRangeInfo.Indeterminate, replay(ProgressBarRangeInfo.Indeterminate))
   }
 
   /**

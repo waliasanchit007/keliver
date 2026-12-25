@@ -102,6 +102,7 @@ val SCOPE_VALUE_TYPES: Map<String, ScopeValueType> = mapOf(
   "androidx.compose.ui.graphics.Shape" to ScopeValueType("dev.keliver.compose.ui.graphics.Shape", "shapeWire"),
   // A screen's `CornerRadius(8f)` is Compose's own (ui-geometry stays Compose's in the guest, as `Offset` and `Size` do).
   "androidx.compose.ui.geometry.CornerRadius" to ScopeValueType("androidx.compose.ui.geometry.CornerRadius", "cornerRadiusWire"),
+  "androidx.compose.ui.geometry.RoundRect" to ScopeValueType("androidx.compose.ui.geometry.RoundRect", "roundRectWire"),
   // One class in keliver-compose-values (design §45.6): corner and chain cross as calls 419 and 418; a dash has no call yet and is refused.
   "androidx.compose.ui.graphics.PathEffect" to ScopeValueType("dev.keliver.compose.ui.graphics.PathEffect", "pathEffectWire"),
   // One class for a recorded Path and for an own icon's paths (design §54).
@@ -821,7 +822,7 @@ class RecordedScopeEmitter(
     hostFile.append(host)
     val hostPath = cfg.hostPackage.replace('.', '/') + "/$GENERATED_SCOPE_REPLAY"
 
-    require(marked.isEmpty()) { "screens name these types in a recorded scope's calls: list them in values.json's screenTypes, with the reason: $marked" }
+    require(marked.isEmpty()) { "screens name these types in a recorded scope's calls: list them in values.json's widgetAliases, or in its screenTypes with the reason: $marked" }
     val scopesLock = lockScopes.toSortedMap()
     val lock = calls.lock.copy(
       level = if (appended) maxOf(calls.lock.level, newLevel) else calls.lock.level,

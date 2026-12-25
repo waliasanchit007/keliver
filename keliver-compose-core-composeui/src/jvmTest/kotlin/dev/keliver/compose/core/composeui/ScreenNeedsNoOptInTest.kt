@@ -57,11 +57,10 @@ class ScreenNeedsNoOptInTest {
   @Test fun drawing() = compiles(
     """
     import androidx.compose.runtime.Composable
+    import androidx.compose.ui.geometry.CornerRadius
     import androidx.compose.ui.geometry.Offset
     import androidx.compose.ui.geometry.Rect
-    import dev.keliver.calls.compose.ui.geometry.CornerRadius
-    import dev.keliver.calls.compose.ui.geometry.RoundRect
-    import dev.keliver.calls.compose.ui.graphics.Matrix
+    import androidx.compose.ui.geometry.RoundRect
     import dev.keliver.compose.foundation.Canvas
     import dev.keliver.compose.ui.Modifier
     import dev.keliver.compose.ui.draw.drawBehind
@@ -69,6 +68,7 @@ class ScreenNeedsNoOptInTest {
     import dev.keliver.compose.ui.graphics.Brush
     import dev.keliver.compose.ui.graphics.ClipOp
     import dev.keliver.compose.ui.graphics.Color
+    import dev.keliver.compose.ui.graphics.Matrix
     import dev.keliver.compose.ui.graphics.Path
     import dev.keliver.compose.ui.graphics.PointMode
     import dev.keliver.compose.ui.graphics.StrokeCap
@@ -108,16 +108,16 @@ class ScreenNeedsNoOptInTest {
     """,
   )
 
-  /** One `CornerRadius`, Compose's own, for `drawRoundRect` and for `RoundRect(…)`. */
+  /** `CornerRadius` and `RoundRect` are Compose's own, as all of `androidx.compose.ui.geometry` is in a screen. */
   @Test fun roundCorners() = compiles(
     """
     import androidx.compose.runtime.Composable
     import androidx.compose.ui.geometry.CornerRadius
     import androidx.compose.ui.geometry.Rect
+    import androidx.compose.ui.geometry.RoundRect
     import androidx.compose.ui.geometry.Size
     import dev.keliver.compose.foundation.Canvas
     import dev.keliver.compose.ui.Modifier
-    import dev.keliver.compose.ui.geometry.RoundRect
     import dev.keliver.compose.ui.graphics.Color
     import dev.keliver.compose.ui.graphics.Path
 
@@ -142,7 +142,6 @@ class ScreenNeedsNoOptInTest {
   @Test fun shapesLayersAndText() = compiles(
     """
     import androidx.compose.runtime.Composable
-    import dev.keliver.calls.compose.ui.graphics.BlurEffect
     import dev.keliver.compose.foundation.background
     import dev.keliver.compose.foundation.shape.CircleShape
     import dev.keliver.compose.foundation.shape.RoundedCornerShape
@@ -151,9 +150,12 @@ class ScreenNeedsNoOptInTest {
     import dev.keliver.compose.material3.Text
     import dev.keliver.compose.ui.Modifier
     import dev.keliver.compose.ui.draw.clip
+    import dev.keliver.compose.ui.graphics.BlurEffect
     import dev.keliver.compose.ui.graphics.Color
     import dev.keliver.compose.ui.graphics.CompositingStrategy
+    import dev.keliver.compose.ui.graphics.RenderEffect
     import dev.keliver.compose.ui.graphics.Shape
+    import dev.keliver.compose.ui.graphics.TileMode
     import dev.keliver.compose.ui.graphics.TransformOrigin
     import dev.keliver.compose.ui.graphics.graphicsLayer
     import dev.keliver.compose.ui.text.TextStyle
@@ -170,6 +172,8 @@ class ScreenNeedsNoOptInTest {
 
     fun transformation(hidden: Boolean): VisualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None
 
+    fun blur(on: Boolean): RenderEffect? = if (on) BlurEffect(4f, 4f, TileMode.Decal) else null
+
     @Composable fun Texts(text: String, onText: (String) -> Unit) {
       Text(
         "Title",
@@ -179,6 +183,7 @@ class ScreenNeedsNoOptInTest {
           transformOrigin = TransformOrigin.Center
           compositingStrategy = CompositingStrategy.Offscreen
           renderEffect = BlurEffect(4f, 4f)
+          renderEffect = blur(true)
         },
         style = title.copy(fontSize = 24.sp),
       )

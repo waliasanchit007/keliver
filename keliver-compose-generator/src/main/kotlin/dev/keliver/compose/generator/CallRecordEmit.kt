@@ -72,8 +72,8 @@ class ValuesConfig(
   val widgetAliases: List<String> = emptyList(),
   /**
    * Producer keys a widget alias does not forward (the alias's typealias still names the type, and the producer stays on the
-   * mirror): one that takes a mirrored type with no widget-API name of its own (`TextFieldValue(annotatedString, …)`: the guest's
-   * `AnnotatedString` is the hand-written one, which this producer cannot take).
+   * mirror): one that takes a mirrored type a screen has another class of (`BlurEffect(…, edgeTreatment)`: a screen's `TileMode` is
+   * the hand-written one). The calls module has that producer by hand, in the widget API's package.
    */
   val widgetAliasSkip: Set<String> = emptySet(),
   /**
@@ -92,8 +92,8 @@ class ValuesConfig(
   /** `<lock key>#<parameter>` to a default that is another value on purpose, with the reason (DefaultsLock.kt). */
   val changedDefaults: Map<String, ChangedDefault> = emptyMap(),
   /**
-   * Mirrored types a screen names though no widget alias has them (`Matrix`, which `Path.transform` takes), each with the reason: with
-   * [widgetAliases], the types that do not get Keliver's marker ([CallRecordEmitter.screenTypes]).
+   * Mirrored types a screen names though no widget alias has them, each with the reason: with [widgetAliases], the types that do
+   * not get Keliver's marker ([CallRecordEmitter.screenTypes]).
    */
   val screenTypes: Map<String, String> = emptyMap(),
 ) {
