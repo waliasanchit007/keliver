@@ -18,6 +18,7 @@ package dev.keliver.compose.generator
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -196,6 +197,36 @@ class RemoteObjectEmitTest {
     assertTrue("initialValue = (wire.init[\"initialValue\"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.DrawerValue.entries.first()" in host)
     // The lock records the enum's type, so a Compose change of it fails append-only.
     assertEquals("androidx.compose.material3.DrawerValue", lock.remotes.getValue("androidx.compose.material3.DrawerState").types.getValue("@init.initialValue"))
+  }
+
+  /** Design §56: `confirmValueChange` is asked by the guest ahead, where the config says so; elsewhere it stays Compose's default. */
+  @Test fun aQuestionOfAnEnumIsAskedAhead() {
+    val fq = "androidx.compose.material3.SheetState"
+    val spec = "$fq#rememberModalBottomSheetState"
+    val argument = "androidx.compose.material3.rememberModalBottomSheetState#confirmValueChange"
+    fun emitAsked(spec: String, vararg asked: String): Pair<RemoteObjectEmitter.Result, Lock> {
+      val builder = LockBuilder(Lock("t"))
+      val cfg = Config(
+        "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+        askedAheadArguments = asked.toList(),
+      )
+      return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(spec)) to builder.build()
+    }
+    val (result, lock) = emitAsked(spec, argument)
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    assertTrue("confirmValueChange: (dev.keliver.compose.material3.SheetValue) -> kotlin.Boolean = { true }): SheetState" in guest, guest)
+    assertTrue("confirmValueChangeAhead.toWire()?.let { put(\"confirmValueChange\", it) }" in guest)
+    assertTrue("r.onAsked = confirmValueChangeAhead::onAsked" in guest)
+    assertTrue("confirmValueChange = dev.keliver.compose.core.composeui.rememberAskedAhead(wire, \"confirmValueChange\", report)" in host, host)
+    assertEquals("(androidx.compose.material3.SheetValue)->kotlin.Boolean", lock.remotes.getValue(fq).types["@init.confirmValueChange"])
+
+    val (without, plain) = emitAsked(spec)
+    assertTrue("confirmValueChange" !in without.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt").substringAfter("fun rememberModalBottomSheetState").substringBefore("{\n"))
+    assertEquals(null, plain.remotes.getValue(fq).types["@init.confirmValueChange"])
+    // An argument that is no such question is a mistake in the config, not a silent no.
+    val wrong = assertFailsWith<IllegalArgumentException> { emitAsked(spec, "androidx.compose.material3.rememberModalBottomSheetState#skipPartiallyExpanded") }
+    assertTrue("askedAheadArguments" in wrong.message.orEmpty(), wrong.message)
   }
 
   @Test fun aCommandThatReturnsAnEnumCrossesItsResult() {
