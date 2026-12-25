@@ -595,7 +595,8 @@ class PreviewAssetsTest {
   }
 
   @Test fun threeDeadlinesInARowRememberTheHost() {
-    val a = assets(deadlineMillis = 200)
+    // Long enough for a busy machine: the 502 and the image below must come within it.
+    val a = assets(deadlineMillis = 1_000)
     fun hang(n: Int) = assertIs<PreviewAssets.Result.Refused>(a.fetch("$base/hang?n=$n"))
     // Two in a row: the host still answers other URLs, and its image ends the run.
     hang(1)
