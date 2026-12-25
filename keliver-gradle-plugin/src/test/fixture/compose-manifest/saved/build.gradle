@@ -1,0 +1,32 @@
+// FixtureTest's saved enums: keliver-treehouse-guest's own source of what a guest saves, so that the test runs it on the guest's compiled
+// JS. A copy of the files, because the module itself would bring all of Keliver's guest runtime into this build.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+def guest = file('../../../../../../keliver-treehouse-guest/src')
+def commonSources = tasks.register('commonSources', Sync) {
+  from("$guest/commonMain/kotlin") { include '**/SavedEnums.kt', '**/SavedValues.kt' }
+  into layout.buildDirectory.dir('guest-sources/common')
+}
+def jsSources = tasks.register('jsSources', Sync) {
+  from("$guest/jsMain/kotlin") { include '**/SavedEnumsJs.kt' }
+  into layout.buildDirectory.dir('guest-sources/js')
+}
+
+kotlin {
+  js {
+    browser()
+  }
+
+  sourceSets {
+    commonMain {
+      kotlin.srcDir(commonSources)
+      dependencies {
+        implementation libs.jetbrains.compose.runtime
+        implementation libs.kotlinx.serialization.json
+      }
+    }
+    jsMain {
+      kotlin.srcDir(jsSources)
+    }
+  }
+}

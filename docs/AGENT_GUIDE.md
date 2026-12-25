@@ -62,7 +62,7 @@ Android's `viewModel()` and Hilt are not in a guest. Write an ordinary class tha
 | your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |
 | the host's storage, or your server | kept | kept | kept |
 
-When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. An enum or your own class needs a `Saver` in `rememberSaveable`. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
+When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing; a class of your own needs a `Saver`. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
 
 - **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. `remember(user) { … }` above `KeliverNavHost` works too, but loads again after a rotation.
 - **A screen that can be open twice:** use `remember(id) { DetailsState(id, repository) }` inside it, with a class of your own. It is freed with the screen (without retention, also while another screen covers it).

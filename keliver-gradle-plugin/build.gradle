@@ -41,6 +41,7 @@ dependencies {
   compileOnly libs.zipline.gradlePlugin
 
   testImplementation libs.junit
+  testImplementation libs.zipline // The engine that runs a fixture's compiled guest.
   testImplementation libs.assertk
   testImplementation gradleTestKit()
 
@@ -147,6 +148,7 @@ test {
   dependsOn(':keliver-protocol-guest:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-protocol-host:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-runtime:publishAllPublicationsToLocalMavenRepository')
+  dependsOn(':keliver-saved-enums-compiler:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-schema:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-tooling-codegen:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-tooling-lint:publishAllPublicationsToLocalMavenRepository')
@@ -168,6 +170,11 @@ test {
     include 'scripts/templates/ios-host/src/iosMain/kotlin/BundleIndex.kt'
   }
   inputs.files(generatedConstants).withPropertyName('generatedConstants').withPathSensitivity(PathSensitivity.RELATIVE)
+  // The compose-manifest fixture's :saved module copies these, and the nested build runs the published compiler plugin.
+  inputs.files(rootProject.fileTree(rootProject.projectDir) {
+    include 'keliver-treehouse-guest/src/*Main/kotlin/dev/keliver/treehouse/Saved*.kt'
+    include 'keliver-saved-enums-compiler/src/main/**'
+  }).withPropertyName('savedEnumSources').withPathSensitivity(PathSensitivity.RELATIVE)
 
   // MS4-54: AppComponentsPublishedToolTest copies app-components-fixture with plain file reads and runs the generator
   // and annotation it publishes to build/localMaven above (not on the test classpath). Declared as the real inputs, so
@@ -190,6 +197,7 @@ buildConfig {
 
   packageName('dev.keliver.gradle')
   buildConfigField("String", "redwoodVersion", "\"${project.version}\"")
+  buildConfigField("String", "KOTLIN_VERSION", "\"${libs.versions.kotlin.get()}\"")
   buildConfigField("String", "androidxCollectionCoordinates", "\"${libs.jetbrains.compose.collection.get()}\"")
 }
 
