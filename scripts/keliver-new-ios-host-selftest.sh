@@ -1062,7 +1062,8 @@ keliver_require_isolated_store "$DISP" "$APPB" > /dev/null || { echo "isolation 
 out="$( cd "$APPB" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "the app's bridge module bridge/build.gradle declares targets but not iosArm64()/iosSimulatorArm64()" && [ ! -e "$APPB/host-ios" ] \
   && ok "bridge modules: a module without the iOS targets is refused by the iOS scaffolder (nothing written)" || bad "bridge modules: no iOS targets (rc=$rc): $(printf '%s' "$out" | head -1)"
-printf 'kotlin {\n  jvm()\n  js()\n  iosArm64()\n  iosSimulatorArm64()\n}\n' > "$APPB/bridge/build.gradle"
+# No jvm(): the iOS host takes the module in iosMain alone, so an app with no Android host need not add it.
+printf 'kotlin {\n  js()\n  iosArm64()\n  iosSimulatorArm64()\n}\n' > "$APPB/bridge/build.gradle"
 out="$( cd "$APPB" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && printf '%s' "$out" | grepq -q '^  bridge modules   :bridge$' && cmp -s "$APPF/host-ios/build.gradle" "$APPB/host-ios/build.gradle" && cmp -s "$APPF/host-ios/settings.gradle" "$APPB/host-ios/settings.gradle" \
   && ok "bridge modules: with the module there, the iOS host's build is the one every 0.5 app gets (the line is read, not copied)" || bad "bridge modules: the iOS host of an app with one (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"

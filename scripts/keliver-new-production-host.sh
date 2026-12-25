@@ -705,6 +705,7 @@ ACTIVITY_ATTRS=""; LINE_BUILD_CONFIG=""; LINE_PROPERTIES=""; HOST_SCREEN_IMPORT=
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   # The system's predictive back, on for Android 14 and 15 too (16 has it on for the host's targetSdk 36): only then does the host
   # hear a back gesture's progress, and no bundle can switch it on later (docs/DEVICE_HOST.md, "Predictive back").
+  # The cost, onBackPressed and KEYCODE_BACK no longer called, is nothing in this activity, which has neither; its comment says it.
   ACTIVITY_ATTRS=$'\n            android:windowSoftInputMode="adjustResize"\n            android:enableOnBackInvokedCallback="true"'
   LINE_BUILD_CONFIG=$'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
   LINE_PROPERTIES=$'\n# The screen is edge to edge: the screens handle the window insets (statusBarsPadding,\n# imePadding, a Scaffold\'s padding; docs/DEVICE_HOST.md, "Edge to edge"). true pads the\n# whole screen to the safe area instead, for an app whose screens do not handle them.\n# Empty or false: edge to edge.\nkeliver.padRoot='

@@ -323,6 +323,13 @@ def check_targets(app, module_dir, kind, what='components host module'):
         if not (jvm or android or ios or other):
             # No target declared in this file (a kotlin { sourceSets { } } block only): a convention plugin declares them; not guessed at.
             continue
+        if kind == 'ios' and what == 'bridge module':
+            # The host takes it in iosMain alone (bridges/ios.gradle), which nothing compiles for the JVM.
+            if ios:
+                continue
+            raise Refusal("the app's %s %s/%s declares targets but not iosArm64()/iosSimulatorArm64(), which the iOS host needs "
+                          "from it. Add them explicitly (repeating a target a convention plugin declares is harmless), or take it "
+                          "out of bridgeModules." % (what, module_dir, name))
         if kind == 'ios' and not (jvm and ios):
             raise Refusal("the app's %s %s/%s declares targets but not %s: the iOS host needs the iOS targets "
                           "AND jvm() from it (its shared source set also compiles for the JVM). Add them explicitly "

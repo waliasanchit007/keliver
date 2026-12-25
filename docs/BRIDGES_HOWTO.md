@@ -170,7 +170,8 @@ Notes, from the generator's design: a primitive result is boxed (`done(KotlinBoo
 check `call.isCancelled` or set `call.onCancel` for long work. The closure runs off the main
 thread, and your callbacks run on `scope.main`. In Swift 6 it needs `@Sendable`. The iOS
 framework must `api`-depend on and `export` both your interface module and `keliver-bridge`:
-the one line in [Wire the module](#wire-the-module-one-line) does that.
+the one line in [Wire the module](#wire-the-module-one-line) writes that wiring (**not compiled**: no
+real module has been built through it yet, and no Swift class has used its export).
 
 ## Test it
 
@@ -220,7 +221,8 @@ That is a list of Gradle project paths in your app's own build, so the module is
 `settings.gradle` like any other. Both scaffolded hosts and the scaffolded editor read this line at
 every build. The hosts take the module from your app's build and depend on it, and the iOS framework
 exports it to Swift together with `keliver-bridge`. The editor compiles its `src/commonMain/kotlin`.
-To add or remove a module later, change the line: no host file changes.
+To add or remove a module later, change the line: no host file changes. (**Not compiled**: the
+scaffolders' self-tests check this wiring's text; no app's host has been built with a module in it.)
 
 | You still write | Where |
 |---|---|
@@ -235,8 +237,10 @@ line names a module your app does not have, the host's build stops and says whic
 - **An Android host embedded in another app** (`--embed`): the scaffolder prints the `includeBuild`
   lines for that app's `settings.gradle`, because it never edits your files.
 - **The 0.4 line** does not read this line: there you wire the module by hand.
-- **A host scaffolded before this** has no such wiring. Scaffold it again into a new directory and move
-  your own files over.
+- **A host scaffolded before this** has no such wiring, and the line does nothing there: a host you wired
+  by hand goes on building as it did. To move to the line, scaffold the host again into a new directory
+  and move your own files over, but not your own wiring: leave out your `includeBuild`, your
+  dependency on the module and, on iOS, your `api` and `export` lines for it and for `keliver-bridge`.
 
 ## The interface module's build
 

@@ -1195,7 +1195,7 @@ brname "$APPB" '"bridge"'; rm -rf "$APPB/host-android"; out="$(brhost)"; rc=$?
   && ok "bridge modules: a value that is not a list of project paths is refused" || bad "bridge modules: a bare string (rc=$rc): $(printf '%s' "$out" | head -1)"
 brname "$APPB" '[":bridge"]'
 out="$(brhost --embed --into "$APPB")"; rc=$?
-[ "$rc" = 0 ] && grep -q '^  for (m in bridgeModules) api(project(m))$' "$APPB/keliver-host/build.gradle" && ! printf '%s' "$out" | grepq -q 'keliver-app:bridge' \
+[ "$rc" = 0 ] && grep -q '^  for (m in bridgeModules) api(project(m))$' "$APPB/keliver-host/build.gradle" && grep -q '^if (!(bridgeModules instanceof List) ' "$APPB/keliver-host/build.gradle" && ! printf '%s' "$out" | grepq -q 'keliver-app:bridge' \
   && ok "bridge modules: --embed into the app's own build depends on the module itself (api: the app names its types)" || bad "bridge modules: --embed into the app (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 EXB="$DISP/bridge-embed-other"; mkdir -p "$EXB"; printf "rootProject.name = 'other'\n" > "$EXB/settings.gradle"
 out="$(brhost --embed --into "$EXB")"; rc=$?
