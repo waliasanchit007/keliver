@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.ui.graphics.drawscope
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.graphics.drawscope.DrawStyle`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface DrawStyle : dev.keliver.calls.runtime.CallRecorded {
 }
 @dev.keliver.calls.runtime.InternalCallApi
@@ -16,6 +17,7 @@ internal class DrawStyleCall(call: dev.keliver.calls.runtime.CallRecord, fieldVa
 internal val NotPassedDrawStyle: DrawStyle = DrawStyleCall(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.graphics.drawscope.Stroke`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Stroke @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val width: kotlin.Float get() = readValues("Stroke.width").let { v -> if (v.containsKey("width")) v["width"] as kotlin.Float else 0.0f }
@@ -39,6 +41,7 @@ public class Stroke @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 }
 
 /** `androidx.compose.ui.graphics.drawscope.Stroke#<init>(width:Float,miter:Float,cap:StrokeCap,join:StrokeJoin,pathEffect:PathEffect?)`, recorded: the host makes the same call (lock tag 457). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Stroke(
   width: kotlin.Float? = null,
   miter: kotlin.Float? = null,

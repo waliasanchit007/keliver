@@ -3,6 +3,10 @@
  * (KeliverHost.kt has what the host does). A rotation recreates this activity,
  * not the host: nothing is looked up or loaded again. Scaffolded by
  * keliver-new-production-host.sh.
+ *
+ * Back: the manifest has enableOnBackInvokedCallback="true" (Android's predictive back), so from
+ * Android 14 the system calls neither Activity.onBackPressed() nor a KEYCODE_BACK handler here. For a
+ * back of your own use onBackPressedDispatcher.addCallback or Compose's BackHandler.
  */
 package @@PACKAGE@@
 

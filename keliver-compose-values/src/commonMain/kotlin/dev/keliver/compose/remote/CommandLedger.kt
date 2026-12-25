@@ -15,6 +15,8 @@
  */
 package dev.keliver.compose.remote
 
+import dev.keliver.compose.wire.KeliverGeneratedApi
+
 /**
  * What the host has already run of a guest state's commands (`ScrollState`, `LazyListState`): the last
  * sequence number it ran, by the guest state's id. It lives beside the host's widgets, not beside the
@@ -24,6 +26,7 @@ package dev.keliver.compose.remote
  *
  * Main thread only (the renderer's). Bounded: the oldest states are forgotten past [LIMIT].
  */
+@KeliverGeneratedApi
 public object CommandLedger {
   private const val LIMIT = 1024
   private val last = LinkedHashMap<Int, Int>()

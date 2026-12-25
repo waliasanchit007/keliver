@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.ui
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.Alignment`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface Alignment : dev.keliver.calls.runtime.CallRecorded {
   /** `androidx.compose.ui.Alignment#align(size:IntSize,space:IntSize,layoutDirection:LayoutDirection)` on a recorded value: the call carries the receiver (lock tag 306). */
   public fun align(
@@ -49,6 +50,7 @@ public interface Alignment : dev.keliver.calls.runtime.CallRecorded {
 internal class AlignmentCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), Alignment
 
 /** Guest mirror of `androidx.compose.ui.BiasAbsoluteAlignment`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class BiasAbsoluteAlignment @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.Alignment {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val horizontalBias: kotlin.Float get() = (readValues("BiasAbsoluteAlignment.horizontalBias")["horizontalBias"] as kotlin.Float)
@@ -72,6 +74,7 @@ public class BiasAbsoluteAlignment @dev.keliver.calls.runtime.InternalCallApi co
 }
 
 /** Guest mirror of `androidx.compose.ui.BiasAlignment`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class BiasAlignment @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.Alignment {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val horizontalBias: kotlin.Float get() = (readValues("BiasAlignment.horizontalBias")["horizontalBias"] as kotlin.Float)
@@ -95,6 +98,7 @@ public class BiasAlignment @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.ui.FrameRateCategory`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FrameRateCategory @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.FrameRateCategory.Companion#Default`, recorded: the host makes the same call (lock tag 320). */
@@ -107,6 +111,7 @@ public class FrameRateCategory @dev.keliver.calls.runtime.InternalCallApi constr
 }
 
 /** `androidx.compose.ui.BiasAbsoluteAlignment#<init>(horizontalBias:Float,verticalBias:Float)`, recorded: the host makes the same call (lock tag 316). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun BiasAbsoluteAlignment(
   horizontalBias: kotlin.Float,
   verticalBias: kotlin.Float,
@@ -122,6 +127,7 @@ public fun BiasAbsoluteAlignment(
 )
 
 /** `androidx.compose.ui.BiasAlignment#<init>(horizontalBias:Float,verticalBias:Float)`, recorded: the host makes the same call (lock tag 318). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun BiasAlignment(
   horizontalBias: kotlin.Float,
   verticalBias: kotlin.Float,

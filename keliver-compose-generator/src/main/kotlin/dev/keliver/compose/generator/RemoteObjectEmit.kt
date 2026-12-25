@@ -451,6 +451,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     return out
   }
 
+  /** The defaults the host's creator uses for the factory's arguments a bundle does not have ([wireTypes]' `@init.<name>` keys). */
+  private fun initDefaults(fq: String, factory: KmFunction?): Map<String, String> =
+    if (fq in config.handWrittenFactories) emptyMap() else factoryParams(packageOf(fq), factory).defaults.mapKeys { (name, _) -> "@init.$name" }
+
   /** `<command key>#<argument>` to its type, for each optional argument of a command that crosses. */
   private fun optionalArguments(fq: String, crossing: List<Member>): Map<String, String> {
     val commands = commandsOf(fq)
@@ -510,7 +514,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       // An optional argument of a command (`enumDefaultCommands`) is a new key an older host reads by name and ignores, so it
       // has a lock entry of its own, `<command>#<argument>`, which raises the group's level (design §45.8). No code is made of it.
       val argumentKeys = optionalArguments(fq, crossing)
-      val entry = lock.remote(fq, crossing.map { it.key } + argumentKeys.keys, wireTypes(fq, crossing, factory) + argumentKeys)
+      val entry = lock.remote(fq, crossing.map { it.key } + argumentKeys.keys, wireTypes(fq, crossing, factory) + argumentKeys, initDefaults(fq, factory))
       val tag = { m: Member -> entry.params.getValue(m.key) }
       val factoryFunction = factory?.name ?: simple(fq)
       classes += ClassReport(fq, entry.tag, members, factoryFunction)

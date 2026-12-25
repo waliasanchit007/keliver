@@ -147,7 +147,7 @@ private fun StringBuilder.stateSection(retentionExample: String) {
   append("| your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |\n")
   append("| the host's storage, or your server | kept | kept | kept |\n\n")
   append("When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. ")
-  append("A new release of your app starts them clean. An enum or your own class needs a `Saver` in `rememberSaveable`. ")
+  append("A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing; a class of your own needs a `Saver`. ")
   append("Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. ")
   append("On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.\n\n")
   append("- **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. ")

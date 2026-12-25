@@ -143,6 +143,30 @@ if [ "$KELIVER_LINE" = 0.5 ]; then
         implementation("dev.keliver:portal-preview:'"$KELIVER_VERSION"'")
         implementation("dev.keliver:portal-compose-render:'"$KELIVER_VERSION"'")'
 fi
+# The app's bridge modules (docs/BRIDGES_HOWTO.md; the 0.5 line): read from keliver.portal.json at every build, as both hosts do.
+BRIDGE_TOP=""; BRIDGE_SRC=""; BRIDGE_DEPS=""
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  BRIDGE_TOP='// Your app'"'"'s bridge modules ("bridgeModules" in keliver.portal.json, docs/BRIDGES_HOWTO.md): your presenters name their
+// interfaces, so this build compiles each module'"'"'s own source. What the processor generates from it is not here (Zipline has
+// no wasm target): give the presenter a fake in the preview.
+val bridgeModules = file("../keliver.portal.json").takeIf { it.isFile }
+  ?.let { (groovy.json.JsonSlurper().parseText(it.readText()) as Map<*, *>)["bridgeModules"] as List<*>? }.orEmpty()
+val bridgeSources = bridgeModules.map { m ->
+  file("../" + m.toString().removePrefix(":").replace(":", "/") + "/src/commonMain/kotlin").also {
+    require(it.isDirectory) { "bridgeModules in keliver.portal.json names $m, but there is no $it: create that module, or take it out of bridgeModules." }
+  }
+}
+
+'
+  BRIDGE_SRC='      kotlin.srcDirs(bridgeSources)
+'
+  BRIDGE_DEPS='        // The annotations an interface carries, and BridgeCallFailed, which a presenter catches.
+        if (bridgeSources.isNotEmpty()) {
+          implementation("dev.keliver:keliver-bridge-annotations:'"$KELIVER_VERSION"'")
+          implementation("dev.keliver:keliver-bridge:'"$KELIVER_VERSION"'")
+        }
+'
+fi
 [ -f "$APP/keliver.portal.json" ] || echo "note: no keliver.portal.json here — the relay will use defaults"
 [ -e "$APP/editor" ] && { echo "refusing to overwrite $APP/editor"; exit 1; }
 
@@ -195,7 +219,7 @@ plugins {
   id("org.jetbrains.compose") version "$EDITOR_COMPOSE"
 }
 
-kotlin {
+${BRIDGE_TOP}kotlin {
   wasmJs {
     browser { commonWebpackConfig { outputFileName = "$LOWER-editor.js" } }
     binaries.executable()
@@ -203,10 +227,10 @@ kotlin {
   sourceSets {
     val wasmJsMain by getting {
 $( for d in "${SRC_DIRS[@]:-}"; do [ -n "$d" ] && printf '      kotlin.srcDir("../%s")\n' "$d"; done )
-      dependencies {
+${BRIDGE_SRC}      dependencies {
 $( [ -n "$APP_SRC_DEPS" ] && printf '%s' "$APP_SRC_DEPS" )
 $EDITOR_DEPS
-        // Apps compile flow{} declarations into the editor alongside their
+${BRIDGE_DEPS}        // Apps compile flow{} declarations into the editor alongside their
         // presenters. portal-flow is deliberately independent of the shell.
         implementation("dev.keliver:portal-flow:$KELIVER_VERSION")
         implementation(compose.runtime)

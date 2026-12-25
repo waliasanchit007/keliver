@@ -46,10 +46,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * The guest's saved values (a `SaveableStateRegistry`'s) as the text of a [StateSnapshot], and back.
  *
  * What it takes is what Compose's own `autoSaver` takes on Android (a `Bundle`'s types), as far as a guest has them: null, String,
- * Boolean, Char, every number, lists, sets, maps, pairs, triples, arrays, and the snapshot states and collections that hold them.
- * What it cannot take is a value whose class only the app knows: an enum, a class of the app's own. A `Bundle` saves an enum by
- * its class's name; a guest has no way from a name to a class. Such a value is left out (the screen starts it from its `init`),
- * the others are saved, and its type is named in [Encoded.notSaved]. The app's fix is Compose's own: a `Saver`.
+ * Boolean, Char, every number, an enum's constant, lists, sets, maps, pairs, triples, arrays, and the snapshot states and collections
+ * that hold them. An enum is saved as in a `Bundle`, by its class's name and its own ([savedEnumId]).
+ * What it cannot take is a value whose class only the app knows, a class of the app's own. Such a value is left out (the screen
+ * starts it from its `init`), the others are saved, and its type is named in [Encoded.notSaved]. The app's fix is Compose's own: a
+ * `Saver`.
  *
  * The form is private to a bundle (the host never reads it, and gives it back to the same bundle only), so it has no version.
  * null, a String, a Boolean and an Int are themselves; everything else is an array that starts with its kind.
@@ -64,7 +65,14 @@ internal object SavedValues {
   }
 
   fun decode(text: String): Map<String, List<Any?>> =
-    (Json.parseToJsonElement(text) as JsonObject).mapValues { (_, list) -> (list as JsonArray).map(::value) }
+    (Json.parseToJsonElement(text) as JsonObject).mapValues { (_, list) -> (list as JsonArray).map(::restoredValue) }
+
+  /** What one provider gets back: null (as if it had saved nothing) when an enum's constant in it is no longer there. */
+  private fun restoredValue(element: JsonElement): Any? = try {
+    value(element)
+  } catch (_: NoSuchConstant) {
+    null
+  }
 
   /** What one provider gave: itself, or null (as if it had saved nothing) when it holds something that cannot be saved. */
   private fun providedValue(value: Any?, notSaved: MutableSet<String>): JsonElement = try {
@@ -131,6 +139,8 @@ internal object SavedValues {
     is Float -> tagged("f", number(value))
 
     is Char -> tagged("c", JsonPrimitive(value.toString()))
+
+    is Enum<*> -> tagged("E", JsonPrimitive(enumId(value) ?: throw CannotSave(typeName(value))), JsonPrimitive(value.name))
 
     // The primitive states first: each is a MutableState too, and a screen reads `intValue` from what comes back.
     is MutableIntState -> tagged("SI", number(value.intValue))
@@ -203,6 +213,7 @@ internal object SavedValues {
       "d" -> first().toDouble()
       "f" -> first().toFloat()
       "c" -> first().single()
+      "E" -> texts().let { (id, name) -> savedEnum(id, name) ?: throw NoSuchConstant() }
       "SI" -> mutableIntStateOf(first().toInt())
       "SL" -> mutableLongStateOf(first().toLong())
       "SF" -> mutableFloatStateOf(first().toFloat())
@@ -261,7 +272,12 @@ internal object SavedValues {
     },
   )
 
+  /** The class's name, when it leads back to [value] itself: of two enums with one name (in two modules), the second is not saved. */
+  private fun enumId(value: Enum<*>): String? = savedEnumId(value)?.takeIf { savedEnum(it, value.name) === value }
+
   private class CannotSave(val type: String) : Exception(type)
+
+  private class NoSuchConstant : Exception()
 
   /** A type that will not be saved, and what a developer is told about it. */
   class Unsavable(val type: String, val advice: String)
@@ -277,6 +293,7 @@ internal object SavedValues {
     val saver = when (found) {
       is SnapshotMutableState<*> -> "use one of Compose's own policies"
 
+      // One the build did not register: its module is another than the bundle's, which does not name it.
       is Enum<*> -> "pass a Saver: " + if (value is SnapshotMutableState<*>) {
         "rememberSaveable(stateSaver = Saver({ it.name }, { $type.valueOf(it) })) { mutableStateOf(…) }"
       } else {
@@ -299,6 +316,8 @@ internal object SavedValues {
     is MutableIntState, is MutableLongState, is MutableFloatState, is MutableDoubleState -> null
 
     is BooleanArray, is ByteArray, is ShortArray, is IntArray, is LongArray, is FloatArray, is DoubleArray, is CharArray -> null
+
+    is Enum<*> -> if (enumId(value) != null) null else value
 
     is SnapshotMutableState<*> -> if (hasComposesPolicy(value)) firstUnsavable(value.value) else value
 

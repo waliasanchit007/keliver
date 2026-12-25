@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.foundation
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.foundation.BorderStroke`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class BorderStroke @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val width: dev.keliver.compose.ui.unit.Dp get() = (readValues("BorderStroke.width")["width"] as dev.keliver.compose.ui.unit.Dp)
@@ -30,16 +31,19 @@ public class BorderStroke @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** Guest mirror of `androidx.compose.foundation.Indication`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface Indication : dev.keliver.calls.runtime.CallRecorded {
 }
 
 /** Guest mirror of `androidx.compose.foundation.IndicationNodeFactory`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface IndicationNodeFactory : dev.keliver.calls.runtime.CallRecorded, dev.keliver.calls.compose.foundation.Indication {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class IndicationNodeFactoryCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), IndicationNodeFactory
 
 /** Guest mirror of `androidx.compose.foundation.MarqueeAnimationMode`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class MarqueeAnimationMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.MarqueeAnimationMode.Companion#Immediately`, recorded: the host makes the same call (lock tag 83). */
@@ -50,6 +54,7 @@ public class MarqueeAnimationMode @dev.keliver.calls.runtime.InternalCallApi con
 }
 
 /** Guest mirror of `androidx.compose.foundation.MarqueeSpacing`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface MarqueeSpacing : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
     /** `androidx.compose.foundation.MarqueeSpacing.Companion#fractionOfContainer(fraction:Float)`, recorded: the host makes the same call (lock tag 86). */
@@ -69,6 +74,7 @@ public interface MarqueeSpacing : dev.keliver.calls.runtime.CallRecorded {
 internal class MarqueeSpacingCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), MarqueeSpacing
 
 /** Guest mirror of `androidx.compose.foundation.MutatePriority`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class MutatePriority @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.MutatePriority#Default`, recorded: the host makes the same call (lock tag 87). */
@@ -81,6 +87,7 @@ public class MutatePriority @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** `androidx.compose.foundation.BorderStroke#<init>(width:Dp,brush:Brush)`, recorded: the host makes the same call (lock tag 80). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun BorderStroke(
   width: dev.keliver.compose.ui.unit.Dp,
   brush: dev.keliver.calls.compose.ui.graphics.Brush,
@@ -96,6 +103,7 @@ public fun BorderStroke(
 )
 
 /** `androidx.compose.foundation.BorderStroke(width:Dp,color:Color)`, recorded: the host makes the same call (lock tag 82). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun BorderStroke(
   width: dev.keliver.compose.ui.unit.Dp,
   color: dev.keliver.compose.ui.graphics.Color,
@@ -110,6 +118,7 @@ public fun BorderStroke(
 )
 
 /** `androidx.compose.foundation.MarqueeSpacing(spacing:Dp)`, recorded: the host makes the same call (lock tag 85). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun MarqueeSpacing(
   spacing: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.foundation.MarqueeSpacing = dev.keliver.calls.compose.foundation.MarqueeSpacingCall(

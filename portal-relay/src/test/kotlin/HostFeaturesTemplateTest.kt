@@ -113,6 +113,21 @@ class HostFeaturesTemplateTest {
     assertFalse(File(src, "line-0.4/android").exists() && File(src, "line-0.4/android/KeliverPlatformSignals.kt").exists())
   }
 
+  /**
+   * The 0.5 line declares `keliver.backGesture@1`, and `TreehouseContent` forwards the gesture on BOTH platforms (each end's behaviour
+   * is tested in keliver-treehouse-host-composeui and keliver-treehouse-host). The 0.4 line's libraries have none of it.
+   */
+  @Test
+  fun theBackGestureIsDeclaredWhereBothPlatformsForwardIt() {
+    val content = File("../keliver-treehouse-host-composeui/src")
+    val android = File(content, "androidMain/kotlin/dev/keliver/treehouse/composeui/TreehouseContent.android.kt").readText()
+    val ios = File(content, "iosMain/kotlin/dev/keliver/treehouse/composeui/BackGesture.kt").readText()
+    assertTrue("this@toAndroid.handleOnBackProgressed(" in android && "this@toAndroid.handleOnBackCancelled()" in android)
+    assertTrue("callbacks.progressed(" in ios && "callbacks.cancelled()" in ios)
+    assertTrue(KeliverHostFeatures.BACK_GESTURE_1 in declared.getValue("0.5"))
+    assertFalse(KeliverHostFeatures.BACK_GESTURE_1 in declared.getValue("0.4"))
+  }
+
   /** Names outside `keliver.` are an app's own; Keliver neither defines nor checks them. */
   @Test
   fun everyKeliverNameALineDeclaresIsOneKeliverDefines() {

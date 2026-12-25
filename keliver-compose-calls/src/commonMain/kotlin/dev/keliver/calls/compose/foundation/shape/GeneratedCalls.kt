@@ -7,14 +7,17 @@ package dev.keliver.calls.compose.foundation.shape
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.foundation.shape.AbsoluteCutCornerShape`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class AbsoluteCutCornerShape @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.shape.CornerBasedShape, dev.keliver.calls.compose.ui.graphics.Shape, dev.keliver.calls.compose.ui.graphics.Interpolatable {
 }
 
 /** Guest mirror of `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class AbsoluteRoundedCornerShape @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.shape.CornerBasedShape, dev.keliver.calls.compose.ui.graphics.Shape, dev.keliver.calls.compose.ui.graphics.Interpolatable {
 }
 
 /** Guest mirror of `androidx.compose.foundation.shape.CornerBasedShape`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface CornerBasedShape : dev.keliver.calls.runtime.CallRecorded, dev.keliver.calls.compose.ui.graphics.Shape, dev.keliver.calls.compose.ui.graphics.Interpolatable {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `CornerBasedShape.topStart` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -63,20 +66,24 @@ public interface CornerBasedShape : dev.keliver.calls.runtime.CallRecorded, dev.
 internal class CornerBasedShapeCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), CornerBasedShape
 
 /** Guest mirror of `androidx.compose.foundation.shape.CornerSize`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface CornerSize : dev.keliver.calls.runtime.CallRecorded {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class CornerSizeCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), CornerSize
 
 /** Guest mirror of `androidx.compose.foundation.shape.CutCornerShape`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class CutCornerShape @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.shape.CornerBasedShape, dev.keliver.calls.compose.ui.graphics.Shape, dev.keliver.calls.compose.ui.graphics.Interpolatable {
 }
 
 /** Guest mirror of `androidx.compose.foundation.shape.RoundedCornerShape`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class RoundedCornerShape @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.shape.CornerBasedShape, dev.keliver.calls.compose.ui.graphics.Shape, dev.keliver.calls.compose.ui.graphics.Interpolatable {
 }
 
 /** `androidx.compose.foundation.shape.AbsoluteCutCornerShape#<init>(topLeft:CornerSize,topRight:CornerSize,bottomRight:CornerSize,bottomLeft:CornerSize)`, recorded: the host makes the same call (lock tag 159). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteCutCornerShape(
   topLeft: dev.keliver.calls.compose.foundation.shape.CornerSize,
   topRight: dev.keliver.calls.compose.foundation.shape.CornerSize,
@@ -95,6 +102,7 @@ public fun AbsoluteCutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 160). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteCutCornerShape(
   corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
@@ -107,6 +115,7 @@ public fun AbsoluteCutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 161). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteCutCornerShape(
   percent: kotlin.Int,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
@@ -119,6 +128,7 @@ public fun AbsoluteCutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 162). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteCutCornerShape(
   size: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
@@ -131,6 +141,7 @@ public fun AbsoluteCutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 163). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteCutCornerShape(
   size: kotlin.Float,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
@@ -143,6 +154,7 @@ public fun AbsoluteCutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeft:Dp,topRight:Dp,bottomRight:Dp,bottomLeft:Dp)`, recorded: the host makes the same call (lock tag 164). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteCutCornerShape(
   topLeft: dev.keliver.compose.ui.unit.Dp? = null,
   topRight: dev.keliver.compose.ui.unit.Dp? = null,
@@ -161,6 +173,7 @@ public fun AbsoluteCutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeft:Float,topRight:Float,bottomRight:Float,bottomLeft:Float)`, recorded: the host makes the same call (lock tag 165). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteCutCornerShape(
   topLeft: kotlin.Float? = null,
   topRight: kotlin.Float? = null,
@@ -179,6 +192,7 @@ public fun AbsoluteCutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeftPercent:Int,topRightPercent:Int,bottomRightPercent:Int,bottomLeftPercent:Int)`, recorded: the host makes the same call (lock tag 166). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteCutCornerShape(
   topLeftPercent: kotlin.Int? = null,
   topRightPercent: kotlin.Int? = null,
@@ -197,6 +211,7 @@ public fun AbsoluteCutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape#<init>(topLeft:CornerSize,topRight:CornerSize,bottomRight:CornerSize,bottomLeft:CornerSize)`, recorded: the host makes the same call (lock tag 167). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteRoundedCornerShape(
   topLeft: dev.keliver.calls.compose.foundation.shape.CornerSize,
   topRight: dev.keliver.calls.compose.foundation.shape.CornerSize,
@@ -215,6 +230,7 @@ public fun AbsoluteRoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 168). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteRoundedCornerShape(
   corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
@@ -227,6 +243,7 @@ public fun AbsoluteRoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 169). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteRoundedCornerShape(
   percent: kotlin.Int,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
@@ -239,6 +256,7 @@ public fun AbsoluteRoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 170). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteRoundedCornerShape(
   size: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
@@ -251,6 +269,7 @@ public fun AbsoluteRoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 171). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteRoundedCornerShape(
   size: kotlin.Float,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
@@ -263,6 +282,7 @@ public fun AbsoluteRoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft:Dp,topRight:Dp,bottomRight:Dp,bottomLeft:Dp)`, recorded: the host makes the same call (lock tag 172). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteRoundedCornerShape(
   topLeft: dev.keliver.compose.ui.unit.Dp? = null,
   topRight: dev.keliver.compose.ui.unit.Dp? = null,
@@ -281,6 +301,7 @@ public fun AbsoluteRoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft:Float,topRight:Float,bottomRight:Float,bottomLeft:Float)`, recorded: the host makes the same call (lock tag 173). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteRoundedCornerShape(
   topLeft: kotlin.Float? = null,
   topRight: kotlin.Float? = null,
@@ -299,6 +320,7 @@ public fun AbsoluteRoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeftPercent:Int,topRightPercent:Int,bottomRightPercent:Int,bottomLeftPercent:Int)`, recorded: the host makes the same call (lock tag 174). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun AbsoluteRoundedCornerShape(
   topLeftPercent: kotlin.Int? = null,
   topRightPercent: kotlin.Int? = null,
@@ -317,9 +339,11 @@ public fun AbsoluteRoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.CircleShape`, recorded: the host makes the same call (lock tag 175). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val CircleShape: dev.keliver.calls.compose.foundation.shape.RoundedCornerShape get() = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(dev.keliver.calls.runtime.CallRecord(175))
 
 /** `androidx.compose.foundation.shape.CornerSize(percent:Int)`, recorded: the host makes the same call (lock tag 178). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CornerSize(
   percent: kotlin.Int,
 ): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
@@ -332,6 +356,7 @@ public fun CornerSize(
 )
 
 /** `androidx.compose.foundation.shape.CornerSize(size:Dp)`, recorded: the host makes the same call (lock tag 179). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CornerSize(
   size: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
@@ -344,6 +369,7 @@ public fun CornerSize(
 )
 
 /** `androidx.compose.foundation.shape.CornerSize(size:Float)`, recorded: the host makes the same call (lock tag 180). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CornerSize(
   size: kotlin.Float,
 ): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
@@ -356,6 +382,7 @@ public fun CornerSize(
 )
 
 /** `androidx.compose.foundation.shape.CutCornerShape#<init>(topStart:CornerSize,topEnd:CornerSize,bottomEnd:CornerSize,bottomStart:CornerSize)`, recorded: the host makes the same call (lock tag 181). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CutCornerShape(
   topStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
   topEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
@@ -374,6 +401,7 @@ public fun CutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.CutCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 182). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CutCornerShape(
   corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
 ): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
@@ -386,6 +414,7 @@ public fun CutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.CutCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 183). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CutCornerShape(
   percent: kotlin.Int,
 ): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
@@ -398,6 +427,7 @@ public fun CutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.CutCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 184). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CutCornerShape(
   size: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
@@ -410,6 +440,7 @@ public fun CutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.CutCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 185). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CutCornerShape(
   size: kotlin.Float,
 ): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
@@ -422,6 +453,7 @@ public fun CutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.CutCornerShape(topStart:Dp,topEnd:Dp,bottomEnd:Dp,bottomStart:Dp)`, recorded: the host makes the same call (lock tag 186). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CutCornerShape(
   topStart: dev.keliver.compose.ui.unit.Dp? = null,
   topEnd: dev.keliver.compose.ui.unit.Dp? = null,
@@ -440,6 +472,7 @@ public fun CutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.CutCornerShape(topStart:Float,topEnd:Float,bottomEnd:Float,bottomStart:Float)`, recorded: the host makes the same call (lock tag 187). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CutCornerShape(
   topStart: kotlin.Float? = null,
   topEnd: kotlin.Float? = null,
@@ -458,6 +491,7 @@ public fun CutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.CutCornerShape(topStartPercent:Int,topEndPercent:Int,bottomEndPercent:Int,bottomStartPercent:Int)`, recorded: the host makes the same call (lock tag 188). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CutCornerShape(
   topStartPercent: kotlin.Int? = null,
   topEndPercent: kotlin.Int? = null,
@@ -476,6 +510,7 @@ public fun CutCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.RoundedCornerShape#<init>(topStart:CornerSize,topEnd:CornerSize,bottomEnd:CornerSize,bottomStart:CornerSize)`, recorded: the host makes the same call (lock tag 189). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundedCornerShape(
   topStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
   topEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
@@ -494,6 +529,7 @@ public fun RoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.RoundedCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 190). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundedCornerShape(
   corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
 ): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
@@ -506,6 +542,7 @@ public fun RoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.RoundedCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 191). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundedCornerShape(
   percent: kotlin.Int,
 ): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
@@ -518,6 +555,7 @@ public fun RoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.RoundedCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 192). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundedCornerShape(
   size: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
@@ -530,6 +568,7 @@ public fun RoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.RoundedCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 193). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundedCornerShape(
   size: kotlin.Float,
 ): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
@@ -542,6 +581,7 @@ public fun RoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.RoundedCornerShape(topStart:Dp,topEnd:Dp,bottomEnd:Dp,bottomStart:Dp)`, recorded: the host makes the same call (lock tag 194). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundedCornerShape(
   topStart: dev.keliver.compose.ui.unit.Dp? = null,
   topEnd: dev.keliver.compose.ui.unit.Dp? = null,
@@ -560,6 +600,7 @@ public fun RoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.RoundedCornerShape(topStart:Float,topEnd:Float,bottomEnd:Float,bottomStart:Float)`, recorded: the host makes the same call (lock tag 195). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundedCornerShape(
   topStart: kotlin.Float? = null,
   topEnd: kotlin.Float? = null,
@@ -578,6 +619,7 @@ public fun RoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.RoundedCornerShape(topStartPercent:Int,topEndPercent:Int,bottomEndPercent:Int,bottomStartPercent:Int)`, recorded: the host makes the same call (lock tag 196). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundedCornerShape(
   topStartPercent: kotlin.Int? = null,
   topEndPercent: kotlin.Int? = null,
@@ -596,4 +638,5 @@ public fun RoundedCornerShape(
 )
 
 /** `androidx.compose.foundation.shape.ZeroCornerSize`, recorded: the host makes the same call (lock tag 197). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val ZeroCornerSize: dev.keliver.calls.compose.foundation.shape.CornerSize get() = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(dev.keliver.calls.runtime.CallRecord(197))

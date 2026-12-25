@@ -56,7 +56,7 @@ generated file.
 |---|---|---|---|
 | **Add nothing under a level that already exists** (under `@1`, say). Anything new gets a higher level than the base branch has | Two pull requests both add a property at level 2 | A host with only the first says "level 2" and takes a bundle that needs the second. The property is ignored; an unknown widget takes the content down | `scripts/keliver-lock-levels-check.py` on pull requests. **On a push to main it only reports after the merge** |
 | **A field added to an existing entry needs a default** | A required `elevation` on an existing modifier | A new host cannot decode bundles built before it: the content goes down | `WireDefaults.kt` (`WireDefaultsTest`), with nine named exceptions from before the freeze. Extras: `ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`. **Not checked for app components** |
-| **A modifier member's default is final:** never added later, never taken away, never given another value. A guest leaves out a member that equals its default | `enabled = true` becomes `enabled = false` | A released host fills in its own default and does the opposite. If it has none, the content goes down | Taken away, extras: `ExtrasLockTest.theLockRecordsEachMembersDefault`. Added later, extras: `theLockIsAppendOnlyFromTheFrozenCopy` (after the freeze). **Another value: nothing** |
+| **A default that a guest leaves out is final:** never added later, never taken away, never given another value. That is a modifier member's, a widget parameter's whose default is an expression, a `*Defaults` factory's, and a recorded value's or scope member's | `enabled = true` becomes `enabled = false` | A released host fills in its own default and does the opposite. If it has none, the content goes down | The locks record each one's text (`defaults`; `value` in the extras' lock), and the generator refuses another text or none: `DefaultsLockTest`; extras (modifiers): `ExtrasLockTest.aModifierExtrasChangedDefaultIsRefused`, `theLockRecordsEachMembersDefault`. Added later, extras: `theLockIsAppendOnlyFromTheFrozenCopy` (after the freeze). The same value written differently: list it in the config's `sameDefaults`; to keep the old value: `defaultOverrides` (not for a factory). **Not checked: a name whose own value changes in Compose (`ButtonDefaults.shape`), and app components** |
 
 ### JSON inside values
 
@@ -78,6 +78,15 @@ generated file.
 | **A host report is one event: tag -1000, args `[-1 - w0, -1 - w1, …, handle]`.** All are `Int`s; each word is 0 or more before encoding; one handle, 0 or more, stands last. Words keep their place, unit and packing. New words are only appended; a new meaning is a new kind. Reports without a kind word never get one. Acknowledgement status 3 is never used. Guests read single `Int`s on tag 1000 for ever. An acknowledgement report holds acknowledgements only: every word is one | A float, string or second handle in the args; a word inserted before others | Bad args: released bundles drop the report and say "unknown event -1000"; positions, drags and scroll values stop. Inserted word: read as another value, silently | `DefaultGuestProtocolAdapterTest`, `FastGuestProtocolAdapterTest`, `ReportUiEventTest`, `HostReportsTest`. Word order and meaning: **nothing** |
 | A Zipline service between guest and host keeps its functions' signatures | A new parameter on a host service's function. **A new function is unsafe too:** a released host lacks it, and no level stops the bundle. Use a new service, or handle the failed call | The guest's call fails | `ziplineApiCheck` against each module's `api/zipline-api.toml`, until someone runs `ziplineApiDump`, which accepts either change |
 | The name a service is bound under never changes (`HostHttp`, `HostSqlDriver`, `PortalPresenter`, `KeliverTrace`) | Renaming `HostHttp` in the host templates | The guest does not find the service | **Nothing** but the reference app's CI run |
+
+### What a build writes into a guest
+
+`keliver-saved-enums-compiler`, applied by the Gradle plugin, writes calls to `keliver-treehouse-guest` into a guest's own code. An app may
+have the plugin at one version and the library at another, and a published library may already hold such calls.
+
+| Rule | A change that breaks it | In a build, then | Checked by |
+|---|---|---|---|
+| **`registerSavedEnum(String, KClass, () -> Array)` is never changed or removed.** Add a function with a new name | A fourth parameter | An older plugin warns and registers nothing: every enum in a `rememberSaveable` needs a `Saver`. A library compiled before no longer links | `apiCheck` (`keliver-treehouse-guest.klib.api`) shows it; an overload beside it is harmless: `FixtureTest.aProductionGuestKeepsItsEnumsUnlessTheSwitchIsOff` |
 
 **If you must break one:** don't. Add a new entry (overload, extra, form version or service name)
 beside the old one, and keep the host drawing the old one. If that is impossible, stop and ask the
@@ -151,6 +160,49 @@ host was built without keeps its place and draws nothing (`AbsentGroupTest`).
 Their versions are the app author's job. See [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md#raise-the-version).
 **Nothing checks** that version 3 still honours version 2: a host compares contract shapes only when
 the versions are equal.
+
+## Names an installed host keeps
+
+An app's next version finds what its last one left on the phone, and a published bundle finds its host's
+services, by name only. A renamed one compiles, passes every other test, and loses the data on every phone.
+Most of these names are in the 0.4 hosts people already have, so they hold **now**, not only from the freeze.
+To change one, read the old name too and move what is there, as the database and the iOS bundle cache do.
+
+`<key>` is `keliver-production-` and the first 16 hex digits of the public key. Every iOS key begins with
+`keliver.` (`keliver.installId`).
+
+| Name | Where | What a rename loses |
+|---|---|---|
+| `HostSqlDriver`, `HostHttp`, `storage` | the services a host binds for the guest (`storage` on the 0.5 line) | every published bundle that takes it |
+| `PortalPresenter` | the service a host takes from the guest | every published bundle |
+| `keliver_storage` (`name`, `value`) | the table behind `storage`, in the guest's database | what guests stored |
+| `keliver/portal-app.db` in `noBackupFilesDir`; `databases/portal-app.db` with the backup switch | the guest's database, Android | the guest's data |
+| `keliver-not-backed-up/portal-app.db` in Application Support; `portal-app.db` there with the switch | the guest's database, iOS | the guest's data |
+| `<key>` | the directory of the downloaded bundles: Android `getDir(<key>)`, iOS Application Support | the bundles: a start without a network has none |
+| `Library/Caches/<key>` | where iOS kept them before 0.5.0: a host looks there once and moves them | the same, for whoever updates from 0.4 |
+| `keliver-production` | the app's name in that cache, by which its release is found there | the same |
+| `keliver-host` | Android's preferences file; iOS uses the app's own `NSUserDefaults` | every row below it |
+| `lastGoodManifestUrl`, `lastGoodManifestSha256`, `lastGoodEngine`, `lastGoodSequence`, `lastGoodModuleDigest`, each `-<key>` | what the cached release is | the start from the cache |
+| `highestSequence`, with `-<key>` | the rollback floor | the protection: an older signed release runs again |
+| `crashLedger`, `crashCandidate`, `crashHealthy`, each `-<key>` | crash rollback's records: `2;trial;failures;running;setAside;healthy;pid;markedAt` (a `1;` record is still read), and a kept release as `sequence`, URL and manifest on lines of their own | a release that was set aside is tried again, and there is none to go back to |
+| `startPolicyOverride`, `newestSeenSequence`, `checkedChannel`, each `-<key>` | what the last lookup said about the start | one start by the app's own setting |
+| `installId` | staged rollouts and reports | the install's place in every rollout |
+| `keliver-frames`, files `*.klvf` that begin with `KLVF` and a version byte (1) | saved first frames: Android `noBackupFilesDir`, iOS `Library/Caches` | one start without a frame; another format raises the version |
+| `keliver-state 1`, under the key `dev.keliver.guestState` | the guest's state in the activity's saved state | what a screen had saved; another format raises the number |
+| `bundles/index.json`, `bundles/latest`, `bundles/events` | what a host asks its bundle server for | every server already set up |
+| `keliver.sequence`, `keliver.channel`, `keliver.requires`, `keliver.engine`, `keliver.bridges`, `keliver.compose` | a manifest's signed metadata | the check each one is for |
+| `sequence`, `channel`, `bridges`, `engine`, `compose` | the items of `keliver.requires`: the checks a host says it makes | every bundle that requires the item: the hosts refuse it |
+| `keliver-ed25519-<16 hex>` (the public key's first digits), `portal-ed25519` (always last) | the signatures of a manifest, each found by its key's name ([`KEY_ROTATION.md`](KEY_ROTATION.md)) | every new bundle: installed hosts refuse it |
+| `format`, `entries`, `startPolicy`; of an entry `sequence`, `channel`, `constraints`, `widgetVersion`, `capabilities`, `manifest`, `manifestSha256` | the fields of `index.json` that a host reads | every new bundle: installed hosts find none (`startPolicy`: the release owner's override) |
+| `rollout`, `minHostVersion`, `maxHostVersion`, `bridges` (`min`, `shape`), `engine`, `compose`, `requires` | an entry's `constraints` | the entry: a host skips one with a constraint it does not know |
+| `keliver.nav.retainedContainer@2`, `keliver.nav.reveal@1`, `keliver.schemaMismatchReports@1`, `keliver.recordedDraw@1`, `keliver.focus@1`, `keliver.animatedContent@1`, `keliver.sharedTransition@1`, `keliver.themeSnapshot@1`, `keliver.hostSignals@1`, `keliver.hostHttp@2`, `keliver.hostStorage@1`, `keliver.backGesture@1`, `keliver.cachedFrame@1`; `keliver.compose.<group>@N` | what a host tells a guest it can do. A higher level is added; one that is declared stays | the feature, in every published bundle that asks for it: the guest does without, or refuses the call |
+
+An app's bridge cannot take one of the service names, or one that begins with `Keliver`: the host refuses it, so
+**a new name a host binds takes it from the apps that use it already**. `storage` did on the 0.5 line
+([`DEVICE_HOST.md`](DEVICE_HOST.md), "An app that bound its own storage"); a name that begins with `Keliver` would not have.
+Names that only a debug build reads (the bundle server set on the phone, the debug link) are not in the table and may change.
+
+Checked by `HostPermanentNamesTest`, which reads the hosts as they are scaffolded for 0.5 and this table.
 
 ## Locks at the freeze
 

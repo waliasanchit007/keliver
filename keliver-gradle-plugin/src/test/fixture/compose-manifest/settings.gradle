@@ -10,6 +10,9 @@ include ':bridge'
 // The app components' sibling module (its guest group holds key 100).
 include ':components'
 
+// What a guest saves, as keliver-treehouse-guest has it (the guest depends on it with -PwithSavedEnums only).
+include ':saved'
+
 dependencyResolutionManagement {
   versionCatalogs {
     libs {

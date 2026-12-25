@@ -65,6 +65,9 @@ fun loadValuesConfig(file: File): ValuesConfig {
     }.orEmpty(),
     widgetAliases = strings("widgetAliases"),
     widgetAliasSkip = strings("widgetAliasSkip").toSet(),
+    defaultOverrides = o["defaultOverrides"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    screenTypes = o["screenTypes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     notImplementable = o["notImplementable"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
   )
 }
@@ -96,7 +99,7 @@ fun runValues(args: List<String>): ValuesRun {
     calls
   } else {
     val r = calls.report
-    val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases)
+    val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases, r.screenTypes)
     ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, calls.editorValues, scopes.lock, report, calls.mirrored, calls.lateFieldProblems + scopes.lateFieldProblems)
   }
   // Design §45: the form grammar the sources name (`--forms-source`, with `--forms-root` the repository), else the old lock's forms as they were.
@@ -142,7 +145,7 @@ fun runValues(args: List<String>): ValuesRun {
     editorValuesFile.parentFile.walk().filter { it.name == editorValuesFile.name }.toList()
   val staleFiles = stale.filter { it !in expected }
 
-  val problems = (checkValuesAppendOnly(oldLock, out.lock) + formProblems + out.lateFieldProblems).toMutableList()
+  val problems = (checkValuesAppendOnly(oldLock, out.lock) + formProblems + out.lateFieldProblems + config.defaultsProblems()).toMutableList()
   if (check) {
     for ((file, text) in expected) if (!file.exists() || file.readText() != text) problems += "$file is out of date"
     staleFiles.forEach { problems += "$it is stale" }

@@ -26,6 +26,7 @@ import dev.keliver.bridge.fixture.ShopActionsBridge
 import dev.keliver.bridge.fixture.ShopActionsService
 import dev.keliver.bridge.fixture.Waits
 import dev.keliver.bridge.fixture.WaitsBridge
+import dev.keliver.treehouse.ZiplineTreehouseUi
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Runs when the host loads this guest: takes the host's bridges, binds the test's driver. */
@@ -33,6 +34,7 @@ fun main() {
   val zipline = Zipline.get()
   val raw = zipline.take<ShopActionsService>(ShopActionsBridge.NAME)
   zipline.bind<RoundTripDriver>(RoundTripDriver.NAME, GuestDriver(ShopActionsBridge.take(zipline), WaitsBridge.take(zipline), raw))
+  zipline.bind<ZiplineTreehouseUi>("backGestureUi", BackGestureUi())
 }
 
 private class GuestDriver(

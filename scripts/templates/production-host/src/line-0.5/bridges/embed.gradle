@@ -1,0 +1,11 @@
+
+// Your app's bridge modules: "bridgeModules" in the app's keliver.portal.json (docs/BRIDGES_HOWTO.md). api: the app that embeds
+// this library names their generated types in KeliverConfig(bridges = …).
+def keliverPortalJson = file('@@APP_PATH@@/keliver.portal.json')
+def bridgeModules = keliverPortalJson.isFile() ? (new groovy.json.JsonSlurper().parseText(keliverPortalJson.text).bridgeModules ?: []) : []
+if (!(bridgeModules instanceof List) || bridgeModules.any { !(it instanceof String) || !(it ==~ /(:[A-Za-z0-9_.-]+)+/) }) {
+  throw new GradleException("$keliverPortalJson: bridgeModules is a list of Gradle project paths of your app's build, such as [\":bridge\"].")
+}
+dependencies {
+  for (m in bridgeModules) api(@@MODULE@@)
+}

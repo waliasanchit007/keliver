@@ -109,6 +109,26 @@ public final class dev/keliver/treehouse/KeliverAppServiceAdapterKt {
 	public static synthetic fun keliverReturningFunction$default (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/KSerializer;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lapp/cash/zipline/ZiplineFunction;
 }
 
+public abstract interface class dev/keliver/treehouse/OnBackGestureCallbackService : dev/keliver/treehouse/OnBackPressedCallbackService {
+	public static final field Companion Ldev/keliver/treehouse/OnBackGestureCallbackService$Companion;
+	public abstract fun handleOnBackCancelled ()V
+	public abstract fun handleOnBackProgressed (Ldev/keliver/ui/BackGestureEvent;)V
+	public abstract fun handleOnBackStarted (Ldev/keliver/ui/BackGestureEvent;)V
+}
+
+public final class dev/keliver/treehouse/OnBackGestureCallbackService$Companion {
+}
+
+public final class dev/keliver/treehouse/OnBackGestureCallbackService$Companion$Adapter : app/cash/zipline/internal/bridge/ZiplineServiceAdapter, kotlinx/serialization/KSerializer {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public final fun getSerialName ()Ljava/lang/String;
+	public final fun getSerializers ()Ljava/util/List;
+	public final fun getSimpleName ()Ljava/lang/String;
+	public synthetic fun outboundService (Lapp/cash/zipline/internal/bridge/OutboundCallHandler;)Lapp/cash/zipline/ZiplineService;
+	public fun outboundService (Lapp/cash/zipline/internal/bridge/OutboundCallHandler;)Ldev/keliver/treehouse/OnBackGestureCallbackService;
+	public fun ziplineFunctions (Lkotlinx/serialization/modules/SerializersModule;)Ljava/util/List;
+}
+
 public abstract interface class dev/keliver/treehouse/OnBackPressedCallbackService : app/cash/zipline/ZiplineService {
 	public static final field Companion Ldev/keliver/treehouse/OnBackPressedCallbackService$Companion;
 	public abstract fun handleOnBackPressed ()V
@@ -218,6 +238,7 @@ public final class dev/keliver/treehouse/ZiplineTreehouseUi$Companion$Adapter : 
 
 public abstract interface class dev/keliver/treehouse/ZiplineTreehouseUi$Host : app/cash/zipline/ZiplineService, dev/keliver/treehouse/ChangesSinkService {
 	public static final field Companion Ldev/keliver/treehouse/ZiplineTreehouseUi$Host$Companion;
+	public fun addOnBackGestureCallback (Ldev/keliver/treehouse/OnBackGestureCallbackService;)Ldev/keliver/treehouse/CancellableService;
 	public abstract fun addOnBackPressedCallback (Ldev/keliver/treehouse/OnBackPressedCallbackService;)Ldev/keliver/treehouse/CancellableService;
 	public abstract fun getStateSnapshot ()Ldev/keliver/treehouse/StateSnapshot;
 	public abstract fun getUiConfigurations ()Lkotlinx/coroutines/flow/StateFlow;

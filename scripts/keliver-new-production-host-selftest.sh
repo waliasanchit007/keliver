@@ -974,19 +974,31 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)' "$KH" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
     && grep -q "implementation 'dev.keliver:keliver-storage:$v'" "$HF" \
-    && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] \
+    && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] && [ -f "$KT/OwnStorageRefusedTest.kt" ] \
     && grep -q 'catch (e: dev.keliver.capabilities.HostHttpFailed)' "$KT/RequestPolicyTest.kt" \
     && grep -q '"failed (HostHttpFailed)" in it' "$KT/HostPrefetchTest.kt" \
     && ! grep -q 'HostStorage\|HOST_HTTP_CAPABILITY_2' "$H/src/main/kotlin/com/example/demo/host/KeliverHost.kt" \
     && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
     && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \
     || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
+  # C16: the timing set takes the guest's composed() and splits a frame's lead with it; the no-op set, and the 0.4 line, know nothing of it.
+  TS="$APPF/host-android/src/timing/kotlin/com/example/demo/host"; TN="$APPF/host-android/src/notiming/kotlin/com/example/demo/host"
+  [ -n "$PHL" ] && grep -A8 '^interface KeliverTrace : ZiplineService {$' "$TS/KeliverTiming.kt" | grepq -q '^  fun composed()$' \
+    && grep -q '^    override fun composed() {$' "$TS/KeliverTiming.kt" && grep -q '^      opening = Composition(timingNanos())$' "$TS/KeliverTiming.kt" \
+    && grep -q '^internal class Composition(' "$TS/KeliverFrames.kt" && grep -q 'open-encode=\${openEncode.take()}"' "$TS/KeliverFrames.kt" \
+    && grep -q '^internal fun timingNanos(): Long = System.nanoTime()$' "$TS/KeliverTimingClock.kt" \
+    && [ -f "$APPF/host-android/src/testDebug/kotlin/com/example/demo/host/FrameSplitTest.kt" ] \
+    && ! grep -rq 'composed\|timingNanos\|Composition' "$TN" \
+    && ! grep -q 'fun composed\|Composition(' "$H/src/timing/kotlin/com/example/demo/host/KeliverTiming.kt" \
+    && [ ! -e "$H/src/testDebug/kotlin/com/example/demo/host/FrameSplitTest.kt" ] \
+    && ok "C16: the timing marks of an app on $v tell the guest's composition from its encoding (debug and benchmark only); the 0.4 line's do not" \
+    || bad "C16: the 0.5 line's edits to KeliverTiming.kt or KeliverFrames.kt, their clock or their test, for an app on $v"
   # Accessibility: the saved frame's one spoken label is a string the app translates, contrast and bold text are in the frame's
   # key, and a screen's update swap goes through the line's KeliverSwapContent.
   [ -n "$PHL" ] && cmp -s "$PHL/src/line-0.5/android-res/values/keliver_strings.xml" "$APPF/host-android/src/main/res/values/keliver_strings.xml" \
     && grep -q 'stringResource(R.string.keliver_loading)' "${KF%/*}/KeliverPlatformFrames.kt" \
     && [ "$(grep -c 'loadingLabel = platformLoadingLabel(),' "$KF")" = 2 ] \
-    && grep -q '{frameAccessibilityKey(contrast, bold)}"$' "${KF%/*}/KeliverPlatformFrames.kt" \
+    && grep -q ';${frameAccessibilityKey(contrast, bold)};' "${KF%/*}/KeliverPlatformFrames.kt" \
     && grep -q 'KeliverSwapContent(front, back) { app, hidden ->' "$KS" \
     && grep -q 'else MessageScreen(platformLoadingLabel(), null)$' "$KS" \
     && grep -q "implementation 'dev.keliver:keliver-widget-composeui:$v'" "$HF" \
@@ -1032,6 +1044,11 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '^    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),$' "$KD/KeliverScreen.kt" \
     && ok "edge to edge: an app on $v gets enableEdgeToEdge, adjustResize, no root padding, the keliver.padRoot switch and padded host screens" \
     || bad "edge to edge: the generated host of an app on $v"
+  # The attribute no later bundle can add (docs/DEVICE_HOST.md, "Predictive back"); the 0.4 host, whose libraries forward nothing, has none.
+  grep -q 'android:enableOnBackInvokedCallback="true"' "$APPF/host-android/src/main/AndroidManifest.xml" \
+    && ! grep -q 'enableOnBackInvokedCallback' "$APP/host-android/src/main/AndroidManifest.xml" \
+    && ok "predictive back: the host of an app on $v opts in on Android 14 and 15; the 0.4 host's manifest is as it was" \
+    || bad "predictive back: the manifest of an app on $v, or of the 0.4 app"
 done
 # MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
 APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
@@ -1137,9 +1154,55 @@ diffs="$(diff -rq "$APPN/host-android" "$APPC/host-android" | sed -E 's#^(Only i
 APPC4="$DISP/components-0-4-1"; mkcomp "$APPC4" 0.4.1
 ( cd "$APPC4" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" > /dev/null 2>&1 )
 ! ls "$APPC4/host-android/src/main/kotlin/com/example/demo/host" | grepq -q AppComponents && ! grep -q includeBuild "$APPC4/host-android/settings.gradle" \
-  && ! ls "$APPN/host-android/src/main/kotlin/com/example/demo/host" | grepq -q AppComponents && ! grep -q 'includeBuild\|keliver-app:' "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
+  && ! ls "$APPN/host-android/src/main/kotlin/com/example/demo/host" | grepq -q AppComponents && ! grep -q "^includeBuild\|keliver-app:app-components" "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
   && ok "MS4-32 slice 3: the 0.4 line (components or not) and a 0.5 app without components get no app-components wiring" \
   || bad "MS4-32 slice 3: app-components wiring where there must be none"
+# The app's own bridge modules (docs/BRIDGES_HOWTO.md): one line in keliver.portal.json, "bridgeModules", read by every 0.5 host's build
+# files at each build. Idempotent by design (nothing is copied from the line); a half-wired module is refused with what to do.
+brname() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["bridgeModules"]=json.loads(sys.argv[2]); json.dump(d, open(sys.argv[1], "w"))' "$1/keliver.portal.json" "$2"; }
+grep -qF 'for (m in bridgeModules) implementation "keliver-app:bridge$' "$APPN/host-android/build.gradle" \
+  && grep -q "^def keliverPortalJson = file('../keliver.portal.json')$" "$APPN/host-android/build.gradle" \
+  && [ "$(grep -c "includeBuild('" "$APPN/host-android/settings.gradle")" = 1 ] && grep -q "^  includeBuild('..') {$" "$APPN/host-android/settings.gradle" \
+  && ! grep -q '@@' "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
+  && ! grep -q 'bridgeModules' "$H/settings.gradle" "$H/build.gradle" "$APPC4/host-android/settings.gradle" "$APPC4/host-android/build.gradle" \
+  && ok "bridge modules: a 0.5 host's build reads bridgeModules from the app's keliver.portal.json; the 0.4 line has none of it" \
+  || bad "bridge modules: the 0.5 host's build files"
+[ "$(grep -c "includeBuild('" "$CS")" = 1 ] && grep -A3 "^includeBuild('..') {$" "$CS" | grepq -q '^    for (m in bridgeModules) substitute module(' && grep -q '^def bridgeModules = ' "$CS" \
+  && ok "bridge modules: an app with components too: both come through the one includeBuild" || bad "bridge modules: the components' includeBuild"
+APPB="$DISP/bridge-module"; mkdir -p "$APPB/src/jsMain/kotlin/screens"
+cp "$DISP/fork-0-5-0/keliver.portal.json" "$APP/settings.gradle" "$APPB/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPB/src/jsMain/kotlin/screens/"
+keliver_require_isolated_store "$DISP" "$APPB" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+brhost() { ( cd "$APPB" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" "$@" 2>&1 ); }
+brname "$APPB" '[":bridge"]'
+out="$(brhost)"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "names :bridge, but bridge has no build.gradle(.kts): create that module" && [ ! -e "$APPB/host-android" ] \
+  && ok "bridge modules: a module that does not exist is refused, with what to do (nothing written)" || bad "bridge modules: a missing module (rc=$rc): $(printf '%s' "$out" | head -1)"
+mkdir -p "$APPB/bridge"; printf 'kotlin {\n  js()\n}\n' > "$APPB/bridge/build.gradle"
+out="$(brhost)"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "settings.gradle does not include it: add include ':bridge' there" && [ ! -e "$APPB/host-android" ] \
+  && ok "bridge modules: a module the app's settings do not include is refused, with the line to add" || bad "bridge modules: a module not included (rc=$rc): $(printf '%s' "$out" | head -1)"
+printf "\ninclude ':bridge'\n" >> "$APPB/settings.gradle"
+out="$(brhost)"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "the app's bridge module bridge/build.gradle declares targets but neither jvm() nor an Android target" && [ ! -e "$APPB/host-android" ] \
+  && ok "bridge modules: a module the host has no variant of is refused, with the target to add" || bad "bridge modules: a module without jvm() (rc=$rc): $(printf '%s' "$out" | head -1)"
+printf 'kotlin {\n  jvm()\n  js()\n  iosArm64()\n  iosSimulatorArm64()\n}\n' > "$APPB/bridge/build.gradle"
+out="$(brhost)"; rc=$?
+[ "$rc" = 0 ] && printf '%s' "$out" | grepq -q '^  bridge modules   :bridge$' && diff -r "$APPN/host-android" "$APPB/host-android" > /dev/null \
+  && ok "bridge modules: with the module there, the host is the one every 0.5 app gets (the line is read, not copied)" \
+  || bad "bridge modules: the host of an app with one (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ') $(diff -rq "$APPN/host-android" "$APPB/host-android" | head -3 | tr '\n' ' ')"
+brname "$APPB" '"bridge"'; rm -rf "$APPB/host-android"; out="$(brhost)"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -qF 'bridgeModules in keliver.portal.json is a list of Gradle project paths' && [ ! -e "$APPB/host-android" ] \
+  && ok "bridge modules: a value that is not a list of project paths is refused" || bad "bridge modules: a bare string (rc=$rc): $(printf '%s' "$out" | head -1)"
+brname "$APPB" '[":bridge"]'
+out="$(brhost --embed --into "$APPB")"; rc=$?
+[ "$rc" = 0 ] && grep -q '^  for (m in bridgeModules) api(project(m))$' "$APPB/keliver-host/build.gradle" && grep -q '^if (!(bridgeModules instanceof List) ' "$APPB/keliver-host/build.gradle" && ! printf '%s' "$out" | grepq -q 'keliver-app:bridge' \
+  && ok "bridge modules: --embed into the app's own build depends on the module itself (api: the app names its types)" || bad "bridge modules: --embed into the app (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+EXB="$DISP/bridge-embed-other"; mkdir -p "$EXB"; printf "rootProject.name = 'other'\n" > "$EXB/settings.gradle"
+out="$(brhost --embed --into "$EXB")"; rc=$?
+[ "$rc" = 0 ] && grep -q "^def keliverPortalJson = file('../../bridge-module/keliver.portal.json')$" "$EXB/keliver-host/build.gradle" \
+  && printf '%s' "$out" | grepq -qF "includeBuild('../bridge-module') {" \
+  && printf '%s' "$out" | grepq -qF "substitute module('keliver-app:bridge-bridge') using project(':bridge')" && [ "$(cat "$EXB/settings.gradle")" = "rootProject.name = 'other'" ] \
+  && ok "bridge modules: --embed into ANOTHER app prints the lines for its settings.gradle (nothing of it changed)" || bad "bridge modules: --embed into another app (rc=$rc): $(printf '%s' "$out" | tail -8 | tr '\n' ' ')"
 # An app root that lists the pickers: --pickers wires them; without the flag the root gets none (the factory is null).
 APPCP="$DISP/components-pickers"; mkcomp "$APPCP" 0.5.0 "'core', 'material3pickers'"
 out="$( cd "$APPCP" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --pickers 2>&1 )"; rc=$?
@@ -1330,10 +1393,10 @@ LF="$EXF/keliver-host/build.gradle"
   || bad "NF2: --embed on 0.5.0 (rc=$rc): $(printf '%s' "$out" | grep warning | tr '\n' ' ')"
 ! grep -q "^  id 'org.jetbrains.kotlin.android'" "$LF" && grep -q "^  // Kotlin: AGP 9 compiles this module itself (built-in Kotlin)" "$LF" \
   && grep -qx '  compileSdk 37' "$LF" && grep -qx 'kotlin { jvmToolchain(17) }' "$LF" \
-  && printf '%s' "$out" | grepq -q "note: Keliver 0.5.0's libraries need .* on AGP 9.1.0 or newer (Keliver builds with 9.3.3) and compileSdk 37" \
+  && printf '%s' "$out" | grepq -q "note: Keliver 0.5.0's libraries need .* on AGP 9.1.1 or newer (Keliver builds with 9.3.3) and compileSdk 37" \
   && grep -q "^  implementation 'dev.keliver:keliver-image:0.5.0' //" "$LF" && ! grep -q 'io.coil-kt' "$LF" \
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$LF" \
-  && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.0+, keliver-image and OkHttp 5.5.1" \
+  && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.1+, keliver-image and OkHttp 5.5.1" \
   || bad "0.5 line: --embed's toolchain: $(grep -hE "kotlin.android|Kotlin:|compileSdk" "$LF" | tr -s ' ' | tr '\n' '|') $(printf '%s' "$out" | grep note: | head -1)"
 # review-340: an existing app that pins the fork's plugin at another version than the library gets is warned, and left as it is.
 EXS="$DISP/existing-stale-pin"; mkdir -p "$EXS/app"
@@ -1378,6 +1441,12 @@ embed_kotlin() {
     builtin-false\|*newDsl=false*|builtin\|*|applied\|*) [ "$newdsl_warned" = no ] || bad "L1: --embed, $label: warned about android.newDsl" ;;
     builtin-false\|*) [ "$newdsl_warned" = yes ] && ok "L1: --embed, $label: warns that AGP 9 also needs android.newDsl=false" || bad "L1: --embed, $label: no android.newDsl warning" ;;
   esac
+  # An app whose AGP is older than the line builds on is told so; one that is new enough, and any app on 0.4 (no floor measured), is not.
+  local agp_warned=no; printf '%s' "$out" | grepq -q "^warning: .* is on AGP [0-9.]* (.*), older than 9.1.1: " && agp_warned=yes
+  case "$label" in
+    "0.5.0 into AGP 8."*|"0.5.0 into AGP 9.1.0"*) [ "$agp_warned" = yes ] && ok "--embed, $label: says the app's AGP is older than 9.1.1" || bad "--embed, $label: no warning about the app's AGP" ;;
+    *) [ "$agp_warned" = no ] || bad "--embed, $label: warned about the app's AGP" ;;
+  esac
   rm -rf "$d"
 }
 F05="$DISP/fork-0-5-0-fresh"
@@ -1387,6 +1456,8 @@ embed_kotlin "0.5.0 into AGP 9.3.3 (settings), builtInKotlin = true" "$F05" "and
   "plugins { id 'com.android.application' version '9.3.3' apply false }\n" builtin
 embed_kotlin "0.5.0 into AGP 8.13.0 (buildscript classpath)" "$F05" - build.gradle \
   "buildscript { dependencies { classpath 'com.android.tools.build:gradle:8.13.0' } }\n" applied
+# The two sides of the floor: 9.1.0 is what the libraries' own metadata asks for, 9.1.1 what Google asks for compileSdk 37.
+for v in 9.1.0 9.1.1; do embed_kotlin "0.5.0 into AGP $v" "$F05" - build.gradle "plugins { id 'com.android.application' version '$v' apply false }\n" builtin; done
 embed_kotlin "0.4.1 into AGP 9.3.3 with built-in Kotlin (kts)" "$APP" - build.gradle.kts \
   'plugins { id("com.android.application") version "9.3.3" apply false }\n' builtin
 embed_kotlin "0.4.1 into AGP 9.3.3, builtInKotlin=false" "$APP" "org.gradle.jvmargs=-Xmx2g\nandroid.builtInKotlin=false\n" build.gradle \

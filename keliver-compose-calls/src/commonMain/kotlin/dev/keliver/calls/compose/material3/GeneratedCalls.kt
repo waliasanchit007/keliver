@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.material3
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.material3.ButtonColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -38,6 +39,7 @@ public class ButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** Guest mirror of `androidx.compose.material3.CardColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class CardColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -69,6 +71,7 @@ public class CardColors @dev.keliver.calls.runtime.InternalCallApi constructor(c
 }
 
 /** Guest mirror of `androidx.compose.material3.CheckboxColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class CheckboxColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val checkedCheckmarkColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.checkedCheckmarkColor")["checkedCheckmarkColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -132,6 +135,7 @@ public class CheckboxColors @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.material3.ChipColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ChipColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -179,6 +183,7 @@ public class ChipColors @dev.keliver.calls.runtime.InternalCallApi constructor(c
 }
 
 /** Guest mirror of `androidx.compose.material3.ChipElevation`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ChipElevation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val elevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.elevation")["elevation"] as dev.keliver.compose.ui.unit.Dp)
@@ -195,6 +200,7 @@ public class ChipElevation @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.material3.ColorScheme`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ColorScheme @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val primary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.primary")["primary"] as dev.keliver.compose.ui.graphics.Color)
@@ -421,6 +427,7 @@ public class ColorScheme @dev.keliver.calls.runtime.InternalCallApi constructor(
 }
 
 /** Guest mirror of `androidx.compose.material3.DefaultTooltipCaretShape`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DefaultTooltipCaretShape @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.Shape {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DefaultTooltipCaretShape.caretSize` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -428,6 +435,7 @@ public class DefaultTooltipCaretShape @dev.keliver.calls.runtime.InternalCallApi
 }
 
 /** Guest mirror of `androidx.compose.material3.DisplayMode`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DisplayMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.DisplayMode.Companion#Input`, recorded: the host makes the same call (lock tag 220). */
@@ -438,6 +446,7 @@ public class DisplayMode @dev.keliver.calls.runtime.InternalCallApi constructor(
 }
 
 /** Guest mirror of `androidx.compose.material3.DragHandleColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DragHandleColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("DragHandleColors.color")["color"] as dev.keliver.compose.ui.graphics.Color)
@@ -448,6 +457,7 @@ public class DragHandleColors @dev.keliver.calls.runtime.InternalCallApi constru
 }
 
 /** Guest mirror of `androidx.compose.material3.DragHandleShapes`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DragHandleShapes @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val shape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("DragHandleShapes.shape")["shape"] as dev.keliver.calls.compose.ui.graphics.Shape)
@@ -458,6 +468,7 @@ public class DragHandleShapes @dev.keliver.calls.runtime.InternalCallApi constru
 }
 
 /** Guest mirror of `androidx.compose.material3.DragHandleSizes`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DragHandleSizes @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val size: dev.keliver.calls.compose.ui.unit.DpSize get() = (readValues("DragHandleSizes.size")["size"] as dev.keliver.calls.compose.ui.unit.DpSize)
@@ -468,6 +479,7 @@ public class DragHandleSizes @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.material3.DrawerValue`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DrawerValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.DrawerValue#Closed`, recorded: the host makes the same call (lock tag 225). */
@@ -504,6 +516,7 @@ public class FabPosition @dev.keliver.calls.runtime.InternalCallApi constructor(
 }
 
 /** Guest mirror of `androidx.compose.material3.IconButtonColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class IconButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -535,6 +548,7 @@ public class IconButtonColors @dev.keliver.calls.runtime.InternalCallApi constru
 }
 
 /** Guest mirror of `androidx.compose.material3.IconToggleButtonColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class IconToggleButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -574,6 +588,7 @@ public class IconToggleButtonColors @dev.keliver.calls.runtime.InternalCallApi c
 }
 
 /** Guest mirror of `androidx.compose.material3.ListItemColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ListItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -625,6 +640,7 @@ public class ListItemColors @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.material3.MenuItemColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class MenuItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val textColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.textColor")["textColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -664,6 +680,7 @@ public class MenuItemColors @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.material3.ModalBottomSheetProperties`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ModalBottomSheetProperties @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val shouldDismissOnBackPress: kotlin.Boolean get() = readValues("ModalBottomSheetProperties.shouldDismissOnBackPress").let { v -> if (v.containsKey("shouldDismissOnBackPress")) v["shouldDismissOnBackPress"] as kotlin.Boolean else true }
@@ -672,12 +689,14 @@ public class ModalBottomSheetProperties @dev.keliver.calls.runtime.InternalCallA
 }
 
 /** Guest mirror of `androidx.compose.material3.ModalWideNavigationRailProperties`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ModalWideNavigationRailProperties @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val shouldDismissOnBackPress: kotlin.Boolean get() = readValues("ModalWideNavigationRailProperties.shouldDismissOnBackPress").let { v -> if (v.containsKey("shouldDismissOnBackPress")) v["shouldDismissOnBackPress"] as kotlin.Boolean else true }
 }
 
 /** Guest mirror of `androidx.compose.material3.NavigationBarItemColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class NavigationBarItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -721,6 +740,7 @@ public class NavigationBarItemColors @dev.keliver.calls.runtime.InternalCallApi 
 }
 
 /** Guest mirror of `androidx.compose.material3.NavigationItemColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class NavigationItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -774,6 +794,7 @@ public class NavigationItemIconPosition @dev.keliver.calls.runtime.InternalCallA
 }
 
 /** Guest mirror of `androidx.compose.material3.NavigationRailItemColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class NavigationRailItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -817,6 +838,7 @@ public class NavigationRailItemColors @dev.keliver.calls.runtime.InternalCallApi
 }
 
 /** Guest mirror of `androidx.compose.material3.RadioButtonColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class RadioButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val selectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.selectedColor")["selectedColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -848,6 +870,7 @@ public class RadioButtonColors @dev.keliver.calls.runtime.InternalCallApi constr
 }
 
 /** Guest mirror of `androidx.compose.material3.RichTooltipColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class RichTooltipColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -879,6 +902,7 @@ public class RichTooltipColors @dev.keliver.calls.runtime.InternalCallApi constr
 }
 
 /** Guest mirror of `androidx.compose.material3.RippleConfiguration`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class RippleConfiguration @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val color: dev.keliver.compose.ui.graphics.Color get() = readValues("RippleConfiguration.color").let { v -> if (v.containsKey("color")) v["color"] as dev.keliver.compose.ui.graphics.Color else dev.keliver.compose.ui.graphics.Color.Unspecified }
@@ -888,6 +912,7 @@ public class RippleConfiguration @dev.keliver.calls.runtime.InternalCallApi cons
 }
 
 /** Guest mirror of `androidx.compose.material3.SearchBarColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SearchBarColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SearchBarColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -899,6 +924,7 @@ public class SearchBarColors @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.material3.SearchBarValue`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SearchBarValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.SearchBarValue#Collapsed`, recorded: the host makes the same call (lock tag 258). */
@@ -909,6 +935,7 @@ public class SearchBarValue @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.material3.SegmentedButtonColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SegmentedButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val activeContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.activeContainerColor")["activeContainerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -972,10 +999,12 @@ public class SegmentedButtonColors @dev.keliver.calls.runtime.InternalCallApi co
 }
 
 /** Guest mirror of `androidx.compose.material3.SelectableChipColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SelectableChipColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
 }
 
 /** Guest mirror of `androidx.compose.material3.SelectableChipElevation`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SelectableChipElevation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val elevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.elevation")["elevation"] as dev.keliver.compose.ui.unit.Dp)
@@ -992,6 +1021,7 @@ public class SelectableChipElevation @dev.keliver.calls.runtime.InternalCallApi 
 }
 
 /** Guest mirror of `androidx.compose.material3.Shapes`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Shapes @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Shapes.extraSmall` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -1031,6 +1061,7 @@ public class Shapes @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 }
 
 /** Guest mirror of `androidx.compose.material3.SheetValue`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SheetValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.SheetValue#Expanded`, recorded: the host makes the same call (lock tag 266). */
@@ -1043,6 +1074,7 @@ public class SheetValue @dev.keliver.calls.runtime.InternalCallApi constructor(c
 }
 
 /** Guest mirror of `androidx.compose.material3.ShortNavigationBarArrangement`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ShortNavigationBarArrangement @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.ShortNavigationBarArrangement.Companion#Centered`, recorded: the host makes the same call (lock tag 269). */
@@ -1053,6 +1085,7 @@ public class ShortNavigationBarArrangement @dev.keliver.calls.runtime.InternalCa
 }
 
 /** Guest mirror of `androidx.compose.material3.SliderColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SliderColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val thumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.thumbColor")["thumbColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -1108,6 +1141,7 @@ public class SliderColors @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** Guest mirror of `androidx.compose.material3.SnackbarDuration`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SnackbarDuration @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.SnackbarDuration#Indefinite`, recorded: the host makes the same call (lock tag 273). */
@@ -1120,6 +1154,7 @@ public class SnackbarDuration @dev.keliver.calls.runtime.InternalCallApi constru
 }
 
 /** Guest mirror of `androidx.compose.material3.SnackbarResult`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SnackbarResult @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.SnackbarResult#ActionPerformed`, recorded: the host makes the same call (lock tag 276). */
@@ -1130,6 +1165,7 @@ public class SnackbarResult @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.material3.SwipeToDismissBoxValue`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SwipeToDismissBoxValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.SwipeToDismissBoxValue#EndToStart`, recorded: the host makes the same call (lock tag 278). */
@@ -1142,6 +1178,7 @@ public class SwipeToDismissBoxValue @dev.keliver.calls.runtime.InternalCallApi c
 }
 
 /** Guest mirror of `androidx.compose.material3.SwitchColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SwitchColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val checkedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedThumbColor")["checkedThumbColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -1221,6 +1258,7 @@ public class SwitchColors @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** Guest mirror of `androidx.compose.material3.TimePickerColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TimePickerColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val clockDialColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.clockDialColor")["clockDialColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -1292,6 +1330,7 @@ public class TimePickerColors @dev.keliver.calls.runtime.InternalCallApi constru
 }
 
 /** Guest mirror of `androidx.compose.material3.TimePickerDisplayMode`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TimePickerDisplayMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.TimePickerDisplayMode.Companion#Input`, recorded: the host makes the same call (lock tag 285). */
@@ -1302,6 +1341,7 @@ public class TimePickerDisplayMode @dev.keliver.calls.runtime.InternalCallApi co
 }
 
 /** Guest mirror of `androidx.compose.material3.TimePickerLayoutType`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TimePickerLayoutType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.TimePickerLayoutType.Companion#Horizontal`, recorded: the host makes the same call (lock tag 287). */
@@ -1312,6 +1352,7 @@ public class TimePickerLayoutType @dev.keliver.calls.runtime.InternalCallApi con
 }
 
 /** Guest mirror of `androidx.compose.material3.TimePickerSelectionMode`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TimePickerSelectionMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TimePickerSelectionMode.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -1343,6 +1384,7 @@ public class TooltipAnchorPosition @dev.keliver.calls.runtime.InternalCallApi co
 }
 
 /** Guest mirror of `androidx.compose.material3.TopAppBarColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TopAppBarColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -1383,6 +1425,7 @@ public class TopAppBarColors @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.material3.Typography`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Typography @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Typography.displayLarge` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -1472,6 +1515,7 @@ public class Typography @dev.keliver.calls.runtime.InternalCallApi constructor(c
 }
 
 /** Guest mirror of `androidx.compose.material3.WideNavigationRailColors`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class WideNavigationRailColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
@@ -1507,6 +1551,7 @@ public class WideNavigationRailColors @dev.keliver.calls.runtime.InternalCallApi
 }
 
 /** Guest mirror of `androidx.compose.material3.WideNavigationRailValue`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class WideNavigationRailValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.material3.WideNavigationRailValue#Collapsed`, recorded: the host makes the same call (lock tag 303). */
@@ -1517,6 +1562,7 @@ public class WideNavigationRailValue @dev.keliver.calls.runtime.InternalCallApi 
 }
 
 /** `androidx.compose.material3.ButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 206). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ButtonColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -1536,6 +1582,7 @@ public fun ButtonColors(
 )
 
 /** `androidx.compose.material3.CardColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 208). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CardColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -1555,6 +1602,7 @@ public fun CardColors(
 )
 
 /** `androidx.compose.material3.CheckboxColors#<init>(checkedCheckmarkColor:Color,uncheckedCheckmarkColor:Color,checkedBoxColor:Color,uncheckedBoxColor:Color,disabledCheckedBoxColor:Color,disabledUncheckedBoxColor:Color,disabledIndeterminateBoxColor:Color,checkedBorderColor:Color,uncheckedBorderColor:Color,disabledBorderColor:Color,disabledUncheckedBorderColor:Color,disabledIndeterminateBorderColor:Color)`, recorded: the host makes the same call (lock tag 210). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CheckboxColors(
   checkedCheckmarkColor: dev.keliver.compose.ui.graphics.Color,
   uncheckedCheckmarkColor: dev.keliver.compose.ui.graphics.Color,
@@ -1590,6 +1638,7 @@ public fun CheckboxColors(
 )
 
 /** `androidx.compose.material3.ChipColors#<init>(containerColor:Color,labelColor:Color,leadingIconContentColor:Color,trailingIconContentColor:Color,disabledContainerColor:Color,disabledLabelColor:Color,disabledLeadingIconContentColor:Color,disabledTrailingIconContentColor:Color)`, recorded: the host makes the same call (lock tag 212). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ChipColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   labelColor: dev.keliver.compose.ui.graphics.Color,
@@ -1617,6 +1666,7 @@ public fun ChipColors(
 )
 
 /** `androidx.compose.material3.ChipElevation#<init>(elevation:Dp,pressedElevation:Dp,focusedElevation:Dp,hoveredElevation:Dp,draggedElevation:Dp,disabledElevation:Dp)`, recorded: the host makes the same call (lock tag 214). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ChipElevation(
   elevation: dev.keliver.compose.ui.unit.Dp,
   pressedElevation: dev.keliver.compose.ui.unit.Dp,
@@ -1640,6 +1690,7 @@ public fun ChipElevation(
 )
 
 /** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color)`, recorded: the host makes the same call (lock tag 215). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ColorScheme(
   primary: dev.keliver.compose.ui.graphics.Color,
   onPrimary: dev.keliver.compose.ui.graphics.Color,
@@ -1709,6 +1760,7 @@ public fun ColorScheme(
 )
 
 /** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceDim:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color)`, recorded: the host makes the same call (lock tag 216). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ColorScheme(
   primary: dev.keliver.compose.ui.graphics.Color,
   onPrimary: dev.keliver.compose.ui.graphics.Color,
@@ -1792,6 +1844,7 @@ public fun ColorScheme(
 )
 
 /** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceDim:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)`, recorded: the host makes the same call (lock tag 217). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ColorScheme(
   primary: dev.keliver.compose.ui.graphics.Color,
   onPrimary: dev.keliver.compose.ui.graphics.Color,
@@ -1899,6 +1952,7 @@ public fun ColorScheme(
 )
 
 /** `androidx.compose.material3.DefaultTooltipCaretShape#<init>(caretSize:DpSize)`, recorded: the host makes the same call (lock tag 219). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DefaultTooltipCaretShape(
   caretSize: dev.keliver.calls.compose.ui.unit.DpSize? = null,
 ): dev.keliver.calls.compose.material3.DefaultTooltipCaretShape = dev.keliver.calls.compose.material3.DefaultTooltipCaretShape(
@@ -1911,6 +1965,7 @@ public fun DefaultTooltipCaretShape(
 )
 
 /** `androidx.compose.material3.DragHandleColors#<init>(color:Color,pressedColor:Color,draggedColor:Color)`, recorded: the host makes the same call (lock tag 222). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DragHandleColors(
   color: dev.keliver.compose.ui.graphics.Color,
   pressedColor: dev.keliver.compose.ui.graphics.Color,
@@ -1928,6 +1983,7 @@ public fun DragHandleColors(
 )
 
 /** `androidx.compose.material3.DragHandleShapes#<init>(shape:Shape,pressedShape:Shape,draggedShape:Shape)`, recorded: the host makes the same call (lock tag 223). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DragHandleShapes(
   shape: dev.keliver.calls.compose.ui.graphics.Shape,
   pressedShape: dev.keliver.calls.compose.ui.graphics.Shape,
@@ -1945,6 +2001,7 @@ public fun DragHandleShapes(
 )
 
 /** `androidx.compose.material3.DragHandleSizes#<init>(size:DpSize,pressedSize:DpSize,draggedSize:DpSize)`, recorded: the host makes the same call (lock tag 224). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DragHandleSizes(
   size: dev.keliver.calls.compose.ui.unit.DpSize,
   pressedSize: dev.keliver.calls.compose.ui.unit.DpSize,
@@ -1962,6 +2019,7 @@ public fun DragHandleSizes(
 )
 
 /** `androidx.compose.material3.IconButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 234). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IconButtonColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -1981,6 +2039,7 @@ public fun IconButtonColors(
 )
 
 /** `androidx.compose.material3.IconToggleButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color,checkedContainerColor:Color,checkedContentColor:Color)`, recorded: the host makes the same call (lock tag 236). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IconToggleButtonColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2004,6 +2063,7 @@ public fun IconToggleButtonColors(
 )
 
 /** `androidx.compose.material3.ListItemColors#<init>(containerColor:Color,headlineColor:Color,leadingIconColor:Color,overlineColor:Color,supportingTextColor:Color,trailingIconColor:Color,disabledHeadlineColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 238). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ListItemColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   headlineColor: dev.keliver.compose.ui.graphics.Color,
@@ -2033,6 +2093,7 @@ public fun ListItemColors(
 )
 
 /** `androidx.compose.material3.MenuItemColors#<init>(textColor:Color,leadingIconColor:Color,trailingIconColor:Color,disabledTextColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 240). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun MenuItemColors(
   textColor: dev.keliver.compose.ui.graphics.Color,
   leadingIconColor: dev.keliver.compose.ui.graphics.Color,
@@ -2056,6 +2117,7 @@ public fun MenuItemColors(
 )
 
 /** `androidx.compose.material3.ModalBottomSheetProperties#<init>(shouldDismissOnBackPress:Boolean,shouldDismissOnClickOutside:Boolean)`, recorded: the host makes the same call (lock tag 242). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ModalBottomSheetProperties(
   shouldDismissOnBackPress: kotlin.Boolean? = null,
   shouldDismissOnClickOutside: kotlin.Boolean? = null,
@@ -2071,6 +2133,7 @@ public fun ModalBottomSheetProperties(
 )
 
 /** `androidx.compose.material3.ModalWideNavigationRailProperties#<init>(shouldDismissOnBackPress:Boolean)`, recorded: the host makes the same call (lock tag 243). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ModalWideNavigationRailProperties(
   shouldDismissOnBackPress: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.material3.ModalWideNavigationRailProperties = dev.keliver.calls.compose.material3.ModalWideNavigationRailProperties(
@@ -2084,6 +2147,7 @@ public fun ModalWideNavigationRailProperties(
 )
 
 /** `androidx.compose.material3.NavigationBarItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 244). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun NavigationBarItemColors(
   selectedIconColor: dev.keliver.compose.ui.graphics.Color,
   selectedTextColor: dev.keliver.compose.ui.graphics.Color,
@@ -2109,6 +2173,7 @@ public fun NavigationBarItemColors(
 )
 
 /** `androidx.compose.material3.NavigationItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 246). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun NavigationItemColors(
   selectedIconColor: dev.keliver.compose.ui.graphics.Color,
   selectedTextColor: dev.keliver.compose.ui.graphics.Color,
@@ -2134,6 +2199,7 @@ public fun NavigationItemColors(
 )
 
 /** `androidx.compose.material3.NavigationRailItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 250). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun NavigationRailItemColors(
   selectedIconColor: dev.keliver.compose.ui.graphics.Color,
   selectedTextColor: dev.keliver.compose.ui.graphics.Color,
@@ -2159,6 +2225,7 @@ public fun NavigationRailItemColors(
 )
 
 /** `androidx.compose.material3.RadioButtonColors#<init>(selectedColor:Color,unselectedColor:Color,disabledSelectedColor:Color,disabledUnselectedColor:Color)`, recorded: the host makes the same call (lock tag 252). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RadioButtonColors(
   selectedColor: dev.keliver.compose.ui.graphics.Color,
   unselectedColor: dev.keliver.compose.ui.graphics.Color,
@@ -2178,6 +2245,7 @@ public fun RadioButtonColors(
 )
 
 /** `androidx.compose.material3.RichTooltipColors#<init>(containerColor:Color,contentColor:Color,titleContentColor:Color,actionContentColor:Color)`, recorded: the host makes the same call (lock tag 254). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RichTooltipColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2197,6 +2265,7 @@ public fun RichTooltipColors(
 )
 
 /** `androidx.compose.material3.RippleConfiguration#<init>(color:Color,rippleAlpha:RippleAlpha?)`, recorded: the host makes the same call (lock tag 256). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RippleConfiguration(
   color: dev.keliver.compose.ui.graphics.Color? = null,
 ): dev.keliver.calls.compose.material3.RippleConfiguration = dev.keliver.calls.compose.material3.RippleConfiguration(
@@ -2210,6 +2279,7 @@ public fun RippleConfiguration(
 )
 
 /** `androidx.compose.material3.SearchBarColors#<init>(containerColor:Color,dividerColor:Color)`, recorded: the host makes the same call (lock tag 257). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SearchBarColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   dividerColor: dev.keliver.compose.ui.graphics.Color,
@@ -2225,6 +2295,7 @@ public fun SearchBarColors(
 )
 
 /** `androidx.compose.material3.SegmentedButtonColors#<init>(activeContainerColor:Color,activeContentColor:Color,activeBorderColor:Color,inactiveContainerColor:Color,inactiveContentColor:Color,inactiveBorderColor:Color,disabledActiveContainerColor:Color,disabledActiveContentColor:Color,disabledActiveBorderColor:Color,disabledInactiveContainerColor:Color,disabledInactiveContentColor:Color,disabledInactiveBorderColor:Color)`, recorded: the host makes the same call (lock tag 260). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SegmentedButtonColors(
   activeContainerColor: dev.keliver.compose.ui.graphics.Color,
   activeContentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2260,6 +2331,7 @@ public fun SegmentedButtonColors(
 )
 
 /** `androidx.compose.material3.SelectableChipColors#<init>(containerColor:Color,labelColor:Color,leadingIconColor:Color,trailingIconColor:Color,disabledContainerColor:Color,disabledLabelColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color,selectedContainerColor:Color,disabledSelectedContainerColor:Color,selectedLabelColor:Color,selectedLeadingIconColor:Color,selectedTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 262). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SelectableChipColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   labelColor: dev.keliver.compose.ui.graphics.Color,
@@ -2296,6 +2368,7 @@ public fun SelectableChipColors(
 )
 
 /** `androidx.compose.material3.SelectableChipElevation#<init>(elevation:Dp,pressedElevation:Dp,focusedElevation:Dp,hoveredElevation:Dp,draggedElevation:Dp,disabledElevation:Dp)`, recorded: the host makes the same call (lock tag 263). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SelectableChipElevation(
   elevation: dev.keliver.compose.ui.unit.Dp,
   pressedElevation: dev.keliver.compose.ui.unit.Dp,
@@ -2319,6 +2392,7 @@ public fun SelectableChipElevation(
 )
 
 /** `androidx.compose.material3.Shapes#<init>(extraSmall:CornerBasedShape,small:CornerBasedShape,medium:CornerBasedShape,large:CornerBasedShape,extraLarge:CornerBasedShape)`, recorded: the host makes the same call (lock tag 264). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Shapes(
   extraSmall: dev.keliver.calls.compose.foundation.shape.CornerBasedShape? = null,
   small: dev.keliver.calls.compose.foundation.shape.CornerBasedShape? = null,
@@ -2339,6 +2413,7 @@ public fun Shapes(
 )
 
 /** `androidx.compose.material3.SliderColors#<init>(thumbColor:Color,activeTrackColor:Color,activeTickColor:Color,inactiveTrackColor:Color,inactiveTickColor:Color,disabledThumbColor:Color,disabledActiveTrackColor:Color,disabledActiveTickColor:Color,disabledInactiveTrackColor:Color,disabledInactiveTickColor:Color)`, recorded: the host makes the same call (lock tag 271). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SliderColors(
   thumbColor: dev.keliver.compose.ui.graphics.Color,
   activeTrackColor: dev.keliver.compose.ui.graphics.Color,
@@ -2370,6 +2445,7 @@ public fun SliderColors(
 )
 
 /** `androidx.compose.material3.SwitchColors#<init>(checkedThumbColor:Color,checkedTrackColor:Color,checkedBorderColor:Color,checkedIconColor:Color,uncheckedThumbColor:Color,uncheckedTrackColor:Color,uncheckedBorderColor:Color,uncheckedIconColor:Color,disabledCheckedThumbColor:Color,disabledCheckedTrackColor:Color,disabledCheckedBorderColor:Color,disabledCheckedIconColor:Color,disabledUncheckedThumbColor:Color,disabledUncheckedTrackColor:Color,disabledUncheckedBorderColor:Color,disabledUncheckedIconColor:Color)`, recorded: the host makes the same call (lock tag 281). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SwitchColors(
   checkedThumbColor: dev.keliver.compose.ui.graphics.Color,
   checkedTrackColor: dev.keliver.compose.ui.graphics.Color,
@@ -2413,6 +2489,7 @@ public fun SwitchColors(
 )
 
 /** `androidx.compose.material3.TimePickerColors#<init>(clockDialColor:Color,selectorColor:Color,containerColor:Color,periodSelectorBorderColor:Color,clockDialSelectedContentColor:Color,clockDialUnselectedContentColor:Color,periodSelectorSelectedContainerColor:Color,periodSelectorUnselectedContainerColor:Color,periodSelectorSelectedContentColor:Color,periodSelectorUnselectedContentColor:Color,timeSelectorSelectedContainerColor:Color,timeSelectorUnselectedContainerColor:Color,timeSelectorSelectedContentColor:Color,timeSelectorUnselectedContentColor:Color)`, recorded: the host makes the same call (lock tag 283). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TimePickerColors(
   clockDialColor: dev.keliver.compose.ui.graphics.Color,
   selectorColor: dev.keliver.compose.ui.graphics.Color,
@@ -2452,6 +2529,7 @@ public fun TimePickerColors(
 )
 
 /** `androidx.compose.material3.TopAppBarColors#<init>(containerColor:Color,scrolledContainerColor:Color,navigationIconContentColor:Color,titleContentColor:Color,actionIconContentColor:Color)`, recorded: the host makes the same call (lock tag 297). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TopAppBarColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   scrolledContainerColor: dev.keliver.compose.ui.graphics.Color,
@@ -2473,6 +2551,7 @@ public fun TopAppBarColors(
 )
 
 /** `androidx.compose.material3.TopAppBarColors#<init>(containerColor:Color,scrolledContainerColor:Color,navigationIconContentColor:Color,titleContentColor:Color,actionIconContentColor:Color,subtitleContentColor:Color)`, recorded: the host makes the same call (lock tag 298). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TopAppBarColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   scrolledContainerColor: dev.keliver.compose.ui.graphics.Color,
@@ -2496,6 +2575,7 @@ public fun TopAppBarColors(
 )
 
 /** `androidx.compose.material3.WideNavigationRailColors#<init>(containerColor:Color,contentColor:Color,modalContainerColor:Color,modalScrimColor:Color,modalContentColor:Color)`, recorded: the host makes the same call (lock tag 301). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun WideNavigationRailColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2517,6 +2597,7 @@ public fun WideNavigationRailColors(
 )
 
 /** `androidx.compose.material3.ripple(bounded:Boolean,radius:Dp,color:Color)`, recorded: the host makes the same call (lock tag 305). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ripple(
   bounded: kotlin.Boolean? = null,
   radius: dev.keliver.compose.ui.unit.Dp? = null,

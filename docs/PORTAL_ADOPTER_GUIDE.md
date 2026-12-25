@@ -541,7 +541,7 @@ same host Kotlin as `host-android/`. Then, in your app:
   module requests them without versions, so your build applies them. Zipline
   1.22.0's compiler plugin needs **Kotlin 2.2.0**, so your app must build with
   it. **For a 0.5 host (0.5.0, not yet published)** your Android app must build
-  with Kotlin 2.4.21, AGP 9.1.0 or later, compileSdk 37 and the
+  with Kotlin 2.4.21, AGP 9.1.1 or later, compileSdk 37 and the
   `dev.keliver.zipline` plugin 1.28.0-keliver.2 (not `app.cash.zipline`);
 - your app's `build.gradle`: `implementation project(':keliver-host')`;
 - your `Application`: `val keliver by lazy { KeliverHost.create(this) }`. Make

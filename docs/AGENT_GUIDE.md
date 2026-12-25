@@ -62,7 +62,7 @@ Android's `viewModel()` and Hilt are not in a guest. Write an ordinary class tha
 | your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |
 | the host's storage, or your server | kept | kept | kept |
 
-When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. An enum or your own class needs a `Saver` in `rememberSaveable`. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
+When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing; a class of your own needs a `Saver`. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
 
 - **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. `remember(user) { … }` above `KeliverNavHost` works too, but loads again after a rotation.
 - **A screen that can be open twice:** use `remember(id) { DetailsState(id, repository) }` inside it, with a class of your own. It is freed with the screen (without retention, also while another screen covers it).
@@ -391,7 +391,7 @@ fun TapRoot() {
 Each group has a page listing every widget and modifier with its parameters (type, default, slot), a one-sentence summary, the import to use and any `@OptIn` it needs. Groups marked *separate dependency* are optional dependencies (a host built without one cannot show a screen that uses it).
 
 - [Core: layout, text, Material 3, animation, lazy lists](agent/core.md): Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, animation, and the modifiers that go with them.
-- [Values: the Compose types a screen constructs](agent/values.md): Transitions, strokes and the other Compose value types a widget or modifier takes, constructed as in Compose.
+- [Values: the Compose types a screen constructs](agent/values.md): Keyboard options, semantics values, clip modes and the other Compose value types a widget, modifier or draw call takes that are not value mirrors, constructed as in Compose.
 - [Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme](agent/value-mirrors.md): The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.
 - [Icons: Material icons (core set)](agent/icons-core.md): The Material icons of material-icons-core, used as in Compose (`Icons.Filled.Home`).
 - [Coil: AsyncImage](agent/coil.md) (separate dependency): `AsyncImage`, which loads an image from a URL (Coil 3).

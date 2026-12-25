@@ -51,6 +51,14 @@ abstract interface dev.keliver.treehouse/ChangesSinkService : app.cash.zipline/Z
     final object Companion // dev.keliver.treehouse/ChangesSinkService.Companion|null[0]
 }
 
+abstract interface dev.keliver.treehouse/OnBackGestureCallbackService : dev.keliver.treehouse/OnBackPressedCallbackService { // dev.keliver.treehouse/OnBackGestureCallbackService|null[0]
+    abstract fun handleOnBackCancelled() // dev.keliver.treehouse/OnBackGestureCallbackService.handleOnBackCancelled|handleOnBackCancelled(){}[0]
+    abstract fun handleOnBackProgressed(dev.keliver.ui/BackGestureEvent) // dev.keliver.treehouse/OnBackGestureCallbackService.handleOnBackProgressed|handleOnBackProgressed(dev.keliver.ui.BackGestureEvent){}[0]
+    abstract fun handleOnBackStarted(dev.keliver.ui/BackGestureEvent) // dev.keliver.treehouse/OnBackGestureCallbackService.handleOnBackStarted|handleOnBackStarted(dev.keliver.ui.BackGestureEvent){}[0]
+
+    final object Companion // dev.keliver.treehouse/OnBackGestureCallbackService.Companion|null[0]
+}
+
 abstract interface dev.keliver.treehouse/OnBackPressedCallbackService : app.cash.zipline/ZiplineService { // dev.keliver.treehouse/OnBackPressedCallbackService|null[0]
     abstract val isEnabled // dev.keliver.treehouse/OnBackPressedCallbackService.isEnabled|{}isEnabled[0]
         abstract fun <get-isEnabled>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // dev.keliver.treehouse/OnBackPressedCallbackService.isEnabled.<get-isEnabled>|<get-isEnabled>(){}[0]
@@ -77,6 +85,7 @@ abstract interface dev.keliver.treehouse/ZiplineTreehouseUi : app.cash.zipline/Z
             abstract fun <get-uiConfigurations>(): kotlinx.coroutines.flow/StateFlow<dev.keliver.ui/UiConfiguration> // dev.keliver.treehouse/ZiplineTreehouseUi.Host.uiConfigurations.<get-uiConfigurations>|<get-uiConfigurations>(){}[0]
 
         abstract fun addOnBackPressedCallback(dev.keliver.treehouse/OnBackPressedCallbackService): dev.keliver.treehouse/CancellableService // dev.keliver.treehouse/ZiplineTreehouseUi.Host.addOnBackPressedCallback|addOnBackPressedCallback(dev.keliver.treehouse.OnBackPressedCallbackService){}[0]
+        open fun addOnBackGestureCallback(dev.keliver.treehouse/OnBackGestureCallbackService): dev.keliver.treehouse/CancellableService // dev.keliver.treehouse/ZiplineTreehouseUi.Host.addOnBackGestureCallback|addOnBackGestureCallback(dev.keliver.treehouse.OnBackGestureCallbackService){}[0]
 
         final object Companion // dev.keliver.treehouse/ZiplineTreehouseUi.Host.Companion|null[0]
     }
