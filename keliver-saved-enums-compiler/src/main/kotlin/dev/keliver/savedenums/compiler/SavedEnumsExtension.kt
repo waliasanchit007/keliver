@@ -53,6 +53,7 @@ import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.types.typeWith
@@ -75,7 +76,8 @@ internal class SavedEnumsRegistrar : CompilerPluginRegistrar() {
   override val supportsK2: Boolean get() = true
 
   override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
-    val messages = configuration.get(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE)
+    // Without the compiler's messages there is no way to say that the step is left out: then the build stops, and the error names the switch.
+    val messages = orNamingTheSwitch { configuration.get(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE) }
     orWithoutIt(messages) {
       val savedEnums = SavedEnumsExtension()
       IrGenerationExtension.registerExtension(
@@ -99,10 +101,18 @@ internal fun orWithoutIt(messages: MessageCollector, step: () -> Unit) {
     messages.report(
       CompilerMessageSeverity.WARNING,
       "keliver: keliver-saved-enums-compiler failed ($e), and the build goes on without it: a rememberSaveable that holds an enum may " +
-        "need a Saver to survive a process death. To leave it out, set keliver.savedEnums=false in the build's gradle.properties.",
+        "need a Saver to survive a process death. $LEAVE_IT_OUT",
     )
   }
 }
+
+internal fun <T> orNamingTheSwitch(step: () -> T): T = try {
+  step()
+} catch (e: Throwable) {
+  throw IllegalStateException("keliver: keliver-saved-enums-compiler does not work with this Kotlin compiler ($e). $LEAVE_IT_OUT", e)
+}
+
+private const val LEAVE_IT_OUT = "To leave it out, set keliver.savedEnums=false in the build's gradle.properties."
 
 /**
  * Adds to each file that holds an enum class, or names a library's, what an author would have to write by hand:
@@ -121,7 +131,12 @@ internal fun orWithoutIt(messages: MessageCollector, step: () -> Unit) {
 internal class SavedEnumsExtension : IrGenerationExtension {
   override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) {
     val finder = pluginContext.finderForBuiltins()
-    val register = finder.findFunctions(REGISTER).singleOrNull() ?: return
+    // This plugin has the version of the app's Gradle plugin, the library that of the app's dependency: a later library may have more
+    // functions of this name, and the call below fits one with exactly these parameters.
+    val named = finder.findFunctions(REGISTER).ifEmpty { return }
+    val register = named.singleOrNull { function ->
+      function.owner.parameters.map { it.type.classFqName?.asString() } == REGISTER_PARAMETERS
+    } ?: error("no ${REGISTER.asSingleFqName()}(${REGISTER_PARAMETERS.joinToString()}) in the app's keliver-treehouse-guest")
     val eager = finder.findClass(EAGER_INITIALIZATION)?.owner?.constructors?.singleOrNull()?.symbol ?: return
 
     val enums = moduleFragment.files.associateWith(::EnumsOf)
@@ -235,6 +250,7 @@ internal class SavedEnumsExtension : IrGenerationExtension {
 
   private companion object {
     val REGISTER = CallableId(FqName("dev.keliver.treehouse"), Name.identifier("registerSavedEnum"))
+    val REGISTER_PARAMETERS = listOf("kotlin.String", "kotlin.reflect.KClass", "kotlin.Function0")
     val EAGER_INITIALIZATION = ClassId.topLevel(FqName("kotlin.js.EagerInitialization"))
   }
 }

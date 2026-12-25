@@ -15,6 +15,10 @@
  */
 package dev.keliver.treehouse
 
+/** As a later library may have it: the compiler plugin calls the function that it knows, by its parameters, and not this one. */
+@Suppress("unused", "UNUSED_PARAMETER")
+fun registerSavedEnum(id: String, values: () -> Array<out Enum<*>>): Boolean = error("not the function that the plugin calls")
+
 /** What a `rememberSaveable` that holds [value] does: asks for a `Saver`, or saves it as text and finds the constant again. */
 fun savedAndBack(value: Enum<*>): String {
   SavedValues.unsavable(value)?.let { return it.advice }

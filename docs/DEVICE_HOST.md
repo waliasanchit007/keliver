@@ -1606,7 +1606,8 @@ their state by their order. The scaffolded host does both.
   A test on the JVM does not show the first case: there every enum comes back, also one that the device loses.
   **To build the guest without this step**, set `keliver.savedEnums=false` in the build's `gradle.properties` (or
   `-Pkeliver.savedEnums=false`): every enum then needs a `Saver`, and the log says so. Do it if the guest's Kotlin compile fails in
-  the compiler itself after a Kotlin update; the build warns when your Kotlin is newer than the one Keliver is built for.
+  the compiler itself after a Kotlin update; the build warns when your Kotlin is newer than the one Keliver is built for. When the step
+  itself fails, the compiler warns and builds the guest without it; with `allWarningsAsErrors` (`-Werror`) that warning, too, fails the build.
 - A stack whose routes are not `@Serializable` (Navigation needs the same): it starts at its start route. The guest's log says so.
 - More than **128 KB** of one content: nothing of it is saved. Android passes an activity's whole saved state through a buffer of 1 MB
   that the process shares (half of it for this call) and ends the process when it does not fit; Google advises 50 KB. Save the id that

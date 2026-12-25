@@ -18,6 +18,7 @@ package dev.keliver.savedenums.compiler
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSourceLocation
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
@@ -49,5 +50,13 @@ class OrWithoutItTest {
   fun aStepThatWorksReportsNothing() {
     orWithoutIt(messages) {}
     assertEquals(emptyList(), reported)
+  }
+
+  /** The compiler's messages themselves may be what a later compiler has changed. */
+  @Test
+  fun aBuildThatHasNoMessagesStopsWithTheSwitchsName() {
+    val error = assertFailsWith<IllegalStateException> { orNamingTheSwitch { throw NoSuchFieldError("MESSAGE_COLLECTOR_KEY") } }
+    assertContains(error.message.orEmpty(), "keliver.savedEnums=false")
+    assertContains(error.message.orEmpty(), "NoSuchFieldError: MESSAGE_COLLECTOR_KEY")
   }
 }

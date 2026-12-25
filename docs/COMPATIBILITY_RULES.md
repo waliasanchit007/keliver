@@ -79,6 +79,15 @@ generated file.
 | A Zipline service between guest and host keeps its functions' signatures | A new parameter on a host service's function. **A new function is unsafe too:** a released host lacks it, and no level stops the bundle. Use a new service, or handle the failed call | The guest's call fails | `ziplineApiCheck` against each module's `api/zipline-api.toml`, until someone runs `ziplineApiDump`, which accepts either change |
 | The name a service is bound under never changes (`HostHttp`, `HostSqlDriver`, `PortalPresenter`, `KeliverTrace`) | Renaming `HostHttp` in the host templates | The guest does not find the service | **Nothing** but the reference app's CI run |
 
+### What a build writes into a guest
+
+`keliver-saved-enums-compiler`, applied by the Gradle plugin, writes calls to `keliver-treehouse-guest` into a guest's own code. An app may
+have the plugin at one version and the library at another, and a published library may already hold such calls.
+
+| Rule | A change that breaks it | In a build, then | Checked by |
+|---|---|---|---|
+| **`registerSavedEnum(String, KClass, () -> Array)` is never changed or removed.** Add a function with a new name | A fourth parameter | An older plugin warns and registers nothing: every enum in a `rememberSaveable` needs a `Saver`. A library compiled before no longer links | `apiCheck` (`keliver-treehouse-guest.klib.api`) shows it; an overload beside it is harmless: `FixtureTest.aProductionGuestKeepsItsEnumsUnlessTheSwitchIsOff` |
+
 **If you must break one:** don't. Add a new entry (overload, extra, form version or service name)
 beside the old one, and keep the host drawing the old one. If that is impossible, stop and ask the
 owner: installed hosts and published bundles cannot be repaired.
