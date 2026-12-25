@@ -250,6 +250,7 @@ class HostPermanentNamesTest {
       "keliver.themeSnapshot@1",
       "keliver.hostSignals@1",
       "keliver.hostHttp@2",
+      "keliver.hostHttp@3",
       "keliver.hostStorage@1",
       "keliver.backGesture@1",
       "keliver.cachedFrame@1",

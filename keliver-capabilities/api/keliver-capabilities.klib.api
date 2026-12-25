@@ -265,6 +265,17 @@ final class dev.keliver.capabilities/RecordingHostAnalytics : dev.keliver.capabi
     final fun track(dev.keliver.capabilities/AnalyticsEvent) // dev.keliver.capabilities/RecordingHostAnalytics.track|track(dev.keliver.capabilities.AnalyticsEvent){}[0]
 }
 
+final class dev.keliver.capabilities/RequestProgress : kotlin.coroutines/AbstractCoroutineContextElement { // dev.keliver.capabilities/RequestProgress|null[0]
+    constructor <init>(kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>?, kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>?) // dev.keliver.capabilities/RequestProgress.<init>|<init>(kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?){}[0]
+
+    final val onDownload // dev.keliver.capabilities/RequestProgress.onDownload|{}onDownload[0]
+        final fun <get-onDownload>(): kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>? // dev.keliver.capabilities/RequestProgress.onDownload.<get-onDownload>|<get-onDownload>(){}[0]
+    final val onUpload // dev.keliver.capabilities/RequestProgress.onUpload|{}onUpload[0]
+        final fun <get-onUpload>(): kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>? // dev.keliver.capabilities/RequestProgress.onUpload.<get-onUpload>|<get-onUpload>(){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<dev.keliver.capabilities/RequestProgress> // dev.keliver.capabilities/RequestProgress.Key|null[0]
+}
+
 final class dev.keliver.capabilities/RequestTimeout : kotlin.coroutines/AbstractCoroutineContextElement { // dev.keliver.capabilities/RequestTimeout|null[0]
     constructor <init>(kotlin.time/Duration) // dev.keliver.capabilities/RequestTimeout.<init>|<init>(kotlin.time.Duration){}[0]
 
@@ -305,6 +316,8 @@ final const val dev.keliver.capabilities/HOST_HTTP_DEFAULT_TIMEOUT_SECONDS // de
     final fun <get-HOST_HTTP_DEFAULT_TIMEOUT_SECONDS>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_DEFAULT_TIMEOUT_SECONDS.<get-HOST_HTTP_DEFAULT_TIMEOUT_SECONDS>|<get-HOST_HTTP_DEFAULT_TIMEOUT_SECONDS>(){}[0]
 final const val dev.keliver.capabilities/HOST_HTTP_FEATURE_2 // dev.keliver.capabilities/HOST_HTTP_FEATURE_2|{}HOST_HTTP_FEATURE_2[0]
     final fun <get-HOST_HTTP_FEATURE_2>(): kotlin/String // dev.keliver.capabilities/HOST_HTTP_FEATURE_2.<get-HOST_HTTP_FEATURE_2>|<get-HOST_HTTP_FEATURE_2>(){}[0]
+final const val dev.keliver.capabilities/HOST_HTTP_FEATURE_3 // dev.keliver.capabilities/HOST_HTTP_FEATURE_3|{}HOST_HTTP_FEATURE_3[0]
+    final fun <get-HOST_HTTP_FEATURE_3>(): kotlin/String // dev.keliver.capabilities/HOST_HTTP_FEATURE_3.<get-HOST_HTTP_FEATURE_3>|<get-HOST_HTTP_FEATURE_3>(){}[0]
 final const val dev.keliver.capabilities/HOST_HTTP_LEVEL // dev.keliver.capabilities/HOST_HTTP_LEVEL|{}HOST_HTTP_LEVEL[0]
     final fun <get-HOST_HTTP_LEVEL>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_LEVEL.<get-HOST_HTTP_LEVEL>|<get-HOST_HTTP_LEVEL>(){}[0]
 final const val dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES // dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES|{}HOST_HTTP_MAX_BODY_BYTES[0]
@@ -312,4 +325,5 @@ final const val dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES // dev.keliver
 final const val dev.keliver.capabilities/HOST_HTTP_MAX_TIMEOUT_SECONDS // dev.keliver.capabilities/HOST_HTTP_MAX_TIMEOUT_SECONDS|{}HOST_HTTP_MAX_TIMEOUT_SECONDS[0]
     final fun <get-HOST_HTTP_MAX_TIMEOUT_SECONDS>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_MAX_TIMEOUT_SECONDS.<get-HOST_HTTP_MAX_TIMEOUT_SECONDS>|<get-HOST_HTTP_MAX_TIMEOUT_SECONDS>(){}[0]
 
+final suspend fun <#A: kotlin/Any?> dev.keliver.capabilities/withRequestProgress(kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>? = ..., kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>? = ..., kotlin.coroutines/SuspendFunction1<kotlinx.coroutines/CoroutineScope, #A>): #A // dev.keliver.capabilities/withRequestProgress|withRequestProgress(kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,0:0>){0§<kotlin.Any?>}[0]
 final suspend fun <#A: kotlin/Any?> dev.keliver.capabilities/withRequestTimeout(kotlin.time/Duration, kotlin.coroutines/SuspendFunction1<kotlinx.coroutines/CoroutineScope, #A>): #A // dev.keliver.capabilities/withRequestTimeout|withRequestTimeout(kotlin.time.Duration;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,0:0>){0§<kotlin.Any?>}[0]

@@ -51,9 +51,12 @@ class HostHttpLevelsTest {
     assertEquals(request.values.flatten().toSet(), HostHttpRequest.serializer().descriptor.elementNames.toSet())
     assertEquals(response.values.flatten().toSet(), HostHttpResponse.serializer().descriptor.elementNames.toSet())
     assertEquals(setOf("name", "value"), HttpPair.serializer().descriptor.elementNames.toSet())
-    assertEquals(HOST_HTTP_LEVEL, request.keys.max())
-    assertEquals("keliver.hostHttp@$HOST_HTTP_LEVEL", HOST_HTTP_FEATURE_2)
-    assertEquals("HostHttp@$HOST_HTTP_LEVEL", HOST_HTTP_CAPABILITY_2)
+    // Level 3 is a call of its own (HostHttpProvider.executeWithProgress), with no field.
+    val withoutFields = setOf(3)
+    assertEquals(HOST_HTTP_LEVEL, (request.keys + withoutFields).max())
+    assertEquals("keliver.hostHttp@${request.keys.max()}", HOST_HTTP_FEATURE_2)
+    assertEquals("keliver.hostHttp@$HOST_HTTP_LEVEL", HOST_HTTP_FEATURE_3)
+    assertEquals("HostHttp@${request.keys.max()}", HOST_HTTP_CAPABILITY_2)
   }
 
   @Test fun aLevelOneRequestIsTheSameOnTheWireAsBefore() {
@@ -87,9 +90,9 @@ class HostHttpLevelsTest {
   @Test fun aLevelNewerThanThisVersionIsKeptWhenReadSoThatAHostCanRefuseIt() {
     val read = wire.decodeFromString(
       HostHttpRequest.serializer(),
-      """{"method":"GET","path":"/a","level":3,"somethingNew":true}""",
+      """{"method":"GET","path":"/a","level":4,"somethingNew":true}""",
     )
-    assertEquals(3, read.level)
+    assertEquals(4, read.level)
   }
 
   @Test fun ofUsesTheOldFieldsUnlessANameRepeats() {

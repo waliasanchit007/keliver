@@ -1294,6 +1294,23 @@ Without that line a guest's plain requests work as before, and a request that
 needs level 2 is refused in the guest with a message that says so. The
 scaffolded production hosts of the 0.5 line have all of this already.
 
+A guest that shows how far an upload or a download is
+(`withRequestProgress`, below) makes a second call, `executeWithProgress`. To
+serve it, count with Ktor and declare `HOST_HTTP_FEATURE_3` as well; without
+that the request is made and the guest logs that it hears nothing:
+
+```kotlin
+override suspend fun execute(request: HttpRequest) = exchange(request) {}
+
+override suspend fun executeWithProgress(request: HttpRequest, listener: HostHttpProgressListener) =
+    listener.reporting { counter ->       // at most ten a second; closes the guest's listener
+        exchange(request) {               // `execute` as above, with this block inside client.request { }
+            onUpload { sent, total -> counter.sent(sent, total) }
+            onDownload { received, total -> counter.received(received, total) }
+        }
+    }
+```
+
 **Auth, retries, timeouts, base URL** stay on your `HttpClient` (Ktor's
 `install(Auth)`, `install(HttpRequestRetry)`, etc.). The `keliver-http`
 wire types deliberately don't model these — your existing interceptors
@@ -1387,6 +1404,73 @@ answer.headerValues("Set-Cookie")    // each cookie, where the host hands cookie
   belongs in a host service that hands the guest a path or a URL.
 - A map stays the usual way: a request made with maps and text is the same as
   before on every host.
+
+#### How far an upload or a download is
+
+Ktor's `onUpload` and `onDownload`, around the call instead of in a request
+builder, so the repository that makes the request need not change:
+
+```kotlin
+class Photos(private val http: KeliverHttp) {
+    suspend fun send(png: ByteArray): Photo = http.postBytes("/photos", png, contentType = "image/png")
+}
+
+@Composable
+fun SendPhoto(photos: Photos, png: ByteArray) {
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var part by remember { mutableStateOf<Float?>(null) }
+
+    Column {
+        Button(enabled = !sending, onClick = {
+            scope.launch {
+                sending = true
+                failed = false
+                part = null
+                try {
+                    withRequestProgress( // dev.keliver.capabilities
+                        onUpload = { sent, total -> part = total?.let { sent.toFloat() / it } },
+                    ) {
+                        photos.send(png)
+                    }
+                } catch (e: HostHttpFailed) { // no answer: dev.keliver.capabilities
+                    failed = true
+                } catch (e: KeliverHttpException) { // an answer that is not 2xx, a 413 say: dev.keliver.http
+                    failed = true
+                } finally {
+                    sending = false
+                }
+            }
+        }) { Text("Send") }
+
+        val sent = part
+        if (sending && sent != null && sent < 1f) {
+            LinearProgressIndicator(progress = { sent })
+        } else if (sending) {
+            LinearProgressIndicator() // no number yet, or all is sent and the server is at work
+        }
+        if (failed) Text("Not sent. Try again.")
+    }
+}
+```
+
+- **Draw the bar without a value until a number comes.** The total is null when
+  a server names no length or compresses its answer, and an app installed
+  before 0.5.0 (no `keliver.hostHttp@3`) counts nothing: the request is made as
+  ever, no listener is called, and the guest logs one line.
+- **At most about ten calls a second**, with the newest count, and one at the end;
+  none after the request has returned, failed or been cancelled. A listener does
+  not suspend, and one that throws does not fail the request.
+- **Sent is not received.** The upload counts what the phone's system has taken,
+  up to a few MiB ahead of the network, so a small body is at 100 % at once. Only
+  the answer says that the server has it.
+- **On Android a count can go down:** when the body has to be sent again (a
+  retry, new credentials), it starts again at 0. iOS does not tell the host about
+  a second try, and the count stays at or below the total.
+- **Of nested blocks only the innermost counts.** It replaces the outer one whole:
+  a block with only `onUpload` silences the `onDownload` of the block around it.
+- A request outside `withRequestProgress` is the same as before in every byte.
 
 #### Error handling
 

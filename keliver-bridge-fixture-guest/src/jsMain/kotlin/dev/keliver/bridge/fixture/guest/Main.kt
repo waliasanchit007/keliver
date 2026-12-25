@@ -26,8 +26,21 @@ import dev.keliver.bridge.fixture.ShopActionsBridge
 import dev.keliver.bridge.fixture.ShopActionsService
 import dev.keliver.bridge.fixture.Waits
 import dev.keliver.bridge.fixture.WaitsBridge
+import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.withRequestProgress
+import dev.keliver.capabilities.withRequestTimeout
+import dev.keliver.http.HOST_HTTP_SERVICE
+import dev.keliver.http.HostHttpProvider
+import dev.keliver.http.HttpRequest
+import dev.keliver.http.KeliverHttp
 import dev.keliver.treehouse.ZiplineTreehouseUi
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 
 /** Runs when the host loads this guest: takes the host's bridges, binds the test's driver. */
 fun main() {
@@ -35,6 +48,39 @@ fun main() {
   val raw = zipline.take<ShopActionsService>(ShopActionsBridge.NAME)
   zipline.bind<RoundTripDriver>(RoundTripDriver.NAME, GuestDriver(ShopActionsBridge.take(zipline), WaitsBridge.take(zipline), raw))
   zipline.bind<ZiplineTreehouseUi>("backGestureUi", BackGestureUi())
+  zipline.bind<RoundTripDriver>("HttpDriver", HttpDriver(KeliverHttp(zipline.take<HostHttpProvider>(HOST_HTTP_SERVICE))))
+}
+
+/** Sends one POST to the host's HostHttp and answers with how it ended and what its progress listener heard. */
+private class HttpDriver(private val http: KeliverHttp) : RoundTripDriver {
+  override suspend fun run(step: String): String {
+    // Once this call has suspended, Zipline keeps one more service for its cancellation: the same number for every step.
+    yield()
+    val heard = mutableListOf<String>()
+    val first = CompletableDeferred<Unit>()
+    suspend fun send() = withRequestProgress(
+      onUpload = { sent, total ->
+        heard += "$sent/$total"
+        first.complete(Unit)
+      },
+    ) { http.requestRaw(HttpRequest("POST", "/$step", body = "0123456789")).body }
+    val end = try {
+      when (step) {
+        "plain" -> http.requestRaw(HttpRequest("POST", "/plain", body = "0123456789")).body
+        "timeout" -> withRequestTimeout(300.milliseconds) { send() }
+        "cancel" -> coroutineScope {
+          val call = launch { send() }
+          first.await()
+          call.cancelAndJoin()
+          "cancelled"
+        }
+        else -> send()
+      }
+    } catch (e: HostHttpFailed) {
+      "${e.kind}"
+    }
+    return "$end $heard"
+  }
 }
 
 private class GuestDriver(

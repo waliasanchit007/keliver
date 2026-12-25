@@ -238,7 +238,9 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
     out.mkdirs()
     ['main/kotlin/OkHttpHostHttp.kt', 'main/kotlin/RequestPolicy.kt', 'main/kotlin/HostPrefetch.kt', 'line-0.5/kotlin/SqlHostStorage.kt',
      'test/kotlin/AppClientHostHttpTest.kt', 'test/kotlin/RequestPolicyTest.kt', 'test/kotlin/HostPrefetchTest.kt',
-     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt',
+     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt', 'line-0.5/test/kotlin/OkHttpHostHttpProgressTest.kt',
+     // A held app's calls wait for its gate (StartPolicy.kt's, compiled above), the line's own call among them.
+     'main/kotlin/CallGates.kt', 'test/kotlin/CallGatesTest.kt', 'line-0.5/test/kotlin/CallGatesProgressTest.kt',
      // C16: the guest frame profile's window with the 0.5 line's split, under the 0.4 line's tests and its own.
      'timing/kotlin/KeliverFrames.kt', 'testDebug/kotlin/FrameWindowTest.kt', 'line-0.5/testDebug/kotlin/FrameSplitTest.kt',
      // BundleIndex.kt, what it reads beside it, and the test of its 0.5 edit: the line's package (below).

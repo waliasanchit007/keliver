@@ -6,10 +6,57 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-http>
+abstract interface dev.keliver.http/HostHttpProgressListener : app.cash.zipline/ZiplineService { // dev.keliver.http/HostHttpProgressListener|null[0]
+    abstract fun onProgress(dev.keliver.http/HttpProgress) // dev.keliver.http/HostHttpProgressListener.onProgress|onProgress(dev.keliver.http.HttpProgress){}[0]
+
+    final object Companion // dev.keliver.http/HostHttpProgressListener.Companion|null[0]
+}
+
 abstract interface dev.keliver.http/HostHttpProvider : app.cash.zipline/ZiplineService { // dev.keliver.http/HostHttpProvider|null[0]
     abstract suspend fun execute(dev.keliver.http/HttpRequest): dev.keliver.http/HttpResponse // dev.keliver.http/HostHttpProvider.execute|execute(dev.keliver.http.HttpRequest){}[0]
+    open suspend fun executeWithProgress(dev.keliver.http/HttpRequest, dev.keliver.http/HostHttpProgressListener): dev.keliver.http/HttpResponse // dev.keliver.http/HostHttpProvider.executeWithProgress|executeWithProgress(dev.keliver.http.HttpRequest;dev.keliver.http.HostHttpProgressListener){}[0]
 
     final object Companion // dev.keliver.http/HostHttpProvider.Companion|null[0]
+}
+
+final class dev.keliver.http/HttpProgress { // dev.keliver.http/HttpProgress|null[0]
+    constructor <init>(kotlin/Long = ..., kotlin/Long? = ..., kotlin/Long = ..., kotlin/Long? = ...) // dev.keliver.http/HttpProgress.<init>|<init>(kotlin.Long;kotlin.Long?;kotlin.Long;kotlin.Long?){}[0]
+
+    final val received // dev.keliver.http/HttpProgress.received|{}received[0]
+        final fun <get-received>(): kotlin/Long // dev.keliver.http/HttpProgress.received.<get-received>|<get-received>(){}[0]
+    final val receivedTotal // dev.keliver.http/HttpProgress.receivedTotal|{}receivedTotal[0]
+        final fun <get-receivedTotal>(): kotlin/Long? // dev.keliver.http/HttpProgress.receivedTotal.<get-receivedTotal>|<get-receivedTotal>(){}[0]
+    final val sent // dev.keliver.http/HttpProgress.sent|{}sent[0]
+        final fun <get-sent>(): kotlin/Long // dev.keliver.http/HttpProgress.sent.<get-sent>|<get-sent>(){}[0]
+    final val sentTotal // dev.keliver.http/HttpProgress.sentTotal|{}sentTotal[0]
+        final fun <get-sentTotal>(): kotlin/Long? // dev.keliver.http/HttpProgress.sentTotal.<get-sentTotal>|<get-sentTotal>(){}[0]
+
+    final fun component1(): kotlin/Long // dev.keliver.http/HttpProgress.component1|component1(){}[0]
+    final fun component2(): kotlin/Long? // dev.keliver.http/HttpProgress.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // dev.keliver.http/HttpProgress.component3|component3(){}[0]
+    final fun component4(): kotlin/Long? // dev.keliver.http/HttpProgress.component4|component4(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/Long? = ..., kotlin/Long = ..., kotlin/Long? = ...): dev.keliver.http/HttpProgress // dev.keliver.http/HttpProgress.copy|copy(kotlin.Long;kotlin.Long?;kotlin.Long;kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.http/HttpProgress.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.http/HttpProgress.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.http/HttpProgress.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.http/HttpProgress> { // dev.keliver.http/HttpProgress.$serializer|null[0]
+        final val descriptor // dev.keliver.http/HttpProgress.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.http/HttpProgress.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.http/HttpProgress.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.http/HttpProgress // dev.keliver.http/HttpProgress.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.http/HttpProgress) // dev.keliver.http/HttpProgress.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.http.HttpProgress){}[0]
+    }
+
+    final object Companion { // dev.keliver.http/HttpProgress.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.http/HttpProgress> // dev.keliver.http/HttpProgress.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.http/HttpProgressCounter { // dev.keliver.http/HttpProgressCounter|null[0]
+    final fun received(kotlin/Long, kotlin/Long?) // dev.keliver.http/HttpProgressCounter.received|received(kotlin.Long;kotlin.Long?){}[0]
+    final fun sent(kotlin/Long, kotlin/Long?) // dev.keliver.http/HttpProgressCounter.sent|sent(kotlin.Long;kotlin.Long?){}[0]
 }
 
 final class dev.keliver.http/HttpRequest { // dev.keliver.http/HttpRequest|null[0]
@@ -173,3 +220,4 @@ final fun (dev.keliver.http/HttpRequest).dev.keliver.http/toHostHttpRequest(): d
 final fun (dev.keliver.http/HttpResponse).dev.keliver.http/toHostHttpResponse(): dev.keliver.capabilities/HostHttpResponse // dev.keliver.http/toHostHttpResponse|toHostHttpResponse@dev.keliver.http.HttpResponse(){}[0]
 final fun dev.keliver.http/hostHttpIdleTimeout(kotlin/Int): kotlin.time/Duration // dev.keliver.http/hostHttpIdleTimeout|hostHttpIdleTimeout(kotlin.Int){}[0]
 final fun dev.keliver.http/splitSetCookie(kotlin/String): kotlin.collections/List<kotlin/String> // dev.keliver.http/splitSetCookie|splitSetCookie(kotlin.String){}[0]
+final suspend fun (dev.keliver.http/HostHttpProgressListener).dev.keliver.http/reporting(kotlin.coroutines/SuspendFunction1<dev.keliver.http/HttpProgressCounter, dev.keliver.http/HttpResponse>): dev.keliver.http/HttpResponse // dev.keliver.http/reporting|reporting@dev.keliver.http.HostHttpProgressListener(kotlin.coroutines.SuspendFunction1<dev.keliver.http.HttpProgressCounter,dev.keliver.http.HttpResponse>){}[0]

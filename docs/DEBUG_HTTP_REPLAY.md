@@ -40,7 +40,8 @@ Matching is `HttpFixtureMatcher`'s (normalised method, path, sorted query, the s
 ([`PORTAL_USAGE.md`](PORTAL_USAGE.md), "Deterministic HTTP replay"), and loading follows the relay's
 `HttpReplayService`. A recorded response is returned unchanged, including a recorded 4xx or 5xx, except
 that its body comes as bytes when the request asked for bytes, and as text otherwise. A host that binds this
-provider declares `keliver.hostHttp@2`, or its guests refuse to send bytes. Every other answer has the
+provider declares `keliver.hostHttp@2`, or its guests refuse to send bytes. It
+declares no `keliver.hostHttp@3`: a replayed answer has no progress, and the guest logs that. Every other answer has the
 relay's status and the relay's error JSON (`{"error":"replay_miss","fixtureSet",...,"reason"}`),
 and is also passed to `onMiss`:
 

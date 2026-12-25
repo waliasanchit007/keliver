@@ -21,3 +21,7 @@ internal const val TAG: String = "KeliverHost"
 internal object BuildConfig {
   const val DEBUG: Boolean = true
 }
+
+/** What CallGates.kt and its tests take from StartPolicy.kt, which is compiled in its own package. */
+internal typealias CallGate = hosttemplate.CallGate
+internal typealias LoadFence = hosttemplate.LoadFence

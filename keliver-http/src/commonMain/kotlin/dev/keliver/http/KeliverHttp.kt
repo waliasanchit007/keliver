@@ -18,6 +18,7 @@ package dev.keliver.http
 import dev.keliver.capabilities.HOST_HTTP_DEFAULT_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
 import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.withRequestProgress
 import dev.keliver.capabilities.withRequestTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -62,6 +63,13 @@ import kotlinx.serialization.json.Json
  *
  * A large body needs longer: 10 MiB at 1 Mbit/s takes about 84 s. Cancelling the
  * caller stops the request.
+ *
+ * [withRequestProgress] says how far a request is, as Ktor's `onUpload` and
+ * `onDownload` do:
+ *
+ * ```
+ * withRequestProgress(onUpload = { sent, total -> … }) { http.postBytes<Saved>("/videos", video) }
+ * ```
  *
  * Non-2xx responses raise [KeliverHttpException]; the raw 4xx / 5xx body is
  * still accessible via [requestRaw] if the adopter wants to handle status

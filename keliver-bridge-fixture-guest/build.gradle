@@ -24,6 +24,8 @@ kotlin {
         implementation projects.keliverBridgeFixture
         // A guest that asks for the back gesture (BackGestureUi.kt), for keliver-treehouse-host's BackGestureZiplineTest.
         implementation projects.keliverTreehouse
+        // A guest that asks how far its requests are, for keliver-bridge-fixture's HttpProgressRoundTripTest.
+        implementation projects.keliverHttp
       }
     }
   }

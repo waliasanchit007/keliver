@@ -84,6 +84,7 @@ the CHANGELOG's "What you write that Compose does not have".
 - **Your API.** `KeliverHttp` calls it through the host, which holds the credentials and decides what may be called. An
   error status is an answer. No answer throws `HostHttpFailed`, with a `kind` (`Offline`, `Timeout`, …). A request ends
   after 60 s unless it runs in `withRequestTimeout`; a body is at most 10 MiB each way ("What HostHttp carries").
+  `withRequestProgress(onUpload = { sent, total -> … }) { … }` tells how far a request is.
 - **Values on the device.** `KeliverStorage`, at most 1 MiB for one value, stored as plain text ("Storage for guests").
 - **Anything else native.** There is no `Context`, `viewModel()` or Hilt in a guest. A bridge, one annotated interface,
   calls your own native code. One line in `keliver.portal.json`, `"bridgeModules": [":bridge"]`, wires its module into both
