@@ -40,6 +40,7 @@ import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.ui.focus.FocusRemoteMembers
+import dev.keliver.widget.compose.LocalRootObjects
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -54,8 +55,11 @@ import kotlinx.serialization.json.jsonPrimitive
  * acknowledges them on the modifier event path as payload words (`-1 - seq`) then the element's handle.
  */
 
-/** The host's requesters by the guest's id, reference counted by the modifiers that name them. Main thread only. */
-internal object HostFocusRequesters {
+/**
+ * One root's requesters by the guest's id, reference counted by the modifiers that name them. Main thread only. Per root, as every
+ * object the guest names: two guests in one process both have an `r1`, and one's `requestFocus` must not reach the other's field.
+ */
+internal class HostFocusRequesters {
   private class Entry(val requester: FocusRequester) {
     var count = 0
   }
@@ -73,9 +77,13 @@ internal object HostFocusRequesters {
     if (--e.count <= 0) entries.remove(id)
   }
 
-  /** Tests: how many requesters are alive. */
-  fun size(): Int = entries.size
+  companion object {
+    /** For widgets outside any root ([HostRemoteObjects.Default] is the same case). */
+    val Rootless = HostFocusRequesters()
+  }
 }
+
+private object HostFocusRequestersKey
 
 /** The host requester a guest names: `Default`, `Cancel`, a guest id, or null for "" (not set). */
 @Composable
@@ -83,8 +91,9 @@ private fun rememberHostRequester(name: String): FocusRequester? {
   if (name.isEmpty()) return null
   if (name == FocusRemoteMembers.Default) return FocusRequester.Default
   if (name == FocusRemoteMembers.Cancel) return FocusRequester.Cancel
-  val requester = remember(name) { HostFocusRequesters.acquire(name) }
-  DisposableEffect(name) { onDispose { HostFocusRequesters.release(name) } }
+  val requesters = LocalRootObjects.current?.getOrPut(HostFocusRequestersKey) { HostFocusRequesters() } ?: HostFocusRequesters.Rootless
+  val requester = remember(requesters, name) { requesters.acquire(name) }
+  DisposableEffect(requesters, name) { onDispose { requesters.release(name) } }
   return requester
 }
 
@@ -160,8 +169,8 @@ private fun word(s: FocusState): Int = (if (s.isFocused) 1 else 0) or (if (s.has
 @Composable
 internal fun Modifier.applyExtraFocusRequester(e: ExtraFocusRequester, owner: GeneratedWidget?): Modifier {
   val requester = rememberHostRequester(e.requester.id) ?: return this
-  key(e.requester.id) { RemoteHost(e.requester, requester, FocusRequesterRemote, acknowledge(e.onReport, owner)) }
-  return focusRequester(requester)
+  // On two elements a request runs once and reaches both, as Compose's: the last of them has the focus.
+  return focusRequester(hostedRemoteState(e.requester, FocusRequesterRemote, acknowledge(e.onReport, owner)) { requester })
 }
 
 internal fun Modifier.applyExtraOnFocusChanged(e: ExtraOnFocusChanged, owner: GeneratedWidget?): Modifier = onFocusChanged { s ->

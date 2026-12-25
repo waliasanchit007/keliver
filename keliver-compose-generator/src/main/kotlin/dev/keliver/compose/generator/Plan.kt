@@ -92,6 +92,11 @@ class Config(
    */
   val windows: List<String> = emptyList(),
   /**
+   * Declarations that are no window but take back themselves, around their `content` slot (a drawer's sheet, an expanded search bar). A
+   * `BackHandler` in that slot is newer than theirs, so it runs first, as in a window: the slot has the same hidden `windowBack` event.
+   */
+  val contentBack: List<String> = emptyList(),
+  /**
    * MS4-03: the schema package of the group whose hand-written host runtime this group's renderers
    * use (`dev.keliver.compose.core`): its applier ([sharedRuntime]), converters and widget base. A
    * group with a base is a set of widgets only (coil's `AsyncImage`): its own modifiers, extras and

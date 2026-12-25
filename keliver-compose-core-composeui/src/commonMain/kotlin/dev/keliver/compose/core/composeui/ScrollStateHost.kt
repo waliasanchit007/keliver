@@ -23,9 +23,12 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.core.modifier.ExtraScrollStateReport
@@ -49,6 +52,14 @@ import kotlinx.serialization.json.jsonPrimitive
 /** One real state per guest state id, kept while a place that took it is composed. */
 internal class SharedScrollState(val state: ScrollState) {
   var holds = 0
+
+  /** As [SharedRemoteState.outcomes]. */
+  val outcomes = HashMap<Int, RemoteReport>()
+}
+
+/** One place's report element; [leaving] as of a [RemotePlace]. */
+internal class ScrollReporter {
+  var leaving: Boolean by mutableStateOf(false)
 }
 
 private class ScrollHold(
@@ -147,7 +158,8 @@ internal fun Modifier.applyExtraScrollStateReport(e: ExtraScrollStateReport, own
   val id = e.stateId.toIntOrNull() ?: return this
   val wire = remember(e.state) { Json.decodeFromString(RemoteObjectWire.serializer(), e.state) }
   val registry = currentHostRemoteObjects()
-  val token = remember { Any() }
+  val token = remember { ScrollReporter() }
+  token.leaving = LocalContentLeaving.current
   val reporters = remember(registry, id) { registry.scrollReporters.getOrPut(id) { mutableStateListOf() } }
   DisposableEffect(reporters, token) {
     reporters += token
@@ -158,14 +170,13 @@ internal fun Modifier.applyExtraScrollStateReport(e: ExtraScrollStateReport, own
       if (reporters.isEmpty() && registry.scrollReporters[id] === reporters) registry.scrollReporters.remove(id)
     }
   }
-  val state = registry.scrollStates[id]?.state
-  if (state != null && reporters.firstOrNull() === token) {
+  val shared = registry.scrollStates[id]
+  if (shared != null && (reporters.firstOrNull { !it.leaving } ?: reporters.firstOrNull()) === token) {
     // Another guest state in this place is another real state: its values are read, and sent, from the start.
     key(id) {
       val sent = remember { SentScrollFields() }
-      RemoteHostReporting(wire, state, ScrollStateRemote, reportStart = true, report = { r ->
-        owner?.modifierEventSink?.let { scrollStateReportWords(r, e.onReport, sent, it) }
-      })
+      val report: (RemoteReport) -> Unit = { r -> owner?.modifierEventSink?.let { scrollStateReportWords(r, e.onReport, sent, it) } }
+      RemoteHostReporting(wire, shared.state, ScrollStateRemote, reportStart = true, report = report, outcomes = shared.outcomes)
     }
   }
   return this

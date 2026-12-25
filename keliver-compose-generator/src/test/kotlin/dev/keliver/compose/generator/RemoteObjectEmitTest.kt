@@ -74,8 +74,11 @@ class RemoteObjectEmitTest {
     assertTrue("r.read(" !in guest.substringAfter("public fun rememberPagerState"), "no field is observed from creation")
     assertTrue("put(\"initialPage\", peek($currentPage)" in guest, "a re-created host starts at the position the guest last knew")
     assertTrue("androidx.compose.foundation.pager.rememberPagerState(" in host)
-    // The host keys by the object's id (M2), ignores an unknown field and fails an unknown command (M3).
-    assertTrue("return key(wire.id) {" in host)
+    // Every widget that takes the guest's state gets the one real state (§32.1); a lambda reads the newest `init` any of them brought.
+    assertTrue("return hostedRemoteState(wire, PagerStateRemote, report" in host)
+    assertTrue("(init()[\"pageCount\"] as? JsonPrimitive)" in host)
+    assertTrue("RemoteHost(wire" !in host && "remember(" !in host.substringAfter("fun hostPagerState"), "no creator makes a state past the shared one")
+    // The host ignores an unknown field and fails an unknown command (M3).
     // One creator per class (SIZE_OPTIONS step 2): it refuses another class's wire, and the `when` only dispatches to it.
     assertTrue("fun hostPagerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.pager.PagerState? {\n    if (wire.type != 1) return null" in host)
     assertTrue("1 -> hostPagerState(wire, report)" in host)
@@ -219,8 +222,9 @@ class RemoteObjectEmitTest {
     assertTrue("confirmValueChangeAhead.toWire()?.let { put(\"confirmValueChange\", it) }" in guest)
     assertTrue("r.onAsked = confirmValueChangeAhead::onAsked" in guest)
     assertTrue("`confirmValueChange` is asked AHEAD" in guest && "`onDismissRequest`" in guest, "the author is told: $guest")
+    // Of the shared state's own scope, not of the widget that makes it: that one's arguments stand still once it is gone (§32.1).
     // Unqualified: this group has no base; the overlays' own file names core's.
-    assertTrue("confirmValueChange = rememberAskedAhead(wire, \"confirmValueChange\", report)" in host, host)
+    assertTrue("confirmValueChange = rememberAskedAhead(\"confirmValueChange\")" in host, host)
     assertEquals("(androidx.compose.material3.SheetValue)->kotlin.Boolean", lock.remotes.getValue(fq).types["@init.confirmValueChange"])
 
     val (without, plain) = emitAsked(spec)
@@ -259,6 +263,8 @@ class RemoteObjectEmitTest {
     assertTrue("!= \"Hidden\"))" in standard, standard)
     assertTrue("if (\"initialValue\" in wire.init) {\n        androidx.compose.material3.rememberStandardBottomSheetState(" in host, host)
     assertTrue("} else {\n        androidx.compose.material3.rememberModalBottomSheetState(" in host, host)
+    // One of the two makes the one shared state (§32.1).
+    assertTrue("return hostedRemoteState(wire, SheetStateRemote, report) {\n      if (" in host, host)
     // Compose refuses a sheet that starts hidden and may not be hidden.
     assertTrue("contentOrNull != \"Hidden\"" in host.substringAfter("skipHiddenState = "), host)
     // The guest says so from the start, by the app's argument: by the live position the host would make a new state once it moved.
@@ -363,7 +369,7 @@ class RemoteObjectEmitTest {
     for (field in listOf("selectedStartDateMillis", "selectedEndDateMillis", "displayedMonthMillis", "displayMode", "yearRange")) {
       assertTrue("const val $field: Int = ${entry.params.getValue(field)}\n" in tags + "\n", tags)
     }
-    assertTrue("rememberHostDateRangePickerState(wire)" in host, host)
+    assertTrue("{ init ->\n      rememberHostDateRangePickerState(wire, init)\n" in host, host)
     assertTrue("androidx.compose.material3.rememberDateRangePickerState(" !in host, host)
   }
 

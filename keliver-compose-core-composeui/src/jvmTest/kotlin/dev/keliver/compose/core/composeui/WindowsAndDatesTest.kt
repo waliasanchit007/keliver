@@ -485,8 +485,9 @@ class WindowsAndDatesTest {
       var real: Any? = null
       setContent { real = PickersRemoteObjects.host(wire) { } }
       idle()
-      assertEquals(reports, reported.size, "$init: $reported")
       check(real!!)
+      // After the check: an unreadable rule is reported once somebody asks it, which a picker does as it is drawn.
+      assertEquals(reports, reported.size, "$init: $reported")
     }
     WireMismatches.sink = { reported += it }
     try {

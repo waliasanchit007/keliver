@@ -26,7 +26,11 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
 import dev.keliver.compose.material3.CivilDate
 import dev.keliver.compose.material3.SelectableDatesAnswer
 import dev.keliver.compose.material3.SelectableDatesAnswerCodec
@@ -46,32 +50,46 @@ import kotlinx.serialization.json.longOrNull
 // DatePickers.kt): the real state from the arguments the guest sent. Compose's factories throw for a date outside the range of years; the
 // guest makes those checks where the app is, so here an argument that breaks them is reported and left out.
 
-/** The real `DatePickerState` for [wire]. */
+// Compose's factories give the state they made the `selectableDates` of each later composition. A state of the host's outlives the widget
+// that made it (§32.1: the picker moved to another place), and that composition with it. So what the pickers are given is the real state
+// with a rule of its own, [HostSelectableDates], which follows the guest whichever widget brings its newest arguments.
+
+/** The real `DatePickerState` for [wire]; [init] is what the guest last sent of its arguments. */
 @Composable
-internal fun rememberHostDatePickerState(wire: RemoteObjectWire): DatePickerState {
+internal fun rememberHostDatePickerState(wire: RemoteObjectWire, init: () -> JsonObject): DatePickerState {
   val a = remember(wire.id) { HostDateArguments(wire.init) }
-  return rememberDatePickerState(
+  val state = rememberDatePickerState(
     initialSelectedDateMillis = a.date("initialSelectedDateMillis"),
     initialDisplayedMonthMillis = a.displayedMonth,
     yearRange = a.years,
     initialDisplayMode = a.displayMode,
-    selectableDates = hostSelectableDates(wire, a),
   )
+  return remember(state) {
+    val dates = HostSelectableDates(init, a)
+    object : DatePickerState by state {
+      override val selectableDates: SelectableDates get() = dates.rule
+    }
+  }
 }
 
-/** The real `DateRangePickerState` for [wire]. */
+/** The real `DateRangePickerState` for [wire]; [init] is what the guest last sent of its arguments. */
 @Composable
-internal fun rememberHostDateRangePickerState(wire: RemoteObjectWire): DateRangePickerState {
+internal fun rememberHostDateRangePickerState(wire: RemoteObjectWire, init: () -> JsonObject): DateRangePickerState {
   val a = remember(wire.id) { HostDateArguments(wire.init) }
   val start = a.date("initialSelectedStartDateMillis")
-  return rememberDateRangePickerState(
+  val state = rememberDateRangePickerState(
     initialSelectedStartDateMillis = start,
     initialSelectedEndDateMillis = a.endAfter(start, "initialSelectedEndDateMillis"),
     initialDisplayedMonthMillis = a.displayedMonth,
     yearRange = a.years,
     initialDisplayMode = a.displayMode,
-    selectableDates = hostSelectableDates(wire, a),
   )
+  return remember(state) {
+    val dates = HostSelectableDates(init, a)
+    object : DateRangePickerState by state {
+      override val selectableDates: SelectableDates get() = dates.rule
+    }
+  }
 }
 
 /** The factory's arguments as the guest first sent them; as in Compose, they count when the state is made. */
@@ -127,15 +145,19 @@ private class HostDateArguments(private val init: JsonObject) {
   }
 }
 
-/** What the guest answered so far. A new answer is a new instance, which Compose's factory gives the state it already made. */
-@Composable
-private fun hostSelectableDates(wire: RemoteObjectWire, a: HostDateArguments): SelectableDates {
-  val json = wire.init["selectableDates"]
-  return remember(json, a) {
+/**
+ * What the guest answered so far. A new answer is a new instance, and only that: Compose remembers what each day is by the instance it
+ * asked, so the same instance with another answer would leave the days as they were.
+ */
+private class HostSelectableDates(init: () -> JsonObject, a: HostDateArguments) {
+  private val json: JsonElement? by derivedStateOf(structuralEqualityPolicy()) { init()["selectableDates"] }
+
+  val rule: SelectableDates by derivedStateOf(referentialEqualityPolicy()) {
+    val answer = json
     when {
       a.yearsUnreadable -> AnsweredDates(SelectableDatesAnswer.None)
-      json == null -> DatePickerDefaults.AllDates
-      else -> AnsweredDates(Json.decodeFromJsonElement(SelectableDatesAnswerCodec, json))
+      answer == null -> DatePickerDefaults.AllDates
+      else -> AnsweredDates(Json.decodeFromJsonElement(SelectableDatesAnswerCodec, answer))
     }
   }
 }

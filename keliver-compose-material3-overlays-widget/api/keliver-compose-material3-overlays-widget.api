@@ -63,6 +63,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenDropdownMenu1 : dev/keliver/widget/Widget {
@@ -146,6 +147,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun windowInsets (Ldev/keliver/compose/foundation/layout/WindowInsets;)V
 }
 

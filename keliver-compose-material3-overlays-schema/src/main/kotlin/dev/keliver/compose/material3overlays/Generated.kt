@@ -183,6 +183,7 @@ public data class GenSearchBar1(
   @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(9) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(10) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -197,6 +198,7 @@ public data class GenDockedSearchBar1(
   @Property(7) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Children(9) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

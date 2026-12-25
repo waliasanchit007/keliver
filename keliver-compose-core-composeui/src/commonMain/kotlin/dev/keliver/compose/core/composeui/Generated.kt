@@ -6162,6 +6162,8 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
   private var p_windowInsets: Any? = null
   override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -6181,7 +6183,7 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
         windowInsets = windowInsets,
-        content = { this@ComposeUiGenModalDrawerSheet2.content.RenderPlace(this, window = false) },
+        content = { ContentBack(p_windowBack) { this@ComposeUiGenModalDrawerSheet2.content.RenderPlace(this, window = false) } },
       )
     }
   }
@@ -6253,6 +6255,8 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
   private var p_windowInsets: Any? = null
   override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -6272,7 +6276,7 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
         windowInsets = windowInsets,
-        content = { this@ComposeUiGenDismissibleDrawerSheet2.content.RenderPlace(this, window = false) },
+        content = { ContentBack(p_windowBack) { this@ComposeUiGenDismissibleDrawerSheet2.content.RenderPlace(this, window = false) } },
       )
     }
   }
@@ -6531,8 +6535,8 @@ internal class ComposeUiGenPullToRefreshBox1 : GenPullToRefreshBox1<@Composable 
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPullToRefreshBox1),
         state = state,
         contentAlignment = contentAlignment,
-        indicator = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) { this@ComposeUiGenPullToRefreshBox1.indicator.RenderPlace(this, window = false) } },
-        content = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) { this@ComposeUiGenPullToRefreshBox1.content.RenderPlace(this, window = false) } },
+        indicator = { this@ComposeUiGenPullToRefreshBox1.indicator.RenderPlace(this, window = false) },
+        content = { this@ComposeUiGenPullToRefreshBox1.content.RenderPlace(this, window = false) },
       )
     }
   }
@@ -6565,7 +6569,7 @@ internal class ComposeUiGenPullToRefreshDefaultsIndicator1 : GenPullToRefreshDef
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     if (p_state !== Unset && p_isRefreshing !== Unset) {
-      val state = (hostedState(p_state as dev.keliver.compose.remote.RemoteObjectWire) as? androidx.compose.material3.pulltorefresh.PullToRefreshState) ?: GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
+      val state = GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
       val isRefreshing = (p_isRefreshing as kotlin.Boolean)
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorContainerColor
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorColor

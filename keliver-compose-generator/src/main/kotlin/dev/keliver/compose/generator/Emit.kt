@@ -317,7 +317,7 @@ class Emitter(
             }
           }
         }
-        if (isWindow(w)) append("  @Property($WINDOW_BACK_TAG) val windowBack: (() -> Unit)? = null,\n")
+        if (isWindow(w) || hasContentBack(w)) append("  @Property($WINDOW_BACK_TAG) val windowBack: (() -> Unit)? = null,\n")
         append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n)\n\n")
       }
       for (m in modifiers) {
@@ -755,6 +755,12 @@ class Emitter(
       generatedApiPkgs += d.mirrorPkg
       append("  val windowBack = dev.keliver.compose.internal.rememberWindowBack(${windowDismissal(p)})\n")
     }
+    // U90: the same for the content of a sheet or a search bar, which take back themselves without being a window.
+    val contentBack = hasContentBack(p)
+    if (contentBack) {
+      generatedApiPkgs += d.mirrorPkg
+      append("  val windowBack = dev.keliver.compose.internal.${contentBackOf(p)}\n")
+    }
     val widgetCall = length
     append("  ${sent(p)}(\n")
     for (c in p.wire) {
@@ -804,7 +810,7 @@ class Emitter(
           }
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val measured = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
-          val body = if (window) "windowBack.Content { $measured }" else measured
+          val body = if (window || (contentBack && n == "content")) "windowBack.Content { $measured }" else measured
           // Design §51: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
           // key (`…Values`, `…Measurement`, `windowBack`).
           val placeSlot = "dev.keliver.compose.wire.placeSlot${if (childScope(c.param.type) != null) "In" else ""}"
@@ -897,7 +903,7 @@ class Emitter(
       }
       if (c.kind == ParamKind.VALUE && n == reconciled) append("    ${n}Answered = ${n}Answered.intValue,\n")
     }
-    if (window) append("    windowBack = windowBack.onBack,\n")
+    if (window || contentBack) append("    windowBack = windowBack.onBack,\n")
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
     declareHere(widgetCall)
@@ -1263,7 +1269,7 @@ class Emitter(
           }
         }
       }
-      if (isWindow(w)) {
+      if (isWindow(w) || hasContentBack(w)) {
         body.append("  private var p_windowBack: (() -> Unit)? = null\n")
         body.append("  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }\n")
       }
@@ -1412,7 +1418,7 @@ class Emitter(
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
           ParamKind.SLOT -> {
-            val line = "        $n = ${hostSlot(w, cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n"
+            val line = "        $n = ${hostSlot(w, cls, c)},\n"
             if (c.hostDefaultSlot) splitLines[n] = line
             body.append(line)
           }
@@ -1766,15 +1772,6 @@ class Emitter(
    * Compose passes it (a padding handle is resolved for the children, the constraints are reported, the
    * placeholder is filled with the real composable), or `null` for a nullable slot whose flag is not set.
    */
-  /**
-   * MS4-18 remainder (§32): the remote-state classes an object-member widget takes (`PullToRefreshState`, for
-   * `PullToRefreshDefaults.Indicator`). Such a widget draws with the state of the widget whose slot it is in, so a widget that
-   * takes one of these hands its real state down its slots ([hostSlot]) and the member finds it ([hostLocal]).
-   */
-  private val sharedStateClasses: Set<String> by lazy {
-    widgets.filter { it.decl.objectOwner != null }.flatMap { w -> w.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { it.param.type.fq } }.toSet()
-  }
-
   /** The renderer classes of the `TopAppBar` family whose `navigationIcon` slot hears the reveal's back (`ComposeUiGen…TopAppBar1`). */
   private val topBarClass = Regex("ComposeUiGen(CenterAligned|Medium|Large)?TopAppBar\\d*")
 
@@ -1788,15 +1785,19 @@ class Emitter(
     return "$children.RenderPlace($scope, window = $window)"
   }
 
-  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified, hostedStates: List<String>): String {
+  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified): String {
     val n = c.param.name
     // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
     if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
     val plain = slotRender(p, c, cls, scope, isWindow(p))
-    val hosted = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
     // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
-    val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
+    val render = when {
+      revealsClicks && n == "navigationIcon" && topBarClass.matches(cls) -> "RevealNavigationIcon { $plain }"
+      // Inside the slot, so newer than the widget's own back handler, as the content's handlers are in Compose (U90).
+      n == "content" && hasContentBack(p) -> "ContentBack(p_windowBack) { $plain }"
+      else -> plain
+    }
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
       // §58: the guest called its slot with its own state; the widgets in it bind to the host's states of that one.
@@ -1921,11 +1922,8 @@ class Emitter(
       // The creator of the parameter's own class (static type): only that state class is linked by this renderer.
       // A hand-written class (MS4-17: TextFieldState) comes from handWrittenRemoteHost instead.
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
-      // MS4-18 remainder (§32): an object-member widget draws with the state of the enclosing widget (its slot's provider); one with
-      // no such widget around it (a stray call) makes a state of its own, as any widget would.
-      if (d.objectOwner != null) {
-        return "val $n = (hostedState(p_$n as ${TypeMap.REMOTE_WIRE}) as? ${t.fq}) ?: $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
-      }
+      // §32.1: the creator gives every widget that takes the guest's state the one real state (`hostedRemoteState`): a drawer and the
+      // sheet in it, a pull-to-refresh box and its indicator; a widget that is alone with it makes its own.
       // MS4-47 slice 2: a nullable one (`scrollBehavior`) is made only when the guest sent a wire, and `as?`: a wire the host cannot
       // make a state of (undecodable, another class's) leaves it null, as a guest that sent none (review of #433, M1).
       if (t.nullable) {
@@ -2029,6 +2027,16 @@ class Emitter(
   fun isWindow(p: Plan.Generated): Boolean =
     p.decl.spec in config.windows ||
       (p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT })
+
+  /** Whether [p] takes back itself around its `content`, without being a window ([Config.contentBack]). */
+  private fun hasContentBack(p: Plan.Generated): Boolean = p.decl.spec in config.contentBack
+
+  /** The guest's `WindowBack` of such a widget, told what the widget's own back does: close the drawer, or collapse the search bar. */
+  private fun contentBackOf(p: Plan.Generated): String = when {
+    p.called.any { it.param.name == "drawerState" && it.kind == ParamKind.VALUE } -> "rememberDrawerContentBack(drawerState)"
+    p.called.any { it.param.name == "onExpandedChange" && it.kind == ParamKind.EVENT } -> "rememberContentBack { onExpandedChange(false) }"
+    else -> error("contentBack: ${p.decl.spec} has no drawerState and no onExpandedChange: say here what its own back does")
+  }
 
   /**
    * What back does in the window [p] when no `BackHandler` inside it is enabled, as the guest writes it: its `onDismissRequest`, or null
