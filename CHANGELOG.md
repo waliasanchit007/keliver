@@ -20,8 +20,10 @@ store release. Below, the **host** is that app: the Android or iOS app that down
 **guest** is your screen code inside the bundle. The names, parameters and defaults are Compose's own; only the
 imports differ (`dev.keliver.compose.*`) (docs/ADOPTER_NOTES_0.5.0.md; docs/PLAN_2026-11.md, "The bar").
 
-The 0.5 line is a rewrite of the widget API. Keliver generates it from Compose itself, so a name that exists in
-Compose works the same way here. In 0.4 you wrote Keliver's own widgets (`StyledText`, `Margin`, `Constraint`).
+The 0.5 line is a rewrite of the widget API. Keliver generates it from Compose itself, so a name that compiles
+is meant to work as it does in Compose; "What does not work, or works differently" below names where it does not. To
+start: docs/QUICKSTART_0.5.md. To move a screen you already have: docs/MOVING_A_COMPOSE_SCREEN.md. In 0.4 you wrote
+Keliver's own widgets (`StyledText`, `Margin`, `Constraint`).
 
 **There is no outside adopter yet.** Everything below was proven on apps we wrote ourselves, most of all the
 reference app (docs/REFERENCE_APP.md: "This is dogfooding. We wrote the app. It is not evidence that anyone outside
@@ -32,28 +34,43 @@ the project has adopted Keliver").
 - **Compose, with a message when it cannot work.** A Compose name that Keliver does not have fails to compile and
   says what to use instead; it is never silently missing (docs/ADOPTER_NOTES_0.5.0.md; #338). The generated API covers
   layouts, Material 3 (buttons, text fields, cards, chips, sliders, switches, top and bottom bars, tabs, navigation
-  bars, rails and drawers, snackbars, carousels), lazy lists, grids and pagers, `AnnotatedString` text, drawing in
-  `Canvas` and `drawBehind`, animation (`animate*AsState`, `updateTransition`, `AnimatedContent`, `Crossfade`), focus,
-  accessibility semantics, gestures such as `draggable` and `anchoredDraggable`, and Coil images. The new entries below list each one.
+  bars, rails and drawers, snackbars, carousels, dialogs, sheets, menus, date and time pickers), lazy lists, grids and
+  pagers, `AnnotatedString` text, text fields with a readable selection, scroll positions, window insets, your own vector
+  icons, drawing in `Canvas` and `drawBehind`, animation (`animate*AsState`, `updateTransition`, `AnimatedContent`,
+  `Crossfade`), focus, accessibility semantics, gestures such as `draggable` and `anchoredDraggable`, and Coil images.
+  The running log lists each one.
 - **Checked against real Compose.** The same screens are drawn once by real Compose and once from a guest through
-  the protocol, and the pixels and the accessibility trees are compared. On the Android emulator run of 2026-12-22
-  (CI run 50932998597) 549 samples had equal accessibility trees and 507 had equal pixels; 42 overlays are not
-  compared because they have their own window (#536). Of Google's own 695 Compose samples, 172 compile as guest code and 164 of those render, 163 with equal
-  pixels; one has a listed difference (#532; keliver-compose-google-samples/report.md).
-- **Optional groups keep the app small.** Core, values and the core icons are always in. Coil images, the date and
-  time pickers, sheets and dialogs, and the extended icons are separate groups you add to both the guest and the
-  host (docs/ADOPTER_NOTES_0.5.0.md; #362, #385).
+  the protocol, and the pixels and the accessibility trees are compared. Of Google's own 695 Compose samples, 245 compile
+  as guest code; 230 of those can be drawn by the test, and 229 match real Compose in every pixel and in the
+  accessibility tree. The other one draws random values. This runs on the JVM, not on a phone
+  (keliver-compose-google-samples/report.md, 2026-12-25). Of our own samples, on the Android emulator on 2026-12-22 (CI
+  run 50932998597), 549 had equal accessibility trees and 507 had equal pixels; 42 overlays are not compared because they
+  have their own window (#536).
+- **What a person typed stays, on Android.** `rememberSaveable` and the back stack survive a rotation and a process
+  death, as in Compose (docs/DEVICE_HOST.md, "What a screen saves"; #596). This is tested in unit tests, not yet on a
+  phone.
+- **Navigation, the network and storage.** `keliver-nav` has a typed back stack that pops on the system's back.
+  `keliver-http` calls your API through the host, which holds the credentials and decides what may be called.
+  `keliver-storage` keeps values on the device (docs/MOVING_A_COMPOSE_SCREEN.md; docs/DEVICE_HOST.md, "What HostHttp
+  carries", "Storage for guests").
+- **Optional groups keep the app small.** Core, values and the core icons are always in. Coil images are in every new
+  app. The date and time pickers, the overlays (dialogs, menus and sheets) and the extended icons are separate groups:
+  the guest and the host must both have them. **A host's groups are fixed until its next store release**, so scaffold it
+  with `--overlays --pickers` unless you are sure (docs/QUICKSTART_0.5.md; #362, #385).
 - **Your own components.** Annotate a composable of your own with `@KeliverAppComponent` and the build makes it
   available to your screens and to the editor (docs/USAGE.md, "App components"; #393).
 - **The editor.** The web editor reads Compose screens, shows their named states, and writes an edit back as a small
-  change to the `.kt` file. A shape it cannot read is kept as code and shown as such (docs/PORTAL_USAGE.md;
-  #382, #353).
+  change to the `.kt` file. It reads a subset of Compose; a shape outside it is kept as code, not drawn, and named in a
+  panel (docs/EDITOR_SUBSET.md; #382, #353, #607).
 - **Files for coding agents.** A new app gets `llms.txt`, `docs/AGENT_GUIDE.md` and one page per group, generated from
   the same catalog the compiler uses (docs/ADOPTER_NOTES_0.5.0.md).
 - **Signed delivery.** Bundles are signed, versioned and gated. Channels, staged rollout and a rollback floor are in
   tools 0.3.18. Each bundle lists the widget groups it needs; an app that lacks one keeps its current screens instead
-  of loading one it cannot draw (#404). Crash rollback, start policies and prefetch are built but not yet in a
+  of loading one it cannot draw (#404). A first start on a bad connection is tried again, and the "unavailable" screen
+  has a "Try again" button (#565, #571). Crash rollback, start policies and prefetch are built but not yet in a
   published tools release (see "Tools bundle" in the running log).
+- **Rules for later versions.** After 0.5.0 a new bundle and an installed host keep working together by written rules
+  (docs/COMPATIBILITY_RULES.md, which also says which of them no test checks).
 
 ### What 0.5.0 needs
 
@@ -73,7 +90,8 @@ together, and keep 0.4 hosts for the channels that still hold 0.4 bundles. The s
 1. **Wait for the tools release that follows 0.5.0 (not yet published).** `bin/keliver-migrate` and the 0.5
    scaffolders ship in it. Tools 0.3.18, the published release, does not know the 0.5 line (CHANGELOG, "Tools bundle"; docs/PORTAL_TOOLS_RELEASE.md).
 2. **Convert the screens.** Run `keliver-migrate --write` on your screens and components. It rewrites the 0.4
-   widgets to Compose's API. It covers all 98 members of the three legacy schemas: 87 become Compose calls, 9 become
+   widgets to Compose's API; it is not for screens already written in Jetpack Compose
+   (docs/MOVING_A_COMPOSE_SCREEN.md is). It covers all 98 members of the three legacy schemas: 87 become Compose calls, 9 become
    named recipes you copy into your app, and 2 are dropped. A call it cannot convert exactly is reported and left as
    written; the exit status is 2 then. It touches only the files you name (docs/MIGRATION_TOOL.md).
 3. **Read what the tool left.** It does not convert pagers, bottom sheets, dropdown menus, password fields, an icon
@@ -86,8 +104,20 @@ together, and keep 0.4 hosts for the channels that still hold 0.4 bundles. The s
    The quickest check is a fresh `keliver-init` on the 0.5 line, diffed against your app
    (docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app", steps 2 and 3).
 5. **Change `device/Main.kt`** to the generated root's protocol factory and drop `StyledText`.
-6. **Re-run the host scaffolders** for the new version, publish to a new channel, and move users over host by host.
-7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
+6. **Re-run the host scaffolders** for the new version, with `--overlays --pickers`, publish to a new channel, and move
+   users over host by host. **A phone that takes the store update while it is offline has no 0.5 bundle yet** and shows
+   the "unavailable" screen until it is online (#598).
+7. **If your app has accounts, call `session(id)`** before every `start()`, and at each sign-in, sign-out and change of
+   user (`null`: signed out). It replaces `discardPrefetched()`, which is deprecated but still works. Without it, one
+   person's saved state could come back for another (docs/DEVICE_HOST.md, "What a screen saves").
+8. **Check your network code.** A failed request throws `HostHttpFailed`, with a `kind`, where it threw
+   `ZiplineException`. A request ends after 60 s unless it runs in `withRequestTimeout`. Header names in an answer are
+   lower case, and a GET with a body is refused (docs/DEVICE_HOST.md, "What HostHttp carries"; #599).
+9. **Check back and saved state.** `KeliverNavHost` now pops on back by itself: delete your own
+   `BackHandler(enabled = nav.canPop) { nav.pop() }`, or keep it, one press pops once. A `BackHandler` that does something
+   else must be inside a screen or after the host. Mark your routes `@Serializable`, or the stack starts again after a
+   rotation (#604, #596).
+10. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
    is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
    `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a screen
    with a keyboard), or keep the padded root with `keliver.padRoot=true`
@@ -98,54 +128,99 @@ The reference app's port, `reference/inventory/app-0.5`, is the worked example.
 
 ### Experimental: prepared screens, the reveal and the cached first frame
 
-All of this is opt-in. An app that does none of it behaves as it did before (docs/nf5-b2/S1_USAGE.md). **None of it
-has been timed on a phone.** Earlier measurements on a Galaxy A12 used a prototype, not this code
-(docs/PLAN_2026-11.md; docs/nf5-b1/README.md). The new code has run in unit tests and in CI, not on a phone.
+All of this is opt-in, for one screen at a time. An app that does none of it behaves as it did before
+(docs/nf5-b2/S1_USAGE.md).
 
 - **Prepared screens.** You declare a screen as a `KeliverNavKind`. Keliver composes it hidden before the tap and
-  binds it to the route at the tap, so the tap composes nothing. It needs a 0.5 host; every host the 0.5
-  scaffolders write has it. It is off unless you declare a kind. The
-  reference app has it behind a flag that is false as shipped (docs/nf5-b2/S1_USAGE.md). **Do not prepare screens
-  for real users yet:** the host does not yet tell the guest about a finger on the screen or about memory pressure
-  (#548).
-- **The reveal.** It draws a loading look at the tap while a prepared screen binds. The guest and the container are
-  built and tested. No host template turns it on yet, so an adopter cannot enable it today (#549, #550, #552).
-- **The cached first frame.** The host can draw a stored copy of a screen's last first frame while the code loads. It
-  is in the Android 0.5 template and **off as shipped**. Even when switched on it draws no frame yet, because the
-  start wiring is not connected (docs/DEVICE_HOST.md, "The cached first frame").
+  binds it to the route at the tap, so the tap composes nothing. With `KeliverNavIdle` it prepares only while the guest is
+  quiet, no finger is down, the app is in front and memory is not short. It needs a 0.5 host; every host the 0.5
+  scaffolders write has it.
+- **The reveal.** A row you mark with `Modifier.revealsPrepared(kind)` draws the prepared screen's loading look at once,
+  while the screen gets its data. The 0.5 hosts can do it; nothing happens until you mark a row (#560).
+- **What it gives, on one slow phone.** Measured on a Galaxy A12 on 2026-12-24, in milliseconds from the finger's lift to
+  the end of the frame that shows the result, medians of three launches (docs/nf5-b5/BIND_GAP.md, #589):
+
+  | | Simple screen: loading look | data | back | Heavy screen: loading look | data | back |
+  |---|---|---|---|---|---|---|
+  | Not prepared (the list kept for back, the opt-in below) | none | 224 | 94 | none | 635 | 129 |
+  | Prepared | none | 145 | 101 | none | 213 | 105 |
+  | Prepared, with the reveal | 22 | 162 | 111 | 25 | 228 | 110 |
+
+  **The goal of 100 ms to a simple screen's data is not met**, and the simple screen's back is no faster. After a back,
+  the guest works for another 45 ms (simple) or 91 ms (heavy), and a tap in that time waits. A second tap right after a
+  back had become slower in that run; it was then fixed, and the fix was timed only on a Mac. The reference app has
+  preparation behind a flag that is off. **Measure it on your own slowest phone before your users get it.**
+- **The cached first frame.** At a cold start the host can draw a stored copy of a screen's last first frame while the code
+  loads. Both 0.5 hosts have all of it, **off as shipped**: one switch, `HostFeatures.cachedFrames`, and the modifier
+  `Modifier.cachedFrame(…)` on each screen that wants it. An app with accounts must call `session(id)`, or it gets no
+  frames. On a Galaxy A12 on 2026-12-05 a benchmark app drew the stored list about 0.63 s after the start, where the live
+  list came at about 1.77 s. The cost: the live screen took over 15 to 134 ms later than without the stored copy, which
+  misses our own limit (docs/SHOW_BEFORE_COMPUTE.md, section 0). The scaffolded hosts have not been timed with it
+  (docs/DEVICE_HOST.md, "The cached first frame"; #575).
 - **The retained back stack in `keliver-nav`.** Opt-in. An app that provides `LocalKeliverNavDefaults` keeps covered
   screens composed, so an effect that ran every time the screen was shown no longer runs on back. Move it to
   `LaunchedOnReturn` or `LaunchedWhileVisible`, or opt the route out (#266).
-- **The wire is not frozen.** Tags and levels of the generated groups may still change until the release step that
-  freezes them (docs/MS4_PLAN.md, section 3).
+- **The format between bundle and host is not frozen.** It may still change until the release step that freezes it. Do not
+  give a pre-release 0.5 host to real users: a later bundle may not run on it (RELEASING.md).
 
 ### What you write that Compose does not have
 
-Nothing is required for an ordinary screen. Each item below is opt-in, for one screen or one app:
+An ordinary screen needs only the changed imports (`dev.keliver.compose.*`) and, on the guest, the
+`dev.keliver.compose-manifest` Gradle plugin, which the scaffolder adds. Each item below is for a screen or an app that
+wants that one thing:
 
-- The imports `dev.keliver.compose.*`, and the `dev.keliver.compose-manifest` Gradle plugin on the guest. The
-  scaffolder adds both.
 - `@OptIn(KeliverGuestClockedAnimation::class)` if you use `Animatable`; `@OptIn(KeliverExperimentalApi::class)` for
-  `Shimmer` and `Modifier.pressSignal` (#356, #338). `animate*AsState` needs no opt-in.
+  `Shimmer`, `Modifier.pressSignal`, `ClipEntry.withPlainText` and a `drawText` without a measurer (#356, #338, #581,
+  #576). `animate*AsState` needs no opt-in.
+- A `Saver` for an **enum** kept in `rememberSaveable`. Android saves one by its class name; a guest cannot. The log prints
+  the line to write (#596).
+- `FontFamily.named("Brand")` and `hostPainter("logo")` in place of `Font(R.font.…)` and `painterResource(…)`: a bundle
+  carries no `res/` folder, so the host registers them by name (docs/MOVING_A_COMPOSE_SCREEN.md, section 4).
+- `UiConfiguration.current.is24Hour` for the phone's 24-hour setting, which a native app reads from a `Context` (#603).
+- Navigation: `KeliverNavHost` and `rememberKeliverNavController` in place of `androidx.navigation`, whose `NavHost` does
+  not run in a guest. Routes are `@Serializable`, as Navigation asks too.
 - Your own components: `@KeliverAppComponent`.
 - Named states for the editor: `@ScreenState` and `NamedState`.
 - To make a screen editable: events written as calls on a bindings object (`onClick = { b.refresh() }`). The compiler
   does not need it; the editor does (docs/ADOPTER_NOTES_0.5.0.md).
 - Prepared screens: `KeliverNavKind.simple`, `KeliverNavKinds`, `KeliverNavPrepare`, `Destination(route)`, the opt-in
-  `@ExperimentalKeliverNavApi`, optionally `paneTitle`, `Modifier.revealsPrepared(kind)` on a row, and
-  `KeliverNavIdle`.
+  `@ExperimentalKeliverNavApi`, optionally `paneTitle`, `rememberPerVisit`, `Modifier.revealsPrepared(kind)` on a row,
+  `Modifier.revealBack()` in a loading look with its own back button, and `KeliverNavIdle`.
 - The cached first frame: `Modifier.cachedFrame(...)`, `cached()` and `notCached()`.
 - Retained back stack: `LaunchedOnReturn`, `LaunchedWhileVisible`, `LaunchedOnceShown`.
-- Business logic and data: `HostHttp` behind a `RequestPolicy`, and generated bridges for native capabilities.
+- Your data and native code: `KeliverHttp` for your API (`HostHttpFailed`, `withRequestTimeout`), `KeliverStorage` for
+  values on the device, and a bridge, one annotated interface, for anything else native (docs/BRIDGES_HOWTO.md). There is
+  no `Context`, `viewModel()` or Hilt in a guest.
 
 ### What does not work, or works differently
 
 From docs/KNOWN_BUGS.md unless another source is named.
 
-- **Some Compose does not compile in a guest**, and the error names the alternative: custom `Layout {}` measuring, raw
-  pointer handlers, `Modifier.scrollable` over a state other than a `ScrollState`, guest-written nested-scroll
-  connections, `inputTransformation`, custom snackbars, `onConsumedWindowInsetsChanged`, and Compose's experimental FlexBox,
-  Grid and Style (U44, U48; #338, #429, #455). `SecureTextField` and `OutlinedSecureTextField` compile since #508.
+- **Some Compose does not compile in a guest**, and the error names the alternative (each catalog page's "Not supported"
+  list). The ones you are most likely to meet:
+  - layout: `Layout {}`, `Modifier.layout`, alignment lines of your own, window insets read as numbers;
+  - touch and scrolling: `pointerInput`, nested-scroll connections of your own, `Modifier.scrollable` over a state other
+    than a `ScrollState`, an `Indication` or `InteractionSource` of your own;
+  - text: `inputTransformation`, a `VisualTransformation` of your own (format the text in `onValueChange`), measuring text
+    with `TextMeasurer.measure()`;
+  - lists: sticky headers and items that span grid columns;
+  - themes: a `MaterialTheme(colorScheme = …) { }` inside a screen. The host's theme applies, and
+    `MaterialTheme.colorScheme` reads it;
+  - windows: a snackbar layout of your own, a `PopupPositionProvider` of your own;
+  - the phone: reading the clipboard, a `Context`;
+  - Compose's experimental FlexBox, Grid and Style.
+
+  (U48, U77, U78, U86; #338, #429, #455, #580, #581, #584, #594, #612.)
+- **Your screen code answers a moment later.** It runs beside the host, so an answer takes one round trip, normally a frame
+  or two. A text formatted in `onValueChange` shows first as typed, then formatted; a `collectIsPressedAsState()` changes
+  a little after the touch, while the ripple, which the host draws, does not wait (#584, #585). In a rare case a busy app
+  that clears a field gets its text back (U87), and a key typed while your code edits a `TextFieldState` can be lost
+  (U74).
+- **What a screen saves has limits.** At most 128 KB for one screen area and 256 KB together. Nothing is kept across an
+  update of the bundle, and nothing on iOS after the system ended the app, as in Compose Multiplatform (#596).
+- **Back on iOS** is a swipe from the leading edge. It works when the finger lifts; no picture follows the finger. Give
+  each pushed screen a back button: people look for one (#598).
+- **A picker's `selectableDates` is asked ahead of time**, 24 months first; write the rule in a `remember` (U86).
 - **A frame of lag.** A visual that follows a drag reads guest state, which changes at least one guest frame after the
   finger moved. An `AnchoredDraggableState`'s offset read inside `Modifier.offset { … }` follows the drag on the host
   (#497); read anywhere else it is a frame late. A custom slot that branches on a host-owned field lags a moving
@@ -166,13 +241,21 @@ From docs/KNOWN_BUGS.md unless another source is named.
   modifier forwarded to two widgets, or a `Brush`, `PaddingValues`, `TextStyle` or state parameter, stays a box
   (#511, #515). The made-up root of a file whose root it cannot
   name is selectable and shows an inspector with inert controls (U71).
-- **Speed is a target, not a result.** The bar is a first response within one frame and a destination within a provisional
-  100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). The 0.5 line has not been run on a phone against that bar.
+- **Slower than native on a slow phone.** The goal is a first response within one frame and a destination within a
+  provisional 100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). On that phone on 2026-12-24 a simple screen that was not
+  prepared showed its data 224 ms after the tap, a heavy one after 635 ms; the best prepared simple screen took 131 ms, a native one 28
+  (docs/nf5-b5/BIND_GAP.md). A cold start's first list came about 1.1 s after native's on 2026-12-05
+  (docs/SHOW_BEFORE_COMPUTE.md, section 0). Newer changes, such as saved state and the new text fields, have not been
+  timed on a phone.
 - **Size grows.** On 2026-12-03 the iOS app grew by 10.71 MB over 0.4.1 against a 5 MB budget, and the Android
   arm64 app by 2.76 MB against 2.5 MB (docs/DELIVERY_PLAN.md, 2026-12-05). A link map on 2026-12-04 gave +11.78 MB
   for iOS (docs/size/LINKMAP_2026-12-04.md). The pickers and overlays became optional groups after that (#385). The
   release has not been measured since.
-- **No iPhone run of the 0.5 line is recorded.** iOS is checked on the simulator in CI (docs/MS4_PLAN.md, C11).
+- **No iPhone run of the 0.5 line is recorded.** iOS is checked on the simulator in CI (docs/MS4_PLAN.md). Not checked
+  anywhere yet: whether the iOS keyboard moves a screen that also has `imePadding()` twice (docs/DEVICE_HOST.md, "Edge to
+  edge").
+- **No limit on a bundle's size, and no lowest version for a store build.** Both are in a pull request that was open on
+  2026-12-25 (#592; the running log's last section).
 
 ### The legacy widgets
 
@@ -186,13 +269,13 @@ decided (docs/MS4_PLAN.md, section 0; CLAUDE.md, "Releases").
 ## 0.5.0: the running log (unreleased)
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
-request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579 are in the
-groups below; #432 to #519 and #555 to #615 have a section each at the end of this log, and the pull requests still open
-on 2026-12-25 come after them. Docs-only pull requests (#524, #525, #527) have no entry.
+request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
+are in the groups below; #432 to #519 and #555 to #615 have a section each at the end of this log, and the pull requests
+still open on 2026-12-25 come after them. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
-`LocalDensity.current` are readable in a guest; 0.5 hosts are edge to edge (step 7 above), and `keliver-init` and
+`LocalDensity.current` are readable in a guest; 0.5 hosts are edge to edge (step 10 above), and `keliver-init` and
 `keliver-new-screen.sh` write screens that keep clear of the bars. No value decoder throws in a host: a newer guest's form
 is reported once and a harmless value drawn (docs/COMPOSE_GENERATOR_DESIGN.md §46).
 
@@ -1143,7 +1226,7 @@ Hosts, scaffolders and the network:
   screen returns to the front (#565 Android, #571 iOS; the button also on newly scaffolded 0.4 hosts, #598).
 - **iOS host:** the bundle cache is in Application Support and out of the backup; fixed: guest frames stopped after a
   native scroll, a crash was miscounted after a start from the background, a late close, the cached frame's key. An app
-  updated from 0.4 to 0.5 while offline shows the unavailable screen (U15) (#598).
+  updated from 0.4 to 0.5 while offline shows the unavailable screen (#598).
 - **`HostHttp`:** bodies and answers in bytes, repeated query names and headers (`KeliverHttp.getBytes`, `postBytes`,
   `putBytes`), 10 MiB each way, all needing a 0.5 host; `HostHttpFailed.kind` replaces `ZiplineException`; a request ends
   after 60 s unless it runs in `withRequestTimeout`, and a host allows 10 minutes. Both platforms now behave alike
