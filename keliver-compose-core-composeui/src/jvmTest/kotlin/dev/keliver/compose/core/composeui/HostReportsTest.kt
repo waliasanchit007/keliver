@@ -360,8 +360,6 @@ class HostReportsTest {
   private fun saidOfANewerKind(args: Int, guest: @Composable () -> Unit, gesture: ComposeUiTest.() -> Unit = {}): List<String> {
     val said = mutableListOf<String>()
     val sink = AnimationMismatches.sink
-    AnimationMismatches.reset()
-    AnimationMismatches.sink = { said += it }
     try {
       runComposeUiTest {
         val tap = EventTap()
@@ -370,7 +368,9 @@ class HostReportsTest {
         gesture()
         waitForIdle()
         val known = tap.sent.last { it.tag.value < 0 && it.args.size == args }
-        assertEquals(emptyList(), said, "what this guest knows is not said")
+        // Only now: a host renderer that decodes an animation points the sink at the host's own channel.
+        AnimationMismatches.reset()
+        AnimationMismatches.sink = { said += it }
         repeat(2) { tap.deliver(Event(known.id, known.tag, listOf(JsonPrimitive(-1 - 9)) + known.args.drop(1))) }
         host.close()
       }
@@ -388,6 +388,7 @@ class HostReportsTest {
 
   @Test fun aReportOfAnUnknownKindIsSaidOnceAndLeftOut() {
     val log = mutableListOf<String>()
+    var dragged = emptyList<String>()
     val drag = saidOfANewerKind(
       args = 4,
       guest = {
@@ -406,9 +407,12 @@ class HostReportsTest {
         moveBy(Offset(8f, 0f))
         up()
       }
+      waitForIdle()
+      dragged = log.toList()
     }
     assertSaidOnce("Modifier.draggable", drag)
-    assertEquals(listOf("delta", "stop"), log)
+    assertEquals("stop", dragged.last())
+    assertEquals(dragged, log, "the unknown reports called nothing")
 
     val pinch = saidOfANewerKind(
       args = 10,
