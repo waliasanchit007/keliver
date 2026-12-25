@@ -689,6 +689,8 @@ its loading view; after 60 s the host shows the cached bundle. What arrived stay
 person on a slow connection gets the new bundle over a few starts: a 2 MB one at 12 KB/s in about
 four. For that, modules download side by side for the first 10 s only, and one at a time after
 that. With nothing cached there is nothing to show instead, and only the files' own times hold.
+The 60 s start with the load, so up to 10 s of lookup come first. A module that needs more than
+60 s by itself (about 700 KB as sent, at 12 KB/s) never arrives while a release is cached.
 The host's record of the good bundle does not say that its files are still in the cache, so the
 fall-back to it has 60 s of its own: what it has to fetch again must arrive within them, or the
 host says the bundle did not load, and what did arrive stays cached for the next try.
