@@ -338,7 +338,7 @@ class RecordedScopeEmitter(
 
   private val lateProblems = mutableListOf<String>()
 
-  private fun lockEntry(key: String, wire: List<String>, required: Set<String> = emptySet()): ValuesEntry {
+  private fun lockEntry(key: String, wire: List<String>, required: Set<String> = emptySet(), defaults: Map<String, String> = emptyMap()): ValuesEntry {
     val existing = oldLock.scopes[key]
     val entry = if (existing == null) {
       appended = true
@@ -347,7 +347,7 @@ class RecordedScopeEmitter(
       lateRequiredFields("scope member", key, existing, wire, required)?.let { lateProblems += it }
       if (wire.any { it !in existing.wire }) appended = true
       existing.copy(wire = wire.associateWith { existing.wire[it] ?: newLevel })
-    }
+    }.let { it.copy(defaults = cfg.defaultsRecord.merge(key, existing?.defaults, defaults)) }
     lockScopes[key] = entry
     return entry
   }
@@ -517,14 +517,18 @@ class RecordedScopeEmitter(
     val plan = plan(f.valueParameters, id) ?: return stub("a parameter's type does not cross (${f.valueParameters.filter { !supported(it.type) && blockScope(it.type) == null && !it.declaresDefaultValue }.joinToString { typeText(it.type) }})")
     val found = src.defaultsOf(pkg, if (isExt) null else simpleOf(s.type), name, f.valueParameters.map { it.name }, f.valueParameters.map { it.valueType.toRef() })
       ?: return stub("its default expressions were not found in the sources")
-    val (defaults, imports) = found
+    val key = "${s.type}#$name" + f.valueParameters.joinToString(",", "(", ")") { it.name + ":" + typeText(it.valueType) }
+    val imports = found.second
+    val defaults = cfg.withOverrides(key, found.first)
     if (plan.carried.any { nullableWithDefault(it, defaults) }) return stub("a nullable parameter has a default other than null")
     val usedPlan = plan
-    val key = "${s.type}#$name" + f.valueParameters.joinToString(",", "(", ")") { it.name + ":" + typeText(it.valueType) }
+    val sent = usedPlan.carried + usedPlan.blocks.map { it.first }
+    val (defaulted, required) = sent.partition { it.declaresDefaultValue }
     val tag = lockEntry(
       key,
-      usedPlan.carried.map { it.name } + usedPlan.blocks.map { it.first.name },
-      (usedPlan.carried + usedPlan.blocks.map { it.first }).filter { !it.declaresDefaultValue }.map { it.name }.toSet(),
+      sent.map { it.name },
+      required.map { it.name }.toSet(),
+      defaulted.associate { it.name to (defaults[it.name] ?: error("$key: no default text for ${it.name}")) },
     ).tag
     val gp = guestParams(f.valueParameters, usedPlan, true)
     val gpNoDefaults = guestParams(f.valueParameters, usedPlan, false)

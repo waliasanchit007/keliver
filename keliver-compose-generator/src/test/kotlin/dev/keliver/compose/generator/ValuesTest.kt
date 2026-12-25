@@ -199,7 +199,9 @@ class ValuesTest {
       if (out.report.aliases == 1) {
         kept++
         assertEquals(emptyList(), problems, "kept, so not removed")
-        assertEquals(old.producers.getValue(key), out.lock.producers.getValue(key), "its entry is unchanged")
+        val entry = out.lock.producers.getValue(key)
+        assertEquals(old.producers.getValue(key), entry.copy(defaults = null), "its entry is unchanged")
+        assertTrue(entry.defaults.orEmpty().isNotEmpty(), "the defaults its replay uses are recorded")
         assertTrue(out.host.values.single().contains("      ${first.lock.nextTag} -> c"), "its tag replays through a successor")
       } else {
         // No visible overload takes all its parameters with the same types (a parameter that became

@@ -33,8 +33,8 @@ class ExtrasLockTest {
   /** U67: defaults come from the schema sources, not the XML. */
   private val sourceDefaults = readExtraDefaults(File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core"))
 
-  /** What a schema change would add to the sources: [extra] with a member, with or without a default (a modifier's, by default). */
-  private fun withSourceMember(extra: String, member: String, default: Boolean) =
+  /** What a schema change would add to the sources: [extra] with a member and its default's text (null: none). */
+  private fun withSourceMember(extra: String, member: String, default: String?) =
     sourceDefaults + (extra to (sourceDefaults.getValue(extra) + (member to default)))
 
   private fun update(
@@ -42,7 +42,7 @@ class ExtrasLockTest {
     api: ApiExtras = this.api,
     widgets: List<String> = core.extras,
     modifiers: List<String> = core.extraModifiers,
-    defaults: Map<String, Map<String, Boolean>> = sourceDefaults,
+    defaults: Map<String, Map<String, String?>> = sourceDefaults,
     shapes: Map<String, Map<String, String>> = sourceShapes,
   ) = updateExtrasLock(old, api, widgets, modifiers, defaults, shapes)
 
@@ -284,7 +284,7 @@ class ExtrasLockTest {
       checkedIn,
       withModifier(599, "ExtraNew", mapOf("property:a" to ("a" to "kotlin.Int"))),
       modifiers = core.extraModifiers + "New",
-      defaults = sourceDefaults + ("ExtraNew" to mapOf("a" to false)),
+      defaults = sourceDefaults + ("ExtraNew" to mapOf("a" to null)),
     )
     assertEquals(emptyList(), problems)
     assertEquals(checkedIn.level + 1, next.level)
@@ -298,7 +298,7 @@ class ExtrasLockTest {
   @Test fun aNewMemberOfAnExtraMovesTheLevelToo() {
     val semantics = api.modifiers.getValue(511)
     val grown = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")))
-    val withNew = withSourceMember("ExtraSemantics", "zNew", default = true)
+    val withNew = withSourceMember("ExtraSemantics", "zNew", default = "0")
     val (next, problems) = update(checkedIn, grown, defaults = withNew)
     assertEquals(emptyList(), problems)
     assertEquals(checkedIn.level + 1, next.level)
@@ -308,7 +308,7 @@ class ExtrasLockTest {
     assertTrue(entry.members.getValue("property:zNew").default)
     // Two additions in one run move it by one.
     val twice = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")) + ("property:zOther" to ("zOther" to "kotlin.Int")))
-    val twiceDefaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("zNew" to true) + ("zOther" to true)))
+    val twiceDefaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("zNew" to "0") + ("zOther" to "0")))
     assertEquals(checkedIn.level + 1, update(checkedIn, twice, defaults = twiceDefaults).first.level)
   }
 
@@ -316,13 +316,13 @@ class ExtrasLockTest {
   @Test fun aNewMemberWithoutADefaultIsRefusedByName() {
     val semantics = api.modifiers.getValue(511)
     val grown = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")))
-    val problems = update(checkedIn, grown, defaults = withSourceMember("ExtraSemantics", "zNew", default = false)).second
+    val problems = update(checkedIn, grown, defaults = withSourceMember("ExtraSemantics", "zNew", default = null)).second
     assertEquals(1, problems.size, "$problems")
     assertTrue("ExtraSemantics" in problems.single() && "property:zNew" in problems.single() && "without a default" in problems.single(), problems.single())
     // The same member of a widget: a property is refused too.
     val shimmer = api.widgets.getValue(500)
     val widgetGrown = ApiExtras(api.widgets + (500 to ApiExtra(shimmer.name, shimmer.members + ("property:2" to ("tint" to "kotlin.Int")))), api.modifiers)
-    val widgetProblems = update(checkedIn, widgetGrown, defaults = withSourceMember("ExtraShimmer", "tint", default = false)).second
+    val widgetProblems = update(checkedIn, widgetGrown, defaults = withSourceMember("ExtraShimmer", "tint", default = null)).second
     assertEquals(1, widgetProblems.size, "$widgetProblems")
     assertTrue("ExtraShimmer" in widgetProblems.single() && "property:2" in widgetProblems.single(), widgetProblems.single())
     // A member the sources do not declare at all is refused as well (the XML and the sources disagree).
@@ -343,7 +343,7 @@ class ExtrasLockTest {
     val member = fling.members.getValue("property:fling")
     assertTrue(member.since > fling.since && member.default, "$member")
     assertEquals(emptyList(), update(lock).second)
-    val noDefault = withSourceMember("ExtraAnchoredDraggable", "fling", default = false)
+    val noDefault = withSourceMember("ExtraAnchoredDraggable", "fling", default = null)
     val problems = update(lock, defaults = noDefault).second
     assertTrue(problems.any { "ExtraAnchoredDraggable" in it && "property:fling" in it && "has no default" in it }, "$problems")
   }
@@ -354,8 +354,43 @@ class ExtrasLockTest {
     assertEquals(true, checkedIn.modifiers.getValue("511").members.getValue("property:actions").default)
     assertEquals(true, checkedIn.modifiers.getValue("500").members.getValue("property:label").default)
     assertEquals(true, checkedIn.widgets.getValue("500").members.getValue("event:1000").default)
-    val lost = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "actions", default = false)).second
+    val lost = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "actions", default = null)).second
     assertEquals(listOf("extra modifier 511 (ExtraSemantics) member property:actions (actions) lost its default: add a new member instead"), lost)
+  }
+
+  /** A modifier's serializer leaves out a member that equals its default: another default is another meaning of the same bundle. */
+  @Test fun aModifierExtrasChangedDefaultIsRefused() {
+    val actions = checkedIn.modifiers.getValue("511").members.getValue("property:actions")
+    assertEquals("\"[]\"", actions.value)
+    val changed = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "actions", default = "\"\"")).second
+    assertTrue(changed.single().startsWith("extra modifier 511 (ExtraSemantics) changed the default of member property:actions (actions) from `\"[]\"` to `\"\"`"), "$changed")
+    // One a member gains after it was on the wire is left out by newer bundles, and a released host has none for it.
+    val gained = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "block", default = "\"\"")).second
+    assertTrue("member property:block (block) gained a default" in gained.single(), "$gained")
+    // The same default written differently: the lock keeps its text. (`enabled` of the back marker is `true`.)
+    assertEquals("true", checkedIn.modifiers.getValue("521").members.getValue("property:enabled").value)
+    val (same, none) = update(checkedIn, defaults = withSourceMember("ExtraRevealBack", "enabled", default = "( true ) // on"))
+    assertEquals(emptyList(), none)
+    assertEquals(checkedIn, same)
+  }
+
+  /** A widget sends every property whatever its default is, so its default may change, and is not recorded. */
+  @Test fun aWidgetExtrasDefaultMayChange() {
+    assertTrue(checkedIn.widgets.values.flatMap { it.members.values }.all { it.value == null })
+    val (same, none) = update(checkedIn, defaults = withSourceMember("ExtraRetainedEntry", "epoch", default = "-7"))
+    assertEquals(emptyList(), none)
+    assertEquals(checkedIn, same)
+  }
+
+  /** The lock as it was before defaults were recorded: the next generation adds them and raises no level. */
+  @Test fun recordingTheDefaultsRaisesNoLevel() {
+    val before = checkedIn.copy(
+      modifiers = checkedIn.modifiers.mapValues { (_, e) -> e.copy(members = e.members.mapValues { (_, m) -> m.copy(value = null) }) },
+    )
+    val (filled, none) = update(before)
+    assertEquals(emptyList(), none)
+    assertEquals(checkedIn, filled)
+    assertEquals(before.level, filled.level)
   }
 
   /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
@@ -393,7 +428,7 @@ class ExtrasLockTest {
     // The same shape with a NEW member is how the change is made: the level moves and the old line stays.
     val semantics = api.modifiers.getValue(511)
     val grown = withModifier(511, semantics.name, semantics.members + ("property:actions2" to ("actions2" to "kotlin.String")))
-    val defaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("actions2" to true)))
+    val defaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("actions2" to "\"\"")))
     val shapes = sourceShapes + ("ExtraSemantics" to (sourceShapes.getValue("ExtraSemantics") + ("actions2" to """[{"k":kind,"x":extra}]""")))
     val (next, none) = update(checkedIn, grown, defaults = defaults, shapes = shapes)
     assertEquals(emptyList(), none)
@@ -439,7 +474,7 @@ class ExtrasLockTest {
       """.trimIndent(),
     )
     assertEquals(
-      mapOf("ExtraFixture" to mapOf("plain" to false, "withText" to true, "lambda" to true, "lambdaNoDefault" to false, "generic" to false, "num" to true)),
+      mapOf("ExtraFixture" to mapOf("plain" to null, "withText" to "\"a = (b), c\"", "lambda" to "null", "lambdaNoDefault" to null, "generic" to null, "num" to "3")),
       parsed,
     )
   }

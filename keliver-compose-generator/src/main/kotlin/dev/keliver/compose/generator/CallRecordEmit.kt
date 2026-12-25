@@ -76,7 +76,26 @@ class ValuesConfig(
    * `AnnotatedString` is the hand-written one, which this producer cannot take).
    */
   val widgetAliasSkip: Set<String> = emptySet(),
-)
+  /**
+   * `<lock key>#<parameter>` to the default the generator uses instead of Compose's text: the one the lock records, where Compose
+   * changed the value (DefaultsLock.kt: a default never changes).
+   */
+  val defaultOverrides: Map<String, String> = emptyMap(),
+  /** `<lock key>#<parameter>` to Compose's new text, where that is the recorded default written differently ([Config.sameDefaults]). */
+  val sameDefaults: Map<String, String> = emptyMap(),
+) {
+  internal val defaultsRecord = DefaultsRecord(sameDefaults)
+  private val appliedOverrides = mutableSetOf<String>()
+
+  /** [defaults] of the declaration [key] with its [defaultOverrides]. */
+  fun withOverrides(key: String, defaults: Map<String, String?>): Map<String, String?> = defaults.mapValues { (p, text) ->
+    defaultOverrides["$key#$p"]?.also { appliedOverrides += "$key#$p" } ?: text
+  }
+
+  /** The [defaultOverrides] and [sameDefaults] the generation from this config did not need. */
+  fun defaultsProblems(): List<String> =
+    (defaultOverrides.keys - appliedOverrides).sorted().map { "defaultOverrides: no parameter matches $it" } + defaultsRecord.problems()
+}
 
 /** The values' file of widget-API aliases (MS4-17d), in each `dev.keliver.compose.…` package that has one. */
 const val GENERATED_CALL_ALIASES = "GeneratedCallAliases.kt"
@@ -430,9 +449,14 @@ class CallRecordEmitter(
     // A data class's synthesized `copy` has no source: its defaults are "keep the receiver's value".
     if (found == null && c.params.filter { it.declaresDefaultValue }.all { copyRead(c, it) != null }) return true
     val (d, imp) = found ?: return false.also { reject("default expressions not found in the sources", c.key) }
-    c.defaults = d
+    c.defaults = cfg.withOverrides(c.key, d)
     c.imports = imp
     return true
+  }
+
+  /** The defaults the lock records of [c]'s parameters that travel; `copy`'s keep the receiver's value ([copyRead]). */
+  private fun lockedDefaults(c: Cand): Map<String, String> = c.params.filter { it.declaresDefaultValue && supported(it.valueType) }.associate { p ->
+    p.name to if (copyRead(c, p) != null) "this.${p.name}" else c.defaults[p.name] ?: error("${c.key}: no default text for ${p.name}")
   }
 
   /** The defaulted, carried parameters whose default text cannot be evaluated at the host's call site (design §5's presence split). */
@@ -727,14 +751,14 @@ class CallRecordEmitter(
   }
 
   private fun emit(admitted: List<Cand>, types: Set<String>, aliases: Map<String, Cand>): ValuesOutput {
-    val lockBuilder = ValuesLockBuilder(oldLock)
+    val lockBuilder = ValuesLockBuilder(oldLock, cfg.defaultsRecord)
     // Sorted so a regeneration with the same inputs is byte-identical.
     val order = admitted.sortedBy { it.key }
     val entries = order.associateWith { c ->
       // The wire of a call: the carried parameters (the lock records when each started to travel).
-      lockBuilder.producer(c.key, c.params.filter { supported(it.valueType) }.map { it.name }, c.params.filter { !it.declaresDefaultValue }.map { it.name }.toSet())
+      lockBuilder.producer(c.key, c.params.filter { supported(it.valueType) }.map { it.name }, c.params.filter { !it.declaresDefaultValue }.map { it.name }.toSet(), lockedDefaults(c))
     }
-    val aliasTags = aliases.mapValues { (key, _) -> lockBuilder.keep(key)!!.tag }
+    val aliasTags = aliases.mapValues { (key, successor) -> lockBuilder.keep(key, lockedDefaults(successor))!!.tag }
     mirroredCompanionConstants = order.filter { it.kind == Kind.STATIC_PROP }.groupBy { it.typeFq!! }.mapValues { (_, v) -> v.map { it.name }.toSet() }
 
     // A type is an interface in the guest when it is abstract, open, or a supertype of another

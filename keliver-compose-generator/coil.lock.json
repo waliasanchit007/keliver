@@ -41,6 +41,10 @@
         "onSuccess": 2,
         "onError": 2,
         "model.request": 2
+      },
+      "defaults": {
+        "alpha": "DefaultAlpha",
+        "filterQuality": "DefaultFilterQuality"
       }
     },
     "coil3.compose/AsyncImage(model:kotlin.Any?,contentDescription:kotlin.String?,modifier:androidx.compose.ui.Modifier,transform:(coil3.compose.AsyncImagePainter.State)->coil3.compose.AsyncImagePainter.State,onState:((coil3.compose.AsyncImagePainter.State)->kotlin.Unit)?,alignment:androidx.compose.ui.Alignment,contentScale:androidx.compose.ui.layout.ContentScale,alpha:kotlin.Float,colorFilter:androidx.compose.ui.graphics.ColorFilter?,filterQuality:androidx.compose.ui.graphics.FilterQuality,clipToBounds:kotlin.Boolean)": {
@@ -72,6 +76,10 @@
         "clipToBounds": 1,
         "onState": 2,
         "model.request": 2
+      },
+      "defaults": {
+        "alpha": "DefaultAlpha",
+        "filterQuality": "DefaultFilterQuality"
       }
     }
   },

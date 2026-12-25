@@ -17,6 +17,8 @@ package dev.keliver.compose.generator
 
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import org.w3c.dom.Element
 
@@ -63,9 +65,20 @@ data class ExtraEntry(val name: String, val since: Int, val members: Map<String,
  * A member's source [name], its [type] as `keliver-api.xml` gives it (an event's `(params)`, with `?` when nullable; none for children),
  * its level, and whether its constructor parameter has a [default] in the schema SOURCE (U67: `keliver-api.xml` carries no defaults).
  * A new property of an existing extra must have one: a bundle built before it omits the field, and a newer host fails decoding it.
+ *
+ * [value] is the default's text (DefaultsLock.kt), of a modifier's member: its serializer leaves out a value that equals the
+ * default, so another one is another meaning of the same bundle. A widget sends every property whatever its default is.
  */
 @Serializable
-data class ExtraMember(val name: String, val type: String, val since: Int, val default: Boolean = false)
+data class ExtraMember(
+  val name: String,
+  val type: String,
+  val since: Int,
+  val default: Boolean = false,
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val value: String? = null,
+)
 
 /** An extra as the schema's API file declares it, before levels. */
 class ApiExtra(val name: String, val members: Map<String, Pair<String, String>>)
@@ -110,21 +123,21 @@ fun readApiExtras(apiXml: File): ApiExtras {
 }
 
 /**
- * U67: which constructor parameters of the extras in schema source text have a default, by class simple name then parameter name.
- * Reads `@Widget(tag)` / `@Modifier(tag)` data classes with a tag of [ExtrasLock.FIRST_TAG] or more: comments and string literals
+ * U67: the default of each constructor parameter of the extras in schema source text (null: none), by class simple name then parameter
+ * name. Reads `@Widget(tag)` / `@Modifier(tag)` data classes with a tag of [ExtrasLock.FIRST_TAG] or more: comments and string literals
  * are skipped, and a parameter has a default when an `=` follows its type at the top level of the parameter.
  */
-fun parseExtraDefaults(source: String): Map<String, Map<String, Boolean>> {
+fun parseExtraDefaults(source: String): Map<String, Map<String, String?>> {
   val text = stripComments(source)
-  val result = linkedMapOf<String, Map<String, Boolean>>()
+  val result = linkedMapOf<String, Map<String, String?>>()
   val header = Regex("""@(?:Widget|Modifier)\((\d+)\)\s*(?:public\s+)?data\s+class\s+(\w+)\s*\(""")
   for (m in header.findAll(text)) {
     if (m.groupValues[1].toInt() < ExtrasLock.FIRST_TAG) continue
-    val params = mutableMapOf<String, Boolean>()
+    val params = mutableMapOf<String, String?>()
     for (r in splitTopLevel(text, m.range.last + 1)) {
       val p = text.substring(r)
       val name = Regex("""\bval\s+(\w+)\s*:""").find(p)?.groupValues?.get(1) ?: continue
-      params[name] = hasTopLevelEquals(p.substring(p.indexOf(':', p.indexOf("val $name")) + 1))
+      params[name] = afterTopLevelEquals(p.substring(p.indexOf(':', p.indexOf("val $name")) + 1))
     }
     result[m.groupValues[2]] = params
   }
@@ -162,8 +175,8 @@ fun readExtraShapes(dir: File): Map<String, Map<String, String>> {
 }
 
 /** The extras' defaults from every `*.kt` file under [dir] (core's schema sources). */
-fun readExtraDefaults(dir: File): Map<String, Map<String, Boolean>> {
-  val all = linkedMapOf<String, Map<String, Boolean>>()
+fun readExtraDefaults(dir: File): Map<String, Map<String, String?>> {
+  val all = linkedMapOf<String, Map<String, String?>>()
   for (f in dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }) all += parseExtraDefaults(f.readText())
   return all
 }
@@ -235,8 +248,8 @@ private fun splitTopLevel(text: String, start: Int): List<IntRange> {
   error("an unterminated constructor parameter list")
 }
 
-/** Whether [typeAndDefault] (what follows a parameter's `:`) has an `=` outside any bracket, string or `->`. */
-private fun hasTopLevelEquals(typeAndDefault: String): Boolean {
+/** What follows the first `=` of [typeAndDefault] (what follows a parameter's `:`) outside any bracket, string or `->`; null for none. */
+private fun afterTopLevelEquals(typeAndDefault: String): String? {
   var depth = 0
   var i = 0
   while (i < typeAndDefault.length) {
@@ -245,11 +258,11 @@ private fun hasTopLevelEquals(typeAndDefault: String): Boolean {
       c == '-' && typeAndDefault.getOrNull(i + 1) == '>' -> i++
       c == '(' || c == '[' || c == '{' || c == '<' -> depth++
       c == ')' || c == ']' || c == '}' || c == '>' -> depth--
-      c == '=' && depth == 0 -> return true
+      c == '=' && depth == 0 -> return typeAndDefault.substring(i + 1).trim()
     }
     i++
   }
-  return false
+  return null
 }
 
 /** Members in a stable order: properties, events, children; by tag (a widget's) or name (a modifier's). */
@@ -269,7 +282,7 @@ fun updateExtrasLock(
   api: ApiExtras,
   widgetNames: List<String>,
   modifierNames: List<String>,
-  defaults: Map<String, Map<String, Boolean>>,
+  defaults: Map<String, Map<String, String?>>,
   shapes: Map<String, Map<String, String>> = emptyMap(),
 ): Pair<ExtrasLock, List<String>> {
   val problems = mutableListOf<String>()
@@ -299,22 +312,25 @@ fun updateExtrasLock(
         val (name, type) = extra.members.getValue(k)
         val was = before?.members?.get(k)
         if (was == null && before != null) grew = true
-        val hasDefault = sourceDefaults?.get(name)
-        if (hasDefault == null && sourceDefaults != null && !k.startsWith("children:")) {
+        val default = sourceDefaults?.get(name)
+        val hasDefault = default != null
+        if (sourceDefaults != null && name !in sourceDefaults && !k.startsWith("children:")) {
           problems += "extra $kind $tag (${extra.name}) member $k ($name) was not found in the class's constructor in core's schema sources"
         }
         // U67: a new property of an EXISTING extra needs a default (a new extra, and events and children, do not).
-        if (was == null && before != null && k.startsWith("property:") && hasDefault != true) {
+        if (was == null && before != null && k.startsWith("property:") && !hasDefault) {
           problems += "extra $kind $tag (${extra.name}) gained the member $k ($name) without a default: a bundle built before it omits the " +
             "field and a newer host fails to decode it (U67): give `$name` a default value, or add a new extra instead"
         }
         // The same rule from the lock alone, not from what this run adds: a member the lock says came AFTER its extra
         // (a later `since`) needs a default whatever branch added it, so a lock this branch already wrote cannot hide it (#497).
-        if (was != null && before != null && was.since > before.since && k.startsWith("property:") && hasDefault != true) {
+        if (was != null && before != null && was.since > before.since && k.startsWith("property:") && !hasDefault) {
           problems += "extra $kind $tag (${extra.name}) member $k ($name), added at level ${was.since} to an extra of level ${before.since}, " +
             "has no default: a bundle built before it omits the field and a newer host fails to decode it (U67)"
         }
-        ExtraMember(name, type, was?.since ?: -1, hasDefault ?: false)
+        // The lock keeps its text where the source only writes the same default differently.
+        val value = default?.takeIf { kind == "modifier" }?.let { now -> was?.value?.takeIf { sameDefault(it, now) } ?: now }
+        ExtraMember(name, type, was?.since ?: -1, hasDefault, value)
       }
       "$tag" to ExtraEntry(extra.name, before?.since ?: -1, members)
     }
@@ -370,8 +386,14 @@ fun checkExtrasAppendOnly(old: ExtrasLock, new: ExtrasLock): List<String> = buil
           mNow == null -> add("extra $kind $tag (${e.name}) lost its member $k (${m.name}): add a new member instead")
           mNow.type != m.type -> add("extra $kind $tag (${e.name}) changed member $k (${m.name}) from ${m.type} to ${mNow.type}: add a new member instead")
           mNow.since != m.since -> add("extra $kind $tag (${e.name}) member $k changed its since from ${m.since} to ${mNow.since}")
-          // A default may be added; losing one makes a newer host fail on a bundle that omits the field (U67).
+          // Losing a default makes a newer host fail on a bundle that omits the field (U67).
           m.default && !mNow.default -> add("extra $kind $tag (${e.name}) member $k (${m.name}) lost its default: add a new member instead")
+          // A modifier's member that gains one is left out by newer bundles, and a released host fails on them.
+          kind == "modifier" && !m.default && mNow.default ->
+            add("extra $kind $tag (${e.name}) member $k (${m.name}) gained a default: newer bundles leave it out, and released hosts have none for it: add a new member instead")
+          // DefaultsLock.kt: a bundle that leaves the member out means the default it was built with.
+          m.value != null && mNow.value != null && !sameDefault(m.value, mNow.value) ->
+            add("extra $kind $tag (${e.name}) changed the default of member $k (${m.name}) from `${m.value}` to `${mNow.value}`: a bundle that leaves it out now means another value on a host of the other version: add a new member instead")
         }
       }
     }

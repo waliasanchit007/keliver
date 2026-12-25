@@ -187,6 +187,12 @@ class Config(
    */
   val defaultOverrides: List<String> = emptyList(),
   /**
+   * `<lock entry name>#<parameter>` (`GenText1#style`) to the default's text as the generator now writes it, where that is the value the
+   * lock records written differently (Compose renamed or respelled it). The lock keeps its text. For another value there is
+   * [defaultOverrides]: a default never changes (DefaultsLock.kt).
+   */
+  val sameDefaults: Map<String, String> = emptyMap(),
+  /**
    * MS4-17f (design §30.3): `<pkg>.<Owner>.<factory>#<parameter>` of a `Color` parameter whose default Compose computes from the theme
    * with arithmetic a guest cannot do (`SwitchDefaults.colors(disabledCheckedThumbColor = onSurface.copy(0.38f).compositeOver(surface))`:
    * a theme colour in the guest is a reference, which has no value to blend). The guest's default is `Color.Unspecified`, "not passed"
@@ -500,10 +506,14 @@ fun successorOf(hidden: DeclInfo, decls: List<DeclInfo>): DeclInfo? = decls
   .filter { d -> d.params.filter { p -> hidden.params.none { it.name == p.name } }.all { it.hasDefault } }
   .minByOrNull { d -> d.params.size }
 
-/** What a plan's wire carries, parameter by parameter: equal shapes mean an equal wire apart from tags. */
+/**
+ * What a plan's wire carries, parameter by parameter: equal shapes mean an equal wire apart from tags. With the default the host
+ * fills in for what a bundle leaves out: a successor whose default is another one is not its predecessor (DefaultsLock.kt).
+ */
 private fun wireShape(p: Plan.Generated): List<String> = p.wire.map { c ->
   val t = c.param.type
-  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}:${c.slotArg}:${c.present}"
+  val hostFillsIn = if (c.defaultCase == DefaultCase.EXPRESSION) normalDefault(defaultRecord(c.param).orEmpty()) else ""
+  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}:${c.slotArg}:${c.present}:$hostFillsIn"
 }
 
 /**
@@ -598,7 +608,8 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
         // internal constant the guest cannot import, and a call to the stub is an error anyway).
         FactoryPlan(o, null, params, emptyMap(), emptyMap(), problem)
       } else {
-        FactoryPlan(o, lock.factory(o, params.map { it.param.name }), params, guestDefaults, hostDefaults)
+        val recorded = guestDefaults.mapValues { (n, guest) -> defaultRecord(guest, hostDefaults[n]) }
+        FactoryPlan(o, lock.factory(o, params.map { it.param.name }, recorded), params, guestDefaults, hostDefaults)
       }
     }
   }.also { _ ->
@@ -613,6 +624,9 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
 
 /** The `unspecifiedDefaults` entries that matched no defaulted factory parameter (the config's typo, which would silently keep a blend the guest cannot compute). */
 fun unmatchedUnspecifiedDefaults(entries: List<String>, matched: Set<String>): List<String> = entries.filter { it !in matched }
+
+/** This plan with its entry's defaults recorded in the lock (DefaultsLock.kt). */
+private fun Plan.Generated.recorded(lock: LockBuilder): Plan.Generated = copy(entry = lock.record(this))
 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()
@@ -636,7 +650,7 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
           "add its visible successor to the config so the hidden overload's renderer can call it",
       )
       require(blocking == null) { "${decl.spec}: hidden, and its ${blocking!!.param.name} cannot cross" }
-      return@map Plan.Generated(decl, lock.keep(decl, wireNames(params)).also { check(it.tag == entry.tag) }, params, successor)
+      return@map Plan.Generated(decl, lock.keep(decl, wireNames(params)).also { check(it.tag == entry.tag) }, params, successor).recorded(lock)
     }
     when {
       blocking != null -> Plan.ErrorStub(decl, params, dropMessage(config, blocking))
@@ -657,7 +671,7 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
           } else {
             lock.modifier(decl, wireNames(params), animated)
           }
-          Plan.Generated(decl, entry, params)
+          Plan.Generated(decl, entry, params).recorded(lock)
         }
       }
     }

@@ -289,7 +289,8 @@
           "name": "label",
           "type": "kotlin.String",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "\"\""
         },
         "property:param": {
           "name": "param",
@@ -517,7 +518,8 @@
           "name": "actions",
           "type": "kotlin.String",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "\"[]\""
         },
         "property:block": {
           "name": "block",
@@ -535,31 +537,36 @@
           "name": "hasHorizontalRange",
           "type": "kotlin.Boolean",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "false"
         },
         "property:hasVerticalRange": {
           "name": "hasVerticalRange",
           "type": "kotlin.Boolean",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "false"
         },
         "property:horizontalMaxValue": {
           "name": "horizontalMaxValue",
           "type": "kotlin.Float",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "0f"
         },
         "property:horizontalReverse": {
           "name": "horizontalReverse",
           "type": "kotlin.Boolean",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "false"
         },
         "property:horizontalValue": {
           "name": "horizontalValue",
           "type": "kotlin.Float",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "0f"
         },
         "property:mergeDescendants": {
           "name": "mergeDescendants",
@@ -571,25 +578,29 @@
           "name": "onAction",
           "type": "kotlin.Int",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "-1"
         },
         "property:verticalMaxValue": {
           "name": "verticalMaxValue",
           "type": "kotlin.Float",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "0f"
         },
         "property:verticalReverse": {
           "name": "verticalReverse",
           "type": "kotlin.Boolean",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "false"
         },
         "property:verticalValue": {
           "name": "verticalValue",
           "type": "kotlin.Float",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "0f"
         }
       }
     },
@@ -697,7 +708,8 @@
           "name": "canPan",
           "type": "kotlin.Int",
           "since": 11,
-          "default": true
+          "default": true,
+          "value": "-1"
         },
         "property:enabled": {
           "name": "enabled",
@@ -733,7 +745,8 @@
           "name": "fling",
           "type": "kotlin.String",
           "since": 3,
-          "default": true
+          "default": true,
+          "value": "\"\""
         },
         "property:onEvent": {
           "name": "onEvent",
@@ -799,7 +812,8 @@
           "name": "boundsTransform",
           "type": "kotlin.String",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "\"\""
         },
         "property:key": {
           "name": "key",
@@ -823,13 +837,15 @@
           "name": "placeholderSize",
           "type": "kotlin.Int",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "0"
         },
         "property:renderInOverlayDuringTransition": {
           "name": "renderInOverlayDuringTransition",
           "type": "kotlin.Boolean",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "true"
         },
         "property:visibility": {
           "name": "visibility",
@@ -841,13 +857,15 @@
           "name": "visible",
           "type": "kotlin.Boolean",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "true"
         },
         "property:zIndexInOverlay": {
           "name": "zIndexInOverlay",
           "type": "kotlin.Float",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "0f"
         }
       }
     },
@@ -883,7 +901,8 @@
           "name": "enabled",
           "type": "kotlin.Boolean",
           "since": 8,
-          "default": true
+          "default": true,
+          "value": "true"
         }
       }
     },
@@ -943,19 +962,22 @@
           "name": "onReport",
           "type": "kotlin.Int",
           "since": 12,
-          "default": true
+          "default": true,
+          "value": "-1"
         },
         "property:state": {
           "name": "state",
           "type": "kotlin.String",
           "since": 12,
-          "default": true
+          "default": true,
+          "value": "\"\""
         },
         "property:stateId": {
           "name": "stateId",
           "type": "kotlin.String",
           "since": 12,
-          "default": true
+          "default": true,
+          "value": "\"\""
         }
       }
     }

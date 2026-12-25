@@ -65,6 +65,8 @@ fun loadValuesConfig(file: File): ValuesConfig {
     }.orEmpty(),
     widgetAliases = strings("widgetAliases"),
     widgetAliasSkip = strings("widgetAliasSkip").toSet(),
+    defaultOverrides = o["defaultOverrides"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
   )
 }
 
@@ -141,7 +143,7 @@ fun runValues(args: List<String>): ValuesRun {
     editorValuesFile.parentFile.walk().filter { it.name == editorValuesFile.name }.toList()
   val staleFiles = stale.filter { it !in expected }
 
-  val problems = (checkValuesAppendOnly(oldLock, out.lock) + formProblems + out.lateFieldProblems).toMutableList()
+  val problems = (checkValuesAppendOnly(oldLock, out.lock) + formProblems + out.lateFieldProblems + config.defaultsProblems()).toMutableList()
   if (check) {
     for ((file, text) in expected) if (!file.exists() || file.readText() != text) problems += "$file is out of date"
     staleFiles.forEach { problems += "$it is stale" }
