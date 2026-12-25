@@ -192,8 +192,9 @@ internal const val KELIVER_LINE = "0.5"
  *
  * Coil's renderers draw through Coil's singleton loader. The standalone host owns its process, so its one
  * [imageLoader] is made that singleton here (the same instance on every call). An `--embed` host
- * ([OWNS_COIL_SINGLETON] false) never touches the singleton: it is the embedding app's (its own loader, or its
- * `Application`'s `SingletonImageLoader.Factory`), and the guest's images load through it (KNOWN_BUGS: the coil
+ * ([OWNS_COIL_SINGLETON] false, on Android and iOS) never touches the singleton: it is the embedding app's (its own loader, or its
+ * `Application`'s `SingletonImageLoader.Factory`), and the guest's images load through it (docs/DEVICE_HOST.md section 4,
+ * "Images"; Coil's default loader, which finds the network fetcher by itself, when the app sets none; KNOWN_BUGS: the coil
  * renderers take no loader of the host's). Coil's `setSafe` does not serve: it replaces a factory that was set
  * before it and wins over the `Application`'s.
  */
@@ -209,10 +210,13 @@ internal fun lineWidgetSystem(imageLoader: ImageLoader): WidgetSystem<@Composabl
 /** The protocol the host speaks to the guest's widgets: the generated root's, every group's. */
 internal val LINE_HOST_PROTOCOL_FACTORY = KeliverComposeHostProtocol.Factory
 
-/** The host's Treehouse spec: it hands the guest the host features this host implements (this line's HostFeatures.kt). */
-internal abstract class KeliverSpec<A : AppService> : TreehouseApp.Spec<A>() {
+/**
+ * The host's Treehouse spec: it hands the guest the host features this host implements (this line's HostFeatures.kt), the HTTP
+ * service's only when [httpBound] says that `bindServices` binds it.
+ */
+internal abstract class KeliverSpec<A : AppService>(private val httpBound: Boolean) : TreehouseApp.Spec<A>() {
   override val hostFeatures: Set<String>
-    get() = HostFeatures.implemented
+    get() = HostFeatures.declaredWith(httpBound)
 }
 
 /**

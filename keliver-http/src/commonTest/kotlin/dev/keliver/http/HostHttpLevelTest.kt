@@ -122,7 +122,8 @@ class HostHttpLevelTest {
     assertEquals(HostHttpFailureKind.Refused, query.kind)
     assertEquals(
       "HostHttp refused: the GET was not sent: it has a query name that comes more than once, which this app's host would drop. " +
-        "The host must declare keliver.hostHttp@2 (Keliver's hosts do from 0.5.0)",
+        "The host must declare keliver.hostHttp@2. Keliver's hosts do from 0.5.0, while their API base is set: " +
+        "keliver.apiBaseUrl on Android, API_BASE_URL in HostConfig.kt on iOS",
       query.message,
     )
     assertContains(assertFailsWith<HostHttpFailed> { http.getBytes("/photo") }.message!!, "an answer in bytes")
@@ -187,6 +188,16 @@ class HostHttpLevelTest {
     assertEquals(HostHttpFailureKind.Other, unnamed.kind)
     assertEquals("HostHttp other: the host threw java.net.ConnectException", unnamed.message)
     assertEquals("HostHttp other: the host threw an exception", failed("api.example.com/items is gone").message)
+    // No service under the name, as Zipline says it, with the exception's class or without: a host with no API base binds none.
+    for (prefix in listOf("", "app.cash.zipline.ZiplineApiMismatchException: ")) {
+      val unbound = failed("${prefix}no such service (service closed?)\n\tcalled service:\n\t\tHostHttp\n\tavailable services:\n\t\tstorage")
+      assertEquals(HostHttpFailureKind.Refused, unbound.kind)
+      assertEquals(
+        "HostHttp refused: this app's host has no HTTP service. Keliver's hosts have it while their API base is set: " +
+          "keliver.apiBaseUrl on Android, API_BASE_URL in HostConfig.kt on iOS",
+        unbound.message,
+      )
+    }
     // Only Zipline's exception is the host's: a fake's own error in a unit test stays what it is.
     assertFailsWith<IllegalStateException> { KeliverHttp(Provider { error("a fake's") }).get<List<Int>>("/items") }
   }

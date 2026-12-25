@@ -169,7 +169,7 @@ private fun hostTellsProgress(features: (() -> Set<String>?)?): Boolean {
     if (!saidNotStarted) sayNoProgress("the host has not started the app yet")
     saidNotStarted = true
   } else {
-    if (!saidNoProgress) sayNoProgress("this app's host does not declare $HOST_HTTP_FEATURE_3 (Keliver's hosts do from 0.5.0)")
+    if (!saidNoProgress) sayNoProgress("this app's host does not declare $HOST_HTTP_FEATURE_3. Keliver's hosts do from 0.5.0, while $API_BASE_IS_SET")
     saidNoProgress = true
   }
   return false
@@ -178,13 +178,30 @@ private fun hostTellsProgress(features: (() -> Set<String>?)?): Boolean {
 private fun sayNoProgress(why: String) =
   println("keliver-http: withRequestProgress hears nothing, and the request is made without it: $why")
 
-/** A failure of a host that throws no [HostHttpFailed] (the 0.4 line's, or an app's own): only the thrown class is told. */
+/**
+ * A failure of a host that throws no [HostHttpFailed] (the 0.4 line's, or an app's own): only the thrown class is told. A host
+ * that binds no HTTP service at all is Zipline's to notice, at the first call: that one names the setting.
+ */
 private fun unnamed(e: ZiplineException): HostHttpFailed {
-  val thrown = e.message.orEmpty().lineSequence().first().substringBefore(':').takeIf { CLASS_NAME.matches(it) }
+  val first = e.message.orEmpty().lineSequence().first()
+  if (NO_SERVICE in first) {
+    return HostHttpFailed(
+      HostHttpFailureKind.Refused,
+      "this app's host has no HTTP service. Keliver's hosts have it while $API_BASE_IS_SET",
+    ).apply { addSuppressed(e) }
+  }
+  val thrown = first.substringBefore(':').takeIf { CLASS_NAME.matches(it) }
   return HostHttpFailed(HostHttpFailureKind.Other, "the host threw ${thrown ?: "an exception"}").apply { addSuppressed(e) }
 }
 
 private val CLASS_NAME = Regex("""[\w$]+(\.[\w$]+)+""")
+
+/** Zipline's words for a call to a name nobody bound. */
+private const val NO_SERVICE = "no such service (service closed?)"
+
+/** What makes Keliver's own hosts bind the service, in the words of an app's author. */
+private const val API_BASE_IS_SET =
+  "their API base is set: keliver.apiBaseUrl on Android, API_BASE_URL in HostConfig.kt on iOS"
 
 /**
  * Level 1 is served by every host, so nothing is asked of the host for it. Without a [features] source (a unit test's
@@ -201,7 +218,7 @@ private fun HttpRequest.checkHostServes(features: (() -> Set<String>?)?) {
     throw HostHttpFailed(
       HostHttpFailureKind.Refused,
       "the $method was not sent: it has ${needs()}, which this app's host would drop. " +
-        "The host must declare $HOST_HTTP_FEATURE_2 (Keliver's hosts do from 0.5.0)",
+        "The host must declare $HOST_HTTP_FEATURE_2. Keliver's hosts do from 0.5.0, while $API_BASE_IS_SET",
     )
   }
 }

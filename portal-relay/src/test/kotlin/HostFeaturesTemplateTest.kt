@@ -82,6 +82,14 @@ class HostFeaturesTemplateTest {
       assertTrue("HOST_HTTP_CAPABILITY_2" in edits && "HOST_STORAGE_CAPABILITY" in edits, "a host does not advertise what it serves")
       assertTrue("zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, " in edits, "the service's name comes from the library")
     }
+    // The SQL service has a feature too, and both shared hosts bind it whatever the settings say.
+    val shared = listOf("production-host/src/main/kotlin/KeliverHost.kt", "ios-host/src/iosMain/kotlin/MainViewController.kt").map { File(templates, it).readText() }
+    assertTrue(shared.all { Regex("""(?m)^\s+zipline\.bind<HostSqlDriver>\("HostSqlDriver", """).containsMatchIn(it) })
+    assertTrue("keliver.hostSql@1" in names)
+    // HostHttp alone depends on a setting, the API base: what is handed to the guest follows the very condition it is bound on.
+    val (android, ios) = shared
+    assertTrue("        if (apiBase != null) {\n          val hostHttp = " in android && "KeliverSpec<PortalPresenter>(httpBound = apiBase != null) {" in hosts[0])
+    assertTrue("      if (http != null) zipline.bind<HostHttpProvider>(" in ios && "KeliverSpec<PortalPresenter>(httpBound = http != null) {" in hosts[1])
     // The 0.4 line's libraries have none of it.
     assertFalse(File(src, "line-0.4/patches").exists())
     assertFalse(File(src, "line-0.4/kotlin/SqlHostStorage.kt").exists())
@@ -446,7 +454,8 @@ class HostFeaturesTemplateTest {
       assertTrue(file.isFile, "no KeliverLine.kt for the $line line")
       val text = file.readText()
       assertTrue("internal const val KELIVER_LINE = \"$line\"" in text, "$file names another line")
-      assertTrue("internal abstract class KeliverSpec<A : AppService> : TreehouseApp.Spec<A>()" in text, file.path)
+      val spec = if (line == "0.4") "" else "(private val httpBound: Boolean)"
+      assertTrue("internal abstract class KeliverSpec<A : AppService>$spec : TreehouseApp.Spec<A>()" in text, file.path)
       assertTrue("internal fun <A : AppService> KeliverTreehouseContent(" in text, file.path)
       // MS4-04: the hosts' code-load listeners extend it on every line.
       assertTrue("internal abstract class KeliverEventListener : EventListener() {" in text, file.path)
@@ -460,7 +469,7 @@ class HostFeaturesTemplateTest {
     assertFalse("hostFeatures" in old, "the 0.4 line's Treehouse has no host features")
     assertFalse("backEnabled = backEnabled" in old, "the 0.4 line's TreehouseContent has no back gate")
     val current = File(templates, "production-host/src/line-0.5/kotlin/KeliverLine.kt").readText()
-    assertTrue("override val hostFeatures: Set<String>\n    get() = HostFeatures.implemented" in current)
+    assertTrue("override val hostFeatures: Set<String>\n    get() = HostFeatures.declaredWith(httpBound)" in current)
     assertTrue("backEnabled = backEnabled," in current)
     assertFalse("schemaMismatch" in old, "the 0.4 line's Treehouse names no schema mismatch once per tag")
     assertTrue("if (KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1 in HostFeatures.implemented) onSchemaMismatch(" in current)

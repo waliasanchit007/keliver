@@ -362,10 +362,10 @@ subst() { # <src> <dst>
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$KEY_HEX" "$PRODUCT_NAME" \
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" \
-    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" <<'PY'
+    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
-    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen = sys.argv[1:29]
+    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed = sys.argv[1:30]
 s = open(src, encoding='utf-8').read()
 # The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
 # placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
@@ -385,7 +385,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'COROUTINES_VERSION': coroutines, 'SERIALIZATION_VERSION': serialization,
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'KEY_HEX': key.lower(),
              'PRODUCT_NAME': product, 'PKG_PATH': pkgpath, 'CHANNEL': channel,
-             'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'true',
+             'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
              'LINE_HOST_CONFIG': host_config, 'ROOT_SAFE_AREA': root_safe_area, 'HOST_SCREEN_ALWAYS': host_screen,
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
@@ -402,10 +402,16 @@ if $EMBED; then
   [ -f "$EMBED_TEMPLATES/KeliverScreen.swift" ] || fail "the iOS embed templates are missing ($EMBED_TEMPLATES)."
   cp "$EMBED_TEMPLATES/KeliverScreen.swift" "$STAGE/KeliverScreen.swift"
   REL="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$TARGET" "$INTO")"
-  python3 - "$EMBED_TEMPLATES/EMBED.md" "$STAGE/EMBED.md" "$PKG_PATH" "$REL" <<'PY'
-import sys
-src, dst, pkgpath, rel = sys.argv[1:5]
-s = open(src, encoding='utf-8').read().replace('@@PKG_PATH@@', pkgpath).replace('@@REL@@', rel)
+  # The line's own section (the 0.5 line's "Images"), before the guide's last one; the 0.4 line has none, and its guide is unchanged.
+  python3 - "$EMBED_TEMPLATES/EMBED.md" "$STAGE/EMBED.md" "$PKG_PATH" "$REL" "$LINE_SRC/../ios-embed/EMBED-images.md" <<'PY'
+import os, sys
+src, dst, pkgpath, rel, images = sys.argv[1:6]
+s = open(src, encoding='utf-8').read()
+if os.path.isfile(images):
+    last = '## Not covered here\n'
+    assert s.count(last) == 1, 'no single "%s" in %s' % (last.strip(), src)
+    s = s.replace(last, open(images, encoding='utf-8').read() + '\n' + last)
+s = s.replace('@@PKG_PATH@@', pkgpath).replace('@@REL@@', rel)
 open(dst, 'w', encoding='utf-8').write(s)
 PY
   # Its own wrapper: an iOS app's repository has none. The guest app's (the
