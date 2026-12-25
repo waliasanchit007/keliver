@@ -170,7 +170,24 @@ internal class ParsedAnnotatedString private constructor(
           null
         }
       }
-      return ParsedAnnotatedString(text, list)
+      return ParsedAnnotatedString(text, list.withoutOverlaps())
+    }
+
+    /**
+     * Without the paragraph styles Compose's `AnnotatedString` throws for: it takes them in the order of their starts, and each must begin
+     * after the last one or lie inside it.
+     */
+    private fun List<Parsed>.withoutOverlaps(): List<Parsed> {
+      val ends = ArrayDeque<Int>()
+      val dropped = filterIsInstance<Paragraph>().sortedBy { it.start }.filter { paragraph ->
+        while (ends.isNotEmpty() && paragraph.start >= ends.last()) ends.removeLast()
+        val crosses = ends.isNotEmpty() && paragraph.end > ends.last()
+        if (!crosses) ends.addLast(paragraph.end)
+        crosses
+      }
+      if (dropped.isEmpty()) return this
+      reportMismatchOnce("annotated string: paragraph styles that overlap, which Compose rejects; the later one skipped")
+      return filterNot { it in dropped }
     }
 
     /** An annotation's kind for a report: short, and never more than the first element's text. */

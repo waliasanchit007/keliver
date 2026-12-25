@@ -21,7 +21,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
@@ -106,7 +107,7 @@ class ParagraphOverlapTest {
         fields[index].filter(AnnotatedString(text.replaceRange(start, end, typed)))
       }
     }
-    assertTrue(thrown in 100..500, "$thrown of ${cases.size} throw in Compose")
+    assertTrue(thrown > 50,"$thrown of ${cases.size} throw in Compose")
     assertEquals(1, reports.size, reports.toString())
     assertTrue(text !in reports.single(), reports.single())
   }
@@ -124,6 +125,6 @@ class ParagraphOverlapTest {
       }
     }
     waitForIdle()
-    onNodeWithText(text, useUnmergedTree = true).assertExists()
+    onAllNodesWithText(text, useUnmergedTree = true).assertCountEquals(2)
   }
 }

@@ -5655,7 +5655,7 @@ Built before the freeze because a released host has to know the wire, and what t
 1. X is B: the author's result.
 2. An entry is for exactly X (one with holes takes its characters from X): the author's own result for X. This is the usual case.
 3. A `visible` holds for X: of B and the entries, the one with the fewest characters between the common start and the common end of its text and X is taken and the rest of the edit carried over. Deleted characters take what they show with them; inserted ones are drawn as `visible` says. Spans move and stretch.
-4. Otherwise the filter may hide what was typed: the edit is carried over from B alone, and the inserted characters are drawn as the character before them is hidden (its `•`), or not at all where that one is visible or there is none. The entries are not used: one that shows a single digit says nothing of the digit's place in a longer text (the last four visible).
+4. Otherwise the filter may hide what was typed: the edit is carried over from B, and the inserted characters are drawn as the character before them is hidden (its `•`), or not at all where that one is visible or there is none. An entry is used in B's place only when none of its text can be read (two characters typed at once into an empty masked field are two `•`): one that shows a single digit says nothing of the digit's place in a longer text (the last four visible).
 
 A character that B shows stays shown until the answer: the host does not know at which place the filter would hide it.
 

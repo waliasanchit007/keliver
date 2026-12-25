@@ -1421,9 +1421,16 @@ public final class dev/keliver/compose/foundation/shape/CornerBasedShapeKt {
 	public static final fun CornerSize (I)Ldev/keliver/compose/foundation/shape/CornerSize;
 	public static final fun CornerSize-Gh-9aM4 (F)Ldev/keliver/compose/foundation/shape/CornerSize;
 	public static final fun CutCornerShape (I)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static final fun CutCornerShape (IIII)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static final fun CutCornerShape (Ldev/keliver/compose/foundation/shape/CornerSize;)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static synthetic fun CutCornerShape$default (IIIIILjava/lang/Object;)Ldev/keliver/compose/foundation/shape/CutCornerShape;
 	public static final fun CutCornerShape-Gh-9aM4 (F)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static final fun CutCornerShape-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static synthetic fun CutCornerShape-xzAeQ4s$default (FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/shape/CutCornerShape;
 	public static final fun RoundedCornerShape (I)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
+	public static final fun RoundedCornerShape (IIII)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
 	public static final fun RoundedCornerShape (Ldev/keliver/compose/foundation/shape/CornerSize;)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
+	public static synthetic fun RoundedCornerShape$default (IIIIILjava/lang/Object;)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
 	public static final fun RoundedCornerShape-Gh-9aM4 (F)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
 	public static final fun RoundedCornerShape-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
 	public static synthetic fun RoundedCornerShape-xzAeQ4s$default (FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
@@ -6406,12 +6413,14 @@ public final class dev/keliver/compose/wire/TransformedTextWire {
 	public static final field DIGIT I
 	public static final field LETTER I
 	public static final field LOWER I
+	public static final field MOST I
 	public static final field OTHER I
 	public static final field SOURCE Ljava/lang/String;
 	public static final field TEXT Ljava/lang/String;
 	public static final field TO_ORIGINAL Ljava/lang/String;
 	public static final field TO_TRANSFORMED Ljava/lang/String;
 	public static final field UPPER I
+	public static final field VISIBLE Ljava/lang/String;
 	public fun <init> (Lkotlinx/serialization/json/JsonElement;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getJson ()Lkotlinx/serialization/json/JsonElement;
@@ -6431,13 +6440,16 @@ public final class dev/keliver/compose/wire/TransformedTextWire$Codec : dev/keli
 
 public final class dev/keliver/compose/wire/TransformedTextWire$Companion {
 	public final fun breaks ([I)Lkotlinx/serialization/json/JsonArray;
+	public final fun drawnIn (CI)C
 	public final fun entry (IILjava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;)Lkotlinx/serialization/json/JsonArray;
+	public final fun getFORMS ()Lkotlin/ranges/IntRange;
 	public final fun kindOf (C)I
-	public final fun of (Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/lang/String;)Ldev/keliver/compose/wire/TransformedTextWire;
-	public static synthetic fun of$default (Ldev/keliver/compose/wire/TransformedTextWire$Companion;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/wire/TransformedTextWire;
+	public final fun of (Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Ldev/keliver/compose/wire/TransformedTextWire;
+	public static synthetic fun of$default (Ldev/keliver/compose/wire/TransformedTextWire$Companion;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/wire/TransformedTextWire;
 	public final fun offsets (Lkotlinx/serialization/json/JsonElement;II)[I
 	public final fun result (Lkotlinx/serialization/json/JsonElement;[I[I)Lkotlinx/serialization/json/JsonObject;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public final fun visible (IIII)Lkotlinx/serialization/json/JsonArray;
 }
 
 public final class dev/keliver/compose/wire/WireMismatches {

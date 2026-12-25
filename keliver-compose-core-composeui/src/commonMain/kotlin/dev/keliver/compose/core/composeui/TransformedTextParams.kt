@@ -33,12 +33,13 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * An app's own `VisualTransformation` on the host (docs/COMPOSE_GENERATOR_DESIGN.md §58): the guest ran the author's `filter`, [wire]
+ * An app's own `VisualTransformation` on the host (docs/COMPOSE_GENERATOR_DESIGN.md §59): the guest ran the author's `filter`, [wire]
  * holds what it gave for the widget's text ([guestText]) and for the texts likely to come next. The field asks for the text it SHOWS, which is
  * ahead of the guest's until the guest has answered a keystroke ([SentTransformation]).
  */
@@ -48,11 +49,11 @@ internal fun rememberHostVisualTransformation(wire: TransformedTextWire, guestTe
   // A span's theme colour follows the theme, so annotated texts are built in the composition.
   val base = parsed.base.toShown()
   val ahead = parsed.ahead.map { it.toAhead() }
-  return remember(parsed, base.text, ahead.map { it.shown.text }) { SentTransformation(base, ahead) }
+  return remember(parsed, base.text, ahead.map { it.shown.text }) { SentTransformation(base, ahead, parsed.visible) }
 }
 
 /** [TransformedTextWire], read. What cannot be read is reported (never with the text) and left out; nothing here throws. */
-internal class ParsedTransformation private constructor(val base: Result, val ahead: List<Entry>) {
+internal class ParsedTransformation private constructor(val base: Result, val ahead: List<Entry>, val visible: List<Visible>) {
   class Result(
     val source: String,
     private val plain: String,
@@ -78,9 +79,11 @@ internal class ParsedTransformation private constructor(val base: Result, val ah
       } catch (e: Exception) {
         // Whatever the app wanted to show, it may have been a mask: hidden is the harmless form.
         reportMismatchOnce("visual transformation: the result could not be read (${e::class.simpleName}); the characters are drawn hidden")
-        Result(source, "\u2022".repeat(source.length), null, IntArray(source.length + 1) { it }, IntArray(source.length + 1) { it })
+        val hidden = Result(source, "\u2022".repeat(source.length), null, IntArray(source.length + 1) { it }, IntArray(source.length + 1) { it })
+        return ParsedTransformation(hidden, emptyList(), emptyList())
       }
-      val ahead = (root?.get(TransformedTextWire.AHEAD) as? JsonArray).orEmpty().mapNotNull { json ->
+      val visible = (root[TransformedTextWire.VISIBLE] as? JsonArray).orEmpty().take(TransformedTextWire.MOST).mapNotNull(::visible)
+      val ahead = (root[TransformedTextWire.AHEAD] as? JsonArray).orEmpty().take(TransformedTextWire.MOST).mapNotNull { json ->
         try {
           entry(json.jsonArray, source)
         } catch (e: Exception) {
@@ -88,7 +91,14 @@ internal class ParsedTransformation private constructor(val base: Result, val ah
           null
         }
       }
-      return ParsedTransformation(base, ahead)
+      return ParsedTransformation(base, ahead, visible)
+    }
+
+    /** Null for one this host cannot read whole: a newer guest may have narrowed it, and then the characters are hidden. */
+    private fun visible(json: JsonElement): Visible? {
+      val numbers = (json as? JsonArray)?.map { (it as? JsonPrimitive)?.intOrNull ?: return null } ?: return null
+      if (numbers.size != 4 || numbers[3] !in TransformedTextWire.FORMS) return null
+      return Visible(kinds = numbers[0], length = numbers[1], drawn = numbers[2], form = numbers[3])
     }
 
     private fun result(json: JsonObject, source: String): Result {
@@ -122,7 +132,7 @@ internal class ParsedTransformation private constructor(val base: Result, val ah
       require(flat.size % 3 == 0)
       for (i in flat.indices step 3) {
         require(flat[i] in 0 until length && flat[i + 1] in 0 until inserted)
-        if (flat[i + 2] !in FORMS) return null
+        if (flat[i + 2] !in TransformedTextWire.FORMS) return null
       }
       return flat
     }
@@ -136,25 +146,46 @@ internal class ParsedTransformation private constructor(val base: Result, val ah
 
 /**
  * The transformation the field runs. For the guest's own text it is the author's result. For another text X (the user is ahead of the guest) it
- * starts from the result whose original text is nearest to X, the guest's or one it sent ahead, and carries what is left of the edit
- * over ([Shown.carriedTo]). It depends on X and the guest's last message alone, so the same frame is drawn however X came about.
+ * is a result sent ahead for exactly X, or else the last one with the edit carried over ([Shown.carriedTo]). It depends on X and the guest's last
+ * message alone, so the same frame is drawn however X came about.
+ *
+ * **Hidden by default.** A character no result was sent for is drawn as typed only where the guest said that nothing is hidden in a text like
+ * X ([visible]). Then the nearest result is the one to start from. Otherwise one sent ahead is not, unless it is a mask of its whole text: one
+ * for one digit shows that digit, and the author's filter may hide it in a longer text ("the last four visible").
  */
-internal class SentTransformation(private val base: Shown, private val ahead: List<Ahead>) : VisualTransformation {
+internal class SentTransformation(
+  private val base: Shown,
+  private val ahead: List<Ahead>,
+  private val visible: List<Visible>,
+) : VisualTransformation {
   override fun filter(text: AnnotatedString): TransformedText = shownFor(text.text).let { TransformedText(it.text, it) }
 
   fun shownFor(now: String): Shown {
     var nearest = base
     var edit = Edit.between(base.source, now)
+    if (edit.size == 0) return base
+    val clear = visible.firstOrNull { it.holdsFor(now) }
     for (entry in ahead) {
-      if (edit.size == 0) break
       val shown = entry.forText(now) ?: continue
       val rest = Edit.between(shown.source, now)
-      if (rest.size < edit.size) {
+      if (rest.size == 0) return shown
+      if (rest.size < edit.size && (clear != null || shown.showsNothing())) {
         nearest = shown
         edit = rest
       }
     }
-    return if (edit.size == 0) nearest else nearest.carriedTo(now, edit, hidesTyped = ahead.any { it.hidesTyped })
+    return nearest.carriedTo(now, edit, clear)
+  }
+}
+
+/** What the guest found to be true of every text it knows of [kinds] and up to [length] characters: none is hidden ([TransformedTextWire.VISIBLE]). */
+internal class Visible(private val kinds: Int, private val length: Int, private val drawn: Int, private val form: Int) {
+  fun holdsFor(text: String): Boolean =
+    (length < 0 || text.length <= length) && text.all { kinds and (1 shl TransformedTextWire.kindOf(it)) != 0 }
+
+  /** The characters of [text] from [start] until [end] as they are shown: those from [drawn] on are not (a filter that takes so many). */
+  fun draw(text: String, start: Int, end: Int): String = buildString {
+    for (i in start until end) if (drawn < 0 || i < drawn) append(TransformedTextWire.drawnIn(text[i], form))
   }
 }
 
@@ -174,20 +205,8 @@ internal class Edit private constructor(val start: Int, val end: Int, val insert
   }
 }
 
-/** The forms of a hole this host knows. */
-private val FORMS = TransformedTextWire.AS_TYPED..TransformedTextWire.LOWER
-
-private fun Char.drawnIn(form: Int): Char = when (form) {
-  TransformedTextWire.UPPER -> uppercaseChar()
-  TransformedTextWire.LOWER -> lowercaseChar()
-  else -> this
-}
-
 /** A result sent ahead: for [shown]'s source alone or, with [holes], for any characters of [insert]'s kinds typed at [at]. */
 internal class Ahead(val shown: Shown, private val at: Int, private val insert: String, private val holes: IntArray?) {
-  /** Characters typed there are not shown: the author's transformation is a mask (or takes no more of them). */
-  val hidesTyped: Boolean get() = insert.isNotEmpty() && holes != null && holes.isEmpty()
-
   /** The result with the characters [now] has at [at], or null when they are of other kinds. */
   fun forText(now: String): Shown? {
     if (holes == null) return shown
@@ -196,7 +215,7 @@ internal class Ahead(val shown: Shown, private val at: Int, private val insert: 
       if (TransformedTextWire.kindOf(now[at + j]) != TransformedTextWire.kindOf(insert[j])) return null
     }
     val text = shown.text.text.toCharArray()
-    for (i in holes.indices step 3) text[holes[i]] = now[at + holes[i + 1]].drawnIn(holes[i + 2])
+    for (i in holes.indices step 3) text[holes[i]] = TransformedTextWire.drawnIn(now[at + holes[i + 1]], holes[i + 2])
     return Shown(
       shown.source.replaceRange(at, at + insert.length, now.substring(at, at + insert.length)),
       AnnotatedString(text.concatToString(), shown.text.spanStyles, shown.text.paragraphStyles),
@@ -220,38 +239,37 @@ internal class Shown(
   override fun transformedToOriginal(offset: Int): Int = toOriginal[offset.coerceIn(0, toOriginal.size - 1)]
 
   /**
-   * [edit] (which makes [now] of [source]) carried over: deleted characters take what they show with them, inserted ones are drawn as
-   * the character before them is. Everything else stays where it is, so a separator can be in the wrong place until the guest's answer.
+   * [edit] (which makes [now] of [source]) carried over: deleted characters take what they show with them, inserted ones are drawn as [clear]
+   * says and, without it, never as typed. Everything else stays where it is, so a separator can be in the wrong place until the guest's answer.
    */
-  fun carriedTo(now: String, edit: Edit, hidesTyped: Boolean): Shown {
-    val typed = drawnAfter(edit.start, now.substring(edit.start, edit.start + edit.inserted), hidesTyped)
+  fun carriedTo(now: String, edit: Edit, clear: Visible?): Shown {
+    val typed = clear?.draw(now, edit.start, edit.start + edit.inserted) ?: maskAt(edit.start).repeat(edit.inserted)
     return without(edit.start, edit.end).with(edit.start, edit.inserted, typed, now)
   }
 
   /**
-   * What [typed] looks like at [at]: as the character before it does (at the start, the first one): as typed, in its case, or as its mask.
-   * Never clear where characters are hidden. A `*` in a text masked with `*` looks as if it were shown: when another character is
-   * hidden behind the same one, or typed characters are known not to be shown ([hidesTyped]), nothing is drawn until the answer.
+   * The mask of a character inserted at [at]: what the character before it (at the start, the first one) is hidden behind. Empty when that
+   * one is not hidden, or there is none: nothing says what the author's filter shows for the new one, so it is not drawn until the answer.
    */
-  private fun drawnAfter(at: Int, typed: String, hidesTyped: Boolean): String {
+  private fun maskAt(at: Int): String {
     if (source.isEmpty()) return ""
     val neighbour = maxOf(at - 1, 0)
-    val form = formAt(neighbour)
-      // Half of an emoji is not drawn.
-      ?: return placeAt(neighbour).firstOrNull { !it.isWhitespace() && !it.isSurrogate() }?.toString().orEmpty().repeat(typed.length)
-    val shown = source[neighbour].drawnIn(form)
-    if (hidesTyped || source.indices.any { formAt(it) == null && shown in placeAt(it) }) return ""
-    return CharArray(typed.length) { typed[it].drawnIn(form) }.concatToString()
+    if (shows(neighbour)) return ""
+    val place = placeOf(neighbour)
+    // Half of an emoji is not drawn.
+    return place.firstOrNull { !it.isWhitespace() && !it.isSurrogate() }?.toString().orEmpty()
   }
 
-  /** What is shown for the original character at [offset], with a separator after it. */
-  private fun placeAt(offset: Int): CharSequence = text.text.subSequence(toTransformed[offset], toTransformed[offset + 1])
+  /** What is shown for the character at [offset], with a separator after it. */
+  private fun placeOf(offset: Int): String = text.text.substring(toTransformed[offset], toTransformed[offset + 1])
 
-  /** How that character is drawn there: a hole's form, or null when it is hidden. */
-  private fun formAt(offset: Int): Int? {
-    val place = placeAt(offset)
-    return FORMS.firstOrNull { source[offset].drawnIn(it) in place }
+  private fun shows(offset: Int): Boolean {
+    val place = placeOf(offset)
+    return TransformedTextWire.FORMS.any { TransformedTextWire.drawnIn(source[offset], it) in place }
   }
+
+  /** Whether no character of [source] can be read: a mask of all of it. */
+  fun showsNothing(): Boolean = source.isNotEmpty() && source.indices.none(::shows)
 
   private fun without(start: Int, end: Int): Shown {
     if (start == end) return this
@@ -306,5 +324,6 @@ private fun AnnotatedString.edited(text: String, start: (Int) -> Int, end: (Int)
     val to = end(range.end)
     if (from < to) AnnotatedString.Range(range.item, from, to, range.tag) else null
   }
-  return AnnotatedString(text, spanStyles.moved(), paragraphStyles.moved())
+  // Compose checks paragraphs in the order of their starts, the outer one first. Two starts can become one here: sorted before, they keep that order.
+  return AnnotatedString(text, spanStyles.moved(), paragraphStyles.sortedBy { it.start }.moved())
 }
