@@ -55,6 +55,7 @@ KeliverComposeCore: widget ExtraLazyItem
 KeliverComposeCore: widget ExtraRetained
 KeliverComposeCore: widget ExtraRetainedEntry
 KeliverComposeCore: widget ExtraSlotPlaceholder
+KeliverComposeCore: widget ExtraThemeScope
 KeliverComposeCore: widget FilledIconButton
 KeliverComposeCore: widget FilledIconButton.enabled: kotlin.Boolean
 KeliverComposeCore: widget FilledIconToggleButton

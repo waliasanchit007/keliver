@@ -435,7 +435,7 @@ class CanvasCorpusTest {
     // #581: + 9 samples (zIndex, the four tab rows): 7 draw and equal (252 -> 259); the two scrollable rows that pass
     // `scrollState = rememberScrollState()` (S282, S296) are unreadable as horizontalScroll's state is (22 -> 24), 645 -> 654.
     // U76: + the four TextFieldValue hand samples (M3ValueFields, M3PhoneField, M3MentionField, M3SelectAllOnFocus), each RawCode (a `var by remember`): 660.
-    // Dialog and Popup (design §51): 10 samples join (670). Six Popups without an `onDismissRequest` draw and equal (259 -> 265: the canvas sends
+    // Dialog and Popup (design §55): 10 samples join (670). Six Popups without an `onDismissRequest` draw and equal (259 -> 265: the canvas sends
     // an absent callback as absent), four stay RawCode (an `onDismissRequest = { }` or an IntOffset ingest does not read): 300 -> 304.
     // Baselines (§52): + 10 samples: 5 draw and equal (265 -> 270); the 5 that name `FirstBaseline` (alignBy, paddingFrom) are
     // "modifier not drawn", the canvas having no reader for a call record: 670 -> 680.

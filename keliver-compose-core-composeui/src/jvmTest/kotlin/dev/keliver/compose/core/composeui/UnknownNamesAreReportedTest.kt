@@ -62,7 +62,8 @@ class UnknownNamesAreReportedTest {
 
   /** Theme names cross as text, so a newer guest's reach an older host: each is reported once, and a default is drawn. */
   @OptIn(ExperimentalTestApi::class)
-  @Test fun unknownThemeNamesAreReportedOnceEach() {
+  @Test
+  fun unknownThemeNamesAreReportedOnceEach() {
     val before = GeneratedMismatches.sink
     GeneratedMismatches.reset()
     GeneratedMismatches.sink = { reported += it }
@@ -91,7 +92,7 @@ class UnknownNamesAreReportedTest {
       GeneratedMismatches.sink = before
       GeneratedMismatches.reset()
     }
-    val names = listOf("ZzDefaults.color ", "ZzDefaults.otherColor","shapes.zzSize", "ZzDefaults.shape", "typography.zzStyle")
+    val names = listOf("ZzDefaults.color ", "ZzDefaults.otherColor", "shapes.zzSize", "ZzDefaults.shape", "typography.zzStyle")
     assertEquals(names, names.filter { name -> reported.count { name in it } == 1 }, reported.joinToString())
     assertEquals(names.size, reported.size, reported.joinToString())
   }

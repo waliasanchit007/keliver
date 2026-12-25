@@ -32,10 +32,10 @@ public fun ripple(
   bounded: Boolean = true,
   radius: Dp = Dp.Unspecified,
   color: Color = Color.Unspecified,
-): Indication = indicationFromCall(
+): Indication = indicationFromCall(color) { drawn ->
   recordRipple(
     bounded = if (bounded) null else false,
     radius = if (radius == Dp.Unspecified) null else radius,
-    color = if (color == Color.Unspecified) null else color,
-  ).call.toJson().toString(),
-)
+    color = if (drawn == Color.Unspecified) null else drawn,
+  ).call.toJson().toString()
+}

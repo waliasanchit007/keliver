@@ -155,7 +155,7 @@ class CorpusEmitTest {
       // exempt, none (the click panels are the same-source sample); the overloads with `role` and `onClickLabel` stay partial, and
       // `focusable` is partial now that its `interactionSource` crosses: 306 full, 16 partial.
       // U76 (core level 36): the three TextFieldValue fields join, exempt (hand samples): 28 none.
-      // Dialog and the two Popups (core level 37, §51) join, full (3); a Popup takes a position provider, so the four
+      // Dialog and the two Popups (core level 37, §55) join, full (3); a Popup takes a position provider, so the four
       // TooltipDefaults.remember*PositionProvider factories are sampled in core now and no longer exempt: 313 full, 24 none.
       // Baselines (core level 39, §52): alignByBaseline, alignBy, two paddingFromBaseline and two paddingFrom join (full): 319.
       listOf(319, 16, 0, 24),

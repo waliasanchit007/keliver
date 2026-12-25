@@ -229,7 +229,7 @@ class CorpusTest {
       val popup = "the tooltip is a popup, which this corpus's capture of the slot does not include (the anchor is all it draws); TooltipsTest draws both tooltips " +
         "and compares them pixel by pixel (MS4-17b)"
       val window = "`usePlatformDefaultWidth = false` changes nothing for content narrower than the platform's width; WindowsAndDatesTest compares a " +
-        "full-width dialog pixel by pixel (design section 51)"
+        "full-width dialog pixel by pixel (design section 55)"
       val baseline = "the sample's box holds no text, so it has no baseline to pad from; BaselinesTest draws all four overloads on text and compares them pixel by pixel (§52)"
       mapOf(
         "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "$window; and a padding with no background moves nothing in a dialog that " +
@@ -241,7 +241,7 @@ class CorpusTest {
         "LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit" to item,
         "LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit" to item,
         "Popup(popupPositionProvider,onDismissRequest,properties,content)#explicit" to "a popup that takes the focus looks the same; WindowsAndDatesTest taps outside " +
-          "one that does and one that does not close (design section 51)",
+          "one that does and one that does not close (design section 55)",
         "TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#explicit" to popup,
         "TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#explicit" to popup,
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,

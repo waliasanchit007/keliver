@@ -13,11 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -34,6 +38,8 @@ import kotlinx.serialization.json.put
 @Immutable
 @Serializable(with = ColorFilterCodec::class)
 public class ColorFilter internal constructor(public val color: Color, public val blendMode: BlendMode) {
+  /** This filter, whose [color] is from another place (docs/COMPOSE_GENERATOR_DESIGN.md §51), as [use] sends it. */
+  internal fun inPlace(use: Place): ColorFilter = ColorFilter(color.inPlace(use), blendMode)
   override fun equals(other: Any?): Boolean = other is ColorFilter && other.color == color && other.blendMode == blendMode
   override fun hashCode(): Int = color.hashCode() * 31 + blendMode.hashCode()
   override fun toString(): String = "ColorFilter.tint($color, $blendMode)"

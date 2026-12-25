@@ -61,7 +61,7 @@ class ExtrasLockTest {
     // ExtraSharedTransitionLayout, #473; 509: NF5 B0's ExtraContentEpoch) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..510).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..511).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)
@@ -265,6 +265,33 @@ class ExtrasLockTest {
     assertEquals(10, checkedIn.modifiers.getValue("523").since)
   }
 
+  /**
+   * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51) is the extras level 13 addition: one new widget (511), so nothing level 12
+   * locked moved. Its values are typed, so a changed type is refused; their own forms are the codecs' (`ThemeScopeCodecTest`).
+   */
+  @Test fun theThemeScopeIsLockedAtLevelThirteen() {
+    historyUpTo(13)
+    assertTrue(checkedIn.level >= 13)
+    val w = checkedIn.widgets.getValue("511")
+    assertEquals("ExtraThemeScope", w.name)
+    assertEquals(13, w.since)
+    assertEquals(
+      mapOf(
+        "property:1" to "kotlin.Boolean",
+        "property:2" to "dev.keliver.compose.material3.ColorScheme?",
+        "property:3" to "dev.keliver.compose.material3.Typography?",
+        "property:4" to "dev.keliver.compose.material3.Shapes?",
+        "property:5" to "dev.keliver.compose.ui.graphics.Color?",
+        "property:6" to "dev.keliver.compose.ui.text.TextStyle?",
+        "property:7" to "kotlin.Boolean",
+        "property:8" to "dev.keliver.compose.ui.unit.Dp?",
+      ),
+      w.members.filterKeys { it.startsWith("property:") }.mapValues { it.value.type },
+    )
+    assertTrue(w.members.filterKeys { it.startsWith("property:") }.values.all { it.default }, "every value is optional")
+    assertEquals(12, checkedIn.modifiers.getValue("524").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)
@@ -393,6 +420,31 @@ class ExtrasLockTest {
     assertEquals(before.level, filled.level)
   }
 
+  /**
+   * The hidden events a widget has beside its own members: 1000 is every widget's modifier channel, 1001 is kept for back
+   * inside a window. The group locks do not record them, and `redwoodApiGenerate` writes any change into the XML, so they are
+   * pinned here. Add a line for a new one; never change one (docs/COMPATIBILITY_RULES.md).
+   */
+  @Test fun theHiddenEventTagsAreReserved() {
+    val reserved = mapOf(
+      "1000" to """name="modifierEvent" params="kotlin.Int"""",
+      "1001" to """name="windowBack"""",
+    )
+    assertEquals(1000, MODIFIER_EVENT_TAG)
+    val member = Regex("""<(?:event|property|children) tag="(\d{4,})" ([^>]*)""")
+    for (group in listOf("core", "coil", "material3-pickers", "material3-overlays")) {
+      val xml = File("../keliver-compose-$group-schema/keliver-api.xml").readText()
+      for (widget in xml.split("<widget ").drop(1)) {
+        val name = widget.substringBefore('>')
+        val hidden = member.findAll(widget).associate { it.groupValues[1] to it.groupValues[2] }
+        assertTrue(".Extra" in name || "1000" in hidden, "$group: $name has no modifierEvent")
+        for ((tag, text) in hidden) assertTrue(reserved[tag]?.let { text.startsWith(it) } == true, "$group: $name: tag $tag is not reserved for $text")
+      }
+      val lock = lockJson.decodeFromString(Lock.serializer(), File("$group.lock.json").readText())
+      assertEquals(emptyList(), lock.widgets.filterValues { e -> e.params.values.any { it >= 1000 } }.keys.toList())
+    }
+  }
+
   /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
   @Test fun aChangeOfAJsonInStringMembersShapeIsRefused() {
     assertEquals(
@@ -402,7 +454,7 @@ class ExtrasLockTest {
         "modifier:518:property:boundsTransform",
         // The platform commands' members, arguments and haptic codes (design §45.8).
         "modifier:522:property:commands",
-        // A ScrollState's remote object, as JSON text (design §45.9, extras level 11).
+        // A ScrollState's remote object, as JSON text (design §45.9, extras level 12).
         "modifier:524:property:state",
         // NF5 B4a: the reveal's answers and ack on the retained container (extras level 6).
         "widget:502:property:3",
@@ -511,7 +563,24 @@ class ExtrasLockTest {
       return
     }
     // The freeze rehearsal (scripts/keliver-freeze-rehearsal.sh) reads this line to show the guard compared something.
-    println("extras lock compared with its frozen copy (level ${lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText()).level})")
-    assertEquals(emptyList(), checkExtrasAppendOnly(lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText()), checkedIn))
+    val frozen = lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText())
+    println("extras lock compared with its frozen copy (level ${frozen.level})")
+    assertEquals(emptyList(), checkExtrasAppendOnly(frozen, checkedIn))
+    assertEquals(emptyList(), modifierDefaultsGained(frozen, checkedIn))
+  }
+
+  /**
+   * Modifier members with a default that [frozen] required. A guest leaves out a member that equals its default, so a host built
+   * from [frozen] cannot decode the modifier, and no level moves.
+   */
+  private fun modifierDefaultsGained(frozen: ExtrasLock, now: ExtrasLock): List<String> = frozen.modifiers.flatMap { (tag, e) ->
+    e.members.filter { (k, m) -> !m.default && now.modifiers[tag]?.members?.get(k)?.default == true }.keys.map { "$tag $it" }
+  }
+
+  @Test fun aDefaultAddedAfterTheFreezeIsFound() {
+    val semantics = checkedIn.modifiers.getValue("511")
+    val block = semantics.members.getValue("property:block").copy(default = true)
+    val now = checkedIn.copy(modifiers = checkedIn.modifiers + ("511" to semantics.copy(members = semantics.members + ("property:block" to block))))
+    assertEquals(listOf("511 property:block"), modifierDefaultsGained(checkedIn, now))
   }
 }

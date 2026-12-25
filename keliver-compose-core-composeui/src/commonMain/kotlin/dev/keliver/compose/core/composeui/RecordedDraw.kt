@@ -99,8 +99,9 @@ internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: Generat
   val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
   val content by rememberUpdatedState(LocalContentColor.current)
+  val place = LocalHostPlace.current
   // The commands are read in the draw phase: a new recording redraws, and does not recompose.
-  return reportSize(draw.onSize, owner).drawBehind { commands?.let { c -> ReplayContentColor.provide(content) { replayDrawScope(c, measurer) } } }
+  return reportSize(draw.onSize, owner).drawBehind { commands?.let { c -> ReplayContentColor.provide(content, place) { replayDrawScope(c, measurer) } } }
 }
 
 @Composable
@@ -109,9 +110,10 @@ internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owne
   val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
   val content by rememberUpdatedState(LocalContentColor.current)
+  val place = LocalHostPlace.current
   return reportSize(draw.onSize, owner).drawWithContent {
     val recorded = commands
-    if (recorded == null) drawContent() else ReplayContentColor.provide(content) { replayContentDrawScope(recorded, measurer) }
+    if (recorded == null) drawContent() else ReplayContentColor.provide(content, place) { replayContentDrawScope(recorded, measurer) }
   }
 }
 
@@ -126,8 +128,9 @@ internal fun Modifier.applyExtraGraphicsLayer(layer: ExtraGraphicsLayer, owner: 
   val perFrame by rememberUpdatedState(rememberHostPerFrameLayer(parsed?.second))
   val measurer: TextMeasurer = rememberTextMeasurer()
   val content by rememberUpdatedState(LocalContentColor.current)
+  val place = LocalHostPlace.current
   return reportSize(layer.onSize, owner).graphicsLayer {
-    commands?.let { c -> ReplayContentColor.provide(content) { replayGraphicsLayerScope(c, measurer) } }
+    commands?.let { c -> ReplayContentColor.provide(content, place) { replayGraphicsLayerScope(c, measurer) } }
     perFrame?.invoke(this)
   }
 }

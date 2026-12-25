@@ -44,8 +44,8 @@ class WindowHostInputTest {
 
   /** Every slot of the renderer is rendered `Render(scope, window = true)`: the children of a window observe the host's input. */
   private fun observed(name: String, body: String): Boolean {
-    val renders = Regex("this@$name\\.\\w+\\.Render\\(").findAll(body).count()
-    val windowRenders = Regex("this@$name\\.\\w+\\.Render\\((this|null), window = true\\)").findAll(body).count()
+    val renders = Regex("this@$name\\.\\w+\\.Render(Place)?\\(").findAll(body).count()
+    val windowRenders = Regex("this@$name\\.\\w+\\.Render(Place)?\\((this|null), window = true\\)").findAll(body).count()
     return renders > 0 && renders == windowRenders
   }
 

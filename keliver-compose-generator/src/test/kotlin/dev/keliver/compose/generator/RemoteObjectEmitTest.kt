@@ -224,7 +224,7 @@ class RemoteObjectEmitTest {
 
   /**
    * A class in `handWrittenFactories` gets its proxy and the lock's tags for the hand-written guest factory, no factory of its own, and
-   * a creator that calls the hand-written `rememberHost<Name>` (design §51; the restored selection itself is WindowsAndDatesTest's).
+   * a creator that calls the hand-written `rememberHost<Name>` (design §55; the restored selection itself is WindowsAndDatesTest's).
    */
   @Test fun aHandWrittenFactoryGetsTheTagsAndNoGeneratedFactory() {
     val fq = "androidx.compose.material3.DateRangePickerState"
@@ -345,14 +345,14 @@ class RemoteObjectEmitTest {
     assertEquals(17, generated.size) // MS4-50 adds WideNavigationRailState and MS4-50b CarouselState (not among the 19 surveyed classes)
     // MS4-39: public enums cross by name (the error stubs fell from 71 to 59 and the observed fields rose from 71 to 79), and
     // DrawerState and SnackbarHostState are classified with their enum members.
-    // §51: `displayMode` (observed and settable) and `yearRange` (observed) of the two date states cross: 4 stubs less.
+    // §55: `displayMode` (observed and settable) and `yearRange` (observed) of the two date states cross: 4 stubs less.
     assertEquals(listOf(83, 22, 8, 15, 55), totals.toList(), "classified over the 19 classes")
     // MS4-50: WideNavigationRailState adds 3 observed fields (isAnimating, targetValue, currentValue) and 4 awaited commands
     // (expand, collapse, toggle, snapTo): 69, 25.
     // MS4-50b's CarouselState: 6 observed, 2 awaited (scrollToItem, animateScrollToItem), 3 error stubs.
     // MS4-51b slice 2a: core's `perFrameFields` makes `SwipeToDismissBoxState.requireOffset()` a per-frame field function
     // (it crosses), so the error stubs fall from 41 to 40.
-    // §51: the same four members of the two date states: 79 observed, 15 setters, 36 stubs.
+    // §55: the same four members of the two date states: 79 observed, 15 setters, 36 stubs.
     // §45.9: `layoutInfo` of the two grids and of `PagerState` are observed JSON fields (`jsonFields`): 82 observed, 33 stubs.
     assertEquals(listOf(82, 27, 7, 15, 33), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);

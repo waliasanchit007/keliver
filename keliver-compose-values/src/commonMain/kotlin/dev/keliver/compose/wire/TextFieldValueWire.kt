@@ -64,7 +64,7 @@ public class TextFieldValueWire(
   override fun toString(): String = "TextFieldValueWire('$text', sel=$selectionStart..$selectionEnd, comp=$compositionStart..$compositionEnd)"
 
   @KeliverGeneratedApi
-  public object Codec: JsonCodec<TextFieldValueWire>("dev.keliver.compose.wire.TextFieldValueWire") {
+  public object Codec : JsonCodec<TextFieldValueWire>("dev.keliver.compose.wire.TextFieldValueWire") {
     override fun harmless(): TextFieldValueWire = TextFieldValueWire("", 0, 0)
     override fun toJson(value: TextFieldValueWire): JsonElement = JsonArray(
       listOf(

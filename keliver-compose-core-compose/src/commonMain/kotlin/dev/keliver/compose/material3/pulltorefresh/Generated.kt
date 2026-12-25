@@ -11,6 +11,7 @@ import dev.keliver.compose.foundation.layout.BoxScopeInstance
 import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.wire.atThisPlace
 
 /** [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
 @androidx.compose.runtime.Composable
@@ -31,8 +32,8 @@ public fun PullToRefreshBox(
     state = stateWire,
     stateReport = state::onHostReport,
     contentAlignment = contentAlignment,
-    indicator = { BoxScopeInstance.indicator() },
-    content = { BoxScopeInstance.content() },
+    indicator = dev.keliver.compose.wire.placeSlotIn("PullToRefreshBox.indicator", indicator) { f -> f(BoxScopeInstance) },
+    content = dev.keliver.compose.wire.placeSlotIn("PullToRefreshBox.content", content) { f -> f(BoxScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -63,12 +64,12 @@ public object PullToRefreshDefaults {
   /** A reference: the host reads `PullToRefreshDefaults.indicatorColor` where the widget renders. */
   public val indicatorColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.Color.reference("PullToRefreshDefaults.indicatorColor")
+    get() = dev.keliver.compose.wire.defaultsColorHere("PullToRefreshDefaults.indicatorColor")
 
   /** A reference: the host reads `PullToRefreshDefaults.indicatorContainerColor` where the widget renders. */
   public val indicatorContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.Color.reference("PullToRefreshDefaults.indicatorContainerColor")
+    get() = dev.keliver.compose.wire.defaultsColorHere("PullToRefreshDefaults.indicatorContainerColor")
 
   /** A reference: the host reads `PullToRefreshDefaults.indicatorShape` where the widget renders. */
   public val indicatorShape: dev.keliver.compose.ui.graphics.Shape
@@ -94,12 +95,13 @@ public object PullToRefreshDefaults {
     val default_color = PullToRefreshDefaults.indicatorColor
     val default_maxDistance = PullToRefreshDefaults.IndicatorMaxDistance
     val stateWire = state.remote.bind()
+    val here = androidx.compose.runtime.currentComposer
     GenPullToRefreshDefaultsIndicator1(
       state = stateWire,
       stateReport = state::onHostReport,
       isRefreshing = isRefreshing,
-      containerColor = if (containerColor == default_containerColor) null else containerColor,
-      color = if (color == default_color) null else color,
+      containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+      color = if (color == default_color) null else color.atThisPlace(here),
       maxDistance = if (maxDistance == default_maxDistance) null else maxDistance,
       modifierEvent = split.events,
       modifier = split.modifier,

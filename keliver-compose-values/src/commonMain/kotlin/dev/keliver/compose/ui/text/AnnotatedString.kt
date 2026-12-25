@@ -13,12 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.ui.text
 
 import androidx.compose.runtime.Immutable
 import dev.keliver.compose.foundation.text.INLINE_CONTENT_TAG
 import dev.keliver.compose.wire.AnnotatedStringWire
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -63,7 +66,11 @@ public class AnnotatedString internal constructor(
    * The wire, with each link that has a listener given an id (its position among those) in [links]. For the generated
    * stubs' binding (`rememberAnnotatedStringBinding`) and the wire's tests; a screen never calls it.
    */
-  public fun toWire(links: MutableList<LinkAnnotation>): AnnotatedStringWire {
+  public fun toWire(links: MutableList<LinkAnnotation>): AnnotatedStringWire = toWire(links, place = null)
+
+  /** [toWire] for a widget in [place]: a span's colour read in another place says so (docs/COMPOSE_GENERATOR_DESIGN.md §51). */
+  @KeliverGeneratedApi
+  public fun toWire(links: MutableList<LinkAnnotation>, place: Place?): AnnotatedStringWire {
     var occurrence = 0
     return AnnotatedStringWire.of(
       text,
@@ -73,7 +80,7 @@ public class AnnotatedString internal constructor(
         if (a is Annotated.Text && a.tag == INLINE_CONTENT_TAG) {
           AnnotatedStringWire.string(a.start, a.end, a.tag, inlineOccurrenceId(a.annotation, occurrence++))
         } else {
-          a.toWire(links)
+          a.toWire(links, place)
         }
       },
     )
@@ -99,27 +106,31 @@ public class AnnotatedString internal constructor(
   /** One annotation over `start` until `end`. Internal: the guest names them by building them (`withStyle`, `withLink`, …). */
   internal sealed class Annotated(val start: Int, val end: Int) {
     abstract fun moved(start: Int, end: Int): Annotated
-    abstract fun toWire(links: MutableList<LinkAnnotation>): JsonElement
+    abstract fun toWire(links: MutableList<LinkAnnotation>, place: Place?): JsonElement
 
     class Span(val style: SpanStyle, start: Int, end: Int) : Annotated(start, end) {
       override fun moved(start: Int, end: Int) = Span(style, start, end)
-      override fun toWire(links: MutableList<LinkAnnotation>) = AnnotatedStringWire.styled(AnnotatedStringWire.SPAN, start, end, SpanStyleCodec.toJson(style))
+      override fun toWire(links: MutableList<LinkAnnotation>, place: Place?): JsonElement {
+        val here = if (place != null && style.placed) style.inPlace(place) else style
+        return AnnotatedStringWire.styled(AnnotatedStringWire.SPAN, start, end, SpanStyleCodec.toJson(here))
+      }
       override fun equals(other: Any?) = other is Span && other.start == start && other.end == end && other.style == style
       override fun hashCode() = 31 * (31 * start + end) + style.hashCode()
     }
 
     class Paragraph(val style: ParagraphStyle, start: Int, end: Int) : Annotated(start, end) {
       override fun moved(start: Int, end: Int) = Paragraph(style, start, end)
-      override fun toWire(links: MutableList<LinkAnnotation>) = AnnotatedStringWire.styled(AnnotatedStringWire.PARAGRAPH, start, end, ParagraphStyleCodec.toJson(style))
+      override fun toWire(links: MutableList<LinkAnnotation>, place: Place?) =
+        AnnotatedStringWire.styled(AnnotatedStringWire.PARAGRAPH, start, end, ParagraphStyleCodec.toJson(style))
       override fun equals(other: Any?) = other is Paragraph && other.start == start && other.end == end && other.style == style
       override fun hashCode() = 31 * (31 * start + end) + style.hashCode() + 1
     }
 
     class Link(val link: LinkAnnotation, start: Int, end: Int) : Annotated(start, end) {
       override fun moved(start: Int, end: Int) = Link(link, start, end)
-      override fun toWire(links: MutableList<LinkAnnotation>): JsonElement {
+      override fun toWire(links: MutableList<LinkAnnotation>, place: Place?): JsonElement {
         val id = if (link.linkInteractionListener != null) links.size.also { links += link } else -1
-        val styles = link.styles?.let(TextLinkStylesCodec::toJson)
+        val styles = link.styles?.let { TextLinkStylesCodec.toJson(if (place != null) it.at(place) else it) }
         return when (link) {
           is LinkAnnotation.Url -> AnnotatedStringWire.link(AnnotatedStringWire.URL, start, end, link.url, styles, id)
           is LinkAnnotation.Clickable -> AnnotatedStringWire.link(AnnotatedStringWire.CLICKABLE, start, end, link.tag, styles, id)
@@ -131,7 +142,7 @@ public class AnnotatedString internal constructor(
 
     class Text(val tag: String, val annotation: String, start: Int, end: Int) : Annotated(start, end) {
       override fun moved(start: Int, end: Int) = Text(tag, annotation, start, end)
-      override fun toWire(links: MutableList<LinkAnnotation>) = AnnotatedStringWire.string(start, end, tag, annotation)
+      override fun toWire(links: MutableList<LinkAnnotation>, place: Place?) = AnnotatedStringWire.string(start, end, tag, annotation)
       override fun equals(other: Any?) = other is Text && other.start == start && other.end == end && other.tag == tag && other.annotation == annotation
       override fun hashCode() = 31 * (31 * (31 * start + end) + tag.hashCode()) + annotation.hashCode()
     }

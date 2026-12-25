@@ -148,7 +148,7 @@ class GeneratedCorpusIngestTest {
       // argument is kept as written (`keptInsets`, like a brush), so the samples that carry one still bind: +54 widgets, no new raw row.
       // consumeWindowInsets(PaddingValues) joins: +1 function, its samples +3 widgets.
       // §46b: + the two `combinedClickable` samples; their `{ }` and `Role` causes are those of the other click samples (50 -> 52).
-      // Dialog and Popup join (design §51): + 10 functions and 28 widgets. Four explicit samples stay RawCode on known causes: a Dialog's
+      // Dialog and Popup join (design §55): + 10 functions and 28 widgets. Four explicit samples stay RawCode on known causes: a Dialog's
       // `onDismissRequest = { }` is not an action (151 -> 153), and a Popup that passes everything matches neither overload (52 -> 54: its
       // `offset`, an IntOffset, is not in the value table, or the same `{ }`).
       // Baselines (§52): + the ten samples of alignByBaseline, alignBy, paddingFromBaseline and paddingFrom: 30 widgets, no new RawCode.
