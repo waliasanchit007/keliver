@@ -25,6 +25,8 @@ SCAFFOLD="${KELIVER_IOS_HOST_SCAFFOLD:-$ROOT/scripts/keliver-new-ios-host.sh}"
 . "$ROOT/scripts/keliver-test-isolation-guard.sh"
 DISP="$(keliver_make_run_dir "${1:?usage: $0 <disposable-parent> [--build]}" ios-host)" || exit $?
 BUILD=0; [ "${2:-}" = "--build" ] && BUILD=1
+# As KELIVER_HOST_MANIFEST_WRITE=1: rewrites the 0.4.1 manifests (scripts/fixtures/host-0.4.1/README.md).
+[ "${2:-}" = "--write-manifests" ] && KELIVER_HOST_MANIFEST_WRITE=1
 pass=0; fail=0
 echo "scaffolder: $SCAFFOLD"
 ok()  { printf '  PASS  %s\n' "$1"; pass=$((pass+1)); }
@@ -130,6 +132,14 @@ unset KOTLIN_VERSION
 grep -rl '@@' "$H" >/dev/null 2>&1 && bad "an unsubstituted @@placeholder@@ remains" || ok "no placeholder left"
 grep -q "PORTAL_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$KEY")\"" "$K/HostConfig.kt" \
   && ok "HostConfig.kt embeds exactly the store's public key" || bad "the embedded key differs"
+# The development store's key for DEBUG binaries: empty by default, read by one line, behind
+# Platform.isDebugBinary. (--build below searches a release framework for it.)
+grep -qx 'internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = ""' "$K/HostConfig.kt" \
+  && [ "$(grep -rhF 'PORTAL_DEBUG_PUBLIC_KEY_HEX' "$K/MainViewController.kt" | grep -vE '^ *//|log\(')" = '  val debugKey = if (kotlin.native.Platform.isDebugBinary) PORTAL_DEBUG_PUBLIC_KEY_HEX else ""' ] \
+  && [ "$(grep -rlF 'PORTAL_DEBUG_PUBLIC_KEY_HEX' "$H/src" | wc -l | tr -d ' ')" = 2 ] \
+  && grep -q "configValue('PORTAL_DEBUG_PUBLIC_KEY_HEX')" "$H/build.gradle" \
+  && ok "debug key: PORTAL_DEBUG_PUBLIC_KEY_HEX is empty as scaffolded, checked by the build, and read only by a debug binary" \
+  || bad "debug key: PORTAL_DEBUG_PUBLIC_KEY_HEX is missing, unchecked, or read outside the debug binary's line"
 grep -q "BUNDLE_SERVER: String = \"$SERVER\"" "$K/HostConfig.kt" && grep -q 'API_BASE_URL: String = "https://api.example.com/v1"' "$K/HostConfig.kt" \
   && ok "the servers are recorded in HostConfig.kt" || bad "HostConfig.kt servers"
 grep -q '^package com.example.demo.host$' "$K/MainViewController.kt" && grep -q '^PRODUCT_BUNDLE_IDENTIFIER=com.example.demo.host$' "$H/Configuration/Config.xcconfig" \
@@ -148,9 +158,50 @@ PY
 # W3: the lookup reads bundles/index.json, holds the manifest to its sha256,
 # and falls back to the relay's bundles/latest only on a 404.
 grep -q '/bundles/index.json"' "$K/MainViewController.kt" && grep -q 'status == 404' "$K/MainViewController.kt" \
-  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine)' "$K/MainViewController.kt" \
+  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience)' "$K/MainViewController.kt" \
   && ok "the lookup reads bundles/index.json, pins the manifest's sha256, and falls back only on a 404" \
   || bad "the host does not look up through bundles/index.json"
+# What the bundle server may send: every Zipline download is counted as it arrives (bytes after gzip), and the shared
+# pinning client holds each to its time and a manifest to less.
+grep -q 'task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes), arriving, loadTooLarge(url)) { continuation.resumeWith(it) }' "$K/IosHttp.kt" \
+  && grep -q '  private val maxBytes: Long = MAX_DOWNLOAD_BYTES,' "$K/IosHttp.kt" \
+  && grep -q '    if (arriving?.add(didReceiveData.length.toLong()) == false) {' "$K/IosHttp.kt" \
+  && grep -q 'withTimeoutOrNull(budget) { counted(url, requestHeaders) }' "$K/BundleIndex.kt" \
+  && grep -q '^internal const val MAX_DOWNLOAD_BYTES = 8L shl 20$' "$K/BundleIndex.kt" && grep -q '^internal const val MAX_LOAD_BYTES = 16L shl 20$' "$K/BundleIndex.kt" \
+  && grep -q '^  if (fallback != null) pinning.limitLoad()$' "$K/MainViewController.kt" && grep -q '^      pinning.pinFallback(fallback)$' "$K/MainViewController.kt" &&grep -q '^          pinning.loadDone()$' "$K/MainViewController.kt" \
+  && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "$K/BundleIndex.kt" \
+  && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/BundleDownloadTest.kt" ] \
+  && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \
+  || bad "a bundle's downloads are not bounded"
+# What it sent is parsed in one place only, after its depth was checked: the 0.4 line's parser recurses per level.
+grep -A1 '^  jsonDepthProblem(json)?.let { throw IOException(it) }$' "$K/BundleIndex.kt" | grep -q '^  return Json.parseToJsonElement(json)$' \
+  && [ "$(cat "$K"/*.kt | grep -c 'parseToJsonElement')" = 1 ] && grep -q 'val path = parseServed(body.utf8())' "$K/MainViewController.kt" \
+  && ok "an index or manifest nested too deep is refused before it is parsed" || bad "the bundle server's JSON is parsed at any depth"
+# Which signed bundles this build is for: its lowest sequence and channel (HostConfig.kt) and the signed keliver.channel
+# and keliver.requires, on the network, a cache start and the kept copy; a refused one is unloadable.
+grep -q '^internal const val MIN_SEQUENCE: Long = 0L$' "$K/HostConfig.kt" && grep -q 'const val MIN_SEQUENCE: Long = ' "$H/build.gradle" \
+  && grep -q '  get() = BundleAudience(CHANNEL, if (debugBinary) 0 else MIN_SEQUENCE)' "$K/MainViewController.kt" \
+  && [ "$(grep -c 'audienceProblem(manifestMetadata(' "$K/BundleIndex.kt")" = 3 ] && grep -q '  ?: audienceProblem(metadata, audience)' "$K/BundleIndex.kt" \
+  && grep -q '"channel refused:" in reason || "requires refused:" in reason' "$K/MainViewController.kt" \
+  && ok "the build's lowest sequence, the signed channel and the signed requirements are held to on every path" \
+  || bad "the build's lowest sequence, the signed channel or the signed requirements are not wired"
+grep -q 'MIN_SEQUENCE is 0 (HostConfig.kt)' "$H/build.gradle" && grep -q 'linkRelease.\*Ios.\*/) t.dependsOn(checkReleaseUrls, sayMinSequence)$' "$H/build.gradle" \
+  && [ "$(grep -c '^ *echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = ' "$SCAFFOLD")" = 2 ] \
+  && ok "each release framework says its lowest sequence and warns at 0; the next steps name MIN_SEQUENCE" \
+  || bad "a lowest sequence of 0 is silent"
+# The guest's database is out of the app's backups, with one switch.
+grep -q '^internal const val BACKUP_GUEST_DATABASE: Boolean = false$' "$K/HostConfig.kt" && grep -q 'const val BACKUP_GUEST_DATABASE: Boolean = ' "$H/build.gradle" \
+  && grep -q '  backUp: Boolean = BACKUP_GUEST_DATABASE,' "$K/IosSqlHost.kt" && grep -q 'forKey = NSURLIsExcludedFromBackupKey' "$K/IosSqlHost.kt" \
+  && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt" ] \
+  && ok "the guest's database is kept out of backups unless BACKUP_GUEST_DATABASE says otherwise; its tests are scaffolded" \
+  || bad "the guest's database is not kept out of backups"
+# A release log names a guest's exception, never its text; a refused bundle's category; and no URL or server's answer.
+grep -q '^private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")$' "$K/MainViewController.kt" \
+  && grep -q 'log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
+  && grep -q 'log("cached bundle refused: ${refusalForLog(problem, debugBinary)}")' "$K/MainViewController.kt" \
+  && grep -q 'log("uncaughtException: ${failureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
+  && ! grep -qE 'log\(.*exception\.message|did not load \(\$reason\)|threw: \$\{it\.message\}' "$K/MainViewController.kt" \
+  && ok "a release build's log names an exception's class only" || bad "a release build's log can carry an exception's text"
 # W2: one host per process (Keliver), started once; every view controller only observes it.
 grep -q '^public object Keliver {' "$K/MainViewController.kt" && grep -q 'if (started) return' "$K/MainViewController.kt" \
   && grep -q 'public fun MainViewController(): UIViewController = Keliver.viewController()' "$K/MainViewController.kt" \
@@ -166,7 +217,7 @@ grep -q 'integerForKey(floorKey(it))' "$K/MainViewController.kt" && grep -q 'flo
   && ok "W4.2: the rollback floor guards the network load and the cache start, and rises after a load" \
   || bad "W4.2: the rollback floor is not wired"
 # B4: the bridge check runs where the floor's does, and a refused manifest is unloadable.
-grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience)' \
   && grep -q 'manifestBridgeProblem(metadata\[BRIDGES_METADATA_KEY\], bridges)' "$K/BundleIndex.kt" \
   && grep -q '"bridge refused:" in reason' "$K/MainViewController.kt" \
   && grep -q 'manifestBridgeProblem(manifestBridges(json), bridges())' "$K/BundleIndex.kt" \
@@ -299,6 +350,7 @@ grep -A1 '^    init() {$' "$H/iosApp/iOSApp.swift" | grep -q '^        Keliver.s
 # Host kit K2: routes and close (the same route text as Android; a guest from before it still opens).
 grep -q 'public class KeliverRoute(path: String, query: Map<String, String> = emptyMap())' "$KC/KeliverRoute.kt" \
   && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/KeliverRouteTest.kt" ] \
+  && grep -q '^    if (debugBinary) KeliverRoute.onDropped = { log(it) }$' "$K/MainViewController.kt" \
   && grep -q 'fun launchRoute(route: String, screen: KeliverScreenHost): ZiplineTreehouseUi' "$K/GuestContract.kt" \
   && grep -q 'catch (e: app.cash.zipline.ZiplineApiMismatchException)' "$K/MainViewController.kt" \
   && grep -q 'override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route) { closer.ask() })' "$K/MainViewController.kt" \
@@ -448,20 +500,20 @@ grep -q "System.getenv('KELIVER_DEBUG_LINK') == 'YES' || infoPlist.text =~" "$H/
 # could land between them (an ios-host run read "…knheap=-KeliverHost: codeLoadSuccess …").
 grep -q 'val n = write(1, pinned.addressOf(at), (bytes.size - at).convert()).toInt()' "$K/ConsoleLine.kt" 2>/dev/null \
   && grep -q '^  consoleLock.lock()$' "$K/ConsoleLine.kt" && grep -A1 '^  } finally {$' "$K/ConsoleLine.kt" | grep -q '^    consoleLock.unlock()$' \
-  && grep -q 'private fun log(message: String) = consoleLine("$TAG: $message")' "$K/MainViewController.kt" \
+  && grep -q 'private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")' "$K/MainViewController.kt" \
   && grep -q 'consoleLine("KeliverTiming: $line")' "$T/KeliverTiming.kt" \
   && ! grep -rqE '(^|[^a-zA-Z])print(ln)?\(' "$K" "$T" "$H/src/notiming" \
   && ok "the host's console lines are one write each, under a lock (no println)" \
   || bad "a host console line can be split by another thread's (println, or no ConsoleLine.kt)"
 # W4.5: constraints are checked against this install's id, CFBundleVersion and the floor.
 grep -q 'HostFacts(installId(), hostVersion(), floor(), Keliver.served, setAside = crash.setAside(), engine = hostEngine)' "$K/MainViewController.kt" && grep -q 'facts = facts' "$K/MainViewController.kt" \
-  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")' "$K/BundleIndex.kt" \
+  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose", "requires")' "$K/BundleIndex.kt" \
   && ok "W4.5: the lookup checks rollout and host-version constraints (install id, CFBundleVersion, floor)" || bad "W4.5: constraints are not wired"
 # MS4-23: as on Android, the generated-API gate reads the line's declaration and refuses on every load path.
 grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$K/BundleIndex.kt" \
   && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$K/BundleIndex.kt")" = 2 ] \
-  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience)' \
   && grep -q 'manifestComposeProblem(metadata\[COMPOSE_METADATA_KEY\], compose, legacy)' "$K/BundleIndex.kt" \
   && grep -q '"compose refused" in d -> "compose-missing"' "$K/BundleIndex.kt" \
   && grep -q '"compose refused:" in reason' "$K/MainViewController.kt" \
@@ -470,19 +522,19 @@ grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$K/BundleIndex.k
 # NF2: as on Android, the host's engine gates every lookup and every load.
 grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewController.kt" \
   && [ "$(grep -c 'HostFacts(' "$K/MainViewController.kt")" = "$(grep -c 'engine = hostEngine)' "$K/MainViewController.kt")" ] \
-  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine)' "$K/MainViewController.kt" \
+  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience)' "$K/MainViewController.kt" \
   && ! grep -q 'AcceptCachedBundle(floor, crash, [A-Za-z.]*served)' "$K/MainViewController.kt" \
-  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience)' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'engineProblem(manifestEngine(' "$K/BundleIndex.kt")" = 3 ] \
   && grep -q '"engine refused:" in reason' "$K/MainViewController.kt" \
   && ok "NF2: the host's engine gates every lookup, and the network load, the kept copy and the cache start refuse another engine's bundle" \
   || bad "NF2: the engine gate is not wired"
 # NF2 (M1): as on Android, another engine's last good or kept bundle is nothing cached.
-grep -A4 'val lastGood = lastGoodForEngine(' "$K/MainViewController.kt" | grep -q 'stringForKey(lastGoodEngineKey(trust))' \
+grep -A5 'val lastGood = lastGoodForMinimum(' "$K/MainViewController.kt" | grep -q 'stringForKey(lastGoodEngineKey(trust))' \
   && [ "$(grep -c 'stringForKey(lastGoodKey(trust))' "$K/MainViewController.kt")" = 1 ] \
   && grep -q 'defaults.setObject(hostEngine, forKey = lastGoodEngineKey(trust))' "$K/MainViewController.kt" \
-  && [ "$(grep -c 'crash.rollbackTo(' "$K/MainViewController.kt")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine)' "$K/MainViewController.kt")" ] \
+  && [ "$(grep -c 'crash.rollbackTo(' "$K/MainViewController.kt")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine, hostAudience)' "$K/MainViewController.kt")" ] \
   && ok "NF2: a last good or kept bundle for another engine is nothing cached (network-first), and lastGood records its engine" \
   || bad "NF2: the start still counts another engine's cache"
 # WS6: crash rollback, as on Android. The ledger (src/commonMain/CrashRollback.kt, the Android
@@ -661,7 +713,7 @@ if [ "$BUILD" = 1 ]; then
       elif printf '%s\n' 'import KeliverHost' 'func configureKeliver() {' \
             '  Keliver.shared.requestPolicy = RequestPolicy(origin: "https://api.example.com", allowed: [RequestPolicy.Rule(method: "GET", path: "orders")], allowStateChanging: false, allowCleartext: false)' \
             '  Keliver.shared.requestHeaders = { method, path, done in done(method == "GET" && path == "orders" ? ["Authorization": "Bearer t"] : nil) }' \
-            '  _ = KeliverScreen(route: KeliverRoute.companion.from(uri: "example://orders/42?tab=items", allowedQueryKeys: ["tab"]), onClose: {})' \
+            '  _ = KeliverScreen(route: KeliverRoute.companion.from(uri: "example://orders/42?tab=items", allowedQueryKeys: ["tab"], allowedSchemes: ["example"], allowedHosts: []), onClose: {})' \
             '  let callbacks = NSObject()' \
             '  let binding = KeliverBridgeBinding(name: "ShopActions", version: 2, shape: "cd5829702ffe49be") { scope in' \
             '    standInBind(zipline: scope.zipline, callbacks: callbacks, context: scope.main, log: scope.log)' \
@@ -749,6 +801,29 @@ PY
       && [ "$rc_env" != 0 ] && grep -q "must not ship the debug link" "$DISP/release-dl-env.log" \
       && ok "ED3: checkReleaseUrls refuses the debug link's URL type and KELIVER_DEBUG_LINK=YES (and passes the same Info.plist without them)" \
       || bad "ED3: checkReleaseUrls and the debug link: clean rc=$rc_clean, URL type rc=$rc_plist, KELIVER_DEBUG_LINK rc=$rc_env"
+    # The debug key: a release framework does not contain it, a debug one does. HostConfig.kt still
+    # has the https:// servers here. The app's key is in both, so the search sees keys.
+    sed -i.bak "s/^internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"\"$/internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$OTHER")\"/" "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
+    ( cd "$APP" && env SRCROOT="$DISP" INFOPLIST_FILE=clean-info.plist ./gradlew --console=plain -p host-ios \
+        linkReleaseFrameworkIosSimulatorArm64 linkDebugFrameworkIosSimulatorArm64 > "$DISP/debugkey-link.log" 2>&1 ); rc=$?
+    fws="$H/build/bin/iosSimulatorArm64"
+    # Kotlin/Native keeps a string as UTF-16: searched for in that form and as ASCII.
+    found="$(python3 - "$KEY" "$OTHER" "$fws/releaseFramework/KeliverHost.framework/KeliverHost" "$fws/debugFramework/KeliverHost.framework/KeliverHost" <<'PY'
+import sys
+keys = [open(p).read().strip().lower() for p in sys.argv[1:3]]
+for path in sys.argv[3:5]:
+    data = open(path, 'rb').read()
+    print(*[int(k.encode('utf-16-le') in data or k.encode('ascii') in data) for k in keys], end=' ')
+PY
+)"
+    [ "$rc" = 0 ] && [ "$found" = "1 0 1 1 " ] \
+      && ok "debug key: the release framework does not contain it (it has the app's key); the debug framework has it" \
+      || bad "debug key: link rc=$rc, (release app, release debug, debug app, debug debug) = ${found:-none}: $(grep -E 'What went wrong|^e: ' -A2 "$DISP/debugkey-link.log" | head -4 | tr '\n' ' ')"
+    # A debug key that is not a key fails the BUILD.
+    sed -i.bak 's/PORTAL_DEBUG_PUBLIC_KEY_HEX: String = "[0-9a-f]*"/PORTAL_DEBUG_PUBLIC_KEY_HEX: String = "garbage"/' "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
+    ( cd "$APP" && ./gradlew --console=plain -p host-ios checkHostConfig > "$DISP/bad-debugkey.log" 2>&1 ); rc=$?
+    [ "$rc" != 0 ] && grep -q "PORTAL_DEBUG_PUBLIC_KEY_HEX must be empty or a 64-hex-digit" "$DISP/bad-debugkey.log" \
+      && ok "debug key: a malformed one fails the build" || bad "debug key: a malformed one did not fail the build (rc=$rc)"
     cp "$DISP/HostConfig.kt.keep" "$K/HostConfig.kt"
     wired=0
     for link in linkReleaseFrameworkIosArm64 linkReleaseFrameworkIosSimulatorArm64; do
@@ -757,6 +832,16 @@ PY
     done
     [ "$wired" = 2 ] && ok "both release framework links (device, simulator) depend on checkReleaseUrls" \
       || bad "checkReleaseUrls is wired to $wired of 2 release links"
+    # The lowest sequence is said for every release link: 0 with a warning, any other with what it means.
+    ( cd "$APP" && ./gradlew --console=plain -p host-ios sayMinSequence > "$DISP/min-0.log" 2>&1 ); rc=$?
+    sed -i.bak 's/^internal const val MIN_SEQUENCE: Long = 0L$/internal const val MIN_SEQUENCE: Long = 42L/' "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
+    ( cd "$APP" && ./gradlew --console=plain -p host-ios sayMinSequence > "$DISP/min-42.log" 2>&1 ); rc42=$?
+    cp "$DISP/HostConfig.kt.keep" "$K/HostConfig.kt"
+    [ "$rc" = 0 ] && grep -q '^keliver: this build runs bundles from sequence 0$' "$DISP/min-0.log" && grep -q 'warning: MIN_SEQUENCE is 0 (HostConfig.kt)' "$DISP/min-0.log" \
+      && [ "$rc42" = 0 ] && ! grep -q 'MIN_SEQUENCE is 0' "$DISP/min-42.log" \
+      && grep -q '^keliver: this build runs bundles from sequence 42; a new install shows no bundle until one at 42 or above is published' "$DISP/min-42.log" \
+      && grep -q ':sayMinSequence SKIPPED' "$DISP/wiring-linkReleaseFrameworkIosArm64.log" \
+      && ok "a release framework says its lowest sequence, and warns at 0 naming MIN_SEQUENCE" || bad "MIN_SEQUENCE is not said (0: rc=$rc, 42: rc=$rc42)"
     # A key that is not a key fails the BUILD.
     sed -i.bak 's/PORTAL_PUBLIC_KEY_HEX: String = "[0-9a-f]*"/PORTAL_PUBLIC_KEY_HEX: String = "garbage"/' "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
     ( cd "$APP" && ./gradlew --console=plain -p host-ios compileKotlinIosSimulatorArm64 > "$DISP/badkey.log" 2>&1 ); rc=$?

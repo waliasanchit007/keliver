@@ -221,8 +221,10 @@ drive title Depot S10static; fold "S10: v1's code is back: the screen reads Depo
 
 # S11 (W4.4): channels. An edit published to beta only ("Backroom", v4 at
 # sequence 4) does not reach this host, which was built for stable: it keeps
-# running v3.
-w3_title Warehouse Backroom && w3_publish v4-beta --channel beta && grep -q "published v4 (sequence 4, channel beta" "$EV/w3-publish-v4-beta.log" \
+# running v3. Hosts hold a bundle to the channels it was SIGNED for, so v4, which S12
+# promotes, is signed for both (a tools release from before that has no such option).
+W3_SIGNED=(); [ -n "$("$W3_PUBLISH" --help 2>/dev/null | grep -e --signed-channels)" ] && W3_SIGNED=(--signed-channels beta,stable)
+w3_title Warehouse Backroom && w3_publish v4-beta --channel beta ${W3_SIGNED[@]+"${W3_SIGNED[@]}"} && grep -q "published v4 (sequence 4, channel beta" "$EV/w3-publish-v4-beta.log" \
   && ok "S11: keliver-publish wrote v4 at sequence 4 on channel beta" || { bad "S11: publish v4 to beta"; tail -20 "$EV/w3-publish-v4-beta.log"; }
 launch prod "$EV/logcat-static-beta.txt"
 C="$EV/logcat-static-beta.txt"
