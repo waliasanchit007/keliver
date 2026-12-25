@@ -66,6 +66,7 @@ import dev.keliver.compose.wire.DefaultsCall
 import dev.keliver.compose.wire.ImeActionCode
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.KeyboardActionsWire
+import dev.keliver.compose.wire.LazyRuns
 import dev.keliver.compose.wire.PerFrameComponent
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameInput
@@ -184,6 +185,18 @@ class FormGoldensTest {
 
   @Test fun keyboardActions() {
     assertEquals(FormGoldens.KEYBOARD_ACTIONS, KeyboardActionsWire.Codec.toJson(KeyboardActionsWire(3, 1, ImeActionCode.NEXT)).toString())
+  }
+
+  @OptIn(KeliverGeneratedApi::class)
+  @Test
+  fun lazyRuns() {
+    val spans = LazyRuns.Writer().apply {
+      add(LazyRuns.FULL_LINE)
+      add(1, 2)
+      add(2)
+      add(1, 9)
+    }
+    assertEquals(FormGoldens.LAZY_RUNS, LazyRuns.positionsText(intArrayOf(3, 13, 23, 30)) + "\n" + spans.build(implied = 1))
   }
 
   @Test fun defaultsCall() {

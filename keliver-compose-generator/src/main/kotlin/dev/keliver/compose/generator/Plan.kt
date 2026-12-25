@@ -458,7 +458,10 @@ fun isEventValue(c: Classified): Boolean =
 
 /** Extra tagged properties a parameter needs: a lazy list's window (`content.before` …). */
 fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean = false): List<String> = params.filter { it.kind == ParamKind.LAZY }
-  .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } + listOfNotNull("${c.param.name}.scroll".takeIf { listScrollReport(params, listFields) }) } +
+  .flatMap { c ->
+    LAZY_SYNTHETIC.map { "${c.param.name}.$it" } + listOfNotNull("${c.param.name}.scroll".takeIf { listScrollReport(params, listFields) }) +
+      lazyScopeOf(c.param.type)!!.members.map { "${c.param.name}.$it" }
+  } +
   // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
   // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
   listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
@@ -478,6 +481,17 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean
   }
 
 val LAZY_SYNTHETIC: List<String> = listOf("before", "after", "viewport")
+
+/**
+ * A windowed content's own members (design §56): `content.sticky` (which items stick) and `content.pinned` (which of those outside the
+ * window are among its children), `content.spans` (the cells each item takes), and `content.lanes`, the event a grid whose spans read
+ * the line's size learns it by. The texts have the default "" and the event is a nullable lambda, so an entry may gain them later.
+ */
+val LazyScope.members: List<String>
+  get() = listOfNotNull("sticky".takeIf { sticky }, "pinned".takeIf { sticky }, "spans".takeIf { spans }, "lanes".takeIf { cells != null })
+
+/** The synthetic members an existing entry may gain (each has a default, or is a nullable event): [LazyScope.members] and §45.9's report. */
+val LATE_SYNTHETIC: Set<String> = setOf("content.scroll", "content.sticky", "content.pinned", "content.spans", "content.lanes")
 
 /**
  * §45.9: a lazy list over a `LazyListState` (a `LazyColumn`, a `LazyRow`) also has the event its observed fields come back by

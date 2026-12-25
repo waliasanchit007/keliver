@@ -266,6 +266,15 @@ class Emitter(
               if (listScrollReport(w.params, config.listFields)) {
                 append("  @Property(${p.getValue("$n.scroll")}) ${frameRules.reportAnnotation()}val ${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,\n")
               }
+              // §56: `LazyRuns` texts, "" for none. The pinned headers are children the list did not lay out, which a frame drops: so is their list.
+              for (m in lazyScopeOf(t)!!.members) {
+                val name = "$n${m.replaceFirstChar { it.uppercase() }}"
+                when (m) {
+                  "lanes" -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.reportAnnotation()}val $name: ((kotlin.Int) -> Unit)?,\n")
+                  "pinned" -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.neverCachedAnnotation()}val $name: kotlin.String = \"\",\n")
+                  else -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.layoutCodeAnnotation()}val $name: kotlin.String = \"\",\n")
+                }
+              }
             }
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
@@ -694,7 +703,9 @@ class Emitter(
       val state = p.lazyState ?: error("${d.spec}: a lazy layout's content needs a ${scope.state} parameter")
       // The grids' and the pager's windows are the generated API's (KeliverGeneratedApi); the list's predates it.
       if (scope.scope != TypeMap.LAZY_LIST_SCOPE) generatedApiPkgs += d.mirrorPkg
-      append("  val window_${c.param.name} = ${scope.window}(${state.param.name}, ${c.param.name})\n")
+      // A grid's window takes its cells: `Fixed` says how many a span has without asking the host (§56).
+      val cells = scope.cells?.let { type -> p.params.firstOrNull { it.param.type.fq == type } ?: error("${d.spec}: a grid's content needs a $type parameter") }
+      append("  val window_${c.param.name} = ${scope.window}(${listOfNotNull(state, cells, c).joinToString { it.param.name }})\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.SLOT }) {
       when (c.slotArg) {
@@ -765,7 +776,7 @@ class Emitter(
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val measured = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
           val body = if (window) "windowBack.Content { $measured }" else measured
-          // Design §55: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
+          // Design §51: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
           // key (`…Values`, `…Measurement`, `windowBack`).
           val placeSlot = "dev.keliver.compose.wire.placeSlot${if (childScope(c.param.type) != null) "In" else ""}"
           append(if (place != null) "    $n = $placeSlot(\"$place\", $n) { f -> $body },\n" else "    $n = { $body },\n")
@@ -786,6 +797,7 @@ class Emitter(
           append("    ${n}After = window_$n.after,\n")
           append("    ${n}Viewport = window_$n::onViewport,\n")
           if (listScrollReport(p.params, config.listFields)) append("    ${n}Scroll = window_$n::onScroll,\n")
+          for (m in lazyScopeOf(c.param.type)!!.members) append("    $n${m.replaceFirstChar { it.uppercase() }} = window_$n.$m,\n")
         }
         ParamKind.VALUE -> when {
           // A remote object's state (MS4-43): bound to this widget from its first composition (the wire is the
@@ -1174,6 +1186,14 @@ class Emitter(
               body.append("  private var p_${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null\n")
               body.append("  override fun ${n}Scroll(${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_${n}Scroll = ${n}Scroll }\n")
             }
+            // §56: which items stick and span, in snapshot state of their own for the same reason as the counts (LazyShape).
+            val members = lazyScopeOf(c.param.type)!!.members
+            if (members.isNotEmpty()) body.append("  private val shape_$n = LazyShape()\n")
+            for (m in members) {
+              val name = "$n${m.replaceFirstChar { it.uppercase() }}"
+              val type = if (m == "lanes") "((kotlin.Int) -> Unit)?" else "kotlin.String"
+              body.append("  override fun $name($name: $type) { shape_$n.$m($name) }\n")
+            }
           }
           ParamKind.EVENT -> {
             body.append("  private var p_$n: Any? = null\n")
@@ -1272,7 +1292,8 @@ class Emitter(
       for (c in lazyParams) {
         val n = c.param.name
         imports += "androidx.compose.runtime.SideEffect"
-        body.append("      val lazyHost_$n = rememberLazyHost(${w.lazyState!!.param.name}$orientation)\n")
+        val shape = if (lazyScopeOf(c.param.type)!!.members.isEmpty()) "" else ", shape = shape_$n"
+        body.append("      val lazyHost_$n = rememberLazyHost(${w.lazyState!!.param.name}$orientation$shape)\n")
         // NF5 A4a (H1): which rows of the window the host laid out, for the recorder (LaidOutItems).
         body.append("      if (frameListening != null) SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { laidOutRows_$n(lazyHost_$n) } }\n")
       }
@@ -1368,6 +1389,7 @@ class Emitter(
       for (c in lazyParams) {
         val n = c.param.name
         body.append("      ReportLazyViewport(lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
+        if (lazyScopeOf(c.param.type)!!.cells != null) body.append("      ReportLazyLanes(lazyHost_$n)\n")
         // §45.9: the fields the guest reads of the list's state come back by the list's own report event.
         if (listScrollReport(w.params, config.listFields)) {
           val state = w.params.first { it.kind == ParamKind.VALUE && it.param.type.fq == LAZY_LIST_STATE }.param.name

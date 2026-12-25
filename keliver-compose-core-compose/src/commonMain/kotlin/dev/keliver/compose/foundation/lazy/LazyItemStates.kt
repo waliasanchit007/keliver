@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import dev.keliver.compose.foundation.LocalContentVisit
 
 /**
  * What a lazy layout's items saved (`rememberSaveable`), by item, as Compose's `LazySaveableStateHolder`: an item that scrolls out of the
@@ -55,24 +56,8 @@ internal class LazyItemStates(restored: Map<Any, Map<String, List<Any?>>> = empt
   /** Where the list was when its state was saved: the newest first, then the places of values no item has asked for since. */
   private val oldPlaces: List<String> = waiting.remove(PLACES_KEY)?.get(PLACES_KEY).orEmpty().filterIsInstance<String>()
 
-  /** Where the list is, as the key Compose gives a call there. It stays the same when the list moves: Compose keys movable content by itself. */
-  private var place: String? = null
-
-  /** Learns [place]; saves nothing. */
-  val placeProbe: SaveableStateRegistry = object : SaveableStateRegistry {
-    override fun consumeRestored(key: String): Any? {
-      place = key
-      return null
-    }
-
-    override fun registerProvider(key: String, valueProvider: () -> Any?) = object : SaveableStateRegistry.Entry {
-      override fun unregister() = Unit
-    }
-
-    override fun canBeSaved(value: Any): Boolean = true
-
-    override fun performSave(): Map<String, List<Any?>> = emptyMap()
-  }
+  /** Where the list is. Set where the list is composed, before any item. */
+  var place = ListPlace()
 
   /** The item [key]'s [content], with what it saved. */
   @Composable
@@ -96,7 +81,7 @@ internal class LazyItemStates(restored: Map<Any, Map<String, List<Any?>>> = empt
 
   private fun registry(restored: Map<String, List<Any?>>?): SaveableStateRegistry {
     val own = SaveableStateRegistry(restored) { parent?.canBeSaved(it) ?: true }
-    val now = place
+    val now = place.key
     return if (restored == null || now == null || oldPlaces.all { it == now }) own else MovedRegistry(own, now, oldPlaces)
   }
 
@@ -108,7 +93,7 @@ internal class LazyItemStates(restored: Map<Any, Map<String, List<Any?>>> = empt
       if (values.isNotEmpty()) saved[key] = values
     }
     if (saved.isEmpty()) return null
-    place?.let { saved[PLACES_KEY] = mapOf(PLACES_KEY to ArrayList((listOf(it) + oldPlaces).distinct().take(MAX_PLACES))) }
+    place.key?.let { saved[PLACES_KEY] = mapOf(PLACES_KEY to ArrayList((listOf(it) + oldPlaces).distinct().take(MAX_PLACES))) }
     return saved
   }
 
@@ -122,6 +107,29 @@ internal class LazyItemStates(restored: Map<Any, Map<String, List<Any?>>> = empt
       save = { it.save() },
       restore = { LazyItemStates(it as Map<Any, Map<String, List<Any?>>>) },
     )
+  }
+}
+
+/** Where a list is, whichever [LazyItemStates] it has: learned once, when the list is first composed. */
+internal class ListPlace {
+  /** The key Compose gives a call there. It stays the same when the list moves: Compose keys movable content by itself. */
+  var key: String? = null
+    private set
+
+  /** Learns [key]; saves nothing. */
+  val probe: SaveableStateRegistry = object : SaveableStateRegistry {
+    override fun consumeRestored(key: String): Any? {
+      this@ListPlace.key = key
+      return null
+    }
+
+    override fun registerProvider(key: String, valueProvider: () -> Any?) = object : SaveableStateRegistry.Entry {
+      override fun unregister() = Unit
+    }
+
+    override fun canBeSaved(value: Any): Boolean = true
+
+    override fun performSave(): Map<String, List<Any?>> = emptyMap()
   }
 }
 
@@ -162,10 +170,14 @@ private const val KEY_RADIX = 36
 @Composable
 internal fun rememberLazyItemStates(): LazyItemStates {
   val parent = LocalSaveableStateRegistry.current
+  val place = remember { ListPlace() }
+  // One screen of a kind shows item after item, with a list state for each visit (LocalContentVisit): so are the rows' values. The row
+  // of the last visit's item, scrolled away, is no row of this one's, whatever its key.
   // Not keyed by the registry: a list moved to another one keeps its items' state, and rememberSaveable registers it there.
-  val states = rememberSaveable(saver = LazyItemStates.Saver) { LazyItemStates() }
+  val states = rememberSaveable(LocalContentVisit.current, saver = LazyItemStates.Saver) { LazyItemStates() }
   states.parent = parent
-  CompositionLocalProvider(LocalSaveableStateRegistry provides states.placeProbe) {
+  states.place = place
+  CompositionLocalProvider(LocalSaveableStateRegistry provides place.probe) {
     rememberSaveable { mutableIntStateOf(0) }
   }
   return states
