@@ -1,3 +1,9 @@
+public final class dev/keliver/nav/ComposableSingletons$KeliverNavSavingKt {
+	public static final field INSTANCE Ldev/keliver/nav/ComposableSingletons$KeliverNavSavingKt;
+	public fun <init> ()V
+	public final fun getLambda$-1788797493$dev_keliver_keliver_nav ()Lkotlin/jvm/functions/Function2;
+}
+
 public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNavApi : java/lang/annotation/Annotation {
 }
 
@@ -27,7 +33,7 @@ public final class dev/keliver/nav/KeliverNavController {
 }
 
 public final class dev/keliver/nav/KeliverNavControllerKt {
-	public static final fun rememberKeliverNavController (Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ldev/keliver/nav/KeliverNavController;
+	public static final fun rememberKeliverNavController (Ljava/lang/Object;Lkotlinx/serialization/KSerializer;Landroidx/compose/runtime/Composer;I)Ldev/keliver/nav/KeliverNavController;
 }
 
 public final class dev/keliver/nav/KeliverNavDataArrives : java/lang/Enum {
@@ -284,6 +290,11 @@ public final class dev/keliver/nav/KeliverNavRevealWire {
 	public final fun getAnswers ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/nav/KeliverNavSavingKt {
+	public static final fun rememberSavedKeliverNavController (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/keliver/nav/KeliverNavController;
+	public static final fun routeSerializerOrNull (Lkotlin/reflect/KType;)Lkotlinx/serialization/KSerializer;
 }
 
 public abstract interface annotation class dev/keliver/nav/KeliverNavTestingApi : java/lang/annotation/Annotation {

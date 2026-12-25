@@ -7,11 +7,13 @@
 
 package @@PACKAGE@@
 
+import androidx.compose.runtime.Composable
 import dev.keliver.treehouse.FrameStore
 import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.treehouse.iosFrameStore
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import platform.Foundation.NSBundle
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
 import platform.Foundation.NSTimeZone
@@ -23,6 +25,13 @@ import platform.UIKit.UIScreen
 import platform.UIKit.UIUserInterfaceLayoutDirection
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIWindow
+
+/**
+ * What VoiceOver says while a saved frame is up: `keliver_loading` in the app's own `Localizable.strings` (or string catalogue), and
+ * "Loading…" where the app has none.
+ */
+@Composable
+internal fun platformLoadingLabel(): String = NSBundle.mainBundle.localizedStringForKey("keliver_loading", "Loading…", null)
 
 /** The frame store for this app (`Library/Caches/keliver-frames`, excluded from backup); null when it cannot be made. */
 internal fun platformFrameStore(): FrameStore? = runCatching { iosFrameStore() }.getOrNull()

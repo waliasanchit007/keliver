@@ -95,7 +95,7 @@ public class KeliverNavKind<R : Any, A : R> internal constructor(
       "Destination(route) outside a KeliverNavHost's content: call it from the content lambda of KeliverNavHost."
     }
     when (val p = plan) {
-      is KindPlan.Simple -> p.content(route)
+      is KindPlan.Simple -> KindScreen(route, p.content)
     }
   }
 

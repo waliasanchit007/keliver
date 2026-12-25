@@ -847,8 +847,8 @@ carry `constraints`:
   its `NAME`, `VERSION` and `SHAPE`, and a `bind` that calls the generated
   `bind` (on iOS with your callbacks and `scope.main`). A bad list (a name a
   bundle could not name, a version outside 1..999999999, a shape that is not
-  16 lowercase hex digits, a name twice, `HostSqlDriver`, `HostHttp`, or a name
-  starting with `Keliver`, which the host keeps for its own services such as
+  16 lowercase hex digits, a name twice, `HostSqlDriver`, `HostHttp` (on the 0.5
+  line `storage` too), or a name starting with `Keliver`, which the host keeps for its own services such as
   a debug build's `KeliverTrace`) is refused when it is set. In an embedded Android host
   (`--embed`), Zipline is the library's own dependency: your module will reach
   `scope.zipline`'s type through the contract module, which depends on Zipline
@@ -1349,7 +1349,10 @@ before substituting placeholders, so the 0.4 line's output stays byte for byte):
   app shows. The frame is the cached release's own: its key is filed from the last-good record, and `parallel`/`cache-first` draw it only
   while its identity equals that record's; `network-first` draws it only after the lookup names the frame's own manifest.
 - *Drawn before `Running`.* Under `parallel` the host's state is `Loading` while the lookup runs, and `KeliverScreen`/`Keliver.viewController`'s
-  loading branch draws the frame there (`KeliverLoadingFrame`) instead of "Loading…": the frame is dead (no touch, no focus, no semantics),
+  loading branch draws the frame there (`KeliverLoadingFrame`) instead of "Loading…": the frame is dead (no touch, no focus; a screen
+  reader gets one label for it, the app's `keliver_loading` string, which the loading screen shows too: translate it in your own
+  `res/values-<language>` on Android and `Localizable.strings` on iOS; a focus or keyboard command made under the frame runs when
+  the content shows, as does one made by a new release composed hidden during an update swap),
   leaves for today's loading screen at its 5 s limit (counted once across both screens) and when the lookup names another release, and the
   running app's screen then draws it again only if it has not left (`cache-first` and a named `network-first` lookup are `Running` already and
   draw it in the running app's screen).
@@ -1389,6 +1392,86 @@ shows only its tag); `cachedFrame: skipped:sessionChanged` means the user change
 own start, the stock list, is refused for its `StyledText` (the row C3 in `reference/inventory/EXPECTATIONS.md`); its `StockSummary` screen
 (plain `Text`, `Column`, `Spacer`) is saved (C1, C2).
 
+### What a screen saves: a rotation and a process death (the 0.5 line's hosts)
+
+What a guest keeps in `rememberSaveable`, and the back stack of `rememberKeliverNavController`, live as long as they do in a native
+Compose screen: they survive a rotation (and every other recreation of the activity) and the system killing the app in the background,
+and they are gone when the person swipes the app away or finishes the activity. Neither the app nor the host writes anything for it:
+`TreehouseContent` puts the guest's state into the activity's own saved state. Nothing is written to a file of Keliver's.
+
+**Whose state it is.** The state goes back only to the release that wrote it (the same `keliver.sequence` and the same modules), and
+only to the person and the route it was saved for: the 0.5 host reads the person from `session(id)`. Anything else starts clean: an update
+that arrived in between, somebody else signed in. **Call `session(id)` before every `start()`** (as the cached first frame asks too) **and
+before `recreate()`** when you replace the activity at a change of person.
+
+While an update swaps in, two releases run for a moment. The one on show is saved; the one loading beneath it is not, until it is on show.
+
+A guest that runs while the person changes, on show or loading beneath an update swap, may still hold the data of the person before, so
+nothing of it is saved from then on; the screens opened after the change save as usual. Two calls under a running guest count as such a change: one that replaces a person who was
+signed in, and **the first call of the process, whatever it says**, because until then the host does not know whose the guest is (your app
+may have restored a sign-in without telling it). From signed out (`session(null)`) to signed in is no change: what was typed before is the
+same person's.
+
+Every order, for a screen on which A typed something (`SavedStateTest.whoSeesWhatWasTyped` runs them). "Recreated" is a rotation or any
+other recreation of the activity; "killed" is a process death, after which the app is opened from the recents:
+
+| What happened, in order | Who sees what was typed |
+|---|---|
+| `session(A)`, `start()`, typed; recreated, or killed and then `session(A)`, `start()` | A |
+| … killed, then `session(B)` or `session(null)`, `start()` | nobody: the screen starts clean |
+| … killed, then `start()` with no call before it | nobody, A neither |
+| `session(A)`, `start()`, typed; `session(B)`, or `session(null)`, or first the one and then the other; recreated or killed | nobody. What B types on the new screen is saved for B |
+| the same, but A signs in again: `session(null)`, `session(A)` | nobody, A neither |
+| `session(null)`, `start()`, typed, `session(A)`; recreated, or killed and then `session(A)`, `start()` | A: typed before signing in, by the same person |
+| … and `session(B)` after `session(A)` | nobody |
+| `start()`, typed, and only then the first call (`null`, A or B) and any others; recreated or killed | nobody, A neither: call before `start()` |
+| `start()`, typed, no call ever; recreated, or killed and then `start()` | whoever opens the app: it has one owner. An app with accounts must call |
+| … killed, then `session(…)` with anybody or `null`, `start()` | nobody |
+| `session(A)`, `start()`, typed, **recreated first and `session(B)` after** | **B, on the screen already open**, until your app clears it; the next recreation or process death keeps nothing |
+| `start()`, typed, no call, killed; then **`start()` first and `session(B)` after** | **B, on the screen already open**, the same |
+
+The last two rows are screens on show when the person changes. The host does not close them: clearing them is your app's job, as in a
+native app, and calling in the order above avoids both.
+
+**A host of your own** provides the same through `LocalGuestStateOwner` around its `TreehouseContent`, and, if one activity can show more
+than one content, `LocalGuestStateKey` with a text that is the same for the same screen after a recreation: without it the contents find
+their state by their order. The scaffolded host does both.
+
+**What is not saved, and how you learn of it** (`adb logcat -s KeliverHost`; your own host overrides `EventListener.guestStateNotSaved` and
+`guestStateNotRestored`):
+
+- A value with no `Saver`: an **enum**, or a class of the app's own. A native app's `Bundle` saves an enum (and a `Parcelable`) by its class's name; a guest
+  cannot find a class by its name. Write Compose's own `Saver`: `rememberSaveable(stateSaver = Saver({ it.name }, { Tab.valueOf(it) })) {
+  mutableStateOf(Tab.Home) }`. Every other value on the screen is saved. The guest's log says so once for each type as the screen first
+  appears, with this line to write, and the host's log again at a save. Both name the type (`Tab`), never a value.
+- A stack whose routes are not `@Serializable` (Navigation needs the same): it starts at its start route. The guest's log says so.
+- More than **128 KB** of one content: nothing of it is saved. Android passes an activity's whole saved state through a buffer of 1 MB
+  that the process shares (half of it for this call) and ends the process when it does not fit; Google advises 50 KB. Save the id that
+  finds a thing again, not the thing.
+- More than **256 KB** of all contents of an activity together: the largest is dropped, then the next, until the rest fits.
+  This counts the contents on show at the save, not the states your own native `NavHost` or tabs already hold for guest screens the person
+  has left: several large ones can still pass Android's limit together and end the process.
+- What an app's own **`rememberSaveableStateHolder` holds inside a prepared screen** (`KeliverNavPrepare`, opt-in): lost at a rotation and at a
+  process death, because the screen comes back at another place in the composition. The screen's other `rememberSaveable` values, and a
+  `KeliverNavHost` inside it, come back; so does everything in a screen that is not prepared. The guest's log says so once.
+- A guest in the middle of something long. It is asked as the activity pauses, without waiting, and again as it stops; only then does
+  the main thread wait, for at most **200 ms** for all contents together. If the second answer does not come in time, the one from
+  the pause is saved, so what changed between the pause and the stop is lost; if neither came, nothing is saved. An answer that comes later is not used.
+  Leaving a guest screen in a native `NavHost` or tab that keeps its state waits in the same way: up to 200 ms for each such screen, on the
+  main thread, with no answer from a pause to fall back on.
+- What a widget of the host keeps for itself in `rememberSaveable`. The guest's state is what counts, and it draws the widget again.
+
+"Not saved" is logged in every build, with sizes and types only; why a state was not restored is logged in a debug build. A guest built
+before 0.5.0 saves nothing. Content composed hidden (the app loaded beneath the one on show before an update swap) neither takes nor saves state, and
+an update that is swapped in starts clean.
+
+**iOS.** Compose Multiplatform does not keep `rememberSaveable` when iOS ends the app, and a rotation does not recreate anything there:
+the same here. A screen starts clean after a process death, as a native Compose Multiplatform screen does. Where a save does happen, the
+iOS host logs what was not saved as Android's does.
+
+To see it on a phone or emulator: open a screen, type something, put the app in the background, `adb shell am kill <package>`, and open it again from the
+recents.
+
 ### Edge to edge (the 0.5 line's hosts)
 
 A host scaffolded for Keliver **0.5** is edge to edge, as Android Studio's own Compose template is: Android calls `enableEdgeToEdge()`
@@ -1427,6 +1510,77 @@ simulator row (software keyboard shown, Cmd+K):
 
 If the first row fails, the host's fix is `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }` in `MainViewController.kt`;
 it then behaves as Android: a screen without `imePadding()` is covered by the keyboard.
+
+### What HostHttp carries
+
+A guest's request travels to the host as one `HttpRequest` and the answer comes back as one `HttpResponse`. What a host can carry has a
+**level**, declared as a host feature:
+
+| Level | Declared as | What it adds | Hosts |
+|---|---|---|---|
+| 1 | nothing (every host) | method, path, one value per query name and header, a text body, a text answer | all |
+| 2 | `keliver.hostHttp@2` | a body in bytes, an answer in bytes, a query name or a header that comes more than once, each `Set-Cookie` of an answer | the 0.5 line |
+
+- **Nothing is dropped silently.** An older host would ignore a field it does not know, so the guest asks before it sends: a level 2
+  request to a host that does not declare `keliver.hostHttp@2` is not sent, and the call throws `HostHttpFailed` (kind `Refused`) with what
+  the request needs and which feature is missing. A request says its own level too, and a 0.5 host refuses one above its own. A request
+  that uses nothing of level 2 is written exactly as before.
+- **How it may grow.** A new field of a request or an answer is a new level: a new feature name, a new `HOST_HTTP_LEVEL`, and the hosts that
+  serve it. No field is removed, renamed or given another meaning, so a newer guest works with an older host as far as that host's level
+  goes, and an older guest works with a newer host in full. A new failure kind needs no level: an older guest reads it as `Other`.
+  `HostHttpLevelsTest` (and `SqlLevelsTest`, for the SQL service) fails when a field is added without a level.
+
+What the 0.5 line's hosts do, the same on Android (`OkHttpHostHttp`) and iOS (`NSURLSessionHostHttp`):
+
+| | Both hosts |
+|---|---|
+| A text body | sent as the UTF-8 bytes the guest made, with the `Content-Type` the guest wrote, unchanged (`KeliverHttp`'s `post` and `put` write `application/json`). A body of either kind for which it wrote none goes out as `application/octet-stream` |
+| Cookies | a host keeps none: an answer's `Set-Cookie` reaches the guest (without `requestHeaders`), which may send `Cookie` itself. A cookie jar in an `OkHttpClient` of your own is your choice, for Android only |
+| An answer's text | read in the charset of the byte order mark it begins with, which is dropped; else in the one its `Content-Type` names; else, or when the phone does not know that charset, as UTF-8 |
+| An answer in bytes | as the server sent it, byte order mark included |
+| An answer's header names | in lower case (`HttpResponse.header("ETag")` finds one in any case); a header sent several times is one value joined with ", ", and each `Set-Cookie` is kept as well (`headerValues("Set-Cookie")`), when the host hands cookies back at all (`RequestPolicy`, below) |
+| A request's headers | a name must be a token and a value printable ASCII or tabs; anything else is refused, not altered (percent-encode it) |
+| Also refused | a path with `.` or `..` segments or a backslash, a method that is not a word, a GET or HEAD with a body |
+| Size | 10 MiB each way (`HOST_HTTP_MAX_BODY_BYTES`), counted in the body's bytes; a larger answer fails as soon as it passes the limit and is not kept in memory; nothing is cut |
+| Time | a guest waits 60 s for a whole request (`HOST_HTTP_DEFAULT_TIMEOUT_SECONDS`, in `keliver-http`), or as long as it says: `withRequestTimeout(5.minutes) { … }`. A host allows 10 minutes at most (`HOST_HTTP_MAX_TIMEOUT_SECONDS`), your own client's retries and `requestHeaders` included; without a client of your own, also 30 s in which nothing moves either way, so a server that thinks for longer than that before it answers fails whatever the guest asked for. A request with a body gets longer, 30 s and a second for each 32 KiB of its body, 158 s at most (from 4 MiB up), because a phone sends the last part of an upload out of a buffer where its HTTP client sees nothing move (`hostHttpIdleTimeout`) |
+| A cancelled call | the request is stopped: a screen that closes, or `withTimeout`, which ends the whole block it surrounds |
+| No answer | `HostHttpFailed` with a kind (next table) |
+
+Your host may pass a lower `maxBodyBytes` or `timeout` to either class, never a higher one. The 0.4 line's hosts have neither limit, and
+none of the rest of this table. A guest that calls the Zipline service itself, without `keliver-http`, has only the host's limits.
+
+A request that gets no answer throws `HostHttpFailed` (`dev.keliver.capabilities`) in the guest, from `KeliverHttp` and from `HostHttp` alike. An
+answer with an error status is an answer, not this.
+
+| `kind` | When | Android | iOS (`NSURLErrorDomain`) |
+|---|---|---|---|
+| `Offline` | the server was not reached, or the connection was lost before the whole answer came | `UnknownHostException`, `SocketException` (`ConnectException` too), a connection closed during the answer | -1003 to -1006, -1009, -1018 to -1020 |
+| `Timeout` | no whole answer in time | `SocketTimeoutException`, the guest's limit, the host's | -1001, the guest's limit, the host's |
+| `Tls` | no secure connection: a certificate that is not trusted or has expired | `SSLHandshakeException`, `SSLPeerUnverifiedException` | -1200 to -1206 |
+| `TooLarge` | a body over the size limit, either way | the size rule | the size rule |
+| `Refused` | never sent, and it never will be: `RequestPolicy`, a rule of the table above, a host too old for the request, cleartext the app does not allow | the rules, `UnknownServiceException` | the rules, -1022 |
+| `NotReady` | not sent: the host has not started the app yet, so what it can serve is not known (a level 2 request only). The same request can succeed afterwards | said by the guest | said by the guest |
+| `Other` | anything else: a kind from a newer host, a host that names none (the 0.4 line's), an exception from your own interceptor | | |
+
+After `Offline` or `Timeout` the request may have reached the server: a POST may have been applied, so send it again only when that is safe.
+
+The message is `HostHttp <kind>: <reason>` and names no URL, header or body (in a debug build a policy's refusal names the path). It is what
+crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and its guest reads the same kind.
+
+- **The policy sees no difference**: `RequestPolicy`, the dropped headers and the credentials rules hold for repeated headers and for
+  bytes as for the rest. A prefetched answer (`KeliverPrefetch`) is text, so a level 2 request never takes one.
+- **The name** is `HOST_HTTP_SERVICE` (`"HostHttp"`, `dev.keliver.http`) in the hosts, in guests and in your own host.
+
+### Storage for guests (the 0.5 line's hosts)
+
+The 0.5 line's hosts also bind `HostStorage` (`keliver-storage`), under `HOST_STORAGE_SERVICE` (`"storage"`), and declare
+`keliver.hostStorage@1`: a guest writes `KeliverStorage(zipline.take<HostStorage>(HOST_STORAGE_SERVICE))` and has key-value storage, with no host
+code to add. It is one table, `keliver_storage`, in the guest's own SQL database (`HostSqlDriver`), on purpose: there is no second
+file, so **whatever holds for that database holds for storage**, its place, its deletion and whether it is in the phone's backup. A guest's
+own SQL can read that table; do not create one of the same name. If your SQL drops it, its values are gone and the next call makes it
+again. A value (and a key) is at most **1 MiB** of UTF-8 (`HOST_STORAGE_MAX_VALUE_BYTES`) on both platforms: a larger one fails with
+"HostStorage refused: the value is … bytes, over the limit of 1048576", and the old value stays. A value is stored as plain text: encrypt
+what must not be readable on the device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
 
 ## 3. Your own production iOS host
 
@@ -1740,7 +1894,10 @@ for byte):
   The route is form-encoded text (UTF-8, `+` for a space) and the same for
   the same link on Android and iOS (one shared `KeliverRoute`). A screen
   closes itself with `screen.closeScreen()`: `KeliverScreen`'s `onClose`, on
-  the main thread; without one its activity finishes. In a navigation stack,
+  the main thread; without one its activity finishes, an app's first one too,
+  as a native screen may end itself. On the 0.5 line a screen opened without a
+  route can do the same: its `launchRoute` gets an empty route (hosts on 0.4
+  call `launch()`, and `closeScreen()` cannot reach them). In a navigation stack,
   pass `onClose` (pop your entry). A second `closeScreen()` would pop the
   screen beneath, so further ones are ignored until 1 second after `onClose`
   returned or threw, and while the screen is stopped; none after it went (a
@@ -1761,9 +1918,11 @@ for byte):
 
   A refused request fails in the guest with "HostHttp refused: …" and is
   logged (the path only in a debug build); nothing reaches the network.
-  The guest cannot catch it by type: Zipline hands it a `ZiplineException`
-  whose message carries the host's text, so look for "HostHttp refused: " in
-  it (the reference app's `device/Main.kt` does, for X11).
+  A guest on `keliver-http` 0.5 catches `HostHttpFailed` with the kind `Refused`
+  ("What HostHttp carries"). An older guest, or one that calls the service
+  itself, gets Zipline's `ZiplineException`, whose message carries the host's
+  text: look for "HostHttp refused: " in it (the reference app's
+  `device/Main.kt` does, for X11).
   Without a policy every path under the API base is allowed, as before: an
   app embedding Keliver screens should set one. Redirects are never followed
   and the method-override and path-override headers (`X-HTTP-Method-Override`,
@@ -1937,7 +2096,11 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   (logged). A new route needs a new screen (in SwiftUI, a new `.id`). The
   screen closes itself with `screen.closeScreen()`: your `onClose`, on the
   main thread, or by default the navigation stack pops back to the screen
-  below it, or what presents it dismisses it. A SwiftUI app that shows it in
+  below it, or what presents it dismisses it. An app's root screen is neither
+  pushed nor presented, and iOS apps do not end themselves: it stays, and on
+  the 0.5 line the log says so once per screen. A screen opened without a
+  route closes in the same ways on the 0.5 line, with an empty route as on
+  Android. A SwiftUI app that shows it in
   a sheet or a NavigationStack passes `onClose` (`dismiss()`, or drop the
   path element), so its own state agrees.
 - **`RequestPolicy`** (K2, Android's rules): set `Keliver.shared.requestPolicy

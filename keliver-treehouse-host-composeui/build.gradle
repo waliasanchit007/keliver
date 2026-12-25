@@ -31,7 +31,10 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
     include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
   }
-  from(rootProject.file('scripts/templates/production-host/src/line-0.5/test/kotlin'))
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/test/kotlin')) {
+    // It needs the Android host's OkHttpHostHttp.kt and a local server: portal-relay's tests compile and run it.
+    exclude 'OkHttpHostHttpLevel2Test.kt'
+  }
   // The screen-reader check needs the JVM stand-in's counter and runComposeUiTest: this module only, never a scaffolded host.
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/test-jvm/kotlin'))
   filter { line -> line.replace('@@PACKAGE@@', 'hosttemplate').replace('@@OWNS_COIL_SINGLETON@@', 'true') }
@@ -82,6 +85,8 @@ kotlin {
         implementation projects.keliverComposeCoilComposeui
         implementation projects.keliverComposeCallsComposeui
         implementation libs.coil.compose.full
+        // SavedStateTest runs a real guest's `rememberSaveable` through this content.
+        implementation projects.keliverTreehouseGuest
       }
     }
   }

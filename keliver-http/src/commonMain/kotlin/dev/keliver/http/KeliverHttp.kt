@@ -15,6 +15,10 @@
  */
 package dev.keliver.http
 
+import dev.keliver.capabilities.HOST_HTTP_DEFAULT_TIMEOUT_SECONDS
+import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
+import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.withRequestTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -26,14 +30,42 @@ import kotlinx.serialization.json.Json
  * Usage:
  *
  * ```
- * val http = KeliverHttp(HostHttpProviderBridge.instance!!)
+ * val http = KeliverHttp(zipline.take<HostHttpProvider>(HOST_HTTP_SERVICE))
  * val quotes: List<Quote> = http.get("/quotes", mapOf("limit" to "20"))
  * val created: Quote = http.post("/quotes", NewQuote(text = "hello"))
  * ```
  *
+ * A query name or a header that comes more than once goes in a list of pairs,
+ * and bytes go through [getBytes], [postBytes] and [putBytes]:
+ *
+ * ```
+ * val tagged: List<Quote> = http.get("/quotes", listOf("tag" to "new", "tag" to "short"))
+ * val photo: ByteArray = http.getBytes("/photos/1")
+ * val saved: Photo = http.postBytes("/photos", png, contentType = "image/png")
+ * ```
+ *
+ * These need a host from 0.5.0 on. On an older one the call throws
+ * [HostHttpFailed] and nothing is sent, so nothing is lost silently;
+ * so does a body over [HOST_HTTP_MAX_BODY_BYTES].
+ *
+ * A request that got no answer (no network, too slow, refused by the host)
+ * throws [HostHttpFailed], whose `kind` says why. After `Offline` or `Timeout`
+ * it may have reached the server all the same: a POST may have been applied.
+ *
+ * Each request gets [HOST_HTTP_DEFAULT_TIMEOUT_SECONDS] for its whole answer;
+ * [withRequestTimeout] gives it longer or shorter, as Ktor's
+ * `timeout { requestTimeoutMillis = … }` does:
+ *
+ * ```
+ * withRequestTimeout(5.minutes) { http.postBytes<Saved>("/videos", video) }
+ * ```
+ *
+ * A large body needs longer: 10 MiB at 1 Mbit/s takes about 84 s. Cancelling the
+ * caller stops the request.
+ *
  * Non-2xx responses raise [KeliverHttpException]; the raw 4xx / 5xx body is
- * still accessible via [HostHttpProvider.execute] directly if the adopter
- * wants to handle status codes without exceptions.
+ * still accessible via [requestRaw] if the adopter wants to handle status
+ * codes without exceptions.
  *
  * Adopter ergonomics — wrap your endpoints in plain classes that take a
  * `KeliverHttp` in their constructor, the same way Retrofit interfaces are
@@ -52,15 +84,12 @@ public class KeliverHttp(
   public val provider: HostHttpProvider,
   public val json: Json = Json { ignoreUnknownKeys = true },
 ) {
-  /**
-   * Translate a raw [HttpResponse] into either the response body (for
-   * downstream typed deserialization) or a thrown [KeliverHttpException].
-   * Exposed `@PublishedApi internal` so the inline helpers below can call it.
-   */
+  /** Sends [request] and hands back a 2xx answer; any other status throws [KeliverHttpException]. */
   @PublishedApi
-  internal fun unwrap(response: HttpResponse): HttpResponse {
+  internal suspend fun send(request: HttpRequest): HttpResponse {
+    val response = provider.sendChecked(request)
     if (response.status !in 200..299) {
-      throw KeliverHttpException(response.status, response.body)
+      throw KeliverHttpException(response.status, response.text())
     }
     return response
   }
@@ -71,12 +100,29 @@ public class KeliverHttp(
     query: Map<String, String> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
   ): Res = json.decodeFromString(
-    unwrap(
-      provider.execute(
-        HttpRequest(method = "GET", path = path, query = query, headers = headers),
-      ),
-    ).body,
+    send(HttpRequest(method = "GET", path = path, query = query, headers = headers)).body,
   )
+
+  /** [get] with a [query] whose names may come more than once: `listOf("tag" to "a", "tag" to "b")`. */
+  public suspend inline fun <reified Res> get(
+    path: String,
+    query: List<Pair<String, String>>,
+    headers: List<Pair<String, String>> = emptyList(),
+  ): Res = json.decodeFromString(send(HttpRequest.of("GET", path, query, headers)).body)
+
+  /** Execute a GET and return the response body's bytes as the server sent them: an image, a PDF, a protobuf. */
+  public suspend fun getBytes(
+    path: String,
+    query: Map<String, String> = emptyMap(),
+    headers: Map<String, String> = emptyMap(),
+  ): ByteArray = send(HttpRequest(method = "GET", path = path, query = query, headers = headers, wantsBytes = true)).bytes()
+
+  /** [getBytes] with a [query] whose names may come more than once. */
+  public suspend fun getBytes(
+    path: String,
+    query: List<Pair<String, String>>,
+    headers: List<Pair<String, String>> = emptyList(),
+  ): ByteArray = send(HttpRequest.of("GET", path, query, headers, wantsBytes = true)).bytes()
 
   /**
    * Execute a POST with [body] JSON-encoded; parse the response as [Res].
@@ -89,17 +135,39 @@ public class KeliverHttp(
     query: Map<String, String> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
   ): Res = json.decodeFromString(
-    unwrap(
-      provider.execute(
-        HttpRequest(
-          method = "POST",
-          path = path,
-          query = query,
-          headers = JSON_CONTENT_TYPE + headers,
-          body = json.encodeToString(body),
-        ),
+    send(
+      HttpRequest(
+        method = "POST",
+        path = path,
+        query = query,
+        headers = withJsonContentType(headers),
+        body = json.encodeToString(body),
       ),
     ).body,
+  )
+
+  /** [post] with a [query] whose names may come more than once. */
+  public suspend inline fun <reified Req, reified Res> post(
+    path: String,
+    body: Req,
+    query: List<Pair<String, String>>,
+    headers: List<Pair<String, String>> = emptyList(),
+  ): Res = json.decodeFromString(
+    send(HttpRequest.of("POST", path, query, withJsonContentType(headers)).copy(body = json.encodeToString(body))).body,
+  )
+
+  /**
+   * Execute a POST with [body]'s bytes as they are, sent as [contentType]; parse the response as JSON of type [Res]
+   * ([requestRaw] with [HttpRequest.of] for an endpoint that answers anything else).
+   */
+  public suspend inline fun <reified Res> postBytes(
+    path: String,
+    body: ByteArray,
+    contentType: String = "application/octet-stream",
+    query: List<Pair<String, String>> = emptyList(),
+    headers: List<Pair<String, String>> = emptyList(),
+  ): Res = json.decodeFromString(
+    send(HttpRequest.of("POST", path, query, withContentType(contentType, headers), body)).body,
   )
 
   /**
@@ -113,17 +181,36 @@ public class KeliverHttp(
     query: Map<String, String> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
   ): Res = json.decodeFromString(
-    unwrap(
-      provider.execute(
-        HttpRequest(
-          method = "PUT",
-          path = path,
-          query = query,
-          headers = JSON_CONTENT_TYPE + headers,
-          body = json.encodeToString(body),
-        ),
+    send(
+      HttpRequest(
+        method = "PUT",
+        path = path,
+        query = query,
+        headers = withJsonContentType(headers),
+        body = json.encodeToString(body),
       ),
     ).body,
+  )
+
+  /** [put] with a [query] whose names may come more than once. */
+  public suspend inline fun <reified Req, reified Res> put(
+    path: String,
+    body: Req,
+    query: List<Pair<String, String>>,
+    headers: List<Pair<String, String>> = emptyList(),
+  ): Res = json.decodeFromString(
+    send(HttpRequest.of("PUT", path, query, withJsonContentType(headers)).copy(body = json.encodeToString(body))).body,
+  )
+
+  /** [postBytes] with PUT. */
+  public suspend inline fun <reified Res> putBytes(
+    path: String,
+    body: ByteArray,
+    contentType: String = "application/octet-stream",
+    query: List<Pair<String, String>> = emptyList(),
+    headers: List<Pair<String, String>> = emptyList(),
+  ): Res = json.decodeFromString(
+    send(HttpRequest.of("PUT", path, query, withContentType(contentType, headers), body)).body,
   )
 
   /** Execute a DELETE, parse the response body as JSON of type [Res]. */
@@ -132,12 +219,15 @@ public class KeliverHttp(
     query: Map<String, String> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
   ): Res = json.decodeFromString(
-    unwrap(
-      provider.execute(
-        HttpRequest(method = "DELETE", path = path, query = query, headers = headers),
-      ),
-    ).body,
+    send(HttpRequest(method = "DELETE", path = path, query = query, headers = headers)).body,
   )
+
+  /** [delete] with a [query] whose names may come more than once: `listOf("id" to "1", "id" to "2")`. */
+  public suspend inline fun <reified Res> delete(
+    path: String,
+    query: List<Pair<String, String>>,
+    headers: List<Pair<String, String>> = emptyList(),
+  ): Res = json.decodeFromString(send(HttpRequest.of("DELETE", path, query, headers)).body)
 
   /**
    * Execute a DELETE; ignore the response body (treat any 2xx as success,
@@ -150,11 +240,16 @@ public class KeliverHttp(
     query: Map<String, String> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
   ) {
-    unwrap(
-      provider.execute(
-        HttpRequest(method = "DELETE", path = path, query = query, headers = headers),
-      ),
-    )
+    send(HttpRequest(method = "DELETE", path = path, query = query, headers = headers))
+  }
+
+  /** [deleteUnit] with a [query] whose names may come more than once. */
+  public suspend fun deleteUnit(
+    path: String,
+    query: List<Pair<String, String>>,
+    headers: List<Pair<String, String>> = emptyList(),
+  ) {
+    send(HttpRequest.of("DELETE", path, query, headers))
   }
 
   /**
@@ -168,11 +263,7 @@ public class KeliverHttp(
     query: Map<String, String> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
   ): Res = json.decodeFromString(
-    unwrap(
-      provider.execute(
-        HttpRequest(method = "POST", path = path, query = query, headers = headers, body = null),
-      ),
-    ).body,
+    send(HttpRequest(method = "POST", path = path, query = query, headers = headers, body = null)).body,
   )
 
   /** Execute a PUT with no request body; parse the response as [Res]. */
@@ -181,20 +272,18 @@ public class KeliverHttp(
     query: Map<String, String> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
   ): Res = json.decodeFromString(
-    unwrap(
-      provider.execute(
-        HttpRequest(method = "PUT", path = path, query = query, headers = headers, body = null),
-      ),
-    ).body,
+    send(HttpRequest(method = "PUT", path = path, query = query, headers = headers, body = null)).body,
   )
 
   /**
    * Raw execute — returns the full [HttpResponse] without status-code mapping
    * or body deserialization. Use this when you need to inspect non-2xx
-   * responses without try/catch, or when the body isn't JSON.
+   * responses without try/catch, a response's headers, or a body that isn't
+   * JSON. [HttpRequest.of] makes a request with bytes or repeated names, for
+   * any method.
    */
   public suspend fun requestRaw(request: HttpRequest): HttpResponse =
-    provider.execute(request)
+    provider.sendChecked(request)
 
   @PublishedApi
   internal companion object {
@@ -205,5 +294,19 @@ public class KeliverHttp(
     @PublishedApi
     internal val JSON_CONTENT_TYPE: Map<String, String> =
       mapOf("Content-Type" to "application/json")
+
+    /** [headers], with `Content-Type: application/json` unless they name one, in any case. */
+    @PublishedApi
+    internal fun withJsonContentType(headers: Map<String, String>): Map<String, String> =
+      if (headers.keys.any { it.equals("Content-Type", ignoreCase = true) }) headers else JSON_CONTENT_TYPE + headers
+
+    @PublishedApi
+    internal fun withJsonContentType(headers: List<Pair<String, String>>): List<Pair<String, String>> =
+      withContentType("application/json", headers)
+
+    /** [headers], with `Content-Type:` [contentType] unless they name one: a caller's own is sent, and sent once. */
+    @PublishedApi
+    internal fun withContentType(contentType: String, headers: List<Pair<String, String>>): List<Pair<String, String>> =
+      if (headers.any { it.first.equals("Content-Type", ignoreCase = true) }) headers else listOf("Content-Type" to contentType) + headers
   }
 }

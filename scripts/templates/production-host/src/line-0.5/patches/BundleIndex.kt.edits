@@ -1,0 +1,8 @@
+The 0.5 line's edit to BundleIndex.kt (both hosts): the host binds storage too (patches/KeliverHost.kt.edits, patches/MainViewController.kt.edits),
+so an app's bridge cannot take that name.
+
+@@@FIND
+internal val HOST_SERVICE_NAMES = setOf("HostSqlDriver", "HostHttp")
+@@@WITH
+internal val HOST_SERVICE_NAMES = setOf("HostSqlDriver", dev.keliver.http.HOST_HTTP_SERVICE, dev.keliver.storage.HOST_STORAGE_SERVICE)
+@@@END

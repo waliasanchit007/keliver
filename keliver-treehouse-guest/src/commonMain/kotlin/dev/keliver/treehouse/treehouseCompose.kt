@@ -77,14 +77,28 @@ private class RedwoodZiplineTreehouseUi(
 
   private lateinit var saveableStateRegistry: SaveableStateRegistry
 
+  /** The types this screen cannot save that were reported. */
+  private val reportedTypes = mutableSetOf<String>()
+
   override fun start(host: ZiplineTreehouseUi.Host) {
     this.saveableStateRegistry = SaveableStateRegistry(
-      restoredValues = host.stateSnapshot?.content,
-      // Note: values will only be restored by SaveableStateRegistry if `canBeSaved` returns true.
-      // With current serialization mechanism of stateSnapshot, this field is always true, an update
-      // to lambda of this field might be needed when serialization mechanism of stateSnapshot
-      // is changed.
-      canBeSaved = { true },
+      restoredValues = host.stateSnapshot?.let { snapshot ->
+        try {
+          SavedValues.decode(snapshot.content)
+        } catch (e: Exception) {
+          // The host gives a bundle its own text only, so this is a bug here: a screen that starts clean beats one that never starts.
+          appLifecycle.report("the saved state could not be read, so the screen starts without it: ${e::class.simpleName}")
+          null
+        }
+      },
+      // Compose asks when a value is saved AND throws when the answer is no: a value this cannot save is left out by
+      // SavedValues instead, which tells the host its type, so a screen never crashes for it. A developer reads of it here, as the
+      // screen first composes, once for each type.
+      canBeSaved = { value ->
+        val unsavable = SavedValues.unsavable(value)
+        if (unsavable != null && reportedTypes.add(unsavable.type)) appLifecycle.report("Keliver: ${unsavable.advice}")
+        true
+      },
     )
 
     guestAdapter.initChangesSink(host)
@@ -116,8 +130,8 @@ private class RedwoodZiplineTreehouseUi(
   }
 
   override fun snapshotState(): StateSnapshot {
-    val savedState = saveableStateRegistry.performSave()
-    return StateSnapshot(savedState)
+    val encoded = SavedValues.encode(saveableStateRegistry.performSave())
+    return StateSnapshot(encoded.text, encoded.notSaved)
   }
 
   override fun close() {

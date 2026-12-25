@@ -167,6 +167,20 @@ public object KeliverHostFeatures {
   public const val HOST_SIGNALS_1: String = "keliver.hostSignals@1"
 
   /**
+   * The HTTP service's level 2 (keliver-capabilities' `HOST_HTTP_LEVEL`): the host's `HostHttpProvider` serves every field of
+   * a request, so a body of bytes, a query name or a header that comes more than once, and an answer in bytes. A host without
+   * it would drop those fields silently, so keliver-http refuses such a request in the guest, before it is sent, and says why.
+   * Level 1 (text, one value per name) has no feature: every host that binds the service serves it.
+   */
+  public const val HOST_HTTP_2: String = "keliver.hostHttp@2"
+
+  /**
+   * Key-value storage: the host binds keliver-storage's `HostStorage` under `HOST_STORAGE_SERVICE`. A guest that can do without
+   * storage reads this before it takes the service; one that cannot names `HostStorage@1` in `capabilities.txt`.
+   */
+  public const val HOST_STORAGE_1: String = "keliver.hostStorage@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -187,6 +201,8 @@ public object KeliverHostFeatures {
     ANIMATION_AUDIT_1 to emptySet(),
     THEME_SNAPSHOT_1 to emptySet(),
     HOST_SIGNALS_1 to emptySet(),
+    HOST_HTTP_2 to emptySet(),
+    HOST_STORAGE_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */

@@ -15,6 +15,7 @@
  */
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HostHttpResponse
+import dev.keliver.capabilities.HttpPair
 import dev.keliver.http.fixtures.HttpFixtureRedaction
 import java.io.File
 import java.net.Inet4Address
@@ -259,12 +260,15 @@ internal class HttpRecordingService(
     val method = request.method.uppercase()
     if (method !in upstream.allowedMethods) return failure(405, "method_not_allowed")
     val safePath = validateRecordPath(request.path) ?: return failure(400, "invalid_path")
+    // Bytes have no keys to redact, so they are never recorded: such an exchange is written
+    // into the fixture by hand (docs/DEBUG_HTTP_REPLAY.md), where the matcher checks it.
+    if (request.bodyBase64 != null || request.wantsBytes) return failure(422, "bytes_not_recorded")
     if ((request.body?.encodeToByteArray()?.size ?: 0) > MAX_RECORD_BODY_BYTES) {
       return failure(413, "request_too_large")
     }
     // A form body is never redacted, so one that carries a sensitive key (built-in or
     // configured) is refused before anything leaves the relay.
-    val contentType = request.headers.entries.firstOrNull { it.key.equals("content-type", ignoreCase = true) }?.value
+    val contentType = request.headerPairs().firstOrNull { it.name.equals("content-type", ignoreCase = true) }?.value
     if (
       request.body != null &&
       HttpFixtureRedaction.sensitiveFormKey(
@@ -299,16 +303,7 @@ internal class HttpRecordingService(
     if (upstream.authEnv != null && authValue.isNullOrBlank()) {
       return failure(424, "auth_unavailable")
     }
-    val outboundRequest = normalizedRequest.copy(
-      headers = normalizedRequest.headers.entries
-        .filter { (key) ->
-          val lower = key.lowercase()
-          lower in upstream.forwardHeaders &&
-            lower !in SENSITIVE_HTTP_HEADERS &&
-            lower !in HOP_BY_HOP_HEADERS
-        }
-        .associate { it.key.lowercase() to it.value },
-    )
+    val outboundRequest = normalizedRequest.withForwardedHeadersOnly(upstream)
 
     val rawResponse = try {
       outbound!!.execute(upstream, outboundRequest, addresses.toList(), authValue)
@@ -443,19 +438,24 @@ internal class HttpRecordingService(
     request: HostHttpRequest,
     upstream: HttpRecordingUpstream,
     sensitiveKeys: Set<String>,
-  ): HostHttpRequest = request.copy(
+  ): HostHttpRequest = request.withForwardedHeadersOnly(upstream).copy(
     query = request.query.mapValues { (key, value) ->
       if (isSensitiveHttpKey(key, sensitiveKeys)) "<redacted>" else value
     },
-    headers = request.headers.entries
-      .filter { (key) ->
-        val lower = key.lowercase()
-        lower in upstream.forwardHeaders &&
-          lower !in SENSITIVE_HTTP_HEADERS &&
-          lower !in HOP_BY_HOP_HEADERS
-      }
-      .associate { it.key.lowercase() to it.value },
+    repeatedQuery = request.repeatedQuery.map {
+      if (isSensitiveHttpKey(it.name, sensitiveKeys)) it.copy(value = "<redacted>") else it
+    },
     body = request.body?.let { redactSensitiveJson(it, sensitiveKeys) },
+  )
+
+  /** The headers that may leave the relay and enter a fixture, with lower-case names. */
+  private fun HostHttpRequest.withForwardedHeadersOnly(upstream: HttpRecordingUpstream): HostHttpRequest = copy(
+    headers = headers.entries
+      .filter { mayForward(it.key, upstream) }
+      .associate { it.key.lowercase() to it.value },
+    repeatedHeaders = repeatedHeaders
+      .filter { mayForward(it.name, upstream) }
+      .map { it.copy(name = it.name.lowercase()) },
   )
 
   private fun redactResponse(
@@ -464,6 +464,8 @@ internal class HttpRecordingService(
     sensitiveKeys: Set<String>,
   ): HostHttpResponse = response.copy(
     body = redactSensitiveJson(response.body, sensitiveKeys),
+    // Only `set-cookie` comes here, and no fixture holds it.
+    repeatedHeaders = emptyList(),
     headers = response.headers.entries
       .filter { (key) ->
         val lower = key.lowercase()
@@ -602,40 +604,22 @@ private class OkHttpRecordingTransport : RecordingTransport {
       .callTimeout(15, TimeUnit.SECONDS)
       .build()
 
-    val mediaType = request.headers.entries
-      .firstOrNull { it.key.equals("content-type", ignoreCase = true) }
+    val headers = request.headerPairs()
+    val mediaType = headers
+      .firstOrNull { it.name.equals("content-type", ignoreCase = true) }
       ?.value
       ?.toMediaTypeOrNull()
     val requestBody = request.body?.toRequestBody(mediaType)
       ?: if (request.method in setOf("POST", "PUT", "PATCH")) ByteArray(0).toRequestBody(mediaType) else null
     val builder = Request.Builder().url(url).method(request.method, requestBody)
-    request.headers.forEach { (name, value) ->
-      val lower = name.lowercase()
-      if (lower in upstream.forwardHeaders &&
-        lower !in SENSITIVE_HTTP_HEADERS &&
-        lower !in HOP_BY_HOP_HEADERS
-      ) {
-        builder.header(name, value)
-      }
+    headers.forEach { (name, value) ->
+      if (mayForward(name, upstream)) builder.addHeader(name, value)
     }
     if (authValue != null) builder.header(upstream.authHeader, upstream.authPrefix + authValue)
 
     client.newCall(builder.build()).execute().use { response ->
       return response.toPortableResponse(upstream)
     }
-  }
-
-  private fun buildTargetUrl(base: HttpUrl, request: HostHttpRequest): HttpUrl {
-    val combinedPath = base.encodedPath.trimEnd('/') + request.path
-    val builder = base.newBuilder().encodedPath(combinedPath).query(null)
-    request.query.entries.sortedBy { it.key }.forEach { (key, value) ->
-      builder.addQueryParameter(key, value)
-    }
-    val result = builder.build()
-    require(result.scheme == base.scheme && result.host == base.host && result.port == base.port) {
-      "target origin changed"
-    }
-    return result
   }
 
   private fun Response.toPortableResponse(upstream: HttpRecordingUpstream): HostHttpResponse {
@@ -661,6 +645,30 @@ private class OkHttpRecordingTransport : RecordingTransport {
     }.toMap()
     return HostHttpResponse(code, text, safeHeaders)
   }
+}
+
+internal fun buildTargetUrl(base: HttpUrl, request: HostHttpRequest): HttpUrl {
+  val combinedPath = base.encodedPath.trimEnd('/') + request.path
+  val builder = base.newBuilder().encodedPath(combinedPath).query(null)
+  // The sort is stable: a repeated name's values keep their order.
+  val query = request.query.map { (name, value) -> HttpPair(name, value) } + request.repeatedQuery
+  query.sortedBy { it.name }.forEach { (name, value) ->
+    builder.addQueryParameter(name, value)
+  }
+  val result = builder.build()
+  require(result.scheme == base.scheme && result.host == base.host && result.port == base.port) {
+    "target origin changed"
+  }
+  return result
+}
+
+private fun HostHttpRequest.headerPairs(): List<HttpPair> =
+  headers.map { (name, value) -> HttpPair(name, value) } + repeatedHeaders
+
+/** True for a header the upstream's configuration forwards, and that is neither a credential nor hop-by-hop. */
+private fun mayForward(name: String, upstream: HttpRecordingUpstream): Boolean {
+  val lower = name.lowercase()
+  return lower in upstream.forwardHeaders && lower !in SENSITIVE_HTTP_HEADERS && lower !in HOP_BY_HOP_HEADERS
 }
 
 internal fun validateRecordPath(path: String): String? {

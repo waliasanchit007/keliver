@@ -107,6 +107,26 @@ class DebugHttpReplayTest {
     assertEquals(listOf(DebugHttpReplayMiss(424, "profile", "POST", "/v1/profile", "no matching request")), misses)
   }
 
+  @Test fun aFixtureWithBytesAndRepeatedNamesReplaysWhole() = runTest {
+    val png = byteArrayOf(-119, 80, 78, 71, 0, -1)
+    val upload = HttpRequest.of("POST", "/photos", query = listOf("tag" to "new", "tag" to "sale"), body = png, wantsBytes = true)
+    val files = file(
+      """
+      {"request":{"method":"POST","path":"/photos","bodyBase64":"${upload.bodyBase64}","wantsBytes":true,
+         "repeatedQuery":[{"name":"tag","value":"new"},{"name":"tag","value":"sale"}]},
+       "response":{"status":201,"headers":{"content-type":"image/png"},"body":"","bodyBase64":"${upload.bodyBase64}"}}
+      """.trimIndent(),
+    )
+    val provider = replay("photos" to files).provider("photos")
+
+    val response = provider.execute(upload)
+    assertEquals(201, response.status)
+    assertEquals(png.toList(), response.bytes().toList())
+    // Without one of the fields it is another request, not the same one with a field lost.
+    assertEquals("no matching request", provider.execute(upload.copy(repeatedQuery = emptyList())).errorField("reason"))
+    assertEquals("no matching request", provider.execute(upload.copy(bodyBase64 = null)).errorField("reason"))
+  }
+
   @Test fun theFilesRedactedKeysApplyToTheLiveRequest() = runTest {
     // Recorded with `nickname` as an additional sensitive key: the file stores it redacted and
     // lists it, so the live value is redacted the same way before matching.

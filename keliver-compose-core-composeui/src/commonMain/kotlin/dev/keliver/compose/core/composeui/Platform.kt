@@ -56,7 +56,8 @@ internal class HostPlatform(
   val haptics: HapticFeedback,
 )
 
-internal object PlatformCommandsRemote : RemoteDispatcher<HostPlatform>, OncePerChannel {
+// Waits for shown content as focus does: `keyboard.show()` run under a saved frame would run before the focus command it follows.
+internal object PlatformCommandsRemote : RemoteDispatcher<HostPlatform>, OncePerChannel, WaitsForShownContent {
   override fun read(state: HostPlatform, member: Int): JsonElement? = null
 
   override suspend fun invoke(state: HostPlatform, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {

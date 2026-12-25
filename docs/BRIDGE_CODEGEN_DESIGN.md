@@ -257,8 +257,8 @@ frames), and rethrows anything else.
 
 - `closeScreen()` stays in the host kit (`dev.keliver.hostkit`). It is the host's action, not
   the app's, and moving it would break every guest built today.
-- `HostHttp` and its binding name are untouched (the guest-side kdoc's `"http"` and the hosts'
-  `"HostHttp"` disagree; that is a separate fix).
+- `HostHttp` and its binding name are untouched. (The guest-side kdoc said `"http"` and the hosts
+  `"HostHttp"`; fixed separately for 0.5.0, with one constant for both, `HOST_HTTP_SERVICE`.)
 - Nothing reaches the host templates. B5's host work, shipped in a tools release: a hook in
   Android's `bindServices` and in the iOS `Keliver` object for the app's own bridges, and the
   iOS framework exporting the contract module and `keliver-bridge`.

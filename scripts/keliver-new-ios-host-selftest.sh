@@ -817,6 +817,31 @@ MV="${KF%/*}/MainViewController.kt"
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverPlatformFrames.kt" | cmp -s - "${KF%/*}/KeliverPlatformFrames.kt" \
   && ok "NF5 A5: an app on 0.5.0 gets the cached first frame's calls in its iOS start, session() with a deprecated discardPrefetched(), the loading screen's frame, the route's key and its iOS platform file (off as shipped)" \
   || bad "NF5 A5: the iOS host's MainViewController.kt edits or KeliverPlatformFrames.kt of an app on 0.5.0"
+# The 0.5 line's services, as in the Android host: HostHttp level 2 and HostStorage over the guest's own database.
+[ -n "$PH" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { refused(it) }$' "${KF%/*}/IosHttp.kt" \
+  && grep -q '^    val answer = sendForAnswer(session, call, maxBodyBytes)$' "${KF%/*}/IosHttp.kt" && grep -q '^    return request.responseOf($' "${KF%/*}/IosHttp.kt" \
+  && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
+  && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)' "$MV" \
+  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, shared.storage)' "$MV" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverHostHttpAnswer.kt" | cmp -s - "${KF%/*}/KeliverHostHttpAnswer.kt" \
+  && grep -q "implementation 'dev.keliver:keliver-storage:0.5.0'" "$HF" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/UrlSessionHostHttpLevel2Test.kt" ] \
+  && ! grep -q 'HostStorage\|HOST_HTTP_CAPABILITY_2' "$H/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt" \
+  && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
+  && ok "HTTP and storage: an app on 0.5.0 gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database in its iOS host; the 0.4 line has neither" \
+  || bad "HTTP and storage: the 0.5 line's IosHttp.kt edits, KeliverHostHttpAnswer.kt, SqlHostStorage.kt, their bindings or their test, for an app on 0.5.0"
+# A screen opened without a route can close itself; one that iOS has no way to close (an app's root) says so once.
+[ -n "$PH" ] && grep -qF 'app.launchRoute(route?.encode().orEmpty(), ScreenHost(close))' "$MV" && ! grep -q 'route == null ||' "$MV" \
+  && grep -qF 'if (shownBy?.get()?.let(::closeShown) == false && !told) {' "$MV" && grep -q '^    return shown != null$' "$MV" \
+  && grep -q 'route == null ||' "$H/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt" \
+  && ok "close: on 0.5.0 a screen without a route can close itself in the iOS host, and a root screen says once that it stays; the 0.4 line calls launch() as before" \
+  || bad "close: the iOS host of an app on 0.5.0 does not give a screen without a route its close"
+# A screen's saved state: the log says when it was not saved (every build) and, for a developer, why it was not restored.
+[ -n "$PH" ] && grep -q "^  override fun guestStateNotSaved(reason: String) = log(\"a screen's state was not saved: " "$MV" \
+  && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$MV" | grep -q 'if (Keliver.showsDeveloperText) log(' \
+  && ok "an app on 0.5.0 logs on iOS what a screen did not save, and to a developer why a state was not restored" \
+  || bad "the iOS host's log lines for a screen's saved state, for an app on 0.5.0"
 # MS4-32 slice 2 (D1, D4): the iOS host is the generated root too: the generated libraries in iosMain, the ones HostFeatures.kt
 # reads (the shared source set, which also compiles for the JVM target) in a commonMain block, the levels in commonMain, the
 # renderers in iosMain; pickers and overlays are the "no-" files without the flags.
@@ -832,6 +857,10 @@ sub05() { sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/groups/$1
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-ios/src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
   && ok "MS4-32: an app on 0.5.0 gets the generated root in its iOS host (core, coil, values, icons-core; no pickers, no overlays, no keliver-material)" \
   || bad "MS4-32: the generated iOS host of an app on 0.5.0: $(grep -hE 'keliver-compose|commonMain' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+[ "$(grep -c 'MessageScreen(platformLoadingLabel(), null' "$MV")" = 2 ] && ! grep -q 'MessageScreen("Loading…"' "$MV" \
+  && [ "$(grep -c "implementation 'dev.keliver:keliver-widget-composeui:0.5.0'" "$HF")" = 2 ] \
+  && ok "accessibility: an app on 0.5.0 gets the translated label on its iOS loading screen" \
+  || bad "accessibility: the iOS loading screen's label, or the swap's widget-composeui dependency, for an app on 0.5.0"
 IH="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host"
 grep -qx 'internal const val PAD_ROOT: Boolean = false' "$IH/HostConfig.kt" \
   && grep -q 'public fun viewController(safeArea: Boolean = PAD_ROOT): UIViewController' "$IH/MainViewController.kt" \

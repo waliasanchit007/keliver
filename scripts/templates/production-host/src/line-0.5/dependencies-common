@@ -1,4 +1,5 @@
 implementation 'dev.keliver:keliver-compose:@@KELIVER_VERSION@@'
+implementation 'dev.keliver:keliver-widget-composeui:@@KELIVER_VERSION@@'
 implementation 'dev.keliver:keliver-compose-core-composeui:@@KELIVER_VERSION@@'
 implementation 'dev.keliver:keliver-compose-coil-composeui:@@KELIVER_VERSION@@'
 implementation 'dev.keliver:keliver-compose-calls-composeui:@@KELIVER_VERSION@@'

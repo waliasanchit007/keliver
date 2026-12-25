@@ -20,6 +20,13 @@ drift from what compiles.
 - **A screen is an ordinary composable**: parameters in, callbacks out. Only a screen that you edit in
   the portal's visual editor needs Screen / Presenter / Bindings (Style B). The guide has an example of
   each, and the build compiles both.
+- **What a screen saves survives** a rotation and a process death on Android, as in Compose:
+  `rememberSaveable`, and the back stack of `rememberKeliverNavController` (its routes `@Serializable`, as
+  Navigation's). An enum needs a `Saver`; the guest's log says so, with the line to write, as the screen
+  first composes ([`DEVICE_HOST.md`](DEVICE_HOST.md), "What a screen saves"). One call may no longer
+  compile: `rememberKeliverNavController(start)` in a function of your own that is generic in the route
+  (`fun <R : Any> App(start: R)`) cannot find the route's serializer. Make that function
+  `inline` with a `reified R`, or pass `routeSerializer = …`.
 
 ## What a first app needs
 

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import dev.keliver.capabilities.HOST_HTTP_CAPABILITY
+import dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2
 import dev.keliver.portal.render.PreviewPersona
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -54,8 +55,9 @@ public object PreviewCapabilities {
   public fun statusOf(cap: String): CapStatus = statusOf(cap, persona = null)
 
   public fun statusOf(cap: String, persona: PreviewPersona?): CapStatus =
-    if (cap == HOST_HTTP_CAPABILITY) {
-      httpStatus(persona)
+    if (cap == HOST_HTTP_CAPABILITY || cap == HOST_HTTP_CAPABILITY_2) {
+      // Fixtures replay every field of both levels.
+      httpStatus(persona).copy(name = cap)
     } else {
       persona?.fixtureStates()?.get(cap)?.let {
         CapStatus(cap, real = true, note = "persona fixture: $it")

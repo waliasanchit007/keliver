@@ -19,7 +19,7 @@ wasm target, while `keliver-http-fixtures` stays Zipline-free for the wasm edito
 ```kotlin
 val replay = DebugHttpReplay(mapOf("review" to reviewJson, "empty" to emptyJson))
 val http: DebugHttpReplayProvider = replay.provider("review") { miss -> log(miss) }
-zipline.bind<HostHttpProvider>("HostHttp", http)
+zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, http)
 // Later, for the next named state through the same binding:
 http.startSession("empty")
 ```
@@ -36,8 +36,11 @@ http.startSession("empty")
 ### The same answers as the relay
 
 Matching is `HttpFixtureMatcher`'s (normalised method, path, sorted query, the set's
-`matchHeaders`, redacted body), and loading follows the relay's `HttpReplayService`. A recorded
-response is returned unchanged, including a recorded 4xx or 5xx. Every other answer has the
+`matchHeaders`, redacted body), bytes and repeated names included
+([`PORTAL_USAGE.md`](PORTAL_USAGE.md), "Deterministic HTTP replay"), and loading follows the relay's
+`HttpReplayService`. A recorded response is returned unchanged, including a recorded 4xx or 5xx, except
+that its body comes as bytes when the request asked for bytes, and as text otherwise. A host that binds this
+provider declares `keliver.hostHttp@2`, or its guests refuse to send bytes. Every other answer has the
 relay's status and the relay's error JSON (`{"error":"replay_miss","fixtureSet",...,"reason"}`),
 and is also passed to `onMiss`:
 
