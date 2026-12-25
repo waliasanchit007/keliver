@@ -376,6 +376,28 @@ class KeliverNavIdleTest {
   }
 
   @Test
+  fun aReturnToTheFrontForgetsTheTooSlowMarkAndItsStrikes() = runTest {
+    val idle = KeliverNavIdle(ready = { true })
+    val r = rig(idle)
+    try {
+      r.nav.kindController.timeSource = ScriptedTime(250, 250, 250) // two that mark it, then one after the return
+      r.quiet()
+      r.quiet()
+      assertTrue(r.kind in r.nav.kindController.tooSlow)
+      idle.appInFront(false)
+      idle.appInFront(true)
+      r.quiet() // nothing else changed: the driver wakes because the mark went
+      assertFalse(r.kind in r.nav.kindController.tooSlow, "one strike after the return, not the third in a row")
+      assertEquals(3, r.calls().size, "prepared again, and the slow call dropped it: ${r.recorded.events}")
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size, "and again, to the end")
+      assertEquals(0, r.nav.pendingCalls)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
   fun oneSlowMomentUnderTheIdleGateIsPreparedAgainAndKeptWhenItIsFast() = runTest {
     val r = rig(KeliverNavIdle(ready = { true }))
     try {

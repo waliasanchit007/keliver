@@ -86,7 +86,8 @@ private object PlaceholderItem
 /**
  * A key per item of a lazy container. Compose throws on a key used twice, and a released host cannot be patched while a server's
  * data may repeat an id, so one item gets the key and the others are keyed by their place, as a placeholder is. Reported once and
- * without the key: it is the server's data (a customer's number), and a report may leave the device.
+ * without the key: it is the server's data (a customer's number), and a report may leave the device. The report names the list
+ * indexes of one repeat, which is enough to find it.
  *
  * The one is the item that had the key at the last call ([holders]: key to list index), else the first. The list follows its first
  * visible row by key, so an earlier repeat that the window grows up to hold must not take the key from it.
@@ -94,6 +95,7 @@ private object PlaceholderItem
 private fun lazyKeys(items: LazyItems, holders: MutableMap<String, Int>): (Int) -> Any {
   val holder = HashMap<String, Int>()
   val byPlace = HashSet<Int>()
+  var repeat: Pair<Int, Int>? = null
   for (i in 0 until items.size) {
     val key = items.child(i)?.key ?: continue
     val index = items.indexOf(i)
@@ -106,10 +108,16 @@ private fun lazyKeys(items: LazyItems, holders: MutableMap<String, Int>): (Int) 
       }
       else -> byPlace.add(index)
     }
+    if (other != null && repeat == null) repeat = other to index
   }
   holders.clear()
   holders.putAll(holder)
-  if (byPlace.isNotEmpty()) reportMismatchOnce("a lazy list has two items with one key, where Compose throws; the others are keyed by their place")
+  repeat?.let { (first, second) ->
+    GeneratedMismatches.report(
+      "a lazy list has two items with one key (at indexes $first and $second), where Compose throws; the others are keyed by their place",
+      onceAs = "a lazy list has two items with one key",
+    )
+  }
   return { index -> items.at(index)?.key?.takeUnless { index in byPlace } ?: "\u0000$index" }
 }
 
