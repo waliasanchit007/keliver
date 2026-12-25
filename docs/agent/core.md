@@ -443,7 +443,9 @@ These names exist in the guest so that using one fails to compile with a message
 - `AndroidView`: AndroidView embeds a native View, and a guest has no Android. Use an app component (a widget the host registers) instead.
 - `BitmapPainter`: an ImageBitmap does not cross to the host. Use AsyncImage with a URL, an icon of the icon group, or an app component.
 - `Divider`: Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height.
-- `Font`: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a font the host registers.
+- `Font`: Compose resources are packaged with the app, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
+- `Font`: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
+- `FontFamily`: a guest has no font files to make a family of. Use the theme's typography, a generic family (FontFamily.Serif), or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
 - `HorizontalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. Use FirstBaseline or LastBaseline, or an app component.
 - `Layout`, `SubcomposeLayout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - `Layout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
@@ -464,6 +466,8 @@ These names exist in the guest so that using one fails to compile with a message
 - `colorResource`: colorResource reads Android resources, and a guest has none. Use a Color in the guest, or a MaterialTheme colour.
 - `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
 - `dimensionResource`: dimensionResource reads Android resources, and a guest has none. Use a Dp in the guest.
+- `dynamicDarkColorScheme`: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).
+- `dynamicLightColorScheme`: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).
 - `findRootCoordinates`, `positionOnScreen`: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.
 - `layout`, `layoutId`: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, paddingFromBaseline, size or offset, Row/Column/Box with weight and align, or an app component.
 - `painterResource`: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.
@@ -492,7 +496,6 @@ These names exist in the guest so that using one fails to compile with a message
 ### curated
 
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
-- `ProvideTextStyle`: a guest cannot provide a text style yet: the host's widgets read it where they draw (a Button sets its own inside it), so one kept in the guest would draw differently. Pass the style to each text: `Text(..., style = style)`.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
 
 ### Parameter types that do not cross
