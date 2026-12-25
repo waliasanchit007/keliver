@@ -884,7 +884,11 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
-### U58. `AnnotatedString`: what the guest's rich text does not carry yet — OPEN, RECORDED (found 2026-12-09, MS4-49)
+### U58. `AnnotatedString`: the wire is final for 0.5.0; the differences from Compose are recorded (found 2026-12-09, MS4-49; ruled 2026-12-25)
+
+**The maintainer's ruling, 2026-12-25:** "The AnnotatedString wire is final for 0.5.0: it carries every field Compose has, a
+later field is a new top-level key, and D1's strings are read back by a test." D1 is
+`keliver-compose-core-composeui/src/jvmTest/resources/released/released-strings.jsonl`, read by `ReleasedStringsTest`.
 
 `Text(AnnotatedString)` and `BasicText(AnnotatedString)` with `buildAnnotatedString`, span styles, `LinkAnnotation.Url` and
 `Clickable` (with their listeners in the guest) and `InlineTextContent` are built (docs/COMPOSE_GENERATOR_DESIGN.md §38). What
