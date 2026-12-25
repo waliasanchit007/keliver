@@ -140,7 +140,8 @@ class GridSpansTest {
 
   /** The count behind "a grid of 10,000 items stays cheap": one evaluation per item per content, none per scroll. */
   @Test fun tenThousandItemsAreEvaluatedOnceAndNotForAScroll() = runTest {
-    var evaluated = 0
+    // Not a `var`: Compose does not remember a lambda that captures one, and a new content block is evaluated again, as in Compose.
+    val evaluated = IntArray(1)
     var wide by mutableIntStateOf(10)
     var window: LazyWindow? = null
     val harness = Harness(this) {
@@ -148,7 +149,7 @@ class GridSpansTest {
         items(
           10_000,
           span = {
-            evaluated++
+            evaluated[0]++
             GridItemSpan(if (it % wide == 0) maxLineSpan else 1)
           },
         ) { }
@@ -156,7 +157,7 @@ class GridSpansTest {
     }
     try {
       val w = window!!
-      assertEquals(10_000, evaluated)
+      assertEquals(10_000, evaluated[0])
       assertEquals("0,1*9,".repeat(999) + "0", w.spans, "a wide item in every ten: six characters each, 6 KB in all")
       assertNull(w.lanes, "Fixed says how many cells a line has")
 
@@ -164,11 +165,11 @@ class GridSpansTest {
         w.onViewport(first, first + 15, 0)
         harness.settle()
       }
-      assertEquals(10_000, evaluated, "a hundred reports moved the window and evaluated nothing")
+      assertEquals(10_000, evaluated[0], "a hundred reports moved the window and evaluated nothing")
 
       wide = 20
       harness.settle()
-      assertEquals(20_000, evaluated, "a span reads the state: evaluated again, once")
+      assertEquals(20_000, evaluated[0], "a span reads the state: evaluated again, once")
       assertEquals("0,1*19,".repeat(499) + "0", w.spans)
     } finally {
       harness.close()

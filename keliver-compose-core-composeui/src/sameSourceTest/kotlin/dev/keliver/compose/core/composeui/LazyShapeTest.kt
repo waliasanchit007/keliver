@@ -126,6 +126,7 @@ class LazyShapeTest {
   @Test fun aListWithUnreadableTextsShowsEveryRow() = runComposeUiTest {
     val shape = LazyShape()
     val window = ScopedChildren()
+    var last = -1
     val reports = reported {
       shape.sticky("?")
       shape.pinned("?")
@@ -134,10 +135,11 @@ class LazyShapeTest {
         val state = rememberLazyListState()
         val host = rememberLazyHost(state, shape = shape)
         Box(Modifier.size(300.dp, 400.dp)) { LazyColumn(state = state) { lazyWindow(window, 0, 2, host) } }
-        ReportLazyViewport(host) { _, last, _ -> assertEquals(4, last) }
+        ReportLazyViewport(host) { _, lastIndex, _ -> last = lastIndex }
       }
       waitForIdle()
     }
+    assertEquals(4, last, "the three rows and the two placeholders after them")
     assertEquals(2, reports.size, "$reports")
   }
 }
