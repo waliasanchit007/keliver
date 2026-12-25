@@ -312,6 +312,7 @@ public fun SearchBar(
   onExpandedChange: (kotlin.Boolean) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   shape: dev.keliver.compose.ui.graphics.Shape = SearchBarDefaults.inputFieldShape,
+  colors: dev.keliver.compose.material3.SearchBarColors = SearchBarDefaults.colors(),
   tonalElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.TonalElevation,
   shadowElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.ShadowElevation,
   windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
@@ -319,6 +320,7 @@ public fun SearchBar(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = SearchBarDefaults.inputFieldShape
+  val default_colors = SearchBarDefaults.colors()
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
@@ -328,6 +330,7 @@ public fun SearchBar(
     expanded = expanded,
     onExpandedChange = onExpandedChange,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SearchBarColors(it) },
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
@@ -337,21 +340,6 @@ public fun SearchBar(
   )
 }
 
-@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun SearchBar(
-  inputField: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  expanded: kotlin.Boolean,
-  onExpandedChange: (kotlin.Boolean) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  shape: dev.keliver.compose.ui.graphics.Shape = SearchBarDefaults.inputFieldShape,
-  colors: dev.keliver.compose.material3.SearchBarColors = TODO("unreachable"),
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.TonalElevation,
-  shadowElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.ShadowElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
-
 /** [Material Design search](https://m3.material.io/components/search/overview) A search bar represents a floating search field that allows users to enter a keyword or phrase and get relevant information. */
 @androidx.compose.runtime.Composable
 public fun DockedSearchBar(
@@ -360,12 +348,14 @@ public fun DockedSearchBar(
   onExpandedChange: (kotlin.Boolean) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   shape: dev.keliver.compose.ui.graphics.Shape = SearchBarDefaults.dockedShape,
+  colors: dev.keliver.compose.material3.SearchBarColors = SearchBarDefaults.colors(),
   tonalElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.TonalElevation,
   shadowElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.ShadowElevation,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = SearchBarDefaults.dockedShape
+  val default_colors = SearchBarDefaults.colors()
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
   val here = androidx.compose.runtime.currentComposer
@@ -374,6 +364,7 @@ public fun DockedSearchBar(
     expanded = expanded,
     onExpandedChange = onExpandedChange,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SearchBarColors(it) },
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     content = dev.keliver.compose.wire.placeSlotIn("DockedSearchBar.content", content) { f -> f(ColumnScopeInstanceOverlays) },
@@ -381,20 +372,6 @@ public fun DockedSearchBar(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun DockedSearchBar(
-  inputField: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  expanded: kotlin.Boolean,
-  onExpandedChange: (kotlin.Boolean) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  shape: dev.keliver.compose.ui.graphics.Shape = SearchBarDefaults.dockedShape,
-  colors: dev.keliver.compose.material3.SearchBarColors = TODO("unreachable"),
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.TonalElevation,
-  shadowElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.ShadowElevation,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Material TooltipBox that wraps a composable with a tooltip. */
 @androidx.compose.runtime.Composable

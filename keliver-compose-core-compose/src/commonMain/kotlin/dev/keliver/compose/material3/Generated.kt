@@ -77,6 +77,7 @@ import dev.keliver.compose.core.compose.GenRangeSlider1
 import dev.keliver.compose.core.compose.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.compose.GenScaffold1
 import dev.keliver.compose.core.compose.GenScrollableTabRow1
+import dev.keliver.compose.core.compose.GenSearchBarDefaultsInputField1
 import dev.keliver.compose.core.compose.GenSecondaryScrollableTabRow1
 import dev.keliver.compose.core.compose.GenSecondaryTabRow1
 import dev.keliver.compose.core.compose.GenSecureTextField1
@@ -3839,6 +3840,158 @@ public object ExposedDropdownMenuDefaults {
     val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
     GenExposedDropdownMenuDefaultsTrailingIcon1(
       expanded = expanded,
+      modifierEvent = split.events,
+      modifier = split.modifier,
+    )
+  }
+}
+
+/** The guest's `androidx.compose.material3.SearchBarDefaults`: the members the generated API names (design §5–§7). */
+public object SearchBarDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  @Deprecated("Compose: Renamed to TonalElevation. Not to be confused with ShadowElevation.", ReplaceWith("TonalElevation"))
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val InputFieldHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ShadowElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Creates a [SearchBarColors] that represents the different colors used in parts of the search bar in different states. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    dividerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.outline,
+    inputFieldColors: dev.keliver.compose.material3.TextFieldColors = inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, ),
+  ): dev.keliver.compose.material3.SearchBarColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (MaterialTheme.colorScheme.surfaceContainerHigh)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (dividerColor != (MaterialTheme.colorScheme.outline)) args[2] = dev.keliver.compose.wire.defaultsArg(dividerColor.atThisPlace(here))
+    if (inputFieldColors != (inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, ))) args[3] = dev.keliver.compose.wire.defaultsArg(inputFieldColors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) })
+    return dev.keliver.compose.material3.SearchBarColors(dev.keliver.compose.wire.defaultsCallHere(104, args))
+  }
+
+  /** A reference: the host reads `SearchBarDefaults.dockedShape` where the widget renders. */
+  public val dockedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsShapeHere("SearchBarDefaults.dockedShape")
+
+  @Deprecated("Keliver: `SearchBarDefaults.enterAlwaysSearchBarScrollBehavior`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun enterAlwaysSearchBarScrollBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `SearchBarDefaults.fullScreenShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val fullScreenShape: Nothing get() = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `SearchBarDefaults.fullScreenWindowInsets`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val fullScreenWindowInsets: Nothing get() = throw UnsupportedOperationException()
+
+  /** Creates a [TextFieldColors] that represents the different colors used in the search bar input field in different states. */
+  @androidx.compose.runtime.Composable
+  public fun inputFieldColors(
+    focusedTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    cursorColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    focusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    unfocusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    focusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    focusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    focusedPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f ),
+    focusedSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f ),
+    focusedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+  ): dev.keliver.compose.material3.TextFieldColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    val here = androidx.compose.runtime.currentComposer
+    if (focusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor.atThisPlace(here))
+    if (unfocusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor.atThisPlace(here))
+    if (disabledTextColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace(here))
+    if (cursorColor != (MaterialTheme.colorScheme.primary)) args[4] = dev.keliver.compose.wire.defaultsArg(cursorColor.atThisPlace(here))
+    if (focusedLeadingIconColor != (MaterialTheme.colorScheme.onSurface)) args[6] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor.atThisPlace(here))
+    if (unfocusedLeadingIconColor != (MaterialTheme.colorScheme.onSurface)) args[7] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[8] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (focusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[9] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor.atThisPlace(here))
+    if (unfocusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[10] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[11] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
+    if (focusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor.atThisPlace(here))
+    if (unfocusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor.atThisPlace(here))
+    if (disabledPlaceholderColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[14] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor.atThisPlace(here))
+    if (focusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[15] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor.atThisPlace(here))
+    if (unfocusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[16] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor.atThisPlace(here))
+    if (disabledPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f ))) args[17] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor.atThisPlace(here))
+    if (focusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[18] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor.atThisPlace(here))
+    if (unfocusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[19] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor.atThisPlace(here))
+    if (disabledSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f ))) args[20] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor.atThisPlace(here))
+    if (focusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHigh)) args[21] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor.atThisPlace(here))
+    if (unfocusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHigh)) args[22] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor.atThisPlace(here))
+    if (disabledContainerColor != (MaterialTheme.colorScheme.surfaceContainerHigh)) args[23] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.defaultsCallHere(105, args))
+  }
+
+  /** A reference: the host reads `SearchBarDefaults.inputFieldShape` where the widget renders. */
+  public val inputFieldShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsShapeHere("SearchBarDefaults.inputFieldShape")
+
+  /** A reference: the host reads `SearchBarDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("SearchBarDefaults.windowInsets")
+
+  /** A text field to input a query in a search bar. */
+  @androidx.compose.runtime.Composable
+  public fun InputField(
+    query: kotlin.String,
+    onQueryChange: (kotlin.String) -> kotlin.Unit,
+    onSearch: (kotlin.String) -> kotlin.Unit,
+    expanded: kotlin.Boolean,
+    onExpandedChange: (kotlin.Boolean) -> kotlin.Unit,
+    modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+    enabled: kotlin.Boolean = true,
+    placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+    leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+    trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+    colors: dev.keliver.compose.material3.TextFieldColors = inputFieldColors(),
+    interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  ) {
+    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+    val default_colors = inputFieldColors()
+    val queryAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val here = androidx.compose.runtime.currentComposer
+    GenSearchBarDefaultsInputField1(
+      query = query,
+      queryAnswered = queryAnswered.intValue,
+      onQueryChange = { v -> queryAnswered.intValue++; onQueryChange(v) },
+      onSearch = onSearch,
+      expanded = expanded,
+      onExpandedChange = onExpandedChange,
+      enabled = enabled,
+      placeholder = dev.keliver.compose.wire.placeSlot("SearchBarDefaults.InputField.placeholder", placeholder) { f -> f() },
+      placeholderPresent = placeholder != null,
+      leadingIcon = dev.keliver.compose.wire.placeSlot("SearchBarDefaults.InputField.leadingIcon", leadingIcon) { f -> f() },
+      leadingIconPresent = leadingIcon != null,
+      trailingIcon = dev.keliver.compose.wire.placeSlot("SearchBarDefaults.InputField.trailingIcon", trailingIcon) { f -> f() },
+      trailingIconPresent = trailingIcon != null,
+      colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
       modifierEvent = split.events,
       modifier = split.modifier,
     )

@@ -133,6 +133,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
     "dev.keliver.compose.material3.SearchBar#7" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (SearchBarDefaults.inputFieldShape)
+      val colors = a.value("colors", dev.keliver.compose.material3.SearchBarColors.Codec) ?: (SearchBarDefaults.colors())
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.TonalElevation)
       val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.ShadowElevation)
       val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
@@ -142,6 +143,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         onExpandedChange = a.action1("onExpandedChange"),
         modifier = modifier,
         shape = shape,
+        colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         windowInsets = windowInsets,
@@ -151,6 +153,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
     "dev.keliver.compose.material3.DockedSearchBar#8" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (SearchBarDefaults.dockedShape)
+      val colors = a.value("colors", dev.keliver.compose.material3.SearchBarColors.Codec) ?: (SearchBarDefaults.colors())
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.TonalElevation)
       val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.ShadowElevation)
       dev.keliver.compose.material3.DockedSearchBar(
@@ -159,6 +162,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         onExpandedChange = a.action1("onExpandedChange"),
         modifier = modifier,
         shape = shape,
+        colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         content = { slots.Render("content", this) },

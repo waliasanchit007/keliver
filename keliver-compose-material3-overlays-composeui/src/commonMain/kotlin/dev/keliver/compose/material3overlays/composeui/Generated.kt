@@ -476,6 +476,8 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
   override fun onExpandedChange(onExpandedChange: ((kotlin.Boolean) -> Unit)?) { if (p_onExpandedChange != onExpandedChange) { p_onExpandedChange = onExpandedChange; version++ } }
   private var p_shape: Any? = null
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SearchBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_tonalElevation: Any? = null
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_shadowElevation: Any? = null
@@ -490,6 +492,7 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
       val expanded = (p_expanded as kotlin.Boolean)
       val onExpandedChange = (p_onExpandedChange as ((kotlin.Boolean) -> Unit)?) ?: { _ -> }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SearchBarDefaults.inputFieldShape
+      val colors = (p_colors as dev.keliver.compose.material3.SearchBarColors?)?.toCompose() ?: SearchBarDefaults.colors()
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.ShadowElevation
       val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: SearchBarDefaults.windowInsets
@@ -499,6 +502,7 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
         onExpandedChange = onExpandedChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSearchBar1),
         shape = shape,
+        colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         windowInsets = windowInsets,
@@ -522,6 +526,8 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
   override fun onExpandedChange(onExpandedChange: ((kotlin.Boolean) -> Unit)?) { if (p_onExpandedChange != onExpandedChange) { p_onExpandedChange = onExpandedChange; version++ } }
   private var p_shape: Any? = null
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SearchBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_tonalElevation: Any? = null
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_shadowElevation: Any? = null
@@ -534,6 +540,7 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
       val expanded = (p_expanded as kotlin.Boolean)
       val onExpandedChange = (p_onExpandedChange as ((kotlin.Boolean) -> Unit)?) ?: { _ -> }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SearchBarDefaults.dockedShape
+      val colors = (p_colors as dev.keliver.compose.material3.SearchBarColors?)?.toCompose() ?: SearchBarDefaults.colors()
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.ShadowElevation
       androidx.compose.material3.DockedSearchBar(
@@ -542,6 +549,7 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
         onExpandedChange = onExpandedChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDockedSearchBar1),
         shape = shape,
+        colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         content = { this@ComposeUiGenDockedSearchBar1.content.RenderPlace(this, window = false) },

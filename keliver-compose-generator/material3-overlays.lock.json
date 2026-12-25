@@ -156,9 +156,11 @@
         "shape": 2,
         "tonalElevation": 2,
         "shadowElevation": 2,
-        "content": 2
+        "content": 2,
+        "colors": 9
       },
       "defaults": {
+        "colors": "SearchBarDefaults.colors()",
         "shadowElevation": "SearchBarDefaults.ShadowElevation",
         "shape": "SearchBarDefaults.dockedShape",
         "tonalElevation": "SearchBarDefaults.TonalElevation"
@@ -363,9 +365,11 @@
         "tonalElevation": 2,
         "shadowElevation": 2,
         "content": 2,
-        "windowInsets": 6
+        "windowInsets": 6,
+        "colors": 9
       },
       "defaults": {
+        "colors": "SearchBarDefaults.colors()",
         "shadowElevation": "SearchBarDefaults.ShadowElevation",
         "shape": "SearchBarDefaults.inputFieldShape",
         "tonalElevation": "SearchBarDefaults.TonalElevation",

@@ -80,6 +80,16 @@ class Material3Part2Test {
     assertEquals(3, Regex("""rememberReconciledValue\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
   }
 
+  /** §58: a search bar's field has only a `String` overload in Compose: the reconciled text itself, and what was typed goes before `onSearch`. */
+  @Test fun theSearchFieldReconcilesItsQueryAsAString() {
+    val field = host.substringAfter("internal class ComposeUiGenSearchBarDefaultsInputField1 ").substringBefore("\n}\n")
+    assertTrue("val reconciled = rememberReconciledString(query, p_queryAnswered, onQueryChange)" in field, field)
+    assertTrue(Regex("""query = reconciled\.value,\s+onQueryChange = reconciled\.onValueChange,\s+onSearch = searches,""").containsMatchIn(field), field)
+    assertTrue(Regex("""val searches: .* flushHeld\(.*\); onSearch\(text\) \}""").containsMatchIn(field), field)
+    // A default that calls a function of its own object by its bare name (`inputFieldColors()`) is imported from that object.
+    assertTrue("import androidx.compose.material3.SearchBarDefaults.inputFieldColors\n" in host)
+  }
+
   // The config's own checks (MS4-17, L3 and N6): each `require` has a test.
   private fun config(extra: String, declarations: String = "\"androidx.compose.material3.Foo(value,onValueChange)\""): File =
     File.createTempFile("cfg", ".json").also {

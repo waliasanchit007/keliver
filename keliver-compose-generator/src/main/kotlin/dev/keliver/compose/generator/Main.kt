@@ -157,8 +157,7 @@ fun loadConfig(file: File): Config {
     val reconcileUnknown = c.reconcileStringValue.filter { it !in c.declarations }
     require(reconcileUnknown.isEmpty()) { "reconcileStringValue: not in declarations: $reconcileUnknown" }
     for (spec in c.reconcileStringValue) {
-      val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
-      require("value" in names && "onValueChange" in names) { "reconcileStringValue: $spec needs value and onValueChange" }
+      require(TypeMap.reconciledParam(spec) != null) { "reconcileStringValue: $spec needs value and onValueChange (or query and onQueryChange)" }
     }
     val unknownHandWritten = c.handWrittenRemoteObjects.filter { it !in KNOWN_HAND_WRITTEN_REMOTE }
     require(unknownHandWritten.isEmpty()) {
@@ -367,7 +366,7 @@ fun generate(
   TypeMap.hostConstants += config.hostConstants
   TypeMap.reportsInteraction = "Interaction" in config.extraModifiers || config.interactionSources
   TypeMap.reconciled.clear()
-  TypeMap.reconciled += config.reconcileStringValue
+  TypeMap.reconciled += config.reconcileStringValue.associateWith { TypeMap.reconciledParam(it)!! }
   TypeMap.handWrittenRemote.clear()
   TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
   TypeMap.remoteState += config.handWrittenRemoteObjects

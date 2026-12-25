@@ -1723,6 +1723,25 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         modifier = modifier,
       )
     }
+    "dev.keliver.compose.material3.InputField#137" -> {
+      val query = a.string("query") ?: return a.missing("query")
+      val expanded = a.bool("expanded") ?: return a.missing("expanded")
+      val enabled = a.bool("enabled") ?: (true)
+      val colors = a.value("colors", dev.keliver.compose.material3.TextFieldColors.Codec) ?: (inputFieldColors())
+      dev.keliver.compose.material3.SearchBarDefaults.InputField(
+        query = query,
+        onQueryChange = a.action1("onQueryChange"),
+        onSearch = a.action1("onSearch"),
+        expanded = expanded,
+        onExpandedChange = a.action1("onExpandedChange"),
+        modifier = modifier,
+        enabled = enabled,
+        placeholder = if (slots.has("placeholder")) ({ slots.Render("placeholder", null) }) else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
+        colors = colors,
+      )
+    }
     "dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#95" -> {
       val space = a.value("space", dev.keliver.compose.ui.unit.DpCodec) ?: (SegmentedButtonDefaults.BorderWidth)
       dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow(

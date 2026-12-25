@@ -36,7 +36,37 @@
   "extraFactories": [
     "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
-    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"
+    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors"
+  ],
+  "dropParams": [
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#selectionColors"
+  ],
+  "themeTokenDefaults": [
+    "androidx.compose.material3.SearchBarDefaults.colors#containerColor",
+    "androidx.compose.material3.SearchBarDefaults.colors#dividerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledTextColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#cursorColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledLeadingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledTrailingIconColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledPlaceholderColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledPrefixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledSuffixColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#focusedContainerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#unfocusedContainerColor",
+    "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledContainerColor"
   ],
   "frameRules": {
     "exceptions": [
@@ -53,7 +83,14 @@
       {"spec": "androidx.compose.material3.ExposedDropdownMenuBoxScope#ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)", "notReplayable": true, "why": "a menu opens a popup window: never replayed"}
     ]
   },
-  "corpus": {},
+  "corpus": {
+    "exempt": [
+      {
+        "spec": "androidx.compose.material3.SearchBarDefaults.inputFieldColors",
+        "reason": "core's factory, read here only as the default of SearchBarDefaults.colors' inputFieldColors, and sampled in core (corpus.core.report.md); SearchFieldTest's ColouredSearch is the same-source sample of both (design §58)"
+      }
+    ]
+  },
   "remoteObjects": [
     "androidx.compose.material3.SheetState#rememberModalBottomSheetState",
     "androidx.compose.material3.TooltipState|initialIsVisible=isVisible"

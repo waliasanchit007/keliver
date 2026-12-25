@@ -488,7 +488,7 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean
   } +
   // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
   // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
-  listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
+  listOfNotNull(TypeMap.reconciled[decl.spec]?.let { "$it.answered" }) +
   listOfNotNull(requestParam(params)?.let { it.param.name + REQUEST_SUFFIX }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +

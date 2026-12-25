@@ -37,6 +37,8 @@ fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String
       else -> "${decl.pkg}.$id"
     } ?: continue
     if (fq.startsWith("kotlin.")) continue
+    // A function of the declaration's own object (SourceReader): the guest writes the call inside its mirror of that object.
+    if (mirror && (decl.owner ?: decl.objectOwner)?.let { fq == "${decl.pkg}.$it.$id" } == true) continue
     // The guest compiles against Compose's own runtime (`@Composable` in a default lambda), not a mirror of it.
     add(if (mirror && !fq.startsWith("androidx.compose.runtime.")) mirrorFq(fq) else fq)
   }
@@ -285,13 +287,14 @@ class Emitter(
             else -> {
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION || frameRules.replaysEmpty(w.decl.spec, c.param.name))},\n")
               // MS4-17 (review N1): the guest's count of handled value-change events, sent with `value`.
-              if (c.param.name == "value" && w.decl.spec in TypeMap.reconciled) {
+              if (c.param.name == TypeMap.reconciled[w.decl.spec]) {
+                val n = c.param.name
                 // MS4-36 slice 2c (review): the count is about one per keystroke, so in a stored frame of a field replayed
                 // empty it would reveal the typed length: `@NeverCached`, with the default the renderer starts from.
-                if (frameRules.replaysEmpty(w.decl.spec, "value")) {
-                  append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.neverCachedAnnotation()}val valueAnswered: kotlin.Int = 0,\n")
+                if (frameRules.replaysEmpty(w.decl.spec, n)) {
+                  append("  @Property(${w.entry.params.getValue("$n.answered")}) ${frameRules.neverCachedAnnotation()}val ${n}Answered: kotlin.Int = 0,\n")
                 } else {
-                  append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
+                  append("  @Property(${w.entry.params.getValue("$n.answered")}) ${frameRules.bookkeepingAnnotation()}val ${n}Answered: kotlin.Int,\n")
                 }
               }
               // §50: which request of the model the host's events answer. The guest's bookkeeping: a stored frame has nobody to answer.
@@ -701,8 +704,9 @@ class Emitter(
     }
     // MS4-17 (review N1): the count of value-change events this field's handler has run, sent with `value`: the guest
     // redraws (and the host learns it answered) even when the handler left the state as it was (a filter, a cap).
-    val acknowledges = d.spec in TypeMap.reconciled
-    if (acknowledges) append("  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }\n")
+    val reconciled = TypeMap.reconciled[d.spec]
+    val answers = reconciled?.let(TypeMap::changeEvent)
+    if (reconciled != null) append("  val ${reconciled}Answered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }\n")
     // §50: the number of the model's request, which the host's events carry back (`rememberRequest`, by hand beside the group's types).
     val request = requestParam(p.params)?.param?.name
     if (request != null) append("  val request_$request = rememberRequest(dev.keliver.compose.internal.imageModel($request))\n")
@@ -848,9 +852,9 @@ class Emitter(
         ParamKind.EVENT -> append(
           when {
             // U76: a `TextFieldValue` arrives as its wire; the guest's handler takes its own class.
-            acknowledges && n == "onValueChange" && c.param.type.functionParams.singleOrNull()?.let { TypeMap.isTextFieldValue(it) } == true ->
-              "    $n = { w -> valueAnswered.intValue++; $n(dev.keliver.compose.ui.text.input.textFieldValue(w)) },\n"
-            acknowledges && n == "onValueChange" -> "    $n = { v -> valueAnswered.intValue++; $n(v) },\n"
+            n == answers && c.param.type.functionParams.singleOrNull()?.let { TypeMap.isTextFieldValue(it) } == true ->
+              "    $n = { w -> ${reconciled}Answered.intValue++; $n(dev.keliver.compose.ui.text.input.textFieldValue(w)) },\n"
+            n == answers -> "    $n = { v -> ${reconciled}Answered.intValue++; $n(v) },\n"
             // MS4-18 remainder (§32): an enum event arrives as the entry's name; the guest's copy of the enum is read back by name
             // (a name this guest does not know, an entry of a newer host, calls nothing).
             c.param.type.functionParams.singleOrNull()?.fq?.let { it in TypeMap.eventEnums } == true ->
@@ -869,7 +873,7 @@ class Emitter(
         )
         else -> append("    $n = $n,\n")
       }
-      if (acknowledges && c.kind == ParamKind.VALUE && n == "value") append("    valueAnswered = valueAnswered.intValue,\n")
+      if (c.kind == ParamKind.VALUE && n == reconciled) append("    ${n}Answered = ${n}Answered.intValue,\n")
     }
     if (window) append("    windowBack = windowBack.onBack,\n")
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
@@ -1213,9 +1217,9 @@ class Emitter(
             // parameter travelled never sends it, and the renderer then uses Compose's default.
             body.append("  private var p_$n: Any? = ${if (c.param.hasDefault || frameRules.replaysEmpty(d.spec, n)) "null" else "Unset"}\n")
             body.append("  override fun $n($n: ${TypeMap.wireType(c.param.type, c.param.type.nullable || c.defaultCase == DefaultCase.EXPRESSION || frameRules.replaysEmpty(d.spec, n))}) { if (p_$n != $n) { p_$n = $n; version++ } }\n")
-            if (n == "value" && d.spec in TypeMap.reconciled) {
-              body.append("  private var p_valueAnswered: Int = 0\n")
-              body.append("  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }\n")
+            if (n == TypeMap.reconciled[d.spec]) {
+              body.append("  private var p_${n}Answered: Int = 0\n")
+              body.append("  override fun ${n}Answered(${n}Answered: kotlin.Int) { if (p_${n}Answered != ${n}Answered) { p_${n}Answered = ${n}Answered; version++ } }\n")
             }
             if (n == requestParam(w.params)?.param?.name) {
               body.append("  private var p_${n}Request: Int? = null\n")
@@ -1315,12 +1319,22 @@ class Emitter(
         body.append("      if (frameListening?.isListening == true) SideEffect { this@$cls.hooks().composed(text.toString()) }\n")
       }
       // MS4-17 (H1): a `String` field whose text the host keeps and reconciles with the guest's (TextValueReconciler.kt).
-      val reconcile = d.spec in config.reconcileStringValue
-      if (reconcile) {
-        // U76: the `TextFieldValue` overloads keep the selection and the composing region too (one class, two entry points).
-        val remember = if (w.called.any { it.param.name == "value" && TypeMap.isTextFieldValue(it.param.type) }) "rememberReconciledValue" else "rememberReconciledText"
-        body.append("      val reconciled = $remember(value, p_valueAnswered, onValueChange)\n")
+      val reconcile = TypeMap.reconciled[d.spec]
+      if (reconcile != null) {
+        val change = TypeMap.changeEvent(reconcile)
+        val remember = when {
+          // U76: the `TextFieldValue` overloads keep the selection and the composing region too (one class, two entry points).
+          w.called.any { it.param.name == reconcile && TypeMap.isTextFieldValue(it.param.type) } -> "rememberReconciledValue"
+          // A field Compose has only with a `String`: the caret is its own.
+          reconcile == "query" -> "rememberReconciledString"
+          else -> "rememberReconciledText"
+        }
+        body.append("      val reconciled = $remember($reconcile, p_${reconcile}Answered, $change)\n")
         body.append("      flushHeld = reconciled.flush\n")
+        // A search field's key of the keyboard: what the field holds back goes first, as before `KeyboardActions` ([hostLocal]).
+        if (w.called.any { it.param.name == "onSearch" }) {
+          body.append("      val searches: (kotlin.String) -> Unit = { text -> flushHeld(mayEmptyField(dev.keliver.compose.wire.ImeActionCode.SEARCH)); onSearch(text) }\n")
+        }
       }
       // NF5 B3b follow-up: a window's own motion is "user input active" while it moves, as a scroll container's is: a menu's
       // `scrollState`, a sheet's drag (from its handle) and settle. Nothing is registered where the host has no HostInput.
@@ -1351,9 +1365,17 @@ class Emitter(
       val splitLines = linkedMapOf<String, String>()
       for (c in w.called) {
         val n = c.param.name
-        if (reconcile && (n == "value" || n == "onValueChange")) {
-          body.append("        $n = reconciled.$n,\n")
-          continue
+        if (reconcile != null) {
+          val kept = when (n) {
+            reconcile -> "reconciled.value"
+            TypeMap.changeEvent(reconcile) -> "reconciled.onValueChange"
+            "onSearch" -> "searches"
+            else -> null
+          }
+          if (kept != null) {
+            body.append("        $n = $kept,\n")
+            continue
+          }
         }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")

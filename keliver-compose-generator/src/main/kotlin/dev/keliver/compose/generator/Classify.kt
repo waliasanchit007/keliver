@@ -434,8 +434,20 @@ object TypeMap {
   fun modifierNullableNull(decl: DeclInfo, p: ParamInfo): Boolean =
     decl.kind != DeclKind.WIDGET && p.type.nullable && p.hasDefault && p.defaultText == "null" && p.type.fq in nullableModifierTypes && p.type.args.isEmpty()
 
-  /** The declarations of the config's `reconcileStringValue`: they carry `value.answered` (the guest's acknowledgement). Reset by every run. */
-  val reconciled: MutableSet<String> = sortedSetOf()
+  /**
+   * The declarations of the config's `reconcileStringValue`, each with its text's parameter (`value`; a search field's `query`): they carry
+   * `<parameter>.answered` (the guest's acknowledgement). Reset by every run.
+   */
+  val reconciled: MutableMap<String, String> = sortedMapOf()
+
+  /** The text parameter of a `reconcileStringValue` entry: `value` with its `onValueChange`, or `query` with its `onQueryChange`; null for neither. */
+  fun reconciledParam(spec: String): String? {
+    val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
+    return listOf("value", "query").firstOrNull { it in names && changeEvent(it) in names }
+  }
+
+  /** The event that carries a reconciled [param]'s change: `onValueChange`. */
+  fun changeEvent(param: String): String = "on${param.replaceFirstChar { it.uppercase() }}Change"
   const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 

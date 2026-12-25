@@ -139,6 +139,9 @@ core Scaffold1.snackbarHost place
 core Scaffold1.topBar place
 core ScrollableTabRow1.divider place
 core ScrollableTabRow1.tabs place
+core SearchBarDefaultsInputField1.leadingIcon place
+core SearchBarDefaultsInputField1.placeholder place
+core SearchBarDefaultsInputField1.trailingIcon place
 core SecondaryScrollableTabRow1.divider place
 core SecondaryScrollableTabRow1.tabs place
 core SecondaryTabRow1.divider place

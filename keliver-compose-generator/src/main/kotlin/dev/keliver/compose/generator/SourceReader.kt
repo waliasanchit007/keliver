@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.kdoc.parser.KDocKnownTag
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
@@ -39,6 +40,9 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * (so a copied default expression can be imported on both sides).
  */
 class SourceReader(sourceJars: List<File>) {
+  /** A call by a bare name that starts in lower case (`inputFieldColors()`). */
+  private val OWN_CALL = Regex("""(?<![.\w])([a-z][A-Za-z0-9_]*)\s*\(""")
+
   private val factory: KtPsiFactory by lazy {
     val env = KotlinCoreEnvironment.createForProduction(
       Disposer.newDisposable(),
@@ -95,7 +99,7 @@ class SourceReader(sourceJars: List<File>) {
         p.kdoc = kp.name?.let { n -> fn.docComment?.getDefaultSection()?.findTagsByName(KDocKnownTag.PARAM.name.lowercase())?.firstOrNull { it.getSubjectName() == n } }
           ?.getContent()?.trim()?.takeIf { it.isNotEmpty() }?.let(::firstSentence)
       }
-      decl.imports = imports(file)
+      decl.imports = imports(file) + ownCalls(decl, fn)
       // An opt-in marker is a `@Experimental…Api` annotation (Compose's convention for `@RequiresOptIn` markers).
       decl.optIns = fn.annotationEntries.mapNotNull { a -> a.shortName?.asString()?.takeIf { it.startsWith("Experimental") && it.endsWith("Api") } }
         // Not imported means declared in the composable's own package.
@@ -163,6 +167,17 @@ class SourceReader(sourceJars: List<File>) {
       if (params != null) return params.associate { it.name!! to it.defaultValue?.text?.replace(Regex("\\s+"), " ") } to imports(file)
     }
     return null
+  }
+
+  /**
+   * The functions of [decl]'s own object its defaults call by their bare name (`SearchBarDefaults.InputField(colors = inputFieldColors())`):
+   * the host writes the default outside the object, so it imports them.
+   */
+  private fun ownCalls(decl: DeclInfo, fn: KtNamedFunction): Map<String, String> {
+    val owner = (fn.parent.parent as? KtObjectDeclaration)?.takeIf { !it.isCompanion() } ?: return emptyMap()
+    val called = decl.params.mapNotNull { it.defaultText }.flatMap { text -> OWN_CALL.findAll(text).map { it.groupValues[1] } }.toSet()
+    return owner.declarations.filterIsInstance<KtNamedFunction>().mapNotNull { it.name }.filter { it in called }
+      .associateWith { "${decl.pkg}.${owner.name}.$it" }
   }
 
   private fun imports(file: KtFile): Map<String, String> = file.importDirectives.mapNotNull { d ->

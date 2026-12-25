@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 41,
-  "nextWidgetTag": 137,
+  "level": 42,
+  "nextWidgetTag": 138,
   "nextModifierTag": 108,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -3204,6 +3204,48 @@
         "edgePadding": "TabRowDefaults.ScrollableTabRowEdgeStartPadding"
       }
     },
+    "androidx.compose.material3/SearchBarDefaults.InputField(query:kotlin.String,onQueryChange:(kotlin.String)->kotlin.Unit,onSearch:(kotlin.String)->kotlin.Unit,expanded:kotlin.Boolean,onExpandedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,colors:androidx.compose.material3.TextFieldColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 137,
+      "name": "GenSearchBarDefaultsInputField1",
+      "params": {
+        "query": 1,
+        "onQueryChange": 2,
+        "onSearch": 3,
+        "expanded": 4,
+        "onExpandedChange": 5,
+        "modifier": 6,
+        "enabled": 7,
+        "placeholder": 8,
+        "leadingIcon": 9,
+        "trailingIcon": 10,
+        "colors": 11,
+        "interactionSource": 12,
+        "query.answered": 13,
+        "placeholder.present": 14,
+        "leadingIcon.present": 15,
+        "trailingIcon.present": 16
+      },
+      "since": 42,
+      "wire": {
+        "query": 42,
+        "onQueryChange": 42,
+        "onSearch": 42,
+        "expanded": 42,
+        "onExpandedChange": 42,
+        "enabled": 42,
+        "placeholder": 42,
+        "leadingIcon": 42,
+        "trailingIcon": 42,
+        "colors": 42,
+        "query.answered": 42,
+        "placeholder.present": 42,
+        "leadingIcon.present": 42,
+        "trailingIcon.present": 42
+      },
+      "defaults": {
+        "colors": "inputFieldColors()"
+      }
+    },
     "androidx.compose.material3/SecondaryScrollableTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,scrollState:androidx.compose.foundation.ScrollState,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,edgePadding:androidx.compose.ui.unit.Dp,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,minTabWidth:androidx.compose.ui.unit.Dp,tabs:@Composable ()->kotlin.Unit)": {
       "tag": 128,
       "name": "GenSecondaryScrollableTabRow1",
@@ -5923,7 +5965,7 @@
       "defaults": {}
     }
   },
-  "nextFactoryTag": 104,
+  "nextFactoryTag": 106,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -7690,6 +7732,104 @@
         "disabledUnselectedColor": "Color.Unspecified",
         "selectedColor": "Color.Unspecified",
         "unselectedColor": "Color.Unspecified"
+      }
+    },
+    "androidx.compose.material3/SearchBarDefaults#colors(containerColor:androidx.compose.ui.graphics.Color,dividerColor:androidx.compose.ui.graphics.Color,inputFieldColors:androidx.compose.material3.TextFieldColors)": {
+      "tag": 104,
+      "name": "SearchBarDefaults.colors1",
+      "params": {
+        "containerColor": 1,
+        "dividerColor": 2,
+        "inputFieldColors": 3
+      },
+      "since": 42,
+      "wire": {
+        "containerColor": 42,
+        "dividerColor": 42,
+        "inputFieldColors": 42
+      },
+      "defaults": {
+        "containerColor": "MaterialTheme.colorScheme.surfaceContainerHigh",
+        "dividerColor": "MaterialTheme.colorScheme.outline",
+        "inputFieldColors": "inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, )"
+      }
+    },
+    "androidx.compose.material3/SearchBarDefaults#inputFieldColors(focusedTextColor:androidx.compose.ui.graphics.Color,unfocusedTextColor:androidx.compose.ui.graphics.Color,disabledTextColor:androidx.compose.ui.graphics.Color,cursorColor:androidx.compose.ui.graphics.Color,selectionColors:androidx.compose.foundation.text.selection.TextSelectionColors,focusedLeadingIconColor:androidx.compose.ui.graphics.Color,unfocusedLeadingIconColor:androidx.compose.ui.graphics.Color,disabledLeadingIconColor:androidx.compose.ui.graphics.Color,focusedTrailingIconColor:androidx.compose.ui.graphics.Color,unfocusedTrailingIconColor:androidx.compose.ui.graphics.Color,disabledTrailingIconColor:androidx.compose.ui.graphics.Color,focusedPlaceholderColor:androidx.compose.ui.graphics.Color,unfocusedPlaceholderColor:androidx.compose.ui.graphics.Color,disabledPlaceholderColor:androidx.compose.ui.graphics.Color,focusedPrefixColor:androidx.compose.ui.graphics.Color,unfocusedPrefixColor:androidx.compose.ui.graphics.Color,disabledPrefixColor:androidx.compose.ui.graphics.Color,focusedSuffixColor:androidx.compose.ui.graphics.Color,unfocusedSuffixColor:androidx.compose.ui.graphics.Color,disabledSuffixColor:androidx.compose.ui.graphics.Color,focusedContainerColor:androidx.compose.ui.graphics.Color,unfocusedContainerColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 105,
+      "name": "SearchBarDefaults.inputFieldColors1",
+      "params": {
+        "focusedTextColor": 1,
+        "unfocusedTextColor": 2,
+        "disabledTextColor": 3,
+        "cursorColor": 4,
+        "selectionColors": 5,
+        "focusedLeadingIconColor": 6,
+        "unfocusedLeadingIconColor": 7,
+        "disabledLeadingIconColor": 8,
+        "focusedTrailingIconColor": 9,
+        "unfocusedTrailingIconColor": 10,
+        "disabledTrailingIconColor": 11,
+        "focusedPlaceholderColor": 12,
+        "unfocusedPlaceholderColor": 13,
+        "disabledPlaceholderColor": 14,
+        "focusedPrefixColor": 15,
+        "unfocusedPrefixColor": 16,
+        "disabledPrefixColor": 17,
+        "focusedSuffixColor": 18,
+        "unfocusedSuffixColor": 19,
+        "disabledSuffixColor": 20,
+        "focusedContainerColor": 21,
+        "unfocusedContainerColor": 22,
+        "disabledContainerColor": 23
+      },
+      "since": 42,
+      "wire": {
+        "focusedTextColor": 42,
+        "unfocusedTextColor": 42,
+        "disabledTextColor": 42,
+        "cursorColor": 42,
+        "focusedLeadingIconColor": 42,
+        "unfocusedLeadingIconColor": 42,
+        "disabledLeadingIconColor": 42,
+        "focusedTrailingIconColor": 42,
+        "unfocusedTrailingIconColor": 42,
+        "disabledTrailingIconColor": 42,
+        "focusedPlaceholderColor": 42,
+        "unfocusedPlaceholderColor": 42,
+        "disabledPlaceholderColor": 42,
+        "focusedPrefixColor": 42,
+        "unfocusedPrefixColor": 42,
+        "disabledPrefixColor": 42,
+        "focusedSuffixColor": 42,
+        "unfocusedSuffixColor": 42,
+        "disabledSuffixColor": 42,
+        "focusedContainerColor": 42,
+        "unfocusedContainerColor": 42,
+        "disabledContainerColor": 42
+      },
+      "defaults": {
+        "cursorColor": "MaterialTheme.colorScheme.primary",
+        "disabledContainerColor": "MaterialTheme.colorScheme.surfaceContainerHigh",
+        "disabledLeadingIconColor": "MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f )",
+        "disabledPlaceholderColor": "MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f )",
+        "disabledPrefixColor": "MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f )",
+        "disabledSuffixColor": "MaterialTheme.colorScheme.onSurfaceVariant.copy( alpha = 0.38f )",
+        "disabledTextColor": "MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f )",
+        "disabledTrailingIconColor": "MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f )",
+        "focusedContainerColor": "MaterialTheme.colorScheme.surfaceContainerHigh",
+        "focusedLeadingIconColor": "MaterialTheme.colorScheme.onSurface",
+        "focusedPlaceholderColor": "MaterialTheme.colorScheme.onSurfaceVariant",
+        "focusedPrefixColor": "MaterialTheme.colorScheme.onSurfaceVariant",
+        "focusedSuffixColor": "MaterialTheme.colorScheme.onSurfaceVariant",
+        "focusedTextColor": "MaterialTheme.colorScheme.onSurface",
+        "focusedTrailingIconColor": "MaterialTheme.colorScheme.onSurfaceVariant",
+        "unfocusedContainerColor": "MaterialTheme.colorScheme.surfaceContainerHigh",
+        "unfocusedLeadingIconColor": "MaterialTheme.colorScheme.onSurface",
+        "unfocusedPlaceholderColor": "MaterialTheme.colorScheme.onSurfaceVariant",
+        "unfocusedPrefixColor": "MaterialTheme.colorScheme.onSurfaceVariant",
+        "unfocusedSuffixColor": "MaterialTheme.colorScheme.onSurfaceVariant",
+        "unfocusedTextColor": "MaterialTheme.colorScheme.onSurface",
+        "unfocusedTrailingIconColor": "MaterialTheme.colorScheme.onSurfaceVariant"
       }
     },
     "androidx.compose.material3/SegmentedButtonDefaults#borderStroke(color:androidx.compose.ui.graphics.Color,width:androidx.compose.ui.unit.Dp)": {

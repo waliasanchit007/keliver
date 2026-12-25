@@ -158,7 +158,9 @@ class CorpusEmitTest {
       // Dialog and the two Popups (core level 37, §55) join, full (3); a Popup takes a position provider, so the four
       // TooltipDefaults.remember*PositionProvider factories are sampled in core now and no longer exempt: 313 full, 24 none.
       // Baselines (core level 39, §52): alignByBaseline, alignBy, two paddingFromBaseline and two paddingFrom join (full): 319.
-      listOf(319, 16, 0, 24),
+      // The search field (core level 42, §58): SearchBarDefaults.inputFieldColors is sampled as a TextField's colours (320 full);
+      // SearchBarDefaults.colors and InputField are exempt (26 none), their same-source samples being the overlays' and SearchFieldTest's.
+      listOf(320, 16, 0, 26),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
