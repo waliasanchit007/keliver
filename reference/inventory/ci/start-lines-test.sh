@@ -88,5 +88,24 @@ cache_start_after_failed_lookup "$T/fail-par" "https://10.0.2.2:8443/bundles/v4/
 cache_start_after_failed_lookup "$T/fail-par" "https://10.0.2.2:8443/bundles/v6/" && case_bad "parallel: the cache was not v6" || case_ok
 cache_start_after_failed_lookup "$T/par" && case_bad "parallel: a confirmed lookup did not fail" || case_ok
 
+# A release refused for its signature: network-first (the field's hosts) and parallel (today's), nothing loaded.
+U11=https://localhost:8443/bundles/v11/manifest.zipline.json
+WHY="manifest signature for key portal-ed25519 did not verify"
+printf '%s\n' "KeliverHost: loading $U11 (index sequence 11, channel stable (host: stable), host version 1, manifest sha256 414b…); rollback floor 11" \
+  "Uncaught Kotlin exception: kotlin.IllegalStateException: $WHY!" > "$T/ref-nf"
+printf '%s\n' "KeliverHost: starting from the cached bundle (last loaded from $U11); rollback floor 11" \
+  "Uncaught Kotlin exception: kotlin.IllegalStateException: $WHY!" \
+  "KeliverHost: start policy: parallel: the lookup confirms the cached release: $U11 (index sequence 11, channel stable (host: stable), host version 1, manifest sha256 98de…)" > "$T/ref-par"
+for r in nf par; do
+  refused_release "$T/ref-$r" "$U11" "$WHY" && case_ok || case_bad "$r: v11 refused"
+  refused_release "$T/ref-$r" "$U4" "$WHY" && case_bad "$r: v4 was not tried" || case_ok
+  grep -v "did not verify" "$T/ref-$r" > "$T/ref-$r-quiet"
+  refused_release "$T/ref-$r-quiet" "$U11" "$WHY" && case_bad "$r: nothing said why" || case_ok
+  { cat "$T/ref-$r"; echo "KeliverHost: codeLoadSuccess modules=42 sequence=11 source=network"; } > "$T/ref-$r-loaded"
+  refused_release "$T/ref-$r-loaded" "$U11" "$WHY" && case_bad "$r: it loaded" || case_ok
+done
+grep -v "confirms" "$T/ref-par" > "$T/ref-par-alone"
+refused_release "$T/ref-par-alone" "$U11" "$WHY" && case_bad "parallel: no lookup named v11" || case_ok
+
 echo "start-lines: $pass cases passed, $fail failed${failed:+ ($failed)}"
 [ "$fail" = 0 ]
