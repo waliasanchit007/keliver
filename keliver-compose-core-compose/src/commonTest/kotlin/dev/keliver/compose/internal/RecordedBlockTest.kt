@@ -26,6 +26,22 @@ import kotlin.test.assertEquals
  * the second recording was the cost; a block that did not read `size` has the same recording at any size.
  */
 class RecordedBlockTest {
+  private data class SizeProbe(val handle: Int) : dev.keliver.Modifier.UnscopedElement
+
+  /** §57: a later host may append words; the size stays words 0 and 1. */
+  @Test fun aSizeReportWithAThirdWordStillGivesTheSize() {
+    val block = RecordedBlock({ w, h -> BlockRecording("[${w.toInt()},${h.toInt()}]", readSize = true) }, recordAtZero = true)
+    var handle = -1
+    val split = splitModifierEvents(
+      ModifierRecordedElement(block) { _, given ->
+        handle = given
+        SizeProbe(given)
+      },
+    )
+    for (event in intArrayOf(-1 - 100, -1 - 50, -1 - 7, handle)) split.events!!(event)
+    assertEquals("[100,50]", block.json)
+  }
+
   @Test fun aBlockThatDidNotReadSizeIsNotRecordedAgainAtTheHostsReport() {
     var calls = 0
     val block = RecordedBlock({ _, _ ->

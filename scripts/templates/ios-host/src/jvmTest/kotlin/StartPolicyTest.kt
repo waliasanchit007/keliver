@@ -573,7 +573,7 @@ class StartPolicyTest {
   private class NotLoadedHost {
     var notLoaded = true
     val states = mutableListOf("no answer yet, attempt 1")
-    val logged = mutableListOf<String>()
+    val thrown = mutableListOf<Throwable>()
     var loads = 0
     var endLoad: Continuation<Unit>? = null
 
@@ -586,7 +586,7 @@ class StartPolicyTest {
           loading = "loading",
           failure = { state -> state.takeIf { "attempt" in it } },
           nextAttempt = { it.dropLast(1) + (it.last() + 1) },
-          log = { logged += it },
+          onThrown = { thrown += it },
           loadAgain = {
             loads++
             suspendCoroutine { endLoad = it }
@@ -608,7 +608,7 @@ class StartPolicyTest {
     host.start()
     host.endLoad!!.resumeWithException(Stall())
     assertEquals("no answer yet, attempt 3", host.states.last())
-    assertEquals(1, host.logged.size)
+    assertTrue(host.thrown.single() is Stall, "what was thrown is told once")
   }
 
   @Test

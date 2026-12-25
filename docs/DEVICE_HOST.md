@@ -584,7 +584,8 @@ that opens (on Android also by a screen that comes back to the front).
   (the line's `HostFeatures.kt`); the 0.4 line never sends it.
 - **Reasons**, a fixed set: `sha256-mismatch`, `below-floor`, `set-aside`
   (WS6), `bridge-missing` and `bridge-shape` (B4, below), `bridge-bind` (B5,
-  below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
+  below), `compose-missing` and `compose-legacy` (the 0.5 line's generated API), `engine`,
+  `too-large`, `malformed`, `channel` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
   `screen-failed`), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. A relay older than the host refuses an
@@ -596,6 +597,11 @@ Where the records go:
   replays the newest to a new collector, and iOS `Keliver.shared.onReport`.
   - Here the record also carries `detail`, the full error message. It can hold
     addresses, file paths or URLs, so it is never sent anywhere by the host.
+  - It can also quote what the guest was handling (a JSON parser's error quotes the
+    answer), so a release build's log names the exception's class only, and for a
+    bundle that was refused the reason's category (the report's `reason`). It has
+    no URL (each is `<url>`) and nothing the bundle server answered. A debug
+    build's log has the message, the stack, the URLs and the answers.
   - Forward what you need to your own analytics.
 - **To a URL**, only if you set one: `keliver.reportUrl` (Android) or
   `REPORT_URL` (iOS `HostConfig.kt`).
@@ -663,6 +669,32 @@ Keliver.shared.onReport = { _ in
 exactly one `loaded`, then one `update-applied`, from one install, with no
 failure reported and only the eight fields).
 
+**What the bundle server may send** (both hosts). Zipline checks a file's hash and signature
+only once all of it is in memory, so the host bounds each download before that: a manifest to
+1 MiB and 20 s in all, a module to 8 MiB and 90 s in all, and the files of one load to 16 MiB
+together, counted after decompression and refused while they arrive (`MAX_MANIFEST_BYTES`,
+`MAX_DOWNLOAD_BYTES`, `MAX_LOAD_BYTES`, `MANIFEST_BUDGET_MILLIS` and `MODULE_BUDGET_MILLIS` in
+`BundleIndex.kt`; a production bundle is about 2 MB). So a load's downloads never hold more than
+16 MiB of memory, or 32 MiB for the moment in which finished files are copied. A download past any
+of these fails the load, so the host falls back to the last good bundle like after any failed
+download (reported as `too-large` or `network`). `keliver-publish` and the relay refuse to publish a
+bundle over those sizes.
+An index or a manifest nested deeper than 64 levels (`MAX_JSON_DEPTH`; theirs take 5) is refused
+before it is parsed (`malformed`): the parser may recurse once per level, and an app that ran out of
+stack there would end at every start.
+
+**When a good bundle is cached, a whole load has 60 s** (`LOAD_BUDGET_MILLIS`): the manifest and
+every module share it, so a server that lets each file arrive just in time cannot hold the app on
+its loading view; after 60 s the host shows the cached bundle. What arrived stays cached, so a
+person on a slow connection gets the new bundle over a few starts: a 2 MB one at 12 KB/s in about
+four. For that, modules download side by side for the first 10 s only, and one at a time after
+that. With nothing cached there is nothing to show instead, and only the files' own times hold.
+The 60 s start with the load, so up to 10 s of lookup come first. A module that needs more than
+60 s by itself (about 700 KB as sent, at 12 KB/s) never arrives while a release is cached.
+The host's record of the good bundle does not say that its files are still in the cache, so the
+fall-back to it has 60 s of its own: what it has to fetch again must arrive within them, or the
+host says the bundle did not load, and what did arrive stays cached for the next try.
+
 **Rollback protection.** Every bundle `keliver-publish` or the relay publishes
 carries its sequence inside the signed manifest (`metadata.keliver.sequence`).
 The host remembers the highest sequence it has run for its key: its floor.
@@ -676,11 +708,25 @@ floor rises only after a bundle has loaded, so after Zipline has verified its
 signature. Once a host has run a sequenced bundle, whoever controls the bundle
 server can't make it run an older one.
 
-**Not protected:**
-- A reinstall, or "clear data", resets the floor.
-- A host whose floor is still 0 accepts any bundle your key signed: a new
-  install, or one that has only ever run unsequenced (pre-W4) bundles. A
-  server that only ever serves old unsequenced bundles keeps it there.
+**The build's minimum.** A new install has run nothing, and a reinstall or
+"clear data" forgets the floor, so there any bundle your key ever signed would
+run, one with a bug you have since fixed among them, if whoever controls the
+bundle server served it. So each build of the app carries the lowest sequence it
+runs at all: `keliver.minSequence` (Android, `gradle.properties` or
+`keliver.properties`; `KeliverConfig.minSequence` in code) and `MIN_SEQUENCE`
+(iOS, `HostConfig.kt`). **Set it before each store release**, to the newest
+sequence every host may take (`bundles/index.json`: an entry on `stable` with no
+rollout). It is 0, no minimum, until you do. It holds everywhere, crash
+rollback's own copy included; an app updated past what it has cached starts from
+the network. It is refused as `rollback refused: …` and reported as `below-floor`.
+A minimum above every published sequence shows no bundle, so never set one ahead.
+Every non-debug build prints the sequence it runs bundles from and warns at 0,
+and a misspelled `keliver.minSequence` fails the build.
+A debug build has no minimum (a development relay numbers its bundles from 1), so
+try yours in a release build.
+
+**Not protected:** an install of a build with no minimum whose floor is still 0
+accepts any bundle your key signed.
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest
@@ -694,6 +740,36 @@ backwards. Ways a publisher can do that by mistake:
   (the index sequence) with the same key;
 - a host once pointed at a development relay that published a high sequence
   with the production key.
+
+**Give production a key of its own.** The portal's relay signs every development
+publish for `stable`, with the key in this app's store, and by default the host
+scaffolders embed that same key. So with one key, each development bundle a relay
+ever made is one your released app accepts: it may be half-finished work, or call
+a test server. The build's minimum may not stop it, because a relay numbers its
+bundles by its own versions, which can run ahead of your published sequences. An
+attacker needs a copy of such a bundle and control of your bundle server (or a
+certificate the phone trusts for it); a key of its own closes this, and keeps the
+signing key off developers' machines:
+- `keliver-publish --new-signing-key <dir>` makes it. Only the publish job has the
+  private half (`KELIVER_SIGNING_KEY_FILE`), with `--public-key-file <dir>/ed25519.pub`.
+- Scaffold the hosts with `--public-key-file <dir>/ed25519.pub`. An app already in a
+  store moves to the new key by a rotation (`KEY_ROTATION.md`).
+- Such a host refuses your relay's bundles. For development, a debug build can trust the
+  store's PUBLIC key (`keys/ed25519.pub`, never `ed25519.priv`) instead, without touching
+  what a release embeds:
+  - Android: put it in `src/debug/keliver/portal_ed25519.pub` of the host module
+    (`host-android/`, or `keliver-host/` when embedded). The file is optional, outside
+    assets and not packaged; it is read and checked as the one under `src/main`, and
+    goes into `BuildConfig` of the `debug` build type only (of your app's build types
+    that fall back to `debug`, too, for the embedded module). A malformed one fails the
+    build.
+  - iOS: set `PORTAL_DEBUG_PUBLIC_KEY_HEX` in `HostConfig.kt` (empty by default). Only
+    a debug binary reads it (`Platform.isDebugBinary`); a release binary does not contain
+    it. A malformed one fails the build.
+
+  A debug build that uses it trusts that key INSTEAD of the app's (so it refuses
+  production bundles), with a cache and rollback floor of its own, and logs one line
+  saying so. Release builds are unchanged.
 
 **Rolling back** is therefore publishing again, never serving an older index:
 `keliver-publish --republish <v>` publishes v`<v>`'s unchanged modules as a new
@@ -807,9 +883,34 @@ either scaffolder (default `stable`; Android `keliver.channel` in
 `gradle.properties`, iOS `CHANNEL` in `HostConfig.kt`). It takes that channel's
 index entries and stable's, the newest sequence of them. `keliver-publish
 --channel beta` reaches only beta hosts; `--promote <sequence> --channel stable`
-then offers the same bundle to everyone. Channels are selection, in the
-unsigned index: the floor is per key, not per channel, so a host moved to
-another channel (a rebuild) keeps its floor.
+then offers the same bundle to everyone. The floor is per key, not per channel, so
+a host moved to another channel (a rebuild) keeps its floor.
+
+**The signed channel.** The index is not signed, so its channels alone would let
+whoever controls the bundle server give a beta bundle to everyone (and raise their
+floor past the real release). So the manifest names whom it is for in its signed
+metadata: `keliver.channel`, `beta` or `beta,stable`, written by the app's signing
+block from what `keliver-publish` passes it (the publish's `--channel`, or
+`--signed-channels`); the relay signs for stable. A host refuses a bundle signed for
+neither its own channel nor stable, on the network and from its cache (`channel
+refused: …`, reported as `channel`). A bundle without the field runs anywhere, as
+before: one from an older signing block (`keliver-publish` warns; run
+`keliver-new-publish-target.sh` to replace the block) or from a development build.
+Promotion signs nothing, so it can only offer a bundle where it was signed for:
+publish what you mean to promote with `--channel beta --signed-channels beta,stable`,
+or, if you did not, `--republish <version> --channel stable` signs the same code again.
+Signing for both also lets the server offer it to everyone before you promote it.
+
+**What a bundle requires of its host.** `keliver.requires`, also signed, lists names
+of checks a host must know: a host refuses a bundle that names one it does not
+(`requires refused: …`, reported as `requires`), so a check added after your app
+shipped is never silently skipped by the installs that lack it. This host knows the
+fields it enforces, `sequence`, `channel`, `bridges`, `engine` and `compose`; the
+signing block writes `channel`. To require something your own host kit adds, put
+the name in the guest's build (`zipline { metadata.put('keliver.requires', '<name>') }`)
+and in `HOST_REQUIREMENTS` (`BundleIndex.kt`, both hosts). The publisher copies any
+other name into the entry's `requires` constraint, so hosts without it, older ones
+too, skip the entry and keep an earlier one.
 
 **Staged rollouts and host-version gates** (both hosts). An index entry may
 carry `constraints`:
@@ -1793,7 +1894,12 @@ none in a release build.
 
 **Rollback protection** is as on Android (§2): a per-key floor in
 `NSUserDefaults`, checked on the network and on the cache start. A reinstall
-resets it.
+resets it, so set `MIN_SEQUENCE` in `HostConfig.kt` before each store release. The
+signed channel and requirements are held to as there.
+
+**The guest's database** (`HostSqlDriver`) is in Application Support, in a directory
+excluded from iCloud and computer backups; `BACKUP_GUEST_DATABASE = true` in
+`HostConfig.kt` puts it where the app's backups reach (§4, "Backups").
 
 **Crash rollback** is as on Android (§2, "Crash rollback"), with
 `CRASH_THRESHOLD` and `CRASH_WINDOW_MILLIS` in `HostConfig.kt` and its ledger in
@@ -1886,10 +1992,17 @@ for byte):
   name addresses and paths. `KeliverView` needs a lifecycle owner
   in its window, like any Compose view: use it in a `ComponentActivity`
   (`AppCompatActivity`) or a `Fragment`, not a plain `android.app.Activity`.
-- **Routes and close** (K1): `KeliverScreen(host, route = KeliverRoute.from(intent.dataString, allowedQueryKeys))`
+- **Routes and close** (K1): `KeliverScreen(host, route = KeliverRoute.from(intent.dataString, allowedQueryKeys, allowedSchemes, allowedHosts))`
   shows the guest's screen for that route. `KeliverRoute` keeps a deep
   link's path and only the query keys you allow, so a link's other
-  parameters never reach the guest. Set a new route (a re-delivered intent's,
+  parameters never reach the guest. **Only your own links are routes**: another
+  app can start an exported activity with any URI, and the guest cannot tell, so a
+  link gives null unless its scheme is in `allowedSchemes` and, for `http` and
+  `https`, its host is in `allowedHosts` (exact names; none by default; `example.com:443`
+  is `example.com` for `https`). A debug build logs why a link was dropped. Name what
+  your manifest's intent filters declare (the standalone host's `ROUTE_SCHEMES` and
+  `ROUTE_HOSTS`, both empty until you add a deep link). Any app can still send your
+  custom scheme, so a screen that changes something as it opens asks first. Set a new route (a re-delivered intent's,
   from `onNewIntent`; `KeliverView.route` for Views) and the screen launches
   it. The guest receives it as text (`orders/42?tab=items`) in
   `PortalPresenter.launchRoute(route, screen)`, which
@@ -2037,9 +2150,19 @@ for byte):
   your app's asset or another library's of the same name would win.
 - **The manifest** asks only for `INTERNET`. Everything application-level is
   yours: cleartext for an `http://` development server (debug only; a release
-  build of the module refuses `http://`), the theme, and backups. The
-  standalone host sets `allowBackup="false"`; a library can't, so if your app
-  allows backups, exclude the host's shared preferences (`keliver-host.xml`:
+  build of the module refuses `http://`), the theme, and backups.
+- **Backups**: the guest's SQLite database can hold a session or a person's data, so
+  both hosts keep it out of backups and device transfers by themselves, whatever your
+  app's rules say (Android `noBackupFilesDir/keliver/portal-app.db`; iOS a directory
+  excluded from backup). One switch puts it with your app's own files instead, for a
+  guest whose data should follow a person to a new phone:
+  `keliver.backupGuestDatabase=true` (Android; your app's backup rules then decide)
+  or `BACKUP_GUEST_DATABASE = true` (iOS). A database an earlier host kept in the
+  other place, or one from before you changed the switch, is moved at the next start.
+  If both places have one, the host uses the one for the switch, keeps the other as it
+  is, and logs that once per start.
+  The Android standalone host sets `allowBackup="false"`; a library can't, so if your
+  app allows backups, also exclude the host's shared preferences (`keliver-host.xml`:
   the floor and the install id) with `dataExtractionRules` and
   `fullBackupContent`, or a restored device starts with another device's floor
   and rollout bucket.
@@ -2091,9 +2214,10 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   Treehouse stops that code, so every screen showing it hears it (one report
   each), and so does every screen opened afterwards, until code loads again
   (an update); `currentState` stays `Running`.
-- **Routes and close** (K2): `KeliverScreen(route: KeliverRoute.companion.from(uri: url.absoluteString, allowedQueryKeys: ["tab"]), onClose: …)`
+- **Routes and close** (K2): `KeliverScreen(route: KeliverRoute.companion.from(uri: url.absoluteString, allowedQueryKeys: ["tab"], allowedSchemes: ["myshop"], allowedHosts: []), onClose: …)`
   or `Keliver.shared.viewController(safeArea:onUnavailable:route:onClose:)`
-  shows the guest's screen for that route: a deep link's path and only the
+  shows the guest's screen for that route: one of your own links' path (its
+  scheme, and a web link's host, in the lists you give, as on Android) and only the
   query keys you allow, as the same text the Android host sends
   (`orders/42?tab=items`; one shared `KeliverRoute`) to the guest's
   `launchRoute`. A guest scaffolded before it shows its default screen

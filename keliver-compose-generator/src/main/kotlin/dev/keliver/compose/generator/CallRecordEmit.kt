@@ -445,14 +445,18 @@ class CallRecordEmitter(
    * `copy`'s defaults are "keep the receiver's value" (`color: Color = this.spanStyle.color`, which
    * names a member the host's call site cannot see). A public property of the receiver with the
    * parameter's name and type says the same thing, so the host reads that instead of splitting on
-   * 24 parameters. CallRecordsTest compares such a copy with Compose's own.
+   * 24 parameters. CallRecordsTest compares such a copy with Compose's own. Not for a parameter
+   * `copy` does not keep ([defaultsToNull]).
    */
   private fun copyRead(c: Cand, p: KmValueParameter): String? {
-    if (c.kind != Kind.MEMBER || c.name != "copy" || !p.declaresDefaultValue) return null
+    if (c.kind != Kind.MEMBER || c.name != "copy" || !p.declaresDefaultValue || defaultsToNull(c, p)) return null
     val owner = index.classes[c.typeFq ?: return null] ?: return null
     val prop = owner.properties.firstOrNull { it.name == p.name && it.visibility == Visibility.PUBLIC && it.receiverParameterType == null } ?: return null
     return if (typeText(prop.returnType) == typeText(p.type)) "(on as ${c.typeFq}).${p.name}" else null
   }
+
+  /** Compose's default is a literal `null`: `KeyboardOptions.copy(showKeyboardOnFocus: Boolean? = null)` clears what the receiver had. */
+  private fun defaultsToNull(c: Cand, p: KmValueParameter): Boolean = p.declaresDefaultValue && c.defaults[p.name]?.trim() == "null"
 
   /** The guest's signature, for telling apart two Compose overloads that coincide once unsupported parameters are dropped. */
   private fun guestSig(c: Cand): String =
@@ -578,7 +582,7 @@ class CallRecordEmitter(
       supported(p.type) &&
       (copyRead(c, p) != null || (c.defaults[p.name]?.trim() ?: "?") != "null")
 
-  /** The guest's sentinel expression for [p], or null when [p] has no explicit-null/not-passed ambiguity (or its type has no sentinel, see [unreachableNull]). */
+  /** The guest's sentinel expression for [p], or null when [p] has no explicit-null/not-passed ambiguity (or its type has no sentinel, see [nullByOverload]). */
   private fun sentinelOf(c: Cand, p: KmValueParameter): String? {
     if (!nullableWithDefault(c, p)) return null
     val fq = fqOf(p.type) ?: return null
@@ -596,8 +600,19 @@ class CallRecordEmitter(
   /** "p is passed" in the guest. */
   private fun passed(c: Cand, p: KmValueParameter): String = sentinelOf(c, p)?.let { "${p.name} ${if (fqOf(p.type) == "kotlin.String") "!=" else "!=="} $it" } ?: "${p.name} != null"
 
-  /** The guest's parameters (supported types only) and the statements that record them. */
-  private fun guestParams(c: Cand): Guest {
+  /**
+   * MS4-08: the parameters of a member whose explicit `null` no guest value can say (`KeyboardOptions.copy(autoCorrectEnabled: Boolean?)`:
+   * a `Boolean` has no sentinel). [memberFun] writes one overload per combination of them that is passed, each of which requires the
+   * ones it names, so the call itself says "not passed" and an argument that is null is recorded as JSON null. At most two (2^n overloads).
+   */
+  private fun nullByOverload(c: Cand): List<KmValueParameter> =
+    c.params.filter { supported(it.valueType) && nullableWithDefault(c, it) && sentinelOf(c, it) == null }.takeIf { it.size <= 2 }.orEmpty()
+
+  /**
+   * The guest's parameters (supported types only) and the statements that record them. [byOverload]: the parameters each overload either
+   * has or has not ([nullByOverload]); [required]: those this one has.
+   */
+  private fun guestParams(c: Cand, byOverload: List<KmValueParameter> = emptyList(), required: List<KmValueParameter> = emptyList()): Guest {
     val params = c.params
     val decl = mutableListOf<String>()
     val body = mutableListOf<String>()
@@ -605,6 +620,13 @@ class CallRecordEmitter(
     for (p in params) {
       val t = p.valueType
       if (!supported(t)) continue
+      if (p in byOverload) {
+        if (p !in required) continue
+        carried += p
+        decl += "${p.name}: ${guestType(t)}"
+        body += "put(\"${p.name}\", ${p.name}?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull)"
+        continue
+      }
       carried += p
       val sentinel = sentinelOf(c, p)
       if (nullableWithDefault(c, p) && sentinel == null) unreachableNull += "${c.key} · ${p.name}: ${typeText(p.type)}"
@@ -1027,8 +1049,22 @@ class CallRecordEmitter(
 
   /** A receiver call record: a member of a mirrored type that returns a mirrored value. */
   private fun memberFun(c: Cand, readableProps: Map<String, String>, tag: Int, abstractMirror: (String) -> Boolean): String {
+    val byOverload = nullByOverload(c)
+    return (0 until (1 shl byOverload.size)).joinToString("") { mask ->
+      memberFun(c, readableProps, tag, abstractMirror, byOverload, byOverload.filterIndexed { i, _ -> mask shr i and 1 == 1 })
+    }
+  }
+
+  private fun memberFun(
+    c: Cand,
+    readableProps: Map<String, String>,
+    tag: Int,
+    abstractMirror: (String) -> Boolean,
+    byOverload: List<KmValueParameter>,
+    required: List<KmValueParameter>,
+  ): String {
     val type = guestFq(c.returns)
-    val g = guestParams(c)
+    val g = guestParams(c, byOverload, required)
     val carrier = if (abstractMirror(c.returns)) "${guestPkg(packageOf(c.returns))}.${simpleOf(c.returns)}Call" else type
     // `copy` of a type whose fields are readable keeps them readable: the new value is the old one's fields plus the passed.
     // Every parameter is a property of the type (a `brush`/`alpha` overload that is not is unknown): the
@@ -1036,7 +1072,7 @@ class CallRecordEmitter(
     val propNames = index.classes.getValue(c.returns).properties.filter { it.visibility == Visibility.PUBLIC }.map { it.name }.toSet()
     val keepValues = c.name == "copy" && c.returns == c.typeFq && readableProps.isNotEmpty() && c.params.all { it.name in propNames }
     val values = if (keepValues) {
-      "fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { " + g.carried.filter { it.name in readableProps }.joinToString("; ") { p -> if (p.declaresDefaultValue) "if (${passed(c, p)}) put(\"${p.name}\", ${p.name})" else "put(\"${p.name}\", ${p.name})" } + " } }"
+      "fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { " + g.carried.filter { it.name in readableProps }.joinToString("; ") { p -> if (p.declaresDefaultValue && p !in required && !defaultsToNull(c, p)) "if (${passed(c, p)}) put(\"${p.name}\", ${p.name})" else "put(\"${p.name}\", ${p.name})" } + " } }"
     } else {
       null
     }

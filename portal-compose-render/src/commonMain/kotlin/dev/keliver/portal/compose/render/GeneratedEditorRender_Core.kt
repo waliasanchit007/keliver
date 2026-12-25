@@ -819,6 +819,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val enabled = a.bool("enabled") ?: (true)
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (IconButtonDefaults.outlinedShape)
       val colors = a.value("colors", dev.keliver.compose.material3.IconToggleButtonColors.Codec) ?: (IconButtonDefaults.outlinedIconToggleButtonColors())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.OutlinedIconToggleButton(
         checked = checked,
         onCheckedChange = a.action1("onCheckedChange"),
@@ -826,6 +827,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         enabled = enabled,
         shape = shape,
         colors = colors,
+        border = border,
         content = { slots.Render("content", null) },
       )
     }
@@ -834,6 +836,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (AssistChipDefaults.shape)
       val colors = a.value("colors", dev.keliver.compose.material3.ChipColors.Codec) ?: (AssistChipDefaults.assistChipColors())
       val elevation = if (a.has("elevation")) a.value("elevation", dev.keliver.compose.material3.ChipElevation.Codec) else (AssistChipDefaults.assistChipElevation())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.AssistChip(
         onClick = a.action0("onClick"),
         label = { slots.Render("label", null) },
@@ -844,6 +847,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
       )
     }
     "dev.keliver.compose.material3.ElevatedAssistChip#57" -> {
@@ -871,6 +875,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (FilterChipDefaults.shape)
       val colors = a.value("colors", dev.keliver.compose.material3.SelectableChipColors.Codec) ?: (FilterChipDefaults.filterChipColors())
       val elevation = if (a.has("elevation")) a.value("elevation", dev.keliver.compose.material3.SelectableChipElevation.Codec) else (FilterChipDefaults.filterChipElevation())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.FilterChip(
         selected = selected,
         onClick = a.action0("onClick"),
@@ -882,6 +887,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
       )
     }
     "dev.keliver.compose.material3.ElevatedFilterChip#59" -> {
@@ -911,6 +917,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (InputChipDefaults.shape)
       val colors = a.value("colors", dev.keliver.compose.material3.SelectableChipColors.Codec) ?: (InputChipDefaults.inputChipColors())
       val elevation = if (a.has("elevation")) a.value("elevation", dev.keliver.compose.material3.SelectableChipElevation.Codec) else (InputChipDefaults.inputChipElevation())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.InputChip(
         selected = selected,
         onClick = a.action0("onClick"),
@@ -923,6 +930,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
       )
     }
     "dev.keliver.compose.material3.SuggestionChip#61" -> {
@@ -930,6 +938,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (SuggestionChipDefaults.shape)
       val colors = a.value("colors", dev.keliver.compose.material3.ChipColors.Codec) ?: (SuggestionChipDefaults.suggestionChipColors())
       val elevation = if (a.has("elevation")) a.value("elevation", dev.keliver.compose.material3.ChipElevation.Codec) else (SuggestionChipDefaults.suggestionChipElevation())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.SuggestionChip(
         onClick = a.action0("onClick"),
         label = { slots.Render("label", null) },
@@ -939,6 +948,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
       )
     }
     "dev.keliver.compose.material3.ElevatedSuggestionChip#62" -> {

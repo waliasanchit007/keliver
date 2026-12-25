@@ -72,6 +72,25 @@ fun AsyncImageWithPainterSlotsFailing() {
   )
 }
 
+// MS4-08: without a model Coil draws the fallback, whose default is the error painter; an explicit null draws nothing.
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AsyncImageWithoutModel() {
+  AsyncImage(model = null, contentDescription = "No image", modifier = Modifier.size(90.dp, 120.dp), placeholder = null, error = ColorPainter(Color(0xFFCC3333)))
+}
+
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AsyncImageWithoutModelFallbackNull() {
+  AsyncImage(model = null, contentDescription = "No image", modifier = Modifier.size(90.dp, 120.dp), placeholder = null, error = ColorPainter(Color(0xFFCC3333)), fallback = null)
+}
+
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AsyncImageWithoutModelOwnFallback() {
+  AsyncImage(model = null, contentDescription = "No image", modifier = Modifier.size(90.dp, 120.dp), placeholder = null, error = ColorPainter(Color(0xFFCC3333)), fallback = ColorPainter(Color(0xFF3366CC)))
+}
+
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun AsyncImageWithPainterSlotsExplicit() {

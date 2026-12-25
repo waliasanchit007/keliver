@@ -168,9 +168,9 @@ class ContainersTest {
       }
     }
     // This guard (rv-403) found five older wire entries for a `border` parameter nothing sends (the chips and
-    // OutlinedIconToggleButton: no schema tag, no host property, passing it is the error overload), left by a level-10
-    // work-in-progress generation because a lock never drops a wire entry. They were removed while locks are still free
-    // (before 0.5.0), so the list of problems is empty: a new untagged wire parameter fails.
+    // OutlinedIconToggleButton: no schema tag, no host property, passing it was the error overload), left by a level-10
+    // work-in-progress generation because a lock never drops a wire entry. They were removed while locks were still free
+    // (before 0.5.0; MS4-08 added the parameter itself at level 36), so the list of problems is empty: a new untagged wire parameter fails.
     assertEquals(emptyList(), problems)
   }
 

@@ -16,6 +16,7 @@
 package dev.keliver.compose.wire
 
 import dev.keliver.compose.foundation.BorderStroke
+import dev.keliver.compose.foundation.HostDefaultBorderStroke
 import dev.keliver.compose.foundation.ScrollStateCommand
 import dev.keliver.compose.foundation.ScrollStateWire
 import dev.keliver.compose.foundation.layout.Arrangement
@@ -47,6 +48,7 @@ import kotlin.test.assertFailsWith
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
+@OptIn(KeliverGeneratedApi::class)
 class CodecTest {
   private fun <T> roundTrip(serializer: KSerializer<T>, value: T, wire: String) {
     val text = Json.encodeToString(serializer, value)
@@ -115,6 +117,9 @@ class CodecTest {
     roundTrip(BorderStroke.serializer(), BorderStroke.ExplicitNull, "{\"f\":0}")
     roundTrip(Painter.serializer(), VectorPainter.of(ImageVector("Filled.Info")), "{\"vec\":\"Filled.Info\"}")
     roundTrip(Painter.serializer(), ColorPainter(ColorScheme.Host.primary), "{\"color\":{\"ref\":\"colorScheme.primary\"}}")
+    // MS4-08: an explicit null where the default is a painter; the stand-in for a border only the host knows is no border a screen makes.
+    roundTrip(Painter.serializer(), Painter.ExplicitNull, "{\"null\":1}")
+    assertEquals(false, HostDefaultBorderStroke == BorderStroke.ExplicitNull || HostDefaultBorderStroke == BorderStroke(1.dp, Color(0xFFD0D0D0)))
     // MS4-13: a painter and a font family the host registered by name.
     roundTrip(Painter.serializer(), dev.keliver.compose.ui.graphics.painter.hostPainter("logo"), "{\"res\":\"logo\"}")
     roundTrip(dev.keliver.compose.ui.text.font.FontFamily.serializer(), dev.keliver.compose.ui.text.font.FontFamily.named("Brand"), "\"Brand\"")

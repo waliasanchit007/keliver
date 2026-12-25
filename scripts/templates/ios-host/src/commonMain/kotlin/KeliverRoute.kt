@@ -27,19 +27,63 @@ public class KeliverRoute(path: String, query: Map<String, String> = emptyMap())
 
   public companion object {
     /**
-     * The route a deep link [uri] names, keeping only [allowedQueryKeys] of its query:
+     * Told why [from] gave null for a link: its scheme or host, never its path or query. A debug
+     * build's host sets it, to log it. The link that opened the app can come before the host is
+     * made, so the last one until then is kept for it. On the main thread, as links are.
+     */
+    internal var onDropped: ((String) -> Unit)? = null
+      set(value) {
+        field = value
+        if (value != null) droppedEarly?.let(value)
+        droppedEarly = null
+      }
+    private var droppedEarly: String? = null
+
+    private fun dropped(why: String): KeliverRoute? {
+      val text = "a link was dropped, so no route: $why"
+      onDropped?.invoke(text) ?: run { droppedEarly = text }
+      return null
+    }
+
+    /**
+     * The route a deep link [uri] names, keeping only [allowedQueryKeys] of its query, or null when
+     * it is not one of this app's links. Any app can hand yours any URI (an exported activity takes
+     * whatever intent names it), and the guest cannot tell which link a route came from, so only
+     * links your app declared become routes: the scheme is in [allowedSchemes], and an `http` or
+     * `https` link's host is in [allowedHosts] too (`example.com`; with its port when that is not
+     * the scheme's own: `example.com:443` is `example.com` for https), exactly, with no `user@`.
+     * A debug build logs why a link was no route.
      * - `example://orders/42`: a custom scheme's authority is the first segment (`orders/42`);
      * - `https://example.com/orders/42`: a web link's host is not part of it (`orders/42`);
      * - `example:orders/42`: no authority, the path as it is.
-     * Null when [uri] is null, has no scheme, or holds a space or a control character. Segments
+     * Null too when [uri] is null, has no scheme, or holds a space or a control character. Segments
      * are percent-decoded (an encoded `/` becomes a separator: a route is a path, not a list); a
      * query key that appears twice keeps its first value.
+     *
+     * A custom scheme proves nothing about who sent the link: any app may use yours. A screen that
+     * changes something as it opens must ask the person first, whatever link opened it.
      */
-    public fun from(uri: String?, allowedQueryKeys: Set<String>): KeliverRoute? {
-      if (uri == null || uri.any { it <= ' ' || it == '\u007f' }) return null
+    public fun from(
+      uri: String?,
+      allowedQueryKeys: Set<String>,
+      allowedSchemes: Set<String>,
+      allowedHosts: Set<String> = emptySet(),
+    ): KeliverRoute? {
+      if (uri == null) return null
+      if (uri.any { it <= ' ' || it == '\u007f' }) return dropped("it holds a space or a control character")
       val scheme = uri.substringBefore(':', "").lowercase()
-      if (scheme.isEmpty() || !scheme.first().isLetter() || scheme.any { !it.isLetterOrDigit() && it !in "+-." }) return null
+      if (scheme.isEmpty() || !scheme.first().isLetter() || scheme.any { !it.isLetterOrDigit() && it !in "+-." }) return dropped("it has no scheme")
+      if (allowedSchemes.none { it.lowercase() == scheme }) return dropped("its scheme, $scheme, is not in allowedSchemes")
       var rest = uri.substringAfter(':').substringBefore('#')
+      if (scheme == "http" || scheme == "https") {
+        if (!rest.startsWith("//")) return dropped("it names no host")
+        val defaultPort = if (scheme == "https") ":443" else ":80"
+        val host = rest.removePrefix("//").substringBefore('/').substringBefore('?').lowercase().removeSuffix(defaultPort)
+        if (host.isEmpty()) return dropped("it names no host")
+        if (allowedHosts.none { it.lowercase().removeSuffix(defaultPort) == host }) {
+          return dropped(if ('@' in host) "it has a user@ before its host" else "its host, $host, is not in allowedHosts")
+        }
+      }
       val rawQuery = if ('?' in rest) rest.substringAfter('?') else null
       rest = rest.substringBefore('?')
       var head = ""
