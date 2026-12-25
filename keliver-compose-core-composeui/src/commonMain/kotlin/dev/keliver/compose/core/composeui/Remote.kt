@@ -34,6 +34,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.remote.AskedAhead
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.remote.ScrollByMembers
@@ -48,6 +49,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -222,6 +224,26 @@ internal const val SETTLE_MILLIS = 300L
 @RedwoodCodegenApi
 public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
   RemoteHostReporting(wire, state, dispatcher, reportStart = false, report = report)
+}
+
+/**
+ * A state factory's `(E) -> Boolean` argument (`confirmValueChange`) on the host: it answers at once with what the guest said ahead
+ * ([AskedAhead], design §58), yes for an entry the guest did not name, and tells the guest when it used an answer the guest wants to
+ * know of. One lambda for the life of [wire]'s state: Compose makes a new state for a new one.
+ */
+@Composable
+@RedwoodCodegenApi
+public fun <E : Enum<E>> rememberAskedAhead(wire: RemoteObjectWire, argument: String, report: (RemoteReport) -> Unit): (E) -> Boolean {
+  val answers = rememberUpdatedState(wire.init[argument] as? JsonObject)
+  val currentReport = rememberUpdatedState(report)
+  return remember {
+    { entry ->
+      val name = JsonPrimitive(entry.name)
+      fun names(key: String) = (answers.value?.get(key) as? JsonArray).orEmpty()
+      if (name in names(AskedAhead.TELL)) currentReport.value(RemoteReport(fields = mapOf(AskedAhead.field(entry) to name)))
+      name !in names(AskedAhead.NO)
+    }
+  }
 }
 
 /** [RemoteHost]; [reportStart] also sends the first settled values (a list, whose guest does not know its layout). */

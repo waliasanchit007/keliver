@@ -14,10 +14,13 @@ import dev.keliver.compose.material3.MenuDefaults
 import dev.keliver.compose.material3.PlainTooltip
 import dev.keliver.compose.material3.RichTooltip
 import dev.keliver.compose.material3.SearchBarDefaults
+import dev.keliver.compose.material3.SnackbarHost
 import dev.keliver.compose.material3.TooltipDefaults
 import dev.keliver.compose.material3.contentColorFor
+import dev.keliver.compose.material3.rememberBottomSheetScaffoldState
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.layout.layout
+import dev.keliver.compose.ui.unit.DpOffset
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.window.DialogProperties
 import dev.keliver.compose.ui.window.HostDefaultPopupProperties
@@ -27,6 +30,7 @@ import dev.keliver.compose.ui.window.HostDefaultPopupProperties
 internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modifier: Modifier, slots: CanvasSlots): Boolean {
   when (type) {
     "dev.keliver.compose.material3.BottomSheetScaffold#2" -> {
+      val scaffoldState = (rememberBottomSheetScaffoldState())
       val sheetPeekHeight = a.value("sheetPeekHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (BottomSheetDefaults.SheetPeekHeight)
       val sheetMaxWidth = a.value("sheetMaxWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (BottomSheetDefaults.SheetMaxWidth)
       val sheetShape = a.value("sheetShape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (BottomSheetDefaults.ExpandedShape)
@@ -40,6 +44,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
       dev.keliver.compose.material3.BottomSheetScaffold(
         sheetContent = { slots.Render("sheetContent", this) },
         modifier = modifier,
+        scaffoldState = scaffoldState,
         sheetPeekHeight = sheetPeekHeight,
         sheetMaxWidth = sheetMaxWidth,
         sheetShape = sheetShape,
@@ -50,6 +55,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         sheetDragHandle = if (slots.has("sheetDragHandle")) ({ slots.Render("sheetDragHandle", null) }) else dev.keliver.compose.wire.HostDefaultSlot,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else null,
+        snackbarHost = if (slots.has("snackbarHost")) ({ _ ->slots.Render("snackbarHost", null) }) else ({ SnackbarHost(it) }),
         containerColor = containerColor,
         contentColor = contentColor,
         content = { slotValue -> slots.Render("content", null, slotValue) },
@@ -91,6 +97,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
     }
     "dev.keliver.compose.material3.DropdownMenu#5" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
+      val offset = a.value("offset", dev.keliver.compose.ui.unit.DpOffsetCodec) ?: (DpOffset(0.dp, 0.dp))
       val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
       val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (HostDefaultPopupProperties)
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (MenuDefaults.shape)
@@ -102,6 +109,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         expanded = expanded,
         onDismissRequest = a.action0("onDismissRequest"),
         modifier = modifier,
+        offset = offset,
         scrollState = scrollState,
         properties = properties,
         shape = shape,
@@ -130,6 +138,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
     "dev.keliver.compose.material3.SearchBar#7" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (SearchBarDefaults.inputFieldShape)
+      val colors = a.value("colors", dev.keliver.compose.material3.SearchBarColors.Codec) ?: (SearchBarDefaults.colors())
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.TonalElevation)
       val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.ShadowElevation)
       val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
@@ -139,6 +148,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         onExpandedChange = a.action1("onExpandedChange"),
         modifier = modifier,
         shape = shape,
+        colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         windowInsets = windowInsets,
@@ -148,6 +158,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
     "dev.keliver.compose.material3.DockedSearchBar#8" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (SearchBarDefaults.dockedShape)
+      val colors = a.value("colors", dev.keliver.compose.material3.SearchBarColors.Codec) ?: (SearchBarDefaults.colors())
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.TonalElevation)
       val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.ShadowElevation)
       dev.keliver.compose.material3.DockedSearchBar(
@@ -156,6 +167,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         onExpandedChange = a.action1("onExpandedChange"),
         modifier = modifier,
         shape = shape,
+        colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         content = { slots.Render("content", this) },
@@ -190,6 +202,8 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
       val maxWidth = a.value("maxWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (TooltipDefaults.richTooltipMaxWidth)
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (TooltipDefaults.richTooltipContainerShape)
       val colors = a.value("colors", dev.keliver.compose.material3.RichTooltipColors.Codec) ?: (TooltipDefaults.richTooltipColors())
+      val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp)
+      val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (3.dp)
       with(receiver) {
         RichTooltip(
           modifier = modifier,
@@ -199,6 +213,8 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
           maxWidth = maxWidth,
           shape = shape,
           colors = colors,
+          tonalElevation = tonalElevation,
+          shadowElevation = shadowElevation,
           text = { slots.Render("text", null) },
         )
       }

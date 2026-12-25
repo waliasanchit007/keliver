@@ -247,6 +247,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `MaterialTheme` — object
 - `MenuDefaults` — object
 - `MenuItemColors` — class
+- `ModalBottomSheetProperties` — class
 - `NavigationBarDefaults` — object
 - `NavigationBarItemColors` — class
 - `NavigationBarItemDefaults` — object

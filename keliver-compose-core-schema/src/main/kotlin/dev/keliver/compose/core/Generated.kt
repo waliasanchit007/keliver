@@ -153,6 +153,8 @@ import dev.keliver.schema.StyleToken
     GenPullToRefreshBox1::class,
     GenPullToRefreshDefaultsIndicator1::class,
     GenExposedDropdownMenuDefaultsTrailingIcon1::class,
+    GenSearchBarDefaultsInputField1::class,
+    GenBottomSheetDefaultsDragHandle1::class,
     GenSingleChoiceSegmentedButtonRow1::class,
     GenMultiChoiceSegmentedButtonRow1::class,
     GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
@@ -173,6 +175,8 @@ import dev.keliver.schema.StyleToken
     ExtraContentEpoch::class,
     ExtraEntrySection::class,
     ExtraThemeScope::class,
+    ExtraSnackbarHost::class,
+    ExtraSnackbar::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -2356,6 +2360,37 @@ public data class GenPullToRefreshDefaultsIndicator1(
 @Widget(124)
 public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
   @Property(1) val expanded: kotlin.Boolean,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.InputField`: A text field to input a query in a search bar. */
+@Widget(137)
+public data class GenSearchBarDefaultsInputField1(
+  @Property(1) val query: kotlin.String,
+  @Property(13) @NotData val queryAnswered: kotlin.Int,
+  @Property(2) val onQueryChange: ((kotlin.String) -> Unit)?,
+  @Property(3) val onSearch: ((kotlin.String) -> Unit)?,
+  @Property(4) val expanded: kotlin.Boolean,
+  @Property(5) val onExpandedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(7) val enabled: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(14) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(15) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(16) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Property(11) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DragHandle`: The optional visual marker placed on top of a bottom sheet to indicate it may be dragged. */
+@Replayable
+@Widget(138)
+public data class GenBottomSheetDefaultsDragHandle1(
+  @Property(2) @NotData val width: dev.keliver.compose.ui.unit.Dp,
+  @Property(3) @NotData val height: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

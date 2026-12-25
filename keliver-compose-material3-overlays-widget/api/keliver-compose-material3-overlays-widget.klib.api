@@ -51,6 +51,8 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
         abstract fun <get-sheetContent>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.sheetContent.<get-sheetContent>|<get-sheetContent>(){}[0]
     abstract val sheetDragHandle // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.sheetDragHandle|{}sheetDragHandle[0]
         abstract fun <get-sheetDragHandle>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.sheetDragHandle.<get-sheetDragHandle>|<get-sheetDragHandle>(){}[0]
+    abstract val snackbarHost // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.snackbarHost|{}snackbarHost[0]
+        abstract fun <get-snackbarHost>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.snackbarHost.<get-snackbarHost>|<get-snackbarHost>(){}[0]
     abstract val topBar // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.topBar|{}topBar[0]
         abstract fun <get-topBar>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.topBar.<get-topBar>|<get-topBar>(){}[0]
 
@@ -59,6 +61,8 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun contentPadding(kotlin/Int) // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.contentPadding|contentPadding(kotlin.Int){}[0]
     abstract fun contentPaddingReport(kotlin/Function4<kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.contentPaddingReport|contentPaddingReport(kotlin.Function4<kotlin.Float,kotlin.Float,kotlin.Float,kotlin.Float,kotlin.Unit>?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun scaffoldState(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.scaffoldState|scaffoldState(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun scaffoldStateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.scaffoldStateReport|scaffoldStateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
     abstract fun sheetContainerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.sheetContainerColor|sheetContainerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun sheetContentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.sheetContentColor|sheetContentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun sheetDragHandlePresent(kotlin/Boolean?) // dev.keliver.compose.material3overlays.widget/GenBottomSheetScaffold1.sheetDragHandlePresent|sheetDragHandlePresent(kotlin.Boolean?){}[0]
@@ -77,6 +81,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract val inputField // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.inputField|{}inputField[0]
         abstract fun <get-inputField>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.inputField.<get-inputField>|<get-inputField>(){}[0]
 
+    abstract fun colors(dev.keliver.compose.material3/SearchBarColors?) // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.colors|colors(dev.keliver.compose.material3.SearchBarColors?){}[0]
     abstract fun expanded(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.expanded|expanded(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onExpandedChange(kotlin/Function1<kotlin/Boolean, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.onExpandedChange|onExpandedChange(kotlin.Function1<kotlin.Boolean,kotlin.Unit>?){}[0]
@@ -93,6 +98,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenDropdownMenu1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun expanded(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenDropdownMenu1.expanded|expanded(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenDropdownMenu1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun offset(dev.keliver.compose.ui.unit/DpOffset?) // dev.keliver.compose.material3overlays.widget/GenDropdownMenu1.offset|offset(dev.keliver.compose.ui.unit.DpOffset?){}[0]
     abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenDropdownMenu1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
     abstract fun properties(dev.keliver.compose.ui.window/PopupProperties?) // dev.keliver.compose.material3overlays.widget/GenDropdownMenu1.properties|properties(dev.keliver.compose.ui.window.PopupProperties?){}[0]
     abstract fun scrollState(dev.keliver.compose.foundation/ScrollStateWire) // dev.keliver.compose.material3overlays.widget/GenDropdownMenu1.scrollState|scrollState(dev.keliver.compose.foundation.ScrollStateWire){}[0]
@@ -157,6 +163,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun dragHandlePresent(kotlin/Boolean?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.dragHandlePresent|dragHandlePresent(kotlin.Boolean?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun properties(dev.keliver.compose.material3/ModalBottomSheetProperties?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.properties|properties(dev.keliver.compose.material3.ModalBottomSheetProperties?){}[0]
     abstract fun scrimColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.scrimColor|scrimColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun sheetGesturesEnabled(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.sheetGesturesEnabled|sheetGesturesEnabled(kotlin.Boolean){}[0]
@@ -173,6 +180,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract val inputField // dev.keliver.compose.material3overlays.widget/GenSearchBar1.inputField|{}inputField[0]
         abstract fun <get-inputField>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenSearchBar1.inputField.<get-inputField>|<get-inputField>(){}[0]
 
+    abstract fun colors(dev.keliver.compose.material3/SearchBarColors?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.colors|colors(dev.keliver.compose.material3.SearchBarColors?){}[0]
     abstract fun expanded(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.expanded|expanded(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onExpandedChange(kotlin/Function1<kotlin/Boolean, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.onExpandedChange|onExpandedChange(kotlin.Function1<kotlin.Boolean,kotlin.Unit>?){}[0]
@@ -225,8 +233,10 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun colors(dev.keliver.compose.material3/RichTooltipColors?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.colors|colors(dev.keliver.compose.material3.RichTooltipColors?){}[0]
     abstract fun maxWidth(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.maxWidth|maxWidth(dev.keliver.compose.ui.unit.Dp?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun shadowElevation(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.shadowElevation|shadowElevation(dev.keliver.compose.ui.unit.Dp){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun titlePresent(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.titlePresent|titlePresent(kotlin.Boolean){}[0]
+    abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory { // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory|null[0]

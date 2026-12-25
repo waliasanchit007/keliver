@@ -121,7 +121,7 @@ class Config(
   /** MS4-07: declarations the desktop jars lack (Android-only) that still fail with a message. */
   val extraStubs: List<ExtraStub> = emptyList(),
   /**
-   * Design §58: classes (fully qualified, `*` as in [stubMessages]) a screen makes with a `*Defaults` factory and not with Compose's
+   * Design §60: classes (fully qualified, `*` as in [stubMessages]) a screen makes with a `*Defaults` factory and not with Compose's
    * constructor (`androidx.compose.material3.*Colors`): the constructor is an error stub that names this group's factories.
    */
   val factoryOnly: List<String> = emptyList(),
@@ -212,6 +212,35 @@ class Config(
    * parameter is left to Compose's default, as it was before.
    */
   val enumDefaultFactories: List<String> = emptyList(),
+  /**
+   * Design §58: `<package>.<remember function>#<argument>` of the group's remote objects: an `(Enum) -> Boolean` argument
+   * (`confirmValueChange`) that the guest asks ahead for every entry and sends the answers of.
+   */
+  val askedAheadArguments: List<String> = emptyList(),
+  /**
+   * Design §58: `<class fq>#<remember function>|<argument>=<field>,…|<field>=<field>!=<Entry>,…`: a second `remember*` function of one of
+   * [remoteObjects] (`rememberStandardBottomSheetState` of `SheetState`), with the arguments a saved state restores and the Boolean
+   * fields that follow from another field before the host's first report (`isVisible=currentValue!=Hidden`). The first argument the
+   * class's own factory does not have tells the host which function to call; it is always sent.
+   */
+  val moreFactories: List<String> = emptyList(),
+  /**
+   * Design §58: `<class fq>|<remember function>|<argument>:<remote object fq>|<argument>:<type fq>…`: a state class that only holds others
+   * (`BottomSheetScaffoldState`: a `SheetState` and a `SnackbarHostState`). A widget's parameter of it crosses as its first part, a
+   * remote object of the group; the guest's class and its `remember*` function are written by hand (`remote`, `onHostReport`). A slot that
+   * takes another part (`snackbarHost: (SnackbarHostState) -> Unit`) is called by the guest with the one of the state it passed.
+   */
+  val stateHolders: List<String> = emptyList(),
+  /**
+   * Design §58: members of a generated remote object whose two ends are written by hand, because what crosses is not the member's own
+   * type (`SnackbarHostState.currentSnackbarData`: an object with functions). The generator keeps the tag, the lock line and the dispatch.
+   */
+  val handWrittenMembers: List<HandWrittenMember> = emptyList(),
+  /**
+   * Design §58: constants of a `*Defaults` object (`<package>.<Owner>Defaults.<name>`) that only a hand-written function's default names
+   * (`SnackbarDefaults.actionColor`), as if a generated parameter's default named them.
+   */
+  val extraConstants: List<String> = emptyList(),
   /**
    * Platform locals slice (design §45.8): remote-object COMMANDS (`pkg.Owner.name`) that also send an enum argument whatever its default
    * is, copied from the source as written (`showSnackbar(duration = if (actionLabel == null) Short else Indefinite)`). The host takes
@@ -363,6 +392,14 @@ class Config(
     get() = field + publicConverters
 }
 
+/**
+ * See [Config.handWrittenMembers]: member [key] of the remote object [owner] (a field's name, a command's `name(p:Type,…)`, or the member
+ * of a field's value, `currentSnackbarData.dismiss()`), recorded in the lock as [type]. [guest] is its text in the guest's class (null:
+ * another member's text uses it); [read] is the host's expression for a field, [invoke] the one for a command, over `state` and `args`.
+ * `{tag}` in a text is the member's lock tag, `{tag:<key>}` another's.
+ */
+data class HandWrittenMember(val owner: String, val key: String, val type: String, val guest: String?, val read: String?, val invoke: String?)
+
 /** See [Config.corpusCoveredBy]: [spec]'s samples are [samples] (ids, `#defaults` and `#explicit`) in the test [by]. */
 data class CorpusCoveredBy(val spec: String, val by: String, val samples: List<String>)
 
@@ -490,7 +527,7 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean
   } +
   // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
   // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
-  listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
+  listOfNotNull(TypeMap.reconciled[decl.spec]?.let { "$it.answered" }) +
   listOfNotNull(requestParam(params)?.let { it.param.name + REQUEST_SUFFIX }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
@@ -516,8 +553,12 @@ val LAZY_SYNTHETIC: List<String> = listOf("before", "after", "viewport")
 val LazyScope.members: List<String>
   get() = listOfNotNull("sticky".takeIf { sticky }, "pinned".takeIf { sticky }, "spans".takeIf { spans }, "lanes".takeIf { cells != null })
 
-/** The synthetic members an existing entry may gain (each has a default, or is a nullable event): [LazyScope.members] and §45.9's report. */
-val LATE_SYNTHETIC: Set<String> = setOf("content.scroll", "content.sticky", "content.pinned", "content.spans", "content.lanes")
+/**
+ * The synthetic members an existing entry may gain (each has a default, or is a nullable event): [LazyScope.members], §45.9's report, and
+ * the report of a state holder an existing widget gains with its state (§58; an older bundle sends neither).
+ */
+val LATE_SYNTHETIC: Set<String> =
+  setOf("content.scroll", "content.sticky", "content.pinned", "content.spans", "content.lanes", "scaffoldState.report")
 
 /**
  * §45.9: a lazy list over a `LazyListState` (a `LazyColumn`, a `LazyRow`) also has the event its observed fields come back by

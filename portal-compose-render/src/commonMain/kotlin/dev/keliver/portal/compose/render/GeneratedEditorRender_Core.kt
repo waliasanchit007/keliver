@@ -109,6 +109,7 @@ import dev.keliver.compose.material3.NavigationRailItemDefaults
 import dev.keliver.compose.material3.OutlinedTextFieldDefaults
 import dev.keliver.compose.material3.ProgressIndicatorDefaults
 import dev.keliver.compose.material3.RadioButtonDefaults
+import dev.keliver.compose.material3.SearchBarDefaults.inputFieldColors
 import dev.keliver.compose.material3.SegmentedButton
 import dev.keliver.compose.material3.SegmentedButtonDefaults
 import dev.keliver.compose.material3.SliderDefaults
@@ -1290,7 +1291,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         minLines = minLines,
         visualTransformation = visualTransformation,
         cursorBrush = cursorBrush,
-        decorationBox = { _ -> slots.Render("decorationBox", null) },
+        decorationBox = { _ ->slots.Render("decorationBox", null) },
       )
     }
     "dev.keliver.compose.animation.AnimatedVisibility#24" -> {
@@ -1721,6 +1722,38 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       dev.keliver.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(
         expanded = expanded,
         modifier = modifier,
+      )
+    }
+    "dev.keliver.compose.material3.InputField#137" -> {
+      val query = a.string("query") ?: return a.missing("query")
+      val expanded = a.bool("expanded") ?: return a.missing("expanded")
+      val enabled = a.bool("enabled") ?: (true)
+      val colors = a.value("colors", dev.keliver.compose.material3.TextFieldColors.Codec) ?: (inputFieldColors())
+      dev.keliver.compose.material3.SearchBarDefaults.InputField(
+        query = query,
+        onQueryChange = a.action1("onQueryChange"),
+        onSearch = a.action1("onSearch"),
+        expanded = expanded,
+        onExpandedChange = a.action1("onExpandedChange"),
+        modifier = modifier,
+        enabled = enabled,
+        placeholder = if (slots.has("placeholder")) ({ slots.Render("placeholder", null) }) else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
+        colors = colors,
+      )
+    }
+    "dev.keliver.compose.material3.DragHandle#138" -> {
+      val width = a.value("width", dev.keliver.compose.ui.unit.DpCodec) ?: (32.dp)
+      val height = a.value("height", dev.keliver.compose.ui.unit.DpCodec) ?: (4.dp)
+      val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (MaterialTheme.shapes.extraLarge)
+      val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: (MaterialTheme.colorScheme.onSurfaceVariant)
+      dev.keliver.compose.material3.BottomSheetDefaults.DragHandle(
+        modifier = modifier,
+        width = width,
+        height = height,
+        shape = shape,
+        color = color,
       )
     }
     "dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#95" -> {

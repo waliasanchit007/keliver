@@ -462,7 +462,7 @@ class ErrorStubsTest {
     assertEquals(null, firstKindMessage(generic, listOf(KindCandidate("a", false, null))))
   }
 
-  /** Design §58: a constructor call says what to write; `ScreenNeedsNoOptInTest` compiles such calls as a screen writes them. */
+  /** Design §60: a constructor call says what to write; `ScreenNeedsNoOptInTest` compiles such calls as a screen writes them. */
   @Test fun aPublicConstructorIsAStubWhereItsMessageSaysWhatToWrite() {
     fun stubsOf(name: String) = core.errorStubs.filter { it.name == name && "fun $name(" in it.text }
     // A class whose message is curated, and a class the guest makes with a `*Defaults` factory only: its message names the factory.

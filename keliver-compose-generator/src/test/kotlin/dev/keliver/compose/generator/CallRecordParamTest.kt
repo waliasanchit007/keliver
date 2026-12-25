@@ -118,7 +118,8 @@ class CallRecordParamTest {
     assertEquals(6, Regex("""keyboardActions = keyboardActionsBinding\.wire,\n {4}keyboardActionsEvent = keyboardActionsBinding::onEvent,""").findAll(guest).count())
     assertEquals(6, Regex("""val keyboardActions = rememberHostKeyboardActions\(p_keyboardActions as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> flushHeld\(mayEmptyField\(code\)\); p_keyboardActionsEvent\?\.invoke\(code\) \}""").findAll(host).count())
     // A modifier's event (a size, the focus) is not a key of the keyboard: it sends the held text, and says nothing of a Send.
-    assertEquals(6, Regex("""\{ handle -> flushHeld\(false\); send\(handle\) \}""").findAll(host).count())
+    // (Seven: the search field of design §58 holds text too, and has no `keyboardActions`.)
+    assertEquals(7, Regex("""\{ handle -> flushHeld\(false\); send\(handle\) \}""").findAll(host).count())
     // No `String` field's stub fails on it any more, and the placeholder class is gone (the hand-written one replaces it).
     assertTrue("'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross" !in guest)
     assertTrue("public class KeyboardActions private constructor()" !in guest)

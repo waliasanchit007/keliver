@@ -363,6 +363,8 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.ui.window.DialogProperties",
       "androidx.compose.ui.window.PopupProperties",
       "androidx.compose.ui.unit.IntOffset",
+      "androidx.compose.material3.ModalBottomSheetProperties",
+      "androidx.compose.ui.unit.DpOffset",
     )
 
     const val TOGGLEABLE_STATE = "androidx.compose.ui.state.ToggleableState"

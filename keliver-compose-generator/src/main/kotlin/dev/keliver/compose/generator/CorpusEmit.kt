@@ -343,6 +343,9 @@ class CorpusEmitter(
           "androidx.compose.ui.window.PopupProperties",
         )
       "androidx.compose.ui.unit.IntOffset" -> arg("IntOffset(8, 4)", "androidx.compose.ui.unit.IntOffset")
+      "androidx.compose.ui.unit.DpOffset" -> arg("DpOffset(8.dp, 4.dp)", "androidx.compose.ui.unit.DpOffset", "androidx.compose.ui.unit.dp")
+      "androidx.compose.material3.ModalBottomSheetProperties" ->
+        arg("ModalBottomSheetProperties(shouldDismissOnClickOutside = false)", "androidx.compose.material3.ModalBottomSheetProperties")
       // MS4-17d: IME-action handlers, bound to the widget.
       "androidx.compose.foundation.text.KeyboardActions" -> arg("KeyboardActions(onDone = { })", "androidx.compose.foundation.text.KeyboardActions")
       "androidx.compose.foundation.text.input.KeyboardActionHandler" ->

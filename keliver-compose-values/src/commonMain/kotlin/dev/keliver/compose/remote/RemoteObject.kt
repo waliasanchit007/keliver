@@ -613,9 +613,13 @@ public class RemoteObject(
       thresholds.toMap() + publishedQuiet.associateWith { listOf(Float.MAX_VALUE) },
     )
 
+  /** The host used an answer given ahead ([AskedAhead]): called with the entry's name. Set by the state's factory. */
+  public var onAsked: ((JsonElement) -> Unit)? = null
+
   /** The host's report, from the widget's event. */
   public fun onHostReport(report: RemoteReport) {
     for ((k, v) in report.fields) {
+      if (k < 0) continue // `AskedAhead.field`, below
       setField(k, v)
       if (k in restore) settled[k] = v
     }
@@ -638,6 +642,8 @@ public class RemoteObject(
     }
     purgeDead()
     if (pending.isEmpty()) onDrained?.invoke()
+    // Last: the app's code sees the values of the same report.
+    for ((k, v) in report.fields) if (k < 0) onAsked?.invoke(v)
   }
 
   public companion object {

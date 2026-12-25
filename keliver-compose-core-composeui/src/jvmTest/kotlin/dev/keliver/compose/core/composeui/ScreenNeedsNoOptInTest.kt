@@ -344,7 +344,7 @@ class ScreenNeedsNoOptInTest {
   )
 
   /**
-   * Design §58: a value the guest has no form of, written as Compose writes it, fails with a message that says what to write instead (the
+   * Design §60: a value the guest has no form of, written as Compose writes it, fails with a message that says what to write instead (the
    * second of each pair), never with only an "unresolved reference" or an error about arguments.
    */
   @Test fun aValueTheGuestDoesNotHaveSaysWhatToWrite() {
@@ -388,7 +388,7 @@ class ScreenNeedsNoOptInTest {
       "TextSelectionColors(Color.Red, Color.Blue)" to "Leave it out",
       "ButtonColors(containerColor = Color.Red, contentColor = Color.Red, disabledContainerColor = Color.Red, disabledContentColor = Color.Red)" to "ButtonDefaults.buttonColors",
       "CardColors(Color.Red, Color.Red, Color.Red, Color.Red)" to "CardDefaults.cardColors",
-      "ModalBottomSheetProperties(shouldDismissOnBackPress = false)" to "Leave it out",
+      "ModalWideNavigationRailProperties(shouldDismissOnBackPress = false)" to "Leave it out",
       "RippleConfiguration(color = Color.Red)" to "Leave it out",
       "PathEasing(1)" to "CubicBezierEasing",
       "keyframesWithSpline<Float> { durationMillis = 1 }" to "keyframes",

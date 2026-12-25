@@ -66,7 +66,7 @@ class ExtraStub(
  * - A top-level property becomes an `Any?` property; a top-level class, interface or object an empty
  *   one (with Compose's type parameters), unless the guest already declares that name.
  * - The members of a generated scope interface that are not generated become member stubs.
- * - Design §58: a public constructor becomes a function of the class's name where its message says what to write instead: that of a
+ * - Design §60: a public constructor becomes a function of the class's name where its message says what to write instead: that of a
  *   stubbed class with a curated message (`GenericShape { … }`), and that of a class the guest makes with a `*Defaults` factory
  *   only (`ButtonColors(…)`, [Config.factoryOnly]).
  *
@@ -95,7 +95,7 @@ class ErrorStubs(
   private val overloadsOf: Set<String> = emptySet(),
   /** MS4-50: `pkg|name|parameters` of the remote objects' guest factories; a stub with exactly these would be their twin. */
   private val remoteFactories: Set<String> = emptySet(),
-  /** §58: Compose class (fully qualified) → this group's `*Defaults` factories that make one (`ButtonDefaults.buttonColors`). */
+  /** §60: Compose class (fully qualified) → this group's `*Defaults` factories that make one (`ButtonDefaults.buttonColors`). */
   private val factories: Map<String, List<String>> = emptyMap(),
 ) {
   /** One stub's text and the class of its message, for the counts. */
@@ -372,7 +372,7 @@ class ErrorStubs(
   }
 
   /**
-   * §58: the public constructors of [c] as functions of its name, with Compose's parameter names. Without them a call fails on the
+   * §60: the public constructors of [c] as functions of its name, with Compose's parameter names. Without them a call fails on the
    * class stub's private constructor, or on the guest's own one that takes something else, with an error about arguments and not
    * [msg]. A constructor with no parameters is skipped: it would be the class stub's own constructor's twin.
    */
@@ -405,7 +405,7 @@ class ErrorStubs(
   private val factoryOnly = config.factoryOnly.map(::globToRegex)
 
   /**
-   * §58: `ButtonColors(…)` and its like: the message names the factories the guest has (two at most). A class another group's guest
+   * §60: `ButtonColors(…)` and its like: the message names the factories the guest has (two at most). A class another group's guest
    * declares (`MenuItemColors`) is that group's, as every name of a sibling is.
    */
   private fun factoryOnlyStubs(): List<Stub> = factories.toSortedMap().filterKeys { fq ->

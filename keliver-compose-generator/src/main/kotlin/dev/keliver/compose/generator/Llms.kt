@@ -356,6 +356,7 @@ private fun slotType(p: JsonObject): String = when (p.str("slotArg")) {
   "padding" -> "@Composable (PaddingValues) -> Unit"
   "inline" -> "Map<String, InlineTextContent>"
   "placer" -> "@Composable (innerTextField: @Composable () -> Unit) -> Unit"
+  "state" -> "@Composable (${simple(p.str("slotArgType") ?: "Any")}) -> Unit"
   else -> "@Composable " + (p.str("scope")?.let { "${simple(it)}." } ?: "") + "() -> Unit"
 }
 

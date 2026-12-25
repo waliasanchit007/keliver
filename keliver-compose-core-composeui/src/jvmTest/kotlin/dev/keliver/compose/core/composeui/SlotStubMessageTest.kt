@@ -71,8 +71,8 @@ class SlotStubMessageTest {
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     // MS4-51b binds these two K12 parameters: they compile (the guest probes the lambda at its first composition).
     assertTrue(text.lines().none { "Snippet.kt:9:" in it || "Snippet.kt:10:" in it }, "progress = { } and offset { } compile: $text")
-    // K7: a composable the host chooses, still a compile error (MS4-51b's gate).
-    assertTrue(Regex("""Snippet\.kt:11:.*Keliver: 'snackbar':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+    // §58: `snackbar = { }` is hand-written, so it compiles too (a K7 slot that does not: the next test).
+    assertTrue(text.lines().none { "Snippet.kt:11:" in it }, "snackbar = { } compiles: $text")
     // A K12 parameter no slice binds (`takeOrElse`'s `() -> Color`): the declaration's own message says what to write instead.
     val colorLine = text.lines().firstOrNull { "Snippet.kt:12:" in it }
     assertTrue(colorLine != null && "'block'" in colorLine && "if (value.isSpecified) value else other" in colorLine, text)

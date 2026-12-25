@@ -1392,8 +1392,8 @@ Fixed by the MS4-18 remainder (design §32): `SwipeToDismissBox(onDismiss)` (enu
 
 - `rememberSwipeToDismissBoxState(confirmValueChange = …)` and `(positionalThreshold = …)` do not exist in the guest (K13/K12: the
   host needs the answer at once): passing one is a compile error, not a message.
-- `SnackbarHost`'s `snackbar` slot is the host's: it takes a `SnackbarData`, which has no mirror, so a guest cannot theme its
-  snackbars (owner decision 7). `showSnackbar(message, actionLabel, withDismissAction)` crosses; `SnackbarVisuals` and `duration` do not.
+- ~~`SnackbarHost`'s `snackbar` slot is the host's, so a guest cannot theme its snackbars~~ — FIXED: `SnackbarHost(state) { data -> Snackbar(data, …) }`
+  is an app's own look, and `SnackbarData`, `SnackbarVisuals` and `duration` cross (design §58).
 - ~~Every drawer sheet's `windowInsets` and `Scaffold`'s `contentWindowInsets` are host-only~~ — FIXED: a guest describes window insets and the
   host's Compose resolves them (design §46, U78). Reading an inset as a number is still a compile error.
 

@@ -130,11 +130,11 @@ public object PopupPropertiesCodec : JsonCodec<PopupProperties>("dev.keliver.com
 }
 
 /** The (name, value, Compose's default) triples whose value is not the default. */
-private fun flags(vararg all: Triple<String, Boolean, Boolean>): JsonObject =
+internal fun flags(vararg all: Triple<String, Boolean, Boolean>): JsonObject =
   JsonObject(all.filter { it.second != it.third }.associate { it.first to JsonPrimitive(it.second) })
 
 /** The booleans of [names]; a name of a newer guest is reported and the others are kept. */
-private fun JsonObject.knownFlags(what: String, vararg names: String): Map<String, Boolean> {
+internal fun JsonObject.knownFlags(what: String, vararg names: String): Map<String, Boolean> {
   for (name in keys) if (name !in names) unknownForm("a $what value '${name.take(16)}'", Unit)
   return names.filter { it in this }.associateWith { getValue(it).jsonPrimitive.boolean }
 }

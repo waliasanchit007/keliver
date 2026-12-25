@@ -20,7 +20,7 @@ package dev.keliver.compose.foundation.text.input
 import dev.keliver.compose.KeliverErrorStub
 
 /*
- * Design §30 and §58: the two transformations do not cross, so the guest has the types (the text fields' stubs name them) and no way to
+ * Design §30 and §60: the two transformations do not cross, so the guest has the types (the text fields' stubs name them) and no way to
  * make one. Every way Compose has of making one is an error that says what to write instead.
  */
 

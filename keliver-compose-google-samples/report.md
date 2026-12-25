@@ -7,15 +7,15 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 
 | module | samples | compile | rendered | match | unpromoted | ms4 | experimental | nopr | never | jvm-only | android-only | unmapped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| material3 | 179 | 96 | 94 | 94 | 0 | 56 | 0 | 1 | 2 | 8 | 16 | 0 |
+| material3 | 179 | 108 | 106 | 106 | 0 | 44 | 0 | 1 | 2 | 8 | 16 | 0 |
 | foundation | 165 | 62 | 58 | 57 | 1 | 34 | 4 | 11 | 36 | 0 | 17 | 0 |
 | foundation-layout | 124 | 43 | 43 | 43 | 0 | 43 | 9 | 0 | 6 | 0 | 23 | 0 |
 | animation | 49 | 11 | 9 | 9 | 0 | 25 | 2 | 1 | 0 | 0 | 10 | 0 |
 | animation-core | 37 | 9 | 5 | 5 | 0 | 17 | 3 | 0 | 4 | 0 | 4 | 0 |
 | ui | 141 | 31 | 28 | 28 | 0 | 22 | 3 | 1 | 60 | 3 | 21 | 0 |
-| **all** | 695 | 252 | 237 | 236 | 1 | 197 | 21 | 14 | 108 | 11 | 91 | 0 |
+| **all** | 695 | 264 | 249 | 248 | 1 | 185 | 21 | 14 | 108 | 11 | 91 | 0 |
 
-**96 of 179 material3 samples compile; 94 match.**
+**108 of 179 material3 samples compile; 106 match.**
 
 ## Compiles, but no test draws it
 

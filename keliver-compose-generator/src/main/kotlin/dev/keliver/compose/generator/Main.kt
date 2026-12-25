@@ -82,6 +82,15 @@ fun loadConfig(file: File): Config {
     changedDefaults = changedDefaultsOf(o),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
+    askedAheadArguments = strings("askedAheadArguments"),
+    moreFactories = strings("moreFactories"),
+    stateHolders = strings("stateHolders"),
+    handWrittenMembers = o["handWrittenMembers"]?.jsonArray?.map {
+      val e = it.jsonObject
+      fun text(name: String) = e[name]?.jsonPrimitive?.content
+      HandWrittenMember(e.getValue("class").jsonPrimitive.content, e.getValue("key").jsonPrimitive.content, e.getValue("type").jsonPrimitive.content, text("guest"), text("read"), text("invoke"))
+    }.orEmpty(),
+    extraConstants = strings("extraConstants"),
     enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
     eventValues = o["eventValues"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
@@ -158,8 +167,7 @@ fun loadConfig(file: File): Config {
     val reconcileUnknown = c.reconcileStringValue.filter { it !in c.declarations }
     require(reconcileUnknown.isEmpty()) { "reconcileStringValue: not in declarations: $reconcileUnknown" }
     for (spec in c.reconcileStringValue) {
-      val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
-      require("value" in names && "onValueChange" in names) { "reconcileStringValue: $spec needs value and onValueChange" }
+      require(TypeMap.reconciledParam(spec) != null) { "reconcileStringValue: $spec needs value and onValueChange (or query and onQueryChange)" }
     }
     val unknownHandWritten = c.handWrittenRemoteObjects.filter { it !in KNOWN_HAND_WRITTEN_REMOTE }
     require(unknownHandWritten.isEmpty()) {
@@ -167,6 +175,16 @@ fun loadConfig(file: File): Config {
     }
     val strayFactories = c.handWrittenFactories - c.remoteObjects.map { it.substringBefore('|').substringBefore('#') }.toSet()
     require(strayFactories.isEmpty()) { "handWrittenFactories: not in remoteObjects: $strayFactories" }
+    val remoteClasses = c.remoteObjects.map { it.substringBefore('|').substringBefore('#') }.toSet()
+    val strayMore = c.moreFactories.filter { it.substringBefore('|').substringBefore('#') !in remoteClasses - c.handWrittenFactories.toSet() }
+    require(strayMore.isEmpty()) { "moreFactories: no remote object with a generated factory: $strayMore" }
+    for (m in c.handWrittenMembers) {
+      require(m.owner in remoteClasses) { "handWrittenMembers: ${m.owner} is not one of remoteObjects" }
+      require((m.read == null) != (m.invoke == null)) { "handWrittenMembers: ${m.owner}.${m.key} is either read or invoked" }
+    }
+    for (h in c.stateHolders.map(StateHolder::parse)) {
+      require(h.crossing.type in remoteClasses) { "stateHolders: ${h.fq}: its first part ${h.crossing.type} is not one of remoteObjects" }
+    }
     // MS4-17d: the renderer's replay helper (`replayAs`) is the core runtime's; since MS4-17h (§40) it is public for generated code,
     // so a group with a base may list call-record types (its scoped modifiers and `*Defaults` factories take them).
     require(c.base == null || c.guestDefaultsOwners.isEmpty()) { "${c.group}: guestDefaultsOwners is the values owner's (a group without a base)" }
@@ -368,10 +386,13 @@ fun generate(
   TypeMap.hostConstants += config.hostConstants
   TypeMap.reportsInteraction = "Interaction" in config.extraModifiers || config.interactionSources
   TypeMap.reconciled.clear()
-  TypeMap.reconciled += config.reconcileStringValue
+  TypeMap.reconciled += config.reconcileStringValue.associateWith { TypeMap.reconciledParam(it)!! }
   TypeMap.handWrittenRemote.clear()
   TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
   TypeMap.remoteState += config.handWrittenRemoteObjects
+  TypeMap.stateHolders.clear()
+  TypeMap.stateHolders += config.stateHolders.map(StateHolder::parse).associateBy { it.fq }
+  TypeMap.remoteState += TypeMap.stateHolders.keys
   // MS4-18 (design §29): a based group knows its base's factory-made types (`TextFieldColors`, which only core's own
   // widgets resolve), so a factory overload that takes one (`DatePickerDefaults.colors(…, dateTextFieldColors)`) is the
   // same plan, with the same wire, as the owner's, and the group's corpus can sample it.
@@ -437,6 +458,11 @@ fun generate(
     val owner = f.substringBeforeLast('.')
     val resolved = defaults.resolve("${owner.substringAfterLast('.')}.${f.substringAfterLast('.')}()", emptyMap(), packageOf(owner))
     require(resolved.singleOrNull() is DefaultsMirror.Member.Factory) { "extraFactories: $f is not a factory callable with no arguments: $resolved" }
+  }
+  for (c in config.extraConstants) {
+    val owner = c.substringBeforeLast('.')
+    val resolved = defaults.resolve("${owner.substringAfterLast('.')}.${c.substringAfterLast('.')}", emptyMap(), packageOf(owner))
+    require(resolved.singleOrNull() is DefaultsMirror.Member.Reference) { "extraConstants: $c is not a colour or shape the host reads by name: $resolved" }
   }
   repeat(2) {
     for (f in defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().toList()) {

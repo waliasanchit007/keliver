@@ -28,9 +28,12 @@ import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorFilterCodec
 import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.graphics.ShapeCodec
+import dev.keliver.compose.ui.graphics.TooltipCaretShape
 import dev.keliver.compose.ui.graphics.painter.ColorPainter
 import dev.keliver.compose.ui.graphics.painter.PainterCodec
 import dev.keliver.compose.ui.semantics.RoleCodec
+import dev.keliver.compose.ui.unit.Dp
+import dev.keliver.compose.ui.unit.DpSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -49,6 +52,13 @@ class HarmlessValuesTest {
   @Test fun aShapeOrACornerIsARectangle() {
     assertEquals(RectangleShape, read(ShapeCodec, "{\"abs\":[1,1,1,1]}"))
     assertEquals(RectangleShape, read(ShapeCodec, "{\"rr\":[\"4px\",1,1,1]}"))
+    assertEquals(RectangleShape, read(ShapeCodec, "{\"caret\":[16]}"))
+  }
+
+  @Test fun aTooltipsArrowKeepsItsSize() {
+    val arrow = TooltipCaretShape(DpSize(Dp(24f), Dp(12f)))
+    assertEquals("{\"caret\":[24,12]}", Json.encodeToString(ShapeCodec, arrow).replace(".0", ""))
+    assertEquals(arrow, read(ShapeCodec, "{\"caret\":[24,12]}"))
   }
 
   @Test fun aPainterDrawsNothing() {
