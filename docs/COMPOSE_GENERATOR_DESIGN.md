@@ -1163,9 +1163,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
   stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be
   read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list (a 0.5.x row in docs/MS4_PLAN.md, with the `contentPadding` factories).
-- **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
-  passing one state to two fields shows typing in neither of the other (remote objects have one host state per
-  widget, `RemoteObject.kt`); nothing detects it.
+- **One state, two fields (review L4): FIXED by §32.1.** Each renderer made its own host state for a `TextFieldState` wire, so
+  typing in one field did not show in the other. Both fields now have the one real state, as in Compose.
 - **A `TextFieldState` edited while its field is hidden (review M2)** updates the guest's copy only (the
   command is not sent when no field is bound, `RemoteObject.isBound`), and the wire's `init` carries the text and
   selection into the host state of the field when it is shown again. The commands still queued from when the field
@@ -1825,9 +1824,8 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
     the error overload is gone. A guest that passes no indicator composes the default one as a child, which the host draws.
     A guest built before this level (core 20) sent no indicator and now draws none: the lock is unfrozen until 0.5.0.
   - *Host.* The member's renderer calls `Owner.member(…)`. It takes a `PullToRefreshState`, which must be the state of the box it sits
-    in (a second real state would not follow the gesture), so a widget that takes a state class an object-member widget also takes hands
-    its real state down its slots (`ProvideHostedState`, a composition local keyed by the guest's id: two guests in one process both
-    have an `r1`) and the member finds it (`hostedState`), or makes its own when stray. Only `PullToRefreshBox`'s output changed.
+    in (a second real state would not follow the gesture). Built here as a hand-down through the box's slots; since §32.1 every
+    remote state is one real state per guest state, and the hand-down is gone.
   - *A branching indicator is no K7 error.* The task text expected one; `indicator` is Compose's plain `BoxScope.() -> Unit` (K3), and a
     guest reading `state.distanceFraction` in it is an observed field of the remote state (one frame behind). Gated
     (`aCustomIndicatorThatBranchesOnTheStateFollowsTheRealPull`). A slot parameterised by a state (Slider's `thumb`) stays K7.
@@ -2104,6 +2102,37 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   modifier of a based group (a based group has widgets only; core's `applyScoped` would have to dispatch to the group), and
   both take the `ExposedDropdownMenuAnchorType` call record, which factories do not. Each is a generator change of its own
   (member widgets; cross-group scoped modifiers; call records as widget arguments). It stays an error stub with its reason.
+
+### 32.1 One guest state is one real state on the host (`fix/shared-host-state`)
+
+A guest state object (`rememberDrawerState()`, `rememberPagerState()`, …) crosses as a `RemoteObjectWire` with an id. Until 0.5.0 every
+WIDGET that took it made a real state of its own. Seen on an emulator: `ModalNavigationDrawer(drawerState = drawer, drawerContent = {
+ModalDrawerSheet(drawer) { … } })` had one state in the drawer and one in the sheet. Material's back handler is in the sheet, so back closed
+the sheet's copy, which nobody sees; the drawer stayed open and the next back left the screen under it.
+
+The rule, for every remote class and not for a list of pairs: **the widgets of one root that take the same guest state (class and id) use
+one real state.** The generated host creator calls `hostedRemoteState(wire, dispatcher, report) { init -> <Compose's own factory> }`
+(`SharedRemoteState.kt`).
+
+- *Who makes it.* The first widget that composes with the id. A stray sheet (no drawer around it) is simply the first.
+- *How long it lives.* Until the last widget that takes it leaves. A widget joins while it composes and leaves when the change is
+  applied, so `if (keyboard) TimeInput(time) else TimePicker(time)` keeps the one state through the swap. When no widget has it for a
+  frame or longer, the next one starts from the guest's `init`, which is the last value the guest was told (as before).
+- *Commands and reports run once.* One place is the reporter (the oldest). It runs the guest's commands and reports the fields. When it
+  leaves, the next oldest takes over: it says at once where the state is, and for a command that is still on the wire but already
+  finished it repeats the answer instead of running it again (`outcomes`). A command still running at the hand-over is cancelled with its
+  widget and run again by the next one: a snackbar that is showing goes on showing in the new host.
+- *`init` lambdas* (`pageCount`) read the newest `init`, whichever widget brought it.
+- *Not across roots.* A guest composition's root has its own registry (`HostRemoteObjects`), so two guests that both have an `r1` never meet.
+- `AnchoredDraggableState`, `TextFieldState`, `FocusRequester` and a top app bar's scroll behaviour go through the same function;
+  `ScrollState` had its own (`sharedScrollState`, §45.9). The slot hand-down PullToRefreshBox used is gone.
+
+**What stays apart: two lists that show one `LazyListState` at the same time.** The guest composes only the rows a list shows, so each list
+has a window of its own and a host state that belongs to it. Each scrolls on its own and the guest's log says so once. One list that
+moves in the tree keeps its position (it starts where the state was last reported).
+
+The wire did not change; no lock line. Compared with native Compose in one source (`SharedStateTest`: the same screen and steps on both,
+then the values the screen reads and every text's place) and through the back dispatcher (`WindowBackTest`).
 
 ## 33. MS4-23: the compatibility gate for the generated API (`keliver.compose`)
 
@@ -3924,8 +3953,8 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   (the group config's `perFrameFields`, MS4-51b) so a drag-following lambda is host-evaluated each frame instead of one guest frame late.
   Not in this slice.
 - **`Modifier.scrollable(ScrollState, orientation, …)`** (`ExtraScrollable`, tag 517) is Compose's own `scrollable` on the host over the real
-  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. One host state per widget: the same guest `ScrollState` on two widgets
-  scrolls two host states, and the guest cannot read its `value` (U64 (16)). Other states still give §41's K13 error.
+  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. The same guest `ScrollState` on two widgets is one host state
+  since §45.9 (`sharedScrollState`; U64 (16)). Other states still give §41's K13 error.
 - **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
   from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
 - **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made

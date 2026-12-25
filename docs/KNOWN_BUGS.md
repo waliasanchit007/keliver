@@ -1115,10 +1115,8 @@ is a command that is not awaited. (9) `pinnedScrollBehavior(state)` and the othe
 and `flingAnimationSpec` are ERROR overloads (they are answered per scroll on the host, K13). (10) A behaviour is registered in its
 root's registry when the bar that takes it composes: a `nestedScroll(sb.nestedScrollConnection)` on content with NO bar taking `sb` is
 reported once, a frame after composition, as a connection the host does not have (it still applies if a bar registers later: the
-registry is observable, so the modifier then resolves). (12) **Two bars that take one behaviour** each make their own host state and
-behaviour (the guest's single state proxy gets both reports, the last write wins): the connection drives the newest-registered bar's
-host state, so the other bar does not collapse with it where in Compose both would; when the newest bar leaves, the older one's
-connection is back. Not shared per root and id (costed above 1.5 h).
+registry is observable, so the modifier then resolves). (12) **FIXED (design §32.1): two bars that take one behaviour** have one host
+state and collapse together, as in Compose (each had its own, and only the newest bar followed the list).
 **Slice 3 (design §41.2):** (13) an `AnchoredDraggableState`'s fields (`currentValue`, `settledValue`, `targetValue`, `offset`, `lastVelocity`,
 `isAnimationRunning`) are the host's as of its last event, a guest frame after the host moved; a visual that follows the drag reads the
 guest's copy one frame late — **except in a per-frame lambda since MS4-47's remainder (design §41.4)**: `Modifier.offset { IntOffset(
@@ -1139,8 +1137,8 @@ came back: behind an `if`, a lazy item scrolled away and back) starts at the gue
 position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each
 `updateAnchors` is numbered, the host's report ends with the number it has applied; a report from before the host composed them does not
 clear the target). `interactionSource` is reported (design §46b).
-(16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
-two host states, and the guest cannot read its `value`. (17) **FIXED (design §41.4, MS4-47's last item).** The host reported the offset and the velocity on every frame of every drag,
+(16) **FIXED (design §45.9, tested with §32.1):** the same `ScrollState` on two widgets, or on a `verticalScroll` and a `scrollable`, is one
+host state, and the guest reads its `value`. (17) **FIXED (design §41.4, MS4-47's last item).** The host reported the offset and the velocity on every frame of every drag,
 settle and `animateTo`, even for a screen that reads only `currentValue`. Now they are reported only once the guest has read them
 (`RemoteObject`'s rule): the guest's first read outside a per-frame lambda goes through the read-signal channel
 (`RemoteObject.observe`, which writes no state), into the wire's `observed`. Unread, a ten-frame drag and its settle send 2 reports
@@ -4065,3 +4063,9 @@ The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowIns
 - **`contentType` is accepted and not sent**, as for every lazy item: the host reuses item slots without it.
 - **A stored frame (NF5)** draws a list's first rows and does not stick a header: it is replaced by the live list.
 - **The portal's editor** keeps a `stickyHeader { }` block, and an item with `span = …`, as code (the canvas says it does not draw it).
+
+### U90. One state on two widgets: what is still not Compose's — OPEN, RECORDED (`fix/shared-host-state`, 2026-12-25; design §32.1)
+
+One state object given to two widgets is now one real state on the host, as in Compose. Before, each widget had a copy: back closed the copy of a drawer's sheet, the drawer stayed open, and the next back left the screen under it. What still differs:
+- **One `LazyListState` on two lists at the same time.** Each list scrolls on its own, and the state tells the position of whichever moved last. The guest's log says so once. Give each list a `rememberLazyListState()` of its own. One list that moves to another place in the screen keeps its position.
+- **A `BackHandler` inside a drawer's sheet** (and inside an expanded `SearchBar`'s content) comes after the sheet's own: the first back closes the drawer, where in Compose the handler inside is newer and goes first. A handler inside a dialog, a bottom sheet, a menu or a popup goes first, as in Compose. Pinned for the drawer by `WindowBackTest.aHandlerInsideADrawerSheetComesAfterTheSheets`; the search bar was read, not run. An app cannot change the order; content that needs its own back first belongs in a dialog or a bottom sheet.

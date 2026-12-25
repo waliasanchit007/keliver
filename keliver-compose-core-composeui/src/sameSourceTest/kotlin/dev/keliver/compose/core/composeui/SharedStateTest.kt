@@ -1,0 +1,329 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.sharedstate.guest.ColumnAndScrollable as GuestColumnAndScrollable
+import dev.keliver.compose.core.composeui.sharedstate.guest.DatePickerThatMoves as GuestDatePickerThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.guest.DismissibleDrawerAndSheet as GuestDismissibleDrawerAndSheet
+import dev.keliver.compose.core.composeui.sharedstate.guest.DrawerAndSheet as GuestDrawerAndSheet
+import dev.keliver.compose.core.composeui.sharedstate.guest.ListThatMoves as GuestListThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.guest.SheetThatChanges as GuestSheetThatChanges
+import dev.keliver.compose.core.composeui.sharedstate.guest.SnackbarThatMoves as GuestSnackbarThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.guest.SourceOfTwoButtons as GuestSourceOfTwoButtons
+import dev.keliver.compose.core.composeui.sharedstate.guest.TimeInputThenPicker as GuestTimeInputThenPicker
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoBars as GuestTwoBars
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoFocusTargets as GuestTwoFocusTargets
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoPagers as GuestTwoPagers
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoScrollingColumns as GuestTwoScrollingColumns
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoSnackbarHosts as GuestTwoSnackbarHosts
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoSwipeBoxes as GuestTwoSwipeBoxes
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoTextFields as GuestTwoTextFields
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoTooltips as GuestTwoTooltips
+import dev.keliver.compose.core.composeui.sharedstate.native.ColumnAndScrollable as NativeColumnAndScrollable
+import dev.keliver.compose.core.composeui.sharedstate.native.DatePickerThatMoves as NativeDatePickerThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.native.DismissibleDrawerAndSheet as NativeDismissibleDrawerAndSheet
+import dev.keliver.compose.core.composeui.sharedstate.native.DrawerAndSheet as NativeDrawerAndSheet
+import dev.keliver.compose.core.composeui.sharedstate.native.ListThatMoves as NativeListThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.native.SheetThatChanges as NativeSheetThatChanges
+import dev.keliver.compose.core.composeui.sharedstate.native.SnackbarThatMoves as NativeSnackbarThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.native.SourceOfTwoButtons as NativeSourceOfTwoButtons
+import dev.keliver.compose.core.composeui.sharedstate.native.TimeInputThenPicker as NativeTimeInputThenPicker
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoBars as NativeTwoBars
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoFocusTargets as NativeTwoFocusTargets
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoPagers as NativeTwoPagers
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoScrollingColumns as NativeTwoScrollingColumns
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoSnackbarHosts as NativeTwoSnackbarHosts
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoSwipeBoxes as NativeTwoSwipeBoxes
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoTextFields as NativeTwoTextFields
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoTooltips as NativeTwoTooltips
+import kotlin.math.roundToInt
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * Design §32.1: one state that two widgets take (nested, side by side, or one after the other) is one state, as in Compose. The same
+ * screen and the same steps on native Compose and on a guest; after each step both are asked what the screen reads of the state, which
+ * texts are drawn, and where.
+ */
+@OptIn(ExperimentalTestApi::class)
+class SharedStateTest {
+  private val hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeGuests() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+  }
+
+  /** One step: the screen's own ([to]), a person's ([act]) or both. [reads]: what native Compose must read then; null where only the comparison counts. */
+  private class Step(val reads: String?, val to: Int? = null, val act: ComposeUiTest.() -> Unit = {})
+
+  private fun compare(
+    native: @Composable (step: Int, read: (String) -> Unit) -> Unit,
+    guest: @Composable (step: Int, read: (String) -> Unit) -> Unit,
+    start: String,
+    vararg steps: Step,
+  ) {
+    val expected = seen(false, native, steps)
+    for ((i, reads) in (listOf(start) + steps.map { it.reads }).withIndex()) {
+      if (reads != null) assertEquals(reads, expected[i].first, "native Compose, the control, after step $i: $expected")
+    }
+    val actual = seen(true, guest, steps)
+    for (i in expected.indices) assertEquals(expected[i], actual[i], "after step $i")
+  }
+
+  private fun seen(onHost: Boolean, screen: @Composable (Int, (String) -> Unit) -> Unit, steps: Array<out Step>): List<Pair<String, List<String>>> {
+    val seen = mutableListOf<Pair<String, List<String>>>()
+    runComposeUiTest {
+      var step by mutableIntStateOf(0)
+      var read = ""
+      val content: @Composable () -> Unit = { screen(step) { read = it } }
+      val host = if (onHost) guestOnHost(content = content).also { hosts += it } else null
+      setContent {
+        MaterialTheme { Box(Modifier.size(400.dp, 700.dp)) { if (host != null) host.root.Render(null) else content() } }
+      }
+      settle(host)
+      seen += read to texts()
+      for (s in steps) {
+        s.to?.let { step = it }
+        s.act(this)
+        settle(host)
+        seen += read to texts()
+      }
+    }
+    return seen
+  }
+
+  private fun ComposeUiTest.settle(host: GuestOnHost?) {
+    fun sync() = repeat(6) {
+      waitForIdle()
+      Snapshot.sendApplyNotifications()
+      host?.pump()
+    }
+    sync()
+    mainClock.advanceTimeBy(SETTLE_MILLIS + 100) // a resting position is reported then
+    sync()
+    waitForIdle()
+  }
+
+  /** Every text a person sees, where it is, and whether it has the focus. */
+  private fun ComposeUiTest.texts(): List<String> {
+    fun text(node: SemanticsNode) = node.config.getOrNull(SemanticsProperties.EditableText)?.text
+      ?: node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+    return onAllNodes(SemanticsMatcher("shows a text") { text(it) != null }, useUnmergedTree = true).fetchSemanticsNodes()
+      .filter { it.boundsInRoot.width > 0 && it.boundsInRoot.height > 0 }
+      .map { node ->
+        val at = node.boundsInRoot
+        val focused = if (node.config.getOrNull(SemanticsProperties.Focused) == true) " focused" else ""
+        "${text(node)} at ${at.left.roundToInt()},${at.top.roundToInt()}$focused"
+      }
+      .sorted()
+  }
+
+  @Test fun aDrawerAndItsSheet() = compare(
+    { step, read -> NativeDrawerAndSheet(step, read) },
+    { step, read -> GuestDrawerAndSheet(step, read) },
+    "closed: true",
+    Step("closed: false", to = 1),
+    Step("closed: true", to = 2),
+    Step("closed: false", to = 3),
+    Step("closed: true") { onNodeWithText("item").performTouchInput { swipeLeft() } },
+  )
+
+  @Test fun aDismissibleDrawerAndItsSheet() = compare(
+    { step, read -> NativeDismissibleDrawerAndSheet(step, read) },
+    { step, read -> GuestDismissibleDrawerAndSheet(step, read) },
+    "closed: true",
+    Step("closed: false", to = 1),
+    Step("closed: true", to = 2),
+    Step("closed: false", to = 3),
+  )
+
+  /** The clock and the keyboard of one time, switched by a button: the time chosen in one is the other's. */
+  @Test fun aTimeInputThatBecomesATimePicker() = compare(
+    { step, read -> NativeTimeInputThenPicker(step, read) },
+    { step, read -> GuestTimeInputThenPicker(step, read) },
+    "10:30",
+    Step("11:30") { onAllNodes(hasSetTextAction())[0].performTextReplacement("11") },
+    Step("11:30", to = 1),
+    Step("11:30", to = 2),
+    Step("11:45") { onAllNodes(hasSetTextAction())[1].performTextReplacement("45") },
+    Step("11:45", to = 3),
+  )
+
+  @Test fun aDatePickerThatMoves() = compare(
+    { step, read -> NativeDatePickerThatMoves(step, read) },
+    { step, read -> GuestDatePickerThatMoves(step, read) },
+    "1681257600000",
+    Step("1681862400000") { onNode(day(19, "April")).performClick() },
+    Step("1681862400000", to = 1),
+    Step("1682467200000") { onNode(day(26, "April")).performClick() },
+    Step("1682467200000", to = 2),
+  )
+
+  /** A day of the calendar, in whatever order the machine's locale says it. */
+  private fun day(day: Int, month: String) = SemanticsMatcher("$month $day") { node ->
+    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { month in it.text && Regex("\\b$day\\b") in it.text }
+  }
+
+  @Test fun twoPagersOfOneState() = compare(
+    { step, read -> NativeTwoPagers(step, read) },
+    { step, read -> GuestTwoPagers(step, read) },
+    "page 0",
+    Step("page 3", to = 1),
+    Step("page 4") { onNodeWithText("a 3").performTouchInput { swipeLeft() } },
+    Step("page 3") { onNodeWithText("b 4").performTouchInput { swipeRight() } },
+  )
+
+  private fun scrollBy(tagged: String, by: Float): ComposeUiTest.() -> Unit = {
+    onNode(SemanticsMatcher("scrolls $tagged") { SemanticsActions.ScrollBy in it.config && it.children.any { c -> c.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text.startsWith(tagged) } == true } })
+      .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, by) }
+  }
+
+  @Test fun twoColumnsOfOneScrollState() = compare(
+    { step, read -> NativeTwoScrollingColumns(step, read) },
+    { step, read -> GuestTwoScrollingColumns(step, read) },
+    "at 0",
+    Step("at 120", to = 1),
+    Step("at 200", act = scrollBy("a", 80f)),
+    Step("at 150", act = scrollBy("b", -50f)),
+  )
+
+  @Test fun aColumnAndAScrollableOfOneScrollState() = compare(
+    { step, read -> NativeColumnAndScrollable(step, read) },
+    { step, read -> GuestColumnAndScrollable(step, read) },
+    "at 0",
+    Step("at 120", to = 1),
+    Step(null) { onNodeWithTag("handle").performTouchInput { swipeUp(durationMillis = 1000) } },
+    Step(null, act = scrollBy("a", -50f)),
+  )
+
+  @Test fun aListThatMovesKeepsItsPosition() = compare(
+    { step, read -> NativeListThatMoves(step, read) },
+    { step, read -> GuestListThatMoves(step, read) },
+    "row 0 + 0",
+    Step("row 20 + 0") { onNodeWithTag("list").performScrollToIndex(20) },
+    Step("row 20 + 0", to = 1),
+    Step("row 40 + 0") { onNodeWithTag("list").performScrollToIndex(40) },
+    Step("row 40 + 0", to = 2),
+  )
+
+  @Test fun twoBarsOfOneScrollBehavior() = compare(
+    { step, read -> NativeTwoBars(step, read) },
+    { step, read -> GuestTwoBars(step, read) },
+    "step 0, collapsed: false",
+    Step("step 0, collapsed: true") { onNodeWithTag("list").performTouchInput { swipeUp(durationMillis = 1000) } },
+    Step("step 0, collapsed: false") { onNodeWithTag("list").performTouchInput { swipeDown(durationMillis = 1000) } },
+  )
+
+  @Test fun twoTooltipsOfOneState() = compare(
+    { step, read -> NativeTwoTooltips(step, read) },
+    { step, read -> GuestTwoTooltips(step, read) },
+    "visible: false",
+    Step("visible: true", to = 1),
+    Step("visible: false", to = 2),
+  )
+
+  @Test fun aSnackbarStaysWhenItsHostMoves() = compare(
+    { step, read -> NativeSnackbarThatMoves(step, read) },
+    { step, read -> GuestSnackbarThatMoves(step, read) },
+    "result: none",
+    Step("result: none", to = 1),
+    Step("result: none", to = 2),
+    Step("result: ActionPerformed") { onNodeWithText("Undo").performClick() },
+  )
+
+  @Test fun twoSnackbarHostsShowOneSnackbar() = compare(
+    { step, read -> NativeTwoSnackbarHosts(step, read) },
+    { step, read -> GuestTwoSnackbarHosts(step, read) },
+    "results: ",
+    Step("results: ", to = 1),
+    Step("results: ActionPerformed") { onAllNodesWithText("Undo")[1].performClick() },
+  )
+
+  @Test fun aSheetStateThatGoesToAnotherSheet() = compare(
+    { step, read -> NativeSheetThatChanges(step, read) },
+    { step, read -> GuestSheetThatChanges(step, read) },
+    "visible: true",
+    Step("visible: false", to = 1),
+    Step("visible: true", to = 2),
+  )
+
+  @Test fun twoSwipeBoxesOfOneState() = compare(
+    { step, read -> NativeTwoSwipeBoxes(step, read) },
+    { step, read -> GuestTwoSwipeBoxes(step, read) },
+    "Settled",
+    Step("EndToStart", to = 1),
+    Step("Settled", to = 2),
+  )
+
+  @Test fun oneTextInTwoFields() = compare(
+    { step, read -> NativeTwoTextFields(step, read) },
+    { step, read -> GuestTwoTextFields(step, read) },
+    "start",
+    Step("hello") { onNodeWithTag("a").performTextReplacement("hello") },
+    Step("bye") { onNodeWithTag("b").performTextReplacement("bye") },
+    Step("set", to = 1),
+  )
+
+  @Test fun aFocusRequesterOnTwoFields() = compare(
+    { step, read -> NativeTwoFocusTargets(step, read) },
+    { step, read -> GuestTwoFocusTargets(step, read) },
+    "step 0",
+    Step("step 1", to = 1),
+  )
+
+  @Test fun anInteractionSourceOfTwoButtonsAndAReader() = compare(
+    { step, read -> NativeSourceOfTwoButtons(step, read) },
+    { step, read -> GuestSourceOfTwoButtons(step, read) },
+    "step 0, pressed: false",
+    Step("step 0, pressed: true") { onNodeWithText("a").performTouchInput { down(center) } },
+    Step("step 0, pressed: false") { onNodeWithText("a").performTouchInput { up() } },
+    Step("step 0, pressed: true") { onNodeWithText("b").performTouchInput { down(center) } },
+    Step("step 0, pressed: false") { onNodeWithText("b").performTouchInput { up() } },
+  )
+}
