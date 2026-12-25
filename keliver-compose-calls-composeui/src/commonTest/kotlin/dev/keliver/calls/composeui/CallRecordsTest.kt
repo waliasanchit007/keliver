@@ -45,6 +45,7 @@ import dev.keliver.calls.compose.ui.text.input.ImeAction
 import dev.keliver.calls.compose.ui.text.style.TextAlign
 import dev.keliver.calls.runtime.CallRecorded
 import dev.keliver.calls.runtime.InternalCallApi
+import dev.keliver.compose.ui.geometry.RoundRect
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
@@ -257,8 +258,26 @@ class CallRecordsTest {
     assertEquals(infRect, decodeRect(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.rectWire(infRect).toString())))
   }
 
+  /** A screen has Compose's own CornerRadius (`drawRoundRect` takes it): each of Compose's `RoundRect(…)` forms with it is Compose's value. */
+  @Test fun aRoundRectTakesComposesCornerRadius() {
+    val rect = androidx.compose.ui.geometry.Rect(1f, 2f, 30f, 40f)
+    val a = androidx.compose.ui.geometry.CornerRadius(8f)
+    val b = androidx.compose.ui.geometry.CornerRadius(0.1f, 6.5f)
+    val c = androidx.compose.ui.geometry.CornerRadius(3f, 0f)
+    assertEquals(androidx.compose.ui.geometry.RoundRect(rect, b), replay(RoundRect(rect, b)))
+    assertEquals(androidx.compose.ui.geometry.RoundRect(1f, 2f, 30f, 40f, b), replay(RoundRect(1f, 2f, 30f, 40f, b)))
+    assertEquals(androidx.compose.ui.geometry.RoundRect(rect, a, b, c), replay(RoundRect(rect, a, b, c)))
+    assertEquals(androidx.compose.ui.geometry.RoundRect(rect, topRight = a), replay(RoundRect(rect, topRight = a)))
+    assertEquals(androidx.compose.ui.geometry.RoundRect(1f, 2f, 30f, 40f, a, c, b, a), replay(RoundRect(1f, 2f, 30f, 40f, a, c, b, a)))
+    assertEquals(
+      androidx.compose.ui.geometry.RoundRect(1f, 2f, 30f, 40f, bottomLeftCornerRadius = b),
+      replay(RoundRect(1f, 2f, 30f, 40f, bottomLeftCornerRadius = b)),
+    )
+    assertEquals(androidx.compose.ui.geometry.RoundRect(1f, 2f, 30f, 40f), replay(RoundRect(1f, 2f, 30f, 40f)))
+  }
+
   /**
-   * Floats that are not binary-exact. A target may print a Float shortest-as-float ("0.1") or as the
+   * Floats that are not binary-exact.A target may print a Float shortest-as-float ("0.1") or as the
    * double it widens to ("0.10000000149011612"); the decoder must give the same value for every
    * spelling, and a value encoded on THIS target must read back as the same number. The test runs on
    * every target the module has (jvm, js, wasmJs): each decodes the spellings the others print and

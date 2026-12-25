@@ -108,6 +108,37 @@ class ScreenNeedsNoOptInTest {
     """,
   )
 
+  /** One `CornerRadius`, Compose's own, for `drawRoundRect` and for `RoundRect(…)`. */
+  @Test fun roundCorners() = compiles(
+    """
+    import androidx.compose.runtime.Composable
+    import androidx.compose.ui.geometry.CornerRadius
+    import androidx.compose.ui.geometry.Rect
+    import androidx.compose.ui.geometry.Size
+    import dev.keliver.compose.foundation.Canvas
+    import dev.keliver.compose.ui.Modifier
+    import dev.keliver.compose.ui.geometry.RoundRect
+    import dev.keliver.compose.ui.graphics.Color
+    import dev.keliver.compose.ui.graphics.Path
+
+    fun card(rect: Rect): Path = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(8f))) }
+
+    fun sheet(rect: Rect): Path = Path().apply {
+      addRoundRect(RoundRect(rect, topLeft = CornerRadius(8f, 8f), topRight = CornerRadius(8f, 8f)))
+      addRoundRect(RoundRect(0f, 0f, 8f, 8f, CornerRadius(4f)))
+      addRoundRect(RoundRect(left = 0f, top = 0f, right = 8f, bottom = 8f, bottomLeftCornerRadius = CornerRadius(4f)))
+    }
+
+    @Composable fun Corners() {
+      Canvas(Modifier) {
+        drawRoundRect(Color.Red, size = Size(20f, 20f), cornerRadius = CornerRadius(8f, 8f))
+        drawPath(card(Rect(0f, 0f, 20f, 20f)), Color.Blue)
+        drawPath(sheet(Rect(0f, 0f, 20f, 20f)), Color.Blue)
+      }
+    }
+    """,
+  )
+
   @Test fun shapesLayersAndText() = compiles(
     """
     import androidx.compose.runtime.Composable

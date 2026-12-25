@@ -153,8 +153,10 @@ private fun tileModeRecord(v: TileMode): TileModeRecord = when (v) {
 }
 
 /** Compose's `CornerRadius(x, y)` as the record's `CornerRadius(packedValue)`: the two floats' bits, x high, as Compose packs them. */
-internal fun cornerRadiusWire(v: CornerRadius): JsonElement =
-  CornerRadiusRecord((v.x.toRawBits().toLong() shl 32) or (v.y.toRawBits().toLong() and 0xFFFFFFFFL)).call.toJson()
+internal fun cornerRadiusRecord(v: CornerRadius): CornerRadiusRecord =
+  CornerRadiusRecord((v.x.toRawBits().toLong() shl 32) or (v.y.toRawBits().toLong() and 0xFFFFFFFFL))
+
+internal fun cornerRadiusWire(v: CornerRadius): JsonElement = cornerRadiusRecord(v).call.toJson()
 
 // The JSON of a blend mode, cap or join is the same for every use of that value: made once (a `graphicsLayer` probe and a chart that is
 // recorded again each frame would otherwise rebuild it per command).
