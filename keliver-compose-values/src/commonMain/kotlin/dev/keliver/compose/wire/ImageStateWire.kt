@@ -70,7 +70,7 @@ public class ImageStateWire(
   }
 
   @KeliverGeneratedApi
-  public object Codec: JsonCodec<ImageStateWire>("dev.keliver.compose.wire.ImageStateWire") {
+  public object Codec : JsonCodec<ImageStateWire>("dev.keliver.compose.wire.ImageStateWire") {
     override fun harmless(): ImageStateWire = ImageStateWire(UNKNOWN)
 
     override fun toJson(value: ImageStateWire): JsonElement = buildJsonObject {

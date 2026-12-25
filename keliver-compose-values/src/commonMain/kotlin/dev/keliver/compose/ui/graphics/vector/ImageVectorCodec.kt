@@ -65,7 +65,7 @@ import kotlinx.serialization.json.put
  * @form image-vector v2
  */
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object ImageVectorCodec: JsonCodec<ImageVector>("dev.keliver.compose.ImageVector") {
+public object ImageVectorCodec : JsonCodec<ImageVector>("dev.keliver.compose.ImageVector") {
   /** The name of an icon that could not be read. The decoder has said so already, so a host draws its placeholder in silence. */
   @KeliverGeneratedApi
   public const val UNREADABLE: String = "?unreadable"
