@@ -2293,7 +2293,7 @@ class Emitter(
       if (places && fq.endsWith("Colors")) {
         // Design §51: called further out than the widget the colours are given to, it is made under that place's theme and content colour.
         append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? =\n")
-        append("  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, \"a ${fq.substringAfterLast('.')}\") { made() }\n\n")
+        append("  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, \"${article(fq.substringAfterLast('.'))} ${fq.substringAfterLast('.')}\") { made() }\n\n")
         append("@Composable\nprivate fun ${mirrorFq(fq)}.made(): $fq? = when (call.factory) {\n")
       } else {
         append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")

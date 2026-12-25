@@ -96,6 +96,11 @@ class ValuesConfig(
    * not get Keliver's marker ([CallRecordEmitter.screenTypes]).
    */
   val screenTypes: Map<String, String> = emptyMap(),
+  /**
+   * Producer key of a companion constant to what Compose's readable properties of it return, by property name, as guest text
+   * (`ProgressBarRangeInfo.Indeterminate`): the constant is a call, so without them a screen that reads it gets an error.
+   */
+  val constantFields: Map<String, Map<String, String>> = emptyMap(),
 ) {
   internal val defaultsRecord = DefaultsRecord(sameDefaults, changedDefaults)
   private val appliedOverrides = mutableSetOf<String>()
@@ -1140,7 +1145,14 @@ class CallRecordEmitter(
     val simpleReturn = simpleOf(c.returns)
     val carrier = if (abstractMirror(c.returns)) "${guestPkg(packageOf(c.returns))}.${simpleReturn}Call" else type
     val kdoc = "$indent/** `${c.key}`, recorded: the host makes the same call (lock tag $tag). */\n$marker"
-    if (c.isProperty) return kdoc + "${indent}public val ${c.name}: $type get() = $carrier(dev.keliver.calls.runtime.CallRecord($tag))\n"
+    if (c.isProperty) {
+      val fields = cfg.constantFields[c.key]
+      require(fields == null || fields.keys == readable[c.returns].orEmpty().keys) {
+        "constantFields: ${c.key} must give the readable properties ${readable[c.returns].orEmpty().keys}, not ${fields?.keys}"
+      }
+      val values = fields?.entries?.joinToString(prefix = ", fieldValues = mapOf<String, Any?>(", postfix = ")") { (n, text) -> "\"$n\" to $text" }
+      return kdoc + "${indent}public val ${c.name}: $type get() = $carrier(dev.keliver.calls.runtime.CallRecord($tag)${values.orEmpty()})\n"
+    }
     val name = if (c.kind == Kind.CTOR) simpleReturn else c.name
     val g = guestParams(c)
     val keep = readable[c.returns].orEmpty().keys

@@ -413,7 +413,7 @@ class ErrorStubs(
   }.flatMap { (fq, names) ->
     val c = index.classes[fq] ?: return@flatMap emptyList()
     val calls = names.distinct().take(2).joinToString(" or ") { "$it(…)" }
-    val msg = "Keliver: a `${fq.substringAfterLast('.')}` is made by the component's defaults, from the theme the host draws with. Use $calls, and name the colours you change."
+    val msg = "Keliver: ${article(fq.substringAfterLast('.'))} `${fq.substringAfterLast('.')}` is made by the component's defaults, from the theme the host draws with. Use $calls, and name the colours you change."
     constructorStubs(fq, c, msg, "curated")
   }
 
@@ -608,6 +608,9 @@ private val topLevel = Regex(
   """^(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|data|sealed|enum|value|annotation|abstract|open|inline|infix|operator|const|fun|expect|actual)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+?\.)?`?(\w+)`?(?=[\s(<:={]|$)""",
   RegexOption.MULTILINE,
 )
+
+/** "a" or "an" before the class name [name] in a message. */
+internal fun article(name: String): String = if (name.first() in "AEIO") "an" else "a"
 
 /** Adds the top-level names [text] declares to [into], under its package. */
 fun declaredNames(text: String, into: MutableMap<String, MutableSet<String>>) {

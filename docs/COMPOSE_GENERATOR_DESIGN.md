@@ -5595,9 +5595,9 @@ Built before the freeze because it is a form on the wire. A **host report** is w
 
 **What an app author must write that Compose does not have: nothing.** Each item below removes something of that kind, or replaces a bare compiler error with a sentence that says what to write.
 
-1. **`RoundRect` and `CornerRadius` are Compose's own.** A screen imports both from `androidx.compose.ui.geometry`, as it does `Offset`, `Rect` and `Size`: pure Kotlin classes the guest has through Compose's geometry artifact. `RoundRect` was a call record a screen had to import from `dev.keliver.calls`, and it did not take Compose's `CornerRadius`. The recorded scopes now take Compose's class and write the same record as before (`roundRectWire`, `ScopeValueWire.kt`): the call with one radius when the four corners are equal, a `copy` with the corners that differ otherwise. No tag, no host code and no level changed.
+1. **`RoundRect` and `CornerRadius` are Compose's own.** A screen imports both from `androidx.compose.ui.geometry`, as it does `Offset`, `Rect` and `Size`: pure Kotlin classes the guest has through Compose's geometry artifact. `RoundRect` was a call record a screen had to import from `dev.keliver.calls`, and it did not take Compose's `CornerRadius`. The recorded scopes now take Compose's class and write the same record as before (`roundRectWire`, `ScopeValueWire.kt`): the call with one radius when the four corners are equal, a `copy` that sets the other three corners otherwise. No tag, no host code and no level changed.
 2. **Four more aliases** (`widgetAliases`): `Matrix`, `RenderEffect`, `BlurEffect` and `OffsetEffect` are `dev.keliver.compose.ui.graphics` names, so nothing a screen writes comes from `dev.keliver.calls` (`screenTypes` is empty). `BlurEffect(…)` is written by hand because its `TileMode` is the values module's; the two generated functions of that name are left out (`widgetAliasSkip`).
-3. **`ProgressBarRangeInfo(current, range, steps)`** is a call record (tag 961, values level 7). `ClosedFloatingPointRange<Float>` is a type a record's argument can have; it travels as its two ends.
+3. **`ProgressBarRangeInfo(current, range, steps)`** is a call record (tag 961, values level 7). `ClosedFloatingPointRange<Float>` is a type a record's argument can have; it travels as its two ends. `ProgressBarRangeInfo.Indeterminate` reads as Compose's (`current` 0, `range` 0..0, `steps` 0): a constant is a call, so its fields are written in the config (`constantFields`).
 4. **A default that changes on purpose** says so in the config: `changedDefaults: {"<entry>#<parameter>": {"text": …, "reason": …}}`. The lock takes the new text and keeps the reason. Before, the only ways past the check were to say that the value was the same or to keep the old one. The level check (`scripts/keliver-lock-levels-check.py`) compares the recorded defaults with the base branch's, so a changed one without a reason fails there too. The hand-written `rememberDatePickerState` and `rememberDateRangePickerState` record their defaults like every generated factory.
 5. **A value the guest does not have says what to write instead.** Three rules, all in the config:
    - `stubMessages` has a sentence for each value a screen is likely to reach for (the table);
@@ -5610,7 +5610,7 @@ Built before the freeze because it is a form on the wire. A **host report** is w
 |---|---|
 | `GenericShape { }`, `Outline.*` | `RoundedCornerShape`, `CutCornerShape`, or a `Path` drawn |
 | `AbsoluteRoundedCornerShape`, `AbsoluteCutCornerShape`, `BiasAbsoluteAlignment`, `AbsoluteAlignment` | the start/end form |
-| `RoundedCornerShape(8f)`, `CornerSize(8f)`, `CutCornerShape(topStart = 8.dp)` | the overloads the guest has |
+| `RoundedCornerShape(8f)`, `CornerSize(8f)`, `CutCornerShape(topStart = 8f)` (pixels) | the Dp and percent forms |
 | `ShaderBrush` and the `*Shader` functions | `Brush.*Gradient`, `AsyncImage` |
 | `ColorMatrix`, `ColorFilter.colorMatrix`, `ColorFilter.lighting` | `ColorFilter.tint`, a `BlendMode` |
 | `BrushPainter`, `BitmapPainter`, `ImageBitmap` | `Modifier.background(brush)`, `AsyncImage` |
@@ -5622,5 +5622,7 @@ Built before the freeze because it is a form on the wire. A **host report** is w
 | `TextSelectionColors`, `ModalBottomSheetProperties`, `RippleConfiguration` | leave it out |
 | `ButtonColors(…)`, `CardColors(…)` and the other `*Colors(…)` | the component's `*Defaults` factory |
 | `PathEasing`, `keyframesWithSpline` | `CubicBezierEasing`, `keyframes` |
+
+`RoundedCornerShape` and `CutCornerShape` take every corner form of Compose's in dp and percent (`CornerBasedShape.kt`, guest only: they cross as the same four corners).
 
 `ScreenNeedsNoOptInTest.aValueTheGuestDoesNotHaveSaysWhatToWrite` compiles one line for each, as a screen writes it, and fails when a line's errors do not name the replacement. None of these values is built: each can be added after the freeze at a new level.
