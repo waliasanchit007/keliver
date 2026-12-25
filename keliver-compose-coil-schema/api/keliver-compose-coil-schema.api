@@ -31,25 +31,26 @@ public final class dev/keliver/compose/coil/GenAsyncImage1 {
 }
 
 public final class dev/keliver/compose/coil/GenAsyncImage2 {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/layout/ContentScale;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/FilterQuality;ZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/layout/ContentScale;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/FilterQuality;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/layout/ContentScale;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/FilterQuality;ZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/layout/ContentScale;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/FilterQuality;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()Ldev/keliver/compose/ui/layout/ContentScale;
-	public final fun component11 ()Ljava/lang/Float;
-	public final fun component12 ()Ldev/keliver/compose/ui/graphics/ColorFilter;
-	public final fun component13-LExo9Tc ()Ldev/keliver/compose/ui/graphics/FilterQuality;
-	public final fun component14 ()Z
-	public final fun component15 ()Lkotlin/jvm/functions/Function1;
+	public final fun component10 ()Ldev/keliver/compose/ui/Alignment;
+	public final fun component11 ()Ldev/keliver/compose/ui/layout/ContentScale;
+	public final fun component12 ()Ljava/lang/Float;
+	public final fun component13 ()Ldev/keliver/compose/ui/graphics/ColorFilter;
+	public final fun component14-LExo9Tc ()Ldev/keliver/compose/ui/graphics/FilterQuality;
+	public final fun component15 ()Z
+	public final fun component16 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()Ljava/lang/Integer;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ldev/keliver/compose/ui/graphics/painter/Painter;
 	public final fun component5 ()Ldev/keliver/compose/ui/graphics/painter/Painter;
-	public final fun component6 ()Lkotlin/jvm/functions/Function1;
+	public final fun component6 ()Ldev/keliver/compose/ui/graphics/painter/Painter;
 	public final fun component7 ()Lkotlin/jvm/functions/Function1;
 	public final fun component8 ()Lkotlin/jvm/functions/Function1;
-	public final fun component9 ()Ldev/keliver/compose/ui/Alignment;
-	public final fun copy-TFgTzD4 (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/layout/ContentScale;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/FilterQuality;ZLkotlin/jvm/functions/Function1;)Ldev/keliver/compose/coil/GenAsyncImage2;
-	public static synthetic fun copy-TFgTzD4$default (Ldev/keliver/compose/coil/GenAsyncImage2;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/layout/ContentScale;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/FilterQuality;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/coil/GenAsyncImage2;
+	public final fun component9 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-X5IwmYQ (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/layout/ContentScale;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/FilterQuality;ZLkotlin/jvm/functions/Function1;)Ldev/keliver/compose/coil/GenAsyncImage2;
+	public static synthetic fun copy-X5IwmYQ$default (Ldev/keliver/compose/coil/GenAsyncImage2;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/layout/ContentScale;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/FilterQuality;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/coil/GenAsyncImage2;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAlignment ()Ldev/keliver/compose/ui/Alignment;
 	public final fun getAlpha ()Ljava/lang/Float;
@@ -58,6 +59,7 @@ public final class dev/keliver/compose/coil/GenAsyncImage2 {
 	public final fun getContentDescription ()Ljava/lang/String;
 	public final fun getContentScale ()Ldev/keliver/compose/ui/layout/ContentScale;
 	public final fun getError ()Ldev/keliver/compose/ui/graphics/painter/Painter;
+	public final fun getFallback ()Ldev/keliver/compose/ui/graphics/painter/Painter;
 	public final fun getFilterQuality-LExo9Tc ()Ldev/keliver/compose/ui/graphics/FilterQuality;
 	public final fun getModel ()Ljava/lang/String;
 	public final fun getModelRequest ()Ljava/lang/Integer;

@@ -88,6 +88,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenAnimatedVisib
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenAssistChip1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/ChipColors;)V
 	public abstract fun elevation (Ldev/keliver/compose/material3/ChipElevation;)V
 	public abstract fun enabled (Z)V
@@ -506,6 +507,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenFilledTonalIc
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenFilterChip1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/SelectableChipColors;)V
 	public abstract fun elevation (Ldev/keliver/compose/material3/SelectableChipElevation;)V
 	public abstract fun enabled (Z)V
@@ -673,6 +675,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenImage2 : dev/
 
 public abstract interface class dev/keliver/compose/core/widget/GenInputChip1 : dev/keliver/widget/Widget {
 	public abstract fun avatarPresent (Z)V
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/SelectableChipColors;)V
 	public abstract fun elevation (Ldev/keliver/compose/material3/SelectableChipElevation;)V
 	public abstract fun enabled (Z)V
@@ -715,7 +718,9 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyColumn1 :
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
 	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentPinned (Ljava/lang/String;)V
 	public abstract fun contentScroll (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun contentSticky (Ljava/lang/String;)V
 	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalAlignment (Ldev/keliver/compose/ui/Alignment$Horizontal;)V
@@ -729,7 +734,11 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyColumn1 :
 public abstract interface class dev/keliver/compose/core/widget/GenLazyHorizontalGrid1 : dev/keliver/widget/Widget {
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
+	public abstract fun contentLanes (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentPinned (Ljava/lang/String;)V
+	public abstract fun contentSpans (Ljava/lang/String;)V
+	public abstract fun contentSticky (Ljava/lang/String;)V
 	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
@@ -746,6 +755,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyHorizonta
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
 	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentSpans (Ljava/lang/String;)V
 	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalItemSpacing-Gh-9aM4 (F)V
@@ -762,7 +772,9 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyRow1 : de
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
 	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentPinned (Ljava/lang/String;)V
 	public abstract fun contentScroll (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun contentSticky (Ljava/lang/String;)V
 	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
@@ -777,7 +789,11 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyVerticalG
 	public abstract fun columns (Ldev/keliver/compose/foundation/lazy/grid/GridCells;)V
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
+	public abstract fun contentLanes (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentPinned (Ljava/lang/String;)V
+	public abstract fun contentSpans (Ljava/lang/String;)V
+	public abstract fun contentSticky (Ljava/lang/String;)V
 	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
@@ -794,6 +810,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyVerticalS
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
 	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentSpans (Ljava/lang/String;)V
 	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
@@ -996,6 +1013,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedIconB
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenOutlinedIconToggleButton1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun checked (Z)V
 	public abstract fun colors (Ldev/keliver/compose/material3/IconToggleButtonColors;)V
 	public abstract fun enabled (Z)V
@@ -1401,6 +1419,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenSpacer1 : dev
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenSuggestionChip1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/ChipColors;)V
 	public abstract fun elevation (Ldev/keliver/compose/material3/ChipElevation;)V
 	public abstract fun enabled (Z)V
