@@ -34,6 +34,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipe
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.keliver.compose.core.composeui.windows.guest.DraftSheet as GuestDraftSheet
@@ -180,24 +181,34 @@ class SheetArgumentsTest {
     }
   }
 
-  @Test fun confirmValueChangeRefusesAsksAndLetsGo() {
-    fun ComposeUiTest.seen(): String {
-      fun shown(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-      return listOf("sheet: open", "sheet: closed", "inside", "Discard the draft?").filter { shown(it) }.joinToString(", ")
-    }
+  private fun ComposeUiTest.swipeDown(host: GuestOnHost?) {
+    onNodeWithText("inside").performTouchInput { swipe(center, center + Offset(0f, 400f), 100) }
+    settle(host)
+  }
 
+  private fun ComposeUiTest.seen(): String {
+    fun shown(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    return listOf("sheet: open", "sheet: closed", "inside", "Discard the draft?").filter { shown(it) }.joinToString(", ")
+  }
+
+  @Test fun confirmValueChangeRefusesAsksAndLetsGo() = refusesAsksAndLetsGo { tapOutside(it) }
+
+  @Test fun confirmValueChangeIsAskedOfASwipeToo() = refusesAsksAndLetsGo { swipeDown(it) }
+
+  /** [close] is how the user tries to close the draft's sheet. */
+  private fun refusesAsksAndLetsGo(close: ComposeUiTest.(GuestOnHost?) -> Unit) {
     fun observe(onGuest: Boolean): List<String> {
       val seen = mutableListOf<String>()
       run(if (onGuest) null else ({ NativeDraftSheet() }), { GuestDraftSheet() }) { host, _ ->
         seen += seen()
-        tapOutside(host)
+        close(host)
         seen += seen()
         press("Keep", host)
         seen += seen()
-        tapOutside(host)
+        close(host)
         seen += seen()
         press("Discard", host)
-        tapOutside(host)
+        close(host)
         seen += seen()
       }
       return seen
@@ -212,6 +223,30 @@ class SheetArgumentsTest {
     )
     assertEquals(expected, observe(onGuest = false), "native Compose")
     assertEquals(expected, observe(onGuest = true), "the guest")
+  }
+
+  /**
+   * The difference design §58 names: the host has the answers of the guest's last message. A tap before the next one is refused by the
+   * old answer, the question runs with the new state and so asks nothing of the user, and the next tap closes the sheet.
+   */
+  @Test fun anAnswerIsAsOldAsTheLastMessage() {
+    fun observe(onGuest: Boolean): List<String> {
+      val seen = mutableListOf<String>()
+      run(if (onGuest) null else ({ NativeDraftSheet() }), { GuestDraftSheet() }) { host, _ ->
+        onNodeWithText("Discard").performSemanticsAction(SemanticsActions.OnClick)
+        // No message of the guest's in between.
+        onAllNodes(isRoot()).onFirst().performTouchInput { click(Offset(2f, 2f)) }
+        settle(host)
+        seen += seen()
+        if (onGuest) {
+          tapOutside(host)
+          seen += seen()
+        }
+      }
+      return seen
+    }
+    assertEquals(listOf("sheet: closed"), observe(onGuest = false), "native Compose")
+    assertEquals(listOf("sheet: open, inside", "sheet: closed"), observe(onGuest = true), "the guest")
   }
 
   private companion object {

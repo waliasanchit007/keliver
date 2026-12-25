@@ -28,6 +28,7 @@ import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.material3.Scaffold
 import dev.keliver.compose.material3.Snackbar
+import dev.keliver.compose.material3.SnackbarData
 import dev.keliver.compose.material3.SnackbarDuration
 import dev.keliver.compose.material3.SnackbarHost
 import dev.keliver.compose.material3.SnackbarHostState
@@ -115,4 +116,43 @@ fun PlainSnackbar() {
   val messages = remember { SnackbarHostState() }
   LaunchedEffect(Unit) { messages.showSnackbar("Saved", "Undo", true, SnackbarDuration.Indefinite) }
   SnackbarHost(messages) { Snackbar(it) }
+}
+
+/** Two messages that say the same are two: the second starts afresh, and a late answer to the first is not one to it. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun EqualMessages() {
+  val scope = rememberCoroutineScope()
+  val messages = remember { SnackbarHostState() }
+  var answers by remember { mutableStateOf("") }
+  var held by remember { mutableStateOf<SnackbarData?>(null) }
+  Scaffold(
+    snackbarHost = {
+      SnackbarHost(messages) { data ->
+        var taps by remember { mutableStateOf(0) }
+        Row(Modifier.padding(12.dp)) {
+          Text("${data.visuals.message}, taps: $taps")
+          TextButton(onClick = { taps++ }) { Text("Tap") }
+          TextButton(onClick = { data.performAction() }) { Text("Undo") }
+          TextButton(onClick = { data.dismiss() }) { Text("Close") }
+        }
+      }
+    },
+  ) { padding ->
+    Column(Modifier.padding(padding)) {
+      Text("answers:$answers")
+      TextButton(
+        onClick = {
+          for (n in 1..2) {
+            scope.launch {
+              val answer = messages.showSnackbar("Item deleted", "Undo").name
+              answers += " $n $answer"
+            }
+          }
+        },
+      ) { Text("Delete two") }
+      TextButton(onClick = { held = messages.currentSnackbarData }) { Text("Hold") }
+      TextButton(onClick = { held?.performAction() }) { Text("Late undo") }
+    }
+  }
 }

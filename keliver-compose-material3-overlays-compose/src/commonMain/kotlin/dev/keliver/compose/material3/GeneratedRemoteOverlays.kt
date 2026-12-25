@@ -90,8 +90,10 @@ public class SheetState(public val remote: RemoteObject) {
 }
 
 /**
- * Creates the proxy of a host `SheetState`, made on the host by `rememberModalBottomSheetState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
+ * Creates the proxy of a host `SheetState`, made on the host by `rememberModalBottomSheetState` with these arguments.
+ * `confirmValueChange` is asked AHEAD, for every value, when the state is made and again whenever the answer may have changed, not when the
+ * user acts: let it only read and write Compose state. Do other work (a view model call, a `StateFlow`, `launch`, a request) in the
+ * widget's own callback (`onDismissRequest`) or in `LaunchedEffect(state.currentValue)`.
  */
 @Composable
 public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false, confirmValueChange: (dev.keliver.compose.material3.SheetValue) -> kotlin.Boolean = { true }): SheetState {
@@ -112,8 +114,10 @@ public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean =
 }
 
 /**
- * Creates the proxy of a host `SheetState`, made on the host by `rememberStandardBottomSheetState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
+ * Creates the proxy of a host `SheetState`, made on the host by `rememberStandardBottomSheetState` with these arguments.
+ * `confirmValueChange` is asked AHEAD, for every value, when the state is made and again whenever the answer may have changed, not when the
+ * user acts: let it only read and write Compose state. Do other work (a view model call, a `StateFlow`, `launch`, a request) in the
+ * widget's own callback (`onDismissRequest`) or in `LaunchedEffect(state.currentValue)`.
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `initialValue`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
@@ -129,7 +133,7 @@ public fun rememberStandardBottomSheetState(initialValue: dev.keliver.compose.ma
       kotlinx.serialization.json.buildJsonObject {
         put("initialValue", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
         confirmValueChangeAhead.toWire()?.let { put("confirmValueChange", it) }
-        put("skipHiddenState", kotlinx.serialization.json.JsonPrimitive(skipHiddenState))
+        put("skipHiddenState", kotlinx.serialization.json.JsonPrimitive((skipHiddenState && initialValue.name != "Hidden")))
       }
     }.also { r ->
       r.seed(2, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))

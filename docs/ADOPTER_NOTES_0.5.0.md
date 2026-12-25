@@ -92,6 +92,9 @@ the CHANGELOG's "What you write that Compose does not have".
   ([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md), "Read this first"). Haptics need no bridge: `LocalHapticFeedback` works.
 - **The phone's 24-hour setting** is `UiConfiguration.current.is24Hour`; a native app reads it from a `Context`.
 - **A date picker's `selectableDates`** is asked ahead of time: write the rule in a `remember`.
+- **A sheet's `confirmValueChange`** is asked ahead too, when the sheet opens and again whenever its answer may have changed,
+  not when the user closes it: let it only read and write Compose state. Do other work (a view model call, a `StateFlow`,
+  `launch`, a request) in `onDismissRequest` or in `LaunchedEffect(state.currentValue)`.
 
 ## 4. Your hosts
 

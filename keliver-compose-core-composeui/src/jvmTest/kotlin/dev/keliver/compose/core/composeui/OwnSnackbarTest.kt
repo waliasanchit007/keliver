@@ -24,9 +24,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
 import dev.keliver.compose.core.composeui.windows.guest.ColouredSnackbar as GuestColouredSnackbar
+import dev.keliver.compose.core.composeui.windows.guest.EqualMessages as GuestEqualMessages
 import dev.keliver.compose.core.composeui.windows.guest.OwnSnackbars as GuestOwnSnackbars
 import dev.keliver.compose.core.composeui.windows.guest.PlainSnackbar as GuestPlainSnackbar
 import dev.keliver.compose.core.composeui.windows.native.ColouredSnackbar as NativeColouredSnackbar
+import dev.keliver.compose.core.composeui.windows.native.EqualMessages as NativeEqualMessages
 import dev.keliver.compose.core.composeui.windows.native.OwnSnackbars as NativeOwnSnackbars
 import dev.keliver.compose.core.composeui.windows.native.PlainSnackbar as NativePlainSnackbar
 import kotlin.test.Test
@@ -110,6 +112,37 @@ class OwnSnackbarTest {
     for ((n, g) in native zip guest) assertEquals(n.second, g.second, "${n.first}: semantics")
     assertTrue("Tea is gone" in native[1].second, "the app's own row is described")
     assertTrue("Bread is gone" in native[8].second, "the second message has its own row")
+  }
+
+  /** Two messages given as the same text are two: what the first remembers is not the second's, nor is a late tap on the first. */
+  @Test fun twoEqualMessagesAreTwo() {
+    val (native, guest) = bothSides({ NativeEqualMessages() }, { GuestEqualMessages() }) {
+      val seen = mutableListOf<String>()
+      fun text(start: String) =
+        test.onAllNodes(hasText(start, substring = true)).fetchSemanticsNodes().joinToString { it.config[SemanticsProperties.Text].single().text }
+      fun look(step: String) {
+        seen += "$step: ${text("taps: ")}; ${text("answers:")}"
+      }
+      press("Delete two")
+      press("Tap")
+      press("Hold")
+      look("the first")
+      press("Close")
+      look("the second")
+      press("Late undo")
+      look("a late answer to the first")
+      press("Undo")
+      look("the end")
+      seen
+    }
+    val expected = listOf(
+      "the first: Item deleted, taps: 1; answers:",
+      "the second: Item deleted, taps: 0; answers: 1 Dismissed",
+      "a late answer to the first: Item deleted, taps: 0; answers: 1 Dismissed",
+      "the end: ; answers: 1 Dismissed 2 ActionPerformed",
+    )
+    assertEquals(expected, native, "native Compose")
+    assertEquals(expected, guest, "the guest")
   }
 
   /** The host times a message with the guest's content, as it times its own. */

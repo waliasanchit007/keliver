@@ -473,7 +473,9 @@
      "invoke": "onShownSnackbar(state, args) { dismiss() }"},
     {"class": "androidx.compose.material3.SnackbarHostState", "key": "showSnackbar(visuals:androidx.compose.material3.SnackbarVisuals)", "type": "androidx.compose.material3.SnackbarResult",
      "guest": "/** As Compose's, with a message object of the app's own: the host shows its four values, and [currentSnackbarData] has the object itself. */\npublic suspend fun showSnackbar(visuals: SnackbarVisuals): SnackbarResult = shown.show({tag}, visuals)",
-     "invoke": "showGuestSnackbar(state, args)"}
+     "invoke": "showGuestSnackbar(state, args)"},
+    {"class": "androidx.compose.material3.SnackbarHostState", "key": "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)", "type": "androidx.compose.material3.SnackbarResult",
+     "guest": "/** As Compose's; returns when the message has left. Each call is a message of its own, also when two say the same. */\npublic suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false, duration: dev.keliver.compose.material3.SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite): dev.keliver.compose.material3.SnackbarResult = shown.show({tag:showSnackbar(visuals:androidx.compose.material3.SnackbarVisuals)}, message, actionLabel, withDismissAction, duration)"}
   ],
   "extraConstants": ["androidx.compose.material3.SnackbarDefaults.actionColor"],
   "enumDefaultCommands": ["androidx.compose.material3.SnackbarHostState.showSnackbar"],

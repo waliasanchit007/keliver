@@ -54,7 +54,7 @@ import kotlinx.serialization.json.contentOrNull
  * its `SnackbarHost` times, announces and fades; the guest hears which message shows and sends what to draw for it.
  */
 
-/** A message that is an object of the app's own, which stays in the guest under the name [key]. */
+/** A message of the guest's, whose own object stays there under the name [key]. */
 private class GuestSnackbarVisuals(
   val key: String,
   override val message: String,
@@ -63,7 +63,7 @@ private class GuestSnackbarVisuals(
   override val duration: SnackbarDuration,
 ) : SnackbarVisuals
 
-/** The guest's name of [data]'s message: the app's own object's, else what the message says (two equal ones in a row share it). */
+/** The guest's name of [data]'s message, else (the command that sends no name) what the message says: two equal ones in a row share that. */
 internal fun snackbarKey(data: SnackbarData): String = when (val v = data.visuals) {
   is GuestSnackbarVisuals -> v.key
   else -> "m:" + visualsToJson(v)

@@ -488,11 +488,23 @@ private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput) {
   append("A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;")
   append("`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. ")
   append("The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.\n\n")
+  askedAheadSection(g)
   entriesSection("Widgets", widgets, modifier = false)
   entriesSection("Modifiers", modifiers, modifier = true)
   handWrittenSection(g)
   factoriesSection(editor)
   unsupportedSection(g, catalogNames(input))
+}
+
+/** The arguments the guest asks before the host needs the answer (the config's `askedAheadArguments`, design §58). */
+private fun StringBuilder.askedAheadSection(g: LlmsGroup) {
+  val asked = g.config?.arr("askedAheadArguments").orEmpty().map { it.jsonPrimitive.content }
+  if (asked.isEmpty()) return
+  val names = asked.map { it.substringAfter('#') }.distinct().joinToString(" and ") { "`$it`" }
+  append("**$names of ").append(asked.joinToString(" and ") { "`${it.substringBefore('#').substringAfterLast('.')}`" }).append(" is asked ahead:** ")
+  append("it runs for every value when the state is made, and again whenever its answer may have changed, not when the user acts. ")
+  append("Let it only read and write Compose state. ")
+  append("Do other work (a view model call, a `StateFlow`, `launch`, a request) in `onDismissRequest` or in `LaunchedEffect(state.currentValue)`.\n\n")
 }
 
 /** The simple name of every widget and modifier any group has: a stub with one of these names is about other overloads. */

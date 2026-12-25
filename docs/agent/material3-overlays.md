@@ -8,6 +8,8 @@
 
 Widgets: 13 (overloads: 13). Modifiers: 2 (overloads: 2). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
+**`confirmValueChange` of `rememberModalBottomSheetState` and `rememberStandardBottomSheetState` is asked ahead:** it runs for every value when the state is made, and again whenever its answer may have changed, not when the user acts. Let it only read and write Compose state. Do other work (a view model call, a `StateFlow`, `launch`, a request) in `onDismissRequest` or in `LaunchedEffect(state.currentValue)`.
+
 ## Widgets
 
 ### `import dev.keliver.compose.material3.*`

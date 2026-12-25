@@ -422,6 +422,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     // A hand-written member takes the place of the stub it is, or is one the class itself does not have (a field's value's own function).
     for (h in writtenMembers[fq].orEmpty().values) {
       val at = out.indexOfFirst { it.key == h.key }
+      if (h.guestOnly) {
+        require(at >= 0 && (out[at].kind == Member.Kind.AWAITED || out[at].kind == Member.Kind.UNAWAITED)) { "handWrittenMembers: $fq.${h.key} has a guest's text only, and is no command that crosses" }
+        continue
+      }
       require(at < 0 || out[at].kind == Member.Kind.STUB) { "handWrittenMembers: $fq.${h.key} crosses without it" }
       val member = Member(h.key, Member.Kind.HAND, h.key.substringBefore('('), "${h.key}: ${h.type}")
       if (at < 0) out += member else out[at] = member
@@ -757,6 +761,13 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
           val awaited = m.kind == Member.Kind.AWAITED
           val result = if (awaited && fqOf(f.returnType) != "kotlin.Unit") f.returnType else null
           val body = ps.sent.joinToString("\n") { p -> "      put(\"${p.name}\", ${encodeGuest(p.type, p.name)})" }
+          val byHand = writtenMembers[fq]?.get(m.key)?.guest
+          if (byHand != null) {
+            // The enums its result and arguments name are declared here all the same.
+            result?.let { guestTypeOf(it) }
+            g.append(withTags(byHand, m, members, tag).prependIndent("  ")).append("\n")
+            continue
+          }
           g.append("  /** `${m.key}` on the host's state; ${if (awaited) "returns when the host's call returns" else "sent, not awaited"}.${if (ps.dropped.isNotEmpty()) " Left to Compose's defaults: ${ps.dropped.joinToString()}." else ""} */\n")
           g.append("  public ${if (awaited) "suspend " else ""}fun ${f.name}($params)${result?.let { ": ${guestTypeOf(it)}" } ?: ""} ")
           val send = "remote.${if (awaited) "call" else "send"}(${tag(m)}, kotlinx.serialization.json.buildJsonObject {\n$body\n    })"
@@ -802,13 +813,19 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       }
       "${p.name}: $t" + (ps.defaults[p.name]?.let { " = $it" } ?: "")
     }
-    g.append("/**\n * Creates the proxy of a host `$sn`, made on the host by `$factoryName` with these arguments. A lambda is sampled: its value is sent\n * whenever it changes.")
+    val questions = ps.sent.filter { isQuestion(it.type) }
+    g.append("/**\n * Creates the proxy of a host `$sn`, made on the host by `$factoryName` with these arguments.")
+    if (questions.isEmpty() || ps.sent.any { isSupplier(it.type) }) g.append(" A lambda is sampled: its value is sent\n * whenever it changes.")
+    for (q in questions) {
+      g.append("\n * `${q.name}` is asked AHEAD, for every value, when the state is made and again whenever the answer may have changed, not when the\n")
+      g.append(" * user acts: let it only read and write Compose state. Do other work (a view model call, a `StateFlow`, `launch`, a request) in the\n")
+      g.append(" * widget's own callback (`onDismissRequest`) or in `LaunchedEffect(state.currentValue)`.")
+    }
     if (restore.isNotEmpty()) {
       g.append("\n * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host\n * reported of ${restore.keys.joinToString { "`$it`" }}'s fields (once the state has been still: a scroll reports nothing per frame unless the\n * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.")
     }
     g.append("\n */\n@Composable\npublic fun $factoryName($params): $sn {\n")
     require(follows.isEmpty() || restore.isNotEmpty()) { "moreFactories: $factoryName: a field that follows another needs a restored argument" }
-    val questions = ps.sent.filter { isQuestion(it.type) }
     require(questions.size <= 1) { "$factoryName: a report names the entry it asked about, not the question: one asked-ahead argument" }
     val lines = perFrameLines + questions.map { "r.onAsked = ${it.name}Ahead::onAsked" }
     for (p in ps.sent.filter { isSupplier(it.type) } + questions) g.append("  val ${p.name}Latest by rememberUpdatedState(${p.name})\n")
@@ -817,6 +834,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     for (p in questions) {
       g.append("  val ${p.name}Ahead = remember(visit) { dev.keliver.compose.remote.AskedAhead(${guestEnum(askedEnum(p.type))}.entries) { ${p.name}Latest } }\n")
     }
+    val startsHidden = hiddenStart(ps)
     if (restore.isNotEmpty()) g.append("  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }\n")
     g.append("  val remote = remember(visit) {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${(restore.values + settledTags).distinct().joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
     for (p in ps.sent) {
@@ -824,7 +842,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         g.append("        ${p.name}Ahead.toWire()?.let { put(\"${p.name}\", it) }\n")
         continue
       }
-      val v = if (isSupplier(p.type)) "${p.name}Latest()" else p.name
+      val v = when {
+        isSupplier(p.type) -> "${p.name}Latest()"
+        // A sheet the app starts hidden can be hidden, wherever it is now: the host makes a new state when this changes.
+        p.name == "skipHiddenState" && startsHidden != null -> "(${p.name} && ${startsHidden.name}.name != \"Hidden\")"
+        else -> p.name
+      }
       val t = if (isSupplier(p.type)) p.type.arguments.single().type!! else p.type
       val value = encodeGuest(t, v)
       // A restorable argument carries the position the guest last knew, so a host that re-creates the state starts there.
@@ -1057,13 +1080,17 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       "      ${remoteHostCall(fq, sn, jsonTags)}\n      state\n    }\n  }\n\n"
   }
 
+  /** The argument that can start a state `Hidden` (a sheet's `initialValue`). */
+  private fun hiddenStart(ps: Params) =
+    ps.sent.firstOrNull { it.name == "initialValue" && enumOf(it.type)?.kmEnumEntries?.any { e -> e.name == "Hidden" } == true }
+
   /** The arguments of the host's call of a factory, each read from the guest's `init`. */
   private fun hostArguments(ps: Params): String {
     // A range slider state's end is not before its start.
     val rangeStart = ps.sent.firstOrNull { it.name == "activeRangeStart" }
       ?.let { inRange(it.name, decodeInit(it.type, "wire.init[\"${it.name}\"]", ps.defaults[it.name])) }
     // A sheet that starts hidden can be hidden: Compose refuses the pair while composing (`skipHiddenState`'s default is true).
-    val hidden = ps.sent.firstOrNull { it.name == "initialValue" && enumOf(it.type)?.kmEnumEntries?.any { e -> e.name == "Hidden" } == true }
+    val hidden = hiddenStart(ps)
     return ps.sent.joinToString(",\n            ") { p ->
       if (isQuestion(p.type)) {
         "${p.name} = ${if (config.base == null) "" else "${config.base}.composeui."}rememberAskedAhead(wire, \"${p.name}\", report)"

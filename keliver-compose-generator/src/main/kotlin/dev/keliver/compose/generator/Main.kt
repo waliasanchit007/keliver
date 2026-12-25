@@ -178,7 +178,8 @@ fun loadConfig(file: File): Config {
     require(strayMore.isEmpty()) { "moreFactories: no remote object with a generated factory: $strayMore" }
     for (m in c.handWrittenMembers) {
       require(m.owner in remoteClasses) { "handWrittenMembers: ${m.owner} is not one of remoteObjects" }
-      require((m.read == null) != (m.invoke == null)) { "handWrittenMembers: ${m.owner}.${m.key} is either read or invoked" }
+      require(m.read == null || m.invoke == null) { "handWrittenMembers: ${m.owner}.${m.key} is either read or invoked" }
+      require(!m.guestOnly || m.guest != null) { "handWrittenMembers: ${m.owner}.${m.key} has no text" }
     }
     for (h in c.stateHolders.map(StateHolder::parse)) {
       require(h.crossing.type in remoteClasses) { "stateHolders: ${h.fq}: its first part ${h.crossing.type} is not one of remoteObjects" }
