@@ -217,6 +217,11 @@ class ScreenNeedsNoOptInTest {
       progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
     }
 
+    fun SemanticsPropertyReceiver.loaded(part: Float) {
+      progressBarRangeInfo = ProgressBarRangeInfo(part, 0f..1f)
+      progressBarRangeInfo = ProgressBarRangeInfo(current = 3f, range = 0f..10f, steps = 9)
+    }
+
     fun described(): Modifier = Modifier.semantics(mergeDescendants = true) {
       contentDescription = "half"
       stateDescription = "on"

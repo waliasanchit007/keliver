@@ -1971,7 +1971,7 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
-  `ProgressBarRangeInfo` whose range is not a call record, so the guest sends the numbers and the host calls Compose's
+  `ProgressBarRangeInfo` whose range was not a call record then (it is since §58), so the guest sends the numbers and the host calls Compose's
   `progressSemantics`. The two overloads are the two Google samples' gate.
 - **No host-feature flag.** Unlike the draw modifiers (`keliver.recordedDraw@1`), an old host that does not know tag 511 or 512
   skips the modifier, reports it as any unknown modifier, and draws the rest: a missing semantics node is not a wrong picture.

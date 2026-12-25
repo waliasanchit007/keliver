@@ -264,6 +264,8 @@ class CallRecordEmitter(
     return when (fq) {
       "kotlin.collections.List" -> t.arguments.singleOrNull()?.type?.let(::supported) == true
       "kotlin.Pair" -> t.arguments.size == 2 && t.arguments.all { supported(it.type!!) }
+      // Kotlin's own `0f..1f` (`ProgressBarRangeInfo`): its two ends cross, as a widget's range does.
+      TypeMap.FLOAT_RANGE -> t.arguments.singleOrNull()?.type?.let { fqOf(it) == "kotlin.Float" && !it.isNullable } == true
       else -> fq in primitives || fq in hand || fq in mirrored
     }
   }
@@ -298,6 +300,7 @@ class CallRecordEmitter(
     val base = when {
       fq == "kotlin.collections.List" -> "kotlin.collections.List<${guestType(t.arguments.single().type!!)}>"
       fq == "kotlin.Pair" -> "kotlin.Pair<${guestType(t.arguments[0].type!!)}, ${guestType(t.arguments[1].type!!)}>"
+      fq == TypeMap.FLOAT_RANGE -> "$fq<kotlin.Float>"
       fq in primitives -> fq
       fq in hand -> hand.getValue(fq).guest
       fq in ADOPTED_GUEST_TYPES -> ADOPTED_GUEST_TYPES.getValue(fq)
@@ -321,6 +324,7 @@ class CallRecordEmitter(
     return when {
       fq == "kotlin.collections.List" -> "kotlinx.serialization.json.JsonArray($v.map { ${enc(t.arguments.single().type!!, "it")} })"
       fq == "kotlin.Pair" -> "kotlinx.serialization.json.JsonArray(listOf(${enc(t.arguments[0].type!!, "$v.first")}, ${enc(t.arguments[1].type!!, "$v.second")}))"
+      fq == TypeMap.FLOAT_RANGE -> "kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire($v.start), dev.keliver.calls.runtime.floatWire($v.endInclusive)))"
       // A float that is not finite is not a JSON number: "NaN", "inf" and "-inf" travel as strings (Offset and Size do the same).
       fq == "kotlin.Float" -> "dev.keliver.calls.runtime.floatWire($v)"
       fq == "kotlin.Double" -> "dev.keliver.calls.runtime.doubleWire($v)"
@@ -338,6 +342,7 @@ class CallRecordEmitter(
     val v = when {
       fq == "kotlin.collections.List" -> "$j.jsonArray.map { ${dec(t.arguments.single().type!!, "it")} }"
       fq == "kotlin.Pair" -> "$j.jsonArray.let { Pair(${dec(t.arguments[0].type!!, "it[0]")}, ${dec(t.arguments[1].type!!, "it[1]")}) }"
+      fq == TypeMap.FLOAT_RANGE -> "$j.jsonArray.let { decodeFloat(it[0])..decodeFloat(it[1]) }"
       fq == "kotlin.Float" -> "decodeFloat($j)"
       fq == "kotlin.Double" -> "decodeDouble($j)"
       fq == "kotlin.Char" -> "$j.jsonPrimitive.content.single()"
