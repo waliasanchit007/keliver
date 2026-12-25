@@ -227,7 +227,8 @@ class LazyHeadersAndSpansTest {
         last = native
       }
       println("sticky fling $what: $frame frames, ${stuck.size} headers stuck in turn, $framesWithPlaceholders frames with placeholders")
-      assertTrue(stuck.size > 8, "$what passes many headers: $stuck")
+      // iOS slows a fling down sooner than the desktop does: about 9 headers there, 12 here.
+      assertTrue(stuck.size > 5, "$what passes many headers: $stuck")
       assertTrue(framesWithPlaceholders > 5, "$what outruns the guest's window, or this proves nothing: $framesWithPlaceholders")
       tap.release()
       mainClock.autoAdvance = true
@@ -235,6 +236,9 @@ class LazyHeadersAndSpansTest {
       assertSame("$what, at rest", "Header")
     }
     fling(-1, "down the list")
+    // From the middle: a fling that meets the top of the list ends there.
+    scrollBoth(host, { guestState.scrollToItem(1_500) }, { nativeState.scrollToItem(1_500) })
+    assertSame("in the middle", "Header 150")
     fling(1, "back up")
     host.close()
   }
