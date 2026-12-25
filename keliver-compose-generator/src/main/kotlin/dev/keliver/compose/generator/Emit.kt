@@ -765,7 +765,7 @@ class Emitter(
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val measured = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
           val body = if (window) "windowBack.Content { $measured }" else measured
-          // Design §55: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
+          // Design §51: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
           // key (`…Values`, `…Measurement`, `windowBack`).
           val placeSlot = "dev.keliver.compose.wire.placeSlot${if (childScope(c.param.type) != null) "In" else ""}"
           append(if (place != null) "    $n = $placeSlot(\"$place\", $n) { f -> $body },\n" else "    $n = { $body },\n")

@@ -31,7 +31,9 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.LazyListState
 import dev.keliver.compose.foundation.lazy.LazyRow
+import dev.keliver.compose.foundation.lazy.rememberLazyListState
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.nav.ExperimentalKeliverNavApi
@@ -97,8 +99,10 @@ class SavedListTest {
     rows[name] = rememberSaveable { mutableStateOf("") }
   }
 
+  private lateinit var list: LazyListState
+
   private val kind = KeliverNavKind.simple<Route, Route.Profile>("profile", { it as? Route.Profile }) { profile ->
-    LazyColumn {
+    LazyColumn(state = rememberLazyListState().also { list = it }) {
       items(100, key = { "row-$it" }) { index ->
         Row("row $index", profile)
         if (index == 3) LazyRow { items(5) { Row("inner $it", profile) } }
@@ -190,6 +194,50 @@ class SavedListTest {
       assertEquals("a comment", typed.getValue("row 2").value)
       assertEquals("another", typed.getValue("inner 1").value)
       assertEquals("", typed.getValue("row 4").value)
+      saved = kept(next.end())
+    }
+  }
+
+  /** A kind's rows have the same keys for every item: what the user typed for one item must not come up in the next. */
+  @Test fun aRowBeyondTheWindowStartsAfreshInTheNextVisit() = runTest { rowsOfTwoVisits { it } }
+
+  @Test fun aRowOfASecondVisitKeepsItsStateAcrossARotation() = runTest { rowsOfTwoVisits(::throughTheHost) }
+
+  private fun TestScope.rowsOfTwoVisits(kept: (Map<String, List<Any?>>) -> Map<String, List<Any?>>) {
+    fun Life.openRow60(id: Int): MutableState<String> {
+      nav.navigate(Route.Profile(id))
+      settle()
+      list.requestScrollToItem(60)
+      settle()
+      return typed.getValue("row 60")
+    }
+
+    val first = Life(this)
+    val ofSeven = first.openRow60(7)
+    ofSeven.value = "about 7"
+    // Scrolled away and back within one visit, the row has its text.
+    list.requestScrollToItem(0)
+    first.settle()
+    typed.clear()
+    list.requestScrollToItem(60)
+    first.settle()
+    assertEquals("about 7", typed.getValue("row 60").value)
+
+    nav.pop()
+    first.settle()
+    typed.clear()
+    val ofEight = first.openRow60(8)
+    assertEquals("", ofEight.value)
+    ofEight.value = "about 8"
+    var saved = kept(first.end())
+    repeat(2) {
+      typed.clear()
+      val next = Life(this, saved)
+      assertEquals(listOf(Route.Home, Route.Profile(8)), nav.backstack)
+      // The position is the host's to report, and there is none here: the row waits until the list is scrolled to it.
+      list.requestScrollToItem(60)
+      next.settle()
+      assertEquals("about 8", typed.getValue("row 60").value)
       saved = kept(next.end())
     }
   }

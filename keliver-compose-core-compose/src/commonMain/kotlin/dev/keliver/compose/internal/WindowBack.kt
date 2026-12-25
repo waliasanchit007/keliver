@@ -86,7 +86,7 @@ public class WindowBack internal constructor() : OnBackPressedDispatcher {
 @KeliverGeneratedApi
 @Composable
 public fun rememberWindowBack(onDismiss: (() -> Unit)?): WindowBack {
-  val back = remember { WindowBack() }
+  val back = remember { WindowBack().also { ChannelHolder.windowEntered() } }
   SideEffect { back.onDismiss = onDismiss }
   DisposableEffect(back) { onDispose { ChannelHolder.windowLeft(back) } }
   return back
