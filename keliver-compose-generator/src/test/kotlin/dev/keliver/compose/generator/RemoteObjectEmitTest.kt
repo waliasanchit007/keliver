@@ -261,7 +261,7 @@ class RemoteObjectEmitTest {
     val types = lock.remotes.getValue(fq).types
     assertEquals("androidx.compose.material3.SheetValue", types["@init.initialValue"])
     assertEquals("kotlin.Boolean", types["@init.skipPartiallyExpanded"])
-    assertEquals("SheetValue.PartiallyExpanded", lock.remotes.getValue(fq).defaults["@init.initialValue"])
+    assertEquals("SheetValue.PartiallyExpanded", lock.remotes.getValue(fq).defaults?.get("@init.initialValue"))
     // A second function the host could not tell from the first is a mistake in the config.
     val same = assertFailsWith<IllegalStateException> { emitBoth("$fq#rememberModalBottomSheetState") }
     assertTrue("no argument of its own" in same.message.orEmpty(), same.message)

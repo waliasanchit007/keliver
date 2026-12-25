@@ -42,6 +42,7 @@ internal fun BottomSheetScaffoldState.atFrameOrigin(wire: RemoteObjectWire?): Bo
     (wire == null || (wire.commands.isEmpty() && startsAtItsPeek(wire)))
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 private fun startsAtItsPeek(wire: RemoteObjectWire): Boolean {
   val start = wire.init["initialValue"]
   return start == null || start is JsonNull || (start is JsonPrimitive && start.content == SheetValue.PartiallyExpanded.name)

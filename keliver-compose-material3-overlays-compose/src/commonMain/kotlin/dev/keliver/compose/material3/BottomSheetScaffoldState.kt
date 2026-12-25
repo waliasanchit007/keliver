@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.material3
 
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /**
  * State of a [BottomSheetScaffold], as Compose's: the sheet's own state and the snackbars' (design §58). What crosses to the host is

@@ -15,8 +15,10 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue as NativeSheetValue
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import dev.keliver.compose.core.composeui.windows.guest.SheetByButtons as GuestSheetByButtons
@@ -30,7 +32,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** Design §58: `BottomSheetScaffold`'s `scaffoldState` with the state functions of a standard sheet, one source on both sides. */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
 class SheetStatesTest {
   private fun pair(index: Int, name: String, native: @Composable () -> Unit, guest: @Composable () -> Unit) =
     renderPair(index, CorpusEntry(name, native), CorpusEntry(name, guest), artifacts = "sheetStates")
@@ -62,8 +64,8 @@ class SheetStatesTest {
     val (native, guest) = bothSides({ NativeSheetByButtons() }, { GuestSheetByButtons() }) {
       val seen = mutableListOf<Pair<String, String>>()
       fun look(step: String) {
-        val says = test.onNode(hasText("sheet: ", substring = true)).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text]
-        val answer = test.onNode(hasText("answer: ", substring = true)).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+        val says = test.onNode(hasText("sheet: ", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text]
+        val answer = test.onNode(hasText("answer: ", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text]
         seen += "$step: ${says.single().text}; ${answer.single().text}" to semantics()
       }
       look("start")
