@@ -116,11 +116,30 @@ jobs:
   # killing the runner, (3) bounds the JVMs (env below, Linux only: gradle.properties is shared with
   # the macOS job and developers' machines) and (4) logs memory and disk every 2 minutes, so a slow
   # death leaves evidence in the log.
+  #
+  # Three parts, each on its own runner (2026-12-25; one after another they took 82-110 minutes).
+  # The setup steps run in every part; each other step names its part in its `if`. A new step must
+  # name one too (a step without it runs three times).
+  #   publish    publishing, the klib check, the portal guards, "Test + API check", legacy apiCheck.
+  #              Only publishToMavenLocal compiles the Apple and Android release artifacts, and its
+  #              downloads fill the read-only cache the nested test builds use.
+  #   generator  "Compose-generated group is fresh": keliver-compose-generator:test alone is about
+  #              27 minutes and needs only the generator and the Compose jars.
+  #   tests      the shell self-tests and the multiplatform (JVM, JS, wasm) test steps. They compile
+  #              the JVM, JS and wasm classes that `publish` also compiles.
+  # The result the merge tooling waits for is `linux-build-result`, below, which has the old name.
+  # setup-gradle's cache key holds the job id and the matrix values, so each part keeps its own
+  # entry (and writes it from main only).
   linux-build:
-    name: 'Build (Linux: JVM, Android, JS, wasm, guards)'
+    name: 'Linux part (${{ matrix.part }})'
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      # One part's failure does not hide what the others find.
+      fail-fast: false
+      matrix:
+        part: [publish, generator, tests]
     # 240 here (the old job needed 330 on the Mac, run 49324332476: publishing 1h40m, tests 1h30m,
     # cancelled at 240; GitHub's limit is 360). A cold Linux run took 1h10m (run 49646888077).
     timeout-minutes: 240
@@ -181,9 +200,9 @@ jobs:
         with:
           distribution: 'zulu'
           java-version-file: .github/workflows/.java-version
-      # One job writes each Actions cache family: this job writes the Linux Gradle home (main only;
-      # setup-gradle's key carries the runner OS and the job id, so the macOS job's entry is another
-      # family) and pull requests only read.
+      # One job writes each Actions cache family: each part writes its own Linux Gradle home (main only;
+      # setup-gradle's key carries the runner OS, the job id and the matrix, so the macOS job's entry
+      # is another family) and pull requests only read.
       - uses: gradle/actions/setup-gradle@v4
         timeout-minutes: 15
         continue-on-error: true
@@ -191,6 +210,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build + publishToMavenLocal (no signing)
+        if: matrix.part == 'publish'
         run: |
           "$RUNNER_TEMP/monitor.sh" &
           mon=$!
@@ -204,6 +224,7 @@ jobs:
       # step, add -x klibApiCheck to "Test + API check" and give the macOS job compileKotlinIosArm64
       # and klibApiCheck (see the job comment).
       - name: Apple klibs were built here (cross-compiled)
+        if: matrix.part == 'publish'
         run: |
           set -uo pipefail
           for m in keliver-runtime-iosarm64 keliver-runtime-iossimulatorarm64; do
@@ -219,6 +240,7 @@ jobs:
       # transitively links the whole render chain to wasm — the part not
       # covered by publishing. See docs/WEB_SPIKE_FINDINGS.md.
       - name: Compile Compose-for-Web (Wasm) host
+        if: matrix.part == 'publish'
         run: >
           ./gradlew
           :web-spike:compileKotlinWasmJs
@@ -228,6 +250,7 @@ jobs:
       # -Pkeliver.genericEditor=true (another source dir: no compiled component
       # adapters). Compile it here too, so a break shows before a tools build.
       - name: Compile the tools bundle's generic editor (Wasm)
+        if: matrix.part == 'publish'
         run: >
           ./gradlew
           -Pkeliver.genericEditor=true
@@ -238,6 +261,7 @@ jobs:
       # GeneratedRenderNode must match what the schemas produce. Regenerate with
       # `./gradlew :portal-schema-codegen:generatePortalCode` and commit.
       - name: Portal generated code is fresh
+        if: matrix.part == 'publish'
         run: >
           ./gradlew
           :portal-schema-codegen:checkPortalCode
@@ -266,6 +290,7 @@ jobs:
       # main has no branch protection, so a pull request can merge on its old green check after another one moved
       # the same lock, and the push run then fails at once (it detects the collision after the merge; it does not prevent it).
       - name: Compose-generated group is fresh
+        if: matrix.part == 'generator'
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -312,6 +337,7 @@ jobs:
       # -Pkeliver.guestProfile (MS4-40 S2), so they need their own Gradle call. It stays until keliver-nav's own
       # tests replace them (docs/MS4_40_RETIRE_PROTOTYPE.md, section 3).
       - name: Test (NF5 B1 spike, the bench)
+        if: matrix.part == 'tests'
         run: >
           ./gradlew
           -Pkeliver.guestProfile
@@ -321,6 +347,7 @@ jobs:
       # Compiled component preview: the dogfood editor's adapters file must be
       # what the relay would write (docs/COMPILED_COMPONENT_PREVIEW.md).
       - name: Compiled component adapters are fresh
+        if: matrix.part == 'publish'
         run: >
           ./gradlew
           :portal-relay:compiledComponentAdapters
@@ -331,6 +358,7 @@ jobs:
       # relay writes from its screens, with the reader GET /states uses. Regenerate with
       # `./gradlew :portal-relay:screenStateRegistry` and commit.
       - name: Screen-state registry is fresh
+        if: matrix.part == 'publish'
         run: >
           ./gradlew
           :portal-relay:screenStateRegistry
@@ -341,27 +369,32 @@ jobs:
       # run from, never beside the script (they once wrote into the tools
       # bundle). Shell only; a few seconds.
       - name: Scaffolders write into the app
+        if: matrix.part == 'tests'
         run: scripts/keliver-new-scaffolders-selftest.sh "$RUNNER_TEMP/scaffolders"
 
       # keliver-init on both lines (MS4-32): the 0.4 template byte for byte, the 0.5 template generated-only and
       # in Style B. Shell only; seconds. Its --compile leg (publish, compile, ingest) is run by hand.
       - name: keliver-init writes each line's template
+        if: matrix.part == 'tests'
         run: bash scripts/keliver-init-selftest.sh "$RUNNER_TEMP/keliver-init"
 
       # keliver-new-editor.sh on both lines (MS4-53 slice 3b): the 0.4 editor byte for byte, the 0.5 editor
       # generated-only (no legacy module). Shell only; seconds.
       - name: keliver-new-editor writes each line's editor
+        if: matrix.part == 'tests'
         run: bash scripts/keliver-new-editor-selftest.sh "$RUNNER_TEMP/keliver-new-editor"
 
       # C8's rehearsal script (scripts/keliver-c8-rehearsal.sh): its refusals and its manifest and dependency
       # checks on fixtures. No Gradle, no device; seconds. The rehearsal itself is run by hand (heavy).
       - name: C8 rehearsal script's self-test
+        if: matrix.part == 'tests'
         run: bash scripts/keliver-c8-rehearsal-selftest.sh "$RUNNER_TEMP/c8-selftest"
 
       # keliver-runtime-line.sh's one table of versions per line (Zipline, Kotlin,
       # AGP, compileSdk, Gradle): each Keliver version gets its line, and the
       # 0.4 line's wrapper is still templates/app-wrapper's. Shell only; seconds.
       - name: Toolchain per Keliver line
+        if: matrix.part == 'tests'
         run: scripts/keliver-runtime-line-selftest.sh "$RUNNER_TEMP/runtime-line"
 
       # keliver-new-device-target.sh and keliver-new-editor.sh: what they write
@@ -369,6 +402,7 @@ jobs:
       # version past the newest line; the editor writes both lines since MS4-53 slice 3b).
       # Shell only (no --compile, which builds the generated guest); seconds.
       - name: Device target and editor scaffolders (no compile)
+        if: matrix.part == 'tests'
         env:
           TMPDIR: ${{ runner.temp }}
         run: scripts/keliver-new-device-target-selftest.sh
@@ -377,11 +411,13 @@ jobs:
       # whose scaffolders' default Keliver line differ (its checks only, no
       # Gradle). Shell only; a second.
       - name: Tools build refuses a mismatched Zipline line
+        if: matrix.part == 'tests'
         run: scripts/build-portal-tools-selftest.sh "$RUNNER_TEMP/build-portal-tools"
 
       # keliver-run-android.sh against a small relay and adb/gradlew stand-ins:
       # what it asks of the device and the build, and what it refuses. Seconds.
       - name: keliver-run-android (no device)
+        if: matrix.part == 'tests'
         run: scripts/keliver-run-android-selftest.sh "$RUNNER_TEMP/run-android"
 
       # Enforce the test suite + API binary-compatibility surface.
@@ -415,23 +451,27 @@ jobs:
       # this job's dependency cache (GRADLE_RO_DEP_CACHE, inherited by the test JVM). It is made
       # here, between two Gradle runs, so nothing is writing to the cache while it is copied.
       - name: Dependency cache for the nested test builds
+        if: matrix.part == 'publish'
         run: |
           ./gradlew :keliver-gradle-plugin:resolveNestedTestBuildExtras
           bash scripts/keliver-seed-ro-dep-cache.sh "${GRADLE_USER_HOME:-$HOME/.gradle}" "$RUNNER_TEMP/ro-dep-cache"
 
+      # -x :keliver-compose-generator:test: the `generator` part runs it ("Compose-generated group is
+      # fresh" names it), and here it would add its 27 minutes again.
       - name: Test + API check
+        if: matrix.part == 'publish'
         env:
           GRADLE_RO_DEP_CACHE: ${{ runner.temp }}/ro-dep-cache
         run: |
           "$RUNNER_TEMP/monitor.sh" &
           mon=$!
           trap 'kill $mon' EXIT
-          ./gradlew test apiCheck ziplineApiCheck redwoodApiCheck redwoodFrameRulesCheck spotlessCheck :keliver-gradle-plugin:validatePlugins :keliver-treehouse-host:checkBaselineProfilePackaged -DRELEASE_SIGNING_ENABLED=false
+          ./gradlew test -x :keliver-compose-generator:test apiCheck ziplineApiCheck redwoodApiCheck redwoodFrameRulesCheck spotlessCheck :keliver-gradle-plugin:validatePlugins :keliver-treehouse-host:checkBaselineProfilePackaged -DRELEASE_SIGNING_ENABLED=false
 
       # What the nested builds still fetched (their TestKit home starts empty on a runner): each one is a
       # request that can meet the 429. A long list means the read-only cache above is not being used.
       - name: Files the nested test builds downloaded
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'publish' }}
         run: |
           # Under a Gradle Test task, TestKit's home is in the task's own temporary directory.
           home="$(find keliver-gradle-plugin/build/tmp /tmp -maxdepth 4 -type d -name '.gradle-test-kit*' 2>/dev/null | head -1)"
@@ -486,6 +526,7 @@ jobs:
       # #543, "GC overhead limit exceeded"). No Kotlin/Native compiler runs in this step, so 4 + 5 GB and the
       # browsers fit the runner's 16 GB.
       - name: Test (portal multiplatform modules)
+        if: matrix.part == 'tests'
         run: >
           ./gradlew
           -Pkotlin.daemon.jvmargs=-Xmx5g
@@ -518,7 +559,9 @@ jobs:
 
       # MS4-53 slice 3: legacy's modules publish only with -PkeliverLegacy, so the root `apiCheck` above has no
       # task for them. Their dumps are still checked in (they publish at 0.4.x and with the flag); keep them honest.
+      # In `publish`: klibApiCheck there finds the Apple klibs this needs already compiled.
       - name: API check (legacy modules, -PkeliverLegacy)
+        if: matrix.part == 'publish'
         run: >
           ./gradlew
           -PkeliverLegacy
@@ -535,6 +578,7 @@ jobs:
       # passed). Kotlin/JS tests are cheap. A test that loads compose-ui needs Skiko's runtime
       # beside its executable; build-support puts it there (SkikoWebTests.kt, docs/KNOWN_BUGS.md U41).
       - name: Test (JS and wasm, all libraries)
+        if: matrix.part == 'tests'
         run: >
           ./gradlew --continue
           :keliver-bridge-annotations:jsTest :keliver-bridge-fixture:jsTest
@@ -605,6 +649,7 @@ jobs:
       # first (kotlinUpgradeYarnLock); the normal build keeps its strict
       # kotlinStoreYarnLock check, so real dependency drift is still caught there.
       - name: Test (recovered test-app fixture)
+        if: matrix.part == 'tests'
         run: |
           ./gradlew -PkeliverWithTestApp kotlinUpgradeYarnLock -DRELEASE_SIGNING_ENABLED=false
           ./gradlew \
@@ -617,6 +662,25 @@ jobs:
             :keliver-treehouse-host:jvmTest \
             :keliver-treehouse-guest:jsTest \
             -DRELEASE_SIGNING_ENABLED=false
+
+  # The one result of the three parts, under the name the merge tooling waits for. Skipped for a
+  # docs-only change, as the single job was. Otherwise it runs even after a failure or a cancel
+  # (a skipped job reads as green) and passes only when every part passed; it fails too when
+  # `changes` itself did not.
+  linux-build-result:
+    name: 'Build (Linux: JVM, Android, JS, wasm, guards)'
+    needs: [changes, linux-build]
+    if: always() && needs.changes.outputs.code != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          PARTS: ${{ needs.linux-build.result }}
+        run: |
+          echo "changed paths: $CHANGES; Linux parts: $PARTS"
+          [ "$CHANGES" = success ] && [ "$PARTS" = success ]
 
   # The Apple half (CI R1, 2026-12-15): what only a Mac can do, the iOS simulator tests and the
   # Kotlin/Native compiler caches they link against. Everything else of the old single Build job
