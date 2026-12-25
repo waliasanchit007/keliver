@@ -61,7 +61,7 @@ It binds services your presenters can take by name:
 | name | type | use |
 |---|---|---|
 | `HostHttp` | `HostHttpProvider` | your `KeliverHttp` calls; routed through the relay's `/http-replay` (never to a real API) |
-| `HostSqlDriver` | `HostSqlDriver` | SQLite for `portal-sql` |
+| `HostSqlDriver` | `HostSqlDriver` | SQLite for `portal-sql` (host feature `keliver.hostSql@1`, from 0.5.0) |
 
 The replay fixture set is **hardcoded** in this host, not chosen by you: every
 `HostHttp` request asks `http://10.0.2.2:8077/http-replay` for project
@@ -1699,6 +1699,10 @@ A guest's request travels to the host as one `HttpRequest` and the answer comes 
 | 2 | `keliver.hostHttp@2` | a body in bytes, an answer in bytes, a query name or a header that comes more than once, each `Set-Cookie` of an answer | the 0.5 line |
 | 3 | `keliver.hostHttp@3` (with 2) | a second call, `executeWithProgress`: the same request and answer, and a listener that hears how far they are | the 0.5 line |
 
+- **Without an API base there is no HTTP.** A host binds `HostHttp`, and declares levels 2 and 3, only while its API base is set:
+  `keliver.apiBaseUrl` on Android, `API_BASE_URL` in `HostConfig.kt` on iOS. Without one every request fails with `HostHttpFailed` (kind
+  `Refused`), whose message names those two settings, and a guest that asks for the feature is told no. A guest built with an
+  older `keliver-http` gets kind `Other` and no setting's name.
 - **Nothing is dropped silently.** An older host would ignore a field it does not know, so the guest asks before it sends: a level 2
   request to a host that does not declare `keliver.hostHttp@2` is not sent, and the call throws `HostHttpFailed` (kind `Refused`) with what
   the request needs and which feature is missing. A request says its own level too, and a 0.5 host refuses one above its own. A request
@@ -1729,6 +1733,8 @@ What the 0.5 line's hosts do, the same on Android (`OkHttpHostHttp`) and iOS (`N
 
 If you replace `HostHttp` with your own, count in `executeWithProgress` through `listener.reporting { counter -> … }` (`keliver-http`), which
 keeps the pace and closes the guest's listener however the request ends, or remove `keliver.hostHttp@3` from `HostFeatures.kt`.
+If you bind it without an API base, also pass `httpBound = true` to `KeliverSpec` (in `KeliverHost.kt`, and in `MainViewController.kt` on iOS):
+otherwise the host declares no HTTP feature, and guests refuse to send requests with bytes or repeated names.
 A wrapper around Keliver's class (`HostHttpProvider by delegate`, to sign, check or log each request) must override both `execute` and
 `executeWithProgress`: a request that asks for progress goes only through the second, straight to the delegate if you leave it out.
 
@@ -2299,6 +2305,14 @@ for byte):
   2.4.21, AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline`
   1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.
+
+**Images (the 0.5 line, Android and iOS).** The guest's images load through Coil's singleton image loader, and an embedded host never replaces it: your
+app keeps its own loader, with its cache and its login headers, and the guest's images go through it. Without one, Coil's default loader is used and
+nothing is to be done. Your loader must be able to fetch `https://` addresses (Coil finds the fetcher that comes with the host by itself; a loader
+built with `serviceLoaderEnabled(false)` must add one) and to decode what your screens show (SVG needs `coil-svg`). It now also asks the servers of the
+guest's images, so an interceptor that adds login headers must look at the host first. On iOS the two share a loader only when your app uses Coil from
+the same framework (Compose Multiplatform); Coil in another framework is another singleton, and the guest's images then use Coil's default loader. A
+standalone host sets Keliver's loader.
 
 **iOS: a framework build.** `DIR/keliver-host-ios/` is the `KeliverHost`
 framework's Gradle build (the same Kotlin as `host-ios/`) with its own wrapper,

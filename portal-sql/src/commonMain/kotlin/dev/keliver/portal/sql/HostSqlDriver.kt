@@ -31,6 +31,10 @@ public interface HostSqlDriver : ZiplineService {
   public suspend fun executeBatch(statements: List<SqlStatement>): SqlRows
 }
 
+/**
+ * The capability's name: a bundle whose `capabilities.txt` lists it is offered only to hosts that bind [HostSqlDriver].
+ * A guest that can do without SQL checks the host feature `keliver.hostSql@1` instead (`KeliverHostFeatures.HOST_SQL_1`).
+ */
 public const val HOST_SQL_CAPABILITY: String = "HostSqlDriver@1"
 
 @Serializable

@@ -16,18 +16,31 @@
 package @@PACKAGE@@
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * `keliver.hostHttp@2` and `keliver.hostStorage@1`: this host declares them (HostFeatures.kt), because its HostHttp serves
  * bytes and repeated names, and because it binds HostStorage. A guest refuses such a request, with a message, on a host that
- * does not declare the first. `keliver.hostHttp@3`: it tells a guest that asks how far its request is.
+ * does not declare the first. `keliver.hostHttp@3`: it tells a guest that asks how far its request is. Both
+ * only while the host has an API base, because it binds HostHttp only then. `keliver.hostSql@1`: it binds HostSqlDriver, always.
  */
 class HostServicesFeatureTest {
   @Test
   fun thisLineDeclaresTheHttpServicesLevel() {
     assertTrue("keliver.hostHttp@2" in HostFeatures.implemented, "${HostFeatures.implemented}")
     assertTrue("keliver.hostHttp@3" in HostFeatures.implemented, "${HostFeatures.implemented}")
+  }
+
+  @Test
+  fun withoutAnApiBaseTheHostDeclaresNoHttpAndAllTheRest() {
+    assertEquals(HostFeatures.implemented, HostFeatures.declaredWith(httpBound = true))
+    assertEquals(HostFeatures.implemented - setOf("keliver.hostHttp@2", "keliver.hostHttp@3"), HostFeatures.declaredWith(httpBound = false))
+  }
+
+  @Test
+  fun thisLineDeclaresSql() {
+    assertTrue("keliver.hostSql@1" in HostFeatures.implemented, "${HostFeatures.implemented}")
   }
 
   @Test

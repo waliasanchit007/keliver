@@ -87,6 +87,14 @@ A screen opened without a route can close itself too; one that iOS cannot close 
   val storage = SqlHostStorage(sql) // guests' key-value storage, in the same database
 @@@END
 
+The guest is told of the HTTP service exactly when bindServices binds it, below.
+
+@@@FIND
+  val spec = object : KeliverSpec<PortalPresenter>() {
+@@@WITH
+  val spec = object : KeliverSpec<PortalPresenter>(httpBound = http != null) {
+@@@END
+
 @@@FIND
       zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
 @@@WITH

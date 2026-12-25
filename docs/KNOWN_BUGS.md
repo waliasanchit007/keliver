@@ -1338,12 +1338,13 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
   a guest built without the plugin ungated (it renders no generated group, so nothing is lost).
 - **The coil renderers use the process's Coil singleton (MS4-32 slice 2, library backlog).** The generated coil group's
   `AsyncImage` renderers load through `SingletonImageLoader`, so the 0.5 host's `lineWidgetSystem` sets one for the
-  process. The standalone host does that with `setUnsafe` (it owns the process). An Android `--embed` host never touches the
+  process. The standalone host does that with `setUnsafe` (it owns the process). An `--embed` host, on Android and iOS, never touches the
   singleton (`OWNS_COIL_SINGLETON` is false; Coil's `setSafe` would still replace a factory set earlier and win over an
   `Application`'s `SingletonImageLoader.Factory`), so the embedded guest's images load through the app's loader (its
   interceptors, cache, authentication), or through Coil's default loader when the app sets none (the embed library ships
-  `coil-network-okhttp`). **An iOS `--embed` host still calls `setUnsafe`** (`keliver-new-ios-host.sh` writes the same
-  line file): harmless in a Swift app, but it replaces the singleton of a Compose Multiplatform app that uses Coil. The
+  `coil-network-okhttp`, the iOS framework `coil-network-ktor3`). The iOS `--embed` host called `setUnsafe` until 2026-12-25,
+  which replaced the loader of a Compose Multiplatform app. What is left: the guest's images cannot have a loader of their own
+  there, so the app's must be able to load them ([`DEVICE_HOST.md`](DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app), "Images"). The
   real fix, renderers that take the host's `ImageLoader`, is a library change and a backlog item.
 - **Freeze (maintainer's ruling 2026-12-09):** a scaffolded 0.5 app with components, and any 0.5 guest with a generated group
   on its classpath, now writes `keliver.compose`. No publish-side refusal: 0.5 libraries are not on Maven Central before

@@ -103,6 +103,7 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field HOST_HTTP_2 Ljava/lang/String;
 	public static final field HOST_HTTP_3 Ljava/lang/String;
 	public static final field HOST_SIGNALS_1 Ljava/lang/String;
+	public static final field HOST_SQL_1 Ljava/lang/String;
 	public static final field HOST_STORAGE_1 Ljava/lang/String;
 	public static final field INSTANCE Ldev/keliver/compose/KeliverHostFeatures;
 	public static final field NAV_RETAINED_CONTAINER_1 Ljava/lang/String;

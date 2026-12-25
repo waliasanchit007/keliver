@@ -877,10 +877,21 @@ HF="$APPF/host-ios/build.gradle"
 # passed through, and that line's declaration of the host features.
 KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
 [ -n "$PH" ] && sed -e 's/@@PACKAGE@@/com.example.demo.host/' -e 's/@@OWNS_COIL_SINGLETON@@/true/' "$PH/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
-  && grep -q '^internal const val KELIVER_LINE = "0.5"$' "$KF" && grep -q '    get() = HostFeatures.implemented' "$KF" \
+  && grep -q '^internal const val KELIVER_LINE = "0.5"$' "$KF" && grep -q '    get() = HostFeatures.declaredWith(httpBound)' "$KF" \
+  && grep -q '  val spec = object : KeliverSpec<PortalPresenter>(httpBound = http != null) {' "${KF%/*}/MainViewController.kt" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
   && ok "NF5 H0: an app on 0.5.0 gets the 0.5 line's KeliverLine.kt and HostFeatures.kt in its iOS host" \
   || bad "NF5 H0: the iOS host's KeliverLine.kt or HostFeatures.kt of an app on 0.5.0"
+# An embedded iOS host leaves the app's own Coil image loader alone, as the Android one does; nothing else of its Kotlin differs.
+EX5="$DISP/existing-ios-0.5"; mkdir -p "$EX5/MyApp.xcodeproj"; printf 'PRODUCT_NAME = "MyApp";\n' > "$EX5/MyApp.xcodeproj/project.pbxproj"
+out="$( cd "$APPF" && "$SCAFFOLD" --embed --into "$EX5" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+E5="$EX5/keliver-host-ios"
+[ "$rc" = 0 ] && grep -q '^private val OWNS_COIL_SINGLETON: Boolean = false$' "$E5/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt" \
+  && [ "$(diff -r "$APPF/host-ios/src" "$E5/src" | grep '^[<>]')" = "$(printf '< private val OWNS_COIL_SINGLETON: Boolean = true\n> private val OWNS_COIL_SINGLETON: Boolean = false')" ] \
+  && ok "an iOS --embed host on 0.5.0 leaves the app's Coil singleton alone, and is otherwise the standalone host's Kotlin" \
+  || bad "the Coil singleton of an iOS --embed host on 0.5.0 (rc=$rc): $(diff -r "$APPF/host-ios/src" "$E5/src" 2>&1 | head -6 | tr '\n' ' ')"
+grep -q '^## Images' "$E5/EMBED.md" && grep -q '^## Not covered here' "$E5/EMBED.md" && ! grep -q '@@' "$E5/EMBED.md" \
+  && ok "its EMBED.md says what the app's image loader must do" || bad "EMBED.md of an iOS --embed host on 0.5.0 says nothing of images"
 # MS4-14b: the same Material 3 theme (system appearance; no dynamic colour on iOS: the iOS platform file answers null) and the
 # material3 dependency it compiles against.
 [ -n "$PH" ] && grep -q '^internal fun KeliverTheme(content: @Composable () -> Unit) {$' "$KF" && grep -q 'isSystemInDarkTheme()' "$KF" \
