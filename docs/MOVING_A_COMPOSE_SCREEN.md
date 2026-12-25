@@ -10,11 +10,12 @@ first, see the [0.5 quick start](QUICKSTART_0.5.md). The names that compile are 
 ## 1. Imports
 
 To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except
-`androidx.compose.runtime.*`, then follow each compiler message.
+`androidx.compose.runtime.*` and `androidx.compose.ui.geometry.*`, then follow each compiler message.
 
 | in your screen | in the guest |
 |---|---|
 | `androidx.compose.runtime.*` (`remember`, `mutableStateOf`, `LaunchedEffect`, `collectAsState`, `@Composable`) | unchanged |
+| `androidx.compose.ui.geometry.*` (`Offset`, `Size`, `Rect`) | unchanged |
 | `androidx.compose.ui`, `foundation`, `material3`, `animation` | the same path under `dev.keliver.compose` |
 | `androidx.activity.compose.BackHandler` | `dev.keliver.compose.BackHandler` |
 | `coil3.compose.AsyncImage` | `dev.keliver.coil3.compose.AsyncImage` (see [the coil page](agent/coil.md)) |
@@ -30,9 +31,9 @@ APIs.
 - **`viewModel()`, Hilt and `collectAsStateWithLifecycle`:** write an ordinary class that holds the
   state and takes its repository as a parameter. Make it once in the guest's `device/Main.kt`, pass it
   down, and read a `Flow` with `collectAsState`. It survives back and rotation, not the end of the
-  process. `rememberSaveable` survives back only: unlike Android, a rotation loses it. The guide has the
-  whole table and a compiled example
-  ([Instead of a ViewModel](AGENT_GUIDE.md#instead-of-a-viewmodel)). (A screen that must keep a ViewModel
+  process. `rememberSaveable` and the navigation stack (`@Serializable` routes) survive all three on a
+  0.5 Android host. When someone signs out, make a new one. The guide has the whole table and a compiled
+  example ([Instead of a ViewModel](AGENT_GUIDE.md#instead-of-a-viewmodel)). (A screen that must keep a ViewModel
   class can use `dev.keliver:keliver-vm`'s `keliverViewModel { … }`; it is not Android's `ViewModel`.
   It is cleared when its screen leaves the composition: when the screen is popped and, unless the app
   turns retention on (it is off by default), also when another screen covers it.)
@@ -61,9 +62,14 @@ APIs.
 import androidx.compose.runtime.Composable
 import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.rememberKeliverNavController
+import kotlinx.serialization.Serializable
 
+@Serializable
 sealed interface Route {
+  @Serializable
   data object Home : Route
+
+  @Serializable
   data class Order(val id: String) : Route
 }
 
@@ -92,6 +98,9 @@ A screen that another one covers leaves the composition, so on back its `remembe
 `LaunchedEffect`s run again (unless the app turns retention on). Keep loaded data in a class above the
 screen, and what the user typed in `rememberSaveable`.
 
+On Android the back stack survives a rotation and a process death when the route type and every route are
+`@Serializable`, as above (the app needs the Kotlin serialization plugin, which `keliver-init` applies).
+
 **On iOS a swipe from the leading edge is a back press** on a 0.5 host, as system back is on Android. A
 0.4 host has none, and many people look for a button: give each pushed screen one.
 
@@ -99,9 +108,10 @@ screen, and what the user typed in `rememberSaveable`.
 
 `Icons.*` holds the 48 Material icons of the core set ([the list](agent/icons-core.md)). For an icon
 outside it, or your own vector, put its `ImageVector` file (from Android Studio, Figma or an SVG
-converter) in the app and change `androidx.compose.` to `dev.keliver.compose.` in its imports. The visual
-editor's canvas does not draw it; the device and the compiled preview do. A photo or another bitmap is an
-image: load it with `AsyncImage`.
+converter) in the app and change `androidx.compose.` to `dev.keliver.compose.` in its imports, except
+`androidx.compose.ui.geometry.*` and `androidx.compose.runtime.*`. The visual editor's canvas does not
+draw it; the device and the compiled preview do. A photo or another bitmap is an image: load it with
+`AsyncImage`.
 
 A bundle carries no `res/` folder, so your brand's font and any image that must be there without a
 network belong to the host. Register them by name before the first screen (Android: in

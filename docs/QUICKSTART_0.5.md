@@ -27,13 +27,17 @@ list everything that compiles, with an example app and [how to test a screen](AG
 ## 2. A second screen
 
 Add `dev.keliver:keliver-nav:0.5.0` to the guest and use `KeliverNavHost`; it pops on back while there
-is more than one entry ([how](MOVING_A_COMPOSE_SCREEN.md#3-navigation)).
+is more than one entry ([how](MOVING_A_COMPOSE_SCREEN.md#3-navigation)). Put `@Serializable` on the route
+type and every route: the back stack, like `rememberSaveable`, then survives a rotation and a process death
+on Android ([what survives what](AGENT_GUIDE.md#instead-of-a-viewmodel)).
 
 ## 3. Your API
 
 ```bash
 $KP/keliver-new-device-target.sh   # the bundle's entry point; adds dev.keliver:keliver-http
 ```
+
+Run it while the app still has its scaffolded screen and presenter: it needs one of each.
 
 For your API add `dev.keliver:keliver-http` to the guest (the step above does) and give each host
 your base URL (`--api-base-url`, below; an Android host keeps it as `keliver.apiBaseUrl`). The
