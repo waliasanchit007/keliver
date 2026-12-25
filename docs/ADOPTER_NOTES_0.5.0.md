@@ -257,7 +257,8 @@ you are most likely to meet:
   formats what is drawn, `onValueChange` the text), reading the clipboard, `dynamicLightColorScheme` (leave the scheme out: the host's theme follows the wallpaper once its `DYNAMIC_COLOR` is on) and
   `rememberAsyncImagePainter` (use `AsyncImage`). A literal `null` in `KeyboardOptions.copy` needs its argument's name.
 - **Is a moment late:** a text formatted in `onValueChange` shows first as typed, then formatted; with a `VisualTransformation`
-  typing is right at once and a pasted text is formatted a moment later. A visual that follows a
+  typing is right at once and a pasted text is formatted a moment later (in a field whose transformation hides characters,
+  a pasted text is masked or missing for that moment). A visual that follows a
   drag is at least one frame behind the finger, except an `AnchoredDraggableState`'s offset read in `Modifier.offset { … }`.
 - **Must stay simple:** `progress = { … }`, `offset { … }` and `graphicsLayer { … }` are read once and replayed on the
   device. Anything but simple arithmetic fails in a debug build and shows the starting value in a release build.
