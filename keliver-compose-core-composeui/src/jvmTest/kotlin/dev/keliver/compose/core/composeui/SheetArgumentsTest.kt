@@ -53,7 +53,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-/** Design §56: `DropdownMenu(offset)`, `ModalBottomSheet(properties)` and a sheet's `confirmValueChange`, one source on both sides. */
+/** Design §57: `DropdownMenu(offset)`, `ModalBottomSheet(properties)` and a sheet's `confirmValueChange`, one source on both sides. */
 class SheetArgumentsTest {
   private fun pair(index: Int, native: Pair<String, @Composable () -> Unit>, guest: Pair<String, @Composable () -> Unit>) =
     renderPair(index, CorpusEntry(native.first, native.second), CorpusEntry(guest.first, guest.second), artifacts = "sheetArguments")

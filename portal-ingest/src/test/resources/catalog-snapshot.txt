@@ -1712,7 +1712,7 @@ material3-overlays dev.keliver.compose.material3.DropdownMenu#5
   expanded: boolean (doc)
   onDismissRequest: event (doc)
   modifier: modifier (doc)
-  offset: unsupported = DpOffset(0.dp, 0.dp) (doc)
+  offset: dpOffset = DpOffset(0.dp, 0.dp) (doc)
   scrollState: scrollState = rememberScrollState() (doc)
   properties: popupProperties = HostDefaultPopupProperties (doc)
   shape: shape = MenuDefaults.shape (doc)
@@ -1766,7 +1766,7 @@ material3-overlays dev.keliver.compose.material3.ModalBottomSheet#1 optIn=androi
   scrimColor: color = BottomSheetDefaults.ScrimColor (doc)
   dragHandle: unsupported = { BottomSheetDefaults.DragHandle() } (doc)
   contentWindowInsets: function0 = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda (doc)
-  properties: unsupported = ModalBottomSheetProperties() (doc)
+  properties: modalBottomSheetProperties = ModalBottomSheetProperties() (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
 material3-overlays dev.keliver.compose.material3.PlainTooltip#10 optIn=androidx.compose.material3.ExperimentalMaterial3Api
   modifier: modifier (doc)

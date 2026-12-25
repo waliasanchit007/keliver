@@ -67,7 +67,7 @@ object TypeMap {
     "androidx.compose.ui.window.DialogProperties",
     "androidx.compose.ui.window.PopupProperties",
     "androidx.compose.ui.unit.IntOffset",
-    // §56: a modal sheet's dismissal, and a menu's distance from its anchor.
+    // §57: a modal sheet's dismissal, and a menu's distance from its anchor.
     "androidx.compose.material3.ModalBottomSheetProperties",
     "androidx.compose.ui.unit.DpOffset",
   )

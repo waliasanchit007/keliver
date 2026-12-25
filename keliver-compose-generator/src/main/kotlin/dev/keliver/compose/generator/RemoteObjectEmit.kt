@@ -277,7 +277,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   private fun isSupplier(t: KmType): Boolean =
     fqOf(t) == "kotlin.Function0" && t.arguments.singleOrNull()?.type?.let(::crosses) == true
 
-  /** `(E) -> Boolean` of an enum: the guest asks it ahead, once per entry (config `askedAheadArguments`, design §56). */
+  /** `(E) -> Boolean` of an enum: the guest asks it ahead, once per entry (config `askedAheadArguments`, design §57). */
   private fun isQuestion(t: KmType): Boolean =
     fqOf(t) == "kotlin.Function1" && !t.isNullable && t.arguments.size == 2 && t.arguments[0].type?.let(::enumOf) != null &&
       t.arguments[1].type?.let(::fqOf) == "kotlin.Boolean"

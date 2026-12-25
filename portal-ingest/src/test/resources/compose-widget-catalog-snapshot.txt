@@ -933,6 +933,7 @@ W dev.keliver.compose.material3.ModalBottomSheet#1 [material3-overlays] children
   tonalElevation: Dp (Dp)
   scrimColor: Color (Color)
   contentWindowInsets: Code (Function0)
+  properties: Code (ModalBottomSheetProperties)
 W dev.keliver.compose.material3.BottomSheetScaffold#2 [material3-overlays] children
   sheetPeekHeight: Dp (Dp)
   sheetMaxWidth: Dp (Dp)
@@ -956,6 +957,7 @@ W dev.keliver.compose.material3.BasicAlertDialog#4 [material3-overlays] children
   properties: Code (DialogProperties)
 W dev.keliver.compose.material3.DropdownMenu#5 [material3-overlays] children events=onDismissRequest
   expanded: Bool (Boolean)
+  offset: Code (DpOffset)
   scrollState: Code (ScrollState)
   properties: Code (PopupProperties)
   shape: Shape (Shape)

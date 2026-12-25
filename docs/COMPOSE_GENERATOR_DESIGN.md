@@ -1511,9 +1511,8 @@ the alpha.
   - `ExposedDropdownMenuBox` needs its scope too (MS4-17b).
   - `TopAppBarScrollBehavior` stays excluded (Gate B part b, nested scrolling): the app bars take no `scrollBehavior`
     yet, so the collapse-on-scroll gate is open.
-  - Not crossing yet (error stubs typed `Any?`): `DialogProperties`, `PopupProperties`, `ModalBottomSheetProperties`,
-    `DpOffset` (DropdownMenu's `offset`), `SearchBarColors`, `WindowInsets`. `BottomSheetScaffold`'s `scaffoldState`
-    waits for G1.
+  - Not crossing yet: `SearchBarColors`, and `BottomSheetScaffold`'s `scaffoldState` (§57 has the whole list of what the overlay
+    widgets lack; the window properties and `WindowInsets` cross since §55 and level 6, `DropdownMenu`'s `offset` since §57).
 
 ## 30. MS4-17d: call records as a widget's own parameter (text-field input options)
 
@@ -1801,6 +1800,7 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   so a state created at `StartToEnd` reads it from the first frame. `confirmValueChange` and `positionalThreshold` (K13/K12)
   stay host-only: passing one is a compile error. §34's K13 rule (a semantics action answers `true`) does not carry over: a
   `confirmValueChange` that always said yes is no veto, so deciding the change in the guest stays the advice.
+  (A modal sheet's `confirmValueChange` crosses since §57, which can do this one too.)
 
 (§33 is MS4-23's gate and §34 MS4-45's semantics; this remainder belongs to §32.)
 
@@ -5517,3 +5517,36 @@ Two host readings had to change, because Compose lists the stuck header among th
 **Compared with Compose** (`LazyHeadersAndSpansTest`, a guest and a native panel that differ in their imports only, side by side): the texts in view and their bounds after scripted scrolls, for a list (with content padding too), a row, a grid with headers, every kind of span, `Adaptive`, a horizontal and a staggered grid; and a fling that both take finger by finger over tens of sections while the guest answers once in eight frames: the headers in view are the native ones on every frame.
 
 **Not done.** `contentType` is accepted and not sent, as for every item. A staggered grid has no `stickyHeader` in Compose either. The portal's editor does not write `stickyHeader` or `span` (its recognizer keeps such a block as code).
+
+## 57. The overlay widgets' last everyday parameters (`feat/sheet-parts`)
+
+**One raise: material3-overlays 7 to 8.** `ModalBottomSheet(properties = ModalBottomSheetProperties(…))`, `DropdownMenu(offset = DpOffset(…))` and `rememberModalBottomSheetState(confirmValueChange = { … })` were compile errors and are now Compose's own code.
+
+1. **`ModalBottomSheetProperties`** is a values class with the constructor Compose has on every platform (`shouldDismissOnBackPress`, `shouldDismissOnClickOutside`; Android's `isAppearanceLight…Bars` are not in common code). As for a dialog (§55.2, §55.4), the wire holds only what differs from the default, and `windowBack` follows `shouldDismissOnBackPress`.
+2. **`DpOffset`** crosses as its two `Dp`s.
+3. **`confirmValueChange` is asked ahead.** The host needs the answer in the middle of a gesture and cannot wait for the guest (K13). But the question has few arguments, the entries of an enum. So the guest asks it for every entry (`AskedAhead`) and sends the answers with the state's arguments: `{"no":["Hidden"]}`, or nothing when all are allowed. It asks again when a state the question read changes. The host's lambda (`rememberAskedAhead`) answers at once from them, and says yes for an entry the guest did not name.
+   - **A question that writes state** (`if (dirty) { asking = true; false } else true`, the usual "Discard the draft?") is run ahead in a snapshot that is thrown away, so nothing is asked of the user early. Its entries cross as `"tell"` too: when the host uses such an answer it reports the entry, under a field key below zero, and the guest runs the question again, for its writes.
+   - **What differs from Compose.** (a) An answer is as old as the last message: a change of state and a swipe in the same frame may use the answer from before it. (b) What the question does besides Compose state (a call to a view model, a log line, a plain `var`) happens when it is asked ahead, not when the sheet moves, and not again when it does unless it also writes state. A question should read and write Compose state only.
+   - **The config names each argument** (`askedAheadArguments`), so a lock moves only when its group says so. An argument that is not an `(Enum) -> Boolean` with the default `{ true }` fails the generation. `rememberSwipeToDismissBoxState(confirmValueChange)` and `rememberDrawerState(confirmStateChange)` have the same shape and need one line each, and a raise of the core lock.
+
+**What an overlay widget still lacks.** Uses are counted in Google's samples (`keliver-compose-google-samples/vendored`).
+
+| Parameter | | Why, and the way |
+|---|---|---|
+| `ModalBottomSheet(dragHandle)`, `BottomSheetScaffold(sheetDragHandle)` | everyday | built in `feat/ms4-08-null-params`: a null that is not "left out" |
+| `BottomSheetScaffold(scaffoldState)`, `rememberBottomSheetScaffoldState`, `rememberStandardBottomSheetState` | everyday, 4 uses | more than half a day, below |
+| `BottomSheetScaffold(snackbarHost)` | everyday | with `scaffoldState`: the slot's argument is that state's `SnackbarHostState`. A snackbar of an outer `Scaffold` works today |
+| `SnackbarHost(snackbar)` with its `SnackbarData` | everyday, 2 samples | a slot whose argument is the host's (K7); core lock |
+| `BottomSheetDefaults.DragHandle(…)`, `SearchBarDefaults.InputField(…)` | everyday, 0 and 3 uses | widgets that are members of a `Defaults` object; core lock |
+| `SearchBar(colors)`, `DockedSearchBar(colors)` | rare, 0 uses | `SearchBarDefaults.colors()` is a factory of the core lock |
+| `RichTooltip(tonalElevation, shadowElevation)` | rare, 0 uses | their defaults read internal tokens: a `defaultOverrides` line each |
+| `TooltipDefaults.caretShape` (a tooltip's arrow) | rare, 9 uses, all in the tooltip samples | a factory of the core lock |
+| `Popup(popupPositionProvider)` with a provider of the app's own | impossible as it is, 1 sample | guest code in the middle of the host's layout |
+
+`AlertDialog`, `BasicAlertDialog`, `Dialog`, `Popup(alignment)`, `DropdownMenuItem`, `ExposedDropdownMenuBox`, `PlainTooltip`, `TooltipBox` and `Snackbar` lack nothing that common code has.
+
+**`scaffoldState`, not built, and how it would be.** `BottomSheetScaffoldState` is a plain holder of a `SheetState` and a `SnackbarHostState`. The guest's can be the same plain class; only the sheet's state needs to cross (`scaffoldState.bottomSheetState.wire`), and the host makes the real holder around it. What it takes: (1) a second factory for one remote class (`rememberStandardBottomSheetState(initialValue, confirmValueChange, skipHiddenState)` next to `rememberModalBottomSheetState`), named in the state's arguments so that the host calls the right one, which the emitter and the lock's `@init` entries do not know today; (2) a widget parameter that is a holder of a state, not a state; (3) `snackbarHost`, a slot whose argument is the guest's own object. The host half is all three, so a guest gets it only with a host that has it. Until then a scaffold's sheet starts partially expanded, and only the user moves it.
+
+**Compared with Compose** (`SheetArgumentsTest`, a guest and a native panel that differ in their imports only): the pixels and the semantics of each panel; how often a tap outside and back close each sheet; and the draft that is refused, asked about, refused again and let go. The control loses an argument on the way, and is seen: the menu's offset by its pixels, the scrim's by its semantics.
+
+**What an app author must write that Compose does not have: nothing.**

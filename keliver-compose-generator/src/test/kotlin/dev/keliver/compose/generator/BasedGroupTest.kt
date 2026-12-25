@@ -66,7 +66,7 @@ class BasedGroupTest {
   /**
    * A type the base declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR level: `BottomSheetScaffoldState`) cannot
    * be named in a signature, so the group's parameter is `Any?` as for a type the base lacks. `ModalBottomSheetProperties` and
-   * `DpOffset` are classes of the values module (§56), so the sheet's `properties` and a menu's `offset` name them.
+   * `DpOffset` are classes of the values module (§57), so the sheet's `properties` and a menu's `offset` name them.
    */
   @Test fun aTypeTheBaseDeclaresOnlyAsAnErrorStubIsAnyInTheGroup() {
     val overlays = File("../keliver-compose-material3-overlays-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedOverlays.kt").readText()

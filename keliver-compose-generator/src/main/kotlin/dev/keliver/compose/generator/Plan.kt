@@ -200,7 +200,7 @@ class Config(
    */
   val enumDefaultFactories: List<String> = emptyList(),
   /**
-   * Design §56: `<package>.<remember function>#<argument>` of the group's remote objects: an `(Enum) -> Boolean` argument
+   * Design §57: `<package>.<remember function>#<argument>` of the group's remote objects: an `(Enum) -> Boolean` argument
    * (`confirmValueChange`) that the guest asks ahead for every entry and sends the answers of.
    */
   val askedAheadArguments: List<String> = emptyList(),
