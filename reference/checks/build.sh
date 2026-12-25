@@ -23,7 +23,7 @@ case "${1:-android}" in
   all)     ANDROID=1; IOS=1 ;;
   *) echo "usage: $0 [android|ios|all]" >&2; exit 2 ;;
 esac
-PORT=8497
+PORT=8697 # not 8478 or 8497: the iPhone CI on the same Mac has its relay and editor there
 WORK="$HERE/build"
 APP="$WORK/app/checks"
 SITE="$WORK/site"

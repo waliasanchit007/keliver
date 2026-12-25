@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # reference/checks/serve.py against a made-up build folder: what the check app's Http screen asks for, the v1/v2 swap
-# and the certificate the app does not trust. No build and no device; it needs port 8497 free.
+# and the certificate the app does not trust. No build and no device; it needs port 8697 free.
 #   scripts/keliver-checks-serve-selftest.sh
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -22,10 +22,10 @@ start(){
   cat "$T/server.log" >&2; echo "FAIL: the server did not start" >&2; exit 1
 }
 get(){ curl -sS --max-time 30 --cacert "$T/tls/ca.pem" "$@"; }
-BASE=https://127.0.0.1:8497
+BASE=https://127.0.0.1:8697
 check(){ [ "$2" = "$3" ] || { echo "FAIL: $1: got '$2', want '$3'" >&2; exit 1; }; echo "ok: $1"; }
 
-if curl -sk --max-time 2 "$BASE/" > /dev/null 2>&1; then echo "something already listens on 8497" >&2; exit 1; fi
+if curl -sk --max-time 2 "$BASE/" > /dev/null 2>&1; then echo "something already listens on 8697" >&2; exit 1; fi
 mkdir -p "$T/site/bundles"
 echo one > "$T/index.v1.json"; echo two > "$T/index.v2.json"; cp "$T/index.v1.json" "$T/site/bundles/index.json"
 bash "$REPO/reference/inventory/ci/w3/tls.sh" "$T/tls" > /dev/null

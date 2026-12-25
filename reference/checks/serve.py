@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The check app's server: the published bundles, and the requests its Http screen makes (README.md).
 
-  serve.py <build-dir> [--lan] [--bad-cert]   HTTPS on 127.0.0.1:8497 (Android, through `adb reverse`);
+  serve.py <build-dir> [--lan] [--bad-cert]   HTTPS on 127.0.0.1:8697 (Android, through `adb reverse`);
                                              --lan also plain HTTP on the address the iOS app was built for
   serve.py <build-dir> v1|v2                  which bundle the server offers (a running server picks it up)
 
@@ -19,7 +19,7 @@ import time
 import urllib.parse
 import zlib
 
-PORT = 8497
+PORT = 8697
 MIB = 1024 * 1024
 LETTERS = b"abcdefghijklmnopqrstuvwxyz0123456789"
 # How long /api/slow waits unless the caller asks otherwise (?seconds=): longer than any limit of the hosts, which are at

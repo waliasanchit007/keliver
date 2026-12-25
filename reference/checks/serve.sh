@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Serves what build.sh made, on port 8497 (serve.py has the options):
+# Serves what build.sh made, on port 8697 (serve.py has the options):
 #   reference/checks/serve.sh [--lan] [--bad-cert]
 #   reference/checks/serve.sh v1|v2
 set -euo pipefail

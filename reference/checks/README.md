@@ -26,8 +26,8 @@ You get, in `reference/checks/build/`:
 
 | File | What |
 |---|---|
-| `checks.apk` | the R8 release-like APK, `dev.keliver.sample`, debug-signed, reads `https://127.0.0.1:8497` |
-| `Checks.app` | the iOS app, `dev.keliver.local.checks`, reads `http://<this Mac>:8497` |
+| `checks.apk` | the R8 release-like APK, `dev.keliver.sample`, debug-signed, reads `https://127.0.0.1:8697` |
+| `Checks.app` | the iOS app, `dev.keliver.local.checks`, reads `http://<this Mac>:8697` |
 | `site/` | the signed bundles: `v1` and `v2` (the menu's label), and the index that is served |
 
 The iOS build is for the simulator unless `KELIVER_IOS_TEAM=<10-character team id>` is set (then a signed
@@ -40,7 +40,7 @@ has no way to close itself, and the Close row needs it.
 ## Serve
 
 ```sh
-bash reference/checks/serve.sh            # Android: https://127.0.0.1:8497 (and /api/*, used by Http and Upload)
+bash reference/checks/serve.sh            # Android: https://127.0.0.1:8697 (and /api/*, used by Http and Upload)
 bash reference/checks/serve.sh --lan      # iPhone: plain http on this Mac's address
 bash reference/checks/serve.sh v2         # publish v2 while a server runs (v1 puts v1 back)
 bash reference/checks/serve.sh --bad-cert # a certificate the app does not trust (stop the other server first)
@@ -56,7 +56,7 @@ bash reference/checks/build.sh android
 bash reference/checks/serve.sh                      # in a terminal of its own; leave it running
 adb -s emulator-5554 uninstall dev.keliver.sample   # says Failure if it was not installed
 adb -s emulator-5554 install reference/checks/build/checks.apk
-adb -s emulator-5554 reverse tcp:8497 tcp:8497
+adb -s emulator-5554 reverse tcp:8697 tcp:8697
 adb -s emulator-5554 shell monkey -p dev.keliver.sample -c android.intent.category.LAUNCHER 1
 ```
 
@@ -189,4 +189,4 @@ button, and on **Swap**: each control is read once, in order.
 finger and gives a new guest the saved state of an ended one
 (`keliver-nav-testing/src/test/kotlin/checks/ChecksAppTest.kt`). It reads this app's sources, not a build of the
 hosts. `bash scripts/keliver-checks-serve-selftest.sh` runs the server against a made-up build folder (needs port
-8497 free).
+8697 free).
