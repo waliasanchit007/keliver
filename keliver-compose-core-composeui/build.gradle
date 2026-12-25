@@ -226,6 +226,7 @@ def androidGoldenSources = layout.buildDirectory.dir('generated/androidGolden')
 def syncAndroidGoldenSources = tasks.register('syncAndroidGoldenSources', Sync) {
   from('src/sameSourceTest/kotlin') {
     include 'dev/keliver/compose/core/composeui/Corpus.kt'
+    include 'dev/keliver/compose/core/composeui/CorpusExpectations.kt'
     include 'dev/keliver/compose/core/composeui/CorpusShared.kt'
     include 'dev/keliver/compose/core/composeui/GuestHost.kt'
     include 'dev/keliver/compose/core/composeui/TestRoot.kt'
