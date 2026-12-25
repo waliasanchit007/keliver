@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
+
 package dev.keliver.bridge.fixture
 
 import app.cash.zipline.Zipline
@@ -90,6 +92,7 @@ class HttpProgressRoundTripTest {
         val zipline = (loaded as? LoadResult.Success)?.zipline ?: error("the guest did not load: $loaded")
         try {
           val driver = zipline.take<RoundTripDriver>("HttpDriver")
+          // Internal to Zipline (suppressed above): the one way to see, without a garbage collection, what the guest still keeps.
           val atRest = zipline.clientNames
           suspend fun step(name: String): String = withTimeout(20_000) {
             val answer = driver.run(name)

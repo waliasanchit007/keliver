@@ -40,6 +40,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 
 /** Runs when the host loads this guest: takes the host's bridges, binds the test's driver. */
 fun main() {
@@ -53,6 +54,8 @@ fun main() {
 /** Sends one POST to the host's HostHttp and answers with how it ended and what its progress listener heard. */
 private class HttpDriver(private val http: KeliverHttp) : RoundTripDriver {
   override suspend fun run(step: String): String {
+    // Once this call has suspended, Zipline keeps one more service for its cancellation: the same number for every step.
+    yield()
     val heard = mutableListOf<String>()
     val first = CompletableDeferred<Unit>()
     suspend fun send() = withRequestProgress(
