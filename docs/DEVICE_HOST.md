@@ -192,7 +192,7 @@ the version and its line in their summary.
 | coroutines, serialization | 1.10.2, 1.9.0 | 1.11.0, 1.13.0 | the same |
 | OkHttp (and `mockwebserver3`) | 5.1.0 | 5.5.1 | the same; the Android hosts call OkHttp themselves |
 | Coil, its fetcher, Ktor's Darwin engine | Coil 3.3.0, Ktor 3.1.0, pinned | `dev.keliver:keliver-image` at the app's Keliver version | keliver-image brings Coil, its fetcher (OkHttp on Android, Ktor with the Darwin engine on iOS) and okio at the versions Keliver's libraries resolve. A pin would split them: Keliver 0.5.0 lifts `coil-core` to 3.6.3 while a pinned `coil-network-*` stays behind, and a Ktor client older than its engine fails only when the missing symbol is reached. |
-| AGP | 8.12.0 | 9.3.3 | androidx Compose UI, foundation and material 1.12.1 (what CMP 1.12.2 resolves to on Android) declare `minAndroidGradlePluginVersion=9.1.0` in their AAR metadata. 9.3.3 is what Keliver itself builds with (9.3.1 can dex an unverifiable class that crashes at launch). |
+| AGP | 8.12.0 | 9.3.3 | androidx Compose UI, foundation and material 1.12.1 (what CMP 1.12.2 resolves to on Android) declare `minAndroidGradlePluginVersion=9.1.0` in their AAR metadata; compileSdk 37 needs 9.1.1. 9.3.3 is what Keliver itself builds with (9.3.1 can dex an unverifiable class that crashes at launch). |
 | compileSdk | 35 | 37 | those AARs, and the fork's `zipline-android` and `zipline-loader-android`, declare `minCompileSdk=37` |
 | targetSdk | 35 | 36 | no library requires one; 36 is what Keliver's sample targets |
 | JDK | 17 | 17 | AGP 8 and 9 both run on 17 |
@@ -219,7 +219,8 @@ What the 0.5 line changes in what is written:
   says to check the module's plugins. This holds on the 0.4 line too: a 0.4.1
   host embedded into an AGP 9 app no longer applies the plugin AGP 9 refuses.
   The module gets compileSdk 37, and the scaffolder says the app needs AGP
-  9.1.0 or newer.
+  9.1.0 or newer (what the AndroidX AARs declare). compileSdk 37 itself needs
+  9.1.1, so use that or later.
 - **The iOS host** and **the device target** take their Zipline, Kotlin and
   Compose from the same table. Neither has an AGP.
 - **Images:** the Android hosts (standalone and `--embed`) and the iOS host
@@ -1324,7 +1325,8 @@ frame recorded in light mode is never drawn in dark mode. The store opens as `LI
 as shipped; an app with no accounts changes it to `NONE`, one line, and then calls nothing). **Under `HOST` the store refuses every read and
 write until your code calls `keliver.session(id)`** (Android `KeliverHost.session`, iOS `Keliver.shared.session(id:)`; null: signed out) at
 every start and on every sign-in, sign-out and change of user: an app that never calls it gets no frames (fail closed). It **replaces
-`discardPrefetched()`**, which stays (it was in 0.4.1) but is deprecated: a change of account drops the prefetched responses as that call did
+`discardPrefetched()`**, which stays, deprecated, for hosts scaffolded from a checkout after tools 0.3.18 (no published release has it): a
+change of account drops the prefetched responses as that call did
 and deletes every frame of another session before it returns; the first call of a process drops the prefetched responses too, and
 `discardPrefetched()` never opens the frame store. A process's first `session` call also deletes any frame file of another session that is left
 (a process killed between a write and its deletion). `GUEST` (the guest's own login) opens from the session recorded at the last start, but this
@@ -2058,7 +2060,7 @@ for byte):
 - **Your build supplies the plugins**: `com.android.library`,
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`, with
   Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0, not yet published):** Kotlin
-  2.4.21, AGP 9.1.0 or later, compileSdk 37 and `dev.keliver.zipline`
+  2.4.21, AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline`
   1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.
 

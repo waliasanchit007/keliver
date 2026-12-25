@@ -57,18 +57,14 @@ host flag ships the extended Material icons: draw those as images.
 
 `--embed --into DIR` writes the host as a module of your app
 ([embedding](DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app)). To embed a 0.5 host, your Android
-app must build with Kotlin 2.4.21, AGP 9.1.0 or later, compileSdk 37 and the `dev.keliver.zipline`
+app must build with Kotlin 2.4.21, AGP 9.1.1 or later, compileSdk 37 and the `dev.keliver.zipline`
 plugin 1.28.0-keliver.2.
 
 ## 6. Before you ship
 
-- Before each store build, set the lowest bundle sequence that build will run, `keliver.minSequence`
-  (Android) and `MIN_SEQUENCE` (iOS), to the newest sequence you have published to everyone. It is 0,
-  no minimum, until you set it, and **0 protects nobody**: a new install would run any old bundle your
-  key signed.
 - Before your first `keliver-publish --init`, clear the app's data on every phone that ran bundles
   from your relay, or it will refuse the new ones.
 - Back up `keys/ed25519.priv` from your store: installed apps accept only bundles signed with a key
   they already trust.
-- To roll back, run `keliver-publish --republish <version>` and upload the result; never serve an older
-  `index.json`.
+- To roll back, run `keliver-publish --out <dir> --republish <version>` and upload the result; never
+  serve an older `index.json`.
