@@ -15,6 +15,7 @@
  */
 package dev.keliver.treehouse.composeui
 
+import dev.keliver.ui.BackGestureEvent
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
@@ -53,12 +54,35 @@ internal class BackCallbacks(private val onEnabledChange: (enabled: Boolean) -> 
     }
   }
 
+  /** Who was told of the swipe going on. Main thread, as the four calls below. */
+  private var swiped: OnBackPressedCallback? = null
+
   /** A back: the newest enabled callback takes it. False when none is enabled. */
   fun back(): Boolean {
-    val target = lock.withLock { callbacks.lastOrNull { it.isEnabled } } ?: return false
-    target.handleOnBackPressed()
-    return true
+    val target = newestEnabled()
+    if (swiped !== target) cancelled()
+    swiped = null
+    target?.handleOnBackPressed()
+    return target != null
   }
+
+  /** The swipe began: the newest enabled callback follows it, until [back] or [cancelled]. */
+  fun started(event: BackGestureEvent) {
+    cancelled()
+    swiped = newestEnabled()
+    swiped?.handleOnBackStarted(event)
+  }
+
+  fun progressed(event: BackGestureEvent) {
+    swiped?.handleOnBackProgressed(event)
+  }
+
+  fun cancelled() {
+    swiped?.handleOnBackCancelled()
+    swiped = null
+  }
+
+  private fun newestEnabled(): OnBackPressedCallback? = lock.withLock { callbacks.lastOrNull { it.isEnabled } }
 
   private fun sync() {
     lock.withLock {

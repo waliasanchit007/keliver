@@ -33,6 +33,12 @@ keliver-new-ios-host.sh), which write the host side.
           dependencies), and otherwise from the lines the scaffolder prints.
       The files change only here: an app with no components never reaches this command, so its host is byte for byte
       what the templates give.
+
+  keliver-app-components.py bridges <kind> <app> <stage> <templates-line-dir> <host-to-app path> <keliver version> [--into-app]
+      The app's own bridge modules (docs/BRIDGES_HOWTO.md): appends the line's bridges/*.gradle to the STAGED host's build
+      files, which read "bridgeModules" of the app's keliver.portal.json at every build, so one line there wires a module into
+      every host (and the editor), scaffolded or not yet. Run after `stage`: both take modules from the app's build, in one
+      includeBuild. Modules the file already names are checked now. Prints as `stage` does; a bare `ok`: none named yet.
 """
 import json
 import os
@@ -299,7 +305,7 @@ def project_dir(app, project):
     return project.strip(':').replace(':', os.sep)
 
 
-def check_targets(app, module_dir, kind):
+def check_targets(app, module_dir, kind, what='components host module'):
     """M3 (review of #437): the app's composeui module must be consumable by the host: jvm() as well as the iOS targets for the
     iOS host (its shared source set compiles for the JVM too), a jvm() or Android target for an Android host. Refused only when
     the module's own build file has a kotlin { } block that lacks them: a module configured elsewhere (a convention plugin) is
@@ -317,15 +323,22 @@ def check_targets(app, module_dir, kind):
         if not (jvm or android or ios or other):
             # No target declared in this file (a kotlin { sourceSets { } } block only): a convention plugin declares them; not guessed at.
             continue
+        if kind == 'ios' and what == 'bridge module':
+            # The host takes it in iosMain alone (bridges/ios.gradle), which nothing compiles for the JVM.
+            if ios:
+                continue
+            raise Refusal("the app's %s %s/%s declares targets but not iosArm64()/iosSimulatorArm64(), which the iOS host needs "
+                          "from it. Add them explicitly (repeating a target a convention plugin declares is harmless), or take it "
+                          "out of bridgeModules." % (what, module_dir, name))
         if kind == 'ios' and not (jvm and ios):
-            raise Refusal("the app's components host module %s/%s declares targets but not %s: the iOS host needs the iOS targets "
+            raise Refusal("the app's %s %s/%s declares targets but not %s: the iOS host needs the iOS targets "
                           "AND jvm() from it (its shared source set also compiles for the JVM). Add them explicitly "
                           "(jvm() and iosArm64()/iosSimulatorArm64(); repeating a target a convention plugin declares is harmless), "
-                          "or scaffold without the components." % (module_dir, name, 'jvm()' if not jvm else 'iosArm64()/iosSimulatorArm64()'))
+                          "or scaffold without it." % (what, module_dir, name, 'jvm()' if not jvm else 'iosArm64()/iosSimulatorArm64()'))
         if kind != 'ios' and not (jvm or android):
-            raise Refusal("the app's components host module %s/%s declares targets but neither jvm() nor an Android target: "
+            raise Refusal("the app's %s %s/%s declares targets but neither jvm() nor an Android target: "
                           "the Android host has no variant of it to consume. Add jvm() explicitly (repeating a target a convention "
-                          "plugin declares is harmless)." % (module_dir, name))
+                          "plugin declares is harmless)." % (what, module_dir, name))
 
 
 def project_path(app, module_dir):
@@ -474,6 +487,70 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
             print('note ' + line)
 
 
+def bridge_modules(app, kind):
+    """keliver.portal.json's bridgeModules, each one checked: a module of the app's build, with a target this host can take."""
+    try:
+        named = json.loads(read(os.path.join(app, 'keliver.portal.json')) or '{}').get('bridgeModules') or []
+    except (ValueError, AttributeError) as e:
+        raise Refusal('keliver.portal.json does not parse (%s).' % e)
+    if not isinstance(named, list) or not all(isinstance(m, str) and re.fullmatch(r'(:[A-Za-z0-9_.-]+)+', m) for m in named):
+        raise Refusal("bridgeModules in keliver.portal.json is a list of Gradle project paths of your app's build, such as "
+                      '[":bridge"].')
+    settings = '\n'.join(strip_comments(read(os.path.join(app, n))) for n in ('settings.gradle', 'settings.gradle.kts'))
+    for m in named:
+        d = project_dir(app, m)
+        if not any(os.path.isfile(os.path.join(app, d, n)) for n in ('build.gradle', 'build.gradle.kts')):
+            raise Refusal("bridgeModules in keliver.portal.json names %s, but %s has no build.gradle(.kts): create that module "
+                          "(docs/BRIDGES_HOWTO.md), or take it out of bridgeModules." % (m, d))
+        if not re.search(r'[\x22\x27]:?' + re.escape(m[1:]) + r'[\x22\x27]', settings):
+            raise Refusal("bridgeModules in keliver.portal.json names %s, but the app's settings.gradle does not include it: "
+                          "add include '%s' there, or take it out of bridgeModules." % (m, m))
+        check_targets(app, d, kind, 'bridge module')
+    return named
+
+
+def bridges(kind, app, stage_dir, templates, app_path, version, into_app):
+    named = bridge_modules(app, 'ios' if kind == 'ios' else 'android')
+    coordinate = '''"keliver-app:bridge${m.replace(':', '-')}"'''
+    each = 'for (m in bridgeModules) substitute module(%s) using project(m)\n' % coordinate
+
+    def snippet(name):
+        s = read(os.path.join(templates, 'bridges', name))
+        if not s:
+            raise Refusal('these templates have no bridges/%s for this line (%s).' % (name, templates))
+        s = s.replace('@@APP_PATH@@', app_path).replace('@@KELIVER_VERSION@@', version)
+        s = s.replace('@@MODULE@@', 'project(m)' if into_app else coordinate)
+        assert '@@' not in s, 'unsubstituted placeholder in ' + name
+        return s
+
+    bg = os.path.join(stage_dir, 'build.gradle')
+    text = read(bg) + snippet(kind + '.gradle')
+    open(bg, 'w', encoding='utf-8').write(text)
+    print('ok' + (' ' + ', '.join(named) if named else ''))
+    if kind != 'embed':
+        sg = os.path.join(stage_dir, 'settings.gradle')
+        t = read(sg)
+        # The components' includeBuild, if there is one, takes the bridges too: Gradle includes a build once.
+        head = '\n// MS4-32 slice 3: this app has app components'
+        opening = "includeBuild('%s') {\n  dependencySubstitution {\n" % app_path
+        if opening in t:
+            t = must_replace(t, head, snippet('settings.gradle') + head, "settings.gradle's components")
+            t = must_replace(t, opening, opening + '    ' + each, "settings.gradle's includeBuild")
+        else:
+            t += (snippet('settings.gradle') + 'if (bridgeModules) {\n' + "  includeBuild('%s') {\n" % app_path +
+                  '    dependencySubstitution {\n      ' + each + '    }\n  }\n}\n')
+        open(sg, 'w', encoding='utf-8').write(t)
+    elif named and not into_app:
+        print("note settings.gradle (YOUR app's, nothing of it was changed): it takes the bridge modules from the app's build. Add")
+        print("note     (into the components' includeBuild above, if one is printed: Gradle includes a build once):")
+        print("note     includeBuild('%s') {" % (app_path[3:] if app_path.startswith('../') else app_path))
+        print('note       dependencySubstitution {')
+        for m in named:
+            print("note         substitute module('keliver-app:bridge%s') using project('%s')" % (m.replace(':', '-'), m))
+        print('note       }')
+        print('note     }')
+
+
 def main(argv):
     # Exit 0 = components, 1 = none; anything else (a crash of any kind exits 2) is an error the scaffolders refuse on,
     # never "none".
@@ -499,6 +576,13 @@ def run(argv):
         try:
             stage(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7],
                   '--pickers' in flags, '--overlays' in flags, '--into-app' in flags)
+        except Refusal as e:
+            print('ERROR %s' % e)
+            return 3
+        return 0
+    if len(argv) >= 8 and argv[1] == 'bridges':
+        try:
+            bridges(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7], '--into-app' in argv[8:])
         except Refusal as e:
             print('ERROR %s' % e)
             return 3

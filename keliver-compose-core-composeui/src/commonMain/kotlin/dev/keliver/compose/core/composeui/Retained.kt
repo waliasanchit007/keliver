@@ -96,8 +96,8 @@ public interface HostBackDispatcher : OnBackPressedDispatcher {
  * - Host back is ahead of an enabled guest `BackHandler` registered earlier OUTSIDE the stack (a
  *   root-level sheet's, say): the guest refuses a press only for a handler in the entry it leaves.
  *   Until that is fixed, overlays that take back must live inside an entry.
- * - No predictive back: [OnBackPressedCallback] has no started/progressed/cancelled hooks, so on
- *   Android 14+ the switch happens on commit, with no swipe preview. iOS's back swipe goes to
+ * - No predictive back: this container does not use [OnBackPressedCallback]'s started, progressed
+ *   and cancelled hooks, so on Android 14+ the switch happens on commit, with no swipe preview. iOS's back swipe goes to
  *   the guest's handlers (TreehouseContent; nothing provides this there), so iOS stays on the guest
  *   round trip.
  * - Registration order at start-up: the guest's root `BackHandler` registers asynchronously; if it

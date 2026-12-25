@@ -1,0 +1,22 @@
+
+// Your app's bridge modules ("bridgeModules" in the app's keliver.portal.json; settings.gradle takes them from the app's build).
+// Exported, with keliver-bridge, so that Swift sees your interface, its generated <Name>Callbacks and BridgeCall.
+def keliverPortalJson = file('@@APP_PATH@@/keliver.portal.json')
+def bridgeModules = keliverPortalJson.isFile() ? (new groovy.json.JsonSlurper().parseText(keliverPortalJson.text).bridgeModules ?: []) : []
+if (bridgeModules) {
+  def exported = bridgeModules.collect { 'keliver-app:bridge' + it.replace(':', '-') } + 'dev.keliver:keliver-bridge:@@KELIVER_VERSION@@'
+  kotlin {
+    sourceSets {
+      iosMain {
+        dependencies {
+          for (d in exported) api d
+        }
+      }
+    }
+  }
+  kotlin.targets.withType(org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget).configureEach { t ->
+    t.binaries.withType(org.jetbrains.kotlin.gradle.plugin.mpp.Framework).configureEach { f ->
+      for (d in exported) f.export(d)
+    }
+  }
+}

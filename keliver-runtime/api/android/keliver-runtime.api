@@ -39,6 +39,38 @@ public abstract interface class dev/keliver/SupersedableEventArg {
 	public abstract fun superseding (Ljava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class dev/keliver/ui/BackGestureEvent {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/ui/BackGestureEvent$Companion;
+	public static final field EDGE_LEFT I
+	public static final field EDGE_NONE I
+	public static final field EDGE_RIGHT I
+	public fun <init> (FILjava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (FILjava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProgress ()F
+	public final fun getSwipeEdge ()I
+	public final fun getX ()Ljava/lang/Float;
+	public final fun getY ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/keliver/ui/BackGestureEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/ui/BackGestureEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/ui/BackGestureEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/ui/BackGestureEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/ui/BackGestureEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class dev/keliver/ui/Cancellable {
 	public abstract fun cancel ()V
 }
@@ -171,7 +203,10 @@ public abstract class dev/keliver/ui/OnBackPressedCallback {
 	public static final field $stable I
 	public fun <init> (Z)V
 	public final fun getEnabledChangedCallback ()Lkotlin/jvm/functions/Function0;
+	public fun handleOnBackCancelled ()V
 	public abstract fun handleOnBackPressed ()V
+	public fun handleOnBackProgressed (Ldev/keliver/ui/BackGestureEvent;)V
+	public fun handleOnBackStarted (Ldev/keliver/ui/BackGestureEvent;)V
 	public final fun isEnabled ()Z
 	public final fun setEnabled (Z)V
 	public final fun setEnabledChangedCallback (Lkotlin/jvm/functions/Function0;)V

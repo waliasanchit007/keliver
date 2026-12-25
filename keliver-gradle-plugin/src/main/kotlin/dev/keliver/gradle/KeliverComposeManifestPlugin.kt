@@ -58,6 +58,8 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
  * (`keliver.bridges[ShopActions@2#<shape>]`, docs/BRIDGE_CODEGEN_DESIGN.md, B4) and puts `keliver.bridges`
  * (`name@min#shape`, sorted by name, `,`-joined) into the metadata (MS4-26); a guest that uses no bridge carries
  * none, and a hand-written `keliver.bridges` fails the compile as a hand-written `keliver.compose` does.
+ *
+ * It also applies [SavedEnumsCompilerPlugin], because every guest applies this plugin: a screen's saved enums come back.
  */
 @Suppress("unused") // Invoked reflectively by Gradle.
 public class KeliverComposeManifestPlugin : Plugin<Project> {
@@ -74,6 +76,7 @@ public class KeliverComposeManifestPlugin : Plugin<Project> {
     // bundle module names the key itself, `keliverComposeManifest { requiredKeys.add("100") }`.)
     project.plugins.withId("dev.keliver.app-components") { extension.requiredKeys.add(ComposeManifest.APP_COMPONENTS_KEY) }
     project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
+      project.plugins.apply(SavedEnumsCompilerPlugin::class.java)
       val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
       // Zipline compiles the js target (wasm targets are KotlinJsIrTargets too, and are not bundles).
       kotlin.targets.matching { it.platformType == KotlinPlatformType.js }.configureEach { target ->

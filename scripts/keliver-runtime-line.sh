@@ -84,8 +84,10 @@
 #    engine from dev.keliver:keliver-image at the app's Keliver version, so they always match what
 #    Keliver's own libraries resolve (keliver_line_image_dependencies). The 0.4 line pins them, as
 #    its templates always did.
-# AGP_MIN is the oldest AGP the line's libraries accept (their AARs' minAndroidGradlePluginVersion;
-# '-': not measured for the 0.4 line), for an embedded host, whose AGP is the app's. GRADLE_MIN is the
+# AGP_MIN is the oldest AGP the line builds on: the higher of what its libraries accept (their AARs'
+# minAndroidGradlePluginVersion: 9.1.0 on 0.5) and Google's minimum for its compileSdk (9.1.1 for 37.0:
+# https://developer.android.com/build/releases/about-agp, "Minimum versions of tools for Android API
+# level"); '-': not measured for the 0.4 line. For an embedded host, whose AGP is the app's. GRADLE_MIN is the
 # line's AGP's own floor, for the warning about an app's older wrapper.
 # shellcheck disable=SC2034 # read by keliver_zipline_line below
 KELIVER_TOOLCHAIN='
@@ -100,7 +102,7 @@ OKHTTP         5.1.0     5.5.1
 COIL           3.3.0     -
 KTOR           3.1.0     -
 AGP            8.12.0    9.3.3
-AGP_MIN        -         9.1.0
+AGP_MIN        -         9.1.1
 COMPILE_SDK    35        37
 TARGET_SDK     35        36
 JDK            17        17

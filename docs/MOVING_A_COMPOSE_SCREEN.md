@@ -47,11 +47,11 @@ APIs.
   ([Data over HTTP](AGENT_GUIDE.md#data-over-http)).
 - **Java's library:** the guest is Kotlin/JS, so there is no `java.*`, `String.format` or `NumberFormat`.
   Format prices and dates in Kotlin ([Not a JVM](AGENT_GUIDE.md#not-a-jvm)).
-- **Native things** (share, haptics, open one of your app's screens, pick an address): a bridge. You
-  write one annotated interface in a module the guest and the hosts share, and the hosts implement it.
-  How a bridge is shaped is in the design record,
-  [`BRIDGE_CODEGEN_DESIGN.md`](BRIDGE_CODEGEN_DESIGN.md) (sections 3 to 5); there is no step-by-step
-  guide yet. The `keliver-bridge*` libraries publish with 0.5.0.
+- **Native things** (share, open one of your app's screens, pick an address): a bridge. You write one
+  annotated interface in a module the guest and the hosts share, and the hosts implement it. One line in
+  `keliver.portal.json` wires the module into both hosts and the editor. [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md)
+  shows how, and what has not been tried yet. The `keliver-bridge*` libraries publish with 0.5.0. Haptics
+  need no bridge: `LocalHapticFeedback` is in the guest, as in Compose.
 
 ## 3. Navigation
 
@@ -103,6 +103,10 @@ On Android the back stack survives a rotation and a process death when the route
 
 **On iOS a swipe from the leading edge is a back press** on a 0.5 host, as system back is on Android. A
 0.4 host has none, and many people look for a button: give each pushed screen one.
+
+The screen pops when the back gesture ends. `NavHost`'s preview of the previous screen under the
+finger (Android's predictive back) is not there yet; [what a person sees](DEVICE_HOST.md) is under
+"Predictive back".
 
 ## 4. Icons and images
 

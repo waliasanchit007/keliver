@@ -46,6 +46,17 @@ tasks.withType(Test).configureEach {
   ['keliver-treehouse-host', 'keliver-treehouse-host-composeui', 'keliver-compose'].each { module ->
     inputs.dir(rootProject.file("$module/src/iosMain")).withPropertyName("iosMain-$module").withPathSensitivity(PathSensitivity.RELATIVE)
   }
+  // HostFeaturesTemplateTest reads TreehouseContent's Android side too: a host declares the back gesture only while both forward it.
+  inputs.dir(rootProject.file('keliver-treehouse-host-composeui/src/androidMain')).withPropertyName('androidMain-host-composeui').withPathSensitivity(PathSensitivity.RELATIVE)
+  // HostPermanentNamesTest reads the two pages that name them, and where the libraries keep the bundles, frames and state.
+  inputs.files(
+    rootProject.file('docs/COMPATIBILITY_RULES.md'),
+    rootProject.file('docs/DEVICE_HOST.md'),
+    rootProject.file('keliver-treehouse-host/src/androidMain/kotlin/dev/keliver/treehouse/AndroidTreehousePlatform.kt'),
+    rootProject.file('keliver-treehouse-host/src/androidMain/kotlin/dev/keliver/treehouse/androidFrameStore.kt'),
+    rootProject.file('keliver-treehouse-host/src/commonMain/kotlin/dev/keliver/treehouse/FrameFormat.kt'),
+    rootProject.file('keliver-treehouse-host-composeui/src/commonMain/kotlin/dev/keliver/treehouse/composeui/GuestStateSaver.kt'),
+  ).withPropertyName('permanentNames').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {
@@ -225,7 +236,10 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
     out.mkdirs()
     ['main/kotlin/OkHttpHostHttp.kt', 'main/kotlin/RequestPolicy.kt', 'main/kotlin/HostPrefetch.kt', 'line-0.5/kotlin/SqlHostStorage.kt',
      'test/kotlin/AppClientHostHttpTest.kt', 'test/kotlin/RequestPolicyTest.kt', 'test/kotlin/HostPrefetchTest.kt',
-     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt'].each { path ->
+     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt',
+     // C16: the guest frame profile's window with the 0.5 line's split, under the 0.4 line's tests and its own.
+     'timing/kotlin/KeliverFrames.kt', 'testDebug/kotlin/FrameWindowTest.kt', 'line-0.5/testDebug/kotlin/FrameSplitTest.kt',
+    ].each { path ->
       def source = new File(templates, path)
       def text = source.getText('UTF-8')
       def edits = new File(templates, "line-0.5/patches/${source.name}.edits")

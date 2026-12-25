@@ -181,6 +181,15 @@ public object KeliverHostFeatures {
   public const val HOST_STORAGE_1: String = "keliver.hostStorage@1"
 
   /**
+   * The back gesture's progress: the host serves `ZiplineTreehouseUi.Host.addOnBackGestureCallback`, so a guest that registers
+   * there is told when a back gesture starts, where the finger is and whether it ended in a back, on Android 14 and later and on iOS.
+   * **No 0.5.0 guest does**: its back is the press alone. The host piece is here because a bundle cannot add it to a host that is
+   * already installed; a later bundle can then draw the screen beneath as the finger moves. A host whose platform
+   * tells no progress (Android 13 and older) still declares it: the press comes alone.
+   */
+  public const val BACK_GESTURE_1: String = "keliver.backGesture@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -203,6 +212,7 @@ public object KeliverHostFeatures {
     HOST_SIGNALS_1 to emptySet(),
     HOST_HTTP_2 to emptySet(),
     HOST_STORAGE_1 to emptySet(),
+    BACK_GESTURE_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */

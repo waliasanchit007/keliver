@@ -75,6 +75,28 @@ functions = [
   "W8qOuU0t",
 ]
 
+[dev.keliver.treehouse.OnBackGestureCallbackService]
+
+functions = [
+  # fun close(): kotlin.Unit
+  "moYx+T3e",
+
+  # fun handleOnBackCancelled(): kotlin.Unit
+  "yPjDH/rL",
+
+  # fun handleOnBackPressed(): kotlin.Unit
+  "NjIN59uX",
+
+  # fun handleOnBackProgressed(dev.keliver.ui.BackGestureEvent): kotlin.Unit
+  "UxLLjG9j",
+
+  # fun handleOnBackStarted(dev.keliver.ui.BackGestureEvent): kotlin.Unit
+  "TN48rFNE",
+
+  # val isEnabled: kotlinx.coroutines.flow.StateFlow<kotlin.Boolean>
+  "TAJYS/cz",
+]
+
 [dev.keliver.treehouse.OnBackPressedCallbackService]
 
 functions = [
@@ -117,6 +139,9 @@ functions = [
 [dev.keliver.treehouse.ZiplineTreehouseUi.Host]
 
 functions = [
+  # fun addOnBackGestureCallback(dev.keliver.treehouse.OnBackGestureCallbackService): dev.keliver.treehouse.CancellableService
+  "DXHPMGFQ",
+
   # fun addOnBackPressedCallback(dev.keliver.treehouse.OnBackPressedCallbackService): dev.keliver.treehouse.CancellableService
   "WrSZv7tw",
 
