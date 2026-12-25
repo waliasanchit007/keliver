@@ -198,7 +198,7 @@ class CoveredBackAndroidTest {
           Handler("inner")
           Dialog(onDismissRequest = {}) {
             val view = LocalView.current
-            remember(view) { view.setViewTreeNavigationEventDispatcherOwner(dialog) }
+            remember(view) { view.apply { setViewTreeNavigationEventDispatcherOwner(dialog) } }
             Handler("inside")
           }
         }
