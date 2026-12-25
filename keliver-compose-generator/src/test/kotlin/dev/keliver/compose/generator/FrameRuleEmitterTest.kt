@@ -415,6 +415,9 @@ class FrameRuleEmitterTest {
     val reports = Regex("""^ {2}@Property\(\d+\) @Report val (\w+):""", RegexOption.MULTILINE).findAll(schema).map { it.groupValues[1] }.toList()
     assertEquals(listOf("contentViewport", "contentViewport"), reports, "the two lazy lists' viewports")
     assertTrue("import dev.keliver.schema.Report\n" in schema, schema)
+    // §47: which items stick is layout, though a text (kept by Shell); the pinned headers are children a frame does not hold.
+    assertEquals(2, Regex("""@StyleToken val contentSticky: kotlin\.String = "",""").findAll(schema).count(), schema)
+    assertEquals(2, Regex("""@NeverCached val contentPinned: kotlin\.String = "",""").findAll(schema).count(), schema)
     assertTrue(Regex("""@Report val on[A-Z]""").find(schema) == null, "no user event is a report")
     assertEquals("", FrameRuleEmitter(config(null), emptyList()).reportAnnotation(), "no frame rules, no annotation")
   }

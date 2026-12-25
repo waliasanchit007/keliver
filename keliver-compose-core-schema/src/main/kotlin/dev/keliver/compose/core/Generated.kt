@@ -536,7 +536,7 @@ public data class GenLazyColumn1(
   @Property(12) @NotData val contentAfter: kotlin.Int,
   @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(14) @Report val contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(15) @NotData val contentSticky: kotlin.String = "",
+  @Property(15) @StyleToken val contentSticky: kotlin.String = "",
   @Property(16) @NeverCached val contentPinned: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -557,7 +557,7 @@ public data class GenLazyRow1(
   @Property(12) @NotData val contentAfter: kotlin.Int,
   @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(14) @Report val contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(15) @NotData val contentSticky: kotlin.String = "",
+  @Property(15) @StyleToken val contentSticky: kotlin.String = "",
   @Property(16) @NeverCached val contentPinned: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -579,9 +579,9 @@ public data class GenLazyVerticalGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
-  @Property(16) @NotData val contentSticky: kotlin.String = "",
+  @Property(16) @StyleToken val contentSticky: kotlin.String = "",
   @Property(17) @NeverCached val contentPinned: kotlin.String = "",
-  @Property(18) @NotData val contentSpans: kotlin.String = "",
+  @Property(18) @StyleToken val contentSpans: kotlin.String = "",
   @Property(19) @Report val contentLanes: ((kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -603,9 +603,9 @@ public data class GenLazyHorizontalGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
-  @Property(16) @NotData val contentSticky: kotlin.String = "",
+  @Property(16) @StyleToken val contentSticky: kotlin.String = "",
   @Property(17) @NeverCached val contentPinned: kotlin.String = "",
-  @Property(18) @NotData val contentSpans: kotlin.String = "",
+  @Property(18) @StyleToken val contentSpans: kotlin.String = "",
   @Property(19) @Report val contentLanes: ((kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -627,7 +627,7 @@ public data class GenLazyVerticalStaggeredGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
-  @Property(16) @NotData val contentSpans: kotlin.String = "",
+  @Property(16) @StyleToken val contentSpans: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -648,7 +648,7 @@ public data class GenLazyHorizontalStaggeredGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
-  @Property(16) @NotData val contentSpans: kotlin.String = "",
+  @Property(16) @StyleToken val contentSpans: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

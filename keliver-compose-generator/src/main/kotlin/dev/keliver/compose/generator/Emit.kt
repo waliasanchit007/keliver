@@ -260,7 +260,7 @@ class Emitter(
                 when (m) {
                   "lanes" -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.reportAnnotation()}val $name: ((kotlin.Int) -> Unit)?,\n")
                   "pinned" -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.neverCachedAnnotation()}val $name: kotlin.String = \"\",\n")
-                  else -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.bookkeepingAnnotation()}val $name: kotlin.String = \"\",\n")
+                  else -> append("  @Property(${p.getValue("$n.$m")}) ${frameRules.layoutCodeAnnotation()}val $name: kotlin.String = \"\",\n")
                 }
               }
             }

@@ -83,6 +83,8 @@
     <property tag="8" name="userScrollEnabled" type="kotlin.Boolean" />
     <property tag="11" name="contentBefore" type="kotlin.Int" />
     <property tag="12" name="contentAfter" type="kotlin.Int" />
+    <property tag="15" name="contentSticky" type="kotlin.String" />
+    <property tag="16" name="contentPinned" type="kotlin.String" />
     <event tag="13" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
     <event tag="14" name="contentScroll" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -97,6 +99,8 @@
     <property tag="8" name="userScrollEnabled" type="kotlin.Boolean" />
     <property tag="11" name="contentBefore" type="kotlin.Int" />
     <property tag="12" name="contentAfter" type="kotlin.Int" />
+    <property tag="15" name="contentSticky" type="kotlin.String" />
+    <property tag="16" name="contentPinned" type="kotlin.String" />
     <event tag="13" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
     <event tag="14" name="contentScroll" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -320,8 +324,12 @@
     <property tag="9" name="userScrollEnabled" type="kotlin.Boolean" />
     <property tag="12" name="contentBefore" type="kotlin.Int" />
     <property tag="13" name="contentAfter" type="kotlin.Int" />
+    <property tag="16" name="contentSticky" type="kotlin.String" />
+    <property tag="17" name="contentPinned" type="kotlin.String" />
+    <property tag="18" name="contentSpans" type="kotlin.String" />
     <event tag="14" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
     <event tag="15" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="19" name="contentLanes" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="11" name="content" />
   </widget>
@@ -335,8 +343,12 @@
     <property tag="9" name="userScrollEnabled" type="kotlin.Boolean" />
     <property tag="12" name="contentBefore" type="kotlin.Int" />
     <property tag="13" name="contentAfter" type="kotlin.Int" />
+    <property tag="16" name="contentSticky" type="kotlin.String" />
+    <property tag="17" name="contentPinned" type="kotlin.String" />
+    <property tag="18" name="contentSpans" type="kotlin.String" />
     <event tag="14" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
     <event tag="15" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="19" name="contentLanes" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="11" name="content" />
   </widget>
@@ -350,6 +362,7 @@
     <property tag="9" name="userScrollEnabled" type="kotlin.Boolean" />
     <property tag="12" name="contentBefore" type="kotlin.Int" />
     <property tag="13" name="contentAfter" type="kotlin.Int" />
+    <property tag="16" name="contentSpans" type="kotlin.String" />
     <event tag="14" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
     <event tag="15" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -365,6 +378,7 @@
     <property tag="9" name="userScrollEnabled" type="kotlin.Boolean" />
     <property tag="12" name="contentBefore" type="kotlin.Int" />
     <property tag="13" name="contentAfter" type="kotlin.Int" />
+    <property tag="16" name="contentSpans" type="kotlin.String" />
     <event tag="14" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
     <event tag="15" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
