@@ -1937,6 +1937,31 @@ for byte):
   handles it. Otherwise it reaches any app with a BROWSABLE activity for it,
   custom schemes included. Everything else, `http` included, is refused and
   logged.
+- **A screen's own links (the 0.5 line's hosts: Android, embed, iOS).**
+  `LocalUriHandler.current.openUri(uri)` (and a tapped link) goes through the
+  handler KeliverLine.kt installs around the guest (design §45.8). The list
+  to edit is `KELIVER_LINK_SCHEMES` (`https`, `http`, `tel`, `mailto`, `sms`):
+  those open (`https` in the in-app tab on Android). On Android `intent:` and
+  your app's own schemes go to `ExternalLinkPolicy.open`, which refuses what it
+  does not know; iOS has no policy, so add your scheme to the list.
+  `javascript:`, `file:`, `content:`, `data:`, a link with no scheme and
+  anything unknown are refused, logged, and the screen's command is failed.
+  The rules hold in every window of a screen (dialogs, sheets, menus,
+  tooltips, popups, search bars): Compose sets its own handler in a new window,
+  and Keliver puts the host's back (`LocalKeliverUriHandler`,
+  keliver-widget-composeui). A host that renders Keliver content only has to
+  provide `LocalUriHandler` around it; a host widget that wants other link rules
+  below itself provides `LocalKeliverUriHandler` too.
+  **A `LocalUriHandler` your app sets around the Keliver content** is asked
+  first and may only narrow: it gets the links of the listed schemes and no
+  other, and opens or refuses each itself; with it, `intent:` and unlisted
+  schemes are refused. Compose's own platform handler does not count as yours.
+  **A link never opens this app.** On Android the VIEW intent declares
+  `BROWSABLE`, names no component, and is refused when an activity of this app
+  would take it (an `https` app link too); on iOS a scheme this app declares
+  (`CFBundleURLTypes`) is refused, and the app's own universal links go to
+  Safari. Only a well-formed scheme is ever logged. The 0.4 line's hosts install
+  no handler.
 - **Tests**: the standalone host carries the kit's JVM tests
   (`./gradlew -p host-android testDebugUnitTest`): your own client behind the
   policy (allowed with your token, refused before your client, wrong origin,

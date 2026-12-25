@@ -2,7 +2,7 @@
 
 Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).
 
-- 226 mirrored types, 717 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
+- 226 mirrored types, 718 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
 - 324 readable constructor-backed properties; 190 property error stubs (computed by Compose on the host)
 
 ## Does not cross
@@ -12,7 +12,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.text.AnnotatedString#flatMapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,List<AnnotatedString.Range<AnnotatedString.Annotation>>>)`
 - `androidx.compose.ui.text.AnnotatedString#mapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,AnnotatedString.Range<AnnotatedString.Annotation>>)`
 
-### a required parameter's type has no producer (71)
+### a required parameter's type has no producer (70)
 
 - `androidx.compose.animation.SplineBasedFloatDecayAnimationSpec#<init>(density:Density)`
 - `androidx.compose.animation.core.PathEasing#<init>(path:Path)`
@@ -46,7 +46,6 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.CombinedModifier#<init>(outer:Modifier,inner:Modifier)`
 - `androidx.compose.ui.graphics.ImageShader(image:ImageBitmap,tileModeX:TileMode,tileModeY:TileMode)`
 - `androidx.compose.ui.graphics.MeshGradientPainter#<init>(rows:Int,columns:Int,hasBicubicColor:Boolean,block:Function1<MeshGradientScope,Unit>)`
-- `androidx.compose.ui.graphics.PathEffect.Companion#dashPathEffect(intervals:FloatArray,phase:Float)`
 - `androidx.compose.ui.graphics.PathEffect.Companion#stampedPathEffect(shape:Path,advance:Float,phase:Float,style:StampedPathEffectStyle)`
 - `androidx.compose.ui.graphics.PathIterator(path:Path,conicEvaluation:PathIterator.ConicEvaluation,tolerance:Float)`
 - `androidx.compose.ui.graphics.PixelMap#<init>(buffer:IntArray,width:Int,height:Int,bufferOffset:Int,stride:Int)`

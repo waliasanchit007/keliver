@@ -1,8 +1,7 @@
 // The product's generated core group (docs/MS4_PLAN.md, MS4-01): the host renderers on Compose UI.
 // src/commonMain/…/Generated.kt is generated (each renderer calls the real Compose function); the
 // runtime (children, converters, animated references, lazy lists, press, the retained container) and
-// the extras' renderers are hand-written, copied from the prototype (keliver-compose-gatea-composeui,
-// which keeps its own copy for NF5's measurements until MS4-40). Fixes go to this copy.
+// the extras' renderers are hand-written (first copied from the Gate A prototype, removed by MS4-40).
 import dev.keliver.buildsupport.WasmJs
 import static dev.keliver.buildsupport.TargetGroup.ToolkitComposeUi
 
@@ -32,6 +31,7 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   // NF5 B4f: the reveal's counts and its platform half's stand-in (no back dispatcher, no screen reader, no timing mark).
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/KeliverReveal.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/jvm/KeliverPlatformReveal.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/jvm/KeliverPlatformLinks.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
     include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
   }
@@ -270,13 +270,16 @@ tasks.matching { it.name == 'jvmTest' }.configureEach {
     .withPropertyName('productLocks').withPathSensitivity(PathSensitivity.RELATIVE)
   // SameSourceFilesTest compares the iOS simulator app's sample data with the tests' (MS4-40 S3): declared, or a
   // cached pass would hide an edit or a deletion of the app's file.
-  inputs.file(rootProject.file('keliver-compose-gatea-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gatea/sample/GateBSamples.kt'))
+  inputs.file(rootProject.file('keliver-compose-gateb-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gateb/sample/GateBSamples.kt'))
     .withPropertyName('simulatorAppData').withPathSensitivity(PathSensitivity.RELATIVE)
   // ProductCorpusFrameGateTest (MS4-36) reads its expected list from the working directory.
   inputs.file('frame-gate.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
   // RetainedEmitterLockTest (NF5 B4a) pins the hand-written retained container emitter against the extras lock.
   inputs.files(rootProject.files('keliver-compose-generator/core-extras.lock.json'))
     .withPropertyName('extrasLock').withPathSensitivity(PathSensitivity.RELATIVE)
+  // WindowLinksTest reads every group's generated renderers from their source folders.
+  inputs.files(rootProject.fileTree(rootProject.projectDir) { include 'keliver-compose-*-composeui/src/commonMain/**/Generated.kt' })
+    .withPropertyName('generatedRenderers').withPathSensitivity(PathSensitivity.RELATIVE)
   // The Shell pass (MS4-36 slice 2c, item 10) has its own list.
   inputs.file('frame-gate-shell.expected.txt').withPropertyName('frameGateShellExpected').withPathSensitivity(PathSensitivity.RELATIVE)
 }
