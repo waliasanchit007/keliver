@@ -161,6 +161,7 @@ internal class ScopePlace(parent: Place, givesTheme: Boolean) : Place(parent, gi
 
   override val contentColorPlace: Place get() = if (providedColor != null) this else parent!!.contentColorPlace
   override val textStylePlace: Place get() = if (providedStyle != null) this else parent!!.textStylePlace
+
   // What was provided, which may itself be a reference from further out (`LocalContentColor provides LocalContentColor.current.copy(…)`).
   override val contentColor: Color get() = providedColor ?: parent!!.contentColor
 

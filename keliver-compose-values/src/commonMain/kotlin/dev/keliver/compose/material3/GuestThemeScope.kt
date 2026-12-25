@@ -29,7 +29,6 @@ import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.LocalPlace
-import dev.keliver.compose.wire.Place
 import dev.keliver.compose.wire.ScopePlace
 
 /**
@@ -45,7 +44,7 @@ public class HostProvidedValue internal constructor(
 )
 
 // What a scope provides in the guest. As in Compose the theme's three are static (a change composes the whole scope again). The content
-// colour and the text style, which depend on the library's slots too, are the place's ([Place]).
+// colour and the text style, which depend on the library's slots too, are the place's (`Place`).
 internal val LocalScopeColorScheme: ProvidableCompositionLocal<ColorScheme> = staticCompositionLocalOf { ColorScheme.Host }
 internal val LocalScopeTypography: ProvidableCompositionLocal<Typography> = staticCompositionLocalOf { Typography.Host }
 internal val LocalScopeShapes: ProvidableCompositionLocal<Shapes> = staticCompositionLocalOf { Shapes.Host }
