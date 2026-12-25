@@ -41,6 +41,8 @@ kotlin {
       dependencies {
         // The round trip loads keliver-bridge-fixture-guest through ZiplineLoader.
         implementation libs.zipline.loader
+        // HttpProgressRoundTripTest: a guest's progress listener over a real bridge.
+        implementation projects.keliverHttp
       }
     }
     jvmTest {
