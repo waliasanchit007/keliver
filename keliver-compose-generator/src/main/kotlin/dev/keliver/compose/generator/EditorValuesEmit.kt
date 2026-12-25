@@ -20,7 +20,9 @@ package dev.keliver.compose.generator
  * as `widgetAliases`, each to the Compose type it stands for: the ONLY names, besides the mirror's own, that the table reads (MS4-29d).
  */
 internal data class EditorValuesModel(val types: List<EditorValueType>, val widgetAliasNames: Map<String, String> = emptyMap())
-internal data class EditorValueType(val fqName: String, val guestName: String, val isInterface: Boolean, val producers: List<EditorValueProducer>)
+
+/** [screenImport]: what a screen writes to name the type, null for one with Keliver's marker ([ValuesReport.screenTypes]). */
+internal data class EditorValueType(val fqName: String, val guestName: String, val isInterface: Boolean, val producers: List<EditorValueProducer>, val screenImport: String? = null)
 internal data class EditorValueProducer(
   val tag: Int,
   val key: String,

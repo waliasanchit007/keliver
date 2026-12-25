@@ -79,6 +79,8 @@ public class dev/keliver/treehouse/EventListener {
 	public fun downloadFailed (Ljava/lang/String;Ljava/lang/Exception;Ljava/lang/Object;)V
 	public fun downloadStart (Ljava/lang/String;)Ljava/lang/Object;
 	public fun downloadSuccess (Ljava/lang/String;Ljava/lang/Object;)V
+	public fun guestStateNotRestored (Ljava/lang/String;)V
+	public fun guestStateNotSaved (Ljava/lang/String;)V
 	public fun initializerEnd (Ljava/lang/String;Ljava/lang/Object;)V
 	public fun initializerStart (Ljava/lang/String;)Ljava/lang/Object;
 	public fun mainFunctionEnd (Ljava/lang/String;Ljava/lang/Object;)V
@@ -381,6 +383,17 @@ public final class dev/keliver/treehouse/FrameWriteExecutor$Companion {
 	public final fun getInline ()Ldev/keliver/treehouse/FrameWriteExecutor;
 }
 
+public final class dev/keliver/treehouse/GuestBundle {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getDigest ()Ljava/lang/String;
+	public final fun getSequence ()Ljava/lang/String;
+}
+
+public abstract interface class dev/keliver/treehouse/GuestStateKeeper {
+	public abstract fun guestStarting (Ldev/keliver/treehouse/RunningGuest;)Ldev/keliver/treehouse/StateSnapshot;
+	public abstract fun guestStopped (Ldev/keliver/treehouse/RunningGuest;)V
+}
+
 public abstract interface class dev/keliver/treehouse/HiddenEntryPolicy {
 	public static final field Companion Ldev/keliver/treehouse/HiddenEntryPolicy$Companion;
 	public abstract fun isHidden (Ldev/keliver/treehouse/FoldNode;ILdev/keliver/treehouse/FoldNode;I)Z
@@ -419,6 +432,9 @@ public abstract interface class dev/keliver/treehouse/HostedWidgets {
 }
 
 public abstract interface annotation class dev/keliver/treehouse/KeliverFrameFoldApi : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class dev/keliver/treehouse/KeliverGuestStateApi : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/treehouse/KeliverSchemaMismatchApi : java/lang/annotation/Annotation {
@@ -507,6 +523,14 @@ public abstract interface class dev/keliver/treehouse/RetainedNavigation {
 
 public final class dev/keliver/treehouse/RetainedNavigation$Companion {
 	public final fun getNeverNavigated ()Ldev/keliver/treehouse/RetainedNavigation;
+}
+
+public abstract interface class dev/keliver/treehouse/RunningGuest {
+	public abstract fun getBundle ()Ldev/keliver/treehouse/GuestBundle;
+	public abstract fun getStarted ()Z
+	public abstract fun requestSnapshot ()Lkotlinx/coroutines/Deferred;
+	public abstract fun stateNotRestored (Ljava/lang/String;)V
+	public abstract fun stateNotSaved (Ljava/lang/String;)V
 }
 
 public abstract class dev/keliver/treehouse/SchemaMismatch {
@@ -628,6 +652,7 @@ public abstract interface class dev/keliver/treehouse/TreehouseDispatchers : jav
 public abstract interface class dev/keliver/treehouse/TreehouseView : dev/keliver/widget/RedwoodView {
 	public abstract fun getDynamicContentWidgetFactory ()Ldev/keliver/treehouse/DynamicContentWidgetFactory;
 	public fun getFrameTap ()Ldev/keliver/treehouse/FrameTap;
+	public fun getGuestState ()Ldev/keliver/treehouse/GuestStateKeeper;
 	public abstract fun getReadyForContent ()Z
 	public abstract fun getReadyForContentChangeListener ()Ldev/keliver/treehouse/TreehouseView$ReadyForContentChangeListener;
 	public abstract fun getSaveCallback ()Ldev/keliver/treehouse/TreehouseView$SaveCallback;

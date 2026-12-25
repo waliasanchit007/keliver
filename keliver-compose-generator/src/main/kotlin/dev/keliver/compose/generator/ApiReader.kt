@@ -157,6 +157,12 @@ class ApiReader(jars: List<File>) {
       .filter { it.visibility == Visibility.PUBLIC && it.receiverParameterType == null && !it.isVar }
       .map { it.name to it.returnType.toRef() }
 
+  /** The names of the public functions of an object that have no receiver of their own (`Modifier.tabIndicatorOffset` in one has), once each. */
+  fun publicFunctionNames(ownerFq: String): List<String> =
+    classMetadata(ownerFq)?.functions.orEmpty()
+      .filter { it.visibility == Visibility.PUBLIC && it.receiverParameterType == null }
+      .map { it.name }.distinct()
+
   /** The names of the properties of [ownerFq] of any visibility (an object's `indicatorColor`, §32). */
   fun propertyNames(ownerFq: String): Set<String> = classMetadata(ownerFq)?.properties.orEmpty().map { it.name }.toSet()
 

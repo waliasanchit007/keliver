@@ -28,11 +28,13 @@
 #                      bundles/index.json besides stable (W4.4), e.g. beta for
 #                      testers: lower-case letters, digits and '-'.
 #   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
-#   --overlays         Material 3 pickers group (TimePicker and the picker states) or
-#                      overlays group (sheets, tooltips). A 0.5 host ships core, values,
-#                      icons-core and coil by default and these two only on request, as
-#                      each adds code and a declared level; a bundle that needs a group
-#                      the host lacks is refused (compose-missing). The 0.4 line has no
+#   --overlays         Material 3 pickers group (date and time pickers and their dialogs)
+#                      or overlays group (AlertDialog, DropdownMenu, sheets, search bars,
+#                      tooltips). A 0.5 host ships core, values, icons-core and coil by
+#                      default and these two only on request, as each adds code and a
+#                      declared level; a bundle that needs a group the host lacks is
+#                      refused (compose-missing), so without them no later bundle can use
+#                      those until you ship a new build. The 0.4 line has no
 #                      such groups: the flags are refused there. The set is also the
 #                      editor's (MS4-53): written to keliver.portal.json's composeGroups
 #                      when it names none; refused when it names a group this host
@@ -117,7 +119,7 @@ while [ $# -gt 0 ]; do
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,89p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,94p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -697,11 +699,14 @@ STAGE="$(mktemp -d "$(dirname "$TARGET")/.$(basename "$TARGET").XXXXXX")"
 chmod 755 "$STAGE"
 trap 'rm -rf "$STAGE"' EXIT
 PKG_PATH="${PACKAGE//.//}"
-# Edge to edge (the 0.5 line, whose android/ directory has its own MainActivity): the manifest's adjustResize, the one switch that
+# Edge to edge (the 0.5 line, whose android/ directory has its own MainActivity): the manifest's adjustResize (and predictive back), the one switch that
 # brings back the padded root, and host screens that keep clear of the bars. All empty on the 0.4 line, so its output is unchanged.
 ACTIVITY_ATTRS=""; LINE_BUILD_CONFIG=""; LINE_PROPERTIES=""; HOST_SCREEN_IMPORT=""; HOST_SCREEN_PAD=""
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
-  ACTIVITY_ATTRS=$'\n            android:windowSoftInputMode="adjustResize"'
+  # The system's predictive back, on for Android 14 and 15 too (16 has it on for the host's targetSdk 36): only then does the host
+  # hear a back gesture's progress, and no bundle can switch it on later (docs/DEVICE_HOST.md, "Predictive back").
+  # The cost, onBackPressed and KEYCODE_BACK no longer called, is nothing in this activity, which has neither; its comment says it.
+  ACTIVITY_ATTRS=$'\n            android:windowSoftInputMode="adjustResize"\n            android:enableOnBackInvokedCallback="true"'
   LINE_BUILD_CONFIG=$'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
   LINE_PROPERTIES=$'\n# The screen is edge to edge: the screens handle the window insets (statusBarsPadding,\n# imePadding, a Scaffold\'s padding; docs/DEVICE_HOST.md, "Edge to edge"). true pads the\n# whole screen to the safe area instead, for an app whose screens do not handle them.\n# Empty or false: edge to edge.\nkeliver.padRoot='
   HOST_SCREEN_IMPORT=$'\nimport androidx.compose.foundation.layout.safeDrawingPadding'
@@ -750,12 +755,22 @@ else
   done
 fi
 # Timing marks (M0) and the guest frame profile (M4): the real ones for debug and benchmark, a
-# no-op for every other build type.
+# no-op for every other build type. C16: the 0.5 line edits the timing set (the guest's composed(), and its split in the
+# "frames" line), never the no-op one.
+EDIT_TMP="$STAGE/.line-edits"; mkdir -p "$EDIT_TMP"
 for set in timing notiming; do
   for f in "$TEMPLATES"/src/$set/kotlin/*.kt; do
-    subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    src="$f"
+    if [ "$set" = timing ] && [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      [ -f "$HERE/keliver-line-edits.py" ] || fail "keliver-line-edits.py is missing beside this script ($HERE)."
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+      src="$EDIT_TMP/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
   done
 done
+rm -rf "$EDIT_TMP"
 # The same Kotlin in both modes; only the app shell (its Application and its
 # activity) stays out of the library.
 #
@@ -784,6 +799,10 @@ done
 if [ -f "$LINE_SRC/KeliverReveal.kt" ]; then
   subst "$LINE_SRC/KeliverReveal.kt" "$STAGE/src/main/kotlin/$PKG_PATH/KeliverReveal.kt"
 fi
+# Key-value storage (keliver.hostStorage@1), bound by the line's edits to KeliverHost.kt. The 0.4 line has none.
+if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
+  subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/main/kotlin/$PKG_PATH/SqlHostStorage.kt"
+fi
 # MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
 # android/ directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../android" ]; then
@@ -792,6 +811,12 @@ if [ -d "$LINE_SRC/../android" ]; then
     if $EMBED && [ "$(basename "$f")" = MainActivity.kt ]; then continue; fi
     subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
   done
+fi
+# The 0.5 line's own strings (the saved frame's spoken "Loading…"), which an app translates by defining the same names. The
+# 0.4 line has no android-res/, and its output is unchanged.
+if [ -d "$LINE_SRC/../android-res" ]; then
+  mkdir -p "$STAGE/src/main/res"
+  cp -R "$LINE_SRC/../android-res/." "$STAGE/src/main/res/"
 fi
 # NF5 B4f: the reveal counts' timing mark, in the timing set (debug, benchmark) or the notiming set (everything else), so a release
 # build builds no mark text. The 0.4 line has no android-timing/ or android-notiming/, and its output is unchanged.
@@ -828,12 +853,27 @@ if [ "$KELIVER_LINE" = 0.5 ]; then
       || fail "${AC_OUT#ERROR }"
     case "$AC_OUT" in ok*) ;; *) fail "unexpected app-components output: $AC_OUT" ;; esac
   fi
+  # The app's own bridge modules (docs/BRIDGES_HOWTO.md): the build files read "bridgeModules" of keliver.portal.json at every
+  # build, so an app that adds a bridge later edits that line only. After the components: both use one includeBuild.
+  BR_KIND=android; BR_PATH=".."; BR_FLAG=""
+  if $EMBED; then
+    BR_KIND=embed; [ "$INTO" != "$APP" ] || BR_FLAG=--into-app
+    BR_PATH="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$TARGET")"
+  fi
+  BR_OUT="$(python3 "$HERE/keliver-app-components.py" bridges "$BR_KIND" "$APP" "$STAGE" "$LINE_SRC/.." "$BR_PATH" "$KELIVER_VERSION" ${BR_FLAG:+"$BR_FLAG"})" \
+    || fail "${BR_OUT#ERROR }"
+  case "$BR_OUT" in ok*) ;; *) fail "unexpected bridge-module output: $BR_OUT" ;; esac
 fi
-# The summary's app-components lines: what was wired, and what the embed host's app must add.
+# The summary's app-components and bridge lines: what was wired, and what the embed host's app must add.
 ac_report() {
-  [ -n "${AC_OUT:-}" ] || return 0
-  echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
-  printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+  if [ -n "${AC_OUT:-}" ]; then
+    echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
+    printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+  fi
+  case "${BR_OUT:-}" in "ok "*)
+    echo "  bridge modules   ${BR_OUT%%$'\n'*}" | sed 's/bridge modules   ok /bridge modules   /'
+    printf '%s\n' "$BR_OUT" | sed -n 's/^note /  note: /p' ;;
+  esac
 }
 # ED3: the debug link, in the debug source set only (its activity, its check and its intent
 # filter): a release build compiles and merges none of it. The library's debug variant is the
@@ -844,11 +884,25 @@ for f in "$TEMPLATES"/src/debug/kotlin/*.kt; do
 done
 # The host kit's JVM tests, in the standalone host (its build declares their dependencies).
 if ! $EMBED; then
+  # A line may edit a shared test as it edits a shared file (the 0.5 line's host fails with HostHttpFailed, not an IOException).
+  mkdir -p "$EDIT_TMP"
   for f in "$TEMPLATES"/src/test/kotlin/*.kt; do
-    subst "$f" "$STAGE/src/test/kotlin/$PKG_PATH/$(basename "$f")"
+    src="$f"
+    if [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared test moved an anchor: update patches/$(basename "$f").edits)."
+      src="$EDIT_TMP/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/src/test/kotlin/$PKG_PATH/$(basename "$f")"
   done
+  rm -rf "$EDIT_TMP"
   # The frame profile's window exists only in the debug and benchmark builds (src/timing).
   for f in "$TEMPLATES"/src/testDebug/kotlin/*.kt; do
+    subst "$f" "$STAGE/src/testDebug/kotlin/$PKG_PATH/$(basename "$f")"
+  done
+  # C16: the line's own tests of that window (the 0.5 line's split; the 0.4 line has none).
+  for f in "$LINE_SRC"/../testDebug/kotlin/*.kt; do
+    [ -f "$f" ] || continue
     subst "$f" "$STAGE/src/testDebug/kotlin/$PKG_PATH/$(basename "$f")"
   done
   # MS4-04: the behavioural checks of the host features the app's line declares, in that line's
@@ -902,6 +956,9 @@ if $EMBED; then
   found "${KOTLIN_VERSION//./\\.}([^0-9]|\$)" || echo "warning: no Kotlin $KOTLIN_VERSION found in $INTO's build: Zipline $ZIPLINE_VERSION's compiler plugin needs Kotlin $KOTLIN_VERSION." >&2
   if [ "$TOOLCHAIN_AGP_MIN" != - ]; then
     echo "note: Keliver $KELIVER_VERSION's libraries need $INTO on AGP $TOOLCHAIN_AGP_MIN or newer (Keliver builds with $TOOLCHAIN_AGP) and compileSdk $TOOLCHAIN_COMPILE_SDK (this module's); AGP $AGP_VERSION's own floor is Gradle $TOOLCHAIN_GRADLE_MIN." >&2
+    if [ -n "$EMBED_AGP_FROM" ] && ! keliver_version_at_least "$EMBED_AGP" "$TOOLCHAIN_AGP_MIN"; then
+      echo "warning: $INTO is on AGP $EMBED_AGP ($EMBED_AGP_FROM), older than $TOOLCHAIN_AGP_MIN: Google's minimum for compileSdk $TOOLCHAIN_COMPILE_SDK is $TOOLCHAIN_AGP_MIN, so update the app's AGP." >&2
+    fi
   fi
   [ -z "$EMBED_KOTLIN_NOTE" ] || echo "$EMBED_KOTLIN_NOTE" >&2
   echo "created $MODULE/ in $INTO — this app's Keliver host, as a library module"
@@ -919,8 +976,12 @@ if $EMBED; then
   echo "                   commit $MODULE/src/main/assets/keliver/portal_ed25519.pub"
   echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
   ac_report
-  [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
+  [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
   echo "next, in YOUR app (nothing of it was changed):"
+  if [ "$TOOLCHAIN_AGP_MIN" != - ]; then
+    echo "  toolchain:            Kotlin $KOTLIN_VERSION, AGP $TOOLCHAIN_AGP_MIN or newer, compileSdk $TOOLCHAIN_COMPILE_SDK"
+    echo "  plugins:              org.jetbrains.kotlin.plugin.compose $KOTLIN_VERSION, $ZIPLINE_PLUGIN_ID $ZIPLINE_VERSION"
+  fi
   echo "  settings.gradle:      include ':$MODULE'"
   echo "  app/build.gradle:     implementation project(':$MODULE')"
   echo "  your Application:     val keliver by lazy { $PACKAGE.KeliverHost.create(this) }   (one per process)"
@@ -928,6 +989,7 @@ if $EMBED; then
   echo "  or a View layout:     $PACKAGE.KeliverView(context).apply { host = keliver }"
   [ -z "$API_BASE_URL" ] || echo "  HostHttp, your client: $PACKAGE.KeliverHost.create(this, $PACKAGE.KeliverConfig.fromBuild(this, requestPolicy = $PACKAGE.RequestPolicy(...), httpClient = yourOkHttpClient))"
   echo "  settings: $MODULE/keliver.properties (or -Pkeliver.bundleServer=...); an http:// server needs YOUR app's cleartext permission in debug"
+  echo "  before each store release: keliver.minSequence in $MODULE/keliver.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
   exit 0
 fi
 
@@ -955,8 +1017,9 @@ echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-android/src/main/assets/keliver/portal_ed25519.pub"
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
 ac_report
-[ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
+[ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
 echo "next:"
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"
+echo "  before each store release: keliver.minSequence in host-android/gradle.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
 echo "  publish a bundle (the relay's POST /publish), then install and launch the host."

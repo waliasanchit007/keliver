@@ -7,12 +7,19 @@
 
 // Library unique name: <dev.keliver:keliver-compose-material3-pickers-widget>
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/GenDatePicker1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3pickers.widget/GenDatePicker1|null[0]
+    abstract val headline // dev.keliver.compose.material3pickers.widget/GenDatePicker1.headline|{}headline[0]
+        abstract fun <get-headline>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3pickers.widget/GenDatePicker1.headline.<get-headline>|<get-headline>(){}[0]
+    abstract val title // dev.keliver.compose.material3pickers.widget/GenDatePicker1.title|{}title[0]
+        abstract fun <get-title>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3pickers.widget/GenDatePicker1.title.<get-title>|<get-title>(){}[0]
+
     abstract fun colors(dev.keliver.compose.material3/DatePickerColors?) // dev.keliver.compose.material3pickers.widget/GenDatePicker1.colors|colors(dev.keliver.compose.material3.DatePickerColors?){}[0]
     abstract fun dateFormatter(dev.keliver.compose.material3/DatePickerFormatter?) // dev.keliver.compose.material3pickers.widget/GenDatePicker1.dateFormatter|dateFormatter(dev.keliver.compose.material3.DatePickerFormatter?){}[0]
+    abstract fun headlinePresent(kotlin/Boolean?) // dev.keliver.compose.material3pickers.widget/GenDatePicker1.headlinePresent|headlinePresent(kotlin.Boolean?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDatePicker1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun showModeToggle(kotlin/Boolean) // dev.keliver.compose.material3pickers.widget/GenDatePicker1.showModeToggle|showModeToggle(kotlin.Boolean){}[0]
     abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.material3pickers.widget/GenDatePicker1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
     abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDatePicker1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun titlePresent(kotlin/Boolean?) // dev.keliver.compose.material3pickers.widget/GenDatePicker1.titlePresent|titlePresent(kotlin.Boolean?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1|null[0]
@@ -27,17 +34,26 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/
     abstract fun dismissButtonPresent(kotlin/Boolean) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.dismissButtonPresent|dismissButtonPresent(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun properties(dev.keliver.compose.ui.window/DialogProperties?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.properties|properties(dev.keliver.compose.ui.window.DialogProperties?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun windowBack(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.windowBack|windowBack(kotlin.Function0<kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/GenDateRangePicker1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1|null[0]
+    abstract val headline // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.headline|{}headline[0]
+        abstract fun <get-headline>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.headline.<get-headline>|<get-headline>(){}[0]
+    abstract val title // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.title|{}title[0]
+        abstract fun <get-title>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.title.<get-title>|<get-title>(){}[0]
+
     abstract fun colors(dev.keliver.compose.material3/DatePickerColors?) // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.colors|colors(dev.keliver.compose.material3.DatePickerColors?){}[0]
     abstract fun dateFormatter(dev.keliver.compose.material3/DatePickerFormatter?) // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.dateFormatter|dateFormatter(dev.keliver.compose.material3.DatePickerFormatter?){}[0]
+    abstract fun headlinePresent(kotlin/Boolean?) // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.headlinePresent|headlinePresent(kotlin.Boolean?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun showModeToggle(kotlin/Boolean) // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.showModeToggle|showModeToggle(kotlin.Boolean){}[0]
     abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
     abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun titlePresent(kotlin/Boolean?) // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1.titlePresent|titlePresent(kotlin.Boolean?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/GenTimeInput1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3pickers.widget/GenTimeInput1|null[0]
@@ -72,7 +88,9 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/
     abstract fun modeToggleButtonPresent(kotlin/Boolean) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.modeToggleButtonPresent|modeToggleButtonPresent(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun properties(dev.keliver.compose.ui.window/DialogProperties?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.properties|properties(dev.keliver.compose.ui.window.DialogProperties?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun windowBack(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.windowBack|windowBack(kotlin.Function0<kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory { // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory|null[0]

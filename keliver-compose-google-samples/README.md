@@ -48,10 +48,9 @@ runs in the guest), `androidx.compose.ui.util.` (the pure-Kotlin library the gue
 already brings) and `androidx.compose.ui.geometry.` (`Offset`, `Size`, `Rect`: the guest's draw scope takes Compose's own
 geometry classes, so a sample's `Offset(1f, 2f)` is the same class in both copies; MS4-51c).
 
-**Stand-ins** (`src/main/resources/standins/`, written beside the copies): `androidx.annotation.Sampled`
-(documentation only, both copies) and, in the guest copy, `dev.keliver.compose.ui.tooling.preview.Preview`
-(the guest API has no generated `@Preview` yet: delete the stand-in when MS4-07 generates one). The opt-in
-markers (`ExperimentalFoundationApi`, `ExperimentalMaterial3Api`, …) are the product's own, generated.
+**Stand-in** (`src/main/resources/standins/`, written beside the copies): `androidx.annotation.Sampled`
+(documentation only, both copies). `@Preview` and the opt-in markers (`ExperimentalFoundationApi`,
+`ExperimentalMaterial3Api`, `ExperimentalLayoutApi`, …) are the product's own.
 
 **[`samples.manifest`](samples.manifest)**: one line per `@Sampled` function, `module/File.kt/name`, its
 class and the reason: `compiles` (compared with native Compose, but for the samples that take arguments, which `report.md` lists); `unpromoted` (it compiles, but no test compares it, and the reason says why: so no
@@ -81,7 +80,7 @@ ignored per file in a Gradle compile task).
 **The probe** (`./gradlew :keliver-compose-google-samples:probeGoogleSamples`, not part of `check` or CI): it
 compiles the native copy of every sample against Compose Multiplatform (desktop) and the guest copy of what is
 left against the product groups' JVM jars (core, material3-pickers, material3-overlays, icons-core,
-icons-extended; never the prototype `keliver-compose-gatea-*`), in-process with the Compose compiler plugin.
+icons-extended), in-process with the Compose compiler plugin.
 Each error is attributed by its line to a declaration or an import; the samples whose closure has one are
 dropped and the rest compiled again until it compiles. It prints the newly compiling, the regressed and the
 class changes, and writes the derived manifest to `build/google-samples-probe/probe.manifest`. The JVM stands

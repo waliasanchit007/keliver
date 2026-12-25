@@ -1,0 +1,8 @@
+The 0.5 line's edit to HostPrefetchTest.kt (Android): the host gives a failure a kind, in an exception of its own (HostHttpFailed), and the
+prefetch's log line names that exception.
+
+@@@FIND
+    assertTrue(logged.toString(), logged.any { "failed (IOException)" in it })
+@@@WITH
+    assertTrue(logged.toString(), logged.any { "failed (HostHttpFailed)" in it })
+@@@END

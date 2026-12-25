@@ -20,6 +20,9 @@ import androidx.compose.runtime.remember
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.ui.Size
+
+internal actual fun platformScreenSize(): Size? = null
 
 // Web has no system back gesture — a no-op dispatcher (mirrors the JVM actual).
 @Composable

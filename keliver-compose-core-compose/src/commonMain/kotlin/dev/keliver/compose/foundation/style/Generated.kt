@@ -5,6 +5,11 @@
 package dev.keliver.compose.foundation.style
 
 
+/** As Compose's `androidx.compose.foundation.style.ExperimentalFoundationStyleApi`: the marker only, so a screen's `@OptIn(ExperimentalFoundationStyleApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalFoundationStyleApi
+
 @Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Style(style1: Any?, style2: Any?): Nothing = throw UnsupportedOperationException()
@@ -80,10 +85,6 @@ public interface CustomStyleScope
 @Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface DrawStyleScope
-
-@Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalFoundationStyleApi
 
 @Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -25,7 +25,6 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiComment
 import org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.psi.KtBlockExpression
-import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /**
  * K3 last review round: a RawCode replacement (`ReplaceRaw`) is accepted only
@@ -74,8 +73,7 @@ object RawCodeEdit {
     if (fileText == null) return null
     val lf = LineEndings.toLf(fileText)
     val rec = Recognizer.recognize(fileName, lf, components, tokens, asComponent) ?: return null
-    val fn = rec.file?.declarations?.filterIsInstance<KtNamedFunction>()
-      ?.firstOrNull { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } } ?: return null
+    val fn = rec.file?.let { f -> with(KindSyntax) { f.composables().firstOrNull() } } ?: return null
     val body = fn.bodyExpression as? KtBlockExpression ?: return null
     val path = pathTo(doc.root, target) ?: return null
     val param = rec.bindingsParam ?: "b"

@@ -162,8 +162,13 @@ public class WidgetNode<out W : Widget<V>, V : Any>(
     public val SetModifiers: WidgetNode<Widget<Any>, Any>.(Modifier) -> Unit = {
       recordChanged()
 
-      it.forEachUnscoped { element ->
-        applier.widgetSystem.apply(widget.value, element)
+      // A guest's widget has no value to apply an element to: its generated `apply` functions do nothing, after a walk over every modifier
+      // the schema has. The elements go to the host with the assignment below.
+      val value = widget.value
+      if (value !== Unit) {
+        it.forEachUnscoped { element ->
+          applier.widgetSystem.apply(value, element)
+        }
       }
 
       widget.modifier = it

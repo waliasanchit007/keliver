@@ -1,0 +1,93 @@
+The 0.5 line's edits to KeliverTiming.kt (C16; docs/DEVICE_HOST.md, "The guest frame profile"): the host takes the guest's composed(), which a
+guest built on library 0.5.0 calls when a composition is done and before it sends the change list. One file for both hosts' KeliverTiming.kt:
+every anchor is in each of them once. Only src/timing (debug, benchmark) has this file; the notiming one is not edited. The clock is
+KeliverTimingClock.kt (android-timing, ios-timing).
+
+@@@FIND
+ * KeliverFrames.kt describes.
+@@@WITH
+ * KeliverFrames.kt describes. A guest on library 0.5.0 adds "compose=… encode=… open-compose=…
+ * open-encode=…": its own time, told from the host's.
+@@@END
+
+@@@FIND
+fun mark(name: String)
+}
+@@@WITH
+fun mark(name: String)
+
+  /**
+   * The guest's composition is done (a frame's, or a starting screen's), its change list not sent
+   * yet. Called by the guest's library from 0.5.0 on; an older guest never calls it.
+   */
+  fun composed()
+}
+@@@END
+
+@@@FIND
+  private val window = FrameWindow()
+@@@WITH
+  private val window = FrameWindow()
+  private var opening: Composition? = null // a screen's start that is running, until its first list; the Zipline thread
+@@@END
+
+@@@FIND
+      frame(guest, ended.lists.size)
+      for (list in ended.lists) changeList(list.lead, list.sink, list.count)
+@@@WITH
+      frame(guest, ended.lists.size, ended.composition.compose)
+      for (list in ended.lists) changeList(list.lead, list.sink, list.count, list.encode)
+@@@END
+
+@@@FIND
+      frame.lists += ChangeListSpans(received - frame.start, sinkNanos, count)
+@@@WITH
+      frame.lists += ChangeListSpans(received - frame.start, sinkNanos, count, frame.composition.encode(received))
+@@@END
+
+@@@FIND
+      sample { changeList(null, sinkNanos, count) }
+@@@WITH
+      val compose = opening?.compose
+      val encode = opening?.encode(received)
+      opening = null
+      sample {
+        changeList(null, sinkNanos, count)
+        if (compose != null && encode != null) opened(compose, encode)
+      }
+@@@END
+
+@@@FIND
+  private object GuestTrace : KeliverTrace {
+@@@WITH
+  private object GuestTrace : KeliverTrace {
+    override fun composed() {
+      val at = timingNanos()
+      (sending?.composition ?: opening)?.composed(at)
+    }
+
+@@@END
+
+@@@FIND
+  private class Frame(val start: Long) {
+@@@WITH
+  private class Frame(val start: Long) {
+    val composition = Composition(start)
+@@@END
+
+@@@FIND
+  private class ChangeListSpans(val lead: Long, val sink: Long, val count: Int)
+@@@WITH
+  private class ChangeListSpans(val lead: Long, val sink: Long, val count: Int, val encode: Long?)
+@@@END
+
+@@@FIND
+      ui.start(FirstFrameHost(host))
+@@@WITH
+      opening = Composition(timingNanos())
+      try {
+        ui.start(FirstFrameHost(host))
+      } finally {
+        opening = null
+      }
+@@@END

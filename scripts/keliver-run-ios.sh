@@ -25,6 +25,8 @@
 # Needs: Xcode (xcodebuild, xcrun simctl), python3, curl. It never publishes, and it
 # touches no simulator but the one chosen.
 set -euo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 SELF="${BASH_SOURCE[0]}"
 while [ -L "$SELF" ]; do
   link="$(readlink "$SELF")"; case "$link" in /*) SELF="$link" ;; *) SELF="$(dirname "$SELF")/$link" ;; esac
@@ -241,7 +243,7 @@ while [ "$t" -lt "$WAIT" ]; do
     *"codeLoadSuccess "*"source=network"*)
       # A host made for another server reached $SERVER only if it says it took the launch's
       # server: a release Kotlin framework ignores it and loads from its own BUNDLE_SERVER.
-      if [ -n "$LAUNCH_SERVER" ] && ! hostlog | grep -qF "bundle server from the launch environment (a debug build): $LAUNCH_SERVER"; then
+      if [ -n "$LAUNCH_SERVER" ] && ! hostlog | grepq -qF "bundle server from the launch environment (a debug build): $LAUNCH_SERVER"; then
         outcome=notoverridden
       else
         outcome=ok

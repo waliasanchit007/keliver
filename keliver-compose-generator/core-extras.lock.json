@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 10,
+  "level": 13,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -278,6 +278,66 @@
           "default": false
         }
       }
+    },
+    "511": {
+      "name": "ExtraThemeScope",
+      "since": 13,
+      "members": {
+        "property:1": {
+          "name": "materialTheme",
+          "type": "kotlin.Boolean",
+          "since": 13,
+          "default": true
+        },
+        "property:2": {
+          "name": "colorScheme",
+          "type": "dev.keliver.compose.material3.ColorScheme?",
+          "since": 13,
+          "default": true
+        },
+        "property:3": {
+          "name": "typography",
+          "type": "dev.keliver.compose.material3.Typography?",
+          "since": 13,
+          "default": true
+        },
+        "property:4": {
+          "name": "shapes",
+          "type": "dev.keliver.compose.material3.Shapes?",
+          "since": 13,
+          "default": true
+        },
+        "property:5": {
+          "name": "contentColor",
+          "type": "dev.keliver.compose.ui.graphics.Color?",
+          "since": 13,
+          "default": true
+        },
+        "property:6": {
+          "name": "textStyle",
+          "type": "dev.keliver.compose.ui.text.TextStyle?",
+          "since": 13,
+          "default": true
+        },
+        "property:7": {
+          "name": "textStyleMerges",
+          "type": "kotlin.Boolean",
+          "since": 13,
+          "default": true
+        },
+        "property:8": {
+          "name": "minimumInteractiveComponentSize",
+          "type": "dev.keliver.compose.ui.unit.Dp?",
+          "since": 13,
+          "default": true
+        },
+        "children:1": {
+          "name": "content",
+          "type": "",
+          "since": 13,
+          "default": false
+        }
+      }
     }
   },
   "modifiers": {
@@ -289,7 +349,8 @@
           "name": "label",
           "type": "kotlin.String",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "\"\""
         },
         "property:param": {
           "name": "param",
@@ -517,7 +578,8 @@
           "name": "actions",
           "type": "kotlin.String",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "\"[]\""
         },
         "property:block": {
           "name": "block",
@@ -535,31 +597,36 @@
           "name": "hasHorizontalRange",
           "type": "kotlin.Boolean",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "false"
         },
         "property:hasVerticalRange": {
           "name": "hasVerticalRange",
           "type": "kotlin.Boolean",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "false"
         },
         "property:horizontalMaxValue": {
           "name": "horizontalMaxValue",
           "type": "kotlin.Float",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "0f"
         },
         "property:horizontalReverse": {
           "name": "horizontalReverse",
           "type": "kotlin.Boolean",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "false"
         },
         "property:horizontalValue": {
           "name": "horizontalValue",
           "type": "kotlin.Float",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "0f"
         },
         "property:mergeDescendants": {
           "name": "mergeDescendants",
@@ -571,25 +638,29 @@
           "name": "onAction",
           "type": "kotlin.Int",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "-1"
         },
         "property:verticalMaxValue": {
           "name": "verticalMaxValue",
           "type": "kotlin.Float",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "0f"
         },
         "property:verticalReverse": {
           "name": "verticalReverse",
           "type": "kotlin.Boolean",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "false"
         },
         "property:verticalValue": {
           "name": "verticalValue",
           "type": "kotlin.Float",
           "since": 1,
-          "default": true
+          "default": true,
+          "value": "0f"
         }
       }
     },
@@ -693,6 +764,13 @@
       "name": "ExtraTransformable",
       "since": 1,
       "members": {
+        "property:canPan": {
+          "name": "canPan",
+          "type": "kotlin.Int",
+          "since": 11,
+          "default": true,
+          "value": "-1"
+        },
         "property:enabled": {
           "name": "enabled",
           "type": "kotlin.Boolean",
@@ -727,7 +805,8 @@
           "name": "fling",
           "type": "kotlin.String",
           "since": 3,
-          "default": true
+          "default": true,
+          "value": "\"\""
         },
         "property:onEvent": {
           "name": "onEvent",
@@ -793,7 +872,8 @@
           "name": "boundsTransform",
           "type": "kotlin.String",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "\"\""
         },
         "property:key": {
           "name": "key",
@@ -817,13 +897,15 @@
           "name": "placeholderSize",
           "type": "kotlin.Int",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "0"
         },
         "property:renderInOverlayDuringTransition": {
           "name": "renderInOverlayDuringTransition",
           "type": "kotlin.Boolean",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "true"
         },
         "property:visibility": {
           "name": "visibility",
@@ -835,13 +917,15 @@
           "name": "visible",
           "type": "kotlin.Boolean",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "true"
         },
         "property:zIndexInOverlay": {
           "name": "zIndexInOverlay",
           "type": "kotlin.Float",
           "since": 2,
-          "default": true
+          "default": true,
+          "value": "0f"
         }
       }
     },
@@ -877,7 +961,8 @@
           "name": "enabled",
           "type": "kotlin.Boolean",
           "since": 8,
-          "default": true
+          "default": true,
+          "value": "true"
         }
       }
     },
@@ -928,6 +1013,33 @@
           "default": false
         }
       }
+    },
+    "524": {
+      "name": "ExtraScrollStateReport",
+      "since": 12,
+      "members": {
+        "property:onReport": {
+          "name": "onReport",
+          "type": "kotlin.Int",
+          "since": 12,
+          "default": true,
+          "value": "-1"
+        },
+        "property:state": {
+          "name": "state",
+          "type": "kotlin.String",
+          "since": 12,
+          "default": true,
+          "value": "\"\""
+        },
+        "property:stateId": {
+          "name": "stateId",
+          "type": "kotlin.String",
+          "since": 12,
+          "default": true,
+          "value": "\"\""
+        }
+      }
     }
   },
   "jsonShapes": {
@@ -935,6 +1047,7 @@
     "modifier:516:property:fling": "{\"pt\":[[Float,Float]],\"spec\":AnimationSpecWire}",
     "modifier:518:property:boundsTransform": "\"\"",
     "modifier:522:property:commands": "{\"1:openUri\":{\"uri\":String},\"2:setClipboardText\":{\"text\":String|null},\"3:showKeyboard\":{},\"4:hideKeyboard\":{},\"5:performHapticFeedback\":{\"type\":Int}} haptic 0:LongPress,1:TextHandleMove,2:Confirm,3:ContextClick,4:GestureEnd,5:GestureThresholdActivate,6:Reject,7:SegmentFrequentTick,8:SegmentTick,9:ToggleOff,10:ToggleOn,11:VirtualKey,12:KeyboardTap",
+    "modifier:524:property:state": "RemoteObjectWire",
     "widget:502:property:3": "[{\"t\":token,\"o\":\"bind\"|\"noNavigation\"|\"otherKind\"|\"cancelled\",\"k\":entryKey}]",
     "widget:502:property:4": "{\"t\":token,\"e\":{entryKey:epoch}}",
     "widget:505:property:2": "{\"enter\":EnterTransitionCodec,\"exit\":ExitTransitionCodec,\"size\":{\"spec\":AnimationSpecWire,\"clip\":Boolean}|null,\"z\":Float}"

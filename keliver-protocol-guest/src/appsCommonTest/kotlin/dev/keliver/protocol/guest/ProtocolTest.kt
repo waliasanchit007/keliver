@@ -17,8 +17,10 @@ package dev.keliver.protocol.guest
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import assertk.assertThat
@@ -51,7 +53,6 @@ import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.ui.basic.compose.Text
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.fail
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -296,18 +297,7 @@ class ProtocolTest {
     )
   }
 
-  // QUARANTINED (task #45 / docs/KNOWN_BUGS.md U14). movableContentOf moved
-  // between two different parents in ONE recomposition should reuse the node
-  // (Remove(detach=true) + re-Add the same id); on the pinned toolchain
-  // (Kotlin 2.2.0 compose-compiler + JetBrains Compose runtime 1.8.2) it
-  // recreates instead (every Remove is detach=false, no re-Add) — VERIFIED
-  // 2026-06-07 via jvmTest. NOT a keliver defect: the identical tests are
-  // enabled+passing on upstream cashapp/redwood trunk, and an Applier cannot
-  // turn a runtime Create into a reuse. CMP 1.8.2 == androidx 1.8.2; the reuse
-  // fixes are in compose-runtime 1.9.x/1.10.x, so the fix is a compose-toolchain
-  // bump deferred (it cascades into a Kotlin bump the 0.1.x line pins away from).
-  // Re-test recipe + full rationale in KNOWN_BUGS.md U14.
-  @Ignore
+  // docs/KNOWN_BUGS.md U14: this and multipleMovableContentButOnlyOneReused were ignored until 0.5.0.
   @Test fun movableContentSameRecomposition() = runTest {
     val (composition) = testProtocolComposition()
 
@@ -361,8 +351,6 @@ class ProtocolTest {
     )
   }
 
-  // QUARANTINED (task #45 / docs/KNOWN_BUGS.md U14): see movableContentSameRecomposition.
-  @Ignore
   @Test fun multipleMovableContentButOnlyOneReused() = runTest {
     val (composition) = testProtocolComposition()
 
@@ -398,6 +386,88 @@ class ProtocolTest {
       ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = true),
       ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
       ChildrenChange.Add(Id.Root, ChildrenTag.Root, Id(2), 0),
+    )
+  }
+
+  /** Compose removes both siblings in one call; the host takes the changes one by one, each at index 0, so the first is the first sibling's. */
+  @Test fun onlyTheSecondOfTwoSiblingsMoves() = runTest {
+    val (composition) = testProtocolComposition()
+
+    var wide by mutableStateOf(false)
+    composition.setContent {
+      val header = remember { movableContentOf { Text("header") } }
+      val details = remember { movableContentOf { Text("details") } }
+      if (wide) {
+        Row { details() }
+      } else {
+        header()
+        details()
+      }
+    }
+    composition.awaitSnapshot()
+
+    wide = true
+    assertThat(composition.awaitSnapshot().filter { it !is ValueChange }).containsExactly(
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = true),
+      Create(Id(3), WidgetTag(2000001)),
+      ChildrenChange.Add(Id.Root, ChildrenTag.Root, Id(3), 0),
+      ChildrenChange.Add(Id(3), ChildrenTag(1), Id(2), 0),
+    )
+  }
+
+  /**
+   * When a keyed row goes and others stay, Compose removes the row and then takes the player out of it. The host has forgotten the row by
+   * then, so the player's change goes first.
+   */
+  @Test fun contentMovesOutOfAKeyedRowThatIsRemoved() = runTest {
+    val (composition) = testProtocolComposition()
+
+    var rows by mutableStateOf(listOf(1, 2))
+    composition.setContent {
+      val player = remember { movableContentOf { Text("player") } }
+      for (row in rows) {
+        key(row) {
+          Row { Row { if (row == 1) player() } }
+        }
+      }
+      if (1 !in rows) player()
+    }
+    val first = composition.awaitSnapshot()
+    val player = first.filterIsInstance<Create>().single { it.tag != WidgetTag(2000001) }.id
+    val parent = first.filterIsInstance<ChildrenChange.Add>().single { it.childId == player }.id
+
+    rows = listOf(2)
+    assertThat(composition.awaitSnapshot().filterIsInstance<ChildrenChange>()).containsExactly(
+      ChildrenChange.Remove(parent, ChildrenTag(1), 0, detach = true),
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
+      ChildrenChange.Add(Id.Root, ChildrenTag.Root, player, 1),
+    )
+  }
+
+  @Test fun onlyTheFirstOfTwoSiblingsMoves() = runTest {
+    val (composition) = testProtocolComposition()
+
+    var wide by mutableStateOf(false)
+    composition.setContent {
+      val header = remember { movableContentOf { Text("header") } }
+      val details = remember { movableContentOf { Text("details") } }
+      if (wide) {
+        Row { header() }
+      } else {
+        header()
+        details()
+      }
+    }
+    composition.awaitSnapshot()
+
+    wide = true
+    assertThat(composition.awaitSnapshot().filter { it !is ValueChange }).containsExactly(
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = true),
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
+      Create(Id(3), WidgetTag(2000001)),
+      ChildrenChange.Add(Id.Root, ChildrenTag.Root, Id(3), 0),
+      ChildrenChange.Add(Id(3), ChildrenTag(1), Id(1), 0),
     )
   }
 

@@ -99,7 +99,9 @@ class ContainersTest {
     assertTrue("public object PullToRefreshDefaults {" in pullGuest)
     assertTrue("  public fun Indicator(" in pullGuest)
     assertEquals(1, Regex("""public fun PullToRefreshBox\(""").findAll(pullGuest).count(), "no error overload beside it")
-    assertFalse("it is a composable that draws, not a value" in pullGuest)
+    assertFalse("`PullToRefreshDefaults.Indicator`: it is" in pullGuest)
+    // A member of the object that is not a widget is a described error, not an unresolved name (§53).
+    assertTrue("`PullToRefreshDefaults.IndicatorBox`: it is a composable that draws, not a value" in pullGuest)
     // The object is declared once, in core's guest: members the defaults name (`indicatorColor`) are in it, and values has no copy.
     assertTrue("public val indicatorColor: dev.keliver.compose.ui.graphics.Color" in pullGuest)
     assertFalse(File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/pulltorefresh/GeneratedDefaults.kt").exists(), "an object has one declaration")
@@ -166,9 +168,9 @@ class ContainersTest {
       }
     }
     // This guard (rv-403) found five older wire entries for a `border` parameter nothing sends (the chips and
-    // OutlinedIconToggleButton: no schema tag, no host property, passing it is the error overload), left by a level-10
-    // work-in-progress generation because a lock never drops a wire entry. They were removed while locks are still free
-    // (before 0.5.0), so the list of problems is empty: a new untagged wire parameter fails.
+    // OutlinedIconToggleButton: no schema tag, no host property, passing it was the error overload), left by a level-10
+    // work-in-progress generation because a lock never drops a wire entry. They were removed while locks were still free
+    // (before 0.5.0; MS4-08 added the parameter itself at level 36), so the list of problems is empty: a new untagged wire parameter fails.
     assertEquals(emptyList(), problems)
   }
 

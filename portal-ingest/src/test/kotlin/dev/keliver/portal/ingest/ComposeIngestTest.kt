@@ -114,7 +114,7 @@ class ComposeIngestTest {
     assertEquals(setOf("core", "coil", "material3-pickers", "material3-overlays"), (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
   }
 
-  @Test fun theGateASampleLeavesItsImperativeLoopAsRawCode() {
+  @Test fun theEd0SampleLeavesItsImperativeLoopAsRawCode() {
     val rec = recognize(ComposeFixtures.sampleCard, "SampleCard.kt", asComponent = true)
     assertEquals(1, raws(rec.root).size)
     assertEquals(1, rec.rawReasons.size)
@@ -344,7 +344,7 @@ class ComposeIngestTest {
     """.trimIndent()
     // Two star imports that each give a generated `Text`: the compiler refuses it.
     val twoTexts = ComposeCatalog.parse(
-      ComposeFixtures.gateAJson,
+      ComposeFixtures.ed0Json,
       """{"group": "ed0-dup", "widgets": [{"name": "Text", "compose": "androidx.compose.foundation.text.BasicText", "guest": "dev.keliver.compose.foundation.text.Text", "palette": "x", "tag": 103, "schemaClass": "GenText103", "params": [{"name": "text", "kind": "string", "type": "kotlin.String"}]}], "modifiers": []}""",
     )
     val ambiguous = ComposeIngest.with(twoTexts) {

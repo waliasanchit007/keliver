@@ -12,6 +12,8 @@
 # corpusFilter (a substring of a sample id) only those samples run, for a look, and there is no verdict on them.
 # Needs one adb device (ANDROID_SERIAL picks it) and JAVA_HOME at JDK 17.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd "$HERE/.." && pwd -P)"
 EV="$(mkdir -p "${1:?usage: $0 <evidence-dir> [corpusFilter]}" && cd "$1" && pwd -P)"
@@ -21,11 +23,11 @@ cd "$REPO" || exit 2
 adb start-server >/dev/null 2>&1
 # A local run with no emulator up: the third argument names an AVD to boot headless (CI's emulator runner boots its own).
 AVD="${3:-}"
-if [ -n "$AVD" ] && ! adb devices | awk 'NR>1 && $2=="device"' | grep -q .; then
+if [ -n "$AVD" ] && ! adb devices | awk 'NR>1 && $2=="device"' | grepq -q .; then
   EMU="${ANDROID_HOME:-$HOME/Library/Android/sdk}/emulator/emulator"
   nohup "$EMU" -avd "$AVD" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$EV/emulator.log" 2>&1 &
   echo "booting $AVD (log: $EV/emulator.log)"
-  for _ in $(seq 1 90); do adb devices | awk 'NR>1 && $2=="device"' | grep -q . && break; sleep 2; done
+  for _ in $(seq 1 90); do adb devices | awk 'NR>1 && $2=="device"' | grepq -q . && break; sleep 2; done
 fi
 SERIAL="${ANDROID_SERIAL:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}"
 [ -n "$SERIAL" ] || { echo "corpus-golden-android: no adb device" >&2; exit 2; }

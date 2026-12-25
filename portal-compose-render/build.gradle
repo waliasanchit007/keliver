@@ -1,7 +1,7 @@
 // The editor canvas for Compose-shaped screens (docs/ED0_SPIKE.md, MS4-30). A document read from
 // Compose-shaped code (portal-ingest) is drawn by calling the generated guest stubs of the PRODUCT
 // groups (core, coil, material3-pickers, material3-overlays and the icons), so its changes travel the
-// protocol into the generated host renderers as a device's do. No prototype (gatea) and no legacy
+// protocol into the generated host renderers as a device's do. No legacy
 // keliver-material module is linked.
 // src/commonMain/…/GeneratedEditorRender_<Group>.kt (each group's interpreter) and Generated.kt (the
 // dispatcher over them) are written by :keliver-compose-generator:generateComposeApi; the rest is
@@ -111,6 +111,10 @@ kotlin {
         implementation rootProject.ext.skikoHostRuntime()
         implementation libs.kotlinx.coroutines.test
       }
+    }
+    // The canvas builds the guest's values from a document's (BrushSource.kt, ComposeCanvas.kt): the codecs and reference tables.
+    configureEach {
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
     }
   }
 }

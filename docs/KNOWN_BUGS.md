@@ -917,9 +917,9 @@ differs from Compose, each a compile error or a documented difference, not a sil
   - **The hand `TextStyle` is complete (review round).** Every field Compose's has, with `copy`, `merge`, `plus`,
     `toSpanStyle`, `toParagraphStyle` (§38). The portal's ingest recognizes only the first nine arguments of `TextStyle(…)`
     (the rest stays RawCode), and `ComposeValues.spellTextStyle` ends in `else -> error(k)`, so a write-back value that
-    carried a newer key would throw instead of being refused (the editor cannot produce one today); the generated prototype
-    host (`keliver-compose-gatea-composeui`) reads only the first nine. Costed in ROADMAP ("TextStyle's remaining fields in
-    the ingest") and the MS4-49b row. Unknown keys inside a text style's `set` are reported by the host as an annotated
+    carried a newer key would throw instead of being refused (the editor cannot produce one today). The ingest half is done
+    since (PR #522; ROADMAP, "TextStyle's remaining fields in the ingest"), and the prototype host that read only nine is
+    deleted (MS4-40 S5). Unknown keys inside a text style's `set` are reported by the host as an annotated
     string's are. Compose's public field-wise `TextStyle.merge(color = …, fontSize = …, …)` overload is not mirrored (a
     compile error in the guest, not a silent difference).
   - **`Stroke(pathEffect = …)`** is Compose's since design §45.6 (review of #573): `PathEffect` is one class; corner, chain and (design §46b, values level 4) dash cross; a dash inside a text style's `drawStyle` is still refused (the frozen wire has no slot).
@@ -929,9 +929,9 @@ differs from Compose, each a compile error or a documented difference, not a sil
     infinite (a gradient's default end, the default radius) crosses as JSON null. A `SolidColor` brush is a colour, as in Compose.
   - **`LineBreak` is its three presets** (`Simple`, `Heading`, `Paragraph`, plus `Unspecified`): Compose 1.12's strategy,
     strictness and word-break parts are not public API, so `LineBreak(strategy, strictness, wordBreak)` is not mirrored.
-  - **`LocaleList` and `Locale` take tags only** (`Locale(languageTag)`, `LocaleList("ja-JP, en")`); `Locale.current` and
-    `LocaleList.current` (the device's locale, a host fact) are not mirrored. `Locale` exposes `language` and
-    `toLanguageTag()` only.
+  - **`LocaleList` and `Locale` are made from tags** (`Locale(languageTag)`, `LocaleList("ja-JP, en")`), or are the device's
+    (`Locale.current`, `LocaleList.current`, `LocalLocale`, `LocalLocaleList`: design §47). `Locale.platformLocale` is not
+    mirrored. A guest cannot provide a locale or a layout direction (`LocalLayoutDirection provides …` is a compile error with the reason).
   - **Fields whose effect depends on the font or the engine** draw what native Compose draws on the same host: `fontSynthesis`,
     `fontFeatureSettings`, `localeList`, `hyphens` and `textMotion` are not asserted to change a pixel with the test
     fonts (the pixel gate holds, 0 differing, and what the host reads is asserted equal to Compose's value).
@@ -1058,12 +1058,8 @@ differs from Compose, each a compile error or a documented difference, not a sil
   host draws the form's fallback while its own state has no offset (NaN).
 - **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
   `() -> Dp`/`() -> Color`/`() -> Int` parameters.
-- **`Modifier.absoluteOffset()` with no arguments** gets Kotlin's "no value passed for parameter `x`", not Keliver's
-  message: the error stub for the `Dp` overload (`absoluteOffset(x: Any?, y: Any? = null)`) keeps its first parameter
-  required because the name is taken (the generic rule, `ErrorStubs.functionStub`, which avoids ties with the real
-  overload), and its message still says `absoluteOffset` is not in the generated API although the lambda overload is.
-  Passing `x` reaches the message. Narrowing the rule to names whose real overload is callable without arguments is a
-  generator change for MS4-51b's remainder.
+- **`Modifier.absoluteOffset()` with no arguments: FIXED.** The stub rule was narrowed to names whose real overload is
+  callable without arguments, and since design §53 `absoluteOffset(x, y)` is a function of the guest, with Compose's defaults.
 
 Owner: MS4-51b's remainder (the MS4_PLAN row).
 
@@ -1074,7 +1070,7 @@ are snapshots: the number Compose's jar held at generation. A host on a newer Co
 at its default (the host evaluates the default), but a guest that READS the constant (`Modifier.size(ButtonDefaults.IconSize)`)
 keeps the old one until the guest is regenerated against the new Compose (the same bound as every snapshot, design §5). Not mirrored,
 each with its ERROR stub: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap` and `.ProgressAnimationSpec`,
-`WideNavigationRailDefaults.ModalExpandedProperties`, `DatePickerDefaults.YearRange` and `.AllDates`, and `TooltipDefaults.caretSize`
+`WideNavigationRailDefaults.ModalExpandedProperties`, and `TooltipDefaults.caretSize`
 (`DpSize`); and `PagerDefaults.BeyondViewportPageCount`, deferred (reading it would make Pager's `beyondViewportPageCount` a wire
 property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndicatorSize` are mirrored from their design tokens
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
@@ -1111,7 +1107,8 @@ naming the host-side connections). A guest object passed to `Modifier.nestedScro
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
 once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
 **Slice 2 (design §41.1):** (7) a guest `transformable` is told its zoom, pan and rotation one guest frame late, as a drag is (U64 (1));
-`isTransformInProgress` too: a short pinch's start and end can reach the guest in one frame, so a recomposition may never see `true`. (8) A top app bar scroll behaviour's `state` is the guest's observed proxy: `collapsedFraction`,
+`isTransformInProgress` too: a short pinch's start and end can reach the guest in one frame, so a recomposition may never see `true`;
+its `canPan` is answered in advance per direction, for a movement of one pixel (one that asks for a distance is reported; design §49). (8) A top app bar scroll behaviour's `state` is the guest's observed proxy: `collapsedFraction`,
 `heightOffset` and `contentOffset` the guest reads are the host's as of the last report (at most one a frame), so a guest visual
 that follows the collapse lags it by a frame; the bar itself collapses on the host in the same frame. A guest write to `state.heightOffset`
 is a command that is not awaited. (9) `pinnedScrollBehavior(state)` and the other two take only the state: `canScroll`, `snapAnimationSpec`
@@ -3498,82 +3495,37 @@ underlying stdlib-serializer codegen bug fixed (PR #64).
 
 ---
 
-### U14. `movableContentOf` reuse across different parents recreates nodes (2 quarantined ProtocolTest)
+### U14. `movableContentOf` moved to another parent ended the screen — FIXED in 0.5.0 (2 quarantined `ProtocolTest`s run again)
 
-**Symptom.** When `movableContentOf` content moves between *different* parent
-appliers (e.g. `Row` → `Column`), the moved widget is **recreated**
-(`Create` + `Remove(detach=false)`) instead of **moved**
-(`Remove(detach=true)` + re-`Add` of the same widget id). Two inherited Redwood
-tests in `dev.keliver.protocol.guest.ProtocolTest` assert the reuse path and
-fail: `movableContentSameRecomposition`, `multipleMovableContentButOnlyOneReused`.
-They are `@Ignore`-quarantined so CI stays green; see task #45.
+**Symptom.** When `movableContentOf` content moves to another parent in one recomposition (a `Row` on a wide window, a `Column` on a
+narrow one), the guest threw `Host v… does not support widget re-attach` while it applied the changes. An exception there ends the
+guest's composition, so the screen stopped. Two inherited Redwood tests in `dev.keliver.protocol.guest.ProtocolTest` assert the move and
+failed: `movableContentSameRecomposition`, `multipleMovableContentButOnlyOneReused`. They were ignored from 2026-05-31 until this fix.
 
-**First surfaced 2026-05-31**, when CI first actually executed the gated
-`-PkeliverWithTestApp` suite — the cloud runner never ran it (Actions billing),
-so the self-hosted-runner shift is what exposed it. Reproduces deterministically.
+**Cause: a version check that could never pass.** Redwood added the move to its protocol (`Remove(detach = true)`, then `Add` with the
+same id) in its version 0.17, and a guest refused to send it to a host older than that. Keliver kept the check and started its own version
+numbers at 0.1, so every Keliver host (0.4.1, 0.5.0) reported a version "older than 0.17" and was refused, although every one of them has the
+receiving half. The guest threw at the re-`Add`, before it marked the `Remove` as a detach: that is why a failed run's changes held only
+`Remove(detach = false)` and no `Add`.
 
-**Verified 2026-06-07** by un-quarantining both tests and running
-`./gradlew :keliver-protocol-guest:jvmTest -PkeliverWithTestApp --tests '*ProtocolTest'`
-(8 tests, 2 fail, deterministic). The captured wire for
-`multipleMovableContentButOnlyOneReused` is three `Remove(detach=false)` and
-*nothing else*, where the contract expects
-`Remove(false), Remove(detach=true), Remove(false), Add(sameId)` — i.e. every
-removal is a destroy and the surviving node is never re-attached. The reuse path
-never fires. The 6 other `ProtocolTest` cases pass, including
-`movableContentMultipleRecompositions` (which correctly expects `detach=false`).
+**What this entry said before, and why it was wrong.** From 2026-06-07 it blamed the Compose toolchain ("the runtime hands the adapter a
+freshly created node"), rated the bug low to moderate ("the UI still renders") and waited for a Compose upgrade. The upgrades of 2026-11-10
+(CMP 1.11.1) and 2026-12-16 (CMP 1.12.2) changed nothing. Both runs recorded the changes that were missing, and neither recorded the
+exception behind them.
 
-**Root cause: toolchain-version coupling, NOT a keliver code defect.** Three
-independent facts pin this down:
+**Fix.** The check is gone from both guest adapters (the JVM's and the JavaScript one that ships), with `hostSupportsRemoveDetach`. The
+moved widgets keep their ids, and what they remember stays with them. Tests: the two `ProtocolTest`s; the JavaScript adapter against the JVM's
+(`FastGuestProtocolAdapterTest.consistentWithDefaultGuestProtocolAdapterForAMovedWidget`); and through the generated widgets and renderers,
+`MovableContentTest`. State the HOST keeps for a moved widget (a scroll in progress, an animation) starts again in its new parent.
 
-1. The *identical* inherited tests are **enabled and passing on upstream
-   cashapp/redwood trunk** (added by [PR #2510](https://github.com/cashapp/redwood/pull/2510),
-   Jake Wharton's `detach` design, closing #1902). Same test, same protocol code,
-   different toolchain → different result. So it is not the test or the protocol
-   that is wrong.
-2. keliver's `NodeApplier` and `DefaultGuestProtocolAdapter` are upstream-
-   unchanged. An `Applier` only *executes* the ops the compose runtime emits — it
-   cannot turn a runtime `Create` back into a reuse. The divergence is therefore
-   *upstream of the Applier* (runtime/compiler), and **no Applier-side edit can
-   fix it** (an Applier audit against the contract found nothing to change).
-3. CMP 1.8.2 == androidx Compose 1.8.2 (JetBrains' fork carries platform patches,
-   not movable-content semantics). The genuine movable-content reuse fixes landed
-   in compose-runtime **1.9.x / 1.10.x** — *after* the pinned 1.8.2.
+**Two more causes, found in review and fixed with it.** Each made the host reject the update or move the wrong widget:
+- Two siblings that Compose removes in one call were written in reverse, so when only one of them moved, the other's id was kept.
+- When a `key(…)` row goes, others beside it stay, and movable content leaves it, Compose removes the row first and takes the content out
+  of it afterwards. The host has forgotten the row by then. The guest now sends such a change before the row's remove.
 
-Mechanically: `DefaultGuestProtocolAdapter.appendAdd` upgrades a prior `Remove`
-to `detach=true` only when the re-added child is the *same* `ProtocolWidget`
-instance (`removeIndex` set); on this toolchain the runtime hands it a freshly
-created node, so that signal never fires.
-
-**Severity: low-to-moderate.** The UI still renders; the only loss is node
-*identity* (and any host-side widget state bound to it — scroll offset, animation)
-on `movableContentOf` moves between *different* parents in a *single*
-recomposition. Multi-recomposition moves (content fully leaves the tree and
-returns) already recreate by design and pass.
-
-**Decision: keep quarantined; defer the fix to the next compose-toolchain bump.**
-The fix is a compose toolchain carrying the post-1.8.2 reuse fixes, which cascades
-into a Kotlin bump (Compose 1.9.x wants Kotlin 2.3.x) that the published `0.1.x`
-line — pinned around Kotlin 2.2.0 / KSP 2.2.0-2.0.2 / Zipline 1.26.0 for stability
-— deliberately avoids. Spending that churn to recover node identity on one rare
-UI pattern is not worth destabilizing the released line.
-
-**Tripwire.** Whenever keliver next bumps Kotlin/compose (for any reason), re-run
-the recipe above and drop the two `@Ignore`s if they pass — the toolchain cost is
-then already amortized. Tracked as task #45.
-
-**Re-run 2026-11-10 on the Kotlin 2.4.20 / CMP 1.11.1 upgrade (#222): still
-fails, identically.** The tripwire fired and disproved the toolchain theory above:
-with the post-1.8.2 runtime both tests fail as before, every removal a
-`Remove(detach=false)` and no re-`Add`. So a newer Compose runtime does **not** fix
-this. **The quarantine stays and the root cause is open again**; point 3 above and
-the "defer to the next compose-toolchain bump" decision no longer hold.
-
-**Re-run 2026-12-16 (C12 prep, main `a2436bd46`, Kotlin 2.4.21 / CMP 1.12.2): still
-fails, identically.** Both `@Ignore`s removed locally (not committed) and
-`:keliver-protocol-guest:jvmTest -PkeliverWithTestApp --tests '*ProtocolTest'` run: 8 tests,
-2 failed (the same two), every `Remove` `detach=false`, no re-`Add`. Output in
-[`docs/superpowers/evidence/c2-c12/c2-api-diff-2026-12-16.md`](superpowers/evidence/c2-c12/c2-api-diff-2026-12-16.md).
-The quarantine stays; the candidate repeats the run.
+`RandomMovesTest` (keliver-testing) found the second: 3000 fixed sessions of random moves, inserts and removes, where the host's tree must be
+plain Compose's after every frame and no id may leak. In 9 of them Compose's own runtime (1.12.2) throws an internal error with a plain tree,
+without Keliver.
 
 **Owner.** Keliver.
 
@@ -3591,6 +3543,13 @@ invariant (cache is under `Library/Caches`, not the sandbox root) rather than th
 itself. **Consumers** that shipped the `cacheName = "Library/Caches/<name>"` workaround
 must revert to a plain `cacheName` when adopting this build, or the platform's new
 `Library/Caches` prefix will double into a non-writable path.
+**Since 0.5.0** the directory is `<sandbox>/Library/Application Support/<name>`, excluded from backup: iOS may delete
+`Library/Caches` while the app is not running, and an app opened offline then had no bundle. An existing cache is moved
+there once, when the host first makes its cache; a start that cannot move it (a full disk) uses it where it is, and the next
+start tries again. **An app updated from 0.4.x to 0.5 while offline shows the unavailable screen all the same, by design**
+(Android too): the kept bundle was compiled for 0.4's engine (QuickJS 2021), which 0.5's (QuickJS 2026) does not run, so the
+host does not start it (`lastGoodForEngine`, `BundleIndex.kt`). The first lookup that gets an answer loads a bundle for the new
+engine, and from then on the app opens offline again.
 
 Original report retained below for context.
 
@@ -3729,9 +3688,9 @@ What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
 
 This is accepted for 0.5.0 (maintainer's ruling 2026-12-09, as the MS4-20b reversal mismatch the owner accepted on 2026-12-05).
 Also different: `label` does not reach the host (N5), a `SizeTransform` whose spec depends on the measured sizes is an error
-(the guest probes three sizes and refuses a spec that differs), `slideInVertically { it }` style offset lambdas and the
-`initialOffset`/`targetOffset` lambdas of `slideIntoContainer`/`slideOutOfContainer` are compile errors (the container's size is
-a host measurement), and `Transition<S>.AnimatedContent` / `Transition<S>.Crossfade` stay error stubs.
+(the guest probes three sizes and refuses a spec that differs), a slide's offset lambda that is not `k * size + c` is an error where
+the transition is made (every slide takes its lambda since design §48; the size is a host measurement), and
+`Transition<S>.AnimatedContent` / `Transition<S>.Crossfade` stay error stubs.
 
 Do: put a state that must keep running in the leaving content on the host (an animated reference), keep guest state that must
 survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c
@@ -3808,7 +3767,9 @@ last index (a viewport of exactly 3 pages, or 16 rows or 16 cells in a grid; any
 
 **Fix (`LazyDsl.kt`, `LazyWindow`):** `onViewport` counts a report the loaded window does not cover (`uncoveredReports`, snapshot state), and `update` reads it, so exactly such a report recomposes the list and `loadRange` then loads what is shown. A covered
 report recomposes nothing (`FirstViewportReportTest.aCoveredReportSendsNoBatch`: a five-row list sends one batch), and only `onViewport` bumps the count, never `update`, so it cannot loop. No API changed (`apiCheck` is clean).
-The prototype's copy (`keliver-compose-gatea-compose`'s `LazyDsl.kt`, not on Maven Central) still has the bug; MS4-40 retires it.
+The prototype's copy (`keliver-compose-gatea-compose`'s `LazyDsl.kt`, never on Maven Central) had the bug too; MS4-40 S5 deleted it.
+**Since 2026-12-24** the count is `LazyWindow.reports`: it also counts a report of another viewport, and it is the window's only snapshot state. The strategy's own fields are plain, so one row of scrolling is one pass and one new row (`LazyWindowScrollTest`);
+before, the strategy wrote state while the list composed and each step composed the list four times.
 
 **The Android harness** (`CorpusGoldenAndroidTest`) also changed, and is not the proof: it tells the guest its density and theme once, in the first composition (the theme snapshot is read from a first frame, the guest is created after it, the configuration is never set again), and a picture settles
 only when no event reached the guest and the guest sent no batch in the round; a row that hits the settle cap fails as "not settled". **Not yet confirmed on a device:** the dispatch of `corpus-golden.yml` on the PR's branch must show both pagers equal.
@@ -4017,10 +3978,27 @@ A fix would send the edit as a change against the text the guest read (a version
 so the host's undo history holds two entries, and one undo step restores the selection or the text but not both. Compose's `edit` commits text and selection as one
 change, one undo entry. Sending them as one command (a new member appended to the `TextFieldState` remote object's tags) would fix it; not done in 0.5.0 unless asked.
 
-### U76. `BasicTextField`, `TextField` and `OutlinedTextField` have no `TextFieldValue` overload in the guest — OPEN (found 2026-12-23, review of PR #570, item 6)
-Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
+### U76. `BasicTextField`, `TextField` and `OutlinedTextField` have no `TextFieldValue` overload in the guest — FIXED in `feat/text-field-value` (design §45.2; core lock level 36; found 2026-12-23, review of PR #570, item 6)
+**Fixed:** the three overloads are generated (the `value` property and the `onValueChange` argument cross as `TextFieldValueWire`), the host keeps text, selection and composition locally until the guest
+has answered (`ReconciledText`, one class for the `String` and the value fields), a caret drag is at most one event per frame; `var v by remember { mutableStateOf(TextFieldValue("")) }` compiles with Compose's
+imports. Annotated text in the value: a debug host throws, a release host reports once and sends plain text. A guest's own change while the user typed on (a clear on Send, a formatter) is applied with that typing
+(the chat case, `String` and value fields: `TextFieldMachine`, one state machine, checked by `TextFieldOracleTest`, which runs random sessions against an app that answers at once). What still differs is listed in design §45.2 ("Still different from Compose"). Not run on a device (A12, iPhone): the JVM harness only.
+**Was:** Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
+
+### U87. A text an app clears and then handles queued keystrokes before it draws comes back, for good — OPEN (older than U76: `main` has it too; found 2026-12-24, review of PR #585)
+A chat clears its text on Send, and a keystroke typed right after Send reaches the app's thread **after the Send and before the app's next frame**. A text event carries the whole text the field had
+(`helloy`), so that keystroke's handler writes the sent text back over the clear. The app then draws `helloy`, which is exactly what the host sent: an echo. The clear was never drawn, so **no correction ever
+comes**: `helloyou` stays in the field until the user deletes it, and the next Send sends it. A second Send pressed in that gap sends the earlier text again. `String` and `TextFieldValue` fields alike
+(`ReconciledMergeTest.aClearNeverDrawnBringsTheSentTextBack` pins it).
+**How likely:** the gap is normally 10 to 30 ms, so almost never. It is real when the app's thread is blocked for 100 ms or more (a large JSON, a long list): a busy chat on a slow phone. Not measured on a device.
+**The fix, not built (decided 2026-12-24: it can ship later):** it is in the runtime inside the app's bundle only, with no wire change, no lock level and no host change, so it can follow the freeze.
+`FastGuestProtocolAdapter.sendEvent` (`keliver-treehouse-guest/.../ProtocolBridgeJs.kt`) hands each event straight to its widget. It must hold a *text value-change event* until the next
+`StandardAppLifecycle.sendFrame` has composed and sent its changes, if a handler has changed state since the last frame, and every later event must queue behind a held one (order is what the
+fields' count of handled events rests on). The clear is then drawn with the count of the events before it, the host sees it, and its merge (design §45.2, "the chat case") does the rest. To check when it is built: the
+cost of one frame for a keystroke that follows another in one frame, a handler that changes no state, and an app closed with events queued.
+An argument on the event naming the text it was made on (a wire change) would not fix this alone: the app's wrapper cannot see a clear that was never drawn.
 
 ### U77. A recorded draw or layer block takes the call-record types, not the classes a screen imports; the scope's extension functions are in `dev.keliver.calls.…` — FIXED in `feat/drawing-compose-types` (design §45.6; found 2026-12-23, the sweep of design §45.5)
 **Fixed (§45.6):** `DrawScope` is one type, the scope's extension functions resolve from Compose's imports, and the draw, layer and semantics members take the screen's `Brush`, `ColorFilter`, `BlendMode`, `Shape`, `StrokeCap`, `StrokeJoin`, `Stroke`/`Fill`, `TextStyle` and `TextOverflow`
@@ -4037,7 +4015,7 @@ in all; the `DrawScope` placeholder's removal must precede the freeze). DECIDED 
 **Five properties that MUST be decided before the freeze** (a property cannot be overloaded: changing its type later breaks source, changes the JVM getter and links-then-fails on a klib):
 `GraphicsLayerScope.shape`, `.blendMode`, `.colorFilter`, `.renderEffect` and `SemanticsPropertyReceiver.shape`. Nothing that compiles today with Compose's imports sets them (they take record types); the fix is the values type.
 Adding values-typed OVERLOADS of the functions is no way out either: the defaulted record parameters make `drawCircle(Color.Red)` ambiguous (design §45.5, "Why added overloads are wrong").
-A styled `VisualTransformation.filter` result (syntax highlighting) is refused at RUNTIME, where `TransformedText` is returned, not at compile time.
+An app's own `VisualTransformation` (a card number's spaces, syntax highlighting) does not compile in a guest: the host would have to call it while it draws. Format the text in `onValueChange`; `PasswordVisualTransformation()` works.
 
 ### U84. A bundle that finished loading after its app was closed crashed the process — FIXED in 0.5.0 (found 2026-12-23, CI run 51302504796, emulator)
 Under the start policy `parallel` the cached release finished loading 3 ms before the lookup named a newer one; the host closed the cached release's `TreehouseApp`; the loaded code then reached `createCodeSession` on the Zipline
@@ -4049,6 +4027,23 @@ code is loading, in a window of a few milliseconds. The `parallel` start, which 
 after `close()` threw (a crashed screen's restart button can outlive its app), and now do nothing; a call end or uncaught exception after a code session's publisher closed would have thrown.
 Tests: `ClosedAppLateCodeTest` (runs with `-PkeliverWithTestApp`).
 
+### U85. A dialog, sheet, menu, popup or tooltip of a screen that is not shown stayed open over the next one — FIXED in 0.5.0 (found 2026-12-24, the accessibility review)
+A window is a root of its own: neither the retained container's "not placed" nor a cached frame's "not drawn" reached it. With retained screens, a sheet left open on the list stayed over the detail screen, took its back presses and
+trapped a screen reader; a prepared screen that opens with a dialog could show it before any tap. Now every generated window opens through one place in the host (`GeneratedWindow`), which opens none in a hidden, prepared or inert
+entry, or under a cached frame. The window opens when its screen is shown, with what it held (a list's position, a field's text); the guest is not asked to dismiss it and needs nothing for this. Tests: `HiddenWindowsTest`.
+**Left:** a window that an app's own host component opens is not covered: read `LocalRetainedHidden` (and `LocalContentShown`) in it. A sheet closed this way slides in again when its screen is shown, where one of a native `NavHost` does the same.
+
+### U86. `Dialog`, `Popup` and the date pickers' arguments: what a guest can write, what differs — built in `feat/windows-and-dates` (design §55; found 2026-12-23, the everyday-screens review)
+`Dialog`, `Popup`, `DialogProperties`, `PopupProperties` and `rememberDatePickerState` / `rememberDateRangePickerState` with all their arguments are Compose's, with these differences:
+- **`SelectableDates` is asked ahead.** The host never waits for the guest, so the guest asks the app's rule for 24 months (the one shown, the 12 before it and the 11 after) before the picker is drawn, then for the rest of `yearRange`, 12 months a frame (about 3 seconds for
+  1900..2100, if the rule stays the same object that long). A day without an answer yet is disabled. **Write the rule in a `remember`:** one that is another object at each recomposition (`object : SelectableDates { … }` written in the call) starts again each time, so on a screen that keeps recomposing
+  only those 24 months are ever answered, and the days beyond them stay disabled. No answer is taken from an earlier rule. When a rule changes while the picker is open, a date already chosen stays chosen, in Compose too: check it where the user confirms. Years more than 500 away from the month shown are not asked about, so they are not selectable.
+- **A rule that throws.** For the month shown it throws in the app's composition, as Compose's calendar does. For any other month, which Compose would ask only when the user opens it, the answer is no for that month (or year), reported once; it stays no when the user gets there, where Compose would throw.
+- **Back inside a window** is Compose's: the newest enabled `BackHandler` in it (a `KeliverNavHost`'s too), then the window's `onDismissRequest`, never the screen below. On Android a FOCUSABLE `Popup` (every menu) takes the back key itself, before any `BackHandler` in its content: that is Compose's own behaviour, and Keliver's is the same. So is an `ExposedDropdownMenuBox`'s: while it is expanded, back asks it to close first, whatever is in the menu.
+- **`Popup(popupPositionProvider = …)`** takes the providers a guest can make (`TooltipDefaults.rememberTooltipPositionProvider()` and the others); a `PopupPositionProvider` of the app's own is code the host would have to call while it lays out, and is a compile error.
+- **`state.selectableDates` and `state.locale`** cannot be read in a guest (compile errors), nor can `DialogProperties` of one platform (`securePolicy`, `decorFitsSystemWindows`, `windowToken`).
+- **A `yearRange` outside 1..9999** is reported by the host, which then lets no date be picked.
+
 ### U78. Window insets and the font scale: what a guest can write, what stays a compile error, what a host does not send — built in `feat/window-insets` (design §46; found 2026-12-23, the everyday-screens review)
 
 The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowInsets(top = 8.dp)`, `only`, `union`, `add`, `exclude`, the `*Defaults` insets) and the host's own Compose resolves them, so consumption and the keyboard's animation are Compose's and cost no message per frame. **A Scaffold does not consume the insets it turns into padding** (Compose's own sample: "consume insets as scaffold doesn't do it by default"): write `Modifier.padding(inner).consumeWindowInsets(inner)` before an `imePadding()` or a `systemBarsPadding()`, as in Compose.
@@ -4059,3 +4054,14 @@ The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowIns
 - **`fontScale`:** `UiConfiguration.fontScale` and `LocalDensity.current.fontScale` are the host's (Android's views host, `RedwoodContent` and `TreehouseContent` send it); **the iOS `RedwoodUIView` (the non-Compose view host) sends 1.0, and so does the web's `RedwoodHTMLElementView`**, because UIKit has no one number for it (`UIFontMetrics` scales per text style). A Compose iOS host sends Compose's. The `sp` conversions (`TextUnit.toPx()`, `Dp.toSp()`, …) are compile errors: Android 14 and later scale text non-linearly, so `sp * fontScale` is not the host's own number.
 - **`LocalDensity` is an object, not a `ProvidableCompositionLocal`:** `LocalDensity.current` works; `LocalDensity provides …` is a compile error (a guest-provided density would change only what the guest reads).
 - **A sheet's `contentWindowInsets`** is a composable lambda in Compose: the guest runs it in composition (it only describes) and sends the description.
+
+### U88. Sticky headers and grid spans: where they still differ from Compose — OPEN, RECORDED (built in `feat/sticky-and-span`, 2026-12-25; design §56)
+
+`stickyHeader` (lists and grids) and `span` (grids and staggered grids) are ordinary Compose code in a guest, and the host's own Compose sticks and places. What differs:
+- **A fling past more than 32 headers on one side** composes the first eight and those nearest its end: while it passes the others, the header's place shows the list's placeholder (never another section's header). A finger that drags past more than four headers before the guest answers one report sees the same for a moment.
+- **A long `animateScrollToItem` over many sections** keeps the headers on its way only until the host first reports where the list is (300 ms); after that a header it passes can show as a placeholder for a frame or two.
+- **Every span is evaluated when the grid's content changes**, also for a change of one row: 10,000 calls of the app's `span` for a grid of 10,000 items, where Compose stops at the lines in view. A scroll evaluates none. Not timed on the A12 yet.
+- **`maxLineSpan` in a grid with `GridCells.Adaptive` or `FixedSize`** is the host's to know. Until the first layout is reported it is a large number, so `GridItemSpan(maxLineSpan)` is a whole line at once, and arithmetic on it (`GridItemSpan(maxLineSpan / 2)`) is right one round trip later, and again after the width changes. `GridCells.Fixed` is exact from the first frame.
+- **`contentType` is accepted and not sent**, as for every lazy item: the host reuses item slots without it.
+- **A stored frame (NF5)** draws a list's first rows and does not stick a header: it is replaced by the live list.
+- **The portal's editor** keeps a `stickyHeader { }` block, and an item with `span = …`, as code (the canvas says it does not draw it).

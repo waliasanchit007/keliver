@@ -9,7 +9,7 @@ package dev.keliver.compose.ui.platform
 @dev.keliver.compose.KeliverErrorStub
 public fun InterceptPlatformTextInput(interceptor: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `PlatformInsets` (function in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'getLeft': `()->kotlin.Int` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`getLeft = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `PlatformInsets` (function in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'getLeft': `()->kotlin.Int` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`getLeft = …`) where the widget has an overload for it; `animateFloatAsState`, `animateDpAsState` and `animateColorAsState` give animated ones. (docs/COMPOSE_GENERATOR_DESIGN.md §10)", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PlatformInsets(getLeft: Any? = null, getTop: Any? = null, getRight: Any? = null, getBottom: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -17,11 +17,11 @@ public fun PlatformInsets(getLeft: Any? = null, getTop: Any? = null, getRight: A
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.unit.Density.PlatformInsets(left: Any? = null, top: Any? = null, right: Any? = null, bottom: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'definitions': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'definitions': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun debugInspectorInfo(definitions: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'inspectorInfo': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'inspectorInfo': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.inspectable(inspectorInfo: Any?, factory: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -79,24 +79,9 @@ public val LocalInputModeManager: Any?
 public val LocalInspectionMode: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LocalLayoutDirection` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalLayoutDirection: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LocalLifecycleOwner` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalLifecycleOwner: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalLocale` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalLocale: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalLocaleList` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalLocaleList: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LocalLocalization` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
@@ -147,11 +132,6 @@ public val LocalTextToolbar: Any?
 @Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalViewConfiguration: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalWindowInfo: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `NoInspectorInfo` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
@@ -314,10 +294,6 @@ public class ValueElementSequence private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public interface ViewConfiguration
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface WindowInfo
-
 @Deprecated("Keliver: LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalContext: Any?
@@ -326,10 +302,5 @@ public val LocalContext: Any?
 @Deprecated("Keliver: LocalView is an Android View, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalView: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: LocalConfiguration is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalConfiguration: Any?
   get() = throw UnsupportedOperationException()
 

@@ -9,6 +9,7 @@ package dev.keliver.compose.ui.window
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = PopupPositionProvider.Codec::class)
 public class PopupPositionProvider(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  @dev.keliver.compose.wire.KeliverGeneratedApi
   public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<PopupPositionProvider>("dev.keliver.compose.ui.window.PopupPositionProvider", ::PopupPositionProvider)
 
   public companion object {

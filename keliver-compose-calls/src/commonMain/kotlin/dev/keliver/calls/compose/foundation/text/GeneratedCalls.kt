@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.foundation.text
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.foundation.text.KeyboardActions`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class KeyboardActions @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardActions.onDone` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -60,7 +61,6 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
   /** `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?)` on a recorded value: the call carries the receiver (lock tag 202). */
   public fun copy(
     capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
-    autoCorrectEnabled: kotlin.Boolean? = null,
     keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType? = null,
     imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
     showKeyboardOnFocus: kotlin.Boolean? = null,
@@ -69,14 +69,34 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
       202,
       kotlinx.serialization.json.buildJsonObject {
         if (capitalization != null) put("capitalization", capitalization.call.toJson())
-        if (autoCorrectEnabled != null) put("autoCorrectEnabled", kotlinx.serialization.json.JsonPrimitive(autoCorrectEnabled))
         if (keyboardType != null) put("keyboardType", keyboardType.call.toJson())
         if (imeAction != null) put("imeAction", imeAction.call.toJson())
         if (showKeyboardOnFocus != null) put("showKeyboardOnFocus", kotlinx.serialization.json.JsonPrimitive(showKeyboardOnFocus))
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (capitalization != null) put("capitalization", capitalization); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction); if (showKeyboardOnFocus != null) put("showKeyboardOnFocus", showKeyboardOnFocus) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (capitalization != null) put("capitalization", capitalization); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction); put("showKeyboardOnFocus", showKeyboardOnFocus) } },
+  )
+  /** `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?)` on a recorded value: the call carries the receiver (lock tag 202). */
+  public fun copy(
+    capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
+    autoCorrectEnabled: kotlin.Boolean?,
+    keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType? = null,
+    imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
+    showKeyboardOnFocus: kotlin.Boolean? = null,
+  ): dev.keliver.calls.compose.foundation.text.KeyboardOptions = dev.keliver.calls.compose.foundation.text.KeyboardOptions(
+    dev.keliver.calls.runtime.CallRecord(
+      202,
+      kotlinx.serialization.json.buildJsonObject {
+        if (capitalization != null) put("capitalization", capitalization.call.toJson())
+        put("autoCorrectEnabled", autoCorrectEnabled?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        if (keyboardType != null) put("keyboardType", keyboardType.call.toJson())
+        if (imeAction != null) put("imeAction", imeAction.call.toJson())
+        if (showKeyboardOnFocus != null) put("showKeyboardOnFocus", kotlinx.serialization.json.JsonPrimitive(showKeyboardOnFocus))
+      },
+      on = call,
+    ),
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (capitalization != null) put("capitalization", capitalization); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction); put("showKeyboardOnFocus", showKeyboardOnFocus) } },
   )
   /** `androidx.compose.foundation.text.KeyboardOptions#merge(other:KeyboardOptions?)` on a recorded value: the call carries the receiver (lock tag 203). */
   public fun merge(
@@ -97,6 +117,7 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.foundation.text.TextAutoSize`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface TextAutoSize : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
     /** `androidx.compose.foundation.text.TextAutoSize.Companion#StepBased(minFontSize:TextUnit,maxFontSize:TextUnit,stepSize:TextUnit)`, recorded: the host makes the same call (lock tag 205). */
@@ -120,6 +141,7 @@ public interface TextAutoSize : dev.keliver.calls.runtime.CallRecorded {
 internal class TextAutoSizeCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), TextAutoSize
 
 /** `androidx.compose.foundation.text.KeyboardActions#<init>(onDone:Function1<KeyboardActionScope,Unit>?,onGo:Function1<KeyboardActionScope,Unit>?,onNext:Function1<KeyboardActionScope,Unit>?,onPrevious:Function1<KeyboardActionScope,Unit>?,onSearch:Function1<KeyboardActionScope,Unit>?,onSend:Function1<KeyboardActionScope,Unit>?)`, recorded: the host makes the same call (lock tag 198). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun KeyboardActions(
 ): dev.keliver.calls.compose.foundation.text.KeyboardActions = dev.keliver.calls.compose.foundation.text.KeyboardActions(
   dev.keliver.calls.runtime.CallRecord(

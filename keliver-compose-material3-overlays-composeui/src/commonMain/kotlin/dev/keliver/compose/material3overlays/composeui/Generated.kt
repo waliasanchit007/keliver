@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.*
 import dev.keliver.compose.core.composeui.harmlessModifier
@@ -68,9 +69,14 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_scrimColor: Any? = null
   override fun scrimColor(scrimColor: dev.keliver.compose.ui.graphics.Color?) { if (p_scrimColor != scrimColor) { p_scrimColor = scrimColor; version++ } }
+  override val dragHandle: ScopedChildren = ScopedChildren()
+  private var p_dragHandlePresent: Boolean? = null
+  override fun dragHandlePresent(dragHandlePresent: kotlin.Boolean?) { if (p_dragHandlePresent != dragHandlePresent) { p_dragHandlePresent = dragHandlePresent; version++ } }
   private var p_contentWindowInsets: Any? = null
   override fun contentWindowInsets(contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_contentWindowInsets != contentWindowInsets) { p_contentWindowInsets = contentWindowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -86,6 +92,9 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
       val contentWindowInsets = (p_contentWindowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toInsetsLambda() ?: dev.keliver.compose.core.composeui.insetsDefault({ BottomSheetDefaults.windowInsets })
       RegisterHostSheetMotion(sheetState)
+      GeneratedWindow(p_windowBack) {
+      when {
+        p_dragHandlePresent == null ->
       androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalBottomSheet1),
@@ -98,8 +107,26 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
         tonalElevation = tonalElevation,
         scrimColor = scrimColor,
         contentWindowInsets = contentWindowInsets,
-        content = { this@ComposeUiGenModalBottomSheet1.content.Render(this, window = true) },
+        content = { this@ComposeUiGenModalBottomSheet1.content.RenderPlace(this, window = true) },
       )
+        else ->
+      androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalBottomSheet1),
+        sheetState = sheetState,
+        sheetMaxWidth = sheetMaxWidth,
+        sheetGesturesEnabled = sheetGesturesEnabled,
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        tonalElevation = tonalElevation,
+        scrimColor = scrimColor,
+        dragHandle = if (p_dragHandlePresent == true) ({ this@ComposeUiGenModalBottomSheet1.dragHandle.RenderPlace(null, window = true) }) else null,
+        contentWindowInsets = contentWindowInsets,
+        content = { this@ComposeUiGenModalBottomSheet1.content.RenderPlace(this, window = true) },
+      )
+      }
+      }
     }
   }
 }
@@ -126,6 +153,9 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
   override fun sheetTonalElevation(sheetTonalElevation: dev.keliver.compose.ui.unit.Dp) { if (p_sheetTonalElevation != sheetTonalElevation) { p_sheetTonalElevation = sheetTonalElevation; version++ } }
   private var p_sheetShadowElevation: Any? = null
   override fun sheetShadowElevation(sheetShadowElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_sheetShadowElevation != sheetShadowElevation) { p_sheetShadowElevation = sheetShadowElevation; version++ } }
+  override val sheetDragHandle: ScopedChildren = ScopedChildren()
+  private var p_sheetDragHandlePresent: Boolean? = null
+  override fun sheetDragHandlePresent(sheetDragHandlePresent: kotlin.Boolean?) { if (p_sheetDragHandlePresent != sheetDragHandlePresent) { p_sheetDragHandlePresent = sheetDragHandlePresent; version++ } }
   private var p_sheetSwipeEnabled: Any? = null
   override fun sheetSwipeEnabled(sheetSwipeEnabled: kotlin.Boolean) { if (p_sheetSwipeEnabled != sheetSwipeEnabled) { p_sheetSwipeEnabled = sheetSwipeEnabled; version++ } }
   override val topBar: ScopedChildren = ScopedChildren()
@@ -154,8 +184,10 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
       val sheetSwipeEnabled = (p_sheetSwipeEnabled as kotlin.Boolean?) ?: true
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.surface
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      when {
+        p_sheetDragHandlePresent == null ->
       androidx.compose.material3.BottomSheetScaffold(
-        sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.Render(this) },
+        sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.RenderPlace(this, window = false) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetScaffold1),
         sheetPeekHeight = sheetPeekHeight,
         sheetMaxWidth = sheetMaxWidth,
@@ -165,11 +197,30 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
         sheetTonalElevation = sheetTonalElevation,
         sheetShadowElevation = sheetShadowElevation,
         sheetSwipeEnabled = sheetSwipeEnabled,
-        topBar = if (p_topBarPresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.topBar.Render(null) }) else null,
+        topBar = if (p_topBarPresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.topBar.RenderPlace(null, window = false) }) else null,
         containerColor = containerColor,
         contentColor = contentColor,
-        content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.Render(null) } },
+        content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.RenderPlace(null, window = false) } },
       )
+        else ->
+      androidx.compose.material3.BottomSheetScaffold(
+        sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.RenderPlace(this, window = false) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetScaffold1),
+        sheetPeekHeight = sheetPeekHeight,
+        sheetMaxWidth = sheetMaxWidth,
+        sheetShape = sheetShape,
+        sheetContainerColor = sheetContainerColor,
+        sheetContentColor = sheetContentColor,
+        sheetTonalElevation = sheetTonalElevation,
+        sheetShadowElevation = sheetShadowElevation,
+        sheetDragHandle = if (p_sheetDragHandlePresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.sheetDragHandle.RenderPlace(null, window = false) }) else null,
+        sheetSwipeEnabled = sheetSwipeEnabled,
+        topBar = if (p_topBarPresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.topBar.RenderPlace(null, window = false) }) else null,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.RenderPlace(null, window = false) } },
+      )
+      }
     }
   }
 }
@@ -208,6 +259,10 @@ internal class ComposeUiGenAlertDialog1 : GenAlertDialog1<@Composable (Modifier)
   override fun textContentColor(textContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_textContentColor != textContentColor) { p_textContentColor = textContentColor; version++ } }
   private var p_tonalElevation: Any? = null
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.ui.window.DialogProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -219,21 +274,25 @@ internal class ComposeUiGenAlertDialog1 : GenAlertDialog1<@Composable (Modifier)
       val titleContentColor = (p_titleContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: AlertDialogDefaults.titleContentColor
       val textContentColor = (p_textContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: AlertDialogDefaults.textContentColor
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: AlertDialogDefaults.TonalElevation
+      val properties = (p_properties as dev.keliver.compose.ui.window.DialogProperties?)?.toCompose() ?: DialogProperties()
+      GeneratedWindow(p_windowBack) {
       androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = { this@ComposeUiGenAlertDialog1.confirmButton.Render(null, window = true) },
+        confirmButton = { this@ComposeUiGenAlertDialog1.confirmButton.RenderPlace(null, window = true) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAlertDialog1),
-        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenAlertDialog1.dismissButton.Render(null, window = true) }) else null,
-        icon = if (p_iconPresent == true) ({ this@ComposeUiGenAlertDialog1.icon.Render(null, window = true) }) else null,
-        title = if (p_titlePresent == true) ({ this@ComposeUiGenAlertDialog1.title.Render(null, window = true) }) else null,
-        text = if (p_textPresent == true) ({ this@ComposeUiGenAlertDialog1.text.Render(null, window = true) }) else null,
+        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenAlertDialog1.dismissButton.RenderPlace(null, window = true) }) else null,
+        icon = if (p_iconPresent == true) ({ this@ComposeUiGenAlertDialog1.icon.RenderPlace(null, window = true) }) else null,
+        title = if (p_titlePresent == true) ({ this@ComposeUiGenAlertDialog1.title.RenderPlace(null, window = true) }) else null,
+        text = if (p_textPresent == true) ({ this@ComposeUiGenAlertDialog1.text.RenderPlace(null, window = true) }) else null,
         shape = shape,
         containerColor = containerColor,
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,
         tonalElevation = tonalElevation,
+        properties = properties,
       )
+      }
     }
   }
 }
@@ -247,17 +306,25 @@ internal class ComposeUiGenBasicAlertDialog1 : GenBasicAlertDialog1<@Composable 
   override var frameHooks: FrameHooks? = null
   private var p_onDismissRequest: Any? = null
   override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.ui.window.DialogProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
+      val properties = (p_properties as dev.keliver.compose.ui.window.DialogProperties?)?.toCompose() ?: DialogProperties()
+      GeneratedWindow(p_windowBack) {
       androidx.compose.material3.BasicAlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicAlertDialog1),
-        content = { this@ComposeUiGenBasicAlertDialog1.content.Render(null, window = true) },
+        properties = properties,
+        content = { this@ComposeUiGenBasicAlertDialog1.content.RenderPlace(null, window = true) },
       )
+      }
     }
   }
 }
@@ -275,6 +342,8 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
   override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
   private var p_scrollState: Any? = null
   override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.ui.window.PopupProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   private var p_shape: Any? = null
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_containerColor: Any? = null
@@ -286,6 +355,8 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
   private var p_border: Any? = null
   override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -293,12 +364,15 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
       val expanded = (p_expanded as kotlin.Boolean)
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: MenuDefaults.shape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MenuDefaults.containerColor
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.ShadowElevation
       val border = (p_border as dev.keliver.compose.foundation.BorderStroke?)?.toCompose()
       RegisterHostScroll { scrollState.isScrollInProgress }
+      GeneratedWindow(p_windowBack) {
+      if (properties == null) {
       androidx.compose.material3.DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -309,8 +383,24 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
-        content = { this@ComposeUiGenDropdownMenu1.content.Render(this, window = true) },
+        content = { this@ComposeUiGenDropdownMenu1.content.RenderPlace(this, window = true) },
       )
+      } else {
+      androidx.compose.material3.DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1),
+        scrollState = scrollState,
+        properties = properties,
+        shape = shape,
+        containerColor = containerColor,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
+        border = border,
+        content = { this@ComposeUiGenDropdownMenu1.content.RenderPlace(this, window = true) },
+      )
+      }
+      }
     }
   }
 }
@@ -346,11 +436,11 @@ internal class ComposeUiGenDropdownMenuItem1 : GenDropdownMenuItem1<@Composable 
       val colors = (p_colors as dev.keliver.compose.material3.MenuItemColors?)?.toCompose() ?: MenuDefaults.itemColors()
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: MenuDefaults.DropdownMenuItemContentPadding
       androidx.compose.material3.DropdownMenuItem(
-        text = { this@ComposeUiGenDropdownMenuItem1.text.Render(null) },
+        text = { this@ComposeUiGenDropdownMenuItem1.text.RenderPlace(null, window = false) },
         onClick = onClick,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenuItem1),
-        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenDropdownMenuItem1.leadingIcon.Render(null) }) else null,
-        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenDropdownMenuItem1.trailingIcon.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenDropdownMenuItem1.leadingIcon.RenderPlace(null, window = false) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenDropdownMenuItem1.trailingIcon.RenderPlace(null, window = false) }) else null,
         enabled = enabled,
         colors = colors,
         contentPadding = contentPadding,
@@ -392,7 +482,7 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.ShadowElevation
       val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: SearchBarDefaults.windowInsets
       androidx.compose.material3.SearchBar(
-        inputField = { this@ComposeUiGenSearchBar1.inputField.Render(null) },
+        inputField = { this@ComposeUiGenSearchBar1.inputField.RenderPlace(null, window = false) },
         expanded = expanded,
         onExpandedChange = onExpandedChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSearchBar1),
@@ -400,7 +490,7 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         windowInsets = windowInsets,
-        content = { this@ComposeUiGenSearchBar1.content.Render(this) },
+        content = { this@ComposeUiGenSearchBar1.content.RenderPlace(this, window = false) },
       )
     }
   }
@@ -435,14 +525,14 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.ShadowElevation
       androidx.compose.material3.DockedSearchBar(
-        inputField = { this@ComposeUiGenDockedSearchBar1.inputField.Render(null) },
+        inputField = { this@ComposeUiGenDockedSearchBar1.inputField.RenderPlace(null, window = false) },
         expanded = expanded,
         onExpandedChange = onExpandedChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDockedSearchBar1),
         shape = shape,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
-        content = { this@ComposeUiGenDockedSearchBar1.content.Render(this) },
+        content = { this@ComposeUiGenDockedSearchBar1.content.RenderPlace(this, window = false) },
       )
     }
   }
@@ -484,16 +574,16 @@ internal class ComposeUiGenTooltipBox1 : GenTooltipBox1<@Composable (Modifier) -
       if (positionProvider != null)
       androidx.compose.material3.TooltipBox(
         positionProvider = positionProvider,
-        tooltip = { this@ComposeUiGenTooltipBox1.tooltip.Render(this) },
-        state = state,
+        tooltip = { this@ComposeUiGenTooltipBox1.tooltip.RenderPlace(this, window = false) },
+        state = rememberWindowTooltipState(state),
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipBox1),
         onDismissRequest = onDismissRequest,
         focusable = focusable,
         enableUserInput = enableUserInput,
         hasAction = hasAction,
-        content = { this@ComposeUiGenTooltipBox1.content.Render(null) },
+        content = { this@ComposeUiGenTooltipBox1.content.RenderPlace(null, window = false) },
       )
-      else this@ComposeUiGenTooltipBox1.content.Render(null)
+      else this@ComposeUiGenTooltipBox1.content.RenderPlace(null, window = false)
     }
   }
 }
@@ -543,7 +633,7 @@ internal class ComposeUiGenTooltipScopePlainTooltip1 : GenTooltipScopePlainToolt
         containerColor = containerColor,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
-        content = { this@ComposeUiGenTooltipScopePlainTooltip1.content.Render(null) },
+        content = { this@ComposeUiGenTooltipScopePlainTooltip1.content.RenderPlace(null, window = false) },
       )
     }
   }
@@ -584,13 +674,13 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
       val receiver = nearestScope(scope, androidx.compose.material3.TooltipScope::class) as? androidx.compose.material3.TooltipScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.RichTooltip", "androidx.compose.material3.TooltipScope", scope) else receiver.OnScopeRichTooltip(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipScopeRichTooltip1),
-        title = if (p_titlePresent == true) ({ this@ComposeUiGenTooltipScopeRichTooltip1.title.Render(null) }) else null,
-        action = if (p_actionPresent == true) ({ this@ComposeUiGenTooltipScopeRichTooltip1.action.Render(null) }) else null,
+        title = if (p_titlePresent == true) ({ this@ComposeUiGenTooltipScopeRichTooltip1.title.RenderPlace(null, window = false) }) else null,
+        action = if (p_actionPresent == true) ({ this@ComposeUiGenTooltipScopeRichTooltip1.action.RenderPlace(null, window = false) }) else null,
         caretShape = caretShape,
         maxWidth = maxWidth,
         shape = shape,
         colors = colors,
-        text = { this@ComposeUiGenTooltipScopeRichTooltip1.text.Render(null) },
+        text = { this@ComposeUiGenTooltipScopeRichTooltip1.text.RenderPlace(null, window = false) },
       )
     }
   }
@@ -618,7 +708,7 @@ internal class ComposeUiGenExposedDropdownMenuBox1 : GenExposedDropdownMenuBox1<
         expanded = expanded,
         onExpandedChange = onExpandedChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenExposedDropdownMenuBox1),
-        content = { this@ComposeUiGenExposedDropdownMenuBox1.content.Render(this) },
+        content = { this@ComposeUiGenExposedDropdownMenuBox1.content.RenderPlace(this, window = false) },
       )
     }
   }
@@ -650,6 +740,8 @@ internal class ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : Gen
   private var p_border: Any? = null
   override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
   @Composable
@@ -666,6 +758,7 @@ internal class ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : Gen
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.ShadowElevation
       val border = (p_border as dev.keliver.compose.foundation.BorderStroke?)?.toCompose()
       RegisterHostScroll { scrollState.isScrollInProgress }
+      GeneratedWindow(p_windowBack) {
       val receiver = nearestScope(scope, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.ExposedDropdownMenu", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope) else receiver.ExposedDropdownMenu(
         expanded = expanded,
@@ -678,8 +771,9 @@ internal class ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : Gen
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
-        content = { this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1.content.Render(this, window = true) },
+        content = { this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1.content.RenderPlace(this, window = true) },
       )
+      }
     }
   }
 }

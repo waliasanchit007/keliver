@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class, dev.keliver.RedwoodCodegenApi::class)
+@file:OptIn(KeliverFrameFoldApi::class, KeliverGuestStateApi::class, dev.keliver.RedwoodCodegenApi::class)
 
 package dev.keliver.treehouse
 
@@ -27,15 +27,21 @@ import dev.keliver.protocol.host.UiChange
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.treehouse.Content.State
+import dev.keliver.ui.BackGestureEvent
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.widget.EventBatch
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -113,6 +119,9 @@ internal class TreehouseAppContent<A : AppService>(
   override val state: StateFlow<State>
     get() = externalStateFlow
 
+  /** The view's; null while only preloaded. Only accessed on [TreehouseDispatchers.ui]. */
+  private var guestStateKeeper: GuestStateKeeper? = null
+
   override fun preload(
     onBackPressedDispatcher: OnBackPressedDispatcher,
     uiConfiguration: StateFlow<UiConfiguration>,
@@ -159,6 +168,8 @@ internal class TreehouseAppContent<A : AppService>(
 
     if (internalStateFlow.value.viewState == ViewState.Bound(view)) return // Idempotent.
 
+    // Before the code starts, which preload does when it is there already: the guest takes its state as it starts.
+    guestStateKeeper = view.guestState
     preload(view.onBackPressedDispatcher, view.uiConfiguration)
 
     val previousState = internalStateFlow.value
@@ -200,6 +211,7 @@ internal class TreehouseAppContent<A : AppService>(
 
     // Cancel the code if necessary.
     codeHost.removeListener(this)
+    guestStateKeeper = null
     if (previousCodeState is CodeState.Running) {
       val binding = previousCodeState.viewContentCodeBinding
       binding.cancel(null)
@@ -310,6 +322,7 @@ internal class TreehouseAppContent<A : AppService>(
       onBackPressedDispatcher = onBackPressedDispatcher,
       firstUiConfiguration = firstUiConfiguration,
       leakDetector = leakDetector,
+      guestStateKeeper = guestStateKeeper,
     ).apply {
       start()
     }
@@ -338,6 +351,8 @@ private class ViewContentCodeBinding<A : AppService>(
   private val onBackPressedDispatcher: OnBackPressedDispatcher,
   firstUiConfiguration: StateFlow<UiConfiguration>,
   private val leakDetector: LeakDetector,
+  /** Only accessed on [TreehouseDispatchers.ui]. Null after [cancel]. */
+  private var guestStateKeeper: GuestStateKeeper?,
 ) : ChangesSinkService,
   TreehouseView.SaveCallback,
   ZiplineTreehouseUi.Host {
@@ -385,6 +400,21 @@ private class ViewContentCodeBinding<A : AppService>(
 
   private var initViewCalled: Boolean = false
 
+  /** This guest, for the view's [GuestStateKeeper]. */
+  private val runningGuest = object : RunningGuest {
+    @Volatile
+    override var started = false
+
+    override val bundle: GuestBundle? get() = codeSession.eventPublisher.guestBundle
+
+    override fun requestSnapshot(): Deferred<StateSnapshot?> =
+      bindingScope.async(dispatchers.zipline) { treehouseUiOrNull?.snapshotState() }
+
+    override fun stateNotSaved(reason: String) = codeSession.eventPublisher.guestStateNotSaved(reason)
+
+    override fun stateNotRestored(reason: String) = codeSession.eventPublisher.guestStateNotRestored(reason)
+  }
+
   /** The state to restore. Initialized in [start]. */
   override var stateSnapshot: StateSnapshot? = null
 
@@ -408,6 +438,15 @@ private class ViewContentCodeBinding<A : AppService>(
     viewOrNull = view
 
     view.saveCallback = this
+
+    // Preloaded before it had a view: this guest runs already, so it can be asked for its state, but not given any.
+    val keeper = view.guestState
+    if (keeper != null && guestStateKeeper == null) {
+      guestStateKeeper = keeper
+      if (keeper.guestStarting(runningGuest) != null) {
+        runningGuest.stateNotRestored("the content was preloaded: its guest had started before it had a view")
+      }
+    }
 
     // Apply all the changes received before we had a view to apply them to.
     var hasChanges = false
@@ -512,28 +551,74 @@ private class ViewContentCodeBinding<A : AppService>(
   }
 
   fun start() {
+    dispatchers.checkUi()
+    val keeper = guestStateKeeper
+    val restored = keeper?.guestStarting(runningGuest)
     bindingScope.launch(dispatchers.zipline) {
       val scopedAppService = serviceScope.apply(codeSession.appService)
       val treehouseUi = contentSource!!.get(scopedAppService)
       treehouseUiOrNull = treehouseUi
       eventBridge.delegate = treehouseUi
-      stateSnapshot = viewOrNull?.stateSnapshotId?.let {
-        stateStore.get(it.value.orEmpty())
+      stateSnapshot = when {
+        keeper != null -> restored
+        else -> viewOrNull?.stateSnapshotId?.let { stateStore.get(it.value.orEmpty()) }
       }
       treehouseUi.start(this@ViewContentCodeBinding)
+      runningGuest.started = true
     }
   }
 
   override fun addOnBackPressedCallback(
     onBackPressedCallbackService: OnBackPressedCallbackService,
+  ): CancellableService = addBackCallback(onBackPressedCallbackService, gestures = null)
+
+  override fun addOnBackGestureCallback(
+    onBackGestureCallbackService: OnBackGestureCallbackService,
+  ): CancellableService = addBackCallback(onBackGestureCallbackService, gestures = onBackGestureCallbackService)
+
+  /** [gestures]: the same service, when its guest wants the gesture's progress too. */
+  @OptIn(ExperimentalAtomicApi::class)
+  private fun addBackCallback(
+    onBackPressedCallbackService: OnBackPressedCallbackService,
+    gestures: OnBackGestureCallbackService?,
   ): CancellableService {
     dispatchers.checkZipline()
     val cancellableJob = bindingScope.launch(dispatchers.zipline) {
+      val registration = coroutineContext.job
       val onBackPressedCallback = object : OnBackPressedCallback(onBackPressedCallbackService.isEnabled.value) {
+        /** The newest progress of the gesture going on, until the guest's thread takes it. Null: no gesture. UI thread. */
+        private var progress: AtomicReference<BackGestureEvent?>? = null
+
         override fun handleOnBackPressed() {
+          progress = null
+          // On the UI dispatcher, as an event is: a report after the press does not take the place of one from before it.
+          eventBridge.seal()
           bindingScope.launch(dispatchers.zipline) {
             onBackPressedCallbackService.handleOnBackPressed()
           }
+        }
+
+        override fun handleOnBackStarted(event: BackGestureEvent) {
+          if (gestures == null) return
+          progress = AtomicReference(null)
+          tell { gestures.handleOnBackStarted(event) }
+        }
+
+        override fun handleOnBackProgressed(event: BackGestureEvent) {
+          val progress = progress ?: return
+          // One that still waits is replaced: a busy guest gets the newest place, not a queue of old ones.
+          if (progress.exchange(event) == null) tell { gestures?.handleOnBackProgressed(progress.exchange(null)!!) }
+        }
+
+        override fun handleOnBackCancelled() {
+          if (progress == null) return
+          progress = null
+          tell { gestures?.handleOnBackCancelled() }
+        }
+
+        /** In order, on the guest's thread, unless the guest took the callback back meanwhile. */
+        private fun tell(call: () -> Unit) {
+          bindingScope.launch(dispatchers.zipline) { if (registration.isActive) call() }
         }
       }
       val cancellable = onBackPressedDispatcher.addCallback(onBackPressedCallback)
@@ -581,6 +666,8 @@ private class ViewContentCodeBinding<A : AppService>(
     }
     viewOrNull = null
     codeHostOrNull = null
+    guestStateKeeper?.guestStopped(runningGuest)
+    guestStateKeeper = null
     eventBridge.bindingScope = null
     eventBridge.ziplineDispatcher = null
     bindingScope.launch(dispatchers.zipline, start = CoroutineStart.ATOMIC) {
@@ -631,23 +718,34 @@ private class EventBridge(
   // Only accessed on the Zipline dispatcher and null after cancel().
   var delegate: EventSink? = null
 
-  /** Send an event from the UI to Zipline. */
+  private val events = SupersedingEvents(
+    post = { deliver ->
+      // Send UI events on the zipline dispatcher.
+      val dispatcher = this.ziplineDispatcher
+      val bindingScope = this.bindingScope
+      if (dispatcher != null && bindingScope != null) bindingScope.launch(dispatcher) { deliver() }
+    },
+    // Perform initial serialization of event arguments into JSON model after the thread hop.
+    send = { uiEvent -> delegate?.sendEvent(uiEvent.toProtocol()) },
+  )
+
+  /** Send an event from the UI to Zipline. A newer state report replaces an undelivered one ([SupersedingEvents]). */
   override fun sendEvent(uiEvent: UiEvent) {
     // NF5 B4c: inside EventBatch.together (a reveal and the click it belongs to) the events leave as ONE Zipline task.
     if (EventBatch.take(this, uiEvent, ::sendTogether)) return
-    // Send UI events on the zipline dispatcher.
-    val dispatcher = this.ziplineDispatcher ?: return
-    val bindingScope = this.bindingScope ?: return
-    bindingScope.launch(dispatcher) {
-      // Perform initial serialization of event arguments into JSON model after the thread hop.
-      val event = uiEvent.toProtocol()
+    // After cancel() no task runs any more: nothing would take the event off the waiting list.
+    if (ziplineDispatcher == null || bindingScope == null) return
+    events.event(uiEvent)
+  }
 
-      delegate?.sendEvent(event)
-    }
+  /** Something that is not an event goes to the guest now (the system's back): no later report passes it ([SupersedingEvents.seal]). */
+  fun seal() {
+    events.seal()
   }
 
   /** The events of one [EventBatch], in the order they were sent, in a single task: no guest frame can run between them. */
   private fun sendTogether(events: List<Any>) {
+    this.events.seal()
     val dispatcher = this.ziplineDispatcher ?: return
     val bindingScope = this.bindingScope ?: return
     bindingScope.launch(dispatcher) {

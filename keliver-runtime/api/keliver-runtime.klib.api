@@ -66,6 +66,13 @@ abstract interface dev.keliver/Modifier { // dev.keliver/Modifier|null[0]
     }
 }
 
+abstract interface dev.keliver/SupersedableEventArg { // dev.keliver/SupersedableEventArg|null[0]
+    open val supersedeKind // dev.keliver/SupersedableEventArg.supersedeKind|{}supersedeKind[0]
+        open fun <get-supersedeKind>(): kotlin/Any? // dev.keliver/SupersedableEventArg.supersedeKind.<get-supersedeKind>|<get-supersedeKind>(){}[0]
+
+    abstract fun superseding(kotlin/Any): kotlin/Any? // dev.keliver/SupersedableEventArg.superseding|superseding(kotlin.Any){}[0]
+}
+
 abstract class dev.keliver.ui/OnBackPressedCallback { // dev.keliver.ui/OnBackPressedCallback|null[0]
     constructor <init>(kotlin/Boolean) // dev.keliver.ui/OnBackPressedCallback.<init>|<init>(kotlin.Boolean){}[0]
 
@@ -77,6 +84,46 @@ abstract class dev.keliver.ui/OnBackPressedCallback { // dev.keliver.ui/OnBackPr
         final fun <set-isEnabled>(kotlin/Boolean) // dev.keliver.ui/OnBackPressedCallback.isEnabled.<set-isEnabled>|<set-isEnabled>(kotlin.Boolean){}[0]
 
     abstract fun handleOnBackPressed() // dev.keliver.ui/OnBackPressedCallback.handleOnBackPressed|handleOnBackPressed(){}[0]
+    open fun handleOnBackCancelled() // dev.keliver.ui/OnBackPressedCallback.handleOnBackCancelled|handleOnBackCancelled(){}[0]
+    open fun handleOnBackProgressed(dev.keliver.ui/BackGestureEvent) // dev.keliver.ui/OnBackPressedCallback.handleOnBackProgressed|handleOnBackProgressed(dev.keliver.ui.BackGestureEvent){}[0]
+    open fun handleOnBackStarted(dev.keliver.ui/BackGestureEvent) // dev.keliver.ui/OnBackPressedCallback.handleOnBackStarted|handleOnBackStarted(dev.keliver.ui.BackGestureEvent){}[0]
+}
+
+final class dev.keliver.ui/BackGestureEvent { // dev.keliver.ui/BackGestureEvent|null[0]
+    constructor <init>(kotlin/Float, kotlin/Int, kotlin/Float? = ..., kotlin/Float? = ...) // dev.keliver.ui/BackGestureEvent.<init>|<init>(kotlin.Float;kotlin.Int;kotlin.Float?;kotlin.Float?){}[0]
+
+    final val progress // dev.keliver.ui/BackGestureEvent.progress|{}progress[0]
+        final fun <get-progress>(): kotlin/Float // dev.keliver.ui/BackGestureEvent.progress.<get-progress>|<get-progress>(){}[0]
+    final val swipeEdge // dev.keliver.ui/BackGestureEvent.swipeEdge|{}swipeEdge[0]
+        final fun <get-swipeEdge>(): kotlin/Int // dev.keliver.ui/BackGestureEvent.swipeEdge.<get-swipeEdge>|<get-swipeEdge>(){}[0]
+    final val x // dev.keliver.ui/BackGestureEvent.x|{}x[0]
+        final fun <get-x>(): kotlin/Float? // dev.keliver.ui/BackGestureEvent.x.<get-x>|<get-x>(){}[0]
+    final val y // dev.keliver.ui/BackGestureEvent.y|{}y[0]
+        final fun <get-y>(): kotlin/Float? // dev.keliver.ui/BackGestureEvent.y.<get-y>|<get-y>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.ui/BackGestureEvent.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.ui/BackGestureEvent.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.ui/BackGestureEvent.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.ui/BackGestureEvent> { // dev.keliver.ui/BackGestureEvent.$serializer|null[0]
+        final val descriptor // dev.keliver.ui/BackGestureEvent.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.ui/BackGestureEvent.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.ui/BackGestureEvent.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.ui/BackGestureEvent // dev.keliver.ui/BackGestureEvent.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.ui/BackGestureEvent) // dev.keliver.ui/BackGestureEvent.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.ui.BackGestureEvent){}[0]
+    }
+
+    final object Companion { // dev.keliver.ui/BackGestureEvent.Companion|null[0]
+        final const val EDGE_LEFT // dev.keliver.ui/BackGestureEvent.Companion.EDGE_LEFT|{}EDGE_LEFT[0]
+            final fun <get-EDGE_LEFT>(): kotlin/Int // dev.keliver.ui/BackGestureEvent.Companion.EDGE_LEFT.<get-EDGE_LEFT>|<get-EDGE_LEFT>(){}[0]
+        final const val EDGE_NONE // dev.keliver.ui/BackGestureEvent.Companion.EDGE_NONE|{}EDGE_NONE[0]
+            final fun <get-EDGE_NONE>(): kotlin/Int // dev.keliver.ui/BackGestureEvent.Companion.EDGE_NONE.<get-EDGE_NONE>|<get-EDGE_NONE>(){}[0]
+        final const val EDGE_RIGHT // dev.keliver.ui/BackGestureEvent.Companion.EDGE_RIGHT|{}EDGE_RIGHT[0]
+            final fun <get-EDGE_RIGHT>(): kotlin/Int // dev.keliver.ui/BackGestureEvent.Companion.EDGE_RIGHT.<get-EDGE_RIGHT>|<get-EDGE_RIGHT>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.ui/BackGestureEvent> // dev.keliver.ui/BackGestureEvent.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class dev.keliver.ui/Margin { // dev.keliver.ui/Margin|null[0]
@@ -235,7 +282,7 @@ final class dev.keliver.ui/ThemeSnapshot { // dev.keliver.ui/ThemeSnapshot|null[
 
 final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|null[0]
     constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection){}[0]
-    constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ..., kotlin/Double = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?;kotlin.Double){}[0]
+    constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean? = ..., kotlin/Double = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?;kotlin.Double;kotlin.collections.List<kotlin.String>;kotlin.Boolean?;kotlin.Double){}[0]
 
     final val darkMode // dev.keliver.ui/UiConfiguration.darkMode|{}darkMode[0]
         final fun <get-darkMode>(): kotlin/Boolean // dev.keliver.ui/UiConfiguration.darkMode.<get-darkMode>|<get-darkMode>(){}[0]
@@ -243,8 +290,14 @@ final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|n
         final fun <get-density>(): kotlin/Double // dev.keliver.ui/UiConfiguration.density.<get-density>|<get-density>(){}[0]
     final val fontScale // dev.keliver.ui/UiConfiguration.fontScale|{}fontScale[0]
         final fun <get-fontScale>(): kotlin/Double // dev.keliver.ui/UiConfiguration.fontScale.<get-fontScale>|<get-fontScale>(){}[0]
+    final val is24Hour // dev.keliver.ui/UiConfiguration.is24Hour|{}is24Hour[0]
+        final fun <get-is24Hour>(): kotlin/Boolean? // dev.keliver.ui/UiConfiguration.is24Hour.<get-is24Hour>|<get-is24Hour>(){}[0]
+    final val languageTags // dev.keliver.ui/UiConfiguration.languageTags|{}languageTags[0]
+        final fun <get-languageTags>(): kotlin.collections/List<kotlin/String> // dev.keliver.ui/UiConfiguration.languageTags.<get-languageTags>|<get-languageTags>(){}[0]
     final val layoutDirection // dev.keliver.ui/UiConfiguration.layoutDirection|{}layoutDirection[0]
         final fun <get-layoutDirection>(): dev.keliver.ui/LayoutDirection // dev.keliver.ui/UiConfiguration.layoutDirection.<get-layoutDirection>|<get-layoutDirection>(){}[0]
+    final val motionDurationScale // dev.keliver.ui/UiConfiguration.motionDurationScale|{}motionDurationScale[0]
+        final fun <get-motionDurationScale>(): kotlin/Double // dev.keliver.ui/UiConfiguration.motionDurationScale.<get-motionDurationScale>|<get-motionDurationScale>(){}[0]
     final val safeAreaInsets // dev.keliver.ui/UiConfiguration.safeAreaInsets|{}safeAreaInsets[0]
         final fun <get-safeAreaInsets>(): dev.keliver.ui/Margin // dev.keliver.ui/UiConfiguration.safeAreaInsets.<get-safeAreaInsets>|<get-safeAreaInsets>(){}[0]
     final val theme // dev.keliver.ui/UiConfiguration.theme|{}theme[0]
@@ -255,7 +308,7 @@ final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|n
         final fun <get-viewportSize>(): dev.keliver.ui/Size? // dev.keliver.ui/UiConfiguration.viewportSize.<get-viewportSize>|<get-viewportSize>(){}[0]
 
     final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection){}[0]
-    final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ..., kotlin/Double = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?;kotlin.Double){}[0]
+    final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean? = ..., kotlin/Double = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?;kotlin.Double;kotlin.collections.List<kotlin.String>;kotlin.Boolean?;kotlin.Double){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.ui/UiConfiguration.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.ui/UiConfiguration.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.ui/UiConfiguration.toString|toString(){}[0]
@@ -353,6 +406,8 @@ final value class dev.keliver.ui/Px { // dev.keliver.ui/Px|null[0]
     }
 }
 
+final val dev.keliver.ui/dev_keliver_ui_BackGestureEvent$stableprop // dev.keliver.ui/dev_keliver_ui_BackGestureEvent$stableprop|#static{}dev_keliver_ui_BackGestureEvent$stableprop[0]
+final val dev.keliver.ui/dev_keliver_ui_BackGestureEvent_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_BackGestureEvent_$serializer$stableprop|#static{}dev_keliver_ui_BackGestureEvent_$serializer$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_Density_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_Density_$serializer$stableprop|#static{}dev_keliver_ui_Density_$serializer$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_Dp_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_Dp_$serializer$stableprop|#static{}dev_keliver_ui_Dp_$serializer$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_Margin$stableprop // dev.keliver.ui/dev_keliver_ui_Margin$stableprop|#static{}dev_keliver_ui_Margin$stableprop[0]
@@ -380,6 +435,8 @@ final fun (dev.keliver.ui/Dp).dev.keliver.ui/toPlatformDp(): kotlin/Double // de
 final fun (dev.keliver.ui/Dp.Companion).dev.keliver.ui/fromPlatformDp(kotlin/Double): dev.keliver.ui/Dp // dev.keliver.ui/fromPlatformDp|fromPlatformDp@dev.keliver.ui.Dp.Companion(kotlin.Double){}[0]
 final fun dev.keliver.ui/Margin(dev.keliver.ui/Dp = ...): dev.keliver.ui/Margin // dev.keliver.ui/Margin|Margin(dev.keliver.ui.Dp){}[0]
 final fun dev.keliver.ui/Margin(dev.keliver.ui/Dp = ..., dev.keliver.ui/Dp = ...): dev.keliver.ui/Margin // dev.keliver.ui/Margin|Margin(dev.keliver.ui.Dp;dev.keliver.ui.Dp){}[0]
+final fun dev.keliver.ui/dev_keliver_ui_BackGestureEvent$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_BackGestureEvent$stableprop_getter|dev_keliver_ui_BackGestureEvent$stableprop_getter(){}[0]
+final fun dev.keliver.ui/dev_keliver_ui_BackGestureEvent_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_BackGestureEvent_$serializer$stableprop_getter|dev_keliver_ui_BackGestureEvent_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_Density_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_Density_$serializer$stableprop_getter|dev_keliver_ui_Density_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_Dp_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_Dp_$serializer$stableprop_getter|dev_keliver_ui_Dp_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_Margin$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_Margin$stableprop_getter|dev_keliver_ui_Margin$stableprop_getter(){}[0]

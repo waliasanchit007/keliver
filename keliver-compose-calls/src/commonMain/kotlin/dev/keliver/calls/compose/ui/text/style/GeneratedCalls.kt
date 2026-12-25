@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.ui.text.style
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.text.style.BaselineShift`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class BaselineShift @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val multiplier: kotlin.Float get() = (readValues("BaselineShift.multiplier")["multiplier"] as kotlin.Float)
@@ -26,6 +27,7 @@ public class BaselineShift @dev.keliver.calls.runtime.InternalCallApi constructo
 internal val NotPassedBaselineShift: BaselineShift = BaselineShift(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.style.Hyphens`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Hyphens @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Hyphens.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -52,6 +54,7 @@ public class Hyphens @dev.keliver.calls.runtime.InternalCallApi constructor(call
 }
 
 /** Guest mirror of `androidx.compose.ui.text.style.LineBreak`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class LineBreak @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.text.style.LineBreak.Companion#Heading`, recorded: the host makes the same call (lock tag 666). */
@@ -66,6 +69,7 @@ public class LineBreak @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.ui.text.style.LineHeightStyle`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class LineHeightStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `LineHeightStyle.alignment` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -96,6 +100,7 @@ public class LineHeightStyle @dev.keliver.calls.runtime.InternalCallApi construc
 internal val NotPassedLineHeightStyle: LineHeightStyle = LineHeightStyle(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.style.ResolvedTextDirection`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ResolvedTextDirection @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.text.style.ResolvedTextDirection#Ltr`, recorded: the host makes the same call (lock tag 672). */
@@ -106,6 +111,7 @@ public class ResolvedTextDirection @dev.keliver.calls.runtime.InternalCallApi co
 }
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextAlign`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextAlign @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextAlign.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -140,6 +146,7 @@ public class TextAlign @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextDecoration`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextDecoration @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextDecoration.mask` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -192,6 +199,7 @@ public class TextDecoration @dev.keliver.calls.runtime.InternalCallApi construct
 internal val NotPassedTextDecoration: TextDecoration = TextDecoration(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextDirection`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextDirection @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextDirection.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -224,6 +232,7 @@ public class TextDirection @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextGeometricTransform`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextGeometricTransform @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val scaleX: kotlin.Float get() = readValues("TextGeometricTransform.scaleX").let { v -> if (v.containsKey("scaleX")) v["scaleX"] as kotlin.Float else 1.0f }
@@ -250,6 +259,7 @@ public class TextGeometricTransform @dev.keliver.calls.runtime.InternalCallApi c
 internal val NotPassedTextGeometricTransform: TextGeometricTransform = TextGeometricTransform(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextIndent`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextIndent @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextIndent.firstLine` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -281,6 +291,7 @@ public class TextIndent @dev.keliver.calls.runtime.InternalCallApi constructor(c
 internal val NotPassedTextIndent: TextIndent = TextIndent(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextMotion`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextMotion @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.text.style.TextMotion.Companion#Animated`, recorded: the host makes the same call (lock tag 700). */
@@ -294,6 +305,7 @@ public class TextMotion @dev.keliver.calls.runtime.InternalCallApi constructor(c
 internal val NotPassedTextMotion: TextMotion = TextMotion(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextOverflow`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.text.style.TextOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 702). */
@@ -310,6 +322,7 @@ public class TextOverflow @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** `androidx.compose.ui.text.style.BaselineShift#<init>(multiplier:Float)`, recorded: the host makes the same call (lock tag 657). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun BaselineShift(
   multiplier: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.style.BaselineShift = dev.keliver.calls.compose.ui.text.style.BaselineShift(
@@ -323,6 +336,7 @@ public fun BaselineShift(
 )
 
 /** `androidx.compose.ui.text.style.TextGeometricTransform#<init>(scaleX:Float,skewX:Float)`, recorded: the host makes the same call (lock tag 695). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TextGeometricTransform(
   scaleX: kotlin.Float? = null,
   skewX: kotlin.Float? = null,
@@ -338,6 +352,7 @@ public fun TextGeometricTransform(
 )
 
 /** `androidx.compose.ui.text.style.TextIndent#<init>(firstLine:TextUnit,restLine:TextUnit)`, recorded: the host makes the same call (lock tag 697). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TextIndent(
   firstLine: dev.keliver.compose.ui.unit.TextUnit? = null,
   restLine: dev.keliver.compose.ui.unit.TextUnit? = null,
@@ -352,6 +367,7 @@ public fun TextIndent(
 )
 
 /** `androidx.compose.ui.text.style.lerp(start:BaselineShift,stop:BaselineShift,fraction:Float)`, recorded: the host makes the same call (lock tag 707). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.style.BaselineShift,
   stop: dev.keliver.calls.compose.ui.text.style.BaselineShift,
@@ -368,6 +384,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.text.style.lerp(start:TextGeometricTransform,stop:TextGeometricTransform,fraction:Float)`, recorded: the host makes the same call (lock tag 708). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform,
   stop: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform,
@@ -384,6 +401,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.text.style.lerp(start:TextIndent,stop:TextIndent,fraction:Float)`, recorded: the host makes the same call (lock tag 709). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.style.TextIndent,
   stop: dev.keliver.calls.compose.ui.text.style.TextIndent,

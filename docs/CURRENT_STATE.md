@@ -285,8 +285,7 @@ snapshot:
 
 Upstream/runtime constraints remain tracked in `KNOWN_BUGS.md`, notably silent
 Zipline service-shape failures and dispatcher requirements. Most have Keliver
-guards or documented workarounds; `movableContentOf` reuse remains quarantined
-platform debt.
+guards or documented workarounds.
 
 ## Documentation state
 

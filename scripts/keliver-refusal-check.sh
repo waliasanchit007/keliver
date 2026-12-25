@@ -21,6 +21,8 @@
 # It never touches the real store: every case runs against a FAKE $HOME under
 # the disposable root, and the assertions are about refusal, not about keys.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 DISP_PARENT="${1:?usage: $0 <disposable-root>}"
 
@@ -156,7 +158,7 @@ for spelling in \
 done
 # The one that matters most, stated separately: no run directory anywhere in the
 # store, whatever spelling was used to reach it.
-if find "$FH/.keliver-portal" -name 'keliver-probe-*' 2>/dev/null | grep -q .; then
+if find "$FH/.keliver-portal" -name 'keliver-probe-*' 2>/dev/null | grepq -q .; then
   bad "a run directory was created INSIDE the protected store"
   find "$FH/.keliver-portal" -name 'keliver-probe-*' | sed 's/^/        /'
 else
@@ -856,12 +858,12 @@ f "${z[@]}"'
   FIXOUT="$(python3 "$LINT" "$FIX" 2>&1)"; FIXRC=$?
   MISSED=""; SPURIOUS=""
   for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15; do
-    printf '%s\n' "$FIXOUT" | grep -q "^KELIVER|.*keliver-f$n\.sh:" || MISSED="$MISSED f$n"
+    printf '%s\n' "$FIXOUT" | grepq -q "^KELIVER|.*keliver-f$n\.sh:" || MISSED="$MISSED f$n"
   done
   for n in 01 02 03 04 05; do
-    printf '%s\n' "$FIXOUT" | grep -q "keliver-s$n\.sh:" && SPURIOUS="$SPURIOUS s$n"
+    printf '%s\n' "$FIXOUT" | grepq -q "keliver-s$n\.sh:" && SPURIOUS="$SPURIOUS s$n"
   done
-  printf '%s\n' "$FIXOUT" | grep -q "^OTHER|.*other-o01\.sh:" || MISSED="$MISSED routing"
+  printf '%s\n' "$FIXOUT" | grepq -q "^OTHER|.*other-o01\.sh:" || MISSED="$MISSED routing"
   if [ "$FIXRC" = 0 ] && [ -z "$MISSED" ]; then
     ok "the lint flags every shape that is fatal on bash 3.2"
   else
@@ -879,7 +881,7 @@ f "${z[@]}"'
   # evidence the scan happened: measured, a plain raise inside the scanner
   # produced a traceback with no marker, $( ) discarded the status, and the
   # lint reported PASS.
-  if [ "$LINT_RC" -ne 0 ] || ! printf '%s\n' "$LINT_OUT" | grep -q '^SCANNER-OK'; then
+  if [ "$LINT_RC" -ne 0 ] || ! printf '%s\n' "$LINT_OUT" | grepq -q '^SCANNER-OK'; then
     bad "the bash 3.2 lint did not complete, so it proves nothing"
     printf '%s\n' "$LINT_OUT" | head -5 | sed 's/^/        /'
   else

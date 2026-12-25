@@ -1,0 +1,81 @@
+# Keliver 0.5 quick start
+
+**0.5.0 is not yet published.** Keliver 0.5 needs the tools release that follows 0.5.0; tools 0.3.18
+makes only 0.4 apps (setting `KELIVER_VERSION=0.5.0` with it gives an app that does not build). Until
+then use these commands with tools built from a Keliver checkout, or read them as what 0.5.0 will do.
+What is different from 0.4: [`ADOPTER_NOTES_0.5.0.md`](ADOPTER_NOTES_0.5.0.md).
+
+You write screens in Jetpack Compose's own API, under `dev.keliver.compose.*` imports. They ship as
+signed bundles and are drawn natively on Android and iOS. Moving screens you already have:
+[`MOVING_A_COMPOSE_SCREEN.md`](MOVING_A_COMPOSE_SCREEN.md).
+
+`$KP` is the tools bundle's `bin/` directory. You need JDK 17, Python 3, the Android SDK for an
+Android host, and macOS with Xcode for an iOS host.
+
+## 1. A new app
+
+```bash
+KELIVER_VERSION=0.5.0 $KP/keliver-init MyApp && cd myapp
+./gradlew compileKotlinJs          # type-checks the screens
+$KP/keliver-portal .               # the visual editor and live preview, http://localhost:8096
+```
+
+`screens/` holds screens that only draw, `logic/` their presenters: the shape the visual editor edits. A
+screen that you write by hand can be a plain composable. `llms.txt` and `docs/AGENT_GUIDE.md` in the app
+list everything that compiles, with an example app and [how to test a screen](AGENT_GUIDE.md#test-a-screen).
+
+## 2. A second screen
+
+Add `dev.keliver:keliver-nav:0.5.0` to the guest and use `KeliverNavHost`; it pops on back while there
+is more than one entry ([how](MOVING_A_COMPOSE_SCREEN.md#3-navigation)). Put `@Serializable` on the route
+type and every route: the back stack, like `rememberSaveable`, then survives a rotation and a process death
+on Android ([what survives what](AGENT_GUIDE.md#instead-of-a-viewmodel)).
+
+## 3. Your API
+
+```bash
+$KP/keliver-new-device-target.sh   # the bundle's entry point; adds dev.keliver:keliver-http
+```
+
+Run it while the app still has its scaffolded screen and presenter: it needs one of each.
+
+For your API add `dev.keliver:keliver-http` to the guest (the step above does) and give each host
+your base URL (`--api-base-url`, below; an Android host keeps it as `keliver.apiBaseUrl`). The
+development host never calls a real API. How a screen calls it: the guide's
+[Data over HTTP](AGENT_GUIDE.md#data-over-http).
+
+## 4. Your hosts
+
+Set up signing and publish once first ([ship to production](PORTAL_ADOPTER_GUIDE.md#ship-to-production)), then:
+
+```bash
+$KP/keliver-new-production-host.sh --bundle-server http://10.0.2.2:8077 --api-base-url https://api.example.com --overlays --pickers
+$KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077 --api-base-url https://api.example.com --overlays --pickers
+```
+
+Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can
+use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. The guest
+needs the matching library too: `dev.keliver:keliver-compose-material3-overlays-compose` (dialogs,
+menus, sheets) or `dev.keliver:keliver-compose-material3-pickers-compose` (date and time pickers). No
+host flag ships the extended Material icons: put the icon's `ImageVector` file in the app
+([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
+
+## 5. Into an app you already have
+
+`--embed --into DIR` writes the host as a module of your app
+([embedding](DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app)). To embed a 0.5 host, your Android
+app must build with Kotlin 2.4.21, AGP 9.1.1 or later, compileSdk 37 and the `dev.keliver.zipline`
+plugin 1.28.0-keliver.2.
+
+## 6. Before you ship
+
+- Before your first `keliver-publish --init`, clear the app's data on every phone that ran bundles
+  from your relay, or it will refuse the new ones.
+- Before each store build, set the lowest bundle sequence that build will run, `keliver.minSequence`
+  (Android) and `MIN_SEQUENCE` (iOS), to the newest sequence you have published to everyone. It is 0,
+  no minimum, until you set it, and **0 protects nobody**: a new install would run any old bundle your
+  key signed ([the build's minimum](DEVICE_HOST.md)).
+- Back up `keys/ed25519.priv` from your store: installed apps accept only bundles signed with a key
+  they already trust.
+- To roll back, run `keliver-publish --out <dir> --republish <version>` and upload the result; never
+  serve an older `index.json`.

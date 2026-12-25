@@ -353,7 +353,7 @@ class EngineGateTest {
     publishBoth()
     publishBoth(seq = 2, init = false)
     val resigned = mutableListOf<String>()
-    val p = republishStatic(site, 1, app.publicHex) { dir, seq ->
+    val p = republishStatic(site, 1, app.publicHex) { dir, seq, _ ->
       resigned += dir.name
       val f = File(dir, "manifest.zipline.json")
       val m = Json.parseToJsonElement(f.readText()).jsonObject

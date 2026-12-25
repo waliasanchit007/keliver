@@ -13,18 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.foundation.gestures
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraTransformableImpl
 import dev.keliver.compose.internal.ModifierWordsEventElement
+import dev.keliver.compose.internal.reportUnknownKind
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /*
  * MS4-47 slice 2 (docs/COMPOSE_GENERATOR_DESIGN.md §41.1): Compose's `Modifier.transformable` with `rememberTransformableState`.
@@ -74,14 +80,43 @@ private const val KIND_PROGRESS = 1
 
 private fun IntArray.float(at: Int): Float = Float.fromBits((this[at] shl 16) or (this[at + 1] and 0xFFFF))
 
-/**
- * Compose's `Modifier.transformable(state, lockRotationOnZoomPan, enabled)`. Compose's overload with `canPan: (Offset) -> Boolean`
- * answers per gesture on the host (K13), so it is an error ([transformable] below).
- */
+/** Compose's `Modifier.transformable(state, lockRotationOnZoomPan, enabled)`: a pan is taken in every direction. */
 public fun Modifier.transformable(
   state: TransformableState,
   lockRotationOnZoomPan: Boolean = false,
   enabled: Boolean = true,
+): Modifier = transformableBy(state, lockRotationOnZoomPan, enabled) { PanAnswers.ALWAYS }
+
+/**
+ * Compose's `Modifier.transformable` with [canPan], which says whether a one-finger movement is this modifier's (a zoomed picture)
+ * or its parent's (the pager's): `canPan = { scale > 1f }`, `{ it.x > 0f }`.
+ *
+ * The host asks at a touch and cannot wait for the guest, so [canPan] is asked in advance, for every direction (design §49), when
+ * the widget composes and again when state it reads changes; it must not have side effects. A change is on the host a guest frame
+ * later. The offset it is given is one pixel long: one that asks for a distance (`it.getDistance() > 20f`) is answered for one
+ * pixel, and that is reported.
+ */
+public fun Modifier.transformable(
+  state: TransformableState,
+  canPan: (Offset) -> Boolean,
+  lockRotationOnZoomPan: Boolean = false,
+  enabled: Boolean = true,
+): Modifier {
+  // Derived: the widget that carries the modifier composes again when an answer changes, not at every change of what canPan reads.
+  val answers = derivedStateOf { PanAnswers.ask(canPan) { AnimationMismatches.report(PAN_BY_DISTANCE) } }
+  return transformableBy(state, lockRotationOnZoomPan, enabled) { answers.value }
+}
+
+private const val PAN_BY_DISTANCE =
+  "Modifier.transformable's canPan gives another answer for a longer movement in the same direction. The host cannot ask it at a touch, " +
+    "so it has the answers for a movement of one pixel in each direction (docs/COMPOSE_GENERATOR_DESIGN.md §49). If a short movement " +
+    "must not pan, ignore it in onTransformation."
+
+private fun Modifier.transformableBy(
+  state: TransformableState,
+  lockRotationOnZoomPan: Boolean,
+  enabled: Boolean,
+  canPan: () -> Int,
 ): Modifier = then(
   ModifierWordsEventElement(
     feature = null,
@@ -94,23 +129,11 @@ public fun Modifier.transformable(
             target.dispatch(words.float(1), Offset(words.float(3), words.float(5)), words.float(7))
           }
           KIND_PROGRESS -> if (words.size >= 2) target.progress(words[1] != 0)
+          else -> reportUnknownKind("Modifier.transformable", words[0])
         }
       }
     },
   ) { handle ->
-    ExtraTransformableImpl(lockRotationOnZoomPan = lockRotationOnZoomPan, enabled = enabled, onEvent = handle)
+    ExtraTransformableImpl(lockRotationOnZoomPan = lockRotationOnZoomPan, enabled = enabled, onEvent = handle, canPan = canPan())
   },
 )
-
-private const val CAN_PAN =
-  "Keliver: Modifier.transformable(canPan = …) answers per gesture on the host (K13), so the guest cannot give it. " +
-    "Use transformable(state, lockRotationOnZoomPan, enabled) and clamp the pan in onTransformation. " +
-    "(docs/COMPOSE_GENERATOR_DESIGN.md §41)"
-
-@Deprecated(CAN_PAN, level = DeprecationLevel.ERROR)
-public fun Modifier.transformable(
-  state: TransformableState,
-  canPan: (Offset) -> Boolean,
-  lockRotationOnZoomPan: Boolean = false,
-  enabled: Boolean = true,
-): Modifier = throw UnsupportedOperationException(CAN_PAN)

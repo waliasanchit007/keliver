@@ -50,10 +50,20 @@ final class AddOne: XCTestCase {
     // tappable, so wait (bounded, 30 s; no retry of the tap) for it to be hittable. The code
     // cannot show the exact cause; this is the bounded wait for the list's first item, and the
     // PR that added it says so.
+    // Missed again on 2026-12-24 although the row was hittable, so it must also stand still: the
+    // same frame for a second.
     func waitHittable(_ e: XCUIElement, timeout: TimeInterval) -> Bool {
       let deadline = Date().addingTimeInterval(timeout)
+      var frame = CGRect.null
+      var since = Date()
       while Date() < deadline {
-        if e.exists && e.isHittable { return true }
+        if e.exists && e.isHittable {
+          let now = e.frame
+          if now != frame { frame = now; since = Date() }
+          if Date().timeIntervalSince(since) >= 1 { return true }
+        } else {
+          frame = .null
+        }
         Thread.sleep(forTimeInterval: 0.25)
       }
       return e.exists && e.isHittable
@@ -74,6 +84,14 @@ final class AddOne: XCTestCase {
       arrow.tap()
     }
     let add = labelled("label == %@", "Add 1")
+    // The first tap follows the switch from the test runner to the host by about two seconds. On a slow runner it was lost
+    // twice on 2026-12-25 (the list on screen and whole, the host idle, no frame of the guest after it): most likely the
+    // system still had the switch's animation. So this one tap, which only opens a screen, may be made once more, and tap.sh
+    // says so. "Add 1" is never repeated: a tap the app loses there is a failure.
+    if !add.waitForExistence(timeout: 10) && headline.exists && waitHittable(headline, timeout: 10) {
+      print("AddOne: RETRY the first tap opened nothing within 10 s; tapping the row once more")
+      headline.tap()
+    }
     XCTAssertTrue(add.waitForExistence(timeout: 30), "F1: no item opened:\n\(app.debugDescription)")
     XCTAssertTrue(labelled("label == %@", name).exists, "F1: the open item is not Espresso beans:\n\(app.debugDescription)")
     let n = try XCTUnwrap(onHand(), "F1: no 'On hand: N' on the item:\n\(app.debugDescription)")
@@ -169,6 +187,61 @@ final class DumpStrings: XCTestCase {
     for line in current.lines { print(line) }
     print("DumpStrings: \(current.lines.count) strings, screen \(current.screen.width)x\(current.screen.height), settled \(settled)")
     XCTAssertGreaterThan(current.lines.count, 0, "D1: no strings in the tree:\n\(app.debugDescription)")
+  }
+}
+
+/// The guest's back swipe (ios.sh's P3b, local-maven only: the libraries on Maven Central have none yet). With the item screen open,
+/// as AddOne leaves it (15 on hand): a swipe that starts AND ends on the "Receive 10" button, which begins at the leading edge, goes
+/// back to the list and does not press the button (Compose presses one when the finger lifts inside it, however far it slid: the
+/// stock would read 25); a second swipe, with nothing to go back to, changes nothing. That one runs along the title, where nothing
+/// can be pressed: without a guest back the content keeps its touches, so a list row under it would open. Attaches to the running
+/// host like AddOne.
+final class BackSwipe: XCTestCase {
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  func testBackSwipe() throws {
+    let bundleId = try XCTUnwrap(ProcessInfo.processInfo.environment["TAP_BUNDLE_ID"], "no TAP_BUNDLE_ID")
+    let app = XCUIApplication(bundleIdentifier: bundleId)
+    app.activate()
+    func labelled(_ label: String) -> XCUIElement {
+      app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+    let origin = app.coordinate(withNormalizedOffset: .zero)
+    func swipe(from startX: CGFloat, to endX: CGFloat, y: CGFloat) {
+      let start = origin.withOffset(CGVector(dx: startX, dy: y))
+      start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: endX, dy: y)))
+    }
+    let add = labelled("Add 1")
+    let row = labelled("Espresso beans, dark roast 1kg")
+    XCTAssertTrue(add.waitForExistence(timeout: 30), "B0: no item screen is open:\n\(app.debugDescription)")
+    let receive = labelled("Receive 10")
+    XCTAssertTrue(receive.exists, "B0: no Receive 10 button on the item:\n\(app.debugDescription)")
+    // Both ends inside the button, or the check that it was not pressed says nothing; 60 pt is a back however slow the drag.
+    let button = receive.frame
+    let fromX = max(button.minX, 0) + 3
+    let toX = button.maxX - 6
+    XCTAssertLessThan(fromX, 12, "B0: Receive 10 does not begin at the screen's edge: \(button)")
+    XCTAssertGreaterThan(toX - fromX, 70, "B0: Receive 10 is too narrow to swipe along: \(button)")
+
+    swipe(from: fromX, to: toX, y: button.midY)
+    let giveUp = Date().addingTimeInterval(15)
+    while Date() < giveUp && add.exists { Thread.sleep(forTimeInterval: 0.25) }
+    XCTAssertFalse(add.exists, "B1: the item screen is still open after the swipe:\n\(app.debugDescription)")
+    XCTAssertTrue(row.waitForExistence(timeout: 15), "B1: no list after the swipe:\n\(app.debugDescription)")
+    let stock = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "BEAN-001 · 15 on hand")).firstMatch
+    XCTAssertTrue(stock.waitForExistence(timeout: 5),
+                  "B1: the list does not read 'BEAN-001 · 15 on hand' (25: the swipe pressed Receive 10):\n\(app.debugDescription)")
+    print("BackSwipe: B1 a swipe from the edge along Receive 10 (\(Int(fromX)) to \(Int(toX))): the list, still 15 on hand")
+
+    let title = labelled("Inventory")
+    XCTAssertTrue(title.exists, "B2: no title on the list:\n\(app.debugDescription)")
+    swipe(from: 1, to: app.frame.width * 0.7, y: title.frame.midY)
+    Thread.sleep(forTimeInterval: 3)
+    XCTAssertEqual(app.state, .runningForeground, "B2: the host is gone after a swipe on the list")
+    XCTAssertTrue(row.exists, "B2: the list is gone after a swipe with nothing to go back to:\n\(app.debugDescription)")
+    print("BackSwipe: B2 a second swipe: still the list")
   }
 }
 

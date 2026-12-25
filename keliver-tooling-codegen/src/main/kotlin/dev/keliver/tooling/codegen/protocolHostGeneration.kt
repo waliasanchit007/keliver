@@ -779,7 +779,9 @@ private fun generateEventHandler(
     )
   } else {
     invoke.addStatement(
-      "eventSink.sendEvent(⇥\n%T(⇥\nnode.id,\n%T(%L),\nprotocol.json,\narrayOf(⇥\n%L,\n⇤),\narrayOf(⇥\n%L,\n⇤),\n⇤),\n⇤)",
+      // `@Report`: the host widget's own state, so its queue may keep only the newest one the guest has not taken.
+      "eventSink.sendEvent(⇥\n%T(⇥\nnode.id,\n%T(%L),\nprotocol.json,\narrayOf(⇥\n%L,\n⇤),\narrayOf(⇥\n%L,\n⇤),\n" +
+        (if (trait.isReport) "report = true,\n" else "") + "⇤),\n⇤)",
       ProtocolHost.GeneratedUiEvent,
       Protocol.EventTag,
       trait.tag,

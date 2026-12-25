@@ -479,6 +479,35 @@ class FocusTest {
     host.close()
   }
 
+  /** U76: `focusRequester` and `onFocusChanged` on a text field's own modifier, for the `String` and the value overload. */
+  @Test fun aStringFieldsOwnModifierTakesTheFocusAndReportsIt() = theFieldsOwnModifier(value = false)
+
+  @Test fun aValueFieldsOwnModifierTakesTheFocusAndReportsIt() = theFieldsOwnModifier(value = true)
+
+  private fun theFieldsOwnModifier(value: Boolean) = runComposeUiTest {
+    val requester = GuestFocusRequester()
+    val log = mutableListOf<Boolean>()
+    val host = start(hosted) {
+      val modifier = dev.keliver.compose.ui.Modifier.guestFocusRequester(requester).guestOnFocusChanged { log += it.isFocused }
+      Column {
+        if (value) {
+          dev.keliver.compose.foundation.text.BasicTextField(
+            value = dev.keliver.compose.ui.text.input.TextFieldValue("v"),
+            onValueChange = {},
+            modifier = modifier,
+          )
+        } else {
+          dev.keliver.compose.foundation.text.BasicTextField(value = "s", onValueChange = {}, modifier = modifier)
+        }
+        Text("go", modifier = dev.keliver.compose.ui.Modifier.clickable { requester.requestFocus() })
+      }
+    }
+    onNodeWithText("go").performClick()
+    sync(host)
+    assertEquals(true, log.lastOrNull(), "value = $value: $log")
+    host.close()
+  }
+
   @Test fun directionsKeepComposesNumbers() {
     assertEquals(
       listOf(1, 2, 3, 4, 5, 6, 7, 8),

@@ -56,7 +56,7 @@ class ScopeReceiverTest {
     assertTrue("public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(\n" in guest)
     // The row's scope extends the guest's RowScope (Compose's does), so `Modifier.weight` resolves inside it.
     assertTrue("public interface SingleChoiceSegmentedButtonRowScope : dev.keliver.compose.foundation.layout.RowScope {" in guest)
-    assertTrue("SingleChoiceSegmentedButtonRowScopeInstance.content()" in guest, "the row's stub calls its content on the scope's instance")
+    assertTrue("{ f -> f(SingleChoiceSegmentedButtonRowScopeInstance) }" in guest, "the row's stub calls its content on the scope's instance")
   }
 
   /** The renderer implements `ScopeReceiving` and calls Compose's extension on the scope `ScopedChildren.Render` passed. */
@@ -111,7 +111,7 @@ class ScopeReceiverTest {
     assertTrue("internal object TooltipScopeInstance : TooltipScope" in guest)
     val overlays = File("../keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt").readText()
     val box = overlays.substringAfter("internal class ComposeUiGenTooltipBox1 ").substringBefore("\n}\n")
-    assertTrue("if (positionProvider != null)" in box && "else this@ComposeUiGenTooltipBox1.content.Render(null)" in box, box.takeLast(600))
+    assertTrue("if (positionProvider != null)" in box && "else this@ComposeUiGenTooltipBox1.content.RenderPlace(null, window = false)" in box, box.takeLast(600))
   }
 
   /**

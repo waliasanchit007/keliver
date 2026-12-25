@@ -128,7 +128,7 @@ public fun dev.keliver.compose.ui.Modifier.approachLayout(isMeasurementApproachI
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.layout.LayoutCoordinates.findRootCoordinates(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, paddingFromBaseline, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layout(measure: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -136,7 +136,7 @@ public fun dev.keliver.compose.ui.Modifier.layout(measure: Any?): dev.keliver.co
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layoutBounds(holder: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, paddingFromBaseline, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layoutId(layoutId: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -156,16 +156,6 @@ public fun onVisibilityChangedNode(minDurationMs: Any? = null, minFractionVisibl
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.layout.LayoutCoordinates.positionOnScreen(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `FirstBaseline` (property in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val FirstBaseline: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LastBaseline` (property in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LastBaseline: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LocalPinnableContainer` (property in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalPinnableContainer: Any?
@@ -175,10 +165,6 @@ public val LocalPinnableContainer: Any?
 @dev.keliver.compose.KeliverErrorStub
 public val ModifierLocalBeyondBoundsLayout: Any?
   get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `AlignmentLine` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class AlignmentLine private constructor()
 
 @Deprecated("Keliver: `ApproachIntrinsicMeasureScope` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -203,10 +189,6 @@ public interface BeyondBoundsLayoutProviderModifierNode
 @Deprecated("Keliver: `FixedScale` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class FixedScale private constructor()
-
-@Deprecated("Keliver: `HorizontalAlignmentLine` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class HorizontalAlignmentLine private constructor()
 
 @Deprecated("Keliver: `HorizontalRuler` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -332,7 +314,7 @@ public interface SubcomposeSlotReusePolicy
 @dev.keliver.compose.KeliverErrorStub
 public class TestModifierUpdater private constructor()
 
-@Deprecated("Keliver: `VerticalAlignmentLine` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Compose has no vertical alignment line of its own, and one of yours is measured on the host. Use align(Alignment.Start), CenterHorizontally or End in a Column; otherwise an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class VerticalAlignmentLine private constructor()
 
@@ -347,4 +329,12 @@ public interface WindowInsetsAnimation
 @Deprecated("Keliver: `WindowInsetsRulers` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface WindowInsetsRulers
+
+@Deprecated("Keliver: an alignment line of your own is measured on the host, by a layout of your own. Use FirstBaseline or LastBaseline, or an app component.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun HorizontalAlignmentLine(merger: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: an alignment line of your own is measured on the host, by a layout of your own. In a Column use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun VerticalAlignmentLine(merger: Any? = null): Nothing = throw UnsupportedOperationException()
 

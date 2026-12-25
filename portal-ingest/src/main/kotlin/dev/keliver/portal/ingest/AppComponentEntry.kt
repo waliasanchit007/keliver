@@ -37,11 +37,15 @@ internal object AppComponentEntry {
       "Dp" -> ComposeValues.DP
       "TextUnit" -> ComposeValues.TEXT_UNIT
       "Shape" -> ComposeValues.SHAPE
+      "TextFieldValue" -> TEXT_FIELD_VALUE
       else -> null
     }
   }
 
-  private val GUEST_VALUE_TYPES = setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)
+  /** U76: a text field's `value` of the class type, so a binding of this type never takes the `String` overload. */
+  const val TEXT_FIELD_VALUE = "dev.keliver.compose.ui.text.input.TextFieldValue"
+
+  private val GUEST_VALUE_TYPES = setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE, TEXT_FIELD_VALUE)
 
   /** Whether the instance [n] is written through [entry]: it holds a Compose value or a Compose modifier chain. */
   fun routes(n: DocNode.Widget): Boolean =
@@ -69,7 +73,8 @@ internal object AppComponentEntry {
             // A List parameter is a binding a Repeat iterates; the entry only has to bind the argument (an edit of it is a binding's).
             else -> if (typeText.removeSuffix("?").trim().startsWith("List<")) "kotlin.collections.List" else null
           }
-          ComposeCatalog.Param(name, type?.substringAfterLast('.')?.lowercase() ?: "unsupported", type, nullable, if (hasDefault) "default" else null, null, false)
+          val kind = if (type == TEXT_FIELD_VALUE) "textFieldValue" else type?.substringAfterLast('.')?.lowercase()
+          ComposeCatalog.Param(name, kind ?: "unsupported", type, nullable, if (hasDefault) "default" else null, null, false)
         }
       }
     }

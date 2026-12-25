@@ -470,7 +470,9 @@ private fun publish(): Pair<Boolean, String> {
   val version = nextBundleVersion()
   val gradlew = File(repoDir, "gradlew").absolutePath
   fun build(): Pair<Int, String> {
-    val proc = ProcessBuilder(gradlew, current.publishTask, "-Pkeliver.sequence=$version", "--console=plain")
+    // Signed for stable, the one channel the relay's index offers.
+    val signing = KeliverPublish.signingProperties(version.toLong(), listOf(DEFAULT_CHANNEL))
+    val proc = ProcessBuilder(gradlew, current.publishTask, *signing, "--console=plain")
       .directory(repoDir)
       .redirectErrorStream(true)
       .start()
@@ -547,6 +549,9 @@ private fun publish(): Pair<Boolean, String> {
         "Nothing was stored.",
     ).toString()
   }
+  bundleSizeProblem(ziplineOut)?.let {
+    return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()
+  }
   // B4: the index is derived from the signed keliver.bridges; a malformed value would leave this
   // version out of it, so it is refused here, with the reason.
   signedBridges(manifest.readText()).problem?.let {
@@ -554,6 +559,10 @@ private fun publish(): Pair<Boolean, String> {
   }
   // MS4-23: likewise the signed keliver.compose (the generated groups the bundle needs).
   signedCompose(manifest.readText()).problem?.let {
+    return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()
+  }
+  // Likewise the channel it is signed for (stable, or none from an older signing block) and what it requires.
+  audienceProblem(manifest.readText(), DEFAULT_CHANNEL)?.let {
     return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()
   }
   // NF2: likewise the signed keliver.engine, and it must be the engine the modules were compiled for.

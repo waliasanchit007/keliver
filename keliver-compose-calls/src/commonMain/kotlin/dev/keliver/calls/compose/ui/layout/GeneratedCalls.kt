@@ -11,6 +11,7 @@ public interface AlignmentLine : dev.keliver.calls.runtime.CallRecorded {
 }
 
 /** Guest mirror of `androidx.compose.ui.layout.ContentScale`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface ContentScale : dev.keliver.calls.runtime.CallRecorded {
   /** `androidx.compose.ui.layout.ContentScale#computeScaleFactor(srcSize:Size,dstSize:Size)` on a recorded value: the call carries the receiver (lock tag 461). */
   public fun computeScaleFactor(
@@ -47,6 +48,7 @@ public interface ContentScale : dev.keliver.calls.runtime.CallRecorded {
 internal class ContentScaleCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), ContentScale
 
 /** Guest mirror of `androidx.compose.ui.layout.FixedScale`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FixedScale @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.layout.ContentScale {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val value: kotlin.Float get() = (readValues("FixedScale.value")["value"] as kotlin.Float)
@@ -70,6 +72,7 @@ public class HorizontalAlignmentLine @dev.keliver.calls.runtime.InternalCallApi 
 }
 
 /** Guest mirror of `androidx.compose.ui.layout.ScaleFactor`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ScaleFactor @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val packedValue: kotlin.Long get() = (readValues("ScaleFactor.packedValue")["packedValue"] as kotlin.Long)
@@ -125,12 +128,14 @@ public class ScaleFactor @dev.keliver.calls.runtime.InternalCallApi constructor(
 }
 
 /** Guest mirror of `androidx.compose.ui.layout.SubcomposeSlotReusePolicy`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface SubcomposeSlotReusePolicy : dev.keliver.calls.runtime.CallRecorded {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class SubcomposeSlotReusePolicyCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), SubcomposeSlotReusePolicy
 
 /** Guest mirror of `androidx.compose.ui.layout.WindowInsetsRulers`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface WindowInsetsRulers : dev.keliver.calls.runtime.CallRecorded {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `WindowInsetsRulers.current` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -185,6 +190,7 @@ internal class WindowInsetsRulersCall(call: dev.keliver.calls.runtime.CallRecord
 public val FirstBaseline: dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine get() = dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine(dev.keliver.calls.runtime.CallRecord(469))
 
 /** `androidx.compose.ui.layout.FixedScale#<init>(value:Float)`, recorded: the host makes the same call (lock tag 470). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FixedScale(
   value: kotlin.Float,
 ): dev.keliver.calls.compose.ui.layout.FixedScale = dev.keliver.calls.compose.ui.layout.FixedScale(
@@ -201,6 +207,7 @@ public fun FixedScale(
 public val LastBaseline: dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine get() = dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine(dev.keliver.calls.runtime.CallRecord(472))
 
 /** `androidx.compose.ui.layout.ScaleFactor#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 473). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ScaleFactor(
   packedValue: kotlin.Long,
 ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
@@ -214,6 +221,7 @@ public fun ScaleFactor(
 )
 
 /** `androidx.compose.ui.layout.ScaleFactor(scaleX:Float,scaleY:Float)`, recorded: the host makes the same call (lock tag 477). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ScaleFactor(
   scaleX: kotlin.Float,
   scaleY: kotlin.Float,
@@ -228,6 +236,7 @@ public fun ScaleFactor(
 )
 
 /** `androidx.compose.ui.layout.SubcomposeSlotReusePolicy(maxSlotsToRetainForReuse:Int)`, recorded: the host makes the same call (lock tag 479). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SubcomposeSlotReusePolicy(
   maxSlotsToRetainForReuse: kotlin.Int,
 ): dev.keliver.calls.compose.ui.layout.SubcomposeSlotReusePolicy = dev.keliver.calls.compose.ui.layout.SubcomposeSlotReusePolicyCall(
@@ -240,6 +249,7 @@ public fun SubcomposeSlotReusePolicy(
 )
 
 /** `androidx.compose.ui.layout.lerp(start:ScaleFactor,stop:ScaleFactor,fraction:Float)`, recorded: the host makes the same call (lock tag 494). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.layout.ScaleFactor,
   stop: dev.keliver.calls.compose.ui.layout.ScaleFactor,

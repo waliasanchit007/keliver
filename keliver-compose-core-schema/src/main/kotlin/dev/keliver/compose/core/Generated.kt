@@ -101,7 +101,9 @@ import dev.keliver.schema.StyleToken
     GenOutlinedTextField1::class,
     GenSecureTextField1::class,
     GenOutlinedSecureTextField1::class,
+    GenTextField3::class,
     GenTextField2::class,
+    GenOutlinedTextField3::class,
     GenOutlinedTextField2::class,
     GenBasicTextField2::class,
     GenSmallFloatingActionButton1::class,
@@ -109,6 +111,7 @@ import dev.keliver.schema.StyleToken
     GenExtendedFloatingActionButton1::class,
     GenExtendedFloatingActionButton2::class,
     GenBoxWithConstraints1::class,
+    GenBasicTextField3::class,
     GenBasicTextField1::class,
     GenAnimatedVisibility1::class,
     GenColumnScopeAnimatedVisibility1::class,
@@ -155,6 +158,9 @@ import dev.keliver.schema.StyleToken
     GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
     GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1::class,
     GenRowScopeNavigationBarItem1::class,
+    GenDialog1::class,
+    GenPopup1::class,
+    GenPopup2::class,
     ExtraShimmer::class,
     ExtraLazyItem::class,
     ExtraRetained::class,
@@ -166,6 +172,7 @@ import dev.keliver.schema.StyleToken
     ExtraSharedTransitionLayout::class,
     ExtraContentEpoch::class,
     ExtraEntrySection::class,
+    ExtraThemeScope::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -267,6 +274,12 @@ import dev.keliver.schema.StyleToken
     GenWaterfallPadding1::class,
     GenSystemGesturesPadding1::class,
     GenMandatorySystemGesturesPadding1::class,
+    GenRowScopeAlignByBaseline1::class,
+    GenRowScopeAlignBy1::class,
+    GenPaddingFromBaseline1::class,
+    GenPaddingFromBaseline2::class,
+    GenPaddingFrom1::class,
+    GenPaddingFrom2::class,
     ExtraAnimated::class,
     ExtraPress::class,
     ExtraDrawBehind::class,
@@ -291,6 +304,7 @@ import dev.keliver.schema.StyleToken
     ExtraRevealBack::class,
     ExtraPlatformCommands::class,
     ExtraInteraction::class,
+    ExtraScrollStateReport::class,
   ],
   dependencies = [
   ],
@@ -524,7 +538,7 @@ public data class GenImage2(
 @AtOrigin
 @Widget(11)
 public data class GenLazyColumn1(
-  @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
+  @Property(2) @StyleToken val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(4) @NotData val reverseLayout: kotlin.Boolean,
   @Property(5) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
@@ -534,6 +548,9 @@ public data class GenLazyColumn1(
   @Property(11) @NotData val contentBefore: kotlin.Int,
   @Property(12) @NotData val contentAfter: kotlin.Int,
   @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(14) @Report val contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(15) @StyleToken val contentSticky: kotlin.String = "",
+  @Property(16) @NeverCached val contentPinned: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -542,7 +559,7 @@ public data class GenLazyColumn1(
 @AtOrigin
 @Widget(12)
 public data class GenLazyRow1(
-  @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
+  @Property(2) @StyleToken val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(4) @NotData val reverseLayout: kotlin.Boolean,
   @Property(5) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
@@ -552,6 +569,9 @@ public data class GenLazyRow1(
   @Property(11) @NotData val contentBefore: kotlin.Int,
   @Property(12) @NotData val contentAfter: kotlin.Int,
   @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(14) @Report val contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(15) @StyleToken val contentSticky: kotlin.String = "",
+  @Property(16) @NeverCached val contentPinned: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -572,6 +592,10 @@ public data class GenLazyVerticalGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @StyleToken val contentSticky: kotlin.String = "",
+  @Property(17) @NeverCached val contentPinned: kotlin.String = "",
+  @Property(18) @StyleToken val contentSpans: kotlin.String = "",
+  @Property(19) @Report val contentLanes: ((kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -592,6 +616,10 @@ public data class GenLazyHorizontalGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @StyleToken val contentSticky: kotlin.String = "",
+  @Property(17) @NeverCached val contentPinned: kotlin.String = "",
+  @Property(18) @StyleToken val contentSpans: kotlin.String = "",
+  @Property(19) @Report val contentLanes: ((kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -612,6 +640,7 @@ public data class GenLazyVerticalStaggeredGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @StyleToken val contentSpans: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -632,6 +661,7 @@ public data class GenLazyHorizontalStaggeredGrid1(
   @Property(12) @NotData val contentBefore: kotlin.Int,
   @Property(13) @NotData val contentAfter: kotlin.Int,
   @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @StyleToken val contentSpans: kotlin.String = "",
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1071,6 +1101,7 @@ public data class GenOutlinedIconToggleButton1(
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(6) @StyleToken val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(9) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1089,6 +1120,7 @@ public data class GenAssistChip1(
   @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
   @Property(9) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(10) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1125,6 +1157,7 @@ public data class GenFilterChip1(
   @Property(8) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(9) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
   @Property(10) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(11) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1164,6 +1197,7 @@ public data class GenInputChip1(
   @Property(9) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(10) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
   @Property(11) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(12) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1179,6 +1213,7 @@ public data class GenSuggestionChip1(
   @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
   @Property(8) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(9) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1485,6 +1520,43 @@ public data class GenOutlinedSecureTextField1(
 
 /** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@Widget(131)
+public data class GenTextField3(
+  @Property(1) @NeverCached val value: dev.keliver.compose.wire.TextFieldValueWire?,
+  @Property(24) @NeverCached val valueAnswered: kotlin.Int = 0,
+  @Property(2) val onValueChange: ((dev.keliver.compose.wire.TextFieldValueWire) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: () -> Unit,
+  @Property(26) @NotData val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(27) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(28) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(29) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(30) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(31) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(32) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(25) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
+  @Property(18) val singleLine: kotlin.Boolean,
+  @Property(19) @NotData val maxLines: kotlin.Int?,
+  @Property(20) @NotData val minLines: kotlin.Int,
+  @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
 @Widget(79)
 public data class GenTextField2(
   @Property(1) @NeverCached val value: kotlin.String?,
@@ -1512,6 +1584,43 @@ public data class GenTextField2(
   @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
+  @Property(18) val singleLine: kotlin.Boolean,
+  @Property(19) @NotData val maxLines: kotlin.Int?,
+  @Property(20) @NotData val minLines: kotlin.Int,
+  @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(132)
+public data class GenOutlinedTextField3(
+  @Property(1) @NeverCached val value: dev.keliver.compose.wire.TextFieldValueWire?,
+  @Property(24) @NeverCached val valueAnswered: kotlin.Int = 0,
+  @Property(2) val onValueChange: ((dev.keliver.compose.wire.TextFieldValueWire) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: () -> Unit,
+  @Property(26) @NotData val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(27) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(28) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(29) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(30) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(31) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(32) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(25) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
   @Property(18) val singleLine: kotlin.Boolean,
   @Property(19) @NotData val maxLines: kotlin.Int?,
   @Property(20) @NotData val minLines: kotlin.Int,
@@ -1636,6 +1745,28 @@ public data class GenBoxWithConstraints1(
   @Property(3) @NotData val propagateMinConstraints: kotlin.Boolean,
   @Children(4) val content: GenBoxScope.() -> Unit,
   @Property(5) @Report val contentConstraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.text.BasicTextField`: Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
+@Replayable
+@Widget(133)
+public data class GenBasicTextField3(
+  @Property(1) @NeverCached val value: dev.keliver.compose.wire.TextFieldValueWire?,
+  @Property(17) @NeverCached val valueAnswered: kotlin.Int = 0,
+  @Property(2) val onValueChange: ((dev.keliver.compose.wire.TextFieldValueWire) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(7) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(8) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(18) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
+  @Property(9) val singleLine: kotlin.Boolean,
+  @Property(10) @NotData val maxLines: kotlin.Int?,
+  @Property(11) @NotData val minLines: kotlin.Int,
+  @Property(12) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(15) @StyleToken val cursorBrush: dev.keliver.compose.ui.graphics.Brush?,
+  @Children(16) val decorationBox: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -2286,6 +2417,39 @@ public data class GenRowScopeNavigationBarItem1(
   @Property(10) @NotData val labelPresent: kotlin.Boolean,
   @Property(7) val alwaysShowLabel: kotlin.Boolean,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.NavigationBarItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.ui.window.Dialog`: Opens a dialog with the given content. */
+@Widget(134)
+public data class GenDialog1(
+  @Property(1) val onDismissRequest: (() -> Unit)?,
+  @Property(2) @NotData val properties: dev.keliver.compose.ui.window.DialogProperties?,
+  @Children(3) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.ui.window.Popup`: Opens a popup with the given content. */
+@Widget(135)
+public data class GenPopup1(
+  @Property(1) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
+  @Property(2) @NotData val offset: dev.keliver.compose.ui.unit.IntOffset?,
+  @Property(3) val onDismissRequest: (() -> Unit)?,
+  @Property(4) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
+  @Children(5) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.ui.window.Popup`: Opens a popup with the given content. */
+@Widget(136)
+public data class GenPopup2(
+  @Property(1) @StyleToken val popupPositionProvider: dev.keliver.compose.ui.window.PopupPositionProvider,
+  @Property(2) val onDismissRequest: (() -> Unit)?,
+  @Property(3) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
+  @Children(4) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -3100,4 +3264,50 @@ public object GenSystemGesturesPadding1
 @Replayable
 @Modifier(94)
 public object GenMandatorySystemGesturesPadding1
+
+/** `androidx.compose.foundation.layout.RowScope.alignByBaseline`: Position the element vertically such that its first baseline aligns with sibling elements also configured to `alignByBaseline` or `alignBy`. */
+@Replayable
+@Modifier(102, GenRowScope::class)
+public object GenRowScopeAlignByBaseline1
+
+/** `androidx.compose.foundation.layout.RowScope.alignBy`: Position the element vertically such that its [alignmentLine] aligns with sibling elements also configured to `alignBy`. */
+@Replayable
+@Modifier(103, GenRowScope::class)
+public data class GenRowScopeAlignBy1(
+  @StyleToken val alignmentLine: dev.keliver.compose.wire.CallRecordWire,
+)
+
+/** `androidx.compose.foundation.layout.paddingFromBaseline`: A [Modifier] that positions the content in a layout such that the distance from the top of the layout to the [baseline of the first line of text in the content][FirstBaseline] is [top], and the distance from the [baseline of the last line of text in the content][LastBaseline] to the bottom of the layout is [bottom]. */
+@Replayable
+@Modifier(104)
+public data class GenPaddingFromBaseline1(
+  @NotData val top: dev.keliver.compose.ui.unit.Dp,
+  @NotData val bottom: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.paddingFromBaseline`: A [Modifier] that positions the content in a layout such that the distance from the top of the layout to the [baseline of the first line of text in the content][FirstBaseline] is [top], and the distance from the [baseline of the last line of text in the content][LastBaseline] to the bottom of the layout is [bottom]. */
+@Replayable
+@Modifier(105)
+public data class GenPaddingFromBaseline2(
+  @NotData val top: dev.keliver.compose.ui.unit.TextUnit,
+  @NotData val bottom: dev.keliver.compose.ui.unit.TextUnit,
+)
+
+/** `androidx.compose.foundation.layout.paddingFrom`: A [Modifier] that can add padding to position the content according to specified distances from its bounds to an [alignment line][AlignmentLine]. */
+@Replayable
+@Modifier(106)
+public data class GenPaddingFrom1(
+  @StyleToken val alignmentLine: dev.keliver.compose.wire.CallRecordWire,
+  @NotData val before: dev.keliver.compose.ui.unit.Dp,
+  @NotData val after: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.paddingFrom`: A [Modifier] that can add padding to position the content according to specified distances from its bounds to an [alignment line][AlignmentLine]. */
+@Replayable
+@Modifier(107)
+public data class GenPaddingFrom2(
+  @StyleToken val alignmentLine: dev.keliver.compose.wire.CallRecordWire,
+  @NotData val before: dev.keliver.compose.ui.unit.TextUnit,
+  @NotData val after: dev.keliver.compose.ui.unit.TextUnit,
+)
 

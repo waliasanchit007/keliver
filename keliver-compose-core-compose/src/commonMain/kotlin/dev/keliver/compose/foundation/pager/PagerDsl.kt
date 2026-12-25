@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import dev.keliver.compose.foundation.lazy.ItemIntervals
 import dev.keliver.compose.foundation.lazy.LazyWindow
 import dev.keliver.compose.foundation.lazy.pagerPreload
+import dev.keliver.compose.foundation.lazy.rememberLazyItemStates
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -62,6 +63,7 @@ public fun rememberPagerWindow(state: PagerState, pageContent: @Composable Pager
     LazyWindow(initial, { null }, { _, _, _ -> }, site, preload = pagerPreload())
   }
   val count = state.remote.wire.init[PAGER_PAGE_COUNT_ARG]?.jsonPrimitive?.intOrNull ?: 0
-  window.update(ItemIntervals().apply { add(count, null) { page -> PagerScopeInstance.pageContent(page) } })
+  window.itemStates = rememberLazyItemStates()
+  window.update(pageContent, count) { ItemIntervals().apply { add(count, null) { page -> PagerScopeInstance.pageContent(page) } } }
   return window
 }

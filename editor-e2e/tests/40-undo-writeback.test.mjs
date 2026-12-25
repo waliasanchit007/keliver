@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { equal, ok } from '../lib/assert.mjs';
 import { changedLines, changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
-import { sleep } from '../lib/browser.mjs';
+import { sleep, until } from '../lib/browser.mjs';
 import { clickTextRow, DIVIDER, L, SRC } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
@@ -86,12 +86,10 @@ export default [
       ok(value !== `${before}XY` && `${before}XY`.startsWith(value) && value.startsWith(before),
         `the undo key undid typing in the field (field now "${value}")`);
       // Whatever the field undid is written like any typed edit; leaving the
-      // field and pressing Undo until it is disabled restores the file exactly.
+      // field commits it, and pressing Undo until it is disabled restores the file exactly
+      // (undoAll waits for the commit first: until its reply, Undo is still disabled).
       await page.click(1, 1);
-      for (let i = 0; i < 6 && !(await editor.undoRedo()).undo.disabled; i++) {
-        await editor.clickUndo();
-        await sleep(400);
-      }
+      await editor.undoAll();
       await expectBytes(file, original, 'undoing every step did not restore overview.kt');
     },
   },
@@ -132,10 +130,7 @@ export default [
       log(`maxLines: ${JSON.stringify(changedSources(pristine, snapshot(fixtureDir)))}`);
       ok(edited.includes('maxLines = 2'), 'the new argument is in the file');
       await page.click(1, 1);
-      for (let i = 0; i < 6 && !(await editor.undoRedo()).undo.disabled; i++) {
-        await editor.clickUndo();
-        await sleep(400);
-      }
+      await editor.undoAll();
       await expectBytes(file, original, 'undoing the new argument did not give overview.kt back byte for byte');
       equal(changedSources(pristine, snapshot(fixtureDir)), [], 'every source file is byte-identical to the start');
     },
@@ -152,11 +147,10 @@ export default [
       const version = async () => JSON.parse(await relay.get('/doc?project=default&screen=logbook')).version;
       const before = await version();
       fs.writeFileSync(file, authored);
+      let passed = false;
       try {
         // The relay reads the change in code (a new document version) before the page opens.
-        const end = Date.now() + 15000;
-        while (Date.now() < end && (await version()) === before) await sleep(200);
-        ok((await version()) !== before, 'the relay read the change made in code');
+        await until(async () => (await version()) !== before, 'the relay never read the change made in code');
         await editor.open('logbook', { readyColor: COLORS.entryRow });
         await clickTextRow(editor, relay, 'logbook', 'Archive');
         await page.press('Delete');
@@ -164,8 +158,15 @@ export default [
         log(`after delete: ${JSON.stringify(changedLines(authored, fs.readFileSync(file, 'utf8')))}`);
         await editor.clickUndo();
         await expectBytes(file, authored, 'Undo of the delete did not give logbook.kt back byte for byte (argument order?)');
+        passed = true;
       } finally {
+        // Not before the relay has written what is on its way (it would write over the restore),
+        // and not finished until the relay has read it.
+        await editor.settle().catch(() => {});
+        const restored = await version();
         fs.writeFileSync(file, fixture);
+        await until(async () => (await version()) !== restored, 'the relay never read logbook.kt as restored')
+          .catch((e) => { if (passed) throw e; }); // the first error says more
       }
     },
   },

@@ -16,19 +16,33 @@
 package dev.keliver.treehouse.composeui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import dev.keliver.ui.Cancellable
-import dev.keliver.ui.OnBackPressedCallback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.compose.ui.unit.LayoutDirection
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.ui.Size
+import dev.keliver.ui.dp
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
+import platform.UIKit.UIScreen
 
+// Points are dp.
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun platformScreenSize(): Size? = UIScreen.mainScreen.bounds.useContents { Size(size.width.dp, size.height.dp) }
+
+/** iOS has no back button: a swipe from the leading edge is the guest's back while the guest has one ([BackGesture]). */
 @Composable
 internal actual fun platformOnBackPressedDispatcher(): OnBackPressedDispatcher {
-  return remember {
-    object : OnBackPressedDispatcher {
-      override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable =
-        object : Cancellable {
-          override fun cancel() = Unit
-        }
-    }
+  val viewController = LocalUIViewController.current
+  val gesture = remember(viewController) { BackGesture.of(viewController) }
+  val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+  SideEffect { gesture.rightToLeft = rightToLeft }
+  DisposableEffect(gesture) {
+    gesture.attach()
+    onDispose { gesture.detach() }
   }
+  return gesture.callbacks
 }

@@ -18,6 +18,7 @@
 package dev.keliver.calls.composeui
 
 import androidx.compose.foundation.shape.RoundedCornerShape as HostRoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions as HostKeyboardOptions
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Offset as HostOffset
 import androidx.compose.ui.graphics.Brush as HostBrush
@@ -27,17 +28,20 @@ import androidx.compose.ui.graphics.drawscope.Stroke as HostStroke
 import androidx.compose.ui.text.TextRange as HostTextRange
 import androidx.compose.ui.text.TextStyle as HostTextStyle
 import androidx.compose.ui.text.font.FontWeight as HostFontWeight
+import androidx.compose.ui.text.input.ImeAction as HostImeAction
 import androidx.compose.ui.text.input.TextFieldValue as HostTextFieldValue
 import androidx.compose.ui.text.style.TextAlign as HostTextAlign
 import androidx.compose.ui.unit.dp as hostDp
 import androidx.compose.ui.unit.sp as hostSp
 import dev.keliver.calls.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.calls.compose.foundation.text.KeyboardOptions
 import dev.keliver.calls.compose.ui.graphics.Brush
 import dev.keliver.calls.compose.ui.graphics.Shape
 import dev.keliver.calls.compose.ui.graphics.TileMode
 import dev.keliver.calls.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.calls.compose.ui.text.TextStyle
 import dev.keliver.calls.compose.ui.text.font.FontWeight
+import dev.keliver.calls.compose.ui.text.input.ImeAction
 import dev.keliver.calls.compose.ui.text.style.TextAlign
 import dev.keliver.calls.runtime.CallRecorded
 import dev.keliver.calls.runtime.InternalCallApi
@@ -194,6 +198,31 @@ class CallRecordsTest {
     assertNotEquals(null, defaulted.sizeTransform, "Compose's default is a real SizeTransform")
     val none = replay(dev.keliver.calls.compose.animation.ContentTransform(enter, exit, sizeTransform = null)) as androidx.compose.animation.ContentTransform
     assertEquals(null, none.sizeTransform)
+  }
+
+  /**
+   * MS4-08: `KeyboardOptions.copy` keeps `autoCorrectEnabled` when it is left out and clears it when it is null. A Boolean has no stand-in
+   * for "left out", so the guest has a `copy` with it and one without. `showKeyboardOnFocus` is cleared either way: its default is null.
+   */
+  @Test fun anExplicitNullBooleanClearsWhatCopyWouldKeep() {
+    val base = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next, showKeyboardOnFocus = false)
+    val hostBase = HostKeyboardOptions(autoCorrectEnabled = false, imeAction = HostImeAction.Next, showKeyboardOnFocus = false)
+    assertEquals(hostBase, replay(base))
+    assertEquals(hostBase.copy(imeAction = HostImeAction.Done), replay(base.copy(imeAction = ImeAction.Done)))
+    assertEquals(hostBase.copy(autoCorrectEnabled = null), replay(base.copy(autoCorrectEnabled = null)))
+    assertEquals(hostBase.copy(showKeyboardOnFocus = null), replay(base.copy(showKeyboardOnFocus = null)))
+    assertEquals(hostBase.copy(autoCorrectEnabled = null, showKeyboardOnFocus = null), replay(base.copy(autoCorrectEnabled = null, showKeyboardOnFocus = null)))
+    assertEquals(
+      hostBase.copy(autoCorrectEnabled = true, imeAction = HostImeAction.Done, showKeyboardOnFocus = null),
+      replay(base.copy(autoCorrectEnabled = true, imeAction = ImeAction.Done, showKeyboardOnFocus = null)),
+    )
+    // Compose's copy keeps every property but this one, whose default is null: left out, it is cleared. The guest reads back the same.
+    assertEquals(null, hostBase.copy(imeAction = HostImeAction.Done).showKeyboardOnFocus)
+    assertEquals(null, base.copy(imeAction = ImeAction.Done).showKeyboardOnFocus)
+    assertEquals(false, base.copy(showKeyboardOnFocus = false).showKeyboardOnFocus)
+    // On the wire: absent, or JSON null.
+    assertEquals(false, base.copy(imeAction = ImeAction.Done).call.args.containsKey("autoCorrectEnabled"))
+    assertEquals(true, base.copy(autoCorrectEnabled = null).call.toJson().toString().contains(""""args":{"autoCorrectEnabled":null}"""))
   }
 
   /** A primitive Float that JSON cannot write (NaN, infinity) crosses as a string, and the host reads it back. */

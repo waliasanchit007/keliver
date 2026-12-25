@@ -64,7 +64,7 @@ public class DefaultGuestProtocolAdapter(
   override fun sendEvent(event: Event) {
     val node = widgets[event.id.value]
     if (node != null) {
-      node.sendEvent(event)
+      node.receiveEvent(event, mismatchHandler)
     } else if (event.id.value <= Id.Root.value || event.id.value >= nextValue) {
       mismatchHandler.onUnknownEventNode(event.id, event.tag)
     } else {
@@ -162,7 +162,7 @@ public class DefaultGuestProtocolAdapter(
   ) {
     val childId = child.id.value
     if (child.removeIndex != INVALID_INDEX) {
-      check(hostSupportsRemoveDetach) { "Host v$hostVersion does not support widget re-attach" }
+      // Movable content. Every Keliver host takes a detach (KNOWN_BUGS U14): there is no host version to check.
       check(childId in widgets) { "Attempted to re-attach unknown widget with ID $childId" }
       removed.remove(childId)
 
@@ -201,15 +201,22 @@ public class DefaultGuestProtocolAdapter(
   public fun takeChanges(): List<Change> {
     val result = changes.toList()
     this.changes.clear()
+    if (removed.isEmpty()) return result
 
-    for (id in removed) {
+    val gone = removed.map { id ->
       val widget = widgets.remove(id)
         ?: throw IllegalStateException("Removed widget not present in map: $id")
       widget.depthFirstWalk(childrenRemover)
+      widget
     }
     removed.clear()
 
-    return result
+    val late = result.indices.filter { index ->
+      val change = result[index]
+      (change is ChildrenChange.Remove || change is ChildrenChange.Move) && change.id != Id.Root && change.id.value !in widgets
+    }
+    val order = orderBeforeParentsAreRemoved(result.size, late, gone) { result[it].id.value }
+    return order?.map(result::get) ?: result
   }
 
   override fun emitChanges() {

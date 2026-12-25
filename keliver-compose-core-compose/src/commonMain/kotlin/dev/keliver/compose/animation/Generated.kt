@@ -135,6 +135,21 @@ public interface AnimatedVisibilityScope {
 
 }
 
+/** As Compose's `androidx.compose.animation.ExperimentalAnimationApi`: the marker only, so a screen's `@OptIn(ExperimentalAnimationApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalAnimationApi
+
+/** As Compose's `androidx.compose.animation.ExperimentalLookaheadAnimationVisualDebugApi`: the marker only, so a screen's `@OptIn(ExperimentalLookaheadAnimationVisualDebugApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalLookaheadAnimationVisualDebugApi
+
+/** As Compose's `androidx.compose.animation.ExperimentalSharedTransitionApi`: the marker only, so a screen's `@OptIn(ExperimentalSharedTransitionApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalSharedTransitionApi
+
 @Deprecated("Keliver: `Animatable` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Animatable(initialValue: Any?): Nothing = throw UnsupportedOperationException()
@@ -159,7 +174,7 @@ public fun CustomizedLookaheadAnimationVisualDebugging(debugColor: Any?, content
 @dev.keliver.compose.KeliverErrorStub
 public fun LookaheadAnimationVisualDebugging(isEnabled: Any? = null, overlayColor: Any? = null, multipleMatchesColor: Any? = null, unmatchedElementColor: Any? = null, inactiveElementColor: Any? = null, isShowKeyLabelEnabled: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `MutableContentTransform` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'initialOffsetVelocityProvider': `(()->androidx.compose.ui.geometry.Offset)?` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`); animating it (`animateDpAsState`) comes with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `MutableContentTransform` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'initialOffsetVelocityProvider': `(()->androidx.compose.ui.geometry.Offset)?` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`), animated with `animateDpAsState`. (docs/COMPOSE_GENERATOR_DESIGN.md §10)", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun MutableContentTransform(initialVeilMatchParentSize: Any? = null, targetVeilMatchParentSize: Any? = null, initialOffsetVelocityProvider: Any? = null, targetOffsetVelocityProvider: Any? = null, block: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -223,30 +238,6 @@ public fun shrinkOut(animationSpec: Any?, shrinkTowards: Any? = null, clip: Any?
 @dev.keliver.compose.KeliverErrorStub
 public fun shrinkVertically(animationSpec: Any?, shrinkTowards: Any? = null, clip: Any? = null, targetHeight: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'initialOffset': `(androidx.compose.ui.unit.IntSize)->androidx.compose.ui.unit.IntOffset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideIn(animationSpec: Any? = null, initialOffset: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `slideInHorizontally` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'initialOffsetX': `(kotlin.Int)->kotlin.Int` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideInHorizontally(animationSpec: Any? = null, initialOffsetX: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `slideInVertically` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'initialOffsetY': `(kotlin.Int)->kotlin.Int` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideInVertically(animationSpec: Any?, initialOffsetY: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: 'targetOffset': `(androidx.compose.ui.unit.IntSize)->androidx.compose.ui.unit.IntOffset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideOut(animationSpec: Any? = null, targetOffset: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `slideOutHorizontally` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'targetOffsetX': `(kotlin.Int)->kotlin.Int` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideOutHorizontally(animationSpec: Any? = null, targetOffsetX: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `slideOutVertically` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'targetOffsetY': `(kotlin.Int)->kotlin.Int` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun slideOutVertically(animationSpec: Any?, targetOffsetY: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun splineBasedDecay(density: Any?): Nothing = throw UnsupportedOperationException()
@@ -262,18 +253,6 @@ public fun veilOut(animationSpec: Any? = null, targetColor: Any? = null, matchPa
 @Deprecated("Keliver: `EnterExitState` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class EnterExitState private constructor()
-
-@Deprecated("Keliver: `ExperimentalAnimationApi` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalAnimationApi
-
-@Deprecated("Keliver: `ExperimentalLookaheadAnimationVisualDebugApi` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalLookaheadAnimationVisualDebugApi
-
-@Deprecated("Keliver: `ExperimentalSharedTransitionApi` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalSharedTransitionApi
 
 @Deprecated("Keliver: `MutableContentTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -22,7 +22,7 @@ review fixes, whose 0.4.1 output was compared file by file with `origin/main`'s:
 the only differences are template comments that name the 0.5 line), so they
 keep the line table (`scripts/keliver-runtime-line.sh`) and every template edit
 for a later line from changing what a 0.4.x app's host gets. A deliberate change to the 0.4 line's output rewrites them: run the
-selftest with `KELIVER_HOST_MANIFEST_WRITE=1`, and say why in the PR.
+selftest with `--write-manifests` after its directory (or `KELIVER_HOST_MANIFEST_WRITE=1`), and say why in the PR.
 
 Changes since:
 - `android-embed.sha256`, `./build.gradle`: the template's comment about the 0.5
@@ -132,3 +132,56 @@ Changes since:
   and move for `IosHttp.kt` (the lookup request keeps NSURLError's code), `MainViewController.kt` (asks again with
   nothing cached; "No bundle" has Try again and looks again on return) and `UiStart.kt` (`AppBackgroundWatch`). A 0.4.x
   app's iOS first start therefore behaves as the Android one does. Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.
+- All four, deliberately (host security before 0.5.0). Every finding is in host Kotlin that is one source for every
+  line, so a 0.4.x app's host gets the same changes:
+  - a bundle's downloads are bounded in decoded bytes and in time (`BundleIndex.kt`; Android's new `BundleDownloads.kt`
+    and its test, iOS's `IosHttp.kt` and `BundleDownloadTest.kt`);
+  - the build's lowest sequence, the signed `keliver.channel` and `keliver.requires` (`BundleIndex.kt`,
+    `KeliverHost.kt`, `MainViewController.kt`; the setting in `build.gradle`, `gradle.properties` or
+    `keliver.properties`, and `HostConfig.kt`): nothing changes until the app sets a minimum or a bundle carries the
+    fields, which every published 0.4.x bundle lacks;
+  - `KeliverRoute.from` takes the allowed schemes and web hosts (`KeliverRoute.kt`, its test, `MainActivity.kt`): an app
+    that calls it names its own links, or it does not compile;
+  - the guest's database is out of backups unless one setting says otherwise, and an existing one is moved
+    (`AndroidSqlHost.kt`, the new `GuestDatabase.kt` and its test; `IosSqlHost.kt` and `IosSqlHostTest.kt`);
+  - a release log names an exception's class only (`KeliverHost.kt`, `MainViewController.kt`).
+  After the security review, in the same files:
+  - one deadline for a whole load when a good bundle is cached, 8 MiB for a module and 16 MiB for a load, and an index
+    or manifest nested deeper than 64 levels is refused unparsed (this line's kotlinx.serialization 1.9.0 recurses
+    without a limit);
+  - a release build prints its lowest sequence, warns at 0, and refuses a misspelled property (`build.gradle`);
+  - two databases of the guest are logged once and both kept; a release log has a refusal's category and no URL or
+    server's answer; a debug build says why a link was dropped, and a host listed with its scheme's own port matches.
+  Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.
+- All four, deliberately (the iOS parity fixes). On both hosts "Not loaded" (offline, with no bundle on the phone) can be
+  tried again as "No bundle" already could, and a screen that comes back to the front does so itself: `KeliverHost.kt` and
+  `KeliverScreen.kt` on Android, `MainViewController.kt` on iOS. The iOS manifests also gain `ScreenSignals.kt` and
+  `ScreenSignalsTest.kt`: the crash marker is cleared by UIKit's background notice too, not only by the lifecycle's. All
+  four gain `ScreenClose.kt` (and its test, but for the Android library module, which carries no tests): a guest's second close of
+  a screen, or one that arrives after it went, closes nothing. The shared `StartPolicy.kt` gains `loadNotLoadedAgain`, with its tests. A 0.4.x app's host gets all of it, because the host
+  Kotlin is one source for every line; the bundle cache's place and the back swipe are the 0.5 libraries' and do not
+  reach it. Hashes taken from the selftests' own FAIL lines; nothing else moved.
+- All four, deliberately (review of #598): a screen that stayed after its `onClose` can close again. The shared
+  `ScreenClose.kt` ignores further closes for a second after `onClose` returned or threw and while the screen is
+  stopped, not until the screen is next shown. `ScreenClose.kt` and `ScreenCloseTest.kt` move, `KeliverScreen.kt` in the
+  two Android manifests and `MainViewController.kt` in the two iOS ones. Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.
+- All four, deliberately (end of #592). A debug build can trust the development store's key without changing the
+  release's: `build.gradle` (an optional `src/debug/keliver/portal_ed25519.pub`) and `KeliverHost.kt` on Android,
+  `HostConfig.kt` (`PORTAL_DEBUG_PUBLIC_KEY_HEX`, empty), `build.gradle` and `MainViewController.kt` on iOS. The
+  fall-back to the last good bundle has a deadline of its own (`BundleIndex.kt`, `pinFallback`). Rewritten with
+  the selftests' `--write-manifests`.
+- All four, deliberately (#592 and #598 landed together). The line "trying again: …" names an exception's class and
+  category only in a release build, as the host's other lines do: `StartPolicy.kt`'s `loadNotLoadedAgain` hands over what was
+  thrown (`onThrown`) and not a text, so `StartPolicyTest.kt`, `KeliverHost.kt` and `MainViewController.kt` move with it.
+  `KeliverTiming.kt` does the same in a Benchmark build. No other behaviour changes. Rewritten with `--write-manifests`.
+- `android.sha256`, `ios.sha256` and `ios-embed.sha256`, deliberately (review of #615, finding 5): on iOS a journal that an
+  interrupted move left at the guest database's new place no longer stops every later move (`IosSqlHost.kt`), as it never did on
+  Android; both have a test for it (`IosSqlHostTest.kt`, `GuestDatabaseTest.kt`, which the Android library module does not carry).
+  Rewritten with `--write-manifests`.
+- All four, deliberately (review of #620): the guest database's journals are copied to the new place and the old ones are deleted
+  after the database has moved, so a host killed between any two steps, or on a full disk, leaves a whole database to whatever starts
+  next. `GuestDatabase.kt`, `AndroidSqlHost.kt` (it syncs the folders) and `GuestDatabaseTest.kt` on Android, `IosSqlHost.kt` and
+  `IosSqlHostTest.kt` on iOS. Rewritten with `--write-manifests`.
+- All four, deliberately (the last two points of #620's review): on Android one host or process moves the guest database and the
+  others wait for it (`GuestDatabase.kt`); on both platforms the folders are synced before a start deletes the journals of a move
+  that was stopped (`GuestDatabase.kt`, `IosSqlHost.kt`, `IosSqlHostTest.kt`). Rewritten with `--write-manifests`.

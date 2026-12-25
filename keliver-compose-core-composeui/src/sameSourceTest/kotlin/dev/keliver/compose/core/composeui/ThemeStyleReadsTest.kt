@@ -48,10 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.foundation.layout.size as guestSize
-import dev.keliver.compose.material3.Shapes as GuestShapes
+import dev.keliver.compose.material3.MaterialTheme as GuestTheme
 import dev.keliver.compose.material3.Surface as GuestSurface
 import dev.keliver.compose.material3.Text as GuestText
-import dev.keliver.compose.material3.Typography as GuestTypography
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.graphics.Color as GuestColor
 import dev.keliver.compose.ui.platform.testTag as guestTestTag
@@ -100,9 +99,9 @@ class ThemeStyleReadsTest {
     val flow = MutableStateFlow(UiConfiguration())
     val host = guestOnHost(uiConfigurations = flow) {
       GuestColumn {
-        GuestText(readout(GuestTypography.titleMedium.fontSize.value, GuestTypography.titleMedium.lineHeight.value, GuestTypography.titleMedium.letterSpacing.value, GuestTypography.titleMedium.fontWeight?.weight ?: -1, GuestShapes.medium.topStart.dpOrNull()!!.value), modifier = GuestModifier.guestTestTag("reads"))
+        GuestText(readout(GuestTheme.typography.titleMedium.fontSize.value, GuestTheme.typography.titleMedium.lineHeight.value, GuestTheme.typography.titleMedium.letterSpacing.value, GuestTheme.typography.titleMedium.fontWeight?.weight ?: -1, GuestTheme.shapes.medium.topStart.dpOrNull()!!.value), modifier = GuestModifier.guestTestTag("reads"))
         // A copy of a reference: the colour is the only override. A read before the copy must not have become one.
-        val copy = GuestTypography.bodyMedium.copy(color = GuestColor.Red)
+        val copy = GuestTheme.typography.bodyMedium.copy(color = GuestColor.Red)
         GuestText(readout(copy.fontSize.value, copy.lineHeight.value, copy.letterSpacing.value, copy.fontWeight?.weight ?: -1, 0f), style = copy, modifier = GuestModifier.guestTestTag("copy"))
       }
     }.also { hosts += it }
@@ -127,9 +126,9 @@ class ThemeStyleReadsTest {
     val flow = MutableStateFlow(UiConfiguration())
     val host = guestOnHost(uiConfigurations = flow) {
       GuestColumn {
-        GuestText("Title", style = GuestTypography.titleMedium.copy(color = GuestColor.Red))
-        GuestText("Body", style = GuestTypography.bodyMedium.copy(color = GuestColor.Blue, letterSpacing = 1.guestSp))
-        GuestText("Plain", style = GuestTypography.titleMedium)
+        GuestText("Title", style = GuestTheme.typography.titleMedium.copy(color = GuestColor.Red))
+        GuestText("Body", style = GuestTheme.typography.bodyMedium.copy(color = GuestColor.Blue, letterSpacing = 1.guestSp))
+        GuestText("Plain", style = GuestTheme.typography.titleMedium)
       }
     }.also { hosts += it }
     var showGuest by mutableStateOf(false)
@@ -165,7 +164,7 @@ class ThemeStyleReadsTest {
   @Test fun aShapeReferenceStillDrawsTheHostsCorners() = runComposeUiTest {
     val flow = MutableStateFlow(UiConfiguration())
     val host = guestOnHost(uiConfigurations = flow) {
-      GuestSurface(shape = GuestShapes.medium, color = GuestColor.Red, modifier = GuestModifier.guestSize(100.guestDp, 100.guestDp)) {}
+      GuestSurface(shape = GuestTheme.shapes.medium, color = GuestColor.Red, modifier = GuestModifier.guestSize(100.guestDp, 100.guestDp)) {}
     }.also { hosts += it }
     var showGuest by mutableStateOf(false)
     setContent {

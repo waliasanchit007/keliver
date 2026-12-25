@@ -11,6 +11,8 @@
 #      the real relay (the token is never printed)
 #
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 DISP="${1:?usage: $0 <disposable-root>}"
 # A unique run dir beneath the caller's parent; never erase what the caller
@@ -133,7 +135,7 @@ else
     *) ok "the client found the token and reached the relay (server replied: $(printf '%s' "$OUT" | head -c 60))" ;;
   esac
 fi
-printf '%s' "$OUT" | grep -qiE '[0-9a-f]{32}' && bad "a token-like string appeared in output" || ok "no token material in output"
+printf '%s' "$OUT" | grepq -qiE '[0-9a-f]{32}' && bad "a token-like string appeared in output" || ok "no token material in output"
 keliver_kill_own 8143 "${REC_PID:-}"
 
 echo

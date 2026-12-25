@@ -455,7 +455,8 @@ since the 2026-10-27 ranking are tools 0.3.14 to 0.3.18 and the Zipline fork `1.
 
 - **TextStyle's remaining fields in the ingest (MS4-49b follow-up; ~0.5 agent-day; not 0.5.0-blocking).** **Ingest half DONE
   2026-12-22 (PR #522): `ComposeValues.textStyle` reads and `spellTextStyle` spells every field, an unknown key is a refusal;
-  the gatea prototype host half below stays open.** As written before: the guest's
+  the gatea prototype host half is moot: MS4-40 S5 deleted the prototype.** As written before (the "prototype host" is that
+  deleted module): the guest's
   `TextStyle` now has every Compose field (§38), but the portal's ingest reads only the first nine `TextStyle(…)` arguments
   (`ComposeValues.textStyle`; the rest stays RawCode), `ComposeValues.spellTextStyle` ends in `else -> error(k)` (a write-back
   value carrying a newer key would throw instead of being refused: make it refuse, then spell the new keys) and the gatea
@@ -700,7 +701,7 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
 
 ## P4 — Platform debt (tracked, not urgent)
 
-19. movableContent quarantined tests (KNOWN_BUGS U14).
+19. ~~movableContent quarantined tests (KNOWN_BUGS U14)~~: fixed in 0.5.0.
 20. U1: suspend Zipline fn returning `List<@Serializable>` hangs at bind — fix or
     document permanently in the shapes plugin lint.
 21. @Modifier lambdas broken on JS (widget @Property events only).
@@ -751,17 +752,19 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
 
 ## One guest class per Compose type: the recorded draw and layer scopes (added 2026-12-23; BEFORE the 0.5.0 freeze, in part)
 
-Design §45.5 and KNOWN_BUGS U77. `AnnotatedString` is one class and 15 call-record types have Compose's name; 176 Compose types still have two guest classes (`guest-type-duplicates.txt`).
+Design §45.5 and KNOWN_BUGS U77. `AnnotatedString` is one class and 17 call-record types have Compose's name; 173 Compose types still have two guest classes (`guest-type-duplicates.txt`).
 What a screen meets: the recorded `DrawScope`/`DrawTransform`/`GraphicsLayerScope`/`Path` members take the call records, and their extension functions are in `dev.keliver.calls.…`. In order: (1) remove values'
 placeholder `DrawScope`, give the scope interface its companion constants, write the scope types in the API package (`apiPackage`): 0.5 to 1 day, **before the freeze, DECIDED**; (2) mark the call-record classes
 that appear in no signature a screen can reach with an opt-in marker (NOT those in recorded-scope members, semantics properties or alias targets: a marked parameter type would make `drawCircle(Color.Red)` need an opt-in), with a test that
 `Canvas { drawCircle(Color.Red) }` and `drawText("x")` compile without it: 0.5 day, **before the freeze, recommended**; (3) the extension functions of the scopes in `dev.keliver.compose.…`: 0.5 day; (4) the draw, layer and semantics
 members take the values classes through `ADOPTED_GUEST_TYPES` (NOT as added overloads: defaulted record parameters make `drawCircle(Color.Red)` ambiguous, and properties cannot be overloaded): 1.5 to 2 days with gradients and `TextStyle`
 refused loudly, 3 to 4 with the complete encoders, **before the freeze, DECIDED**; (1), (3) and (4) are BUILT on `feat/drawing-compose-types` (design §45.6: gradients and the commonest `TextStyle` fields cross, the rest is refused at the call;
-`graphicsLayer`'s parameter form is written too), stacked on `feat/one-class-per-type`; (2), the marker, is NOT built (a throwaway compile confirmed the caveat; about 0.5 day). A member left on a record type later takes the
+`graphicsLayer`'s parameter form is written too), stacked on `feat/one-class-per-type`; (2), the marker, is BUILT on `feat/freeze-last` (`KeliverGeneratedApi`; the types left without it, with the reason of each: `values.report.md`, "What a screen names"; `ScreenNeedsNoOptInTest`). A member left on a record type later takes the
 `@Deprecated(HIDDEN)` route (add the values-typed member, hide the record one). (5) aliases for the 81 stubs: minutes each, additive.
 
-## TextFieldValue overloads of the text fields (added 2026-12-23; not scheduled)
+## TextFieldValue overloads of the text fields (added 2026-12-23; BUILT on `feat/text-field-value`, design §45.2; left: an A12 and an iPhone run, about 0.5 day)
+
+*(Built before the freeze; the text below is the plan it was costed as.)*
 
 `BasicTextField`, `TextField` and `OutlinedTextField` with `value: TextFieldValue` and `onValueChange: (TextFieldValue) -> Unit` (KNOWN_BUGS U76). The guest's
 `TextFieldValue` class exists (PR #570); the rest is, from the PR #570 review (item 6): a decoder for the `onValueChange` event argument on the host; three new

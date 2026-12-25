@@ -49,6 +49,8 @@
 #
 # Needs: macOS with Xcode (xcodebuild, xcrun simctl), python3, JDK 17.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 NAME=keliver-nf4-ios-sim
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 . "$ROOT/scripts/keliver-test-isolation-guard.sh"
@@ -249,7 +251,7 @@ SLOG="$EV/server.log"; : > "$SLOG"
 python3 -I "$RUN/server.py" "$SITE" "$PORT" "$DELAY" "$SLOG" > "$EV/server.out" 2>&1 &
 SPID=$!
 for _ in $(seq 1 20); do curl -sf -m 2 -o /dev/null "http://localhost:$PORT/bundles/index.json" && break; sleep 0.5; done
-curl -sf -m 5 "http://localhost:$PORT/api/items?page=1" | grep -q "answer #1" \
+curl -sf -m 5 "http://localhost:$PORT/api/items?page=1" | grepq -q "answer #1" \
   && ok "the server answers on localhost:$PORT (the site, and the API after $DELAY ms)" || die "the server did not answer"
 
 # --- 4. the host ---------------------------------------------------------------------------------

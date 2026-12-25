@@ -20,8 +20,10 @@ import assertk.assertions.hasMessage
 import assertk.assertions.isEqualTo
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -98,6 +100,27 @@ class ProtocolTest {
       """["property",{"id":1,"widget":2,"tag":2}]""" +
       "]"
     assertJsonRoundtrip(ListSerializer(Change.serializer()), changes, json)
+  }
+
+  /**
+   * A released host cannot decode a type of [Change] it does not know, and drops a field it does not know. Neither is
+   * behind a level. Do not extend this list: add a widget, a modifier or a property (docs/COMPATIBILITY_RULES.md).
+   */
+  @OptIn(ExperimentalSerializationApi::class)
+  @Test
+  fun changeTypesAreFinal() {
+    val types = Change.serializer().descriptor.getElementDescriptor(1)
+    val fields = (0 until types.elementsCount).associate { types.getElementName(it) to types.getElementDescriptor(it).elementNames.toList() }
+    assertThat(fields).isEqualTo(
+      mapOf(
+        "create" to listOf("id", "tag"),
+        "property" to listOf("id", "widget", "tag", "value"),
+        "modifier" to listOf("id", "elements"),
+        "add" to listOf("id", "tag", "childId", "index"),
+        "move" to listOf("id", "tag", "fromIndex", "toIndex", "count"),
+        "remove" to listOf("id", "tag", "index", "count", "detach"),
+      ),
+    )
   }
 
   @Test fun modifierElementSerialization() {

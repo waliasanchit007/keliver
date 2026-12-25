@@ -13,18 +13,26 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.WireMismatches
+import dev.keliver.compose.wire.at
+import dev.keliver.compose.wire.finiteFloatOrNull
 import dev.keliver.compose.wire.unknownForm
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
@@ -113,6 +121,15 @@ public class Shadow(
 public sealed class Brush {
   internal abstract fun toJson(): JsonElement
 
+  /** The colours as they were read when this brush is [placed] (its JSON does not say where that was), else null. */
+  internal abstract val placedColors: List<Color>?
+
+  /** Whether a colour of this brush means something else in another place (docs/COMPOSE_GENERATOR_DESIGN.md §51). */
+  internal val placed: Boolean get() = placedColors != null
+
+  /** This [placed] brush as [use] sends it. */
+  internal abstract fun inPlace(use: Place): Brush
+
   public companion object {
     public fun linearGradient(
       vararg colorStops: Pair<Float, Color>,
@@ -182,29 +199,39 @@ public sealed class Brush {
   }
 
   /** A gradient, by its description. */
-  internal class Gradient private constructor(private val description: JsonElement) : Brush() {
+  internal class Gradient private constructor(private val description: JsonArray, override val placedColors: List<Color>? = null) : Brush() {
     override fun toJson(): JsonElement = description
-    override fun equals(other: Any?): Boolean = other is Gradient && other.description == description
+    override fun inPlace(use: Place): Brush = Gradient(JsonArray(description.mapIndexed { i, part -> if (i == COLORS) colors(placedColors!!.map { it.at(use) }) else part }))
+    override fun equals(other: Any?): Boolean = other is Gradient && other.description == description && other.placedColors == placedColors
     override fun hashCode(): Int = description.hashCode()
     override fun toString(): String = "Brush$description"
 
     companion object {
       /** A gradient read back from its description (already checked by [BrushCodec.parts]). */
-      fun of(description: JsonElement): Gradient = Gradient(description)
+      fun of(description: JsonElement): Gradient = Gradient(description.jsonArray)
+
+      /** The colours' index in the description of every kind. */
+      private const val COLORS = 1
+
+      private fun gradient(colors: List<Color>, vararg parts: JsonElement): Gradient =
+        Gradient(JsonArray(parts.asList()), colors.takeIf { it.any(Color::placed) })
 
       private fun num(v: Float): JsonElement = if (v.isNaN() || v.isInfinite()) JsonNull else JsonPrimitive(v)
       private fun colors(c: List<Color>): JsonElement = JsonArray(c.map { ColorCodec.toJson(it) })
-      private fun stops(s: List<Float>?): JsonElement = if (s == null) JsonNull else JsonArray(s.map { JsonPrimitive(it) })
+
+      // A stop that is not finite has no JSON number: a string, which the reader refuses.
+      private fun stops(s: List<Float>?): JsonElement =
+        if (s == null) JsonNull else JsonArray(s.map { if (it.isNaN() || it.isInfinite()) JsonPrimitive("NaN") else JsonPrimitive(it) })
       private fun point(o: Offset): JsonElement = if (o == Offset.Unspecified) JsonNull else JsonArray(listOf(num(o.x), num(o.y)))
 
       fun linear(colors: List<Color>, stops: List<Float>?, sx: Float, sy: Float, ex: Float, ey: Float, tile: TileMode): Gradient =
-        Gradient(JsonArray(listOf(JsonPrimitive("l"), colors(colors), stops(stops), JsonArray(listOf(num(sx), num(sy))), JsonArray(listOf(num(ex), num(ey))), JsonPrimitive(tile.value))))
+        gradient(colors, JsonPrimitive("l"), colors(colors), stops(stops), JsonArray(listOf(num(sx), num(sy))), JsonArray(listOf(num(ex), num(ey))), JsonPrimitive(tile.value))
 
       fun radial(colors: List<Color>, stops: List<Float>?, center: Offset, radius: Float, tile: TileMode): Gradient =
-        Gradient(JsonArray(listOf(JsonPrimitive("r"), colors(colors), stops(stops), point(center), num(radius), JsonPrimitive(tile.value))))
+        gradient(colors, JsonPrimitive("r"), colors(colors), stops(stops), point(center), num(radius), JsonPrimitive(tile.value))
 
       fun sweep(colors: List<Color>, stops: List<Float>?, center: Offset): Gradient =
-        Gradient(JsonArray(listOf(JsonPrimitive("w"), colors(colors), stops(stops), point(center))))
+        gradient(colors, JsonPrimitive("w"), colors(colors), stops(stops), point(center))
     }
   }
 }
@@ -213,6 +240,8 @@ public sealed class Brush {
 @Immutable
 public class SolidColor(public val value: Color) : Brush() {
   override fun toJson(): JsonElement = JsonArray(listOf(JsonPrimitive("s"), ColorCodec.toJson(value)))
+  override val placedColors: List<Color>? get() = if (value.placed) listOf(value) else null
+  override fun inPlace(use: Place): Brush = SolidColor(value.inPlace(use))
   override fun equals(other: Any?): Boolean = other is SolidColor && other.value == value
   override fun hashCode(): Int = value.hashCode()
   override fun toString(): String = "SolidColor(value=$value)"
@@ -221,8 +250,10 @@ public class SolidColor(public val value: Color) : Brush() {
 /**
  * The wire of a [Brush]: `["s",color]`, or a gradient: `["l",colors,stops|null,[x0,y0],[x1,y1],tileMode]`,
  * `["r",colors,stops|null,[cx,cy]|null,radius|null,tileMode]`, `["w",colors,stops|null,[cx,cy]|null]` (a coordinate that is
- * infinite or unspecified is null; a null centre is the shape's centre).
+ * infinite or unspecified is null; a null centre is the shape's centre). A gradient with a number that is not finite is a
+ * transparent brush and one report: a platform's gradient throws on such a number while it draws.
  */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
   override fun harmless(): Brush = SolidColor(Color.Transparent)
   override fun toJson(value: Brush): JsonElement = value.toJson()
@@ -248,25 +279,56 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
     return if (p.kind == "s") SolidColor(p.colors.single()) else Brush.Gradient.of(json)
   }
 
-  /** [brush]'s description, for a host that builds Compose's brush from it. */
-  public fun parts(brush: Brush): Parts = parts(brush.toJson())
+  /** [brush]'s description, for a host that builds Compose's brush from it, and for a recorded draw, whose colours keep their place. */
+  public fun parts(brush: Brush): Parts = parts(brush.toJson(), brush.placedColors)
 
-  public fun parts(json: JsonElement): Parts {
+  public fun parts(json: JsonElement): Parts = parts(json, null)
+
+  @OptIn(KeliverGeneratedApi::class)
+  private fun parts(json: JsonElement, read: List<Color>?): Parts {
     val a = json.jsonArray
     val kind = a[0].jsonPrimitive.content
-    if (kind == "s") return Parts(kind, listOf(ColorCodec.fromJson(a[1])), null, emptyList(), null, TileMode.Clamp)
-    val colors = a[1].jsonArray.map { ColorCodec.fromJson(it) }
+    if (kind == "s") return Parts(kind, read ?: listOf(ColorCodec.fromJson(a[1])), null, emptyList(), null, TileMode.Clamp)
+    // Replaced here, not thrown: a host also asks for the parts of a brush while it composes.
+    if (!hasFiniteNumbers(a)) {
+      WireMismatches.report("a gradient with a number that is not finite is not drawn; a transparent brush instead")
+      return Parts("s", listOf(Color.Transparent), null, emptyList(), null, TileMode.Clamp)
+    }
+    val colors = read ?: a[1].jsonArray.map { ColorCodec.fromJson(it) }
     val stops = a[2].takeIf { it !is JsonNull }?.jsonArray?.map { it.jsonPrimitive.float }
     fun coord(e: JsonElement): Float? = if (e is JsonNull) null else e.jsonPrimitive.float
+
+    // Two numbers, no fewer: the host reads both, in a frame.
+    fun point(e: JsonElement): List<Float?> = e.jsonArray.let { listOf(coord(it[0]), coord(it[1])) }
+    fun center(e: JsonElement): List<Float?> = if (e is JsonNull) emptyList() else point(e)
     return when (kind) {
-      "l" -> Parts(kind, colors, stops, a[3].jsonArray.map(::coord) + a[4].jsonArray.map(::coord), null, TileMode(a[5].jsonPrimitive.int))
-      "r" -> Parts(kind, colors, stops, a[3].takeIf { it !is JsonNull }?.jsonArray?.map(::coord).orEmpty(), coord(a[4]), TileMode(a[5].jsonPrimitive.int))
-      "w" -> Parts(kind, colors, stops, a[3].takeIf { it !is JsonNull }?.jsonArray?.map(::coord).orEmpty(), null, TileMode.Clamp)
+      "l" -> Parts(kind, colors, stops, point(a[3]) + point(a[4]), null, TileMode(a[5].jsonPrimitive.int))
+      "r" -> Parts(kind, colors, stops, center(a[3]), coord(a[4]), TileMode(a[5].jsonPrimitive.int))
+      "w" -> Parts(kind, colors, stops, center(a[3]), null, TileMode.Clamp)
       else -> error("a brush of kind '${kind.take(8)}'")
     }
   }
 }
 
+/**
+ * Whether every number of the gradient [a] (a brush's wire) is finite: its stops, coordinates, radius and the alphas of its
+ * theme colours. A coordinate or a radius that is null is infinity, and passes.
+ */
+internal fun hasFiniteNumbers(a: JsonArray): Boolean {
+  fun finite(e: JsonElement) = e.finiteFloatOrNull() != null
+  fun finiteOrNull(e: JsonElement) = e is JsonNull || finite(e)
+  fun point(e: JsonElement) = (e as? JsonArray)?.all(::finiteOrNull) != false
+  if (a[1].jsonArray.any { (it as? JsonObject)?.get("a")?.let(::finite) == false }) return false
+  if ((a[2] as? JsonArray)?.all(::finite) == false) return false
+  return when (a[0].jsonPrimitive.content) {
+    "l" -> point(a[3]) && point(a[4])
+    "r" -> point(a[3]) && finiteOrNull(a[4])
+    "w" -> point(a[3])
+    else -> true
+  }
+}
+
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object ShadowCodec {
   public fun toJson(value: Shadow): JsonElement = buildJsonObject {
     put("color", ColorCodec.toJson(value.color))

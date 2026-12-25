@@ -17,6 +17,8 @@
 
 package dev.keliver.compose.formgoldens
 
+import dev.keliver.compose.animation.AnimatedContentTransitionScope
+import dev.keliver.compose.animation.animatedContentTransitionScope
 import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimatedRefCodec
 import dev.keliver.compose.animation.core.LinearEasing
@@ -24,6 +26,7 @@ import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.animation.core.wire
 import dev.keliver.compose.animation.fadeIn
 import dev.keliver.compose.animation.fadeOut
+import dev.keliver.compose.animation.slideIn
 import dev.keliver.compose.animation.togetherWith
 import dev.keliver.compose.foundation.layout.InsetsPaddingValues
 import dev.keliver.compose.foundation.layout.PaddingValuesCodec
@@ -35,12 +38,27 @@ import dev.keliver.compose.foundation.layout.exclude
 import dev.keliver.compose.foundation.layout.hostDefaultsInsets
 import dev.keliver.compose.foundation.layout.only
 import dev.keliver.compose.foundation.layout.union
+import dev.keliver.compose.material3.SelectableDatesAnswer
+import dev.keliver.compose.material3.SelectableDatesAnswerCodec
+import dev.keliver.compose.ui.graphics.BlendMode
+import dev.keliver.compose.ui.graphics.Brush
+import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.PathFillType
+import dev.keliver.compose.ui.graphics.SolidColor
+import dev.keliver.compose.ui.graphics.StrokeCap
+import dev.keliver.compose.ui.graphics.StrokeJoin
+import dev.keliver.compose.ui.graphics.vector.ImageVector
+import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
+import dev.keliver.compose.ui.graphics.vector.addPathNodes
+import dev.keliver.compose.ui.graphics.vector.group
+import dev.keliver.compose.ui.graphics.vector.path
 import dev.keliver.compose.ui.text.ParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.SpanStyle
 import dev.keliver.compose.ui.text.SpanStyleCodec
 import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.text.style.TextAlign
+import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import dev.keliver.compose.wire.AnnotatedStringWire
@@ -48,6 +66,7 @@ import dev.keliver.compose.wire.DefaultsCall
 import dev.keliver.compose.wire.ImeActionCode
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.KeyboardActionsWire
+import dev.keliver.compose.wire.LazyRuns
 import dev.keliver.compose.wire.PerFrameComponent
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameInput
@@ -70,7 +89,11 @@ class FormGoldensTest {
 
   @Test fun enterExitTransition() {
     val t = (fadeIn(tween(100, easing = LinearEasing)) togetherWith fadeOut(tween(50, easing = LinearEasing))).using(null)
-    assertEquals(FormGoldens.ENTER_EXIT_TRANSITION, t.toWire().toString())
+    // Version 2: the parts whose offsets are lines of the size.
+    val leaves = animatedContentTransitionScope(0, 1)
+      .slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(50, easing = LinearEasing)) { it / 4 }
+    val slides = (slideIn(tween(100, easing = LinearEasing)) { IntOffset(-it.width / 2, 40) } togetherWith leaves).using(null)
+    assertEquals(FormGoldens.ENTER_EXIT_TRANSITION, t.toWire().toString() + "\n" + slides.toWire().toString())
   }
 
   @Test fun windowInsets() {
@@ -83,6 +106,11 @@ class FormGoldensTest {
       FormGoldens.WINDOW_INSETS,
       listOf(WindowInsetsCodec.toJson(insets), PaddingValuesCodec.toJson(padding)).joinToString("\n"),
     )
+  }
+
+  @Test fun selectableDates() {
+    val answer = SelectableDatesAnswer(listOf(2025..2026), firstMonth = 2025 * 12 + 11, months = listOf(5, 0, 5))
+    assertEquals(FormGoldens.SELECTABLE_DATES, SelectableDatesAnswerCodec.toJson(answer).toString())
   }
 
   @Test fun animatedRef() {
@@ -127,8 +155,48 @@ class FormGoldensTest {
     assertEquals(FormGoldens.ANNOTATED_STRING, wire.json.toString())
   }
 
+  @Test fun imageVector() {
+    val own = ImageVector.Builder("Bell", 24.dp, 20.dp, 48f, 40f, Color.Red, BlendMode.SrcAtop, autoMirror = true).apply {
+      path(fill = SolidColor(Color.Black)) { moveTo(1f, 2f).lineToRelative(-3.5f, 0.25f).close() }
+      group("turned", 45f, 1f, 2f, 0.5f, 2f, -3f, 4.25f, addPathNodes("M0 0H8v8z")) {
+        path(
+          name = "ring",
+          stroke = SolidColor(Color.White),
+          strokeAlpha = 0.5f,
+          strokeLineWidth = 2f,
+          strokeLineCap = StrokeCap.Round,
+          strokeLineJoin = StrokeJoin.Bevel,
+          strokeLineMiter = 1f,
+        ) { moveTo(1f, 1f).arcToRelative(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, dx1 = 3f, dy1 = 4f) }
+      }
+      addPath(
+        pathData = addPathNodes("M0 0L9 9"),
+        pathFillType = PathFillType.EvenOdd,
+        fill = Brush.sweepGradient(listOf(Color.Red, Color.Blue)),
+        fillAlpha = 0.5f,
+        trimPathStart = 0.25f,
+        trimPathEnd = 0.75f,
+        trimPathOffset = 0.125f,
+      )
+    }.build()
+    val text = listOf(ImageVector("Filled.Info"), own).joinToString("\n") { ImageVectorCodec.toJson(it).toString() }
+    assertEquals(FormGoldens.IMAGE_VECTOR, text)
+  }
+
   @Test fun keyboardActions() {
     assertEquals(FormGoldens.KEYBOARD_ACTIONS, KeyboardActionsWire.Codec.toJson(KeyboardActionsWire(3, 1, ImeActionCode.NEXT)).toString())
+  }
+
+  @OptIn(KeliverGeneratedApi::class)
+  @Test
+  fun lazyRuns() {
+    val spans = LazyRuns.Writer().apply {
+      add(LazyRuns.FULL_LINE)
+      add(1, 2)
+      add(2)
+      add(1, 9)
+    }
+    assertEquals(FormGoldens.LAZY_RUNS, LazyRuns.positionsText(intArrayOf(3, 13, 23, 30)) + "\n" + spans.build(implied = 1))
   }
 
   @Test fun defaultsCall() {

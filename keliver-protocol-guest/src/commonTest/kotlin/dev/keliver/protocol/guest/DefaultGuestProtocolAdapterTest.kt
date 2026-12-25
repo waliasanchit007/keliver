@@ -27,6 +27,9 @@ import dev.keliver.widget.WidgetSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 @OptIn(RedwoodCodegenApi::class)
 class DefaultGuestProtocolAdapterTest {
@@ -63,6 +66,53 @@ class DefaultGuestProtocolAdapterTest {
     }
   }
 
+  /** §57: a host report is one event with the tag negated; the widget gets its calls one by one, in order. */
+  @Test fun aReportIsTheEventOncePerArgument() {
+    val mismatchHandler = RecordingProtocolMismatchHandler()
+    val adapter = DefaultGuestProtocolAdapter(RedwoodVersion("1.0.0"), mismatchHandler)
+    val widget = TestWidget(adapter.nextId())
+    adapter.root.insert(0, widget)
+
+    adapter.sendEvent(Event(widget.id, EventTag(-1000), listOf(JsonPrimitive(-11), JsonPrimitive(-21), JsonPrimitive(3))))
+    adapter.sendEvent(Event(widget.id, EventTag(1000), listOf(JsonPrimitive(3))))
+    assertEquals(
+      listOf(-11, -21, 3, 3).map { Event(widget.id, EventTag(1000), listOf(JsonPrimitive(it))) },
+      widget.events,
+    )
+    assertEquals(emptyList(), mismatchHandler.events)
+  }
+
+  /** A newer host's report this guest cannot read is told once and left out whole: never thrown, never half applied. */
+  @Test fun aReportThatCannotBeReadIsReportedAndHarmless() {
+    val mismatchHandler = RecordingProtocolMismatchHandler()
+    val adapter = DefaultGuestProtocolAdapter(RedwoodVersion("1.0.0"), mismatchHandler)
+    val widget = TestWidget(adapter.nextId())
+    adapter.root.insert(0, widget)
+
+    val unreadable = listOf(
+      emptyList(),
+      listOf(JsonPrimitive(-11), JsonPrimitive("3")),
+      listOf(JsonPrimitive(-11), JsonPrimitive(0.5), JsonPrimitive(3)),
+      listOf(JsonPrimitive(1L shl 40)),
+      listOf(JsonPrimitive(-11), JsonNull),
+      listOf(JsonArray(listOf(JsonPrimitive(1))), JsonPrimitive(3)),
+      // Its words, and no handle to say whose they are: they must not wait for the next report's.
+      listOf(JsonPrimitive(-11), JsonPrimitive(-21)),
+      // A handle in the middle: two reports in one, or neither.
+      listOf(JsonPrimitive(-11), JsonPrimitive(3), JsonPrimitive(-21), JsonPrimitive(4)),
+    )
+    for (args in unreadable) adapter.sendEvent(Event(widget.id, EventTag(-1000), args))
+    assertEquals(emptyList(), widget.events)
+    assertEquals(List(unreadable.size) { "Unknown event -1000 for 1" }, mismatchHandler.events)
+
+    // The next report reads as if they had never come.
+    adapter.sendEvent(Event(widget.id, EventTag(-1000), listOf(JsonPrimitive(-31), JsonPrimitive(3))))
+    assertEquals(listOf(-31, 3).map { Event(widget.id, EventTag(1000), listOf(JsonPrimitive(it))) }, widget.events)
+  }
+
+  private fun DefaultGuestProtocolAdapter(hostVersion: RedwoodVersion, mismatchHandler: ProtocolMismatchHandler) =
+    DefaultGuestProtocolAdapter(hostVersion = hostVersion, widgetSystemFactory = TestWidgetSystemFactory, mismatchHandler = mismatchHandler)
+
   private object TestWidgetSystemFactory : ProtocolWidgetSystemFactory {
     override fun create(
       guestAdapter: GuestProtocolAdapter,
@@ -83,7 +133,11 @@ class DefaultGuestProtocolAdapterTest {
     override var removeIndex: Int = ProtocolWidget.INVALID_INDEX
     override var modifier: Modifier = Modifier
 
-    override fun sendEvent(event: Event) = Unit
+    val events = mutableListOf<Event>()
+
+    override fun sendEvent(event: Event) {
+      events += event
+    }
 
     override fun depthFirstWalk(visitor: ProtocolWidget.ChildrenVisitor) = Unit
   }

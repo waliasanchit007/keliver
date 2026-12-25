@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import dev.keliver.compose.material3.DatePickerDefaults
 import dev.keliver.compose.material3.TimePickerDialogDefaults
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.window.DialogProperties
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
 @Composable
@@ -18,6 +19,7 @@ internal fun renderGeneratedMaterial3Pickers(type: String, a: CanvasArgs, modifi
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (DatePickerDefaults.shape)
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (DatePickerDefaults.TonalElevation)
       val colors = a.value("colors", dev.keliver.compose.material3.DatePickerColors.Codec) ?: (DatePickerDefaults.colors())
+      val properties = a.value("properties", dev.keliver.compose.ui.window.DialogPropertiesCodec) ?: (DialogProperties(usePlatformDefaultWidth = false))
       dev.keliver.compose.material3.DatePickerDialog(
         onDismissRequest = a.action0("onDismissRequest"),
         confirmButton = { slots.Render("confirmButton", null) },
@@ -26,10 +28,12 @@ internal fun renderGeneratedMaterial3Pickers(type: String, a: CanvasArgs, modifi
         shape = shape,
         tonalElevation = tonalElevation,
         colors = colors,
+        properties = properties,
         content = { slots.Render("content", this) },
       )
     }
     "dev.keliver.compose.material3.TimePickerDialog#6" -> {
+      val properties = a.value("properties", dev.keliver.compose.ui.window.DialogPropertiesCodec) ?: (DialogProperties(usePlatformDefaultWidth = false))
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (TimePickerDialogDefaults.shape)
       val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TimePickerDialogDefaults.containerColor)
       dev.keliver.compose.material3.TimePickerDialog(
@@ -37,6 +41,7 @@ internal fun renderGeneratedMaterial3Pickers(type: String, a: CanvasArgs, modifi
         confirmButton = { slots.Render("confirmButton", null) },
         title = { slots.Render("title", null) },
         modifier = modifier,
+        properties = properties,
         modeToggleButton = if (slots.has("modeToggleButton")) ({ slots.Render("modeToggleButton", null) }) else null,
         dismissButton = if (slots.has("dismissButton")) ({ slots.Render("dismissButton", null) }) else null,
         shape = shape,

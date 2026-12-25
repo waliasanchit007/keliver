@@ -15,72 +15,26 @@
  */
 package dev.keliver.treehouse
 
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
 import kotlin.jvm.JvmInline
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Polymorphic
-import kotlinx.serialization.PolymorphicSerializer
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationStrategy
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.modules.SerializersModule
-import kotlinx.serialization.modules.polymorphic
-import kotlinx.serialization.modules.subclass
 
+/**
+ * What a guest's UI saves (`rememberSaveable`, keliver-nav's back stack), as the guest wrote it.
+ *
+ * [content] is **opaque to the host**: the host keeps the text and gives it back to the same bundle, and reads nothing in it. So
+ * the guest may save new kinds of values, or write them in another way, without a new host: a bundle's text is only ever read by
+ * that bundle.
+ *
+ * [notSaved] names, in words, the types of the values the guest could not save (a class of the app's own without a `Saver`, or an
+ * enum that its build did not register), for the host to report to a developer. Never a value.
+ */
 @Serializable
 public class StateSnapshot(
-  public val content: Map<String, List<@Polymorphic Any?>>,
+  public val content: String,
+  public val notSaved: List<String> = emptyList(),
 ) {
 
   @JvmInline
   @Serializable
   public value class Id(public val value: String?)
-}
-
-// TODO Add support for rest of built-ins serializers.
-public val SaveableStateSerializersModule: SerializersModule = SerializersModule {
-  polymorphic(Any::class) {
-    subclass(Boolean::class)
-    subclass(Double::class)
-    subclass(Float::class)
-    subclass(Int::class)
-    subclass(String::class)
-  }
-  polymorphicDefaultSerializer(Any::class) { value ->
-    @Suppress("UNCHECKED_CAST")
-    when (value) {
-      is List<*> -> ListSerializer(PolymorphicSerializer(Any::class)) as SerializationStrategy<Any>
-      is MutableState<*> -> MutableStateSerializer as SerializationStrategy<Any>
-      else -> null
-    }
-  }
-  polymorphicDefaultDeserializer(Any::class) { className ->
-    when (className) {
-      "kotlin.collections.ArrayList" -> ListSerializer(PolymorphicSerializer(Any::class))
-      "MutableState" -> MutableStateSerializer
-      else -> null
-    }
-  }
-}
-
-@Serializable
-@SerialName("MutableState")
-private class MutableStateSurrogate(val value: @Polymorphic Any?)
-
-private object MutableStateSerializer : KSerializer<MutableState<Any?>> {
-  override val descriptor = MutableStateSurrogate.serializer().descriptor
-
-  override fun serialize(encoder: Encoder, value: MutableState<Any?>) {
-    val surrogate = MutableStateSurrogate(value.value)
-    encoder.encodeSerializableValue(MutableStateSurrogate.serializer(), surrogate)
-  }
-
-  override fun deserialize(decoder: Decoder): MutableState<Any?> {
-    val surrogate = decoder.decodeSerializableValue(MutableStateSurrogate.serializer())
-    return mutableStateOf(surrogate.value)
-  }
 }

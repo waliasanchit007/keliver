@@ -15,6 +15,7 @@ redwoodBuild {
 }
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization' // The tests' routes.
 
 kotlin {
   sourceSets {
@@ -23,6 +24,9 @@ kotlin {
         api libs.jetbrains.compose.runtime
         api libs.jetbrains.compose.runtime.saveable
         api libs.kotlinx.coroutines.core
+        // The back stack is saved with the routes' own serializers, as Navigation's is.
+        api libs.kotlinx.serialization.core
+        implementation libs.kotlinx.serialization.json
         // dev.keliver.Modifier, in prepareOnPress and KeliverNavPress (NF3's press signal).
         api projects.keliverRuntime
         // LocalBackHandlersEnabled: a hidden retained entry's BackHandlers must not take back presses.

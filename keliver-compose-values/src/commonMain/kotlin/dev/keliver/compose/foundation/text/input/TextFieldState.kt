@@ -58,6 +58,38 @@ public object HandWrittenRemoteTypes {
 
   /** The platform locals (design §45.8): a guest composition's keyboard, link, clipboard and haptic commands, one object (keliver-compose-core-compose's `PlatformCommandsProxy`). */
   public const val PlatformCommands: Int = 1006
+
+  /** §45.9: the fields a guest composition reads of a `LazyListState` and its commands (the list's wire's `"r"`). */
+  public const val LazyListState: Int = 1007
+
+  /** §45.9: `androidx.compose.foundation.ScrollState` (its wire rides the `scrollStateReport` element's `state`). */
+  public const val ScrollState: Int = 1008
+}
+
+/** §45.9: the observed fields of a `LazyListState`, by tag (the host's `LazyListStateRemote` reads the same numbers). */
+@Suppress("ktlint:standard:property-naming")
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object LazyListStateMembers {
+  public const val FirstVisibleItemScrollOffset: Int = 1
+  public const val CanScrollBackward: Int = 2
+  public const val CanScrollForward: Int = 3
+  public const val IsScrollInProgress: Int = 4
+
+  /** The layout: [dev.keliver.compose.foundation.lazy.layoutInfoToJson]'s object. */
+  public const val LayoutInfo: Int = 5
+
+  public const val FirstVisibleItemIndex: Int = 6
+
+  public const val LastScrolledForward: Int = 7
+  public const val LastScrolledBackward: Int = 8
+
+  /** Commands (the list's object): `scrollToItem`, `animateScrollToItem`, `requestScrollToItem`. */
+  public const val ScrollToItem: Int = 10
+  public const val AnimateScrollToItem: Int = 11
+  public const val RequestScrollToItem: Int = 12
+
+  /** Not a field: the guest has read an item's offset in [LayoutInfo], so the host reports it when offsets alone change. */
+  public const val LayoutOffsets: Int = 1000
 }
 
 /** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */

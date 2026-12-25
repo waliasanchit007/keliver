@@ -17,11 +17,16 @@ package dev.keliver.treehouse
 
 import app.cash.zipline.loader.LoaderEventListener
 import app.cash.zipline.loader.ZiplineCache
+import kotlinx.cinterop.ExperimentalForeignApi
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
+import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
+import platform.Foundation.NSSearchPathDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 
 internal class IosTreehousePlatform : TreehousePlatform {
@@ -31,7 +36,7 @@ internal class IosTreehousePlatform : TreehousePlatform {
     loaderEventListener: LoaderEventListener,
   ): ZiplineCache = ZiplineCache(
     fileSystem = FileSystem.SYSTEM,
-    directory = iosZiplineCacheDirectory(name),
+    directory = prepareIosZiplineCacheDirectory(name),
     maxSizeInBytes = maxSizeInBytes,
     loaderEventListener = loaderEventListener,
   )
@@ -50,23 +55,46 @@ internal class IosTreehousePlatform : TreehousePlatform {
 }
 
 /**
- * Resolves the on-device Zipline cache directory: `<sandbox>/Library/Caches/[name]`.
+ * The on-device Zipline cache directory: `<sandbox>/Library/Application Support/[name]`.
+ *
+ * Not `Library/Caches`, where it was until 0.5.0: iOS may delete that directory while the app is not running, when the phone is
+ * low on storage, and an app opened offline then had no bundle to start from. ZiplineCache prunes itself to its size limit.
  *
  * Do NOT place the cache under [platform.Foundation.NSHomeDirectory] (the app
  * container root) directly: on the **simulator** that path is writable, but on a
- * **physical device** only `Documents/`, `Library/`, `Library/Caches/`, and `tmp/`
- * under the sandbox are writable. Creating the cache dir at the sandbox root returns
+ * **physical device** only `Documents/`, `Library/` and `tmp/` under the sandbox are
+ * writable. Creating the cache dir at the sandbox root returns
  * `EPERM` (`okio.IOException: Operation not permitted`) and crashes the app at startup.
- * `Library/Caches` always exists, so ZiplineCache only has to create the [name] leaf.
  * See docs/KNOWN_BUGS.md (U15).
  */
-internal fun iosZiplineCacheDirectory(name: String): Path {
+internal fun iosZiplineCacheDirectory(name: String): Path = userDirectory(NSApplicationSupportDirectory) / name
+
+/** Where [iosZiplineCacheDirectory] was until 0.5.0. */
+internal fun legacyIosZiplineCacheDirectory(name: String): Path = userDirectory(NSCachesDirectory) / name
+
+/**
+ * [iosZiplineCacheDirectory], created and excluded from the user's backups (the bundles come back from the network). An install
+ * updated from a version that kept it in `Library/Caches` keeps its bundles: that directory is moved here, once, and is itself the
+ * answer at a start that cannot move it (iOS does not back up `Library/Caches`).
+ */
+internal fun prepareIosZiplineCacheDirectory(name: String, fileSystem: FileSystem = FileSystem.SYSTEM): Path =
+  directoryMovedOnce(fileSystem, from = legacyIosZiplineCacheDirectory(name), to = iosZiplineCacheDirectory(name))
+    .also { excludeFromBackup(it) }
+
+/** Marks what is at [path] as not to be backed up to iCloud or a computer. */
+@OptIn(ExperimentalForeignApi::class)
+internal fun excludeFromBackup(path: Path) {
+  NSURL.fileURLWithPath(path.toString())
+    .setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
+}
+
+private fun userDirectory(directory: NSSearchPathDirectory): Path {
   val paths = NSSearchPathForDirectoriesInDomains(
-    directory = NSCachesDirectory,
+    directory = directory,
     domainMask = NSUserDomainMask,
     expandTilde = true,
   )
-  val cachesPath = paths.firstOrNull() as? String
-    ?: error("could not resolve NSCachesDirectory")
-  return cachesPath.toPath() / name
+  val path = paths.firstOrNull() as? String
+    ?: error("could not resolve the user directory $directory")
+  return path.toPath()
 }

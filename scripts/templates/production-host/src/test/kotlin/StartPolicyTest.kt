@@ -1,5 +1,11 @@
 package @@PACKAGE@@
 
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.startCoroutine
+import kotlin.coroutines.suspendCoroutine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -561,6 +567,75 @@ class StartPolicyTest {
     val calls = mutableListOf<Long>()
     assertFailsWith<Stall> { ask(clock, calls, listOf({ throw Stall() }), nothingCached = false) }
     assertEquals(1, calls.size)
+  }
+
+  /** A host after "not loaded", as [loadNotLoadedAgain] sees one; its [loadAgain] waits until the test ends it. */
+  private class NotLoadedHost {
+    var notLoaded = true
+    val states = mutableListOf("no answer yet, attempt 1")
+    val thrown = mutableListOf<Throwable>()
+    var loads = 0
+    var endLoad: Continuation<Unit>? = null
+
+    fun start() {
+      suspend {
+        loadNotLoadedAgain<String, String>(
+          notLoaded = { notLoaded },
+          state = { states.last() },
+          setState = { states += it },
+          loading = "loading",
+          failure = { state -> state.takeIf { "attempt" in it } },
+          nextAttempt = { it.dropLast(1) + (it.last() + 1) },
+          onThrown = { thrown += it },
+          loadAgain = {
+            loads++
+            suspendCoroutine { endLoad = it }
+          },
+        )
+      }.startCoroutine(Continuation(EmptyCoroutineContext) { it.getOrThrow() })
+    }
+  }
+
+  @Test
+  fun `after not loaded, a start loads again, and a failure comes back as the next attempt`() {
+    val host = NotLoadedHost()
+    host.start()
+    assertEquals("loading", host.states.last(), "loading as soon as start() was called")
+    host.start() // a second tap
+    assertEquals(1, host.loads)
+    host.endLoad!!.resume(Unit)
+    assertEquals("no answer yet, attempt 2", host.states.last())
+    host.start()
+    host.endLoad!!.resumeWithException(Stall())
+    assertEquals("no answer yet, attempt 3", host.states.last())
+    assertTrue(host.thrown.single() is Stall, "what was thrown is told once")
+  }
+
+  @Test
+  fun `after not loaded, a load that starts keeps the state it sets`() {
+    val host = NotLoadedHost()
+    host.start()
+    host.notLoaded = false // its code loads now: what comes next is that load's to say
+    host.endLoad!!.resume(Unit)
+    assertEquals("loading", host.states.last())
+    val shown = NotLoadedHost()
+    shown.start()
+    shown.states += "running"
+    shown.endLoad!!.resume(Unit)
+    assertEquals("running", shown.states.last())
+  }
+
+  @Test
+  fun `a start loads nothing again when the code loaded, or the state is no failure to try again`() {
+    val running = NotLoadedHost()
+    running.notLoaded = false
+    running.start()
+    val setAside = NotLoadedHost()
+    setAside.states += "set aside"
+    setAside.start()
+    assertEquals(0, running.loads + setAside.loads)
+    assertEquals(1, running.states.size)
+    assertEquals("set aside", setAside.states.last())
   }
 
   /** Every combination of the facts, for each policy. */

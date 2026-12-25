@@ -39,6 +39,7 @@ import dev.keliver.treehouse.TreehouseDispatchers
 import dev.keliver.treehouse.TreehouseView
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.ui.Size
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.widget.WidgetSystem
 import kotlin.test.Test
@@ -158,6 +159,9 @@ internal class FakeApp(
   /** Views bound now, each with the back handlers its guest registered on it. */
   val boundViews = mutableMapOf<TreehouseView<*>, MutableList<Cancellable>>()
 
+  /** The viewport each view had when it was bound: what a guest that starts at once reads. */
+  val viewportsAtBind = mutableListOf<Size?>()
+
   /** The guest's code ran and composed a `BackHandler`: Treehouse registers it on the bound view. */
   fun guestRegistersBackHandler() {
     for ((view, handlers) in boundViews) {
@@ -174,6 +178,7 @@ internal class FakeApp(
     override fun bind(view: TreehouseView<*>) {
       bound = view
       boundViews[view] = mutableListOf()
+      viewportsAtBind += view.uiConfiguration.value.viewportSize
     }
 
     override fun unbind() {

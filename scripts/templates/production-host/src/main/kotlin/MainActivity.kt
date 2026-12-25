@@ -22,14 +22,16 @@ class MainActivity : ComponentActivity() {
   /**
    * K1: the route this activity was opened with (a deep link's path), and a re-delivered
    * intent's new one. Only [ROUTE_QUERY_KEYS] of its query reach the screen. This host's
-   * manifest declares no deep link; an app that adds one gets its route here.
+   * manifest declares no deep link, so no link is a route: any app can start this exported
+   * activity with any URI. For each deep link you add to the manifest, name its scheme (and a web
+   * link's host) in [ROUTE_SCHEMES] and [ROUTE_HOSTS], and its route arrives here.
    */
   private var route by mutableStateOf<KeliverRoute?>(null)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     Log.d(TAG, "screen created (the host is the Application's, not this activity's)")
-    route = KeliverRoute.from(intent?.dataString, ROUTE_QUERY_KEYS)
+    route = KeliverRoute.from(intent?.dataString, ROUTE_QUERY_KEYS, ROUTE_SCHEMES, ROUTE_HOSTS)
     // safeDrawingPadding: from Android 15 an app targeting SDK 35 is drawn edge to edge, so
     // without it the screen's top sits under the status bar. Earlier versions report no
     // insets here (the window still fits the system bars), so nothing changes there.
@@ -39,7 +41,7 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    route = KeliverRoute.from(intent.dataString, ROUTE_QUERY_KEYS)
+    route = KeliverRoute.from(intent.dataString, ROUTE_QUERY_KEYS, ROUTE_SCHEMES, ROUTE_HOSTS)
   }
 
   // With keliver.updates=on-resume, back in the foreground: look for a newer
@@ -52,5 +54,11 @@ class MainActivity : ComponentActivity() {
   private companion object {
     /** The deep-link query keys a screen may see; every other parameter is dropped. */
     val ROUTE_QUERY_KEYS: Set<String> = emptySet()
+
+    /** The schemes of the deep links the manifest declares (`myshop`, `https`); any other link is no route. */
+    val ROUTE_SCHEMES: Set<String> = emptySet()
+
+    /** The hosts of its web links (`shop.example.com`): an https link to any other host is no route. */
+    val ROUTE_HOSTS: Set<String> = emptySet()
   }
 }

@@ -40,6 +40,8 @@ public abstract interface class dev/keliver/protocol/host/UiChangesSink {
 }
 
 public abstract interface class dev/keliver/protocol/host/UiEvent {
+	public fun getSupersedeKey ()Ljava/lang/Object;
+	public fun superseding (Ldev/keliver/protocol/host/UiEvent;)Ldev/keliver/protocol/host/UiEvent;
 	public abstract fun toProtocol ()Ldev/keliver/protocol/Event;
 }
 

@@ -71,8 +71,9 @@ class LazyScrollTest {
   }
 
   /** The viewport reports among the host's events (`LongList` sends no other events). */
-  private fun EventTap.viewports(from: Int = 0): List<Viewport> = sent.drop(from)
+  private fun EventTap.viewports(from: Int = 0): List<Viewport> = sent
     .filter { it.args.size == 3 }
+    .drop(from)
     .map { e -> e.args.map { it.jsonPrimitive.int }.let { Viewport(it[0], it[1], it[2]) } }
 
   private fun ComposeUiTest.guestList(
@@ -405,12 +406,12 @@ class LazyScrollTest {
     }
     waitForIdle()
     val source = GridSource(state, vertical = true)
-    assertEquals(3, source.lanes, "at the top")
+    assertEquals(3, source.cells, "at the top")
     // 400 dp lines fill the viewport: scrolled to the last item only the short last line is in view.
     runOnIdle { kotlinx.coroutines.runBlocking { state.scrollToItem(3_000) } }
     waitForIdle()
     assertEquals(listOf(3_000), source.visible().map { it.index }, "only the one-item last line is in view")
-    assertEquals(3, source.lanes, "the short last line does not make one lane")
+    assertEquals(3, source.cells, "the short last line does not make one lane")
     assertEquals(1_001, source.geometry()!!.totalItems, "1,001 lines, not 3,001")
   }
 

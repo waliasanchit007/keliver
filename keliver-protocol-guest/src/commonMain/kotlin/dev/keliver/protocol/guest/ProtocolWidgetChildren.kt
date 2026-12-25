@@ -37,7 +37,9 @@ public class ProtocolWidgetChildren(
   }
 
   override fun remove(index: Int, count: Int) {
-    for (i in index + count - 1 downTo index) {
+    // The host applies these one by one, each at [index], so they take the widgets in order: the first change is the first widget's. It
+    // matters when one of them moves (`movableContentOf`): its change is the one that becomes a detach.
+    for (i in index until index + count) {
       guestAdapter.appendRemove(id, tag, index, widgets[i])
     }
     _widgets.remove(index, count)

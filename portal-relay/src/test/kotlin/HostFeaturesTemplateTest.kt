@@ -58,6 +58,36 @@ class HostFeaturesTemplateTest {
   }
 
   /**
+   * The HTTP service's level 2 and storage, both ways: a line declares `keliver.hostHttp@2` and `keliver.hostStorage@1`, and
+   * advertises the capabilities, exactly when BOTH its hosts serve every field and bind storage. What the Android host does with
+   * the fields is run by OkHttpHostHttpLevel2Test and SqlHostStorageTest, what the iOS host does by its simulator tests.
+   */
+  @Test
+  fun theHttpLevelAndStorageAreDeclaredExactlyWhereBothHostsServeThem() {
+    assertEquals(dev.keliver.capabilities.HOST_HTTP_FEATURE_2, KeliverHostFeatures.HOST_HTTP_2)
+    val src = File(templates, "production-host/src")
+    fun text(path: String) = File(src, path).readText()
+    val http = listOf("OkHttpHostHttp", "IosHttp").all { name ->
+      val edits = text("line-0.5/patches/$name.kt.edits")
+      listOf("request.servingRefusal(maxBodyBytes)", "request.queryPairs()", "repeatedHeaders", "request.bodyBytes()", "request.responseOf(")
+        .all { it in edits }
+    }
+    val hosts = listOf("KeliverHost", "MainViewController").map { text("line-0.5/patches/$it.kt.edits") }
+    val storage = hosts.all { "zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, " in it }
+    val names = declared.getValue("0.5")
+    assertEquals(http, KeliverHostFeatures.HOST_HTTP_2 in names, "the HTTP fields are served by both hosts: $http")
+    assertEquals(storage, KeliverHostFeatures.HOST_STORAGE_1 in names, "both hosts bind storage: $storage")
+    assertTrue(http && storage)
+    for (edits in hosts) {
+      assertTrue("HOST_HTTP_CAPABILITY_2" in edits && "HOST_STORAGE_CAPABILITY" in edits, "a host does not advertise what it serves")
+      assertTrue("zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, " in edits, "the service's name comes from the library")
+    }
+    // The 0.4 line's libraries have none of it.
+    assertFalse(File(src, "line-0.4/patches").exists())
+    assertFalse(File(src, "line-0.4/kotlin/SqlHostStorage.kt").exists())
+  }
+
+  /**
    * NF5 B3b, both ways: a line declares `keliver.hostSignals@1` exactly when its host feeds all three kinds (touch is
    * `TreehouseContent`'s own observer; memory and front or background are the line's), on BOTH platforms; and the 0.4 line,
    * whose libraries have no `HostSignals`, names none of it.
@@ -81,6 +111,21 @@ class HostFeaturesTemplateTest {
       assertFalse("HostSignals" in text(f) || "hostSignals" in text(f), "the 0.4 line's $f names the host signals")
     }
     assertFalse(File(src, "line-0.4/android").exists() && File(src, "line-0.4/android/KeliverPlatformSignals.kt").exists())
+  }
+
+  /**
+   * The 0.5 line declares `keliver.backGesture@1`, and `TreehouseContent` forwards the gesture on BOTH platforms (each end's behaviour
+   * is tested in keliver-treehouse-host-composeui and keliver-treehouse-host). The 0.4 line's libraries have none of it.
+   */
+  @Test
+  fun theBackGestureIsDeclaredWhereBothPlatformsForwardIt() {
+    val content = File("../keliver-treehouse-host-composeui/src")
+    val android = File(content, "androidMain/kotlin/dev/keliver/treehouse/composeui/TreehouseContent.android.kt").readText()
+    val ios = File(content, "iosMain/kotlin/dev/keliver/treehouse/composeui/BackGesture.kt").readText()
+    assertTrue("this@toAndroid.handleOnBackProgressed(" in android && "this@toAndroid.handleOnBackCancelled()" in android)
+    assertTrue("callbacks.progressed(" in ios && "callbacks.cancelled()" in ios)
+    assertTrue(KeliverHostFeatures.BACK_GESTURE_1 in declared.getValue("0.5"))
+    assertFalse(KeliverHostFeatures.BACK_GESTURE_1 in declared.getValue("0.4"))
   }
 
   /** Names outside `keliver.` are an app's own; Keliver neither defines nor checks them. */
@@ -339,6 +384,8 @@ class HostFeaturesTemplateTest {
         "keliver-compose-calls-composeui",
         "keliver-compose-icons-core-composeui",
         "keliver-compose",
+        "keliver-storage",
+        "keliver-widget-composeui",
       ),
       artifacts("line-0.5/dependencies"),
     )
@@ -353,7 +400,7 @@ class HostFeaturesTemplateTest {
     assertEquals(listOf("keliver-compose-material3-overlays-composeui"), artifacts("line-0.5/dependencies-overlays"))
     // The iOS host's shared source set (it compiles for the JVM target too) reads the constants: the libraries HostFeatures.kt names.
     assertEquals(
-      listOf("keliver-compose", "keliver-compose-core-composeui", "keliver-compose-coil-composeui", "keliver-compose-calls-composeui"),
+      listOf("keliver-compose", "keliver-widget-composeui", "keliver-compose-core-composeui", "keliver-compose-coil-composeui", "keliver-compose-calls-composeui"),
       artifacts("line-0.5/dependencies-common"),
     )
     // Every group file of the line has its default (no-) twin and a level file.

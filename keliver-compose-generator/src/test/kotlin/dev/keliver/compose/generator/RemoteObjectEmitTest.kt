@@ -35,7 +35,10 @@ class RemoteObjectEmitTest {
   private val index by lazy { GenericIndex(classpath) }
   private val src by lazy { SourceReader(sources) }
 
-  private fun config(group: String = "t") = Config(group, "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList())
+  private fun config(group: String = "t", handWrittenFactories: List<String> = emptyList()) = Config(
+    group, "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+    handWrittenFactories = handWrittenFactories,
+  )
 
   private fun emit(specs: List<String>, lock: Lock = Lock("t")): Pair<RemoteObjectEmitter.Result, Lock> {
     val builder = LockBuilder(lock)
@@ -63,7 +66,7 @@ class RemoteObjectEmitTest {
     assertTrue("`PagerState.scroll` takes a lambda argument (`block`)" in guest)
     assertTrue("`PagerState.layoutInfo` (PagerLayoutInfo) is a type that does not cross" in guest)
     // The factory, its saver (process death), and the host's real factory call.
-    assertTrue("rememberSaveable(saver = RemoteRestore.Saver)" in guest)
+    assertTrue("rememberSaveable(visit, saver = RemoteRestore.Saver)" in guest)
     // The factory seeds the fields from the restored (or initial) value, clears what was saved, and observes nothing at creation (M5, L5).
     assertTrue("r.seed($currentPage, restore.saved?.get(\"initialPage\")" in guest)
     assertTrue("restore.saved = null" in guest)
@@ -206,23 +209,40 @@ class RemoteObjectEmitTest {
     assertTrue("Left to Compose's defaults: duration" in guest)
   }
 
-  @Test fun aConstructorFactoryRemembersThePublicConstructorAndTakesNoRestore() {
+  @Test fun aConstructorMadeStateHasThePublicConstructorNoFactoryAndTakesNoRestore() {
     val (result, _) = emit(listOf("androidx.compose.material3.SnackbarHostState#<init>"))
     val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
     val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
-    assertTrue("public fun rememberSnackbarHostState(): SnackbarHostState" in guest)
+    // Compose's own line, `remember { SnackbarHostState() }`, works in the guest; a function Compose does not have is not written.
+    val snackbar = guest.substringAfter("class SnackbarHostState(").substringBefore("\n}\n")
+    assertTrue("public constructor() : this(RemoteObject(RemoteObject.nextId(), " in snackbar && "waitsForWidget = true" in snackbar, snackbar)
+    assertTrue("cannot be constructed" !in snackbar && "fun rememberSnackbarHostState" !in guest, snackbar)
     assertTrue("androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }" in host)
     val e = kotlin.runCatching { emit(listOf("androidx.compose.material3.SnackbarHostState#<init>|x=y")) }.exceptionOrNull()
     assertTrue("a constructor-made state has no factory arguments to restore" in e?.message.orEmpty(), "$e")
   }
 
-  @Test fun theDateRangePickerRestoresItsSelection() {
-    val specs = loadConfig(File("material3-pickers.json")).remoteObjects
-    val spec = specs.single { it.startsWith("androidx.compose.material3.DateRangePickerState") }
-    val (result, _) = emit(listOf(spec))
+  /**
+   * A class in `handWrittenFactories` gets its proxy and the lock's tags for the hand-written guest factory, no factory of its own, and
+   * a creator that calls the hand-written `rememberHost<Name>` (design §55; the restored selection itself is WindowsAndDatesTest's).
+   */
+  @Test fun aHandWrittenFactoryGetsTheTagsAndNoGeneratedFactory() {
+    val fq = "androidx.compose.material3.DateRangePickerState"
+    val pickers = loadConfig(File("material3-pickers.json"))
+    assertTrue(fq in pickers.handWrittenFactories && fq in pickers.remoteObjects)
+    val builder = LockBuilder(Lock("t"))
+    val result = RemoteObjectEmitter(index, src, config(handWrittenFactories = listOf(fq)), builder).generate(listOf(fq))
     val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
-    assertTrue("restore.saved?.get(\"initialSelectedStartDateMillis\")" in guest)
-    assertTrue("restore.saved?.get(\"initialSelectedEndDateMillis\")" in guest)
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    val entry = builder.build().remotes.getValue(fq)
+    assertTrue("public class DateRangePickerState(" in guest, guest)
+    assertTrue("fun rememberDateRangePickerState(" !in guest, guest)
+    val tags = guest.substringAfter("internal object DateRangePickerStateTags {").substringBefore("\n}")
+    for (field in listOf("selectedStartDateMillis", "selectedEndDateMillis", "displayedMonthMillis", "displayMode", "yearRange")) {
+      assertTrue("const val $field: Int = ${entry.params.getValue(field)}\n" in tags + "\n", tags)
+    }
+    assertTrue("rememberHostDateRangePickerState(wire)" in host, host)
+    assertTrue("androidx.compose.material3.rememberDateRangePickerState(" !in host, host)
   }
 
   @Test fun aStateClassWithNoCrossingFactoryIsRefusedWithAClearMessage() {
@@ -325,13 +345,16 @@ class RemoteObjectEmitTest {
     assertEquals(17, generated.size) // MS4-50 adds WideNavigationRailState and MS4-50b CarouselState (not among the 19 surveyed classes)
     // MS4-39: public enums cross by name (the error stubs fell from 71 to 59 and the observed fields rose from 71 to 79), and
     // DrawerState and SnackbarHostState are classified with their enum members.
-    assertEquals(listOf(79, 22, 8, 13, 59), totals.toList(), "classified over the 19 classes")
+    // §55: `displayMode` (observed and settable) and `yearRange` (observed) of the two date states cross: 4 stubs less.
+    assertEquals(listOf(83, 22, 8, 15, 55), totals.toList(), "classified over the 19 classes")
     // MS4-50: WideNavigationRailState adds 3 observed fields (isAnimating, targetValue, currentValue) and 4 awaited commands
     // (expand, collapse, toggle, snapTo): 69, 25.
     // MS4-50b's CarouselState: 6 observed, 2 awaited (scrollToItem, animateScrollToItem), 3 error stubs.
     // MS4-51b slice 2a: core's `perFrameFields` makes `SwipeToDismissBoxState.requireOffset()` a per-frame field function
     // (it crosses), so the error stubs fall from 41 to 40.
-    assertEquals(listOf(75, 27, 7, 13, 40), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
+    // §55: the same four members of the two date states: 79 observed, 15 setters, 36 stubs.
+    // §45.9: `layoutInfo` of the two grids and of `PagerState` are observed JSON fields (`jsonFields`): 82 observed, 33 stubs.
+    assertEquals(listOf(82, 27, 7, 15, 33), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
     // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState and MutableInteractionSource
     // wait for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState

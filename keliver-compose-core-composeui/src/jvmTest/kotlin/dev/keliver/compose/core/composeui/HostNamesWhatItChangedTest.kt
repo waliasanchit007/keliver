@@ -77,6 +77,7 @@ class HostNamesWhatItChangedTest {
     assertEquals(1, reported.size, reported.joinToString())
     assertTrue("two items with one key" in reported.single(), reported.single())
     assertTrue("user-" !in reported.single(), reported.single())
+    assertTrue("at indexes 0 and 1" in reported.single(), reported.single())
   }
 
   @Test fun aClampedRangeSliderIsReportedOnce() {

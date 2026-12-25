@@ -24,10 +24,15 @@ package dev.keliver.compose.wire
 public object WireMismatches {
   /** Receives each distinct message once. The default prints it. */
   public var sink: (String) -> Unit = { println("keliver-compose: $it") }
-  private val seen = mutableSetOf<String>()
+  private val seen = mutableSetOf<Any>()
 
   public fun report(message: String) {
     if (seen.add(message)) sink(message)
+  }
+
+  /** Reports the first [message] of [about], whatever the later ones say. */
+  internal fun reportOnce(about: Any, message: () -> String) {
+    if (seen.add(about)) sink(message())
   }
 
   /** For tests: forget what was reported. */

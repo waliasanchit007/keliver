@@ -70,20 +70,25 @@ fun loadConfig(file: File): Config {
     }.orEmpty(),
     remoteObjects = strings("remoteObjects"),
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
+    handWrittenFactories = strings("handWrittenFactories"),
+    jsonFields = strings("jsonFields"),
     objectSupertypes = strings("objectSupertypes"),
     dropParams = strings("dropParams"),
     hostConstants = o["hostConstants"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
+    sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
     enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
+    eventValues = o["eventValues"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),
     guestDefaultsOwners = strings("guestDefaultsOwners"),
     ownScopes = strings("ownScopes"),
     perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
+    listFields = o["listFields"]?.jsonPrimitive?.boolean ?: false,
     windowInsets = o["windowInsets"]?.jsonPrimitive?.boolean ?: false,
     interactionSources = o["interactionSources"]?.jsonPrimitive?.boolean ?: false,
     perFrameFields = strings("perFrameFields"),
@@ -158,6 +163,8 @@ fun loadConfig(file: File): Config {
     require(unknownHandWritten.isEmpty()) {
       "handWrittenRemoteObjects: no handWrittenRemoteHost branch for $unknownHandWritten (known: $KNOWN_HAND_WRITTEN_REMOTE)"
     }
+    val strayFactories = c.handWrittenFactories - c.remoteObjects.map { it.substringBefore('|').substringBefore('#') }.toSet()
+    require(strayFactories.isEmpty()) { "handWrittenFactories: not in remoteObjects: $strayFactories" }
     // MS4-17d: the renderer's replay helper (`replayAs`) is the core runtime's; since MS4-17h (§40) it is public for generated code,
     // so a group with a base may list call-record types (its scoped modifiers and `*Defaults` factories take them).
     require(c.base == null || c.guestDefaultsOwners.isEmpty()) { "${c.group}: guestDefaultsOwners is the values owner's (a group without a base)" }
@@ -291,6 +298,18 @@ fun baseErrorStubClasses(roots: List<File>): Map<String, Set<String>> {
   return out
 }
 
+/**
+ * The members each `objectSupertypes` owner gets from its hand-written supertype, read from the supertype's file under [roots]:
+ * `TopAppBarDefaults` has `enterAlwaysScrollBehavior`, so it needs no error stub of that name ([DefaultsMirror.describeRest]).
+ */
+fun supertypeMembers(config: Config, roots: List<File>): Map<String, Set<String>> = config.objectSupertypes.filter { ':' in it }.associate { entry ->
+  val (owner, supertype) = entry.split(':', limit = 2)
+  val declaration = Regex("""^public (?:interface|abstract class|open class) ${supertype.substringAfterLast('.')}\b[\s\S]*?^\}""", RegexOption.MULTILINE)
+  val body = roots.asSequence().flatMap { root -> root.walk().filter { it.isFile && it.extension == "kt" } }
+    .firstNotNullOfOrNull { declaration.find(it.readText())?.value }.orEmpty() // none: a run without the guest's sources (a test)
+  owner to Regex("""^ {2}public (?:fun|val) (\w+)""", RegexOption.MULTILINE).findAll(body).map { it.groupValues[1] }.toSet()
+}
+
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
 
@@ -337,6 +356,8 @@ fun generate(
   TypeMap.remoteState += config.remoteObjects.map { it.substringBefore('|').substringBefore('#') }
   TypeMap.eventEnums.clear()
   TypeMap.eventEnums += config.eventEnums
+  TypeMap.eventValues.clear()
+  TypeMap.eventValues += config.eventValues
   TypeMap.perFrameEnabled = config.perFrameBindings
   TypeMap.windowInsetsEnabled = config.windowInsets
   TypeMap.droppedParams.clear()
@@ -394,6 +415,7 @@ fun generate(
       val o = parseDefaultOverride(entry.substringAfter('='))
       p.defaultText = o.guest
       p.hostDefaultText = o.host
+      p.hostOmitsDefault = o.hostOmits
       d.imports = d.imports + o.imports.associate { it.substringAfterLast('.') to it }
     }
   }
@@ -401,6 +423,7 @@ fun generate(
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
+  for (d in decls) splitHostOnlyDefaults(d, defaults)
   // A widget this group gave to another (`moved`), or another group's widget it writes the factories of (`factoriesOf`,
   // design §29), still has its `*Defaults` factories generated here: the group that owns the values (core) writes every
   // factory's guest stub and host replay, and the other group only names them.
@@ -432,7 +455,8 @@ fun generate(
       "${config.group}.json (keep this line: old guests still send its tag). Visible overloads now:\n    " + visible.joinToString("\n    ")
   }
   if (orphans.isNotEmpty()) error(orphans.joinToString("\n"))
-  val lock = LockBuilder(oldLock, factoryOwner)
+  // An app's components group (no marker) records no defaults: the app owns both sides (LockEntry.defaults).
+  val lock = LockBuilder(oldLock, factoryOwner, config.sameDefaults, recordsDefaults = config.composeGroupMarker)
   for (m in config.moved) lock.move(m.kind, if (m.kind == "widget") api.find(m.id).key else m.id, m.to)
   val plans = plan(config, decls, lock, defaults) + errorDecls.map { (d, message) -> Plan.ErrorStub(d, classify(d), "Keliver: $message") }
   val factories = planFactories(config, defaults, lock)
@@ -464,6 +488,15 @@ fun generate(
   // (the hand-written files beside the generated ones, and the values this run writes).
   // MS4-18 slice 2 (rv-395 M1): a group with a base stubs the other overloads of the widgets it declares (ErrorStubs.overloadsOf).
   val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null
+  // Design §53: the rest of each mirrored `*Defaults` object, as described errors, in the group that stubs whole packages.
+  if (config.includePackages.isNotEmpty()) {
+    val provided = supertypeMembers(config, guestRoots + valuesRoots).mapValues { it.value.toMutableSet() }.toMutableMap()
+    // What the guest computes itself (`SegmentedButtonDefaults.itemShape`, with the `baseShape` it needs).
+    for (key in config.guestComputedDefaults) {
+      GuestComputedDefaults.known.getValue(key).forEach { (name, _) -> provided.getOrPut(key.substringBeforeLast('.')) { mutableSetOf() } += name }
+    }
+    defaults.describeRest(provided)
+  }
   val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null, api::dslMarker)
   val values = e.values()
   // Remote objects (G2) have their own emitter, which appends its members to the same lock.
@@ -500,10 +533,6 @@ fun generate(
       }
     }.toSet()
     e.siblingNames = siblingNames
-  } else if (valuesRoots.isNotEmpty()) {
-    // MS4-49b: a group with no stubs and no values of its own (`gatea`) still links the values module, so a type that module
-    // declares (`Brush`) is not given a placeholder beside it: two klibs of one wasm link declared `Brush$stableprop`.
-    e.declaredElsewhere = scanDeclaredNames(valuesRoots, setOf(GENERATED_DEFAULTS))
   }
   if (baseGuestRoots != null) {
     require(config.base != null) { "${config.group}: --base-guest is for a group with a base" }
@@ -522,7 +551,7 @@ fun generate(
     remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
     excludedConstants = defaults.excludedConstants,
     carriedDeprecations = defaults.carriedDeprecations,
-    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans) + lock.lateSynthetic +
+    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans) + lock.lateSynthetic + lock.sameDefaultsProblems +
       // Every field that joined the wire after its entry's level, against the recorded locks: only the 9 named ones are accepted.
       wireFieldsWithoutDefaultSince(built, plans).filter { late -> ACCEPTED_LATE_FIELDS.none { it in late } },
   )
@@ -593,13 +622,7 @@ fun runGroup(args: List<String>): List<String> {
     factoryOwner,
     guestRoots = listOf(File(arg("--out-guest"))),
     siblingGuestRoots = if ("--sibling-guest" in args) siblingRoots(arg("--sibling-guest")) else emptyList(),
-    valuesRoots = if ("--out-values" in args) {
-      listOf(File(arg("--out-values")))
-    } else if ("--values-guest" in args) {
-      listOf(File(arg("--values-guest")))
-    } else {
-      emptyList()
-    },
+    valuesRoots = if ("--out-values" in args) listOf(File(arg("--out-values"))) else emptyList(),
     callsRoots = if ("--calls-guest" in args) listOf(File(arg("--calls-guest"))) else emptyList(),
     // A based group reads its base's guest (design §29): the build passes it for every such group.
     baseGuestRoots = if (config.base == null) {
@@ -750,14 +773,19 @@ fun editorDispatcherMain(groups: List<String>, outRender: File, check: Boolean) 
 }
 
 /** A `defaultOverrides` entry's text after the `=`: the guest's default, the optional host's (`;host:`) and the imports (`;import:`). */
-data class DefaultOverride(val guest: String, val host: String?, val imports: List<String>)
+data class DefaultOverride(val guest: String, val host: String?, val imports: List<String>, val hostOmits: Boolean = false)
+
+/** The `;host:` text that says the host leaves the argument out of its call when the guest sent none (U86). */
+const val HOST_OMITS = "omit"
 
 /** Splits at `;host:` and `;import:` in any order (MS4-17f, design §30.3): the first part is the guest's default. */
 fun parseDefaultOverride(text: String): DefaultOverride {
   val parts = text.split(Regex(";(?=host:|import:)"))
+  val host = parts.drop(1).firstOrNull { it.startsWith("host:") }?.removePrefix("host:")?.ifEmpty { null }
   return DefaultOverride(
     guest = parts.first(),
-    host = parts.drop(1).firstOrNull { it.startsWith("host:") }?.removePrefix("host:")?.ifEmpty { null },
+    host = host.takeIf { it != HOST_OMITS },
     imports = parts.drop(1).filter { it.startsWith("import:") }.map { it.removePrefix("import:") },
+    hostOmits = host == HOST_OMITS,
   )
 }

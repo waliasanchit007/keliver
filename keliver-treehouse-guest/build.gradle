@@ -8,6 +8,11 @@ redwoodBuild {
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 apply plugin: 'app.cash.zipline'
 
+dependencies {
+  // SavedValuesTest's enums are saved on JS as an app's are: its module is compiled with this (dev.keliver.compose-manifest applies it).
+  kotlinCompilerPluginClasspathJsTest projects.keliverSavedEnumsCompiler
+}
+
 kotlin {
   sourceSets {
     commonMain {
@@ -20,6 +25,8 @@ kotlin {
         api projects.keliverProtocolGuest
         api projects.keliverTreehouse
         api projects.keliverTreehouseGuestCompose
+        // Where the guest's service libraries (keliver-http) read the host's features from.
+        implementation projects.keliverCapabilities
       }
     }
     commonTest {

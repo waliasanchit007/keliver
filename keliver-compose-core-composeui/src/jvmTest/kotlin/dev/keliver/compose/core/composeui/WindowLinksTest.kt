@@ -55,6 +55,8 @@ import dev.keliver.compose.ui.platform.LocalUriHandler as GuestLocalUriHandler
 import dev.keliver.compose.ui.text.LinkAnnotation
 import dev.keliver.compose.ui.text.buildAnnotatedString
 import dev.keliver.compose.ui.text.withLink
+import dev.keliver.compose.ui.window.Dialog as GuestDialog
+import dev.keliver.compose.ui.window.Popup as GuestPopup
 import hosttemplate.KeliverUriHandler
 import java.io.File
 import kotlin.test.Test
@@ -124,6 +126,14 @@ class WindowLinksTest {
 
   @Test fun timePickerDialog() = everyLink { TimePickerDialog(onDismissRequest = {}, confirmButton = {}, title = {}, content = { Links() }) }
 
+  @Test fun dialog() = everyLink { GuestDialog(onDismissRequest = {}, content = { Links() }) }
+
+  @Test fun popup() = everyLink { GuestPopup(content = { Links() }) }
+
+  @Test fun popupWithAPositionProvider() = everyLink {
+    GuestPopup(popupPositionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), content = { Links() })
+  }
+
   /** A popup that is no "window" for the touch observer (`notWindows`), and a window of its own all the same. */
   @Test fun tooltip() = everyLink {
     val state = rememberTooltipState(isPersistent = true)
@@ -163,8 +173,8 @@ class WindowLinksTest {
       .findAll(source).map { it.groupValues[1] }.toSortedSet()
     assertEquals(
       sortedSetOf(
-        "AlertDialog", "BasicAlertDialog", "DatePickerDialog", "DockedSearchBar", "DropdownMenu",
-        "ExposedDropdownMenuBox", "ExposedDropdownMenuBoxScopeExposedDropdownMenu", "ModalBottomSheet", "SearchBar",
+        "AlertDialog", "BasicAlertDialog", "DatePickerDialog", "Dialog", "DockedSearchBar", "DropdownMenu",
+        "ExposedDropdownMenuBox", "ExposedDropdownMenuBoxScopeExposedDropdownMenu", "ModalBottomSheet", "Popup", "SearchBar",
         "TimePickerDialog", "TooltipBox",
         // No window of their own: a sheet inside the scaffold, a menu's row, and what stands inside a TooltipBox's popup.
         "BottomSheetScaffold", "DropdownMenuItem", "TooltipScopePlainTooltip", "TooltipScopeRichTooltip",

@@ -83,6 +83,13 @@ kotlin {
           implementation project(":$groupProject")
         }
         implementation libs.zipline
+        // -PwithSavedEnums: a guest that saves enums.
+        if (providers.gradleProperty('withSavedEnums').isPresent()) {
+          implementation project(':saved')
+        }
+      }
+      if (providers.gradleProperty('withSavedEnums').isPresent()) {
+        kotlin.srcDir('src/savedEnums/kotlin')
       }
     }
   }

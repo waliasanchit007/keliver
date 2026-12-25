@@ -34,6 +34,6 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(te
 }
 
 @dev.keliver.compose.KeliverErrorStub
-@Deprecated("Keliver: `DrawScope.drawText` is not recorded: a parameter's type does not cross (TextLayoutResult). The overloads that take text (a String or an AnnotatedString) cross: the host supplies its TextMeasurer, so do not pass one. An overload that takes a TextLayoutResult or a TextMeasurer does not cross.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `DrawScope.drawText` is not recorded: a parameter's type does not cross (TextLayoutResult). A TextLayoutResult is measured on the host and cannot reach the guest. Draw the text itself: `drawText(textMeasurer, text, topLeft, style, ...)` with a String or an AnnotatedString, which the host measures.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(textLayoutResult: kotlin.Any? = null, color: kotlin.Any? = null, topLeft: kotlin.Any? = null, alpha: kotlin.Any? = null, shadow: kotlin.Any? = null, textDecoration: kotlin.Any? = null, drawStyle: kotlin.Any? = null, blendMode: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 

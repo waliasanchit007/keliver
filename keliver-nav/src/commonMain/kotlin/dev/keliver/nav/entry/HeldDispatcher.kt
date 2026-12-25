@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Delay
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 
 /**
@@ -76,8 +77,22 @@ internal class HeldDispatcher(private val delegate: CoroutineDispatcher) :
   // delegate runs the task where it is, and must not be asked to dispatch it).
   override fun isDispatchNeeded(context: CoroutineContext): Boolean = held || delegate.isDispatchNeeded(context)
 
+  /** The job of the coroutine this dispatcher is running a task of, now, on this stack; null outside one. */
+  var running: Job? = null
+    private set
+
+  private fun tracked(context: CoroutineContext, block: Runnable) = Runnable {
+    val before = running
+    running = context[Job]
+    try {
+      block.run()
+    } finally {
+      running = before
+    }
+  }
+
   override fun dispatch(context: CoroutineContext, block: Runnable) {
-    if (held) queue.addLast(context to block) else delegate.dispatch(context, block)
+    if (held) queue.addLast(context to block) else delegate.dispatch(context, tracked(context, block))
   }
 
   fun hold() {
@@ -100,7 +115,8 @@ internal class HeldDispatcher(private val delegate: CoroutineDispatcher) :
     armed = false
     while (queue.isNotEmpty()) {
       val (context, block) = queue.removeFirst()
-      if (delegate.isDispatchNeeded(context)) delegate.dispatch(context, block) else block.run()
+      val task = tracked(context, block)
+      if (delegate.isDispatchNeeded(context)) delegate.dispatch(context, task) else task.run()
     }
   }
 }

@@ -5,6 +5,21 @@
 package dev.keliver.compose.animation.core
 
 
+/** As Compose's `androidx.compose.animation.core.ExperimentalAnimationSpecApi`: the marker only, so a screen's `@OptIn(ExperimentalAnimationSpecApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalAnimationSpecApi
+
+/** As Compose's `androidx.compose.animation.core.ExperimentalDeferredTransitionApi`: the marker only, so a screen's `@OptIn(ExperimentalDeferredTransitionApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalDeferredTransitionApi
+
+/** As Compose's `androidx.compose.animation.core.ExperimentalTransitionApi`: the marker only, so a screen's `@OptIn(ExperimentalTransitionApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalTransitionApi
+
 @Deprecated("Keliver: `Animatable` (function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Animatable(initialValue: Any?, visibilityThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -113,15 +128,15 @@ public fun exponentialDecay(frictionMultiplier: Any? = null, absVelocityThreshol
 @dev.keliver.compose.KeliverErrorStub
 public fun infiniteRepeatable(animation: Any?, repeatMode: Any? = null, initialStartOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesSpec.KeyframesSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesSpec.KeyframesSpecConfig<T0>.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframes(init: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframesWithSpline(init: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframesWithSpline(periodicBias: Any?, init: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -339,10 +354,6 @@ public interface Animation<T, V>
 @dev.keliver.compose.KeliverErrorStub
 public class AnimationScope<T, V> private constructor()
 
-@Deprecated("Keliver: `AnimationState` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class AnimationState<T, V> private constructor()
-
 @Deprecated("Keliver: `AnimationVector3D` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class AnimationVector3D private constructor()
@@ -374,18 +385,6 @@ public class DeferredTransition<S> private constructor()
 @Deprecated("Keliver: `DeferredTransitionState` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DeferredTransitionState<S> private constructor()
-
-@Deprecated("Keliver: `ExperimentalAnimationSpecApi` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalAnimationSpecApi
-
-@Deprecated("Keliver: `ExperimentalDeferredTransitionApi` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalDeferredTransitionApi
-
-@Deprecated("Keliver: `ExperimentalTransitionApi` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalTransitionApi
 
 @Deprecated("Keliver: `FloatAnimationSpec` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

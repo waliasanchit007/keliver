@@ -653,7 +653,9 @@ public final class dev/keliver/calls/compose/foundation/text/KeyboardOptions : d
 	public static final field Companion Ldev/keliver/calls/compose/foundation/text/KeyboardOptions$Companion;
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
 	public final fun copy (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static synthetic fun copy$default (Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
 	public static synthetic fun copy$default (Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
 	public final fun getCapitalization ()Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;
 	public final fun getImeAction ()Ldev/keliver/calls/compose/ui/text/input/ImeAction;
@@ -1851,7 +1853,7 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/Path : dev
 	public abstract fun arcToRad (Landroidx/compose/ui/geometry/Rect;FFZ)V
 	public abstract fun close ()V
 	public abstract fun cubicTo (FFFFFF)V
-	public abstract fun getFillType ()Ldev/keliver/calls/compose/ui/graphics/PathFillType;
+	public abstract fun getFillType-clLkjDg ()I
 	public fun isConvex ()Ljava/lang/Void;
 	public fun isEmpty ()Ljava/lang/Void;
 	public abstract fun lineTo (FF)V
@@ -1865,7 +1867,7 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/Path : dev
 	public abstract fun relativeQuadraticTo (FFFF)V
 	public abstract fun reset ()V
 	public abstract fun rewind ()V
-	public abstract fun setFillType (Ldev/keliver/calls/compose/ui/graphics/PathFillType;)V
+	public abstract fun setFillType-s5xSIFQ (I)V
 	public abstract fun transform (Ldev/keliver/calls/compose/ui/graphics/Matrix;)V
 	public abstract fun translate-k-4lQ0M (J)V
 }
@@ -1991,7 +1993,7 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingPath : dev/kel
 	public fun arcToRad (Landroidx/compose/ui/geometry/Rect;FFZ)V
 	public fun close ()V
 	public fun cubicTo (FFFFFF)V
-	public fun getFillType ()Ldev/keliver/calls/compose/ui/graphics/PathFillType;
+	public fun getFillType-clLkjDg ()I
 	public fun getStack ()Ldev/keliver/calls/runtime/CommandStack;
 	public fun lineTo (FF)V
 	public fun moveTo (FF)V
@@ -2004,7 +2006,7 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingPath : dev/kel
 	public fun relativeQuadraticTo (FFFF)V
 	public fun reset ()V
 	public fun rewind ()V
-	public fun setFillType (Ldev/keliver/calls/compose/ui/graphics/PathFillType;)V
+	public fun setFillType-s5xSIFQ (I)V
 	public fun transform (Ldev/keliver/calls/compose/ui/graphics/Matrix;)V
 	public fun translate-k-4lQ0M (J)V
 }
@@ -2896,6 +2898,9 @@ public final class dev/keliver/calls/compose/ui/text/input/ImeOptions$Companion 
 	public final fun getDefault ()Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
 }
 
+public abstract interface annotation class dev/keliver/calls/compose/ui/text/input/KeliverGuestVisualTransformation : java/lang/annotation/Annotation {
+}
+
 public final class dev/keliver/calls/compose/ui/text/input/KeyboardCapitalization : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization$Companion;
@@ -3490,6 +3495,11 @@ public final class dev/keliver/compose/ui/graphics/drawscope/GeneratedRecordingK
 	public static final fun withTransform (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 }
 
+public final class dev/keliver/compose/ui/layout/GeneratedCallAliasesKt {
+	public static final fun getFirstBaseline ()Ldev/keliver/calls/compose/ui/layout/HorizontalAlignmentLine;
+	public static final fun getLastBaseline ()Ldev/keliver/calls/compose/ui/layout/HorizontalAlignmentLine;
+}
+
 public final class dev/keliver/compose/ui/semantics/GeneratedCallAliasesKt {
 	public static final fun CollectionInfo (II)Ldev/keliver/calls/compose/ui/semantics/CollectionInfo;
 	public static final fun CollectionItemInfo (IIII)Ldev/keliver/calls/compose/ui/semantics/CollectionItemInfo;
@@ -3573,6 +3583,18 @@ public final class dev/keliver/compose/ui/text/GeneratedRecordingKt {
 	public static final fun drawText-_nx7jhA (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/compose/ui/graphics/BlendMode;)V
 	public static synthetic fun drawText-_nx7jhA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
 	public static synthetic fun drawText-_nx7jhA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+}
+
+public final class dev/keliver/compose/ui/text/TextMeasurer {
+	public static final field $stable I
+}
+
+public final class dev/keliver/compose/ui/text/TextMeasurerKt {
+	public static final fun drawText-JXt8gzc (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/TextMeasurer;Ldev/keliver/compose/ui/text/AnnotatedString;JLdev/keliver/compose/ui/text/TextStyle;IZIJI)V
+	public static final fun drawText-JXt8gzc (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/TextMeasurer;Ljava/lang/String;JLdev/keliver/compose/ui/text/TextStyle;IZIJI)V
+	public static synthetic fun drawText-JXt8gzc$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/TextMeasurer;Ldev/keliver/compose/ui/text/AnnotatedString;JLdev/keliver/compose/ui/text/TextStyle;IZIJIILjava/lang/Object;)V
+	public static synthetic fun drawText-JXt8gzc$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/TextMeasurer;Ljava/lang/String;JLdev/keliver/compose/ui/text/TextStyle;IZIJIILjava/lang/Object;)V
+	public static final fun rememberTextMeasurer (ILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/text/TextMeasurer;
 }
 
 public final class dev/keliver/compose/ui/text/input/GeneratedCallAliasesKt {

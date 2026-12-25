@@ -17,8 +17,11 @@ package dev.keliver.compose.ui.unit
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.decodeOrElse
+import kotlin.math.roundToInt
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -45,20 +48,77 @@ public data class IntSize(
   public val width: Int,
   public val height: Int,
 ) {
+  @Stable public operator fun times(other: Int): IntSize = IntSize(width * other, height * other)
+
+  @Stable public operator fun div(other: Int): IntSize = IntSize(width / other, height / other)
+
+  /** Compose's text (`8 x 4`): a screen that prints one shows the same. */
+  override fun toString(): String = "$width x $height"
+
   public companion object {
     @Stable public val Zero: IntSize = IntSize(0, 0)
   }
 }
+
+@Stable public operator fun Int.times(size: IntSize): IntSize = size * this
+
+@Stable public val IntSize.center: IntOffset get() = IntOffset(width / 2, height / 2)
+
+@Stable public fun IntSize.toSize(): Size = Size(width.toFloat(), height.toFloat())
+
+/** The two sides cut to whole pixels, as Compose's (not rounded: see [roundToIntSize]). */
+@Stable public fun Size.toIntSize(): IntSize = IntSize(width.toInt(), height.toInt())
+
+@Stable public fun Size.roundToIntSize(): IntSize = IntSize(width.toRounded(), height.toRounded())
+
+/** Compose's rounding: the nearest, ties up; `NaN` is 0. */
+private fun Float.toRounded(): Int = if (isNaN()) 0 else roundToInt()
 
 /** The guest mirror of `androidx.compose.ui.unit.IntOffset` (Gate B-e: what slide transitions name); one wire format, `[x,y]`. */
 @Immutable
 @OptIn(KeliverGeneratedApi::class)
 @Serializable(with = IntOffsetSerializer::class)
 public data class IntOffset(public val x: Int, public val y: Int) {
+  @Stable public operator fun minus(other: IntOffset): IntOffset = IntOffset(x - other.x, y - other.y)
+
+  @Stable public operator fun plus(other: IntOffset): IntOffset = IntOffset(x + other.x, y + other.y)
+
+  @Stable public operator fun unaryMinus(): IntOffset = IntOffset(-x, -y)
+
+  @Stable public operator fun times(operand: Float): IntOffset = IntOffset((x * operand).toRounded(), (y * operand).toRounded())
+
+  @Stable public operator fun div(operand: Float): IntOffset = IntOffset((x / operand).toRounded(), (y / operand).toRounded())
+
+  @Stable public operator fun rem(operand: Int): IntOffset = IntOffset(x % operand, y % operand)
+
+  /** Compose's text (`(8, 4)`): a screen that prints one shows the same. */
+  override fun toString(): String = "($x, $y)"
+
   public companion object {
     @Stable public val Zero: IntOffset = IntOffset(0, 0)
   }
 }
+
+@Stable public fun IntOffset.toOffset(): Offset = Offset(x.toFloat(), y.toFloat())
+
+@Stable public operator fun Offset.plus(offset: IntOffset): Offset = Offset(x + offset.x, y + offset.y)
+
+@Stable public operator fun Offset.minus(offset: IntOffset): Offset = Offset(x - offset.x, y - offset.y)
+
+@Stable public operator fun IntOffset.plus(offset: Offset): Offset = Offset(x + offset.x, y + offset.y)
+
+@Stable public operator fun IntOffset.minus(offset: Offset): Offset = Offset(x - offset.x, y - offset.y)
+
+/** The offset to whole pixels (the nearest, ties up). */
+@Stable public fun Offset.round(): IntOffset = IntOffset(x.toRounded(), y.toRounded())
+
+private fun lerp(start: Int, stop: Int, fraction: Float): Int = start + ((stop - start) * fraction.toDouble()).roundToInt()
+
+@Stable public fun lerp(start: IntOffset, stop: IntOffset, fraction: Float): IntOffset =
+  IntOffset(lerp(start.x, stop.x, fraction), lerp(start.y, stop.y, fraction))
+
+@Stable public fun lerp(start: IntSize, stop: IntSize, fraction: Float): IntSize =
+  IntSize(lerp(start.width, stop.width, fraction), lerp(start.height, stop.height, fraction))
 
 private val intPair = ListSerializer(Int.serializer())
 

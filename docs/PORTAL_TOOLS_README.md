@@ -6,6 +6,10 @@ and **python3**. `VERSION.json` records this bundle's tools version, the source
 commit it was built from, and the Maven dependency version its scaffolders wire
 into new projects — those are two independent version lines.
 
+A tools release before the one that follows 0.5.0 makes only 0.4 apps (0.3.18 does). For 0.5
+(**not yet published**) see the
+[0.5 quick start](https://github.com/waliasanchit007/keliver/blob/main/docs/QUICKSTART_0.5.md).
+
 ```
 bin/keliver-init <AppName> [dir]   # scaffold a new keliver SDUI project
 bin/keliver-portal [app-dir]       # run the visual editor + server against an app
@@ -227,7 +231,9 @@ With `--embed` (from 0.3.8) it writes the same host as a library module,
 per process, made in your `Application`), the `KeliverScreen` Composable and
 `KeliverView`. It edits none of your files and prints the lines to add. Your
 build must supply Kotlin 2.2.0, its Compose plugin and `app.cash.zipline`
-1.22.0. `host/README.md` §4 has the details.
+1.22.0 (a 0.4 host). A 0.5 host (0.5.0, not yet published) needs Kotlin 2.4.21,
+AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline` 1.28.0-keliver.2.
+`host/README.md` §4 has the details.
 From 0.3.15 it first prints the module's dependency floor: Kotlin,
 coroutines, Compose, activity-compose, OkHttp, Coil, Zipline and the rest, as
 the module resolves them (`templates/production-host-embed/dependency-floor.json`),
@@ -308,7 +314,7 @@ Java 17+. It reads and writes only the files you name.
 ### bin/keliver-publish (from 0.3.8)
 
 ```bash
-keliver-publish [app-dir] --out DIR [--public-key-file PATH] [--channel stable] [--skip-build] [--init]
+keliver-publish [app-dir] --out DIR [--public-key-file PATH] [--channel stable] [--signed-channels NAMES] [--skip-build] [--init]
 keliver-publish [app-dir] --out DIR [--public-key-file PATH] --republish VERSION [--channel NAME]
 keliver-publish [app-dir] --out DIR [--public-key-file PATH] --promote SEQUENCE --channel NAME
 keliver-publish [app-dir] --out DIR --set-rollout SEQUENCE --rollout PERCENT [--channel NAME]
@@ -345,7 +351,10 @@ channel (the scaffolders' `--channel`, default `stable`) and stable, so a beta
 host is never behind stable. `--promote SEQUENCE --channel stable` offers an
 already published bundle on stable too: a second index entry for the same
 `v<N>/`, with nothing built or signed and no private key. It refuses when
-that channel's hosts already take a higher sequence that asks no more of them.
+that channel's hosts already take a higher sequence that asks no more of them,
+and when the bundle was not signed for that channel: hosts hold a bundle to the
+signed `keliver.channel`, its `--channel` unless `--signed-channels beta,stable`
+names more. `--republish VERSION --channel stable` signs such a bundle again.
 
 Constraints, on the entry a publish, `--republish` or `--promote` writes:
 `--rollout PERCENT` (a staged rollout), `--min-host-version N` and

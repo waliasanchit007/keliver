@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.ui.graphics
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.graphics.BlendMode`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class BlendMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.graphics.BlendMode.Companion#Clear`, recorded: the host makes the same call (lock tag 341). */
@@ -71,6 +72,7 @@ public class BlendMode @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.BlendModeColorFilter`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class BlendModeColorFilter @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.ColorFilter {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("BlendModeColorFilter.color")["color"] as dev.keliver.compose.ui.graphics.Color)
@@ -83,6 +85,7 @@ public class BlurEffect @dev.keliver.calls.runtime.InternalCallApi constructor(c
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.Brush`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface Brush : dev.keliver.calls.runtime.CallRecorded {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Brush.intrinsicSize` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -284,6 +287,7 @@ public class ClipOp @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.ColorFilter`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface ColorFilter : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
     /** `androidx.compose.ui.graphics.ColorFilter.Companion#colorMatrix(colorMatrix:ColorMatrix)`, recorded: the host makes the same call (lock tag 387). */
@@ -329,6 +333,7 @@ public interface ColorFilter : dev.keliver.calls.runtime.CallRecorded {
 internal class ColorFilterCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), ColorFilter
 
 /** Guest mirror of `androidx.compose.ui.graphics.ColorMatrix`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ColorMatrix @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ColorMatrix.values` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -336,6 +341,7 @@ public class ColorMatrix @dev.keliver.calls.runtime.InternalCallApi constructor(
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.ColorMatrixColorFilter`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ColorMatrixColorFilter @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.ColorFilter {
   /** `androidx.compose.ui.graphics.ColorMatrixColorFilter#copyColorMatrix(targetColorMatrix:ColorMatrix)` on a recorded value: the call carries the receiver (lock tag 392). */
   public fun copyColorMatrix(
@@ -364,6 +370,7 @@ public class CompositingStrategy @dev.keliver.calls.runtime.InternalCallApi cons
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.FilterQuality`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FilterQuality @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FilterQuality.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -381,6 +388,7 @@ public class FilterQuality @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.ImageBitmapConfig`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ImageBitmapConfig @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ImageBitmapConfig.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -400,6 +408,7 @@ public class ImageBitmapConfig @dev.keliver.calls.runtime.InternalCallApi constr
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.Interpolatable`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface Interpolatable : dev.keliver.calls.runtime.CallRecorded {
 }
 
@@ -424,6 +433,7 @@ public class LayerOutsets @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.LightingColorFilter`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class LightingColorFilter @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.ColorFilter {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val multiply: dev.keliver.compose.ui.graphics.Color get() = (readValues("LightingColorFilter.multiply")["multiply"] as dev.keliver.compose.ui.graphics.Color)
@@ -453,6 +463,7 @@ public class PaintingStyle @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.PathEffect`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface PathEffect : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
     /** `androidx.compose.ui.graphics.PathEffect.Companion#chainPathEffect(outer:PathEffect,inner:PathEffect)`, recorded: the host makes the same call (lock tag 418). */
@@ -498,6 +509,7 @@ public interface PathEffect : dev.keliver.calls.runtime.CallRecorded {
 internal class PathEffectCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), PathEffect
 
 /** Guest mirror of `androidx.compose.ui.graphics.PathFillType`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class PathFillType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.graphics.PathFillType.Companion#EvenOdd`, recorded: the host makes the same call (lock tag 420). */
@@ -524,6 +536,7 @@ public class PathOperation @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.PathSegment`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class PathSegment @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `PathSegment.type` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -553,10 +566,12 @@ public interface RenderEffect : dev.keliver.calls.runtime.CallRecorded {
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.Shader`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Shader @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.Shadow`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Shadow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Shadow.color` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -592,18 +607,21 @@ public class Shadow @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 internal val NotPassedShadow: Shadow = Shadow(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.graphics.Shape`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface Shape : dev.keliver.calls.runtime.CallRecorded {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class ShapeCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), Shape
 
 /** Guest mirror of `androidx.compose.ui.graphics.SolidColor`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SolidColor @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.Brush, dev.keliver.calls.compose.ui.graphics.Interpolatable {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val value: dev.keliver.compose.ui.graphics.Color get() = (readValues("SolidColor.value")["value"] as dev.keliver.compose.ui.graphics.Color)
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.StampedPathEffectStyle`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class StampedPathEffectStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.graphics.StampedPathEffectStyle.Companion#Morph`, recorded: the host makes the same call (lock tag 436). */
@@ -616,6 +634,7 @@ public class StampedPathEffectStyle @dev.keliver.calls.runtime.InternalCallApi c
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.StrokeCap`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class StrokeCap @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.graphics.StrokeCap.Companion#Butt`, recorded: the host makes the same call (lock tag 439). */
@@ -628,6 +647,7 @@ public class StrokeCap @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.StrokeJoin`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class StrokeJoin @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.graphics.StrokeJoin.Companion#Bevel`, recorded: the host makes the same call (lock tag 442). */
@@ -694,6 +714,7 @@ public class VertexMode @dev.keliver.calls.runtime.InternalCallApi constructor(c
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.Vertices`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Vertices @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val vertexMode: dev.keliver.calls.compose.ui.graphics.VertexMode get() = (readValues("Vertices.vertexMode")["vertexMode"] as dev.keliver.calls.compose.ui.graphics.VertexMode)
@@ -712,6 +733,7 @@ public class Vertices @dev.keliver.calls.runtime.InternalCallApi constructor(cal
 }
 
 /** `androidx.compose.ui.graphics.BlendModeColorFilter#<init>(color:Color,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 370). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun BlendModeColorFilter(
   color: dev.keliver.compose.ui.graphics.Color,
   blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode,
@@ -761,9 +783,11 @@ public fun BlurEffect(
 )
 
 /** `androidx.compose.ui.graphics.CloseSegment`, recorded: the host makes the same call (lock tag 386). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val CloseSegment: dev.keliver.calls.compose.ui.graphics.PathSegment get() = dev.keliver.calls.compose.ui.graphics.PathSegment(dev.keliver.calls.runtime.CallRecord(386))
 
 /** `androidx.compose.ui.graphics.ColorMatrix#<init>(values:FloatArray)`, recorded: the host makes the same call (lock tag 390). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ColorMatrix(
 ): dev.keliver.calls.compose.ui.graphics.ColorMatrix = dev.keliver.calls.compose.ui.graphics.ColorMatrix(
   dev.keliver.calls.runtime.CallRecord(
@@ -774,6 +798,7 @@ public fun ColorMatrix(
 )
 
 /** `androidx.compose.ui.graphics.ColorMatrixColorFilter#<init>(colorMatrix:ColorMatrix)`, recorded: the host makes the same call (lock tag 391). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ColorMatrixColorFilter(
   colorMatrix: dev.keliver.calls.compose.ui.graphics.ColorMatrix,
 ): dev.keliver.calls.compose.ui.graphics.ColorMatrixColorFilter = dev.keliver.calls.compose.ui.graphics.ColorMatrixColorFilter(
@@ -786,6 +811,7 @@ public fun ColorMatrixColorFilter(
 )
 
 /** `androidx.compose.ui.graphics.CompositeShader(dst:Shader,src:Shader,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 393). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CompositeShader(
   dst: dev.keliver.calls.compose.ui.graphics.Shader,
   src: dev.keliver.calls.compose.ui.graphics.Shader,
@@ -802,6 +828,7 @@ public fun CompositeShader(
 )
 
 /** `androidx.compose.ui.graphics.DoneSegment`, recorded: the host makes the same call (lock tag 397). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val DoneSegment: dev.keliver.calls.compose.ui.graphics.PathSegment get() = dev.keliver.calls.compose.ui.graphics.PathSegment(dev.keliver.calls.runtime.CallRecord(397))
 
 /** `androidx.compose.ui.graphics.LayerOutsets#<init>(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 407). */
@@ -849,6 +876,7 @@ public fun LayerOutsets(
 )
 
 /** `androidx.compose.ui.graphics.LightingColorFilter#<init>(multiply:Color,add:Color)`, recorded: the host makes the same call (lock tag 411). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun LightingColorFilter(
   multiply: dev.keliver.compose.ui.graphics.Color,
   add: dev.keliver.compose.ui.graphics.Color,
@@ -864,6 +892,7 @@ public fun LightingColorFilter(
 )
 
 /** `androidx.compose.ui.graphics.LinearGradientShader(from:Offset,to:Offset,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 412). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun LinearGradientShader(
   from: androidx.compose.ui.geometry.Offset,
   to: androidx.compose.ui.geometry.Offset,
@@ -922,6 +951,7 @@ public fun OffsetEffect(
 )
 
 /** `androidx.compose.ui.graphics.RadialGradientShader(center:Offset,radius:Float,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 430). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RadialGradientShader(
   center: androidx.compose.ui.geometry.Offset,
   radius: kotlin.Float,
@@ -942,9 +972,11 @@ public fun RadialGradientShader(
 )
 
 /** `androidx.compose.ui.graphics.RectangleShape`, recorded: the host makes the same call (lock tag 431). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val RectangleShape: dev.keliver.calls.compose.ui.graphics.Shape get() = dev.keliver.calls.compose.ui.graphics.ShapeCall(dev.keliver.calls.runtime.CallRecord(431))
 
 /** `androidx.compose.ui.graphics.Shadow#<init>(color:Color,offset:Offset,blurRadius:Float)`, recorded: the host makes the same call (lock tag 432). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Shadow(
   color: dev.keliver.compose.ui.graphics.Color? = null,
   offset: androidx.compose.ui.geometry.Offset? = null,
@@ -962,6 +994,7 @@ public fun Shadow(
 )
 
 /** `androidx.compose.ui.graphics.SolidColor#<init>(value:Color)`, recorded: the host makes the same call (lock tag 435). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SolidColor(
   value: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.ui.graphics.SolidColor = dev.keliver.calls.compose.ui.graphics.SolidColor(
@@ -975,6 +1008,7 @@ public fun SolidColor(
 )
 
 /** `androidx.compose.ui.graphics.SweepGradientShader(center:Offset,colors:List<Color>,colorStops:List<Float>?)`, recorded: the host makes the same call (lock tag 445). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SweepGradientShader(
   center: androidx.compose.ui.geometry.Offset,
   colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
@@ -1005,6 +1039,7 @@ public fun TransformOrigin(
 )
 
 /** `androidx.compose.ui.graphics.Vertices#<init>(vertexMode:VertexMode,positions:List<Offset>,textureCoordinates:List<Offset>,colors:List<Color>,indices:List<Int>)`, recorded: the host makes the same call (lock tag 456). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Vertices(
   vertexMode: dev.keliver.calls.compose.ui.graphics.VertexMode,
   positions: kotlin.collections.List<androidx.compose.ui.geometry.Offset>,
@@ -1026,6 +1061,7 @@ public fun Vertices(
 )
 
 /** `androidx.compose.ui.graphics.lerp(start:Shadow,stop:Shadow,fraction:Float)`, recorded: the host makes the same call (lock tag 460). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.graphics.Shadow,
   stop: dev.keliver.calls.compose.ui.graphics.Shadow,

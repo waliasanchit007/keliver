@@ -50,6 +50,8 @@ step(){ echo; echo "=== $*"; }
 # 1. docs
 step "docs-check"
 bash scripts/docs-check.sh --base "$base" || failed+=("docs-check")
+step "module names"
+bash scripts/keliver-module-names-check.sh || failed+=("module-names")
 
 # 2. workflows and shell
 wf="$(echo "$changed" | grep -E '^\.github/workflows/.*\.ya?ml$' | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)"
@@ -120,7 +122,7 @@ fi
 # (the prototypes', the size harness's and the test modules' are not among them).
 ios_templates='^scripts/(keliver-(new-ios-host|ios-template-compile|runtime-line|app-wrapper)\.sh|keliver-line-edits\.py|templates/(ios-host|ios-host-embed|app-wrapper)/|templates/production-host/src/(line-[^/]+/(kotlin|ios|ios-timing|ios-notiming|groups|patches|dependencies)|main/kotlin/ReleaseIdentity\.kt|debug/kotlin/DebugBundleLink\.kt))'
 ios_libraries="$(grep -E '^keliver-[^/]+/src/(ios|apple|native)[A-Za-z0-9]*Main/' <<<"$changed" \
-  | grep -Ev '^keliver-(compose-(gatea|size)-|snapshot-testing/|[^/]*-shared-test/)' || true)"
+  | grep -Ev '^keliver-(compose-(gateb|size)-|snapshot-testing/|[^/]*-shared-test/)' || true)"
 if grep -Eq "$ios_templates" <<<"$changed" || [ -n "$ios_libraries" ]; then
   step "the iOS host templates compile (scripts/keliver-ios-template-compile.sh: a minute or two; about four the first time in a checkout, longer if Kotlin/Native must be downloaded)"
   if [ "$dry" = 1 ]; then echo "  (dry run)"

@@ -93,6 +93,11 @@ public object ScopeReplayMismatches {
     }
   }
 
+  /** A value that was drawn as something else: [message], once. */
+  internal fun report(message: String) {
+    if (seen.add(message)) sink(message)
+  }
+
   /** A command [tag] of [scope] that this host does not know: skipped, and reported once. */
   public fun unknownCommand(scope: String, tag: Int) {
     if (seen.add("$scope:$tag")) sink("unknown $scope command $tag in a recorded drawing; skipped (the guest is newer than this host)")

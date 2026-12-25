@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class)
+@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.portaldevice.host
 
@@ -35,6 +35,7 @@ import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.asZiplineHttpClient
 import coil3.ImageLoader
+import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
@@ -135,6 +136,7 @@ class MainActivity : ComponentActivity() {
           val hostCapabilities = listOf(
             dev.keliver.portal.sql.HOST_SQL_CAPABILITY,
             dev.keliver.capabilities.HOST_HTTP_CAPABILITY,
+            dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2,
           ).joinToString(",")
           val body = okhttp.newCall(Request.Builder().url("$PORTAL_SERVER/bundles/latest?widgetVersion=1&caps=" + java.net.URLEncoder.encode(hostCapabilities, "UTF-8")).build())
             .execute().use { it.body?.string() ?: "" }
@@ -154,13 +156,17 @@ class MainActivity : ComponentActivity() {
       override val manifestUrl = manifestFlow.filterNotNull()
       override val serializersModule = EmptySerializersModule()
 
+      // The relay's replay reads every field of a request (bytes, repeated names).
+      override val hostFeatures: Set<String>
+        get() = setOf(dev.keliver.capabilities.HOST_HTTP_FEATURE_2)
+
       override suspend fun bindServices(treehouseApp: TreehouseApp<PortalPresenter>, zipline: Zipline) {
         zipline.bind<HostApi>("HostApi", RealHostApi(okhttp))
         // M7: the data-layer capability (declared to /bundles/latest as HostSqlDriver@1).
         zipline.bind<dev.keliver.portal.sql.HostSqlDriver>("HostSqlDriver", AndroidSqlHost(applicationContext))
         // #16 H1 dogfood: one generic transport, pointed at deterministic
         // relay replay. Real adopters point the same service at their API base.
-        zipline.bind<HostHttpProvider>("HostHttp", AndroidReplayHttpHost(okhttp))
+        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, AndroidReplayHttpHost(okhttp))
       }
 
       override fun create(zipline: Zipline): PortalPresenter = zipline.take("PortalPresenter")

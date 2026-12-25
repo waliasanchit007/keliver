@@ -8,6 +8,11 @@ package dev.keliver.compose.ui.text
 /** Placeholder: Compose's `TextLayoutResult` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TextLayoutResult private constructor()
 
+/** As Compose's `androidx.compose.ui.text.ExperimentalTextApi`: the marker only, so a screen's `@OptIn(ExperimentalTextApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalTextApi
+
 @Deprecated("Keliver: `AnnotatedString` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AnnotatedString(text: Any?, spanStyle: Any?, paragraphStyle: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -32,17 +37,13 @@ public fun ParagraphIntrinsics(text: Any?, style: Any?, spanStyles: Any? = null,
 @dev.keliver.compose.KeliverErrorStub
 public fun ParagraphIntrinsics(text: Any?, style: Any?, annotations: Any?, density: Any?, fontFamilyResolver: Any?, placeholders: Any?, softWrap: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'builder': `androidx.compose.ui.text.AnnotatedString.Builder.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'builder': `androidx.compose.ui.text.AnnotatedString.Builder.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun buildAnnotatedString(builder: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `lerp` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberTextMeasurer` (composable function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberTextMeasurer(cacheSize: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `resolveDefaults` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -67,10 +68,6 @@ public fun kotlin.String.toUpperCase(locale: Any?): Nothing = throw UnsupportedO
 @Deprecated("Keliver: `Bullet` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class Bullet private constructor()
-
-@Deprecated("Keliver: `ExperimentalTextApi` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalTextApi
 
 @Deprecated("Keliver: `FontHinting` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -123,10 +120,6 @@ public interface TextInclusionStrategy
 @Deprecated("Keliver: `TextLayoutInput` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class TextLayoutInput private constructor()
-
-@Deprecated("Keliver: `TextMeasurer` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class TextMeasurer private constructor()
 
 @Deprecated("Keliver: `TextPainter` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -1,0 +1,16 @@
+// The Kotlin compiler plugin that keliver-gradle-plugin's `dev.keliver.compose-manifest` adds to a guest's JS compilation: it
+// registers the module's enum classes by name as the bundle starts, so that `rememberSaveable { mutableStateOf(Tab.Home) }` comes back
+// after a process death as it does on Android, with nothing for the author to write (SavedEnumsExtension says why a plugin).
+// Published in build-support's "tool" mode: only the Kotlin compiler loads it, nobody links it.
+apply plugin: 'org.jetbrains.kotlin.jvm'
+
+redwoodBuild {
+  toolPublishing()
+}
+
+dependencies {
+  compileOnly libs.kotlin.compilerEmbeddable // The compiler that loads the plugin brings itself.
+
+  testImplementation libs.kotlin.compilerEmbeddable
+  testImplementation libs.kotlin.test.junit
+}

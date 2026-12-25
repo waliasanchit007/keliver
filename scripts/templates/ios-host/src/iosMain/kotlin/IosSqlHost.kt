@@ -3,7 +3,8 @@
  * executor, the twin of the Android host's AndroidSqlHost. The guest owns the
  * schema, queries and migrations (they ship OTA in the bundle); this class
  * never knows what tables exist. The database lives in Application Support,
- * so the guest's data survives a restart.
+ * so the guest's data survives a restart, in a directory kept out of iCloud and
+ * computer backups unless HostConfig.kt's BACKUP_GUEST_DATABASE says otherwise.
  */
 @file:OptIn(ExperimentalForeignApi::class)
 
@@ -33,7 +34,16 @@ import kotlinx.coroutines.withContext
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
+import platform.posix.F_FULLFSYNC
+import platform.posix.O_RDONLY
+import platform.posix.close
+import platform.posix.fcntl
+import platform.posix.fsync
+import platform.posix.open as openFile
+import platform.posix.rename as renameFile
 import keliver.sqlite3.SQLITE_DONE
 import keliver.sqlite3.SQLITE_NULL
 import keliver.sqlite3.SQLITE_OK
@@ -53,10 +63,126 @@ import keliver.sqlite3.sqlite3_prepare_v2
 import keliver.sqlite3.sqlite3_step
 import cnames.structs.sqlite3_stmt
 
-class IosSqlHost(fileName: String = "portal-app.db") : HostSqlDriver {
+private fun applicationSupport(): String =
+  NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
+
+/** The directory, in Application Support, that holds the guest's database when it is not backed up. */
+internal const val NOT_BACKED_UP = "keliver-not-backed-up"
+
+/**
+ * Where the guest's database is. A guest may keep a session or a person's data in it, so it is in a
+ * directory excluded from backups ([NOT_BACKED_UP]: the whole directory, because SQLite makes its
+ * journals beside the database as it runs), or, when the app chose [backUp], in [directory] itself.
+ * When it is in the other place (an earlier version of the app put it there, or the app changed the
+ * setting) it is moved ([moveDatabase]); one that cannot be moved is used where it is, and said so: the
+ * guest's data is never left behind. When both places have one, the one for this setting is used and
+ * the other is kept as it is (it may hold what the first lacks), which [log] says at each start. The
+ * Android host's twin is GuestDatabase.kt.
+ */
+internal fun guestDatabasePath(
+  directory: String,
+  fileName: String,
+  backUp: Boolean,
+  disk: MoveDisk = MoveDisk(),
+  log: (String) -> Unit = { consoleLine("KeliverHost: $it") },
+): String {
+  val files = NSFileManager.defaultManager
+  val excluded = "$directory/$NOT_BACKED_UP"
+  files.createDirectoryAtPath(if (backUp) directory else excluded, withIntermediateDirectories = true, attributes = null, error = null)
+  if (!backUp && !NSURL.fileURLWithPath(excluded, isDirectory = true).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)) {
+    log("the guest's database could not be excluded from backups")
+  }
+  val here = if (backUp) "$directory/$fileName" else "$excluded/$fileName"
+  val other = if (backUp) "$excluded/$fileName" else "$directory/$fileName"
+  if (files.fileExistsAtPath(here)) {
+    if (files.fileExistsAtPath(other)) {
+      val (used, kept) = if (backUp) "" to "/$NOT_BACKED_UP" else "/$NOT_BACKED_UP" to ""
+      log("two databases of the guest: the one in Application Support$used is used; the other, in Application Support$kept, is kept and not read")
+    } else if (sidecars(other).isNotEmpty()) {
+      finishMove(other, here, disk) // What a move that was stopped left, on either side of it.
+    }
+    return here
+  }
+  if (!files.fileExistsAtPath(other) || moveDatabase(other, here, disk)) return here
+  log("the guest's database could not be moved: it stays where it was")
+  return other
+}
+
+/**
+ * The files SQLite keeps beside a database, by its name. After a kill the `-journal` or the `-wal` is a
+ * part of the data: the database without it is half-written, or lacks its last commits. The `-shm` is an
+ * index of the `-wal`, which SQLite makes again from it, so it is never carried over.
+ */
+private val SIDECARS = listOf("-journal", "-wal", "-shm")
+
+/**
+ * Moves the database at [from] to [to], where there is none; false when it could not, and it is whole at
+ * [from]. The app may be killed after any step, and any version of it may start next, with either
+ * setting. So the database is always beside its own journals: they are copied, not moved, and the ones
+ * at [from] go only once the database has. Until its rename, what is at [to] is a leftover, and the next
+ * move begins by deleting it: SQLite would roll the database back, or forward, by a journal of another time.
+ */
+private fun moveDatabase(from: String, to: String, disk: MoveDisk): Boolean {
+  if (!deleteSidecars(to, disk)) return false
+  val copied = (SIDECARS - "-shm").all { !NSFileManager.defaultManager.fileExistsAtPath(from + it) || disk.copy(from + it, to + it) }
+  if (copied) disk.syncFolder(to.substringBeforeLast('/'))
+  if (!copied || !disk.rename(from, to)) {
+    deleteSidecars(to, disk)
+    return false
+  }
+  finishMove(from, to, disk)
+  return true
+}
+
+/**
+ * Deletes the old journals, once the database is at [to]. Its rename is put on the disk before they go,
+ * whether this start did it or one that was stopped before it could: a phone that loses its power must
+ * not find only the second.
+ */
+private fun finishMove(from: String, to: String, disk: MoveDisk) {
+  disk.syncFolder(to.substringBeforeLast('/'))
+  disk.syncFolder(from.substringBeforeLast('/'))
+  deleteSidecars(from, disk)
+}
+
+private fun sidecars(database: String): List<String> =
+  SIDECARS.map { database + it }.filter { NSFileManager.defaultManager.fileExistsAtPath(it) }
+
+/** False when one is still there. */
+private fun deleteSidecars(database: String, disk: MoveDisk): Boolean = sidecars(database).map(disk::delete).all { it }
+
+/** What a move does to the disk, a call for each step: the tests stop it after each, and fill the disk. */
+internal open class MoveDisk {
+  open fun delete(path: String): Boolean = NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+
+  /** The copy is on the disk itself when this says true. */
+  open fun copy(from: String, to: String): Boolean = NSFileManager.defaultManager.copyItemAtPath(from, toPath = to, error = null) && sync(to)
+
+  open fun rename(from: String, to: String): Boolean = renameFile(from, to) == 0
+
+  /** Puts the names in the folder at [path] on the disk. */
+  open fun syncFolder(path: String) {
+    sync(path)
+  }
+
+  private fun sync(path: String): Boolean {
+    val opened = openFile(path, O_RDONLY)
+    if (opened < 0) return false
+    // On iOS fsync ends at the drive's own cache; F_FULLFSYNC empties that too, where the file system has it.
+    val synced = fcntl(opened, F_FULLFSYNC) != -1 || fsync(opened) == 0
+    close(opened)
+    return synced
+  }
+}
+
+class IosSqlHost(
+  fileName: String = "portal-app.db",
+  backUp: Boolean = BACKUP_GUEST_DATABASE,
+  directory: String = applicationSupport(),
+) : HostSqlDriver {
   // One connection, one statement at a time: calls are serialized here.
   private val lock = Mutex()
-  private val db: CPointer<sqlite3> = open(fileName)
+  private val db: CPointer<sqlite3> = open(guestDatabasePath(directory, fileName, backUp))
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows =
     withContext(Dispatchers.Default) { lock.withLock { run(sql, args) } }
@@ -117,12 +243,8 @@ class IosSqlHost(fileName: String = "portal-app.db") : HostSqlDriver {
     // SQLite copies bound text before sqlite3_bind_text returns.
     val SQLITE_TRANSIENT = (-1L).toCPointer<CFunction<(COpaquePointer?) -> Unit>>()
 
-    fun open(fileName: String): CPointer<sqlite3> = memScoped {
-      val dir = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
-        .first() as String
-      NSFileManager.defaultManager.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = null)
+    fun open(path: String): CPointer<sqlite3> = memScoped {
       val out = alloc<CPointerVar<sqlite3>>()
-      val path = "$dir/$fileName"
       check(sqlite3_open(path, out.ptr) == SQLITE_OK) { "sqlite: could not open $path" }
       out.value!!
     }

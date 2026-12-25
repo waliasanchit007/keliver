@@ -17,6 +17,6 @@ package dev.keliver.compose.ui.unit
 
 /**
  * The guest mirror of `androidx.compose.ui.unit.LayoutDirection`: what `PaddingValues.calculateStartPadding`
- * and its kin take (MS4-09). It is a value a guest passes in; `LocalLayoutDirection` is not mirrored yet.
+ * and its kin take (MS4-09), and what `LocalLayoutDirection.current` gives: the host's (design §47).
  */
 public enum class LayoutDirection { Ltr, Rtl }

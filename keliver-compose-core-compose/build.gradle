@@ -1,8 +1,8 @@
 // The product's generated core group (docs/MS4_PLAN.md, MS4-01): the guest API.
 // src/commonMain/kotlin/dev/keliver/**/Generated.kt are the generated stubs (Compose's signatures in
 // dev.keliver.compose.*); the internal composables come from the Redwood generator; the extras, the
-// lazy-list DSL and the modifier-event and animated-reference helpers are hand-written (copied from
-// the prototype, keliver-compose-gatea-compose, which keeps its own until MS4-40).
+// lazy-list DSL and the modifier-event and animated-reference helpers are hand-written (first copied
+// from the Gate A prototype, removed by MS4-40).
 import dev.keliver.buildsupport.WasmJs
 import static dev.keliver.buildsupport.TargetGroup.Common
 
@@ -23,8 +23,6 @@ kotlin {
         api projects.keliverComposeCoreWidget
         // MS4-22 (G3): the recorded draw scopes the guest's drawBehind, drawWithContent, graphicsLayer and Canvas take.
         api projects.keliverComposeCalls
-        // No module may depend on both this module and the prototype keliver-compose-gatea-compose until
-        // MS4-40: both declare the same dev.keliver.compose.* names (review of #313, L6).
       }
     }
     commonTest {
@@ -33,6 +31,10 @@ kotlin {
         // ViewportSizedCompositionTest: rememberLazyWindow in a real composition.
         implementation libs.kotlinx.coroutines.test
       }
+    }
+    // The hand-written guest runtime talks to the host with the wire plumbing (@KeliverGeneratedApi).
+    configureEach {
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
     }
   }
 }

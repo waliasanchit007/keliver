@@ -1,22 +1,35 @@
 /*
  * The Android side of Keliver's data-layer wire (HostSqlDriver): ONE dumb SQLite executor.
  * The guest owns schema/queries/migrations (they ship OTA in the bundle);
- * this class never knows what tables exist.
+ * this class never knows what tables exist. The file is kept out of backups and device
+ * transfers unless keliver.backupGuestDatabase says otherwise (GuestDatabase.kt).
  */
 package @@PACKAGE@@
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import android.util.Log
 import dev.keliver.portal.sql.HostSqlDriver
 import dev.keliver.portal.sql.SqlRow
 import dev.keliver.portal.sql.SqlRows
 import dev.keliver.portal.sql.SqlStatement
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class AndroidSqlHost(context: Context) : HostSqlDriver {
-  private val db: SQLiteDatabase =
-    SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("portal-app.db").apply { parentFile?.mkdirs() }, null)
+  private val db: SQLiteDatabase = SQLiteDatabase.openOrCreateDatabase(
+    guestDatabaseFile(
+      notBackedUp = File(context.noBackupFilesDir, "keliver/portal-app.db"),
+      backedUp = context.getDatabasePath("portal-app.db"),
+      backUp = BuildConfig.KELIVER_BACKUP_GUEST_DATABASE,
+      disk = AndroidMoveDisk,
+    ) { Log.w(TAG, it) },
+    null,
+  )
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows = withContext(Dispatchers.IO) {
     val trimmed = sql.trim()
@@ -52,5 +65,21 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
       db.endTransaction()
     }
     SqlRows(rowsAffected = affected)
+  }
+}
+
+/** android.system.Os opens a folder, which java.io does not. Where a file system refuses to sync one, the move goes on without. */
+private object AndroidMoveDisk : MoveDisk() {
+  override fun syncFolder(folder: File) {
+    try {
+      val opened = Os.open(folder.path, OsConstants.O_RDONLY, 0)
+      try {
+        Os.fsync(opened)
+      } finally {
+        Os.close(opened)
+      }
+    } catch (e: ErrnoException) {
+      Log.w(TAG, "the folder of the guest's database could not be synced: ${OsConstants.errnoName(e.errno)}")
+    }
   }
 }

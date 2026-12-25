@@ -40,6 +40,10 @@
 # its fetcher (OkHttp on Android; Ktor with the Darwin engine on iOS) and okio at the versions
 # Keliver's libraries use. Otherwise Coil at COIL (and on iOS Ktor's Darwin engine at KTOR).
 #
+#   keliver_compose_groups_missing_report <pickers: true|false> <overlays: true|false>
+# (0.5 line and later) prints the generated groups a host scaffolded with these flags does not ship, and
+# what a screen loses with each: a host's groups are fixed until its next store release.
+#
 #   keliver_version_at_least <have> <want>
 # true when version <have> is <want> or newer, by its numeric fields (9.7.0 >= 9.5.0, 8.13 < 9.0).
 #
@@ -80,8 +84,10 @@
 #    engine from dev.keliver:keliver-image at the app's Keliver version, so they always match what
 #    Keliver's own libraries resolve (keliver_line_image_dependencies). The 0.4 line pins them, as
 #    its templates always did.
-# AGP_MIN is the oldest AGP the line's libraries accept (their AARs' minAndroidGradlePluginVersion;
-# '-': not measured for the 0.4 line), for an embedded host, whose AGP is the app's. GRADLE_MIN is the
+# AGP_MIN is the oldest AGP the line builds on: the higher of what its libraries accept (their AARs'
+# minAndroidGradlePluginVersion: 9.1.0 on 0.5) and Google's minimum for its compileSdk (9.1.1 for 37.0:
+# https://developer.android.com/build/releases/about-agp, "Minimum versions of tools for Android API
+# level"); '-': not measured for the 0.4 line. For an embedded host, whose AGP is the app's. GRADLE_MIN is the
 # line's AGP's own floor, for the warning about an app's older wrapper.
 # shellcheck disable=SC2034 # read by keliver_zipline_line below
 KELIVER_TOOLCHAIN='
@@ -96,7 +102,7 @@ OKHTTP         5.1.0     5.5.1
 COIL           3.3.0     -
 KTOR           3.1.0     -
 AGP            8.12.0    9.3.3
-AGP_MIN        -         9.1.0
+AGP_MIN        -         9.1.1
 COMPILE_SDK    35        37
 TARGET_SDK     35        36
 JDK            17        17
@@ -240,6 +246,14 @@ with open(tmp, 'w', encoding='utf-8') as f:
     f.write(json.dumps(cfg, indent=2, ensure_ascii=False) + '\n')
 os.replace(tmp, path)
 PY
+}
+
+keliver_compose_groups_missing_report() {
+  local pickers="${1:-false}" overlays="${2:-false}"
+  echo "  cannot show      a published screen that uses one of these is refused (compose-missing) until you ship a new build of this host:"
+  [ "$overlays" = true ] || echo "    material3-overlays   AlertDialog, DropdownMenu, sheets, search bars, tooltips (scaffold with --overlays)"
+  [ "$pickers" = true ] || echo "    material3-pickers    date and time pickers and their dialogs (scaffold with --pickers)"
+  echo "    icons-extended       Material icons outside the core set (no flag)"
 }
 
 keliver_version_at_least() {

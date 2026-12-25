@@ -24,7 +24,7 @@ import kotlinx.serialization.json.longOrNull
 
 /**
  * The guest's proxy of the host's `androidx.compose.material3.DatePickerState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 1.
+ * first read), a command is sent to the host. Created by `rememberDatePickerState`. Class tag 1.
  */
 @Stable
 public class DatePickerState(public val remote: RemoteObject) {
@@ -59,11 +59,18 @@ public class DatePickerState(public val remote: RemoteObject) {
     }
 
 
-  @Deprecated("Keliver: `DatePickerState.displayMode` (DisplayMode) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val displayMode: Nothing get() = error("not remote")
+  /** The host's `displayMode`, as last reported (observed from the first read; at most once a frame). */
+  public var displayMode: dev.keliver.compose.material3.DisplayMode
+    get() = dev.keliver.compose.material3.DisplayMode.named((remote.read(5) as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull) ?: dev.keliver.compose.material3.DisplayMode.Picker
+    set(value) {
+      remote.assign(5, kotlinx.serialization.json.JsonPrimitive(value.toString()), 6, kotlinx.serialization.json.buildJsonObject {
+        put("value", kotlinx.serialization.json.JsonPrimitive(value.toString()))
+      })
+    }
 
-  @Deprecated("Keliver: `DatePickerState.yearRange` (IntRange) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val yearRange: Nothing get() = error("not remote")
+
+  /** The host's `yearRange`, as last reported (observed from the first read; at most once a frame). */
+  public val yearRange: kotlin.ranges.IntRange get() = dev.keliver.compose.remote.RemoteValues.intRange(remote.read(7)) ?: kotlin.ranges.IntRange.EMPTY
 
   @Deprecated("Keliver: `DatePickerState.selectableDates` (SelectableDates) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
   public val selectableDates: Nothing get() = error("not remote")
@@ -72,37 +79,18 @@ public class DatePickerState(public val remote: RemoteObject) {
   public val locale: Nothing get() = error("not remote")
 }
 
-/**
- * Creates the proxy of a host `DatePickerState`, made on the host by `rememberDatePickerState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
- * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialSelectedDateMillis`'s fields (once the state has been still: a scroll reports nothing per frame unless the
- * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
- */
-@Composable
-public fun rememberDatePickerState(initialSelectedDateMillis: kotlin.Long? = null): DatePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 1, "DatePickerState", listOf(1)) {
-      kotlinx.serialization.json.buildJsonObject {
-        put("initialSelectedDateMillis", peek(1) ?: if (initialSelectedDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedDateMillis))
-      }
-    }.also { r ->
-      r.seed(1, restore.saved?.get("initialSelectedDateMillis") ?: if (initialSelectedDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedDateMillis))
-      restore.saved = null
-      restore.live = {
-        kotlinx.serialization.json.buildJsonObject {
-          r.peek(1)?.let { put("initialSelectedDateMillis", it) }
-        }
-      }
-    }
-  }
-  return remember(remote) { DatePickerState(remote) }
+/** The lock's tags of `DatePickerState`: the class's own, and its fields'. `rememberDatePickerState` is written by hand and uses them. */
+internal object DatePickerStateTags {
+  const val TYPE: Int = 1
+  const val selectedDateMillis: Int = 1
+  const val displayedMonthMillis: Int = 3
+  const val displayMode: Int = 5
+  const val yearRange: Int = 7
 }
 
 /**
  * The guest's proxy of the host's `androidx.compose.material3.DateRangePickerState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 2.
+ * first read), a command is sent to the host. Created by `rememberDateRangePickerState`. Class tag 2.
  */
 @Stable
 public class DateRangePickerState(public val remote: RemoteObject) {
@@ -133,11 +121,18 @@ public class DateRangePickerState(public val remote: RemoteObject) {
     }
 
 
-  @Deprecated("Keliver: `DateRangePickerState.displayMode` (DisplayMode) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val displayMode: Nothing get() = error("not remote")
+  /** The host's `displayMode`, as last reported (observed from the first read; at most once a frame). */
+  public var displayMode: dev.keliver.compose.material3.DisplayMode
+    get() = dev.keliver.compose.material3.DisplayMode.named((remote.read(6) as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull) ?: dev.keliver.compose.material3.DisplayMode.Picker
+    set(value) {
+      remote.assign(6, kotlinx.serialization.json.JsonPrimitive(value.toString()), 7, kotlinx.serialization.json.buildJsonObject {
+        put("value", kotlinx.serialization.json.JsonPrimitive(value.toString()))
+      })
+    }
 
-  @Deprecated("Keliver: `DateRangePickerState.yearRange` (IntRange) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val yearRange: Nothing get() = error("not remote")
+
+  /** The host's `yearRange`, as last reported (observed from the first read; at most once a frame). */
+  public val yearRange: kotlin.ranges.IntRange get() = dev.keliver.compose.remote.RemoteValues.intRange(remote.read(8)) ?: kotlin.ranges.IntRange.EMPTY
 
   @Deprecated("Keliver: `DateRangePickerState.selectableDates` (SelectableDates) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
   public val selectableDates: Nothing get() = error("not remote")
@@ -154,35 +149,14 @@ public class DateRangePickerState(public val remote: RemoteObject) {
   }
 }
 
-/**
- * Creates the proxy of a host `DateRangePickerState`, made on the host by `rememberDateRangePickerState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
- * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialSelectedStartDateMillis`, `initialSelectedEndDateMillis`'s fields (once the state has been still: a scroll reports nothing per frame unless the
- * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
- */
-@Composable
-public fun rememberDateRangePickerState(initialSelectedStartDateMillis: kotlin.Long? = null, initialSelectedEndDateMillis: kotlin.Long? = null): DateRangePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 2, "DateRangePickerState", listOf(1, 2)) {
-      kotlinx.serialization.json.buildJsonObject {
-        put("initialSelectedStartDateMillis", peek(1) ?: if (initialSelectedStartDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedStartDateMillis))
-        put("initialSelectedEndDateMillis", peek(2) ?: if (initialSelectedEndDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedEndDateMillis))
-      }
-    }.also { r ->
-      r.seed(1, restore.saved?.get("initialSelectedStartDateMillis") ?: if (initialSelectedStartDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedStartDateMillis))
-      r.seed(2, restore.saved?.get("initialSelectedEndDateMillis") ?: if (initialSelectedEndDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedEndDateMillis))
-      restore.saved = null
-      restore.live = {
-        kotlinx.serialization.json.buildJsonObject {
-          r.peek(1)?.let { put("initialSelectedStartDateMillis", it) }
-          r.peek(2)?.let { put("initialSelectedEndDateMillis", it) }
-        }
-      }
-    }
-  }
-  return remember(remote) { DateRangePickerState(remote) }
+/** The lock's tags of `DateRangePickerState`: the class's own, and its fields'. `rememberDateRangePickerState` is written by hand and uses them. */
+internal object DateRangePickerStateTags {
+  const val TYPE: Int = 2
+  const val selectedStartDateMillis: Int = 1
+  const val selectedEndDateMillis: Int = 2
+  const val displayedMonthMillis: Int = 3
+  const val displayMode: Int = 6
+  const val yearRange: Int = 8
 }
 
 /**
@@ -245,8 +219,9 @@ public class TimePickerState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberTimePickerState(initialHour: kotlin.Int = 0, initialMinute: kotlin.Int = 0): TimePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 3, "TimePickerState", listOf(3, 1)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialHour", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialHour))

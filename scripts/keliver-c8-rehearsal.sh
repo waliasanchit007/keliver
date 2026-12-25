@@ -46,6 +46,8 @@
 # --check-manifest and --check-deps are the pure checks of steps 3 and 4, runnable on fixtures (the self-test,
 # scripts/keliver-c8-rehearsal-selftest.sh, needs no device and no Gradle).
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd "$HERE/.." && pwd -P)"
 
@@ -343,7 +345,7 @@ if [ "$DEVICE" = 1 ]; then
   "$ADB" -s "$SERIAL" shell svc wifi enable >/dev/null 2>&1; "$ADB" -s "$SERIAL" shell svc data enable >/dev/null 2>&1
   reach_start=$SECONDS; reached=0
   while [ $((SECONDS - reach_start)) -lt 240 ]; do
-    "$ADB" -s "$SERIAL" shell "printf 'GET /devstate HTTP/1.0\r\n\r\n' | toybox nc -w 2 10.0.2.2 $PORT" 2>/dev/null | tr -d '\r' | grep -q '^HTTP/' && { reached=1; break; }
+    "$ADB" -s "$SERIAL" shell "printf 'GET /devstate HTTP/1.0\r\n\r\n' | toybox nc -w 2 10.0.2.2 $PORT" 2>/dev/null | tr -d '\r' | grepq -q '^HTTP/' && { reached=1; break; }
     sleep 3
   done
   { echo "reached=$reached after $((SECONDS - reach_start)) s"; "$ADB" -s "$SERIAL" shell ip route 2>&1; "$ADB" -s "$SERIAL" shell ip addr 2>&1 | grep -E "inet |^[0-9]+:"; } > "$EV/emulator-network.txt" 2>&1

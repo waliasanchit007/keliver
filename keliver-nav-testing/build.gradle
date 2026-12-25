@@ -30,6 +30,8 @@ dependencies {
   testImplementation projects.keliverComposeCoreCompose
   testImplementation projects.keliverComposeIconsCoreCompose
   testImplementation projects.keliverComposeMaterial3OverlaysCompose
+  // SavedListTest: what a guest saves goes through the text it hands to the host.
+  testImplementation projects.keliverTreehouseGuest
 }
 
 // The phone session's check app (reference/checks): its guest's logic and screens, compiled into this module's tests so that

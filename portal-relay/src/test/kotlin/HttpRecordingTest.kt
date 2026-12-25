@@ -30,6 +30,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class HttpRecordingTest {
   private val clock = Clock.fixed(Instant.parse("2026-07-27T12:00:00Z"), ZoneOffset.UTC)
@@ -308,6 +309,61 @@ class HttpRecordingTest {
     reviewed.writeText(text)
     val match = assertIs<HttpReplayResult.Match>(HttpReplayService(repo, config, clock).replay("profile", "s", request))
     assertEquals("""{"nickname":"<redacted>","n":1}""", match.response.body)
+  }
+
+  @Test fun repeatedNamesAreRecordedAndMatchOnReplay() = withRepo { repo, store ->
+    var sent: HostHttpRequest? = null
+    val service = service(
+      repo,
+      store,
+      transport = RecordingTransport { _, request, _, _ ->
+        sent = request
+        HostHttpResponse(200, "{}")
+      },
+    )
+    val session = session(service)
+    val request = HostHttpRequest.of(
+      "GET",
+      "/items",
+      query = listOf("tag" to "new", "token" to "s3cret", "tag" to "sale"),
+      headers = listOf("Accept" to "application/json", "Accept" to "text/plain", "Cookie" to "s3cret"),
+    )
+    assertIs<HttpRecordingResult.Success>(service.record(session, request))
+
+    val outbound = assertNotNull(sent)
+    assertEquals(listOf("application/json", "text/plain"), outbound.repeatedHeaders.map { it.value })
+    assertEquals(setOf("accept"), outbound.repeatedHeaders.map { it.name }.toSet())
+    assertEquals(
+      "https://api.example.com/v1/items?tag=new&tag=sale&token=s3cret",
+      buildTargetUrl("https://api.example.com/v1/".toHttpUrl(), outbound).toString(),
+    )
+    val text = candidateText(repo)
+    assertFalse("s3cret" in text, text)
+    File(repo, "portal-fixtures/http/items.json").writeText(text)
+    val replay = HttpReplayService(repo, config(), clock)
+    assertIs<HttpReplayResult.Match>(replay.replay("items", "s", request))
+    assertIs<HttpReplayResult.Failure>(replay.replay("items", "s2", request.copy(repeatedQuery = emptyList())))
+  }
+
+  @Test fun bytesAreRefusedBeforeTheTransport() = withRepo { repo, store ->
+    var calls = 0
+    val service = service(
+      repo,
+      store,
+      transport = RecordingTransport { _, _, _, _ ->
+        calls++
+        HostHttpResponse(200, "{}")
+      },
+    )
+    val session = session(service)
+    for (request in listOf(
+      HostHttpRequest.of("POST", "/photos", body = byteArrayOf(1)),
+      HostHttpRequest.of("GET", "/photos/1", wantsBytes = true),
+    )) {
+      val refused = assertIs<HttpRecordingResult.Failure>(service.record(session, request))
+      assertEquals(422 to "bytes_not_recorded", refused.status to refused.error.reason)
+    }
+    assertEquals(0, calls)
   }
 
   private fun session(service: HttpRecordingService): String {

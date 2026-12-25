@@ -216,7 +216,8 @@ done
 # plugins add by coordinate (no project dependency of a published module names them) are roots too.
 for m in keliver-compose-generator keliver-compose-annotations keliver-tooling-codegen keliver-tooling-schema keliver-schema \
     keliver-runtime keliver-widget keliver-protocol-guest keliver-protocol-host keliver-widget-composeui keliver-compose-values \
-    keliver-compose-core-schema keliver-compose-core-widget keliver-compose-core-modifiers keliver-gradle-plugin; do
+    keliver-compose-core-schema keliver-compose-core-widget keliver-compose-core-modifiers keliver-gradle-plugin \
+    keliver-saved-enums-compiler; do
   printf '%s\n' "$PUBLISH_LIST" | grep -qxF ":$m" && case_ok || case_bad "publish list lacks :$m (the app's component modules)"
 done
 # MS4-14b: the 0.5 guest the device-target scaffolder writes (keliver-c8-rehearsal.sh's app) names the root's protocol guest; only

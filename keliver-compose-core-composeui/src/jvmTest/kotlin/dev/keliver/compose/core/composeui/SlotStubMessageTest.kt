@@ -63,7 +63,7 @@ class SlotStubMessageTest {
       @androidx.compose.runtime.Composable fun bad() {
         LinearProgressIndicator(progress = { 0.4f })
         Modifier.offset { IntOffset(8, 4) }
-        SnackbarHost(dev.keliver.compose.material3.rememberSnackbarHostState(), snackbar = {})
+        SnackbarHost(dev.keliver.compose.material3.SnackbarHostState(), snackbar = {})
         Color.Red.takeOrElse { Color.Blue }
       }
       """.trimIndent(),
@@ -73,9 +73,9 @@ class SlotStubMessageTest {
     assertTrue(text.lines().none { "Snippet.kt:9:" in it || "Snippet.kt:10:" in it }, "progress = { } and offset { } compile: $text")
     // K7: a composable the host chooses, still a compile error (MS4-51b's gate).
     assertTrue(Regex("""Snippet\.kt:11:.*Keliver: 'snackbar':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
-    // A K12 parameter this slice does not bind (a `() -> Color`) keeps its message, with the alternative in its own type.
+    // A K12 parameter no slice binds (`takeOrElse`'s `() -> Color`): the declaration's own message says what to write instead.
     val colorLine = text.lines().firstOrNull { "Snippet.kt:12:" in it }
-    assertTrue(colorLine != null && "'block'" in colorLine && "(K12)" in colorLine && "animateColorAsState" in colorLine && "0.4f" !in colorLine, text)
+    assertTrue(colorLine != null && "'block'" in colorLine && "if (value.isSpecified) value else other" in colorLine, text)
   }
 
   /** MS4-51b's gate: a K7 slot whose TYPE has a host-state parameter (a custom slider thumb) still fails to compile with its message. */
@@ -173,6 +173,65 @@ class SlotStubMessageTest {
     )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     assertTrue("Transition.AnimatedContent" in text && "§36" in text, text)
+  }
+
+  /** A guest cannot implement `VisualTransformation`, as a class or as a lambda: both say to format the text in onValueChange. */
+  @Test fun aVisualTransformationOfTheScreensOwnSaysToFormatInOnValueChange() {
+    val (okCode, okText) = compile(
+      """
+      import dev.keliver.compose.ui.text.input.PasswordVisualTransformation
+      import dev.keliver.compose.ui.text.input.VisualTransformation
+      fun good(hidden: Boolean): VisualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.OK, okCode, okText)
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.ui.text.AnnotatedString
+      import dev.keliver.compose.ui.text.input.VisualTransformation
+      class Phone : VisualTransformation
+      val phone = object : VisualTransformation { }
+      val card = VisualTransformation { text -> AnnotatedString(text.text) }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    for (line in 3..5) {
+      assertTrue(text.lines().any { "Snippet.kt:$line:" in it && "Format the text in onValueChange" in it }, "line $line: $text")
+    }
+  }
+
+  /** The guest's `rememberSwipeToDismissBoxState(initialValue)` hides no stub: each argument it lacks reaches the message. */
+  @Test fun swipeToDismissArgumentsTheGuestLacksReachTheMessage() {
+    val (okCode, okText) = compile(
+      """
+      import dev.keliver.compose.material3.SwipeToDismissBoxValue
+      import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
+      import androidx.compose.runtime.Composable
+      @Composable fun good() {
+        rememberSwipeToDismissBoxState()
+        rememberSwipeToDismissBoxState(SwipeToDismissBoxValue.Settled)
+        rememberSwipeToDismissBoxState(initialValue = SwipeToDismissBoxValue.Settled)
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.OK, okCode, okText)
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.material3.SwipeToDismissBoxValue
+      import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
+      import androidx.compose.runtime.Composable
+      @Composable fun bad() {
+        rememberSwipeToDismissBoxState(confirmValueChange = { true })
+        rememberSwipeToDismissBoxState(positionalThreshold = { it / 2 })
+        rememberSwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, { true })
+        rememberSwipeToDismissBoxState(initialValue = SwipeToDismissBoxValue.Settled, confirmValueChange = { true })
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    for (line in 5..8) {
+      assertTrue(text.lines().any { "Snippet.kt:$line:" in it && "onDismiss = { value" in it }, "line $line: $text")
+    }
   }
 
   /**

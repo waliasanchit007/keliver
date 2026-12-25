@@ -75,11 +75,12 @@
     "androidx.compose.ui.graphics.CompositingStrategy",
     "androidx.compose.ui.graphics.LayerOutsets",
     "androidx.compose.ui.graphics.PaintingStyle",
-    "androidx.compose.ui.graphics.PathFillType",
     "androidx.compose.ui.graphics.PathOperation",
     "androidx.compose.ui.graphics.PointMode",
     "androidx.compose.ui.graphics.TransformOrigin",
     "androidx.compose.ui.graphics.VertexMode",
+    "androidx.compose.ui.layout.AlignmentLine",
+    "androidx.compose.ui.layout.HorizontalAlignmentLine",
     "androidx.compose.ui.semantics.CollectionInfo",
     "androidx.compose.ui.semantics.CollectionItemInfo",
     "androidx.compose.ui.semantics.InputTextSuggestionState",
@@ -92,6 +93,14 @@
     "androidx.compose.ui.text.input.VisualTransformation"
   ],
   "widgetAliasSkip": [],
+  "screenTypes": {
+    "androidx.compose.ui.geometry.RoundRect": "`Path.addRoundRect` takes it",
+    "androidx.compose.ui.graphics.Matrix": "`Path.transform` and `DrawTransform.transform` take it",
+    "androidx.compose.ui.graphics.RenderEffect": "`graphicsLayer { renderEffect = … }` takes it"
+  },
+  "notImplementable": {
+    "androidx.compose.ui.text.input.VisualTransformation": "a guest cannot implement VisualTransformation: the host calls filter while it lays the text out, and the guest is a message away. Format the text in onValueChange instead (keep the digits, add the spaces, and set the result as the field's value), or use PasswordVisualTransformation()."
+  },
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"
   ],
@@ -131,7 +140,7 @@
       "stubs": ["drawImage"],
       "hostSupplied": {"androidx.compose.ui.text.TextMeasurer": "textMeasurer"},
       "errors": {
-        "drawText": "The overloads that take text (a String or an AnnotatedString) cross: the host supplies its TextMeasurer, so do not pass one. An overload that takes a TextLayoutResult or a TextMeasurer does not cross.",
+        "drawText": "A TextLayoutResult is measured on the host and cannot reach the guest. Draw the text itself: `drawText(textMeasurer, text, topLeft, style, ...)` with a String or an AnnotatedString, which the host measures.",
         "drawImage": "An ImageBitmap does not cross; the host has no image registry for a guest to name an image by. Use the Image widget, or a hand piece.",
         "drawIntoCanvas": "A raw Canvas does not cross: record the same drawing with the scope's own calls.",
         "drawContext": "It is the host's, read at draw time.",

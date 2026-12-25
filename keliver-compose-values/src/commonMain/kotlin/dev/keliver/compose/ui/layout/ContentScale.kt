@@ -48,6 +48,7 @@ public class ContentScale private constructor(public val name: String) {
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object ContentScaleCodec : JsonCodec<ContentScale>("dev.keliver.compose.ContentScale") {
   override fun harmless(): ContentScale = ContentScale.Fit
   override fun toJson(value: ContentScale): JsonElement = JsonPrimitive(value.name)

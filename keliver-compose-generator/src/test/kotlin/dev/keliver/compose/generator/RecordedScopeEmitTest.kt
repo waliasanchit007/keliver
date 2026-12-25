@@ -18,6 +18,7 @@ package dev.keliver.compose.generator
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -70,6 +71,19 @@ class RecordedScopeEmitTest {
     val tags = first.lock.producers.values.map { it.tag } + scopes.values.map { it.tag }
     assertEquals(tags.size, tags.toSet().size, "producers and scope members share one counter: no tag twice")
     assertTrue(first.lock.nextTag > tags.max())
+  }
+
+  /** A screen calls the scopes' members: one that takes a type with Keliver's marker would ask the screen for an opt-in. */
+  @Test fun aScopeMemberCannotTakeATypeWithTheMarker() {
+    val text = File("values.json").readText()
+    val without = text.lines().filterNot { it.startsWith("    \"androidx.compose.ui.graphics.Matrix\": ") }.joinToString("\n")
+    assertTrue(without.length < text.length, "values.json lists Matrix")
+    val file = File.createTempFile("values", ".json").apply { writeText(without) }
+    val src = SourceReader(sources)
+    val config = loadValuesConfig(file)
+    val calls = CallRecordEmitter(index, src, config, ValuesLock()).generate()
+    val e = assertFailsWith<IllegalArgumentException> { RecordedScopeEmitter(index, src, config, ValuesLock(), calls).generate() }
+    assertTrue("screenTypes" in e.message.orEmpty() && "[androidx.compose.ui.graphics.Matrix]" in e.message.orEmpty(), e.message)
   }
 
   @Test fun regeneratingFromItsOwnLockIsAFixpoint() {

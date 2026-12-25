@@ -67,6 +67,7 @@ import dev.keliver.compose.core.compose.GenOutlinedIconToggleButton1
 import dev.keliver.compose.core.compose.GenOutlinedSecureTextField1
 import dev.keliver.compose.core.compose.GenOutlinedTextField1
 import dev.keliver.compose.core.compose.GenOutlinedTextField2
+import dev.keliver.compose.core.compose.GenOutlinedTextField3
 import dev.keliver.compose.core.compose.GenPermanentDrawerSheet1
 import dev.keliver.compose.core.compose.GenPermanentNavigationDrawer1
 import dev.keliver.compose.core.compose.GenPrimaryScrollableTabRow1
@@ -100,6 +101,7 @@ import dev.keliver.compose.core.compose.GenText2
 import dev.keliver.compose.core.compose.GenTextButton1
 import dev.keliver.compose.core.compose.GenTextField1
 import dev.keliver.compose.core.compose.GenTextField2
+import dev.keliver.compose.core.compose.GenTextField3
 import dev.keliver.compose.core.compose.GenTopAppBar1
 import dev.keliver.compose.core.compose.GenTriStateCheckbox1
 import dev.keliver.compose.core.compose.GenVerticalDivider1
@@ -123,6 +125,8 @@ import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.wire.atThisPlace
+import dev.keliver.compose.wire.isLocalTextStyle
 
 /** High level element that displays text and provides semantics / accessibility information. */
 @androidx.compose.runtime.Composable
@@ -142,13 +146,13 @@ public fun Text(
   softWrap: kotlin.Boolean = true,
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
-  style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  style: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_style = LocalTextStyle.current
+  val here = androidx.compose.runtime.currentComposer
   GenText1(
     text = text,
-    color = color,
+    color = color.atThisPlace(here),
     fontSize = fontSize,
     fontStyle = fontStyle,
     fontWeight = fontWeight,
@@ -161,7 +165,7 @@ public fun Text(
     softWrap = softWrap,
     maxLines = maxLines,
     minLines = minLines,
-    style = if (style == default_style) null else style,
+    style = if (style.isLocalTextStyle(here)) null else style.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -209,15 +213,15 @@ public fun Text(
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
   inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
-  style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  style: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_style = LocalTextStyle.current
   val textBinding = dev.keliver.compose.internal.rememberAnnotatedStringBinding(text)
+  val here = androidx.compose.runtime.currentComposer
   GenText2(
     text = textBinding.wire,
     textEvent = textBinding::onEvent,
-    color = color,
+    color = color.atThisPlace(here),
     fontSize = fontSize,
     fontStyle = fontStyle,
     fontWeight = fontWeight,
@@ -231,7 +235,7 @@ public fun Text(
     maxLines = maxLines,
     minLines = minLines,
     inlineContent = { dev.keliver.compose.internal.ComposeInlineContent(text, inlineContent) },
-    style = if (style == default_style) null else style,
+    style = if (style.isLocalTextStyle(here)) null else style.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -271,10 +275,11 @@ public fun Icon(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_tint = LocalContentColor.current
+  val here = androidx.compose.runtime.currentComposer
   GenIcon1(
     imageVector = imageVector,
     contentDescription = contentDescription,
-    tint = if (tint == default_tint) null else tint,
+    tint = if (tint == default_tint) null else tint.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -290,10 +295,11 @@ public fun Icon(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_tint = LocalContentColor.current
+  val here = androidx.compose.runtime.currentComposer
   GenIcon2(
-    painter = painter,
+    painter = painter.atThisPlace(here),
     contentDescription = contentDescription,
-    tint = if (tint == default_tint) null else tint,
+    tint = if (tint == default_tint) null else tint.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -314,14 +320,15 @@ public fun Surface(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_color = MaterialTheme.colorScheme.surface
   val default_contentColor = contentColorFor(color)
+  val here = androidx.compose.runtime.currentComposer
   GenSurface1(
-    shape = shape,
-    color = if (color == default_color) null else color,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = shape.atThisPlace(here),
+    color = if (color == default_color) null else color.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
-    border = border,
-    content = { content() },
+    border = border?.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlot("Surface.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -345,16 +352,17 @@ public fun Surface(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_color = MaterialTheme.colorScheme.surface
   val default_contentColor = contentColorFor(color)
+  val here = androidx.compose.runtime.currentComposer
   GenSurface2(
     onClick = onClick,
     enabled = enabled,
-    shape = shape,
-    color = if (color == default_color) null else color,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = shape.atThisPlace(here),
+    color = if (color == default_color) null else color.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
-    border = border,
-    content = { content() },
+    border = border?.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlot("Surface.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -374,12 +382,13 @@ public fun Card(
   val default_shape = CardDefaults.shape
   val default_colors = CardDefaults.cardColors()
   val default_elevation = CardDefaults.cardElevation()
+  val here = androidx.compose.runtime.currentComposer
   GenCard1(
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
-    border = border,
-    content = { ColumnScopeInstance.content() },
+    border = border?.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlotIn("Card.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -402,14 +411,15 @@ public fun Card(
   val default_shape = CardDefaults.shape
   val default_colors = CardDefaults.cardColors()
   val default_elevation = CardDefaults.cardElevation()
+  val here = androidx.compose.runtime.currentComposer
   GenCard2(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
-    border = border,
-    content = { ColumnScopeInstance.content() },
+    border = border?.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlotIn("Card.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -434,15 +444,16 @@ public fun Button(
   val default_colors = ButtonDefaults.buttonColors()
   val default_elevation = ButtonDefaults.buttonElevation()
   val default_contentPadding = ButtonDefaults.ContentPadding
+  val here = androidx.compose.runtime.currentComposer
   GenButton1(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ButtonColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ButtonElevation.ExplicitNull),
-    border = border,
+    border = border?.atThisPlace(here),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("Button.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -466,15 +477,16 @@ public fun TextButton(
   val default_shape = ButtonDefaults.textShape
   val default_colors = ButtonDefaults.textButtonColors()
   val default_contentPadding = ButtonDefaults.TextButtonContentPadding
+  val here = androidx.compose.runtime.currentComposer
   GenTextButton1(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ButtonColors(it) },
     elevation = elevation,
-    border = border,
+    border = border?.atThisPlace(here),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("TextButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -499,15 +511,16 @@ public fun OutlinedButton(
   val default_colors = ButtonDefaults.outlinedButtonColors()
   val default_border = ButtonDefaults.outlinedButtonBorder(enabled)
   val default_contentPadding = ButtonDefaults.ContentPadding
+  val here = androidx.compose.runtime.currentComposer
   GenOutlinedButton1(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ButtonColors(it) },
     elevation = elevation,
-    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("OutlinedButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -527,12 +540,13 @@ public fun IconButton(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = IconButtonDefaults.iconButtonColors()
   val default_shape = IconButtonDefaults.standardShape
+  val here = androidx.compose.runtime.currentComposer
   GenIconButton1(
     onClick = onClick,
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
-    shape = if (shape == default_shape) null else shape,
-    content = { content() },
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconButtonColors(it) },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlot("IconButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -548,9 +562,10 @@ public fun HorizontalDivider(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_thickness = DividerDefaults.Thickness
   val default_color = DividerDefaults.color
+  val here = androidx.compose.runtime.currentComposer
   GenHorizontalDivider1(
     thickness = if (thickness == default_thickness) null else thickness,
-    color = if (color == default_color) null else color,
+    color = if (color == default_color) null else color.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -573,13 +588,14 @@ public fun TopAppBar(
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenTopAppBar1(
-    title = { title() },
-    navigationIcon = { navigationIcon() },
-    actions = { RowScopeInstance.actions() },
+    title = dev.keliver.compose.wire.placeSlot("TopAppBar.title", title) { f -> f() },
+    navigationIcon = dev.keliver.compose.wire.placeSlot("TopAppBar.navigationIcon", navigationIcon) { f -> f() },
+    actions = dev.keliver.compose.wire.placeSlotIn("TopAppBar.actions", actions) { f -> f(RowScopeInstance) },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TopAppBarColors(it) },
     scrollBehavior = scrollBehaviorWire,
     scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
     modifierEvent = split.events,
@@ -608,16 +624,17 @@ public fun Scaffold(
   val default_contentWindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }
   androidx.compose.runtime.SideEffect { contentValues.settle() }
+  val here = androidx.compose.runtime.currentComposer
   GenScaffold1(
-    topBar = { topBar() },
-    bottomBar = { bottomBar() },
-    snackbarHost = { snackbarHost() },
-    floatingActionButton = { floatingActionButton() },
+    topBar = dev.keliver.compose.wire.placeSlot("Scaffold.topBar", topBar) { f -> f() },
+    bottomBar = dev.keliver.compose.wire.placeSlot("Scaffold.bottomBar", bottomBar) { f -> f() },
+    snackbarHost = dev.keliver.compose.wire.placeSlot("Scaffold.snackbarHost", snackbarHost) { f -> f() },
+    floatingActionButton = dev.keliver.compose.wire.placeSlot("Scaffold.floatingActionButton", floatingActionButton) { f -> f() },
     floatingActionButtonPosition = if (floatingActionButtonPosition == default_floatingActionButtonPosition) null else dev.keliver.compose.internal.callRecordWire(floatingActionButtonPosition),
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets,
-    content = { content(contentValues) },
+    content = dev.keliver.compose.wire.placeSlot("Scaffold.content", content) { f -> f(contentValues) },
     contentPadding = contentValues.handle,
     contentPaddingReport = contentValues.reporter(),
     modifierEvent = split.events,
@@ -642,13 +659,14 @@ public fun FloatingActionButton(
   val default_containerColor = FloatingActionButtonDefaults.containerColor
   val default_contentColor = contentColorFor(containerColor)
   val default_elevation = FloatingActionButtonDefaults.elevation()
+  val here = androidx.compose.runtime.currentComposer
   GenFloatingActionButton1(
     onClick = onClick,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { content() },
+    content = dev.keliver.compose.wire.placeSlot("FloatingActionButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -671,17 +689,18 @@ public fun ListItem(
   val default_colors = ListItemDefaults.colors()
   val default_tonalElevation = ListItemDefaults.Elevation
   val default_shadowElevation = ListItemDefaults.Elevation
+  val here = androidx.compose.runtime.currentComposer
   GenListItem1(
-    headlineContent = { headlineContent() },
-    overlineContent = { overlineContent?.let { f -> f() } },
+    headlineContent = dev.keliver.compose.wire.placeSlot("ListItem.headlineContent", headlineContent) { f -> f() },
+    overlineContent = dev.keliver.compose.wire.placeSlot("ListItem.overlineContent", overlineContent) { f -> f() },
     overlineContentPresent = overlineContent != null,
-    supportingContent = { supportingContent?.let { f -> f() } },
+    supportingContent = dev.keliver.compose.wire.placeSlot("ListItem.supportingContent", supportingContent) { f -> f() },
     supportingContentPresent = supportingContent != null,
-    leadingContent = { leadingContent?.let { f -> f() } },
+    leadingContent = dev.keliver.compose.wire.placeSlot("ListItem.leadingContent", leadingContent) { f -> f() },
     leadingContentPresent = leadingContent != null,
-    trailingContent = { trailingContent?.let { f -> f() } },
+    trailingContent = dev.keliver.compose.wire.placeSlot("ListItem.trailingContent", trailingContent) { f -> f() },
     trailingContentPresent = trailingContent != null,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ListItemColors(it) },
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     modifierEvent = split.events,
@@ -708,17 +727,18 @@ public fun Surface(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_color = MaterialTheme.colorScheme.surface
   val default_contentColor = contentColorFor(color)
+  val here = androidx.compose.runtime.currentComposer
   GenSurface3(
     selected = selected,
     onClick = onClick,
     enabled = enabled,
-    shape = shape,
-    color = if (color == default_color) null else color,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = shape.atThisPlace(here),
+    color = if (color == default_color) null else color.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
-    border = border,
-    content = { content() },
+    border = border?.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlot("Surface.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -743,17 +763,18 @@ public fun Surface(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_color = MaterialTheme.colorScheme.surface
   val default_contentColor = contentColorFor(color)
+  val here = androidx.compose.runtime.currentComposer
   GenSurface4(
     checked = checked,
     onCheckedChange = onCheckedChange,
     enabled = enabled,
-    shape = shape,
-    color = if (color == default_color) null else color,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = shape.atThisPlace(here),
+    color = if (color == default_color) null else color.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
-    border = border,
-    content = { content() },
+    border = border?.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlot("Surface.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -772,11 +793,12 @@ public fun ElevatedCard(
   val default_shape = CardDefaults.elevatedShape
   val default_colors = CardDefaults.elevatedCardColors()
   val default_elevation = CardDefaults.elevatedCardElevation()
+  val here = androidx.compose.runtime.currentComposer
   GenElevatedCard1(
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { ColumnScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("ElevatedCard.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -798,13 +820,14 @@ public fun ElevatedCard(
   val default_shape = CardDefaults.elevatedShape
   val default_colors = CardDefaults.elevatedCardColors()
   val default_elevation = CardDefaults.elevatedCardElevation()
+  val here = androidx.compose.runtime.currentComposer
   GenElevatedCard2(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { ColumnScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("ElevatedCard.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -825,12 +848,13 @@ public fun OutlinedCard(
   val default_colors = CardDefaults.outlinedCardColors()
   val default_elevation = CardDefaults.outlinedCardElevation()
   val default_border = CardDefaults.outlinedCardBorder()
+  val here = androidx.compose.runtime.currentComposer
   GenOutlinedCard1(
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
-    border = if (border == default_border) null else border,
-    content = { ColumnScopeInstance.content() },
+    border = if (border == default_border) null else border.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlotIn("OutlinedCard.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -854,14 +878,15 @@ public fun OutlinedCard(
   val default_colors = CardDefaults.outlinedCardColors()
   val default_elevation = CardDefaults.outlinedCardElevation()
   val default_border = CardDefaults.outlinedCardBorder(enabled)
+  val here = androidx.compose.runtime.currentComposer
   GenOutlinedCard2(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
-    border = if (border == default_border) null else border,
-    content = { ColumnScopeInstance.content() },
+    border = if (border == default_border) null else border.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlotIn("OutlinedCard.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -886,15 +911,16 @@ public fun ElevatedButton(
   val default_colors = ButtonDefaults.elevatedButtonColors()
   val default_elevation = ButtonDefaults.elevatedButtonElevation()
   val default_contentPadding = ButtonDefaults.ContentPadding
+  val here = androidx.compose.runtime.currentComposer
   GenElevatedButton1(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ButtonColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ButtonElevation.ExplicitNull),
-    border = border,
+    border = border?.atThisPlace(here),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("ElevatedButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -919,15 +945,16 @@ public fun FilledTonalButton(
   val default_colors = ButtonDefaults.filledTonalButtonColors()
   val default_elevation = ButtonDefaults.filledTonalButtonElevation()
   val default_contentPadding = ButtonDefaults.ContentPadding
+  val here = androidx.compose.runtime.currentComposer
   GenFilledTonalButton1(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ButtonColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ButtonElevation.ExplicitNull),
-    border = border,
+    border = border?.atThisPlace(here),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("FilledTonalButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -947,12 +974,13 @@ public fun FilledIconButton(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = IconButtonDefaults.filledShape
   val default_colors = IconButtonDefaults.filledIconButtonColors()
+  val here = androidx.compose.runtime.currentComposer
   GenFilledIconButton1(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    content = { content() },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconButtonColors(it) },
+    content = dev.keliver.compose.wire.placeSlot("FilledIconButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -972,12 +1000,13 @@ public fun FilledTonalIconButton(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = IconButtonDefaults.filledShape
   val default_colors = IconButtonDefaults.filledTonalIconButtonColors()
+  val here = androidx.compose.runtime.currentComposer
   GenFilledTonalIconButton1(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    content = { content() },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconButtonColors(it) },
+    content = dev.keliver.compose.wire.placeSlot("FilledTonalIconButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -999,13 +1028,14 @@ public fun OutlinedIconButton(
   val default_shape = IconButtonDefaults.outlinedShape
   val default_colors = IconButtonDefaults.outlinedIconButtonColors()
   val default_border = IconButtonDefaults.outlinedIconButtonBorder(enabled)
+  val here = androidx.compose.runtime.currentComposer
   GenOutlinedIconButton1(
     onClick = onClick,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
-    content = { content() },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconButtonColors(it) },
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    content = dev.keliver.compose.wire.placeSlot("OutlinedIconButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1026,13 +1056,14 @@ public fun IconToggleButton(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = IconButtonDefaults.iconToggleButtonColors()
   val default_shape = IconButtonDefaults.standardShape
+  val here = androidx.compose.runtime.currentComposer
   GenIconToggleButton1(
     checked = checked,
     onCheckedChange = onCheckedChange,
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
-    shape = if (shape == default_shape) null else shape,
-    content = { content() },
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlot("IconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1053,13 +1084,14 @@ public fun FilledIconToggleButton(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = IconButtonDefaults.filledShape
   val default_colors = IconButtonDefaults.filledIconToggleButtonColors()
+  val here = androidx.compose.runtime.currentComposer
   GenFilledIconToggleButton1(
     checked = checked,
     onCheckedChange = onCheckedChange,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    content = { content() },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
+    content = dev.keliver.compose.wire.placeSlot("FilledIconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1080,13 +1112,14 @@ public fun FilledTonalIconToggleButton(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = IconButtonDefaults.filledShape
   val default_colors = IconButtonDefaults.filledTonalIconToggleButtonColors()
+  val here = androidx.compose.runtime.currentComposer
   GenFilledTonalIconToggleButton1(
     checked = checked,
     onCheckedChange = onCheckedChange,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    content = { content() },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
+    content = dev.keliver.compose.wire.placeSlot("FilledTonalIconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1101,37 +1134,27 @@ public fun OutlinedIconToggleButton(
   enabled: kotlin.Boolean = true,
   shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
   colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = IconButtonDefaults.outlinedShape
   val default_colors = IconButtonDefaults.outlinedIconToggleButtonColors()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
+  val here = androidx.compose.runtime.currentComposer
   GenOutlinedIconToggleButton1(
     checked = checked,
     onCheckedChange = onCheckedChange,
     enabled = enabled,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    content = { content() },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    content = dev.keliver.compose.wire.placeSlot("OutlinedIconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun OutlinedIconToggleButton(
-  checked: kotlin.Boolean,
-  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
-  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1145,43 +1168,31 @@ public fun AssistChip(
   shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = AssistChipDefaults.shape
   val default_colors = AssistChipDefaults.assistChipColors()
   val default_elevation = AssistChipDefaults.assistChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
+  val here = androidx.compose.runtime.currentComposer
   GenAssistChip1(
     onClick = onClick,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("AssistChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("AssistChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("AssistChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun AssistChip(
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
-  colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
-  elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1202,18 +1213,19 @@ public fun ElevatedAssistChip(
   val default_shape = AssistChipDefaults.shape
   val default_colors = AssistChipDefaults.elevatedAssistChipColors()
   val default_elevation = AssistChipDefaults.elevatedAssistChipElevation()
+  val here = androidx.compose.runtime.currentComposer
   GenElevatedAssistChip1(
     onClick = onClick,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("ElevatedAssistChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("ElevatedAssistChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("ElevatedAssistChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
-    border = border,
+    border = border?.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1232,45 +1244,32 @@ public fun FilterChip(
   shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = FilterChipDefaults.shape
   val default_colors = FilterChipDefaults.filterChipColors()
   val default_elevation = FilterChipDefaults.filterChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
+  val here = androidx.compose.runtime.currentComposer
   GenFilterChip1(
     selected = selected,
     onClick = onClick,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("FilterChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("FilterChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("FilterChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SelectableChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun FilterChip(
-  selected: kotlin.Boolean,
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
-  colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
-  elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1292,19 +1291,20 @@ public fun ElevatedFilterChip(
   val default_shape = FilterChipDefaults.shape
   val default_colors = FilterChipDefaults.elevatedFilterChipColors()
   val default_elevation = FilterChipDefaults.elevatedFilterChipElevation()
+  val here = androidx.compose.runtime.currentComposer
   GenElevatedFilterChip1(
     selected = selected,
     onClick = onClick,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("ElevatedFilterChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("ElevatedFilterChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("ElevatedFilterChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SelectableChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
-    border = border,
+    border = border?.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1324,48 +1324,34 @@ public fun InputChip(
   shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = InputChipDefaults.shape
   val default_colors = InputChipDefaults.inputChipColors()
   val default_elevation = InputChipDefaults.inputChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
+  val here = androidx.compose.runtime.currentComposer
   GenInputChip1(
     selected = selected,
     onClick = onClick,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("InputChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("InputChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    avatar = { avatar?.let { f -> f() } },
+    avatar = dev.keliver.compose.wire.placeSlot("InputChip.avatar", avatar) { f -> f() },
     avatarPresent = avatar != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("InputChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SelectableChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun InputChip(
-  selected: kotlin.Boolean,
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  avatar: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
-  colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
-  elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1378,40 +1364,29 @@ public fun SuggestionChip(
   shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = SuggestionChipDefaults.shape
   val default_colors = SuggestionChipDefaults.suggestionChipColors()
   val default_elevation = SuggestionChipDefaults.suggestionChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
+  val here = androidx.compose.runtime.currentComposer
   GenSuggestionChip1(
     onClick = onClick,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("SuggestionChip.label", label) { f -> f() },
     enabled = enabled,
-    icon = { icon?.let { f -> f() } },
+    icon = dev.keliver.compose.wire.placeSlot("SuggestionChip.icon", icon) { f -> f() },
     iconPresent = icon != null,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun SuggestionChip(
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
-  colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
-  elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1431,16 +1406,17 @@ public fun ElevatedSuggestionChip(
   val default_shape = SuggestionChipDefaults.shape
   val default_colors = SuggestionChipDefaults.elevatedSuggestionChipColors()
   val default_elevation = SuggestionChipDefaults.elevatedSuggestionChipElevation()
+  val here = androidx.compose.runtime.currentComposer
   GenElevatedSuggestionChip1(
     onClick = onClick,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("ElevatedSuggestionChip.label", label) { f -> f() },
     enabled = enabled,
-    icon = { icon?.let { f -> f() } },
+    icon = dev.keliver.compose.wire.placeSlot("ElevatedSuggestionChip.icon", icon) { f -> f() },
     iconPresent = icon != null,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
-    border = border,
+    border = border?.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1456,9 +1432,10 @@ public fun VerticalDivider(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_thickness = DividerDefaults.Thickness
   val default_color = DividerDefaults.color
+  val here = androidx.compose.runtime.currentComposer
   GenVerticalDivider1(
     thickness = if (thickness == default_thickness) null else thickness,
-    color = if (color == default_color) null else color,
+    color = if (color == default_color) null else color.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1475,10 +1452,11 @@ public fun Badge(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_containerColor = BadgeDefaults.containerColor
   val default_contentColor = contentColorFor(containerColor)
+  val here = androidx.compose.runtime.currentComposer
   GenBadge1(
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    content = { content?.let { f -> f(RowScopeInstance) } },
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlotIn("Badge.content", content) { f -> f(RowScopeInstance) },
     contentPresent = content != null,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -1494,8 +1472,8 @@ public fun BadgedBox(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenBadgedBox1(
-    badge = { BoxScopeInstance.badge() },
-    content = { BoxScopeInstance.content() },
+    badge = dev.keliver.compose.wire.placeSlotIn("BadgedBox.badge", badge) { f -> f(BoxScopeInstance) },
+    content = dev.keliver.compose.wire.placeSlotIn("BadgedBox.content", content) { f -> f(BoxScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1515,10 +1493,11 @@ public fun CircularProgressIndicator(
   val default_strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth
   val default_trackColor = ProgressIndicatorDefaults.circularIndeterminateTrackColor
   val default_gapSize = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
+  val here = androidx.compose.runtime.currentComposer
   GenCircularProgressIndicator1(
-    color = if (color == default_color) null else color,
+    color = if (color == default_color) null else color.atThisPlace(here),
     strokeWidth = if (strokeWidth == default_strokeWidth) null else strokeWidth,
-    trackColor = if (trackColor == default_trackColor) null else trackColor,
+    trackColor = if (trackColor == default_trackColor) null else trackColor.atThisPlace(here),
     gapSize = if (gapSize == default_gapSize) null else gapSize,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -1548,9 +1527,10 @@ public fun LinearProgressIndicator(
   val default_color = ProgressIndicatorDefaults.linearColor
   val default_trackColor = ProgressIndicatorDefaults.linearTrackColor
   val default_gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
+  val here = androidx.compose.runtime.currentComposer
   GenLinearProgressIndicator1(
-    color = if (color == default_color) null else color,
-    trackColor = if (trackColor == default_trackColor) null else trackColor,
+    color = if (color == default_color) null else color.atThisPlace(here),
+    trackColor = if (trackColor == default_trackColor) null else trackColor.atThisPlace(here),
     gapSize = if (gapSize == default_gapSize) null else gapSize,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -1582,11 +1562,12 @@ public fun CircularProgressIndicator(
   val default_strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth
   val default_trackColor = ProgressIndicatorDefaults.circularDeterminateTrackColor
   val default_gapSize = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
+  val here = androidx.compose.runtime.currentComposer
   GenCircularProgressIndicator2(
     progress = dev.keliver.compose.perframe.perFrameFloat("CircularProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost()),
-    color = if (color == default_color) null else color,
+    color = if (color == default_color) null else color.atThisPlace(here),
     strokeWidth = if (strokeWidth == default_strokeWidth) null else strokeWidth,
-    trackColor = if (trackColor == default_trackColor) null else trackColor,
+    trackColor = if (trackColor == default_trackColor) null else trackColor.atThisPlace(here),
     gapSize = if (gapSize == default_gapSize) null else gapSize,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -1618,17 +1599,18 @@ public fun LinearProgressIndicator(
   val default_color = ProgressIndicatorDefaults.linearColor
   val default_trackColor = ProgressIndicatorDefaults.linearTrackColor
   val default_gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
+  val here = androidx.compose.runtime.currentComposer
   GenLinearProgressIndicator2(
     progress = dev.keliver.compose.perframe.perFrameFloat("LinearProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost()),
-    color = if (color == default_color) null else color,
-    trackColor = if (trackColor == default_trackColor) null else trackColor,
+    color = if (color == default_color) null else color.atThisPlace(here),
+    trackColor = if (trackColor == default_trackColor) null else trackColor.atThisPlace(here),
     gapSize = if (gapSize == default_gapSize) null else gapSize,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Draw with Canvas(modifier) { … }, Modifier.drawBehind { … } or Modifier.drawWithContent { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun LinearProgressIndicator(
   progress: () -> kotlin.Float,
@@ -1638,7 +1620,7 @@ public fun LinearProgressIndicator(
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
   drawStopIndicator: dev.keliver.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Draw with Canvas(modifier) { … }, Modifier.drawBehind { … } or Modifier.drawWithContent { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
 
 /** [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
 @androidx.compose.runtime.Composable
@@ -1652,11 +1634,12 @@ public fun Checkbox(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = CheckboxDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenCheckbox1(
     checked = checked,
     onCheckedChange = onCheckedChange,
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CheckboxColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1674,11 +1657,12 @@ public fun TriStateCheckbox(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = CheckboxDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenTriStateCheckbox1(
     state = state,
     onClick = onClick,
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CheckboxColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1697,13 +1681,14 @@ public fun Switch(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = SwitchDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenSwitch1(
     checked = checked,
     onCheckedChange = onCheckedChange,
-    thumbContent = { thumbContent?.let { f -> f() } },
+    thumbContent = dev.keliver.compose.wire.placeSlot("Switch.thumbContent", thumbContent) { f -> f() },
     thumbContentPresent = thumbContent != null,
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SwitchColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1721,11 +1706,12 @@ public fun RadioButton(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = RadioButtonDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenRadioButton1(
     selected = selected,
     onClick = onClick,
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.RadioButtonColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1747,6 +1733,7 @@ public fun Slider(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_valueRange = 0f..1f
   val default_colors = SliderDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenSlider1(
     value = value,
     onValueChange = onValueChange,
@@ -1754,7 +1741,7 @@ public fun Slider(
     valueRange = if (valueRange == default_valueRange) null else dev.keliver.compose.wire.floatRangeWire(valueRange),
     steps = steps,
     onValueChangeFinished = onValueChangeFinished,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SliderColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1775,6 +1762,7 @@ public fun RangeSlider(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_valueRange = 0f..1f
   val default_colors = SliderDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenRangeSlider1(
     value = dev.keliver.compose.wire.floatRangeWire(value),
     onValueChange = { w -> onValueChange(w.toRange()) },
@@ -1782,7 +1770,7 @@ public fun RangeSlider(
     valueRange = if (valueRange == default_valueRange) null else dev.keliver.compose.wire.floatRangeWire(valueRange),
     steps = steps,
     onValueChangeFinished = onValueChangeFinished,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SliderColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1795,7 +1783,7 @@ public fun TextField(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -1813,8 +1801,7 @@ public fun TextField(
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() },
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)).then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default
   val default_shape = TextFieldDefaults.shape
@@ -1822,25 +1809,26 @@ public fun TextField(
   val default_contentPadding = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
+  val here = androidx.compose.runtime.currentComposer
   GenTextField1(
     state = stateWire,
     stateReport = state::onHostReport,
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f(TextFieldLabelScopeInstance) } },
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
+    label = dev.keliver.compose.wire.placeSlotIn("TextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
+    placeholder = dev.keliver.compose.wire.placeSlot("TextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("TextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("TextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
+    prefix = dev.keliver.compose.wire.placeSlot("TextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
+    suffix = dev.keliver.compose.wire.placeSlot("TextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
+    supportingText = dev.keliver.compose.wire.placeSlot("TextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
@@ -1848,8 +1836,8 @@ public fun TextField(
     onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
     lineLimits = if (lineLimits == default_lineLimits) null else lineLimits,
     scrollState = scrollState.wire,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -1893,7 +1881,7 @@ public fun OutlinedTextField(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -1911,8 +1899,7 @@ public fun OutlinedTextField(
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = OutlinedTextFieldDefaults.contentPadding(),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)).then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default
   val default_shape = OutlinedTextFieldDefaults.shape
@@ -1920,25 +1907,26 @@ public fun OutlinedTextField(
   val default_contentPadding = OutlinedTextFieldDefaults.contentPadding()
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
+  val here = androidx.compose.runtime.currentComposer
   GenOutlinedTextField1(
     state = stateWire,
     stateReport = state::onHostReport,
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f(TextFieldLabelScopeInstance) } },
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
+    label = dev.keliver.compose.wire.placeSlotIn("OutlinedTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
+    placeholder = dev.keliver.compose.wire.placeSlot("OutlinedTextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
+    prefix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
+    suffix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
+    supportingText = dev.keliver.compose.wire.placeSlot("OutlinedTextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
@@ -1946,8 +1934,8 @@ public fun OutlinedTextField(
     onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
     lineLimits = if (lineLimits == default_lineLimits) null else lineLimits,
     scrollState = scrollState.wire,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -1990,7 +1978,7 @@ public fun SecureTextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -2009,7 +1997,6 @@ public fun SecureTextField(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_textObfuscationMode = TextObfuscationMode.RevealLastTyped
   val default_textObfuscationCharacter = '\u2022'
   val default_keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
@@ -2018,24 +2005,25 @@ public fun SecureTextField(
   val default_contentPadding = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
+  val here = androidx.compose.runtime.currentComposer
   GenSecureTextField1(
     state = stateWire,
     stateReport = state::onHostReport,
     enabled = enabled,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f(TextFieldLabelScopeInstance) } },
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
+    label = dev.keliver.compose.wire.placeSlotIn("SecureTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
+    placeholder = dev.keliver.compose.wire.placeSlot("SecureTextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("SecureTextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("SecureTextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
+    prefix = dev.keliver.compose.wire.placeSlot("SecureTextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
+    suffix = dev.keliver.compose.wire.placeSlot("SecureTextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
+    supportingText = dev.keliver.compose.wire.placeSlot("SecureTextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     textObfuscationMode = if (textObfuscationMode == default_textObfuscationMode) null else dev.keliver.compose.internal.callRecordWire(textObfuscationMode),
@@ -2043,8 +2031,8 @@ public fun SecureTextField(
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
     onKeyboardAction = onKeyboardActionBinding.wire,
     onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -2085,7 +2073,7 @@ public fun OutlinedSecureTextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -2104,7 +2092,6 @@ public fun OutlinedSecureTextField(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_textObfuscationMode = TextObfuscationMode.RevealLastTyped
   val default_textObfuscationCharacter = '\u2022'
   val default_keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
@@ -2113,24 +2100,25 @@ public fun OutlinedSecureTextField(
   val default_contentPadding = OutlinedTextFieldDefaults.contentPadding()
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
+  val here = androidx.compose.runtime.currentComposer
   GenOutlinedSecureTextField1(
     state = stateWire,
     stateReport = state::onHostReport,
     enabled = enabled,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f(TextFieldLabelScopeInstance) } },
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
+    label = dev.keliver.compose.wire.placeSlotIn("OutlinedSecureTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
+    placeholder = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
+    prefix = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
+    suffix = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
+    supportingText = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     textObfuscationMode = if (textObfuscationMode == default_textObfuscationMode) null else dev.keliver.compose.internal.callRecordWire(textObfuscationMode),
@@ -2138,8 +2126,8 @@ public fun OutlinedSecureTextField(
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
     onKeyboardAction = onKeyboardActionBinding.wire,
     onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -2177,12 +2165,12 @@ public fun OutlinedSecureTextField(
 /** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable
 public fun TextField(
-  value: kotlin.String,
-  onValueChange: (kotlin.String) -> kotlin.Unit,
+  value: dev.keliver.compose.ui.text.input.TextFieldValue,
+  onValueChange: (dev.keliver.compose.ui.text.input.TextFieldValue) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -2202,7 +2190,6 @@ public fun TextField(
   colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_visualTransformation = VisualTransformation.None
   val default_keyboardOptions = KeyboardOptions.Default
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
@@ -2210,26 +2197,27 @@ public fun TextField(
   val default_colors = TextFieldDefaults.colors()
   val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
   val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-  GenTextField2(
-    value = value,
+  val here = androidx.compose.runtime.currentComposer
+  GenTextField3(
+    value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
     valueAnswered = valueAnswered.intValue,
-    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
+    onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f() } },
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
+    label = dev.keliver.compose.wire.placeSlot("TextField.label", label) { f -> f() },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
+    placeholder = dev.keliver.compose.wire.placeSlot("TextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("TextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("TextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
+    prefix = dev.keliver.compose.wire.placeSlot("TextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
+    suffix = dev.keliver.compose.wire.placeSlot("TextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
+    supportingText = dev.keliver.compose.wire.placeSlot("TextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
@@ -2239,8 +2227,80 @@ public fun TextField(
     singleLine = singleLine,
     maxLines = if (maxLines == default_maxLines) null else maxLines,
     minLines = minLines,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@androidx.compose.runtime.Composable
+public fun TextField(
+  value: kotlin.String,
+  onValueChange: (kotlin.String) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  readOnly: kotlin.Boolean = false,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
+  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  isError: kotlin.Boolean = false,
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = KeyboardActions.Default,
+  singleLine: kotlin.Boolean = false,
+  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
+  colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val default_visualTransformation = VisualTransformation.None
+  val default_keyboardOptions = KeyboardOptions.Default
+  val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
+  val default_shape = TextFieldDefaults.shape
+  val default_colors = TextFieldDefaults.colors()
+  val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
+  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+  val here = androidx.compose.runtime.currentComposer
+  GenTextField2(
+    value = value,
+    valueAnswered = valueAnswered.intValue,
+    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
+    label = dev.keliver.compose.wire.placeSlot("TextField.label", label) { f -> f() },
+    labelPresent = label != null,
+    placeholder = dev.keliver.compose.wire.placeSlot("TextField.placeholder", placeholder) { f -> f() },
+    placeholderPresent = placeholder != null,
+    leadingIcon = dev.keliver.compose.wire.placeSlot("TextField.leadingIcon", leadingIcon) { f -> f() },
+    leadingIconPresent = leadingIcon != null,
+    trailingIcon = dev.keliver.compose.wire.placeSlot("TextField.trailingIcon", trailingIcon) { f -> f() },
+    trailingIconPresent = trailingIcon != null,
+    prefix = dev.keliver.compose.wire.placeSlot("TextField.prefix", prefix) { f -> f() },
+    prefixPresent = prefix != null,
+    suffix = dev.keliver.compose.wire.placeSlot("TextField.suffix", suffix) { f -> f() },
+    suffixPresent = suffix != null,
+    supportingText = dev.keliver.compose.wire.placeSlot("TextField.supportingText", supportingText) { f -> f() },
+    supportingTextPresent = supportingText != null,
+    isError = isError,
+    visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
+    keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
+    keyboardActions = keyboardActionsBinding.wire,
+    keyboardActionsEvent = keyboardActionsBinding::onEvent,
+    singleLine = singleLine,
+    maxLines = if (maxLines == default_maxLines) null else maxLines,
+    minLines = minLines,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2249,12 +2309,12 @@ public fun TextField(
 /** [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable
 public fun OutlinedTextField(
-  value: kotlin.String,
-  onValueChange: (kotlin.String) -> kotlin.Unit,
+  value: dev.keliver.compose.ui.text.input.TextFieldValue,
+  onValueChange: (dev.keliver.compose.ui.text.input.TextFieldValue) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -2274,7 +2334,6 @@ public fun OutlinedTextField(
   colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_visualTransformation = VisualTransformation.None
   val default_keyboardOptions = KeyboardOptions.Default
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
@@ -2282,26 +2341,27 @@ public fun OutlinedTextField(
   val default_colors = OutlinedTextFieldDefaults.colors()
   val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
   val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-  GenOutlinedTextField2(
-    value = value,
+  val here = androidx.compose.runtime.currentComposer
+  GenOutlinedTextField3(
+    value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
     valueAnswered = valueAnswered.intValue,
-    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
+    onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f() } },
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
+    label = dev.keliver.compose.wire.placeSlot("OutlinedTextField.label", label) { f -> f() },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
+    placeholder = dev.keliver.compose.wire.placeSlot("OutlinedTextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
+    prefix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
+    suffix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
+    supportingText = dev.keliver.compose.wire.placeSlot("OutlinedTextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
@@ -2311,8 +2371,80 @@ public fun OutlinedTextField(
     singleLine = singleLine,
     maxLines = if (maxLines == default_maxLines) null else maxLines,
     minLines = minLines,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@androidx.compose.runtime.Composable
+public fun OutlinedTextField(
+  value: kotlin.String,
+  onValueChange: (kotlin.String) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  readOnly: kotlin.Boolean = false,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
+  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  isError: kotlin.Boolean = false,
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = KeyboardActions.Default,
+  singleLine: kotlin.Boolean = false,
+  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
+  colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val default_visualTransformation = VisualTransformation.None
+  val default_keyboardOptions = KeyboardOptions.Default
+  val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
+  val default_shape = OutlinedTextFieldDefaults.shape
+  val default_colors = OutlinedTextFieldDefaults.colors()
+  val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
+  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+  val here = androidx.compose.runtime.currentComposer
+  GenOutlinedTextField2(
+    value = value,
+    valueAnswered = valueAnswered.intValue,
+    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
+    label = dev.keliver.compose.wire.placeSlot("OutlinedTextField.label", label) { f -> f() },
+    labelPresent = label != null,
+    placeholder = dev.keliver.compose.wire.placeSlot("OutlinedTextField.placeholder", placeholder) { f -> f() },
+    placeholderPresent = placeholder != null,
+    leadingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.leadingIcon", leadingIcon) { f -> f() },
+    leadingIconPresent = leadingIcon != null,
+    trailingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.trailingIcon", trailingIcon) { f -> f() },
+    trailingIconPresent = trailingIcon != null,
+    prefix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.prefix", prefix) { f -> f() },
+    prefixPresent = prefix != null,
+    suffix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.suffix", suffix) { f -> f() },
+    suffixPresent = suffix != null,
+    supportingText = dev.keliver.compose.wire.placeSlot("OutlinedTextField.supportingText", supportingText) { f -> f() },
+    supportingTextPresent = supportingText != null,
+    isError = isError,
+    visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
+    keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
+    keyboardActions = keyboardActionsBinding.wire,
+    keyboardActionsEvent = keyboardActionsBinding::onEvent,
+    singleLine = singleLine,
+    maxLines = if (maxLines == default_maxLines) null else maxLines,
+    minLines = minLines,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2335,13 +2467,14 @@ public fun SmallFloatingActionButton(
   val default_containerColor = FloatingActionButtonDefaults.containerColor
   val default_contentColor = contentColorFor(containerColor)
   val default_elevation = FloatingActionButtonDefaults.elevation()
+  val here = androidx.compose.runtime.currentComposer
   GenSmallFloatingActionButton1(
     onClick = onClick,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { content() },
+    content = dev.keliver.compose.wire.placeSlot("SmallFloatingActionButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2364,13 +2497,14 @@ public fun LargeFloatingActionButton(
   val default_containerColor = FloatingActionButtonDefaults.containerColor
   val default_contentColor = contentColorFor(containerColor)
   val default_elevation = FloatingActionButtonDefaults.elevation()
+  val here = androidx.compose.runtime.currentComposer
   GenLargeFloatingActionButton1(
     onClick = onClick,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { content() },
+    content = dev.keliver.compose.wire.placeSlot("LargeFloatingActionButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2393,13 +2527,14 @@ public fun ExtendedFloatingActionButton(
   val default_containerColor = FloatingActionButtonDefaults.containerColor
   val default_contentColor = contentColorFor(containerColor)
   val default_elevation = FloatingActionButtonDefaults.elevation()
+  val here = androidx.compose.runtime.currentComposer
   GenExtendedFloatingActionButton1(
     onClick = onClick,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("ExtendedFloatingActionButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2424,14 +2559,15 @@ public fun ExtendedFloatingActionButton(
   val default_containerColor = FloatingActionButtonDefaults.containerColor
   val default_contentColor = contentColorFor(containerColor)
   val default_elevation = FloatingActionButtonDefaults.elevation()
+  val here = androidx.compose.runtime.currentComposer
   GenExtendedFloatingActionButton2(
-    text = { text() },
-    icon = { icon() },
+    text = dev.keliver.compose.wire.placeSlot("ExtendedFloatingActionButton.text", text) { f -> f() },
+    icon = dev.keliver.compose.wire.placeSlot("ExtendedFloatingActionButton.icon", icon) { f -> f() },
     onClick = onClick,
     expanded = expanded,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -2455,13 +2591,14 @@ public fun CenterAlignedTopAppBar(
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenCenterAlignedTopAppBar1(
-    title = { title() },
-    navigationIcon = { navigationIcon() },
-    actions = { RowScopeInstance.actions() },
+    title = dev.keliver.compose.wire.placeSlot("CenterAlignedTopAppBar.title", title) { f -> f() },
+    navigationIcon = dev.keliver.compose.wire.placeSlot("CenterAlignedTopAppBar.navigationIcon", navigationIcon) { f -> f() },
+    actions = dev.keliver.compose.wire.placeSlotIn("CenterAlignedTopAppBar.actions", actions) { f -> f(RowScopeInstance) },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TopAppBarColors(it) },
     scrollBehavior = scrollBehaviorWire,
     scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
     modifierEvent = split.events,
@@ -2488,14 +2625,15 @@ public fun MediumTopAppBar(
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenMediumTopAppBar1(
-    title = { title() },
-    navigationIcon = { navigationIcon() },
-    actions = { RowScopeInstance.actions() },
+    title = dev.keliver.compose.wire.placeSlot("MediumTopAppBar.title", title) { f -> f() },
+    navigationIcon = dev.keliver.compose.wire.placeSlot("MediumTopAppBar.navigationIcon", navigationIcon) { f -> f() },
+    actions = dev.keliver.compose.wire.placeSlotIn("MediumTopAppBar.actions", actions) { f -> f(RowScopeInstance) },
     collapsedHeight = if (collapsedHeight == default_collapsedHeight) null else collapsedHeight,
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TopAppBarColors(it) },
     scrollBehavior = scrollBehaviorWire,
     scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
     modifierEvent = split.events,
@@ -2522,14 +2660,15 @@ public fun LargeTopAppBar(
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenLargeTopAppBar1(
-    title = { title() },
-    navigationIcon = { navigationIcon() },
-    actions = { RowScopeInstance.actions() },
+    title = dev.keliver.compose.wire.placeSlot("LargeTopAppBar.title", title) { f -> f() },
+    navigationIcon = dev.keliver.compose.wire.placeSlot("LargeTopAppBar.navigationIcon", navigationIcon) { f -> f() },
+    actions = dev.keliver.compose.wire.placeSlotIn("LargeTopAppBar.actions", actions) { f -> f(RowScopeInstance) },
     collapsedHeight = if (collapsedHeight == default_collapsedHeight) null else collapsedHeight,
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TopAppBarColors(it) },
     scrollBehavior = scrollBehaviorWire,
     scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
     modifierEvent = split.events,
@@ -2555,12 +2694,13 @@ public fun BottomAppBar(
   val default_tonalElevation = BottomAppBarDefaults.ContainerElevation
   val default_contentPadding = BottomAppBarDefaults.ContentPadding
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val here = androidx.compose.runtime.currentComposer
   GenBottomAppBar1(
-    actions = { RowScopeInstance.actions() },
-    floatingActionButton = { floatingActionButton?.let { f -> f() } },
+    actions = dev.keliver.compose.wire.placeSlotIn("BottomAppBar.actions", actions) { f -> f(RowScopeInstance) },
+    floatingActionButton = dev.keliver.compose.wire.placeSlot("BottomAppBar.floatingActionButton", floatingActionButton) { f -> f() },
     floatingActionButtonPresent = floatingActionButton != null,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
@@ -2586,13 +2726,14 @@ public fun BottomAppBar(
   val default_tonalElevation = BottomAppBarDefaults.ContainerElevation
   val default_contentPadding = BottomAppBarDefaults.ContentPadding
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val here = androidx.compose.runtime.currentComposer
   GenBottomAppBar2(
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("BottomAppBar.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2613,12 +2754,13 @@ public fun NavigationBar(
   val default_contentColor = MaterialTheme.colorScheme.contentColorFor(containerColor)
   val default_tonalElevation = NavigationBarDefaults.Elevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val here = androidx.compose.runtime.currentComposer
   GenNavigationBar1(
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("NavigationBar.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2638,13 +2780,14 @@ public fun NavigationRail(
   val default_containerColor = NavigationRailDefaults.ContainerColor
   val default_contentColor = contentColorFor(containerColor)
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val here = androidx.compose.runtime.currentComposer
   GenNavigationRail1(
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    header = { header?.let { f -> f(ColumnScopeInstance) } },
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
+    header = dev.keliver.compose.wire.placeSlotIn("NavigationRail.header", header) { f -> f(ColumnScopeInstance) },
     headerPresent = header != null,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { ColumnScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("NavigationRail.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2665,15 +2808,16 @@ public fun NavigationRailItem(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = NavigationRailItemDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenNavigationRailItem1(
     selected = selected,
     onClick = onClick,
-    icon = { icon() },
+    icon = dev.keliver.compose.wire.placeSlot("NavigationRailItem.icon", icon) { f -> f() },
     enabled = enabled,
-    label = { label?.let { f -> f() } },
+    label = dev.keliver.compose.wire.placeSlot("NavigationRailItem.label", label) { f -> f() },
     labelPresent = label != null,
     alwaysShowLabel = alwaysShowLabel,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.NavigationRailItemColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2695,15 +2839,16 @@ public fun WideNavigationRail(
   val default_colors = WideNavigationRailDefaults.colors()
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val stateWire = state.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenWideNavigationRail1(
     state = stateWire,
     stateReport = state::onHostReport,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    header = { header?.let { f -> f() } },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.WideNavigationRailColors(it) },
+    header = dev.keliver.compose.wire.placeSlot("WideNavigationRail.header", header) { f -> f() },
     headerPresent = header != null,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { content() },
+    content = dev.keliver.compose.wire.placeSlot("WideNavigationRail.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2739,16 +2884,17 @@ public fun WideNavigationRailItem(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_iconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
   val default_colors = WideNavigationRailItemDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenWideNavigationRailItem1(
     selected = selected,
     onClick = onClick,
-    icon = { icon() },
-    label = { label?.let { f -> f() } },
+    icon = dev.keliver.compose.wire.placeSlot("WideNavigationRailItem.icon", icon) { f -> f() },
+    label = dev.keliver.compose.wire.placeSlot("WideNavigationRailItem.label", label) { f -> f() },
     labelPresent = label != null,
     railExpanded = railExpanded,
     enabled = enabled,
     iconPosition = if (iconPosition == default_iconPosition) null else dev.keliver.compose.internal.callRecordWire(iconPosition),
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.NavigationItemColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2767,18 +2913,19 @@ public fun PrimaryTabRow(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_containerColor = TabRowDefaults.primaryContainerColor
   val default_contentColor = TabRowDefaults.primaryContentColor
+  val here = androidx.compose.runtime.currentComposer
   GenPrimaryTabRow1(
     selectedTabIndex = selectedTabIndex,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    divider = { divider() },
-    tabs = { tabs() },
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
+    divider = dev.keliver.compose.wire.placeSlot("PrimaryTabRow.divider", divider) { f -> f() },
+    tabs = dev.keliver.compose.wire.placeSlot("PrimaryTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun PrimaryTabRow(
   selectedTabIndex: kotlin.Int,
@@ -2788,7 +2935,7 @@ public fun PrimaryTabRow(
   indicator: @androidx.compose.runtime.Composable dev.keliver.compose.material3.TabIndicatorScope.() -> kotlin.Unit = TODO("unreachable"),
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design fixed secondary tabs](https://m3.material.io/components/tabs/overview) Secondary tabs are used within a content area to further separate related content and establish hierarchy. */
 @androidx.compose.runtime.Composable
@@ -2803,18 +2950,19 @@ public fun SecondaryTabRow(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_containerColor = TabRowDefaults.secondaryContainerColor
   val default_contentColor = TabRowDefaults.secondaryContentColor
+  val here = androidx.compose.runtime.currentComposer
   GenSecondaryTabRow1(
     selectedTabIndex = selectedTabIndex,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    divider = { divider() },
-    tabs = { tabs() },
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
+    divider = dev.keliver.compose.wire.placeSlot("SecondaryTabRow.divider", divider) { f -> f() },
+    tabs = dev.keliver.compose.wire.placeSlot("SecondaryTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SecondaryTabRow(
   selectedTabIndex: kotlin.Int,
@@ -2824,7 +2972,7 @@ public fun SecondaryTabRow(
   indicator: @androidx.compose.runtime.Composable dev.keliver.compose.material3.TabIndicatorScope.() -> kotlin.Unit = TODO("unreachable"),
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design scrollable primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
 @androidx.compose.runtime.Composable
@@ -2839,26 +2987,27 @@ public fun PrimaryScrollableTabRow(
   minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
   val default_containerColor = TabRowDefaults.primaryContainerColor
   val default_contentColor = TabRowDefaults.primaryContentColor
   val default_edgePadding = TabRowDefaults.ScrollableTabRowEdgeStartPadding
   val default_minTabWidth = TabRowDefaults.ScrollableTabRowMinTabWidth
+  val here = androidx.compose.runtime.currentComposer
   GenPrimaryScrollableTabRow1(
     selectedTabIndex = selectedTabIndex,
     scrollState = scrollState.wire,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
-    divider = { divider() },
+    divider = dev.keliver.compose.wire.placeSlot("PrimaryScrollableTabRow.divider", divider) { f -> f() },
     minTabWidth = if (minTabWidth == default_minTabWidth) null else minTabWidth,
-    tabs = { tabs() },
+    tabs = dev.keliver.compose.wire.placeSlot("PrimaryScrollableTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun PrimaryScrollableTabRow(
   selectedTabIndex: kotlin.Int,
@@ -2871,7 +3020,7 @@ public fun PrimaryScrollableTabRow(
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design scrollable secondary tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
 @androidx.compose.runtime.Composable
@@ -2886,26 +3035,27 @@ public fun SecondaryScrollableTabRow(
   minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
   val default_containerColor = TabRowDefaults.secondaryContainerColor
   val default_contentColor = TabRowDefaults.secondaryContentColor
   val default_edgePadding = TabRowDefaults.ScrollableTabRowEdgeStartPadding
   val default_minTabWidth = TabRowDefaults.ScrollableTabRowMinTabWidth
+  val here = androidx.compose.runtime.currentComposer
   GenSecondaryScrollableTabRow1(
     selectedTabIndex = selectedTabIndex,
     scrollState = scrollState.wire,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
-    divider = { divider() },
+    divider = dev.keliver.compose.wire.placeSlot("SecondaryScrollableTabRow.divider", divider) { f -> f() },
     minTabWidth = if (minTabWidth == default_minTabWidth) null else minTabWidth,
-    tabs = { tabs() },
+    tabs = dev.keliver.compose.wire.placeSlot("SecondaryScrollableTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SecondaryScrollableTabRow(
   selectedTabIndex: kotlin.Int,
@@ -2918,7 +3068,7 @@ public fun SecondaryScrollableTabRow(
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   minTabWidth: dev.keliver.compose.ui.unit.Dp = TabRowDefaults.ScrollableTabRowMinTabWidth,
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
 @Deprecated("Compose: Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants.")
@@ -2936,19 +3086,20 @@ public fun ScrollableTabRow(
   val default_containerColor = TabRowDefaults.primaryContainerColor
   val default_contentColor = TabRowDefaults.primaryContentColor
   val default_edgePadding = TabRowDefaults.ScrollableTabRowEdgeStartPadding
+  val here = androidx.compose.runtime.currentComposer
   GenScrollableTabRow1(
     selectedTabIndex = selectedTabIndex,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
-    divider = { divider() },
-    tabs = { tabs() },
+    divider = dev.keliver.compose.wire.placeSlot("ScrollableTabRow.divider", divider) { f -> f() },
+    tabs = dev.keliver.compose.wire.placeSlot("ScrollableTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun ScrollableTabRow(
   selectedTabIndex: kotlin.Int,
@@ -2959,7 +3110,7 @@ public fun ScrollableTabRow(
   indicator: @androidx.compose.runtime.Composable (kotlin.collections.List<dev.keliver.compose.material3.TabPosition>) -> kotlin.Unit = TODO("unreachable"),
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design fixed tabs. */
 @Deprecated("Compose: Replaced with PrimaryTabRow and SecondaryTabRow.")
@@ -2975,18 +3126,19 @@ public fun TabRow(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_containerColor = TabRowDefaults.primaryContainerColor
   val default_contentColor = TabRowDefaults.primaryContentColor
+  val here = androidx.compose.runtime.currentComposer
   GenTabRow1(
     selectedTabIndex = selectedTabIndex,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    divider = { divider() },
-    tabs = { tabs() },
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
+    divider = dev.keliver.compose.wire.placeSlot("TabRow.divider", divider) { f -> f() },
+    tabs = dev.keliver.compose.wire.placeSlot("TabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun TabRow(
   selectedTabIndex: kotlin.Int,
@@ -2996,7 +3148,7 @@ public fun TabRow(
   indicator: @androidx.compose.runtime.Composable (kotlin.collections.List<dev.keliver.compose.material3.TabPosition>) -> kotlin.Unit = TODO("unreachable"),
   divider: @androidx.compose.runtime.Composable () -> kotlin.Unit = @Composable { HorizontalDivider() },
   tabs: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design tab](https://m3.material.io/components/tabs/overview) A default Tab, also known as a Primary Navigation Tab. */
 @androidx.compose.runtime.Composable
@@ -3014,16 +3166,17 @@ public fun Tab(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_selectedContentColor = LocalContentColor.current
   val default_unselectedContentColor = selectedContentColor
+  val here = androidx.compose.runtime.currentComposer
   GenTab1(
     selected = selected,
     onClick = onClick,
     enabled = enabled,
-    text = { text?.let { f -> f() } },
+    text = dev.keliver.compose.wire.placeSlot("Tab.text", text) { f -> f() },
     textPresent = text != null,
-    icon = { icon?.let { f -> f() } },
+    icon = dev.keliver.compose.wire.placeSlot("Tab.icon", icon) { f -> f() },
     iconPresent = icon != null,
-    selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor,
-    unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor,
+    selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor.atThisPlace(here),
+    unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3044,13 +3197,14 @@ public fun Tab(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_selectedContentColor = LocalContentColor.current
   val default_unselectedContentColor = selectedContentColor
+  val here = androidx.compose.runtime.currentComposer
   GenTab2(
     selected = selected,
     onClick = onClick,
     enabled = enabled,
-    selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor,
-    unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor,
-    content = { ColumnScopeInstance.content() },
+    selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor.atThisPlace(here),
+    unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlotIn("Tab.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3072,14 +3226,15 @@ public fun LeadingIconTab(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_selectedContentColor = LocalContentColor.current
   val default_unselectedContentColor = selectedContentColor
+  val here = androidx.compose.runtime.currentComposer
   GenLeadingIconTab1(
     selected = selected,
     onClick = onClick,
-    text = { text() },
-    icon = { icon() },
+    text = dev.keliver.compose.wire.placeSlot("LeadingIconTab.text", text) { f -> f() },
+    icon = dev.keliver.compose.wire.placeSlot("LeadingIconTab.icon", icon) { f -> f() },
     enabled = enabled,
-    selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor,
-    unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor,
+    selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor.atThisPlace(here),
+    unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3098,13 +3253,14 @@ public fun ModalNavigationDrawer(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_scrimColor = DrawerDefaults.scrimColor
   val drawerStateWire = drawerState.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenModalNavigationDrawer1(
-    drawerContent = { drawerContent() },
+    drawerContent = dev.keliver.compose.wire.placeSlot("ModalNavigationDrawer.drawerContent", drawerContent) { f -> f() },
     drawerState = drawerStateWire,
     drawerStateReport = drawerState::onHostReport,
     gesturesEnabled = gesturesEnabled,
-    scrimColor = if (scrimColor == default_scrimColor) null else scrimColor,
-    content = { content() },
+    scrimColor = if (scrimColor == default_scrimColor) null else scrimColor.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlot("ModalNavigationDrawer.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3122,11 +3278,11 @@ public fun DismissibleNavigationDrawer(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val drawerStateWire = drawerState.remote.bind()
   GenDismissibleNavigationDrawer1(
-    drawerContent = { drawerContent() },
+    drawerContent = dev.keliver.compose.wire.placeSlot("DismissibleNavigationDrawer.drawerContent", drawerContent) { f -> f() },
     drawerState = drawerStateWire,
     drawerStateReport = drawerState::onHostReport,
     gesturesEnabled = gesturesEnabled,
-    content = { content() },
+    content = dev.keliver.compose.wire.placeSlot("DismissibleNavigationDrawer.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3141,8 +3297,8 @@ public fun PermanentNavigationDrawer(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenPermanentNavigationDrawer1(
-    drawerContent = { drawerContent() },
-    content = { content() },
+    drawerContent = dev.keliver.compose.wire.placeSlot("PermanentNavigationDrawer.drawerContent", drawerContent) { f -> f() },
+    content = dev.keliver.compose.wire.placeSlot("PermanentNavigationDrawer.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3165,13 +3321,14 @@ public fun ModalDrawerSheet(
   val default_drawerContentColor = contentColorFor(drawerContainerColor)
   val default_drawerTonalElevation = DrawerDefaults.ModalDrawerElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val here = androidx.compose.runtime.currentComposer
   GenModalDrawerSheet1(
-    drawerShape = if (drawerShape == default_drawerShape) null else drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
+    drawerShape = if (drawerShape == default_drawerShape) null else drawerShape.atThisPlace(here),
+    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor.atThisPlace(here),
+    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { ColumnScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("ModalDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3196,15 +3353,16 @@ public fun ModalDrawerSheet(
   val default_drawerTonalElevation = DrawerDefaults.ModalDrawerElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val drawerStateWire = drawerState.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenModalDrawerSheet2(
     drawerState = drawerStateWire,
     drawerStateReport = drawerState::onHostReport,
-    drawerShape = if (drawerShape == default_drawerShape) null else drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
+    drawerShape = if (drawerShape == default_drawerShape) null else drawerShape.atThisPlace(here),
+    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor.atThisPlace(here),
+    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { ColumnScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("ModalDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3226,13 +3384,14 @@ public fun DismissibleDrawerSheet(
   val default_drawerContentColor = contentColorFor(drawerContainerColor)
   val default_drawerTonalElevation = DrawerDefaults.DismissibleDrawerElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val here = androidx.compose.runtime.currentComposer
   GenDismissibleDrawerSheet1(
-    drawerShape = drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
+    drawerShape = drawerShape.atThisPlace(here),
+    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor.atThisPlace(here),
+    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { ColumnScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("DismissibleDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3256,15 +3415,16 @@ public fun DismissibleDrawerSheet(
   val default_drawerTonalElevation = DrawerDefaults.DismissibleDrawerElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val drawerStateWire = drawerState.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenDismissibleDrawerSheet2(
     drawerState = drawerStateWire,
     drawerStateReport = drawerState::onHostReport,
-    drawerShape = drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
+    drawerShape = drawerShape.atThisPlace(here),
+    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor.atThisPlace(here),
+    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { ColumnScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("DismissibleDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3286,13 +3446,14 @@ public fun PermanentDrawerSheet(
   val default_drawerContentColor = contentColorFor(drawerContainerColor)
   val default_drawerTonalElevation = DrawerDefaults.PermanentDrawerElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val here = androidx.compose.runtime.currentComposer
   GenPermanentDrawerSheet1(
-    drawerShape = drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
+    drawerShape = drawerShape.atThisPlace(here),
+    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor.atThisPlace(here),
+    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { ColumnScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("PermanentDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3313,16 +3474,17 @@ public fun NavigationDrawerItem(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = NavigationDrawerItemDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenNavigationDrawerItem1(
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("NavigationDrawerItem.label", label) { f -> f() },
     selected = selected,
     onClick = onClick,
-    icon = { icon?.let { f -> f() } },
+    icon = dev.keliver.compose.wire.placeSlot("NavigationDrawerItem.icon", icon) { f -> f() },
     iconPresent = icon != null,
-    badge = { badge?.let { f -> f() } },
+    badge = dev.keliver.compose.wire.placeSlot("NavigationDrawerItem.badge", badge) { f -> f() },
     badgePresent = badge != null,
-    shape = shape,
-    colors = if (colors == default_colors) null else colors,
+    shape = shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.NavigationDrawerItemColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3372,18 +3534,19 @@ public fun Snackbar(
   val default_contentColor = SnackbarDefaults.contentColor
   val default_actionContentColor = SnackbarDefaults.actionContentColor
   val default_dismissActionContentColor = SnackbarDefaults.dismissActionContentColor
+  val here = androidx.compose.runtime.currentComposer
   GenSnackbar1(
-    action = { action?.let { f -> f() } },
+    action = dev.keliver.compose.wire.placeSlot("Snackbar.action", action) { f -> f() },
     actionPresent = action != null,
-    dismissAction = { dismissAction?.let { f -> f() } },
+    dismissAction = dev.keliver.compose.wire.placeSlot("Snackbar.dismissAction", dismissAction) { f -> f() },
     dismissActionPresent = dismissAction != null,
     actionOnNewLine = actionOnNewLine,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    actionContentColor = if (actionContentColor == default_actionContentColor) null else actionContentColor,
-    dismissActionContentColor = if (dismissActionContentColor == default_dismissActionContentColor) null else dismissActionContentColor,
-    content = { content() },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
+    actionContentColor = if (actionContentColor == default_actionContentColor) null else actionContentColor.atThisPlace(here),
+    dismissActionContentColor = if (dismissActionContentColor == default_dismissActionContentColor) null else dismissActionContentColor.atThisPlace(here),
+    content = dev.keliver.compose.wire.placeSlot("Snackbar.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3406,12 +3569,12 @@ public fun SwipeToDismissBox(
   GenSwipeToDismissBox1(
     state = stateWire,
     stateReport = state::onHostReport,
-    backgroundContent = { RowScopeInstance.backgroundContent() },
+    backgroundContent = dev.keliver.compose.wire.placeSlotIn("SwipeToDismissBox.backgroundContent", backgroundContent) { f -> f(RowScopeInstance) },
     enableDismissFromStartToEnd = enableDismissFromStartToEnd,
     enableDismissFromEndToStart = enableDismissFromEndToStart,
     gesturesEnabled = gesturesEnabled,
     onDismiss = { name -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == name }?.let(onDismiss) },
-    content = { RowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("SwipeToDismissBox.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3428,7 +3591,7 @@ public fun SingleChoiceSegmentedButtonRow(
   val default_space = SegmentedButtonDefaults.BorderWidth
   GenSingleChoiceSegmentedButtonRow1(
     space = if (space == default_space) null else space,
-    content = { SingleChoiceSegmentedButtonRowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("SingleChoiceSegmentedButtonRow.content", content) { f -> f(SingleChoiceSegmentedButtonRowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3445,7 +3608,7 @@ public fun MultiChoiceSegmentedButtonRow(
   val default_space = SegmentedButtonDefaults.BorderWidth
   GenMultiChoiceSegmentedButtonRow1(
     space = if (space == default_space) null else space,
-    content = { MultiChoiceSegmentedButtonRowScopeInstance.content() },
+    content = dev.keliver.compose.wire.placeSlotIn("MultiChoiceSegmentedButtonRow.content", content) { f -> f(MultiChoiceSegmentedButtonRowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3467,20 +3630,21 @@ public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.Seg
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = SegmentedButtonDefaults.colors()
   val default_contentPadding = SegmentedButtonDefaults.ContentPadding
+  val here = androidx.compose.runtime.currentComposer
   GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
     selected = selected,
     onClick = onClick,
-    shape = shape,
+    shape = shape.atThisPlace(here),
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SegmentedButtonColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("SegmentedButton.label", label) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.SegmentedButton(
   selected: kotlin.Boolean,
@@ -3494,7 +3658,7 @@ public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.Seg
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   icon: @androidx.compose.runtime.Composable () -> kotlin.Unit = TODO("unreachable"),
   label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design segmented Button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @androidx.compose.runtime.Composable
@@ -3512,20 +3676,21 @@ public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.Segm
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = SegmentedButtonDefaults.colors()
   val default_contentPadding = SegmentedButtonDefaults.ContentPadding
+  val here = androidx.compose.runtime.currentComposer
   GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(
     checked = checked,
     onCheckedChange = onCheckedChange,
-    shape = shape,
+    shape = shape.atThisPlace(here),
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SegmentedButtonColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    label = { label() },
+    label = dev.keliver.compose.wire.placeSlot("SegmentedButton.label", label) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.SegmentedButton(
   checked: kotlin.Boolean,
@@ -3539,7 +3704,7 @@ public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.Segm
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   icon: @androidx.compose.runtime.Composable () -> kotlin.Unit = TODO("unreachable"),
   label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Material Design navigation bar item. */
 @androidx.compose.runtime.Composable
@@ -3556,15 +3721,16 @@ public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = NavigationBarItemDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenRowScopeNavigationBarItem1(
     selected = selected,
     onClick = onClick,
-    icon = { icon() },
+    icon = dev.keliver.compose.wire.placeSlot("NavigationBarItem.icon", icon) { f -> f() },
     enabled = enabled,
-    label = { label?.let { f -> f() } },
+    label = dev.keliver.compose.wire.placeSlot("NavigationBarItem.label", label) { f -> f() },
     labelPresent = label != null,
     alwaysShowLabel = alwaysShowLabel,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.NavigationBarItemColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3574,6 +3740,10 @@ public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
 public object ExposedDropdownMenuDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ItemContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(16f), top = dev.keliver.compose.ui.unit.Dp(0f), end = dev.keliver.compose.ui.unit.Dp(16f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
+
+  @Deprecated("Keliver: `ExposedDropdownMenuDefaults.outlinedTextFieldColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun outlinedTextFieldColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
   /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in a [TextField] within an [ExposedDropdownMenuBox]. */
   @androidx.compose.runtime.Composable
@@ -3618,45 +3788,46 @@ public object ExposedDropdownMenuDefaults {
     errorSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
   ): dev.keliver.compose.material3.TextFieldColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (focusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor)
-    if (unfocusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor)
-    if (disabledTextColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor)
-    if (errorTextColor != (MaterialTheme.colorScheme.onSurface)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor)
-    if (focusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor)
-    if (unfocusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor)
-    if (disabledContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
-    if (errorContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor)
-    if (cursorColor != (MaterialTheme.colorScheme.primary)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor)
-    if (errorCursorColor != (MaterialTheme.colorScheme.error)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor)
-    if (focusedIndicatorColor != (MaterialTheme.colorScheme.primary)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedIndicatorColor)
-    if (unfocusedIndicatorColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedIndicatorColor)
-    if (disabledIndicatorColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[14] = dev.keliver.compose.wire.defaultsArg(disabledIndicatorColor)
-    if (errorIndicatorColor != (MaterialTheme.colorScheme.error)) args[15] = dev.keliver.compose.wire.defaultsArg(errorIndicatorColor)
-    if (focusedLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor)
-    if (unfocusedLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor)
-    if (disabledLeadingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
-    if (errorLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor)
-    if (focusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor)
-    if (unfocusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor)
-    if (disabledTrailingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
-    if (errorTrailingIconColor != (MaterialTheme.colorScheme.error)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor)
-    if (focusedLabelColor != (MaterialTheme.colorScheme.primary)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor)
-    if (unfocusedLabelColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor)
-    if (disabledLabelColor != (MaterialTheme.colorScheme.onSurface)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
-    if (errorLabelColor != (MaterialTheme.colorScheme.error)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor)
-    if (focusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor)
-    if (unfocusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor)
-    if (disabledPlaceholderColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor)
-    if (errorPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor)
-    if (focusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor)
-    if (unfocusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor)
-    if (disabledPrefixColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[34] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor)
-    if (errorPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[35] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor)
-    if (focusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor)
-    if (unfocusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor)
-    if (disabledSuffixColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[38] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor)
-    if (errorSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[39] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor)
-    return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(102, args))
+    val here = androidx.compose.runtime.currentComposer
+    if (focusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor.atThisPlace(here))
+    if (unfocusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor.atThisPlace(here))
+    if (disabledTextColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace(here))
+    if (errorTextColor != (MaterialTheme.colorScheme.onSurface)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor.atThisPlace(here))
+    if (focusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor.atThisPlace(here))
+    if (unfocusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor.atThisPlace(here))
+    if (disabledContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (errorContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor.atThisPlace(here))
+    if (cursorColor != (MaterialTheme.colorScheme.primary)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor.atThisPlace(here))
+    if (errorCursorColor != (MaterialTheme.colorScheme.error)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor.atThisPlace(here))
+    if (focusedIndicatorColor != (MaterialTheme.colorScheme.primary)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedIndicatorColor.atThisPlace(here))
+    if (unfocusedIndicatorColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedIndicatorColor.atThisPlace(here))
+    if (disabledIndicatorColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[14] = dev.keliver.compose.wire.defaultsArg(disabledIndicatorColor.atThisPlace(here))
+    if (errorIndicatorColor != (MaterialTheme.colorScheme.error)) args[15] = dev.keliver.compose.wire.defaultsArg(errorIndicatorColor.atThisPlace(here))
+    if (focusedLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor.atThisPlace(here))
+    if (unfocusedLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (errorLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor.atThisPlace(here))
+    if (focusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor.atThisPlace(here))
+    if (unfocusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
+    if (errorTrailingIconColor != (MaterialTheme.colorScheme.error)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor.atThisPlace(here))
+    if (focusedLabelColor != (MaterialTheme.colorScheme.primary)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor.atThisPlace(here))
+    if (unfocusedLabelColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor.atThisPlace(here))
+    if (disabledLabelColor != (MaterialTheme.colorScheme.onSurface)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (errorLabelColor != (MaterialTheme.colorScheme.error)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor.atThisPlace(here))
+    if (focusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor.atThisPlace(here))
+    if (unfocusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor.atThisPlace(here))
+    if (disabledPlaceholderColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor.atThisPlace(here))
+    if (errorPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor.atThisPlace(here))
+    if (focusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor.atThisPlace(here))
+    if (unfocusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor.atThisPlace(here))
+    if (disabledPrefixColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[34] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor.atThisPlace(here))
+    if (errorPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[35] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor.atThisPlace(here))
+    if (focusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor.atThisPlace(here))
+    if (unfocusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor.atThisPlace(here))
+    if (disabledSuffixColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[38] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor.atThisPlace(here))
+    if (errorSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[39] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor.atThisPlace(here))
+    return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.defaultsCallHere(102, args))
   }
 
   /** Default trailing icon for Exposed Dropdown Menu. */
@@ -3703,10 +3874,22 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TopAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
 
+  @Deprecated("Keliver: `TopAppBarDefaults.centerAlignedTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun centerAlignedTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TopAppBarDefaults.largeTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun largeTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TopAppBarDefaults.mediumTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun mediumTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Creates a [TopAppBarColors] for small [TopAppBar]. */
   @androidx.compose.runtime.Composable
   public fun topAppBarColors(
-  ): dev.keliver.compose.material3.TopAppBarColors = dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(14))
+  ): dev.keliver.compose.material3.TopAppBarColors = dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.defaultsCallHere(14))
 
   /** Creates a [TopAppBarColors] for small [TopAppBar]. */
   @androidx.compose.runtime.Composable
@@ -3719,13 +3902,14 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
     subtitleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.TopAppBarColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
-    if (scrolledContainerColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(scrolledContainerColor)
-    if (navigationIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(navigationIconContentColor)
-    if (titleContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
-    if (actionIconContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(actionIconContentColor)
-    if (subtitleContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(subtitleContentColor)
-    return dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(15, args))
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (scrolledContainerColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(scrolledContainerColor.atThisPlace(here))
+    if (navigationIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(navigationIconContentColor.atThisPlace(here))
+    if (titleContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(titleContentColor.atThisPlace(here))
+    if (actionIconContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(actionIconContentColor.atThisPlace(here))
+    if (subtitleContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(subtitleContentColor.atThisPlace(here))
+    return dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.defaultsCallHere(15, args))
   }
 
   /** A reference: the host reads `TopAppBarDefaults.windowInsets` where the widget renders. */
@@ -3737,24 +3921,28 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
 
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
 public object TooltipDefaults {
-  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `TooltipDefaults.caretShape`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun caretShape(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val caretSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
   public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContainerColor")
+    get() = dev.keliver.compose.wire.defaultsColorHere("TooltipDefaults.plainTooltipContainerColor")
 
   /** A reference: the host reads `TooltipDefaults.plainTooltipContainerShape` where the widget renders. */
   public val plainTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.plainTooltipContainerShape")
+    get() = dev.keliver.compose.wire.defaultsShapeHere("TooltipDefaults.plainTooltipContainerShape")
 
   /** A reference: the host reads `TooltipDefaults.plainTooltipContentColor` where the widget renders. */
   public val plainTooltipContentColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContentColor")
+    get() = dev.keliver.compose.wire.defaultsColorHere("TooltipDefaults.plainTooltipContentColor")
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val plainTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(200f)
@@ -3807,7 +3995,7 @@ public object TooltipDefaults {
   /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
   @androidx.compose.runtime.Composable
   public fun richTooltipColors(
-  ): dev.keliver.compose.material3.RichTooltipColors = dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(93))
+  ): dev.keliver.compose.material3.RichTooltipColors = dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.defaultsCallHere(93))
 
   /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
   @androidx.compose.runtime.Composable
@@ -3818,17 +4006,18 @@ public object TooltipDefaults {
     actionContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.RichTooltipColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
-    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
-    if (titleContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
-    if (actionContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(actionContentColor)
-    return dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(94, args))
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (titleContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(titleContentColor.atThisPlace(here))
+    if (actionContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(actionContentColor.atThisPlace(here))
+    return dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.defaultsCallHere(94, args))
   }
 
   /** A reference: the host reads `TooltipDefaults.richTooltipContainerShape` where the widget renders. */
   public val richTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.richTooltipContainerShape")
+    get() = dev.keliver.compose.wire.defaultsShapeHere("TooltipDefaults.richTooltipContainerShape")
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val richTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(320f)
@@ -3908,7 +4097,7 @@ public fun BottomAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset
 @dev.keliver.compose.KeliverErrorStub
 public fun Checkbox(checked: Any?, onCheckedChange: Any?, checkmarkStroke: Any?, outlineStroke: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame, or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -3932,21 +4121,13 @@ public fun Icon(bitmap: Any?, contentDescription: Any?, modifier: Any? = null, t
 @dev.keliver.compose.KeliverErrorStub
 public fun Label(label: Any?, modifier: Any? = null, interactionSource: Any? = null, isPersistent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame, or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `MaterialTheme` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun MaterialTheme(colorScheme: Any?, shapes: Any? = null, typography: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `ModalWideNavigationRail` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hideOnCollapse: Any? = null, collapsedShape: Any? = null, expandedShape: Any? = null, colors: Any? = null, header: Any? = null, expandedHeaderTopPadding: Any? = null, windowInsets: Any? = null, arrangement: Any? = null, expandedProperties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ProvideTextStyle` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ProvideTextStyle(value: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3988,18 +4169,6 @@ public fun TriStateCheckbox(state: Any?, onClick: Any?, checkmarkStroke: Any?, o
 @dev.keliver.compose.KeliverErrorStub
 public fun VerticalDragHandle(modifier: Any? = null, sizes: Any? = null, colors: Any? = null, shapes: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `contentColorFor` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun contentColorFor(backgroundColor: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `darkColorScheme` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun darkColorScheme(primary: Any? = null, onPrimary: Any? = null, primaryContainer: Any? = null, onPrimaryContainer: Any? = null, inversePrimary: Any? = null, secondary: Any? = null, onSecondary: Any? = null, secondaryContainer: Any? = null, onSecondaryContainer: Any? = null, tertiary: Any? = null, onTertiary: Any? = null, tertiaryContainer: Any? = null, onTertiaryContainer: Any? = null, background: Any? = null, onBackground: Any? = null, surface: Any? = null, onSurface: Any? = null, surfaceVariant: Any? = null, onSurfaceVariant: Any? = null, surfaceTint: Any? = null, inverseSurface: Any? = null, inverseOnSurface: Any? = null, error: Any? = null, onError: Any? = null, errorContainer: Any? = null, onErrorContainer: Any? = null, outline: Any? = null, outlineVariant: Any? = null, scrim: Any? = null, surfaceBright: Any? = null, surfaceContainer: Any? = null, surfaceContainerHigh: Any? = null, surfaceContainerHighest: Any? = null, surfaceContainerLow: Any? = null, surfaceContainerLowest: Any? = null, surfaceDim: Any? = null, primaryFixed: Any? = null, primaryFixedDim: Any? = null, onPrimaryFixed: Any? = null, onPrimaryFixedVariant: Any? = null, secondaryFixed: Any? = null, secondaryFixedDim: Any? = null, onSecondaryFixed: Any? = null, onSecondaryFixedVariant: Any? = null, tertiaryFixed: Any? = null, tertiaryFixedDim: Any? = null, onTertiaryFixed: Any? = null, onTertiaryFixedVariant: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `lightColorScheme` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun lightColorScheme(primary: Any? = null, onPrimary: Any? = null, primaryContainer: Any? = null, onPrimaryContainer: Any? = null, inversePrimary: Any? = null, secondary: Any? = null, onSecondary: Any? = null, secondaryContainer: Any? = null, onSecondaryContainer: Any? = null, tertiary: Any? = null, onTertiary: Any? = null, tertiaryContainer: Any? = null, onTertiaryContainer: Any? = null, background: Any? = null, onBackground: Any? = null, surface: Any? = null, onSurface: Any? = null, surfaceVariant: Any? = null, onSurfaceVariant: Any? = null, surfaceTint: Any? = null, inverseSurface: Any? = null, inverseOnSurface: Any? = null, error: Any? = null, onError: Any? = null, errorContainer: Any? = null, onErrorContainer: Any? = null, outline: Any? = null, outlineVariant: Any? = null, scrim: Any? = null, surfaceBright: Any? = null, surfaceContainer: Any? = null, surfaceContainerHigh: Any? = null, surfaceContainerHighest: Any? = null, surfaceContainerLow: Any? = null, surfaceContainerLowest: Any? = null, surfaceDim: Any? = null, primaryFixed: Any? = null, primaryFixedDim: Any? = null, onPrimaryFixed: Any? = null, onPrimaryFixedVariant: Any? = null, secondaryFixed: Any? = null, secondaryFixedDim: Any? = null, onSecondaryFixed: Any? = null, onSecondaryFixedVariant: Any? = null, tertiaryFixed: Any? = null, tertiaryFixedDim: Any? = null, onTertiaryFixed: Any? = null, onTertiaryFixedVariant: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `minimumInteractiveComponentSize` (modifier in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.minimumInteractiveComponentSize(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
@@ -4014,7 +4183,7 @@ public fun rememberBottomSheetScaffoldState(bottomSheetState: Any? = null, snack
 
 @Deprecated("Keliver: `rememberDrawerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmStateChange': `(androidx.compose.material3.DrawerValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberDrawerState(initialValue: Any?, confirmStateChange: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberDrawerState(initialValue: Any?, confirmStateChange: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberRangeSliderState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4032,13 +4201,13 @@ public fun rememberSliderState(value: Any?, steps: Any? = null, onValueChangeFin
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberStandardBottomSheetState(initialValue: Any? = null, confirmValueChange: Any? = null, skipHiddenState: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberSwipeToDismissBoxState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'positionalThreshold': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberSwipeToDismissBoxState(initialValue: Any?, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberSwipeToDismissBoxState(initialValue: Any? = null, positionalThreshold: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberSwipeToDismissBoxState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmValueChange': `(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberSwipeToDismissBoxState(initialValue: Any?, confirmValueChange: Any? = null, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberSwipeToDismissBoxState(initialValue: Any? = null, confirmValueChange: Any?, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberTopAppBarState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4056,11 +4225,6 @@ public val LocalAbsoluteTonalElevation: Any?
 @Deprecated("Keliver: `LocalMinimumInteractiveComponentEnforcement` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalMinimumInteractiveComponentEnforcement: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalMinimumInteractiveComponentSize` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalMinimumInteractiveComponentSize: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LocalRippleConfiguration` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
@@ -4109,10 +4273,6 @@ public class ChipBorder private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class DefaultTooltipCaretShape private constructor()
 
-@Deprecated("Keliver: `DisplayMode` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DisplayMode private constructor()
-
 @Deprecated("Keliver: `DragHandleColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DragHandleColors private constructor()
@@ -4157,10 +4317,6 @@ public class SearchBarState private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class SearchBarValue private constructor()
 
-@Deprecated("Keliver: `SelectableDates` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SelectableDates
-
 @Deprecated("Keliver: `ShapeDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object ShapeDefaults
@@ -4200,4 +4356,12 @@ public class TimePickerSelectionMode private constructor()
 @Deprecated("Keliver: `VerticalDragHandleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object VerticalDragHandleDefaults
+
+@Deprecated("Keliver: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dynamicLightColorScheme(context: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dynamicDarkColorScheme(context: Any? = null): Nothing = throw UnsupportedOperationException()
 

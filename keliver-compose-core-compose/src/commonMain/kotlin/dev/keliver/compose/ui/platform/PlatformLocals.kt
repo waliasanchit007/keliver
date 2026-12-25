@@ -108,7 +108,8 @@ public class ClipEntry internal constructor(internal val text: String) {
 /** `LocalSoftwareKeyboardController.current`: Compose's is nullable (a host with no keyboard controller); the guest's never is, and a command to such a host fails and is said once. */
 public object LocalSoftwareKeyboardController {
   public val current: SoftwareKeyboardController?
-    @Composable get() = rememberPlatformApi()
+    // A window's is its own, as in Compose.
+    @Composable get() = rememberPlatformApi(ofWindow = true)
 }
 
 /** `LocalUriHandler.current`. */
@@ -198,8 +199,8 @@ private fun commandName(member: Int): String = when (member) {
 
 /** The platform API of this composition, published once composed (and released when no screen asks and nothing waits). */
 @Composable
-internal fun rememberPlatformApi(): PlatformApi {
-  val proxy = rememberPlatformChannel()
+internal fun rememberPlatformApi(ofWindow: Boolean = false): PlatformApi {
+  val proxy = rememberPlatformChannel(ofWindow)
   val presence = LocalKeliverScreenPresence.current ?: return proxy.api
   return remember(proxy, presence) { PlatformApi(proxy, presence) }
 }

@@ -18,6 +18,9 @@
 #   P3  Add 1 three times on Espresso beans: 13, 14, 15, each observed (an XCTest
 #       UI test, ci/m0/ios-tap, attached to the running host), the screen then
 #       reading "On hand: 15"
+#   P3b (local-maven only) a swipe from the edge along a button goes back to the
+#       list without pressing the button, and a second one, with nothing to go
+#       back to, changes nothing
 #   P4  an edit, published as v2, reaches the host: "Stockroom"
 #   P5  a copy of the app publishes with ITS key; the host refuses that bundle
 #   P6  back on this app's relay, its bundle loads again
@@ -30,7 +33,7 @@
 # host framework embedded in an existing SwiftUI app (ci/w2/ios-embed.sh).
 # Then W5's U1: an update applied when the app returns to the foreground
 # (ci/w5/ios-update.sh). Then WS6's crash rollback (ci/ws6/ios-crash.sh):
-# C1-C6 and C8. Then M0's timing marks, in the Debug and Benchmark
+# C1-C6, C8 and C9. Then M0's timing marks, in the Debug and Benchmark
 # builds (ci/m0/ios-timing.sh): T1-T4. Then W8, a signing-key rotation
 # (ci/w8/ios-rotation.sh): K1-K8.
 #
@@ -449,6 +452,12 @@ if [ -n "$TAP_BUILT" ]; then
   tap_run P3 3 12; P3_RC=$?
   xcrun simctl io "$UDID" screenshot "$EV/P3.png" > /dev/null 2>&1
   ax_dump P3
+  # P3b: the guest's back swipe, on this checkout's libraries only (Maven Central's 0.4 line has none).
+  if [ "$LIBRARIES" = local-maven ]; then
+    tap_swipe P3b \
+      && ok "P3b: a swipe from the edge along Receive 10 takes the item screen back to the list and does not press it; a second one changes nothing" \
+      || bad "P3b: the back swipe: $(grep -E 'error: |BackSwipe: |ios-tap: ' "$EV/P3b-swipe.log" | head -3 | cut -c1-200 | tr '\n' ' ')"
+  fi
   kill "$P3_PID" 2>/dev/null; wait "$P3_PID" 2>/dev/null
   swift "$HERE/ocr.swift" "$EV/P3.png" "$EV/P3.ocr.boxes.tsv" > "$EV/P3.ocr.txt" 2>"$EV/P3.ocr.err"
   printf '    P3: %s\n' "$(grep 'On hand' "$EV/P3.ocr.txt" | head -1)"

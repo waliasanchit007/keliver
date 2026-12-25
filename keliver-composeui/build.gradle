@@ -33,6 +33,14 @@ kotlin {
         implementation libs.assertk
       }
     }
+    // RedwoodContent with Compose UI headless on the desktop JVM.
+    jvmTest {
+      dependencies {
+        implementation libs.kotlin.test
+        implementation libs.jetbrains.compose.ui.test
+        implementation rootProject.ext.skikoHostRuntime()
+      }
+    }
     androidMain {
       dependencies {
         implementation libs.androidx.activity.compose

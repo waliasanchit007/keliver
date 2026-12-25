@@ -45,7 +45,7 @@ class CommandLedgerTest {
 
   @Test fun eachGuestScrollStateHasItsOwnId() {
     val x = ScrollState(0)
-    assertEquals(0, x.wire.stateId, "a state with no command sends no id: its wire is as before")
+    assertNotEquals(0, x.wire.stateId, "every state names itself: the places that take it share one host state (§45.9)")
     val y = ScrollState(0)
     // A command is set before the call suspends for its frame.
     val clock = BroadcastFrameClock()

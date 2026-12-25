@@ -1,0 +1,16 @@
+
+// Your app's bridge modules (docs/BRIDGES_HOWTO.md): one line in the app's keliver.portal.json, "bridgeModules": [":bridge"],
+// names modules of the app's own build, and this build takes them from there. Nothing to edit here when that line changes.
+def keliverApp = new File(settingsDir, '@@APP_PATH@@').canonicalFile
+def keliverPortalJson = new File(keliverApp, 'keliver.portal.json')
+def bridgeModules = keliverPortalJson.isFile() ? (new groovy.json.JsonSlurper().parseText(keliverPortalJson.text).bridgeModules ?: []) : []
+if (!(bridgeModules instanceof List) || bridgeModules.any { !(it instanceof String) || !(it ==~ /(:[A-Za-z0-9_.-]+)+/) }) {
+  throw new GradleException("$keliverPortalJson: bridgeModules is a list of Gradle project paths of your app's build, such as [\":bridge\"].")
+}
+def keliverAppSettings = ['settings.gradle', 'settings.gradle.kts'].collect { new File(keliverApp, it) }.findAll { it.isFile() }*.text.join('\n')
+for (m in bridgeModules) {
+  if (!new File(keliverApp, m.substring(1).replace(':', '/')).isDirectory() && !keliverAppSettings.contains(m)) {
+    throw new GradleException("$keliverPortalJson: bridgeModules names $m, which $keliverApp does not have. " +
+      "Create that module and include '$m' in the app's settings, or take it out of bridgeModules.")
+  }
+}

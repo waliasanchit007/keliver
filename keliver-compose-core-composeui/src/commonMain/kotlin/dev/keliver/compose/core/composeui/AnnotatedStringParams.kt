@@ -362,17 +362,21 @@ private fun K_DrawStyle.toCompose(): DrawStyle = when (this) {
   is K_Stroke -> Stroke(
     width = width,
     miter = miter,
-    cap = when (cap) {
-      K_StrokeCap.Round -> StrokeCap.Round
-      K_StrokeCap.Square -> StrokeCap.Square
-      else -> StrokeCap.Butt
-    },
-    join = when (join) {
-      K_StrokeJoin.Round -> StrokeJoin.Round
-      K_StrokeJoin.Bevel -> StrokeJoin.Bevel
-      else -> StrokeJoin.Miter
-    },
+    cap = cap.toCompose(),
+    join = join.toCompose(),
   )
+}
+
+internal fun K_StrokeCap.toCompose(): StrokeCap = when (this) {
+  K_StrokeCap.Round -> StrokeCap.Round
+  K_StrokeCap.Square -> StrokeCap.Square
+  else -> StrokeCap.Butt
+}
+
+internal fun K_StrokeJoin.toCompose(): StrokeJoin = when (this) {
+  K_StrokeJoin.Round -> StrokeJoin.Round
+  K_StrokeJoin.Bevel -> StrokeJoin.Bevel
+  else -> StrokeJoin.Miter
 }
 
 private fun hostTileMode(value: K_TileMode): TileMode = when (value) {

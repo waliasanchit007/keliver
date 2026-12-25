@@ -1,8 +1,7 @@
 // The product's generated core group (docs/MS4_PLAN.md, MS4-01): the host renderers on Compose UI.
 // src/commonMain/…/Generated.kt is generated (each renderer calls the real Compose function); the
 // runtime (children, converters, animated references, lazy lists, press, the retained container) and
-// the extras' renderers are hand-written, copied from the prototype (keliver-compose-gatea-composeui,
-// which keeps its own copy for NF5's measurements until MS4-40). Fixes go to this copy.
+// the extras' renderers are hand-written (first copied from the Gate A prototype, removed by MS4-40).
 import dev.keliver.buildsupport.WasmJs
 import static dev.keliver.buildsupport.TargetGroup.ToolkitComposeUi
 
@@ -13,6 +12,7 @@ redwoodBuild {
 }
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization' // The tests' only: main declares no @Serializable type.
 
 configurations {
   googleSamples { canBeConsumed = false }
@@ -91,10 +91,28 @@ kotlin {
         implementation libs.jetbrains.compose.ui
       }
     }
+    // Back inside a window (WindowBackHandler): the dispatcher Compose's own windows listen on, Android's and the others'.
+    androidMain {
+      dependencies {
+        implementation libs.androidx.activity.compose
+      }
+    }
+    nonAndroidMain {
+      dependsOn commonMain
+      dependencies {
+        implementation libs.androidx.navigationevent.compose
+      }
+    }
+    jvmMain { dependsOn nonAndroidMain }
+    iosMain { dependsOn nonAndroidMain }
+    jsMain { dependsOn nonAndroidMain }
+    wasmJsMain { dependsOn nonAndroidMain }
     // The applier and converters that core shares with a based group's renderers (coil's) are
     // public for generated code only (@RedwoodCodegenApi); core's own code uses them throughout.
     configureEach {
       languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
+      // The renderers and converters read the wire plumbing: codecs, commands.
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
     }
     // The same-source samples, harness and pixel tests (SameSourceTest), and NF1's host tests
     // (LazyScrollTest; OneStatePerWidgetTest and PressHostTest, which are JVM-only in the
@@ -157,6 +175,8 @@ kotlin {
         implementation projects.keliverComposeCoilComposeui
         implementation projects.keliverComposeCallsComposeui
         implementation libs.coil.compose.full
+        // WindowsAndDatesTest sends back to a window through the dispatcher Compose's windows listen on.
+        implementation libs.androidx.navigationevent.compose
         // The native copies' @Preview (the guest copies' is a stand-in).
         implementation libs.jetbrains.compose.ui.tooling.preview
         implementation libs.kotlin.test
@@ -176,6 +196,8 @@ kotlin {
         implementation projects.keliverNav
         // NF5 B2: KindEntryEpochTest runs keliver-nav's prepared screens on this container, through the stock core frame.
         implementation projects.keliverNavCoreFrame
+        // guide/AgentGuideApp.kt, the agent guide's app example, calls an API (its types are @Serializable: the plugin above).
+        implementation projects.keliverHttp
         // SemanticsWireJsonTest decodes a modifier with the Json Treehouse really uses (zipline.json).
         implementation libs.zipline
         // RemoteStubMessageTest compiles guest snippets that must fail with the stubs' messages.
@@ -271,7 +293,7 @@ tasks.matching { it.name == 'jvmTest' }.configureEach {
     .withPropertyName('productLocks').withPathSensitivity(PathSensitivity.RELATIVE)
   // SameSourceFilesTest compares the iOS simulator app's sample data with the tests' (MS4-40 S3): declared, or a
   // cached pass would hide an edit or a deletion of the app's file.
-  inputs.file(rootProject.file('keliver-compose-gatea-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gatea/sample/GateBSamples.kt'))
+  inputs.file(rootProject.file('keliver-compose-gateb-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gateb/sample/GateBSamples.kt'))
     .withPropertyName('simulatorAppData').withPathSensitivity(PathSensitivity.RELATIVE)
   // ProductCorpusFrameGateTest (MS4-36) reads its expected list from the working directory.
   inputs.file('frame-gate.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)

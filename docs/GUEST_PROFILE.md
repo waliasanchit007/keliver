@@ -69,7 +69,9 @@ profile. It is one Kotlin/JS executable
 that composes the three-way benchmark's screens headlessly. The screens (`ThreewayScreens.kt`) and
 data are copied in unchanged from `sample/threeway-guest`.
 
-**The core group measured slower at the move (MS4-40 S2): cause under investigation.**
+**The core group measured slower at the move (MS4-40 S2).** The main cause, found later, is
+`rememberModifierEvents` (each widget stub's modifier handling): about 29 percent of an open (4.17 of
+14.34 ms) in the run that looked for it, and most of the gap to the prototype on each step.
 `:keliver-compose-bench:profileQuickJs`, 30 iterations after 3 warm-up pairs, 3 launches each, QuickJS 2026-06-04,
 on the Mac; step time in ms. "Before" is the prototype's group at `d5c7bb757`, "after" the core group.
 
@@ -953,7 +955,7 @@ channel the first of them killed the simulator test process: `Assertion failed:
   on 292 lines, the unpatched ones differ on 76 and 108.
 - **Published and consumed.** `apply.sh publish` now adds `zipline-iosarm64` and
   `zipline-iossimulatorarm64` (each klib checked to carry `quickjs.bc`). With `use-fork.init.gradle`
-  the repository's iOS host prototype (Gate B, `keliver-compose-gatea-sample-ios`) resolves
+  the repository's iOS host prototype (Gate B, `keliver-compose-gateb-sample-ios`) resolves
   `zipline-iossimulatorarm64:1.28.0 -> 1.28.0-q20260604` (`dependencyInsight`; the rule follows the
   `available-at` of Zipline's root module), and its app links for the simulator and the phone with
   the fork's klibs (the link lines name them), its guest bundle compiled by the fork's compiler
@@ -1481,6 +1483,35 @@ The 10-row window, the viewport-sized first window and press were not part of th
 `./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs
 "-PprofileArgs=serial=plain+0+1,warmup=8,iterations=40,replays=500,label=run" -PprofileOut=<dir>`.
 
+## The modifier chain's cost (2026-12-25)
+
+Every generated widget calls `rememberModifierEvents` for its modifier chain. The function had grown to 6 slot-table groups,
+5 walks over the chain and a snapshot read per widget, also for a chain that holds no event. It was most of what the core
+group cost more than the prototype's. An ordinary widget now pays 1 group, 1 walk and no read (`ModifierEventsCostTest`):
+
+- **One walk.** `chainContents` sorts the elements by type. A chain that holds nothing for the composition leaves the function
+  before the first block that takes a group.
+- **One watcher.** The read is of the composition's channels (`LocalFocusManager`, the platform locals). One widget per
+  composition makes it; design §45.8 says what happens when that widget leaves.
+
+Zipline's QuickJS on the Mac, 5 interleaved rounds of 30 iterations, a fresh engine each, medians of the thread's CPU time in
+ms. The prototype column is the same bench built on the prototype's group.
+
+| Step | before | one walk | and one watcher | change | prototype | gap before | gap left |
+|---|---|---|---|---|---|---|---|
+| open | 16.01 | 13.70 | 12.69 | −21% | 11.09 | 4.92 | 1.60 |
+| back | 63.27 | 55.40 | 51.91 | −18% | 46.74 | 16.53 | 5.17 |
+| first | 76.30 | 68.03 | 61.59 | −19% | 49.18 | 27.12 | 12.41 |
+| heavy open | 52.63 | 45.90 | 42.27 | −20% | 37.25 | 15.38 | 5.02 |
+| back from heavy | 65.34 | 58.18 | 56.12 | −14% | 46.73 | 18.61 | 9.39 |
+
+Each widget also keeps a handle to run itself again (`ChainGenerations.widget`), for the day the watcher leaves. A build without
+the handle was in the same rounds: 12.38, 51.74, 60.28, 41.29 and 53.76 ms, so the handle costs 0–4%, about the size of the
+difference between two rounds of one build.
+
+The three core builds sent the same batches (hash and bytes) for the first screen, the first open and the first back, on both
+details. Not measured: a phone. The bench tool (`compareBundles`, `-PbenchGroup`) is on the branch `spike/core-cost`.
+
 ## How to rerun it
 
 ```
@@ -1535,7 +1566,7 @@ bash scripts/zipline-fork.sh results <work> iosSimulatorArm64Test iosSimulatorAr
 bash scripts/zipline-fork.sh check-bigint-zipline <work>    # bigint-ops.js through Zipline on the JVM and the simulator
 # the iOS host prototype (Gate B) against the fork (after publish, which adds the iOS klibs on a Mac)
 ./gradlew --no-daemon -I zipline-fork/zipline-fork/use-fork.init.gradle \
-  -PziplineForkRepo=<work>/m2 -Pkeliver.gatebIos :keliver-compose-gatea-sample-ios:linkGateBDebugExecutableIosSimulatorArm64
+  -PziplineForkRepo=<work>/m2 -Pkeliver.gatebIos :keliver-compose-gateb-sample-ios:linkGateBDebugExecutableIosSimulatorArm64
 # the threeway sample on the fork (from sample/, after the prototype publish in docs/THREE_WAY_BENCHMARK.md)
 ./gradlew --no-daemon -I ../zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=<work>/m2 -PziplineForkLongAsBigInt -Dmaven.repo.local=<prototype m2> \

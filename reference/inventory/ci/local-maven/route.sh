@@ -73,6 +73,8 @@ lm_publish_modules() {
     echo "dev.keliver:keliver-compose-icons-extended-composeui:"
     # The guest's build applies dev.keliver.compose-manifest (the 0.5 line's scaffolder): the plugin and its marker.
     echo "dev.keliver:keliver-gradle-plugin:"
+    # The Kotlin compiler plugin that dev.keliver.compose-manifest adds to the guest's compilation by coordinate.
+    echo "dev.keliver:keliver-saved-enums-compiler:"
     # MS4-32 slice 3b: the reference app's app component (dev.keliver.app-components and the generator plugins
     # its modules apply). The plugins add these as published coordinates at their own version, which no project
     # dependency of a published module names, so each is a root: the generator (tool mode, MS4-54), the tooling

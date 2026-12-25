@@ -15,7 +15,9 @@
  * manifest below it, or one without a sequence once the floor is above 0, on
  * the network (ManifestPinningHttpClient) and on a cache start. The floor rises
  * only after a load succeeded, so after Zipline verified that sequence's
- * signature. Not protected: a reinstall or cleared app data resets the floor.
+ * signature. A reinstall or cleared app data resets the floor, so a build of the
+ * app also carries the lowest sequence it runs at all ([BundleAudience.minSequence]:
+ * keliver.minSequence on Android, MIN_SEQUENCE on iOS; 0, none, until you set it).
  * One exception, crash rollback (WS6, CrashRollback.kt): the newest bundle that proved healthy
  * on this install may run below the floor, from this install's own copy of its manifest, once
  * every bundle above it that this install loaded was set aside for failing on it.
@@ -45,14 +47,35 @@
  * the levels its HostFeatures.kt declares ([composeLevelsOf]; a group it was built without is level
  * 0), and skips an entry, and refuses a manifest, that needs a higher one, on the paths a bridge
  * takes ([composeProblem], reported as `compose-missing`).
+ *
+ * Whom a bundle is for: the index's channels are not signed, so a manifest says them too, in its
+ * SIGNED metadata ("keliver.channel", `beta` or `beta,stable`), and a host refuses one signed for
+ * neither its own channel nor stable ([channelProblem], `channel`). "keliver.requires" names what a
+ * host must know to run the bundle; an item it does not know refuses the bundle ([requiresProblem],
+ * `requires`), so a check added later holds on the hosts that lack it by refusing there. A manifest
+ * without these fields is held to neither, as before. The three checks of [BundleAudience] are made
+ * on the network, on a cache start and on crash rollback's kept copy ([audienceProblem]).
  */
 package @@PACKAGE@@
 
 import app.cash.zipline.loader.ZiplineHttpClient
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -80,6 +103,114 @@ internal const val LOOKUP_BUDGET_MILLIS = 10_000L
 internal const val MAX_INDEX_BYTES = 1L shl 20
 
 /**
+ * The largest file of a bundle (a manifest or a module) a host downloads, counted after
+ * decompression, and refused while it arrives: Zipline checks a file only once all of it is in
+ * memory, so without this a server could end the app at every start. A production module is well
+ * under 1 MiB. keliver-publish and the relay refuse to publish a larger one.
+ */
+internal const val MAX_DOWNLOAD_BYTES = 8L shl 20
+
+/**
+ * What all files of one load may take in memory together, counted as they arrive ([ArrivingBytes]).
+ * Four download at a time, and Zipline may hold one that arrived until the modules it needs have
+ * loaded, so they are counted for the whole load. A production bundle is about 2 MB. A file is copied
+ * once when it is complete, so for a moment a load can hold up to twice this, 32 MiB.
+ * keliver-publish and the relay refuse to publish a larger bundle.
+ */
+internal const val MAX_LOAD_BYTES = 16L shl 20
+
+/** The largest manifest a host reads: it is parsed here before Zipline has verified it, so it is held to less. */
+internal const val MAX_MANIFEST_BYTES = 1L shl 20
+
+/**
+ * How long one manifest, and one module, may take to arrive in all. A read timeout never trips on a
+ * server that trickles bytes, and the fall-back to the cached bundle runs only on a failure. A
+ * manifest is a few KiB; a module's time allows a slow phone network, where four share the line (a
+ * module that did arrive stays in Zipline's cache for the next try).
+ */
+internal const val MANIFEST_BUDGET_MILLIS = 20_000L
+internal const val MODULE_BUDGET_MILLIS = 90_000L
+
+/**
+ * How long a whole load may take when a good bundle is cached to fall back to: the manifest and
+ * every module together. Without it a server that lets each file arrive just inside its own budget
+ * holds the app on its loading view for as long as all of them take, at every start. 60 s, not less:
+ * what arrived stays in Zipline's cache, so a slow phone network gets a 2 MB bundle over about four
+ * starts (more at 45 s), and nobody waits longer than this for the release they already have. With
+ * nothing cached there is nothing to show instead, so only the files' own budgets hold. The
+ * fall-back has this time again, for what of it is no longer cached ([ManifestPinningHttpClient.pinFallback]).
+ */
+internal const val LOAD_BUDGET_MILLIS = 60_000L
+
+/**
+ * In a load held to [LOAD_BUDGET_MILLIS], how long after its manifest the modules download side by
+ * side. Past it they arrive one at a time: four large modules that share a slow line would each need
+ * the whole budget, none would arrive, and the next start would begin again from nothing.
+ */
+internal const val TOGETHER_MILLIS = 10_000L
+
+/**
+ * How deeply an index or a manifest may nest its objects and arrays (theirs take 5). It is counted
+ * before the JSON is parsed: the parser of the 0.4 line calls itself once per level, so on iOS 100 KB
+ * of '[' ends the app, and a server could do that at every start.
+ */
+internal const val MAX_JSON_DEPTH = 64
+
+/** Why [json], not yet parsed, must not be; null when it may. */
+internal fun jsonDepthProblem(json: String): String? {
+  var depth = 0
+  var inString = false
+  var i = 0
+  while (i < json.length) {
+    when (json[i]) {
+      '"' -> inString = !inString
+      '\\' -> if (inString) i++ // what it escapes: a quote ends no string
+      '{', '[' -> if (!inString && ++depth > MAX_JSON_DEPTH) return "malformed: nested deeper than $MAX_JSON_DEPTH levels"
+      '}', ']' -> if (!inString) depth--
+    }
+    i++
+  }
+  return null
+}
+
+/** The JSON a bundle server sent, parsed only when [jsonDepthProblem] finds none. */
+internal fun parseServed(json: String): JsonElement {
+  jsonDepthProblem(json)?.let { throw IOException(it) }
+  return Json.parseToJsonElement(json)
+}
+
+/** Why a download past [maxBytes] is refused. */
+internal fun tooLarge(url: String, maxBytes: Long): String = "download refused: $url is larger than $maxBytes bytes"
+
+/** Why a download that takes its load past [MAX_LOAD_BYTES] is refused. */
+internal fun loadTooLarge(url: String): String =
+  "download refused: with $url the files of this bundle are larger than $MAX_LOAD_BYTES bytes together"
+
+/**
+ * One download's part of its load's [MAX_LOAD_BYTES]. [ManifestPinningHttpClient] puts it in the
+ * context of each download, and the host's own client [add]s to it as decoded bytes arrive.
+ * Any thread may call it.
+ */
+internal class ArrivingBytes(private val load: MutableStateFlow<Long>) : AbstractCoroutineContextElement(ArrivingBytes) {
+  companion object Key : CoroutineContext.Key<ArrivingBytes>
+
+  /** What this download has added; -1 once it was given up. */
+  private val mine = MutableStateFlow(0L)
+
+  /** [count] more bytes arrived. False: the load may not hold them, so the download must end. */
+  fun add(count: Long): Boolean {
+    if (mine.getAndUpdate { if (it < 0) it else it + count } < 0) return false
+    return load.updateAndGet { it + count } <= MAX_LOAD_BYTES
+  }
+
+  /** The download failed, or was given up: what it held no longer counts. */
+  fun giveUp() {
+    val held = mine.getAndUpdate { -1 }
+    if (held > 0) load.update { it - held }
+  }
+}
+
+/**
  * The base channel. An entry without a channel is on it, and every host takes it:
  * a host built for another channel (HostConfig / BuildConfig, W4.4) takes that
  * channel's entries AND stable's, so it is never behind stable.
@@ -90,7 +221,88 @@ internal const val DEFAULT_CHANNEL = "stable"
  * Constraint keys this host understands (W4.5). An entry carrying any other is
  * skipped, so a constraint added later never reaches a host that can't honour it.
  */
-private val KNOWN_CONSTRAINTS = setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")
+private val KNOWN_CONSTRAINTS = setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose", "requires")
+
+/**
+ * What this build of the app runs, whatever the (unsigned) index or a reset floor says: bundles for
+ * its [channel] or stable, at [minSequence] or above. Set it to the newest sequence you have
+ * published when you build a release of the app, so that no install of it, new or reset, can be
+ * given an older bundle. 0: no minimum.
+ */
+internal data class BundleAudience(val channel: String = DEFAULT_CHANNEL, val minSequence: Long = 0)
+
+/** The manifest metadata key naming the channels a bundle was signed for, comma-separated. */
+internal const val CHANNEL_METADATA_KEY = "keliver.channel"
+
+/** The manifest metadata key naming what a host must know to run the bundle, comma-separated. */
+internal const val REQUIRES_METADATA_KEY = "keliver.requires"
+
+/**
+ * What a `keliver.requires` item may name on this host: the signed fields it enforces. A later host
+ * adds a name here with the check it stands for; every host without the name refuses the bundle.
+ */
+internal val HOST_REQUIREMENTS = setOf("sequence", "channel", "bridges", "engine", "compose")
+
+private val CHANNEL_NAME = Regex("[a-z0-9][a-z0-9-]{0,31}")
+private val REQUIREMENT = Regex("[a-z0-9][A-Za-z0-9._@-]{0,63}")
+
+/** Why a bundle at [sequence] is below what this build runs ([BundleAudience.minSequence]), or null. */
+internal fun minSequenceProblem(sequence: Long?, minSequence: Long): String? = when {
+  minSequence <= 0 -> null
+  sequence == null -> "rollback refused: the manifest carries no signed sequence, and this app build runs none below $minSequence"
+  sequence < minSequence -> "rollback refused: sequence $sequence is below $minSequence, the lowest this app build runs"
+  else -> null
+}
+
+/** Why a bundle signed for [value] (a manifest's "keliver.channel"; null: it says none) is not for a host on [channel], or null. */
+internal fun channelProblem(value: String?, channel: String): String? {
+  if (value == null) return null
+  val signedFor = value.split(',')
+  return when {
+    !signedFor.all { CHANNEL_NAME.matches(it) } -> "channel refused: malformed $CHANNEL_METADATA_KEY"
+    // As an index entry is taken: this host's own channel, and stable, which every host takes.
+    signedFor.none { it == channel || it == DEFAULT_CHANNEL } ->
+      "channel refused: the bundle is signed for ${signedFor.joinToString(" and ")}; this host takes " +
+        (if (channel == DEFAULT_CHANNEL) channel else "$channel and $DEFAULT_CHANNEL")
+    else -> null
+  }
+}
+
+/** Why a bundle that requires [value] (a manifest's "keliver.requires"; null: nothing) must not run on this host, or null. */
+internal fun requiresProblem(value: String?, known: Set<String> = HOST_REQUIREMENTS): String? {
+  if (value == null || value.isEmpty()) return null
+  val items = value.split(',')
+  if (!items.all { REQUIREMENT.matches(it) }) return "requires refused: malformed $REQUIRES_METADATA_KEY"
+  val unknown = items.filter { it !in known }.ifEmpty { return null }
+  return "requires refused: the bundle requires ${unknown.joinToString(" and ")}, which this host does not know (a newer build of the app may)"
+}
+
+/** Why a bundle whose manifest has [metadata] is not for this build of the app ([audience]), or null when it is. */
+internal fun audienceProblem(metadata: Map<String, String>, audience: BundleAudience): String? =
+  minSequenceProblem(manifestSequence(metadata), audience.minSequence)
+    ?: channelProblem(metadata[CHANNEL_METADATA_KEY], audience.channel)
+    ?: requiresProblem(metadata[REQUIRES_METADATA_KEY])
+
+/**
+ * A manifest's metadata, read from its JSON before Zipline has verified it: used only to refuse. A
+ * value that is not a string reads as one no field accepts, never as absent.
+ */
+internal fun manifestMetadata(manifestJson: String): Map<String, String> = runCatching {
+  ((parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject).orEmpty()
+    .mapValues { (_, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000" }
+}.getOrElse { emptyMap() }
+
+/**
+ * The last good manifest URL a start may treat as cached, or null when nothing this install has run
+ * (its floor is the highest) reaches this build's [minSequence]: the app was updated past it, and
+ * its cached bundle would only be refused, again at every start ([lastGoodForEngine] says why that
+ * must count as nothing cached).
+ */
+internal fun lastGoodForMinimum(lastGood: String?, floor: Long, minSequence: Long, log: (String) -> Unit = {}): String? {
+  if (lastGood == null || floor >= minSequence) return lastGood
+  log("the cached bundle (last loaded from $lastGood) is not used: this app build runs no sequence below $minSequence, and the highest run here is $floor")
+  return null
+}
 
 /**
  * NF2: the engine every bundle published before NF2 was compiled for (Zipline 1.28.0's QuickJS
@@ -131,12 +343,18 @@ internal fun lastGoodForEngine(lastGood: String?, recordedEngine: String?, hostE
 }
 
 /**
- * NF2: the release crash rollback goes back to ([kept]), when its kept manifest is for [hostEngine];
- * null otherwise (a kept bundle from before an update to another engine), as when none is kept.
+ * NF2: the release crash rollback goes back to ([kept]), when its kept manifest is for [hostEngine]
+ * and for this build of the app ([audience]); null otherwise (a kept bundle from before an update to
+ * another engine, channel or minimum sequence), as when none is kept.
  */
-internal fun keptForEngine(kept: KeptBundle?, hostEngine: String, log: (String) -> Unit = {}): KeptBundle? {
+internal fun keptForEngine(
+  kept: KeptBundle?,
+  hostEngine: String,
+  audience: BundleAudience = BundleAudience(),
+  log: (String) -> Unit = {},
+): KeptBundle? {
   if (kept == null) return null
-  val problem = engineProblem(manifestEngine(kept.manifest), hostEngine) ?: return kept
+  val problem = engineProblem(manifestEngine(kept.manifest), hostEngine) ?: audienceProblem(manifestMetadata(kept.manifest), audience) ?: return kept
   log("crash rollback: the kept bundle of sequence ${kept.sequence} is not used: $problem")
   return null
 }
@@ -156,7 +374,7 @@ internal fun engineProblem(bundleEngine: String?, hostEngine: String): String? {
 
 /** A manifest's "keliver.engine", read from its JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestEngine(manifestJson: String): String? = runCatching {
-  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val metadata = (parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject
   val value = metadata?.get(ENGINE_METADATA_KEY) ?: return@runCatching null
   // Present but not a string: malformed, never "the default engine".
   (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000"
@@ -287,7 +505,7 @@ internal fun manifestBridgeProblem(value: String?, served: Map<String, HostBridg
 
 /** A manifest's `keliver.bridges`, read from its JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestBridges(manifestJson: String): String? = runCatching {
-  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val metadata = (parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject
   val value = metadata?.get(BRIDGES_METADATA_KEY) ?: return@runCatching null
   // Present but not a string: malformed, never "needs none".
   (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000"
@@ -377,7 +595,7 @@ internal fun manifestComposeProblem(value: String?, have: Map<String, Int>, lega
 
 /** A manifest's `keliver.compose`, read from its JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestCompose(manifestJson: String): String? = runCatching {
-  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val metadata = (parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject
   val value = metadata?.get(COMPOSE_METADATA_KEY) ?: return@runCatching null
   // Present but not a string: malformed, never "needs none".
   (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000"
@@ -410,7 +628,7 @@ internal fun manifestSequence(metadata: Map<String, String>): Long? =
 
 /** The same, read from a manifest's JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestSequence(manifestJson: String): Long? = runCatching {
-  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val metadata = (parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject
   (metadata?.get(SEQUENCE_METADATA_KEY) as? JsonPrimitive)?.takeIf { it.isString }?.content
 }.getOrNull()?.takeIf { SEQUENCE_TEXT.matches(it) }?.toLong()
 
@@ -446,6 +664,8 @@ internal data class IndexPick(val sequence: Long, val manifestPath: String, val 
  *   as an unmet constraint is.
  * - `compose` (MS4-23): each generated group (and the values lock) at a level, all of which this
  *   host's [HostFacts.compose] must meet ([composeProblem]).
+ * - `requires`: names of checks a host must know, all of them in [HOST_REQUIREMENTS]
+ *   ([requiresProblem] holds the signed manifest to the same).
  */
 internal fun pickFromIndex(
   indexJson: String,
@@ -457,7 +677,7 @@ internal fun pickFromIndex(
   // The hosts stop reading past MAX_INDEX_BYTES; this holds for any other caller.
   // (A string longer than that in chars is longer in UTF-8 bytes too.)
   if (indexJson.length > MAX_INDEX_BYTES) throw IOException("the index is larger than $MAX_INDEX_BYTES bytes")
-  val root = Json.parseToJsonElement(indexJson) as? JsonObject ?: throw IOException("the index is not a JSON object")
+  val root = parseServed(indexJson) as? JsonObject ?: throw IOException("the index is not a JSON object")
   val format = (root["format"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
   if (format != 1) throw IOException("index format $format is not 1")
   val entries = root["entries"] as? JsonArray ?: throw IOException("the index has no entries")
@@ -520,6 +740,10 @@ private fun admits(constraints: JsonObject, sequence: Long, facts: HostFacts): B
     val needed = indexCompose(constraints["compose"]) ?: return false
     if (composeProblem(needed, facts.compose) != null) return false
   }
+  if ("requires" in constraints) {
+    val required = constraints["requires"] as? JsonArray ?: return false
+    if (!required.all { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content in HOST_REQUIREMENTS }) return false
+  }
   return true
 }
 
@@ -563,7 +787,7 @@ private fun indexBridges(element: Any?): Map<String, NeededBridge>? {
  */
 internal fun indexStartPolicy(indexJson: String, channel: String = DEFAULT_CHANNEL): String? = runCatching {
   if (indexJson.length > MAX_INDEX_BYTES) return@runCatching null
-  val root = Json.parseToJsonElement(indexJson) as? JsonObject ?: return@runCatching null
+  val root = parseServed(indexJson) as? JsonObject ?: return@runCatching null
   val byChannel = root[START_POLICY_INDEX_KEY] as? JsonObject ?: return@runCatching null
   fun valueFor(c: String) = (byChannel[c] as? JsonPrimitive)?.takeIf { it.isString }?.content
   valueFor(channel) ?: valueFor(DEFAULT_CHANNEL)
@@ -580,7 +804,10 @@ internal fun manifestPathOk(path: String): Boolean =
  * the host started). Both checks run on the
  * very bytes Zipline then verifies and loads, so there is no second fetch to
  * differ from the first. They only ever refuse: a sequence read here is not yet
- * verified, so it never raises the floor. Every other download is unchanged.
+ * verified, so it never raises the floor. Every other download is only held to its
+ * time ([MANIFEST_BUDGET_MILLIS], [MODULE_BUDGET_MILLIS], and [limitLoad]'s for a
+ * whole load); [delegate], each host's own client, holds every one to
+ * [MAX_DOWNLOAD_BYTES], and all of a load to [MAX_LOAD_BYTES], as they arrive.
  *
  * [crash] (WS6) refuses a set-aside sequence there too. [pinLocal] serves the
  * bundle crash rollback goes back to from this install's own copy, not the network.
@@ -604,6 +831,9 @@ internal class ManifestPinningHttpClient(
   private val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
   /** MS4-32 R1: whether this host renders the legacy schema; when not, a manifest without `keliver.compose` is refused. */
   private val legacy: Boolean = HOST_SERVES_LEGACY,
+  /** This build's channel and lowest sequence; a manifest for neither is refused ([audienceProblem]). */
+  private val audience: BundleAudience = BundleAudience(),
+  private val timeSource: TimeSource = TimeSource.Monotonic,
   private val bridges: () -> Map<String, HostBridge> = { emptyMap() },
 ) : ZiplineHttpClient() {
   /** Manifest URL -> the sha256 the index holds it to (null: the floor only). Copied on write. */
@@ -614,6 +844,39 @@ internal class ManifestPinningHttpClient(
 
   /** The manifest each pinned URL last served, after its checks (WS6 keeps the one that proves healthy). Copied on write. */
   @Volatile private var served: Map<String, ByteString> = emptyMap()
+
+  /** The time of the load in progress, when it is held to one in all ([limitLoad]). */
+  @Volatile private var limit: LoadLimit? = null
+
+  /** What the files of the load in progress hold ([MAX_LOAD_BYTES]); a new one with each load. */
+  @Volatile private var loadBytes = MutableStateFlow(0L)
+
+  /**
+   * Hold the load about to start to [LOAD_BUDGET_MILLIS] in all: a good bundle is cached, and the
+   * host falls back to it when this load fails. Until [loadDone], or the next [pin], [pinFallback]
+   * or [pinLocal].
+   */
+  fun limitLoad() {
+    limit = LoadLimit(timeSource)
+  }
+
+  /**
+   * [pin] the fall-back to the last good bundle, with a deadline of its own ([LOAD_BUDGET_MILLIS]):
+   * the record says it ran here, not that its files are still in Zipline's cache (Zipline does not
+   * say which are), so what is missing comes from the network, most likely from the same server.
+   */
+  fun pinFallback(manifestUrl: String) {
+    pin(manifestUrl, null)
+    limitLoad()
+    // A manifest from the cache is no download, so the count to TOGETHER_MILLIS starts here; one
+    // from the network starts it again when it arrives.
+    limit?.manifestArrived()
+  }
+
+  /** The load came to its end: a later one (a restart after a crash) is not held to its time. */
+  fun loadDone() {
+    limit = null
+  }
 
   /**
    * WS6: serve [kept]'s manifest for its URL from this install's own copy (crash rollback goes
@@ -626,6 +889,8 @@ internal class ManifestPinningHttpClient(
    * manifest URL (keliver-publish writes each to `v<N>/`).
    */
   fun pinLocal(kept: KeptBundle) {
+    limit = null
+    loadBytes = MutableStateFlow(0L)
     local = mapOf(kept.manifestUrl to kept)
   }
 
@@ -644,6 +909,8 @@ internal class ManifestPinningHttpClient(
    * hash: the last good bundle's URL) keeps a hash the URL is already held to.
    */
   fun pin(manifestUrl: String, sha256: String?) {
+    limit = null
+    loadBytes = MutableStateFlow(0L)
     pinned = pinned + (manifestUrl to (sha256 ?: pinned[manifestUrl]))
     local = local.filterKeys { it == manifestUrl } // WS6: the kept manifest serves only until another URL is pinned
   }
@@ -654,23 +921,28 @@ internal class ManifestPinningHttpClient(
   override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
     local[url]?.let { kept ->
       if (manifestSequence(kept.manifest) != kept.sequence) throw IOException("the kept manifest for $url is not sequence ${kept.sequence}")
+      audienceProblem(manifestMetadata(kept.manifest), audience)?.let { throw IOException(it) }
       manifestBridgeProblem(manifestBridges(kept.manifest), bridges())?.let { throw IOException(it) }
       manifestComposeProblem(manifestCompose(kept.manifest), compose, legacy)?.let { throw IOException(it) }
       engineProblem(manifestEngine(kept.manifest), engine)?.let { throw IOException(it) }
       return kept.manifest.encodeUtf8().also { served = served + (url to it) }
     }
-    val body = delegate.download(url, requestHeaders)
+    val body = fetch(url, requestHeaders)
     val pinned = pinned
     if (url in pinned) {
+      if (body.size > MAX_MANIFEST_BYTES) throw IOException(tooLarge(url, MAX_MANIFEST_BYTES))
       val sha256 = pinned[url]
       if (sha256 != null) {
         val actual = body.sha256().hex()
         if (actual != sha256) throw IOException("manifest sha256 mismatch: $url is $actual, the index says $sha256")
       }
       val json = body.utf8()
+      // Before anything parses it, here or in Zipline.
+      jsonDepthProblem(json)?.let { throw IOException("the manifest $url is $it") }
       val sequence = manifestSequence(json)
       rollbackProblem(sequence, floor())?.let { throw IOException(it) }
       crash?.setAsideProblem(sequence)?.let { throw IOException(it) }
+      audienceProblem(manifestMetadata(json), audience)?.let { throw IOException(it) }
       manifestBridgeProblem(manifestBridges(json), bridges())?.let { throw IOException(it) }
       // MS4-23: before Zipline downloads any module, which this host could not render.
       manifestComposeProblem(manifestCompose(json), compose, legacy)?.let { throw IOException(it) }
@@ -681,11 +953,68 @@ internal class ManifestPinningHttpClient(
     return body
   }
 
+  /** [url] from the network, within its own budget and what is left of the load's ([limitLoad]). */
+  private suspend fun fetch(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+    val limit = limit
+    if (url in pinned) {
+      loadBytes = MutableStateFlow(0L) // a manifest starts a load
+      return fetchWithin(limit.leftOf(MANIFEST_BUDGET_MILLIS), url, requestHeaders).also { limit?.manifestArrived() }
+    }
+    if (limit == null) return fetchWithin(MODULE_BUDGET_MILLIS, url, requestHeaders)
+    // One module at a time holds the line, and is never interrupted. The others download beside it
+    // for TOGETHER_MILLIS; then they wait for the line and start again, alone.
+    if (!limit.line.tryLock()) {
+      withTimeoutOrNull(limit.leftTogether()) { counted(url, requestHeaders) }?.let { return it }
+      limit.line.lock()
+    }
+    try {
+      return fetchWithin(limit.leftOf(MODULE_BUDGET_MILLIS), url, requestHeaders)
+    } finally {
+      limit.line.unlock()
+    }
+  }
+
+  private suspend fun fetchWithin(budget: Long, url: String, requestHeaders: List<Pair<String, String>>): ByteString =
+    withTimeoutOrNull(budget) { counted(url, requestHeaders) }
+      ?: throw IOException("download timed out: $url did not arrive within $budget ms")
+
+  /** [url] from [delegate], which counts what arrives into this load's [MAX_LOAD_BYTES]. */
+  private suspend fun counted(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+    val arriving = ArrivingBytes(loadBytes)
+    var arrived = false
+    try {
+      return withContext(arriving) { delegate.download(url, requestHeaders) }.also { arrived = true }
+    } finally {
+      if (!arrived) arriving.giveUp()
+    }
+  }
+
   override suspend fun openDevelopmentServerWebSocket(
     url: String,
     requestHeaders: List<Pair<String, String>>,
   ): Flow<String> = delegate.openDevelopmentServerWebSocket(url, requestHeaders)
 }
+
+/** One load's time in all ([LOAD_BUDGET_MILLIS]), from now. */
+private class LoadLimit(private val timeSource: TimeSource) {
+  private val end: TimeMark = timeSource.markNow() + LOAD_BUDGET_MILLIS.milliseconds
+
+  @Volatile private var togetherEnd: TimeMark = end
+
+  /** Held by the one module download that nothing but its time interrupts. */
+  val line = Mutex()
+
+  fun manifestArrived() {
+    togetherEnd = timeSource.markNow() + TOGETHER_MILLIS.milliseconds
+  }
+
+  fun left(): Long = (-end.elapsedNow()).inWholeMilliseconds.coerceAtLeast(0)
+
+  fun leftTogether(): Long = minOf(left(), (-togetherEnd.elapsedNow()).inWholeMilliseconds.coerceAtLeast(0))
+}
+
+/** The smaller of [budget] and what is left of the load; [budget] when the load is not limited. */
+private fun LoadLimit?.leftOf(budget: Long): Long = if (this == null) budget else minOf(budget, left())
 
 /**
  * Why a bundle in Zipline's cache (a verified manifest at [sequence]) must not run on a cache
@@ -700,7 +1029,7 @@ internal fun cachedBundleProblem(sequence: Long?, floor: Long, crash: CrashGuard
 /**
  * Why a bundle in Zipline's cache (its verified manifest's [metadata]) must not run on a cache start
  * (MS4-32 slice 1; both hosts' AcceptCachedBundle ask it): the floor and a set-aside sequence
- * ([cachedBundleProblem]), B4's bridge check, NF2's engine check, then MS4-23's generated-API levels
+ * ([cachedBundleProblem]), whom the bundle is for ([audienceProblem]), B4's bridge check, NF2's engine check, then MS4-23's generated-API levels
  * ([manifestComposeProblem]: a missing level, or, when the host does not render the legacy schema
  * ([legacy] false), a manifest with no `keliver.compose` field). Null: the cache may be used.
  */
@@ -712,7 +1041,9 @@ internal fun cachedManifestProblem(
   engine: String,
   compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
   legacy: Boolean = HOST_SERVES_LEGACY,
+  audience: BundleAudience = BundleAudience(),
 ): String? = cachedBundleProblem(manifestSequence(metadata), floor, crash)
+  ?: audienceProblem(metadata, audience)
   ?: manifestBridgeProblem(metadata[BRIDGES_METADATA_KEY], bridges)
   ?: engineProblem(metadata[ENGINE_METADATA_KEY], engine)
   ?: manifestComposeProblem(metadata[COMPOSE_METADATA_KEY], compose, legacy)
@@ -757,12 +1088,60 @@ internal fun reportReason(outcome: String, detail: String): String {
     // MS4-23: a generated group (or level) this host does not render, or a malformed keliver.compose.
     "compose refused" in d -> "compose-missing"
     "engine refused" in d -> "engine"
+    // A file past MAX_DOWNLOAD_BYTES (or a manifest past MAX_MANIFEST_BYTES); one out of time is "network", below.
+    "download refused" in d -> "too-large"
+    // An index or a manifest nested past MAX_JSON_DEPTH, never parsed.
+    "malformed: nested" in d -> "malformed"
+    // Signed for another channel, or requiring a check this host does not have.
+    "channel refused" in d -> "channel"
+    "requires refused" in d -> "requires"
     "signature" in d || "verif" in d -> "signature"
     "lookup failed" in d || "nothing is cached" in d -> "lookup-failed"
     listOf("timeout", "timed out", "connect", "unreachable", "resolve", "unknownhost", "network", "offline", "reset").any { it in d } -> "network"
     else -> "other"
   }
 }
+
+/**
+ * What a log line says of [e]: its message in a debug build ([debugBuild]), its class alone in any
+ * other. A guest's exception can quote what it was handling (a JSON parser's error quotes the answer,
+ * so a name or a phone number), and a release build's log ends up in bug reports. The app still gets
+ * the whole text (KeliverHost.reports / Keliver.onReport), to send where it chooses.
+ */
+internal fun failureForLog(e: Throwable, debugBuild: Boolean): String {
+  val name = e::class.simpleName ?: "an exception"
+  return if (debugBuild) e.message ?: name else name
+}
+
+/**
+ * What a log line says of why the host refused a bundle, or could not get one: the whole [reason] in a
+ * debug build, its category ([reportReason], a fixed set) in any other, because the text can carry a
+ * URL or quote the bundle server's answer.
+ */
+internal fun refusalForLog(reason: String, debugBuild: Boolean): String =
+  if (debugBuild) reason else reportReason("", reason).ifEmpty { "other" }
+
+/** [refusalForLog] in brackets, for the end of a line's clause; nothing when no [reason] is known. */
+internal fun reasonForLog(reason: String?, debugBuild: Boolean): String =
+  if (reason == null) "" else " (${refusalForLog(reason, debugBuild)})"
+
+/** [failureForLog] for a failed lookup or load, with the category of its text in a release build. */
+internal fun loadFailureForLog(e: Throwable, debugBuild: Boolean): String {
+  val said = failureForLog(e, debugBuild)
+  return if (debugBuild) said else "$said, ${refusalForLog(e.message.orEmpty(), false)}"
+}
+
+/** What the bundle server sent, for the end of a log line: [before] and [answer] in a debug build, nothing in any other. */
+internal fun answerForLog(before: String, answer: String, debugBuild: Boolean, after: String = ""): String =
+  if (debugBuild) before + answer + after else ""
+
+private val URL_IN_LOG = Regex("""[A-Za-z][A-Za-z0-9+.-]*://\S*[^\s)'";,]""")
+
+/**
+ * [line] as a log may have it: whole in a debug build; in any other each URL in it is `<url>`. Both
+ * hosts' own lines go through it, so that none names the bundle server or a bundle in a release build.
+ */
+internal fun urlsForLog(line: String, debugBuild: Boolean): String = if (debugBuild) line else URL_IN_LOG.replace(line, "<url>")
 
 /*
  * W8, signing-key rotation (docs/KEY_ROTATION.md). A host trusts this app's key

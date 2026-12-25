@@ -135,7 +135,7 @@ class ComposeWidgetCatalogSnapshotTest {
     assertTrue(ComposeWidgetCatalog.parseCatalog(ComposeCatalog.appGroupDocuments(packaged, null)).widgets.none { it.type.startsWith("dev.keliver.compose.material3.TimeInput#") })
     // icons-extended carries no metadata, so it is accepted and adds nothing.
     assertEquals(listOf("core"), groups(ComposeCatalog.appGroupDocuments(packaged, listOf("core", "icons-extended"))))
-    assertFailsWith<IllegalArgumentException> { ComposeCatalog.appGroupDocuments(packaged, listOf("core", "gatea")) }
+    assertFailsWith<IllegalArgumentException> { ComposeCatalog.appGroupDocuments(packaged, listOf("core", "unknown")) }
     assertFailsWith<IllegalArgumentException> { ComposeCatalog.appGroupDocuments(packaged, listOf("core", "coil", "core")) }
     assertFailsWith<IllegalArgumentException> { ComposeCatalog.appGroupDocuments(packaged, listOf("coil")) }
   }

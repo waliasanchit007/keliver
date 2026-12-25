@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { equal, ok } from '../lib/assert.mjs';
-import { sleep } from '../lib/browser.mjs';
+import { sleep, until } from '../lib/browser.mjs';
 import { changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
 import { diffFraction } from '../lib/png.mjs';
 import { clickTextRow, L, outlineTypes, SRC, T } from '../lib/vocab.mjs';
@@ -80,13 +80,13 @@ async function componentUndoOrder({ page, editor, relay, fixtureDir, log }, forg
   await page.reload();
   await page.waitFor(`document.querySelectorAll('.tree-row').length > 0`, { timeout: 60000 });
   await sleep(1000);
+  await editor.settle(); // the relay's history for the screen is asked for on load
   const b = await editor.undoRedo();
   log(`Undo on the screen, after a reload: ${JSON.stringify(b.undo)}`);
   ok(/SummaryCard/.test(b.undo?.title ?? ''), `Undo's tooltip names SummaryCard (${b.undo?.title})`);
   await page.undoKey();
   await expectBytes(componentFile, componentOriginal, 'the first undo did not give SummaryCard.kt back');
   ok(fs.readFileSync(screenFile, 'utf8').includes('"Field station!"'), 'the older screen edit is still there');
-  await sleep(600);
   await page.undoKey();
   await expectBytes(screenFile, screenOriginal, 'the second undo did not give overview.kt back');
 }
@@ -327,6 +327,7 @@ export default [
       await sleep(1500);
       await page.screenshot('F1-keys-after-refusal');
       equal((await editor.outline()).length, rows, 'Backspace/Delete after the refusal deleted no node');
+      await editor.settle(); // a key that did reach the tree is written by now
       equal(changedSources(pristine, snapshot(fixtureDir)), [], 'no source file changed');
 
       // Pointing at the tree again, Delete deletes the selection; Undo gives the file back byte for byte.
@@ -386,7 +387,8 @@ export default [
         equal((await editor.outline())[0]?.type, 'Column', "the outline is the screen's");
       } finally {
         fs.writeFileSync(file, text);
-        await sleep(1500);
+        await until(async () => JSON.parse(await relay.get('/components?project=default')).some((c) => c.name === 'CountBadge'),
+          'the relay never read CountBadge.kt as restored');
       }
     },
   },

@@ -184,6 +184,7 @@ internal object ComposeValues {
     }
     if (handValue != null) return Read.Ok(encode(type, handValue))
     // A border a `*Defaults` factory makes (`ButtonDefaults.outlinedButtonBorder(enabled = false)`) is a factory call below.
+    ownIconReason(x, type)?.let { return Read.No(it) }
     if (type in HAND_VALUE_TYPES && type != BORDER_STROKE) {
       return Read.No("`${x.text.oneLine()}` is not a ${type.substringAfterLast('.')} the ED0 value table reads")
     }
@@ -295,7 +296,7 @@ internal object ComposeValues {
       ARRANGEMENT_V -> spellArrangement(j, V_ARRANGEMENTS, V_ALIGNMENTS)
       PADDING_VALUES -> spellPadding(j)
       CONTENT_SCALE -> spellNamed("ContentScale", "dev.keliver.compose.ui.layout", CONTENT_SCALES, ContentScaleCodec.fromJson(j))
-      IMAGE_VECTOR -> spellIcon(ImageVectorCodec.fromJson(j).name)
+      IMAGE_VECTOR -> spellIcon(j)
       FILTER_QUALITY -> spellNamed("FilterQuality", GRAPHICS, FILTER_QUALITIES, FilterQualityCodec.fromJson(j))
       INTRINSIC_SIZE -> spellNamed("IntrinsicSize", "dev.keliver.compose.foundation.layout", INTRINSIC_SIZES, IntrinsicSizeCodec.fromJson(j))
       TOGGLEABLE_STATE -> spellNamed("ToggleableState", "dev.keliver.compose.ui.state", TOGGLEABLE_STATES, ToggleableStateCodec.fromJson(j))
@@ -306,7 +307,7 @@ internal object ComposeValues {
         Spelled("BorderStroke(${width.text}, ${color.text})", setOf("dev.keliver.compose.foundation.BorderStroke") + width.imports + color.imports)
       }
       PAINTER -> when (val p = PainterCodec.fromJson(j)) {
-        is VectorPainter -> spellIcon(p.image.name).let { Spelled("rememberVectorPainter(${it.text})", it.imports + "$GRAPHICS.vector.rememberVectorPainter") }
+        is VectorPainter -> spellIcon(j.jsonObject.getValue("vec")).let { Spelled("rememberVectorPainter(${it.text})", it.imports + "$GRAPHICS.vector.rememberVectorPainter") }
         is ColorPainter -> spellColor(p.color).let { Spelled("ColorPainter(${it.text})", it.imports + "$GRAPHICS.painter.ColorPainter") }
         else -> error("no spelling for the painter $p")
       }
@@ -1490,6 +1491,16 @@ internal object ComposeValues {
     return ImageVector((theme + p.last()).joinToString("."))
   }
 
+  /** Why an icon that is not one of `Icons` is not read: Kotlin code of the app's makes it, and the editor runs none. */
+  private fun ownIconReason(x: KtExpression, type: String): String? {
+    val icon = when (type) {
+      IMAGE_VECTOR -> x
+      PAINTER -> call(x)?.takeIf { it.receiver == null && it.name == "rememberVectorPainter" && it.args.size == 1 }?.arg(0, "image")
+      else -> null
+    } ?: return null
+    return "`${icon.text.oneLine().take(60)}` is not one of `Icons`: an icon the app's own code builds (`ImageVector.Builder`) is drawn on the device and in the compiled preview, not on this canvas"
+  }
+
   private fun encode(type: String, value: Any): String {
     @Suppress("UNCHECKED_CAST")
     val codec: JsonCodec<Any> = when (type) {
@@ -1754,7 +1765,9 @@ internal object ComposeValues {
     }
   }
 
-  private fun spellIcon(name: String): Spelled {
+  private fun spellIcon(j: JsonElement): Spelled {
+    require(j !is JsonObject) { "no spelling for an icon the app's own code builds" }
+    val name = ImageVectorCodec.fromJson(j).name
     val theme = name.substringBeforeLast('.')
     val icon = name.substringAfterLast('.')
     val pkg = "dev.keliver.compose.material.icons." + theme.split('.').joinToString(".") { it.lowercase() }

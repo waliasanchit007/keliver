@@ -33,6 +33,8 @@ kotlin {
     }
     configureEach {
       languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
+      // A state's commands on the wire (FrameOrigins.kt).
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
     }
   }
 }

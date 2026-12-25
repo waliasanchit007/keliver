@@ -83,6 +83,8 @@ class GeneratorTest {
     assertEquals("dev.keliver.compose.ui.graphics.ColorCodec", codecFq("dev.keliver.compose.ui.graphics.Color"))
     assertEquals("dev.keliver.compose.ui.HorizontalAlignmentCodec", codecFq("dev.keliver.compose.ui.Alignment.Horizontal"))
     assertEquals("dev.keliver.compose.foundation.layout.VerticalArrangementCodec", codecFq("dev.keliver.compose.foundation.layout.Arrangement.Vertical"))
+    // The editor's canvas did not compile with Popup's `offset`: this type has a serializer, and no codec.
+    assertEquals("dev.keliver.compose.ui.unit.IntOffsetSerializer", codecFq("dev.keliver.compose.ui.unit.IntOffset"))
   }
 
   @Test fun editorMetadataHasWhatED0Reads() {
@@ -192,37 +194,11 @@ class GeneratorTest {
     assertTrue(values.startsWith(header("core")), values.lineSequence().take(2).joinToString("\n"))
   }
 
-  @Test fun theProductCoreGroupIsGeneratedBesideThePrototype() {
-    // MS4-01: every prototype declaration is in the product's groups (core, and coil since MS4-03), so
-    // the prototype keeps building on core's values. MS4-06: except the overloads Compose now hides,
-    // which the prototype keeps because Gate A's guests send their tags; the product's fresh locks
-    // have no older guest, and a hidden overload needs an entry it already had.
+  @Test fun theProductCoreGroupDependsOnNoLegacySchema() {
     val core = loadConfig(File("core.json"))
-    val coil = loadConfig(File("coil.json"))
-    val gatea = loadConfig(File("gatea.json"))
     assertEquals("core", core.group)
     assertEquals("dev.keliver.compose.core", core.schemaPackage)
-    assertEquals(
-      listOf(
-        "androidx.compose.foundation.clickable(enabled,onClickLabel,role,onClick)",
-        "androidx.compose.material3.Text(text,modifier,color,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)",
-      ),
-      gatea.declarations - (core.declarations + coil.declarations).toSet(),
-      "prototype declarations missing from the product",
-    )
-    // MS4-09: the product generates what the prototype still has as an error stub (`Scaffold`: a slot with a parameter).
-    assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet() - core.declarations.toSet())
-    // The product also carries the remote-object runtime (MS4-43, G2); the prototype has none.
-    // (and the slot placeholder a slot that places a composable needs, MS4-09)
-    assertEquals(gatea.extras, core.extras - "RemoteObject" - "SlotPlaceholder" - "AnimatedContent" - "Crossfade" - "InlineContent" - "SharedTransitionLayout" - "ContentEpoch" - "EntrySection")
-    // ...and the recorded draw scopes (MS4-22, G3) and focus (MS4-44), which the prototype never had.
-    assertEquals(
-      gatea.extraModifiers,
-      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement", "RevealsPrepared", "EntryKind", "RevealBack", "PlatformCommands", "Interaction"),
-    )
-    // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
     assertEquals(emptyList(), core.dependencies, "core depends on no legacy schema")
-    assertTrue(gatea.dependencies.any { it.second == "dev.keliver.material.KeliverMaterial" })
   }
 
   @Test fun theProductConfigsKeepNoHiddenOverload() {
@@ -618,10 +594,10 @@ class GeneratorTest {
       return Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
     }
     val row = hostOf("LazyRow")
-    assertTrue("val lazyHost_content = rememberLazyHost(state, vertical = false)\n" in row, row)
+    assertTrue("val lazyHost_content = rememberLazyHost(state, vertical = false, shape = shape_content)\n" in row, row)
     assertTrue("flingBehavior = lazyHost_content.fling," in row, "the generated lazy list passes the host's predicting fling")
     val column = hostOf("LazyColumn")
-    assertTrue("val lazyHost_content = rememberLazyHost(state)\n" in column, column)
+    assertTrue("val lazyHost_content = rememberLazyHost(state, shape = shape_content)\n" in column, column)
     assertTrue("flingBehavior = lazyHost_content.fling," in column)
   }
 
@@ -793,6 +769,11 @@ class GeneratorTest {
     assertTrue("  private var count_contentAfter by mutableIntStateOf(0)\n" in lazy, lazy)
     assertTrue("  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }\n" in lazy, lazy)
     assertFalse(Regex("p_content(Before|After)").containsMatchIn(lazy), lazy)
+    // §56: the sticky indexes and the pinned headers go to the list's own shape, whose states the list reads where it measures.
+    assertTrue("  private val shape_content = LazyShape()\n" in lazy, lazy)
+    assertTrue("  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }\n" in lazy, lazy)
+    assertTrue("  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }\n" in lazy, lazy)
+    assertFalse("contentSpans" in lazy, "a list has no spans")
     assertTrue("  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }\n" in lazy, lazy)
     // The counts are read only inside the list's content lambda, which Compose runs in a derived
     // state: that state, not the renderer, is invalidated when they change.
