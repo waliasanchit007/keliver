@@ -185,3 +185,5 @@ Changes since:
 - All four, deliberately (the last two points of #620's review): on Android one host or process moves the guest database and the
   others wait for it (`GuestDatabase.kt`); on both platforms the folders are synced before a start deletes the journals of a move
   that was stopped (`GuestDatabase.kt`, `IosSqlHost.kt`, `IosSqlHostTest.kt`). Rewritten with `--write-manifests`.
+- `ios.sha256` and `ios-embed.sha256`, deliberately (#624): a test only. `IosSqlHostTest.kt` makes Apple's SQLite write a part of the
+  killed app's open transaction, which it had not. Rewritten with `--write-manifests`.
