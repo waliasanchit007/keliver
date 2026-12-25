@@ -47,6 +47,8 @@ internal object HostFeatures {
   /**
    * What the guest is told: [implemented], without the HTTP service's levels when this host binds no HostHttp (no API base:
    * `keliver.apiBaseUrl` on Android, `API_BASE_URL` in HostConfig.kt on iOS). It is the one service that depends on a setting.
+   * **If you bind a HostHttp of your own without an API base, pass `httpBound = true` to KeliverSpec** (KeliverHost.kt,
+   * MainViewController.kt), or guests refuse to send requests with bytes or repeated names.
    */
   fun declaredWith(httpBound: Boolean): Set<String> =
     if (httpBound) implemented else implemented.filterNotTo(LinkedHashSet()) { it.startsWith("keliver.hostHttp@") }

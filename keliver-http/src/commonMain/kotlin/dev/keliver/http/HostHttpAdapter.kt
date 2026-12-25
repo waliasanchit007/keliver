@@ -17,6 +17,7 @@
 
 package dev.keliver.http
 
+import app.cash.zipline.ZiplineApiMismatchException
 import app.cash.zipline.ZiplineException
 import dev.keliver.capabilities.GuestHostFeatures
 import dev.keliver.capabilities.HOST_HTTP_DEFAULT_TIMEOUT_SECONDS
@@ -108,7 +109,10 @@ internal suspend fun HostHttpProvider.sendChecked(request: HttpRequest): HttpRes
     withTimeoutOrNull(limit) { if (listener == null) execute(request) else executeWithProgress(request, listener) }
       ?: throw HostHttpFailed(HostHttpFailureKind.Timeout, "the ${request.method} got no whole answer within $limit")
   } catch (e: ZiplineException) {
-    throw HostHttpFailed.fromHostMessage(e.message) ?: unnamed(e)
+    throw HostHttpFailed.fromHostMessage(e.message) ?: noService(e) ?: unnamed(e)
+  } catch (e: ZiplineApiMismatchException) {
+    // It is no ZiplineException, though a guest may get one with the same text. Another mismatch (a call the host's service does not have) says what it is itself.
+    throw noService(e) ?: e
   } finally {
     listener?.stop()
   }
@@ -179,18 +183,20 @@ private fun sayNoProgress(why: String) =
   println("keliver-http: withRequestProgress hears nothing, and the request is made without it: $why")
 
 /**
- * A failure of a host that throws no [HostHttpFailed] (the 0.4 line's, or an app's own): only the thrown class is told. A host
- * that binds no HTTP service at all is Zipline's to notice, at the first call: that one names the setting.
+ * The failure when nothing is bound under the service's name: never, or closed or collected since. Zipline notices that at the
+ * call, in the same words for each, so the message says both. Null when [e] is about something else.
  */
+private fun noService(e: Exception): HostHttpFailed? {
+  if (NO_SERVICE !in e.message.orEmpty().lineSequence().first()) return null
+  return HostHttpFailed(
+    HostHttpFailureKind.Refused,
+    "this app's host has no HTTP service, or the service was closed. Keliver's hosts have it while $API_BASE_IS_SET",
+  ).apply { addSuppressed(e) }
+}
+
+/** A failure of a host that throws no [HostHttpFailed] (the 0.4 line's, or an app's own): only the thrown class is told. */
 private fun unnamed(e: ZiplineException): HostHttpFailed {
-  val first = e.message.orEmpty().lineSequence().first()
-  if (NO_SERVICE in first) {
-    return HostHttpFailed(
-      HostHttpFailureKind.Refused,
-      "this app's host has no HTTP service. Keliver's hosts have it while $API_BASE_IS_SET",
-    ).apply { addSuppressed(e) }
-  }
-  val thrown = first.substringBefore(':').takeIf { CLASS_NAME.matches(it) }
+  val thrown = e.message.orEmpty().lineSequence().first().substringBefore(':').takeIf { CLASS_NAME.matches(it) }
   return HostHttpFailed(HostHttpFailureKind.Other, "the host threw ${thrown ?: "an exception"}").apply { addSuppressed(e) }
 }
 

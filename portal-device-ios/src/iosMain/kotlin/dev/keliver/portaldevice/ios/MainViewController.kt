@@ -180,9 +180,9 @@ private fun initializeTreehouseApp(): TreehouseApp<PortalPresenter> {
     override val manifestUrl = manifestFlow.filterNotNull()
     override val serializersModule = EmptySerializersModule()
 
-    // The relay's replay reads every field of a request (bytes, repeated names).
+    // The relay's replay reads every field of a request (bytes, repeated names); the SQL database is bound below.
     override val hostFeatures: Set<String>
-      get() = setOf(dev.keliver.capabilities.HOST_HTTP_FEATURE_2)
+      get() = setOf(dev.keliver.capabilities.HOST_HTTP_FEATURE_2, "keliver.hostSql@1")
 
     override suspend fun bindServices(treehouseApp: TreehouseApp<PortalPresenter>, zipline: Zipline) {
       zipline.bind<HostApi>("HostApi", IosHostApi())

@@ -193,7 +193,7 @@ class HostHttpLevelTest {
       val unbound = failed("${prefix}no such service (service closed?)\n\tcalled service:\n\t\tHostHttp\n\tavailable services:\n\t\tstorage")
       assertEquals(HostHttpFailureKind.Refused, unbound.kind)
       assertEquals(
-        "HostHttp refused: this app's host has no HTTP service. Keliver's hosts have it while their API base is set: " +
+        "HostHttp refused: this app's host has no HTTP service, or the service was closed. Keliver's hosts have it while their API base is set: " +
           "keliver.apiBaseUrl on Android, API_BASE_URL in HostConfig.kt on iOS",
         unbound.message,
       )
