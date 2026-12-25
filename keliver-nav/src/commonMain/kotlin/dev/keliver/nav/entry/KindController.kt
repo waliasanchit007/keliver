@@ -256,20 +256,31 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   var timeSource: TimeSource = TimeSource.Monotonic
 
   /**
-   * A call's limit in ms of guest work (provisional: 100 on the A12); over twice it, the kind is [tooSlow]. What the
-   * time covers: the frame callback that runs the call (the plan's step), NOT the emit that applies its nodes later.
+   * A call's limit in ms of guest work (provisional: 100 on the A12). A preparation with a call over twice it is a strike
+   * against its kind ([SLOW_PREPARATIONS_TO_MARK] of them in a row mark it, [tooSlow]). What the time covers: the frame
+   * callback that runs the call (the plan's step), NOT the emit that applies its nodes later.
    */
   var callLimitMillis: Long = CALL_LIMIT_MILLIS
 
   /**
    * Kinds marked too slow: [SLOW_PREPARATIONS_TO_MARK] preparations in a row each had a call over twice the limit. Not
-   * prepared again this session (Q6). The slow call that completes the mark keeps a finished entry for the next tap;
-   * an unfinished one is dropped.
+   * prepared again (Q6) until the app next returns to the front ([forgetSlowPreparations]). The slow call that completes
+   * the mark keeps a finished entry for the next tap; an unfinished one is dropped. Snapshot state: the idle policy's
+   * search for a kind to prepare reads it, and wakes when a mark goes.
    */
-  val tooSlow: MutableSet<KeliverNavKind<R, *>> = HashSet()
+  val tooSlow: SnapshotStateList<KeliverNavKind<R, *>> = mutableStateListOf()
 
   /** Preparations in a row, per kind, that had a call over twice the limit; a preparation without one starts it over. */
   private val slowPreparations = HashMap<KeliverNavKind<R, *>, Int>()
+
+  /**
+   * The app returned to the front: every mark and strike goes. The limit is wall-clock time, so a busy stretch (a slow
+   * or hot phone, a cold start) must not cost a kind its preparation for as long as the app lives.
+   */
+  fun forgetSlowPreparations() {
+    slowPreparations.clear()
+    tooSlow.clear()
+  }
 
   /** True while a call runs: the gate must never be asked then (a test's check). */
   var callRunning: Boolean = false
@@ -373,7 +384,8 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
 
   /**
    * Runs the next call, if the gate allows (it is asked here, before EVERY call, and never while one runs):
-   * ONE call. Returns whether a call ran. A call over twice the limit marks its kind [tooSlow] and drops the entry.
+   * ONE call. Returns whether a call ran. A call over twice the limit is a strike against its kind and drops the entry
+   * unless it is complete; the second strike in a row marks the kind [tooSlow].
    */
   fun runNextCall(): Boolean {
     val entry = nextCall() ?: return false
@@ -395,7 +407,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     safe.prepareCall(entry.kind, index, millis)
     if (millis > 2 * callLimitMillis) {
       // Q6 (two strikes, 2026-12-23): a preparation with a call over twice the limit is one strike (however many of its calls
-      // were slow); the kind is marked for the session at the second strike in a row. A slow call is always reported; the
+      // were slow); the kind is marked at the second strike in a row (until the next return to the front). A slow call is always reported; the
       // entry that has an unfinished plan is dropped (the kind is prepared again under the usual policy unless marked), a
       // complete one is kept for the next tap (a tap pays nothing for it).
       var marked = false
@@ -502,7 +514,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       ?: return null
     if (entry.phase == KindPhase.Parked && entry.parkPending && bindOnlyComposedParks) {
       composeParkNow(entry)
-      if (entry.phase == KindPhase.Disposed) return null // a leaked park, reported as one
+      if (entry.phase == KindPhase.Disposed) return null // the check dropped it, and said why
     }
     val ready = entry.phase == KindPhase.Prepared ||
       (entry.phase == KindPhase.Parked && (!entry.parkPending || !bindOnlyComposedParks))
@@ -583,9 +595,16 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     if (entry.parkReported.size < entry.compositions.size) return
     entry.parkPending = false
     entry.parkReported.clear()
-    val leaked = entry.parkRecord?.leaked() ?: 0
+    val record = entry.parkRecord
+    val leaked = record?.leaked() ?: 0
     entry.parkRecord = null
-    if (leaked > 0) {
+    // The coroutine of the visit that is running this check: it is the one that called `navigate` (a `pop()`, then a
+    // `navigate`), so it is alive only because it has not returned yet.
+    val running = if (leaked > 0) entry.compositions.mapNotNull { it.held.running } else emptyList()
+    if (running.isNotEmpty() && record!!.leaked(besides = running) == 0) {
+      // Whether it ends cannot be known yet, so the entry is not bound (the route opens inline); not counted as a leak.
+      dispose(entry, KeliverNavDropReason.Tap)
+    } else if (leaked > 0) {
       leakedParks++
       dispose(entry, KeliverNavDropReason.LeakedPark, leaked = true)
     } else {
