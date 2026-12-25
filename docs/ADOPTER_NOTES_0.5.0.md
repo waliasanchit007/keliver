@@ -72,7 +72,7 @@ the CHANGELOG's "What you write that Compose does not have".
 - **What a screen saves.** `rememberSaveable` and the back stack survive a rotation and a process death on Android, as in
   Compose ([`DEVICE_HOST.md`](DEVICE_HOST.md), "What a screen saves"). Three things to know:
   - mark your routes `@Serializable`, as Navigation asks too, or the stack starts again;
-  - an **enum** needs nothing; a class of your own needs a `Saver`, and the guest's log says so, with the line to write,
+  - an **enum** needs nothing (two rare cases do, and the log names them); a class of your own needs a `Saver`, and the guest's log says so, with the line to write,
     as the screen first composes. `keliver.savedEnums=false` in `gradle.properties` turns the enum step off;
   - a function of your own that is generic in the route (`fun <R : Any> App(start: R)`) must be `inline` with a
     `reified R`, or pass `routeSerializer = …`; otherwise it does not compile.
