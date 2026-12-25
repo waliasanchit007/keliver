@@ -170,3 +170,7 @@ Changes since:
   `HostConfig.kt` (`PORTAL_DEBUG_PUBLIC_KEY_HEX`, empty), `build.gradle` and `MainViewController.kt` on iOS. The
   fall-back to the last good bundle has a deadline of its own (`BundleIndex.kt`, `pinFallback`). Rewritten with
   the selftests' `--write-manifests`.
+- All four, deliberately (#592 and #598 landed together). The line "trying again: …" names an exception's class and
+  category only in a release build, as the host's other lines do: `StartPolicy.kt`'s `loadNotLoadedAgain` hands over what was
+  thrown (`onThrown`) and not a text, so `StartPolicyTest.kt`, `KeliverHost.kt` and `MainViewController.kt` move with it.
+  `KeliverTiming.kt` does the same in a Benchmark build. No other behaviour changes. Rewritten with `--write-manifests`.
