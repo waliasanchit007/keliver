@@ -57,7 +57,7 @@ import org.junit.Test
 
 /**
  * MS4-33 slice 1, the golden screens on a real Android device or emulator: each generated corpus sample (the same
- * 537 samples MS4-05a's CorpusTest renders on the JVM and the iOS simulator) is drawn natively and then through
+ * samples MS4-05a's CorpusTest renders on the JVM and the iOS simulator) is drawn natively and then through
  * the guest (the real protocol into the generated host renderers) IN THE SAME PLACE: one activity window, one slot at
  * the same position, one run of the activity's own frame clock. The two pictures are compared pixel by pixel and the
  * two UNMERGED semantics trees by [SemanticsOracle].
@@ -89,6 +89,9 @@ class CorpusGoldenAndroidTest {
     val overlayIds = nativeCorpusOverlays.map { it.id }.toSet() +
       nativeCorpus.map { it.id }.filter { it.startsWith("Dialog(") || it.startsWith("Popup(") } +
       nativeCorpusPickers.map { it.id }.filter { it.startsWith("DatePickerDialog(") || it.startsWith("TimePickerDialog(") }
+    // The two copies are generated together, so a list missing from both would still match (review of #640).
+    val lists = mapOf("core" to nativeCorpus, "pickers" to nativeCorpusPickers, "overlays" to nativeCorpusOverlays, "icons" to nativeIconCorpus)
+    assertEquals("a list of the corpus is empty", emptyList<String>(), lists.filterValues { it.isEmpty() }.keys.toList())
     val rows = mutableListOf<String>()
     val failed = mutableListOf<String>()
     val compared = mutableListOf<Pair<String, Int>>()
@@ -333,8 +336,8 @@ class CorpusGoldenAndroidTest {
     /** Extra frames after the fixed ones, at most, for a picture to stop changing. */
     const val SETTLE_EXTRA = 20
 
-    /** The corpus has 537 samples today; fewer than this is a corpus that failed to load, not a verdict. */
-    const val MIN_SAMPLES = 500
+    /** The corpus has 608 samples (2026-12-26); fewer than this is a corpus that failed to load, not a verdict. */
+    const val MIN_SAMPLES = 600
 
     /**
      * Samples whose pixels differ on Android between native Compose and the guest: sample id → (the bound on differing pixels, the cause).

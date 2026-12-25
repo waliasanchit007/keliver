@@ -8,7 +8,7 @@ name: Corpus golden screens
 # The control sample must differ on each (a native sample against another mode's guest sample, and a host that drops an
 # accessibility label), or the run fails: a comparison that cannot see a difference proves nothing.
 # The results artifact lists every sample with its pixel and its semantics verdict per platform (results.tsv, and the
-# job summary's counts). Manual dispatch and nightly; ci.yml does not run it (an emulator for 537 samples is
+# job summary's counts). Manual dispatch and nightly; ci.yml does not run it (an emulator for 600 samples is
 # minutes, and the iOS corpus already runs in the nightly full build; this is the one that names each verdict).
 
 on:
