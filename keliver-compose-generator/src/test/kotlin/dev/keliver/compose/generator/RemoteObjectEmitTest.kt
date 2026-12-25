@@ -230,6 +230,50 @@ class RemoteObjectEmitTest {
     assertTrue("askedAheadArguments" in wrong.message.orEmpty(), wrong.message)
   }
 
+  /**
+   * Design §58: a class made by two `remember*` functions (config `moreFactories`). Each has its guest function; the host calls the one
+   * whose own argument is on the wire, and the lock types the arguments of both.
+   */
+  @Test fun aStateMadeByTwoFunctions() {
+    val fq = "androidx.compose.material3.SheetState"
+    fun emitBoth(entry: String): Pair<RemoteObjectEmitter.Result, Lock> {
+      val builder = LockBuilder(Lock("t"))
+      val cfg = Config(
+        "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+        enumDefaultFactories = listOf("androidx.compose.material3.rememberStandardBottomSheetState"),
+        moreFactories = listOf(entry),
+      )
+      return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf("$fq#rememberModalBottomSheetState")) to builder.build()
+    }
+    val (result, lock) = emitBoth("$fq#rememberStandardBottomSheetState|initialValue=currentValue|isVisible=currentValue!=Hidden")
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    assertTrue("public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false" in guest, guest)
+    val standard = guest.substringAfter("public fun rememberStandardBottomSheetState(")
+    assertTrue(standard.startsWith("initialValue: dev.keliver.compose.material3.SheetValue = SheetValue.PartiallyExpanded"), standard)
+    // The sheet's position comes back after a process death, and what follows from it is right before the host's first report.
+    assertTrue("put(\"initialValue\", peek(" in standard, standard)
+    assertTrue("!= \"Hidden\"))" in standard, standard)
+    assertTrue("if (\"initialValue\" in wire.init) {\n        androidx.compose.material3.rememberStandardBottomSheetState(" in host, host)
+    assertTrue("} else {\n        androidx.compose.material3.rememberModalBottomSheetState(" in host, host)
+    // Compose refuses a sheet that starts hidden and may not be hidden.
+    assertTrue("contentOrNull != \"Hidden\"" in host.substringAfter("skipHiddenState = "), host)
+    val types = lock.remotes.getValue(fq).types
+    assertEquals("androidx.compose.material3.SheetValue", types["@init.initialValue"])
+    assertEquals("kotlin.Boolean", types["@init.skipPartiallyExpanded"])
+    assertEquals("SheetValue.PartiallyExpanded", lock.remotes.getValue(fq).defaults["@init.initialValue"])
+    // A second function the host could not tell from the first is a mistake in the config.
+    val same = assertFailsWith<IllegalStateException> { emitBoth("$fq#rememberModalBottomSheetState") }
+    assertTrue("no argument of its own" in same.message.orEmpty(), same.message)
+  }
+
+  @Test fun aStateHolderSaysWhatCrossesForIt() {
+    val holder = StateHolder.parse("a.ScaffoldState|rememberScaffoldState|sheet:a.SheetState|bar:a.BarState")
+    assertEquals("sheet", holder.crossing.name)
+    assertEquals(listOf("a.SheetState", "a.BarState"), holder.parts.map { it.type })
+    assertFailsWith<IllegalArgumentException> { StateHolder.parse("a.ScaffoldState|rememberScaffoldState") }
+  }
+
   @Test fun aCommandThatReturnsAnEnumCrossesItsResult() {
     val (result, _) = emit(listOf("androidx.compose.material3.SnackbarHostState#<init>"))
     val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
@@ -388,8 +432,8 @@ class RemoteObjectEmitTest {
     // §45.9: `layoutInfo` of the two grids and of `PagerState` are observed JSON fields (`jsonFields`): 82 observed, 33 stubs.
     assertEquals(listOf(82, 27, 7, 15, 33), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
-    // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState and MutableInteractionSource
-    // wait for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState
+    // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState only holds two others (`stateHolders`, §58) and
+    // MutableInteractionSource waits for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState
     // (`#<init>`, and a `SnackbarResult` result), and adds PullToRefreshState, the 20th class.
     val waiting = STATES.filter { fq -> generated.none { it.fq == fq } }.map { it.substringAfterLast('.') }
     assertEquals(

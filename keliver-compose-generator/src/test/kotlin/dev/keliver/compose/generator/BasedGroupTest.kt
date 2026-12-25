@@ -64,18 +64,18 @@ class BasedGroupTest {
   }
 
   /**
-   * A type the base declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR level: `BottomSheetScaffoldState`) cannot
-   * be named in a signature, so the group's parameter is `Any?` as for a type the base lacks. `ModalBottomSheetProperties` and
-   * `DpOffset` are classes of the values module (§58), so the sheet's `properties` and a menu's `offset` name them.
+   * A type the base declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR level: `ModalWideNavigationRailProperties`)
+   * cannot be named in a signature, so a group's parameter of it is `Any?`. `ModalBottomSheetProperties` and `DpOffset` are classes of
+   * the values module, and the overlays declare `BottomSheetScaffoldState` themselves (§58): the base has no stub of any of them.
    */
   @Test fun aTypeTheBaseDeclaresOnlyAsAnErrorStubIsAnyInTheGroup() {
     val overlays = File("../keliver-compose-material3-overlays-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedOverlays.kt").readText()
-    assertFalse(Regex("""^\s+\w+: [\w.]*\bBottomSheetScaffoldState\b""", RegexOption.MULTILINE).containsMatchIn(overlays), "an error stub is not a parameter type")
-    assertTrue("scaffoldState: Any? = null," in overlays)
+    assertTrue("scaffoldState: dev.keliver.compose.material3.BottomSheetScaffoldState = rememberBottomSheetScaffoldState()," in overlays)
     assertTrue("offset: dev.keliver.compose.ui.unit.DpOffset = DpOffset(0.dp, 0.dp)," in overlays)
     assertTrue("properties: dev.keliver.compose.material3.ModalBottomSheetProperties = ModalBottomSheetProperties()," in overlays)
     val stubs = baseErrorStubClasses(BASE_GUEST.split(File.pathSeparator).map(::File))
-    assertTrue("BottomSheetScaffoldState" in stubs["dev.keliver.compose.material3"].orEmpty(), stubs.keys.toString())
+    assertTrue("ModalWideNavigationRailProperties" in stubs["dev.keliver.compose.material3"].orEmpty(), stubs.keys.toString())
+    assertFalse("BottomSheetScaffoldState" in stubs["dev.keliver.compose.material3"].orEmpty(), "the group's own class has no stub in the base")
     assertFalse("ModalBottomSheetProperties" in stubs["dev.keliver.compose.material3"].orEmpty(), "a values class has no stub")
     assertFalse("Text" in stubs["dev.keliver.compose.material3"].orEmpty(), "a generated widget is not an error stub")
   }
