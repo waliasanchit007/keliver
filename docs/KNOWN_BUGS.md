@@ -1237,9 +1237,13 @@ What stays different from Compose:
   viewport as laid out, which NF5's recorder reads.
 - **The offset fraction is lost on restore (L5).** `initialItem=currentItem` restores the item, not an uncontained carousel's
   position inside it: it comes back at the item's start.
-- **Other scoped modifiers still apply first (M2).** Only the carousel's masks apply at their place in the guest's chain; `weight`,
-  `align`, `matchParentSize` and the lazy and pager item modifiers (`fillParentMax*`, `animateItem`) still apply ahead of the
-  unscoped ones, so `padding(8.dp).fillParentMaxWidth()` differs from Compose. A follow-up moves them (design §35).
+- **Scoped modifiers and their place in the chain (M2): FIXED for `fillParentMax*` in 0.5.0** (`fix/fill-parent-in-place`,
+  2026-12-25, design §35). A list item's `fillParentMaxWidth`, `Height` and `Size` were applied ahead of the other modifiers, so
+  `padding(8.dp).fillParentMaxWidth()` was narrower than in Compose, and one on a widget nested in the item (in a `Column`) did nothing.
+  They now apply at their place, on the nearest item's scope. `weight`, `align`, `alignByBaseline`, `matchParentSize` and `animateItem`
+  still apply first, which draws the same: they only give the parent data (`ModifierPlacesTest` compares each with Compose).
+  A pager's and a grid's items have no `fillParentMax*` in Compose. `menuAnchor` is still applied first and does differ: U62.
+  A widget that is not generated (an app's own) still takes `fillParentMax*` first: it does not walk the chain.
 - `CarouselDefaults.multiBrowseFlingBehavior` has no named error stub: a guest that calls it gets an unresolved reference, not
   the message (not checked against the jar; `noSnapFlingBehavior` and `singleAdvanceFlingBehavior` have stubs).
 - Google's five carousel samples stay `android-only` (`R.drawable`, `stringResource`, `activity`); same-source tests stand in.

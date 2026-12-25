@@ -599,7 +599,8 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
         } else {
           val decoration = decorator?.decorate(widget.modifier) ?: Modifier
           // A window's child observes the host's input, last in the chain: where the child is, not where it was put.
-          val placed = decoration.applyScoped(widget.modifier, scope).observeHostInput(hostInput, widget)
+          // A generated renderer applies `fillParentMax*` and the masks at their place (`applyGenerated`, §35); another widget takes them here.
+          val placed = decoration.applyScoped(widget.modifier, scope, inPlaceToo = widget !is GeneratedWidget).observeHostInput(hostInput, widget)
           // Last in the chain, so that a move by the widget's own modifiers (an offset, a changed padding) is seen too.
           val scoped = if (shiftProbe != null) placed.then(shiftProbe.track(widget)) else placed
           if (widget is ScopeReceiving) {

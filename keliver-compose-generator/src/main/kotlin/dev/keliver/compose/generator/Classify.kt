@@ -154,11 +154,21 @@ object TypeMap {
   const val PAGER_SCOPE = "androidx.compose.foundation.pager.PagerScope"
 
   /**
-   * Scopes whose member modifiers are applied at their place in the guest's chain (not first, as the parent's other
-   * scoped modifiers are), on the nearest enclosing slot scope of that type (MS4-50b, design §35): the carousel's
-   * `maskClip` and `maskBorder` draw, so `padding(8.dp).maskClip(s)` and `maskClip(s).padding(8.dp)` differ.
+   * The scoped modifiers applied at their place in the guest's chain (not first, as the parent's other scoped modifiers
+   * are), on the nearest enclosing slot scope of that type (MS4-50b, design §35), as `<owner>.<name>`: the carousel's
+   * `maskClip` and `maskBorder` draw and a list item's `fillParentMax*` measure, so `padding(8.dp).maskClip(s)` and
+   * `maskClip(s).padding(8.dp)` differ. The others (`weight`, `align`, `alignBy`, `matchParentSize`, `animateItem`) only
+   * give the parent data, which Compose reads the same from any place (`ModifierPlacesTest`).
    */
-  val inPlaceScopes: Set<String> = setOf("CarouselItemScope")
+  private val inPlaceModifiers: Set<String> = setOf(
+    "CarouselItemScope.maskClip",
+    "CarouselItemScope.maskBorder",
+    "LazyItemScope.fillParentMaxSize",
+    "LazyItemScope.fillParentMaxWidth",
+    "LazyItemScope.fillParentMaxHeight",
+  )
+
+  fun isInPlace(decl: DeclInfo): Boolean = decl.kind == DeclKind.SCOPED_MODIFIER && "${decl.owner}.${decl.name}" in inPlaceModifiers
 
   /** A carousel's `content` (`@Composable CarouselItemScope.(itemIndex: Int) -> Unit`): windowed as a pager's pages are (MS4-50b). */
   const val CAROUSEL_SCOPE = "androidx.compose.material3.carousel.CarouselItemScope"
