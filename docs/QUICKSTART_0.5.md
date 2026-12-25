@@ -55,18 +55,18 @@ $KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077 --api-base-url
 
 Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can
 use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. The guest
-needs the matching library too: `dev.keliver:keliver-compose-material3-overlays-compose` (dialogs,
-menus, sheets) or `dev.keliver:keliver-compose-material3-pickers-compose` (date and time pickers). No
+needs the matching library too: `dev.keliver:keliver-compose-material3-overlays-compose` (`AlertDialog`,
+menus, sheets; `Dialog` and `Popup` need no flag) or `dev.keliver:keliver-compose-material3-pickers-compose` (date and time pickers). No
 host flag ships the extended Material icons: put the icon's `ImageVector` file in the app
 ([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
 
 **Your brand's font and images** belong to the hosts: a bundle carries no `res/` folder. Each host
-registers them by name, once, before the first screen (Android: in `HostApp.onCreate`, before
-`keliver.start()`; iOS: in `MainViewController()`, before `Keliver.viewController()`), and a screen
-names them:
+registers them by name, once, before the first screen, and a screen names them. On Android, do it in
+`onCreate` of `HostApp` (or of your own `Application`), before `keliver.start()`; iOS has no `R.`, so
+[its lines differ](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images):
 
 ```kotlin
-// host: import dev.keliver.compose.core.composeui.HostResources
+// Android host: import dev.keliver.compose.core.composeui.HostResources
 HostResources.registerFontFamily("Brand", FontFamily(Font(R.font.brand_regular)))
 HostResources.registerPainter("logo") { painterResource(R.drawable.logo) }
 ```

@@ -229,8 +229,8 @@ site is not built yet, so these guides are the documentation.
 
 ## Known limitations + open bugs
 
-[`docs/KNOWN_BUGS.md`](./docs/KNOWN_BUGS.md) is the punch list, each entry
-headed with its status: read the headings for what is open.
+[`docs/KNOWN_BUGS.md`](./docs/KNOWN_BUGS.md) is the punch list. Most headings
+give a status; where one does not, read the entry.
 **U8 part 1** (`@MainThread` codegen) still has no Keliver-side fix: its root
 cause is in Zipline's compiler plugin, tracked at
 [cashapp/zipline#1825](https://github.com/cashapp/zipline/issues/1825), and the

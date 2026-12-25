@@ -102,8 +102,8 @@ that the key exists, and commit the **public** key file the scaffolder copies.
    `./gradlew -p host-android assembleDebug`. A release build needs `https://` servers and your own signing.
 2. **iOS:** `keliver-new-ios-host.sh` with the same flags, then build `host-ios/iosApp.xcodeproj`.
 3. **Choose the groups now.** A host's widget groups are fixed until its next store release. Without `--overlays` no
-   later bundle can use a dialog, a menu or a sheet; without `--pickers`, no date or time picker. The host refuses such a
-   bundle and keeps the one it has. The guest needs the same groups as dependencies,
+   later bundle can use an `AlertDialog`, a menu or a sheet (`Dialog` and `Popup` need no flag); without `--pickers`, no
+   date or time picker. The host refuses such a bundle and keeps the one it has. The guest needs the same groups as dependencies,
    `keliver-compose-material3-overlays-compose` and `keliver-compose-material3-pickers-compose`. The extended icons have
    no flag: put the icon's `ImageVector` file in the app ([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
 4. **If your app has accounts, call `session(id)`** before every `start()`, before a `recreate()` that replaces the

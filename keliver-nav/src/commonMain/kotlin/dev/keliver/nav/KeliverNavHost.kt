@@ -57,7 +57,7 @@ import kotlinx.coroutines.Dispatchers
  * host) wins, so a screen can ask before leaving, or block back with `BackHandler {}`. So does a
  * `BackHandler` written after this call; one written before it is not reached while there is an
  * entry to pop. On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler;
- * 0.4 hosts have none. So give a pushed screen a back button that calls [KeliverNavController.pop].
+ * 0.4 hosts have none. Give a pushed screen a back button too, one that calls [KeliverNavController.pop].
  *
  * ```
  * KeliverNavHost(nav) { route ->
