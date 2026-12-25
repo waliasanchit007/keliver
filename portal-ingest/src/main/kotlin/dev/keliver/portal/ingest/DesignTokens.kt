@@ -302,8 +302,7 @@ class TokenTable private constructor(scans: List<TokenFileScan>) {
   /** [bindingProblem] with its [BindingCause]. */
   fun bindingIssue(text: String, fileName: String, tokens: List<PropValue.Token>, pending: Set<String> = emptySet()): BindingIssue? {
     val file = runCatching { PsiEnv.parse(fileName, text) }.getOrNull() ?: return null
-    val fn = file.declarations.filterIsInstance<KtNamedFunction>()
-      .firstOrNull { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } }
+    val fn = with(KindSyntax) { file.composables().firstOrNull() }
     val shadowed = fn?.let(::shadowedNames).orEmpty()
     var scope = FileScope.of(file, fileName)
     // The simple names the FILE imports (exactly, not through an alias) — any

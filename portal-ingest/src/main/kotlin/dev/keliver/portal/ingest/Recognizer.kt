@@ -307,12 +307,13 @@ object Recognizer {
   ): RecognizedComponent? {
     val file = PsiEnv.parse(fileName, LineEndings.toLf(source))
     val pkg = file.packageFqName.asString().takeIf { it.isNotEmpty() }
-    val fn = file.declarations.filterIsInstance<KtNamedFunction>()
-      .firstOrNull { f ->
-        (functionName == null || f.name == functionName) &&
-          f.annotationEntries.any { it.shortName?.asString() == "Composable" }
+    val fn = with(KindSyntax) {
+      if (functionName == null) {
+        file.composables().firstOrNull()
+      } else {
+        file.declarations.filterIsInstance<KtNamedFunction>().firstOrNull { it.name == functionName && it.isComposable() }
       }
-      ?: return null
+    } ?: return null
     val lookup = tokens.lookupFor(file, fileName, TokenTable.shadowedNames(fn))
     val name = fn.name ?: return null
     // U83: an `@KeliverAppComponent` belongs to the generated line, whose catalog has no legacy widget by this name (a 0.5

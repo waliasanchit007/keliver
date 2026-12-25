@@ -16,6 +16,7 @@
 package dev.keliver.compose.ui.tooling.preview
 
 import dev.keliver.android.content.res.Configuration
+import dev.keliver.compose.KeliverErrorStub
 import kotlin.reflect.KClass
 
 /**
@@ -49,6 +50,22 @@ public annotation class Preview(
 @Preview(name = "Light")
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL)
 public annotation class PreviewLightDark
+
+@Deprecated("Keliver: Android Studio's device list is not in a guest. Leave `device` out, or give the preview a size: `@Preview(widthDp = 360, heightDp = 640)`.", level = DeprecationLevel.ERROR)
+@KeliverErrorStub
+public object Devices
+
+@Deprecated("Keliver: the list of devices this preview is made of is Android Studio's. Give the sizes yourself: one `@Preview(widthDp = …, heightDp = …)` for each.", level = DeprecationLevel.ERROR)
+@KeliverErrorStub
+public annotation class PreviewScreenSizes
+
+@Deprecated("Keliver: this set of previews is not in a guest. Give the text sizes yourself: one `@Preview(fontScale = 1.5f)` for each.", level = DeprecationLevel.ERROR)
+@KeliverErrorStub
+public annotation class PreviewFontScale
+
+@Deprecated("Keliver: dynamic colour comes from the device's wallpaper, which a preview of a guest does not have. Use `@PreviewLightDark`.", level = DeprecationLevel.ERROR)
+@KeliverErrorStub
+public annotation class PreviewDynamicColors
 
 /** As `androidx.compose.ui.tooling.preview.PreviewParameter`: the values a preview's parameter is shown with. Nothing reads them in the guest. */
 @MustBeDocumented

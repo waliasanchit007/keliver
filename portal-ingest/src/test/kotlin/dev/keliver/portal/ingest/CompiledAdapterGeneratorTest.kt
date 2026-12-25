@@ -246,6 +246,17 @@ class CompiledAdapterGeneratorTest {
     assertEquals(listOf("One", "Two"), out.adapted, out.refused.toString())
   }
 
+  /** A preview function written before the component is not the component; nor is it the screen of a screen file. */
+  @Test fun aPreviewWrittenFirstIsNotTheComponent() {
+    val preview = "$header\n@Preview\n@Composable\nfun PanelPreview() { Panel(\"a\") }\n"
+    val screenSizes = "@PreviewScreenSizes\n@Composable\nprivate fun PanelSizes() { Panel(\"b\") }\n"
+    val text = "$preview$screenSizes@Composable\nfun Panel(t: String) {}"
+    val out = gen(text)
+    assertEquals(listOf("Panel"), out.adapted, out.refused.toString())
+    assertEquals("Panel", Recognizer.recognizeComponent("Panel.kt", text)?.spec?.name)
+    assertEquals("Panel", declaredScreenFunctionName("Panel.kt", text))
+  }
+
   @Test fun contextParametersAndAnnotatedParametersAreRefused() {
     val out = gen(
       "$header\nclass Theme\n@Composable\ncontext(t: Theme)\nfun Ctx(a: String) {}",

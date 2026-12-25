@@ -100,9 +100,8 @@ object CompiledAdapterGenerator {
       file.declarations.filter { it is KtClassOrObject || it is KtTypeAlias }.mapNotNull { d -> d.name?.let { pkg to it } }
     }.toSet()
     for ((f, file) in parsed) {
-      // The recognizer's rule: a component file's first @Composable function.
-      val fn = file.declarations.filterIsInstance<KtNamedFunction>()
-        .firstOrNull { d -> d.annotationEntries.any { it.shortName?.asString() == "Composable" } } ?: continue
+      // The recognizer's rule: a component file's first @Composable function that is not a preview.
+      val fn = with(KindSyntax) { file.composables().firstOrNull() } ?: continue
       val name = fn.name ?: continue
       val spec = Recognizer.recognizeComponent(f.path, f.text, tokens = tokens)?.spec
       val pkg = file.packageFqName.asString().takeIf { it.isNotEmpty() }
