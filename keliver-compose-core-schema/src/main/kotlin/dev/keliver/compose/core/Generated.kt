@@ -1101,6 +1101,7 @@ public data class GenOutlinedIconToggleButton1(
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(6) @StyleToken val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(9) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1119,6 +1120,7 @@ public data class GenAssistChip1(
   @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
   @Property(9) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(10) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1155,6 +1157,7 @@ public data class GenFilterChip1(
   @Property(8) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(9) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
   @Property(10) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(11) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1194,6 +1197,7 @@ public data class GenInputChip1(
   @Property(9) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(10) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
   @Property(11) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(12) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1209,6 +1213,7 @@ public data class GenSuggestionChip1(
   @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
   @Property(8) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(9) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

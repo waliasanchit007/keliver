@@ -1,6 +1,6 @@
 {
   "group": "material3-pickers",
-  "level": 3,
+  "level": 4,
   "nextWidgetTag": 7,
   "nextModifierTag": 1,
   "widgets": {
@@ -18,7 +18,9 @@
         "focusRequester": 8,
         "state.report": 9,
         "title.present": 10,
-        "headline.present": 11
+        "headline.present": 11,
+        "title.passed": 12,
+        "headline.passed": 13
       },
       "since": 2,
       "wire": {
@@ -30,7 +32,9 @@
         "showModeToggle": 2,
         "state.report": 2,
         "title.present": 2,
-        "headline.present": 2
+        "headline.present": 2,
+        "title.passed": 4,
+        "headline.passed": 4
       }
     },
     "androidx.compose.material3/DatePickerDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,dismissButton:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,tonalElevation:androidx.compose.ui.unit.Dp,colors:androidx.compose.material3.DatePickerColors,properties:androidx.compose.ui.window.DialogProperties,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -75,7 +79,9 @@
         "focusRequester": 8,
         "state.report": 9,
         "title.present": 10,
-        "headline.present": 11
+        "headline.present": 11,
+        "title.passed": 12,
+        "headline.passed": 13
       },
       "since": 2,
       "wire": {
@@ -87,7 +93,9 @@
         "showModeToggle": 2,
         "state.report": 2,
         "title.present": 2,
-        "headline.present": 2
+        "headline.present": 2,
+        "title.passed": 4,
+        "headline.passed": 4
       }
     },
     "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {

@@ -60,7 +60,6 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
   /** `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?)` on a recorded value: the call carries the receiver (lock tag 202). */
   public fun copy(
     capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
-    autoCorrectEnabled: kotlin.Boolean? = null,
     keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType? = null,
     imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
     showKeyboardOnFocus: kotlin.Boolean? = null,
@@ -69,14 +68,34 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
       202,
       kotlinx.serialization.json.buildJsonObject {
         if (capitalization != null) put("capitalization", capitalization.call.toJson())
-        if (autoCorrectEnabled != null) put("autoCorrectEnabled", kotlinx.serialization.json.JsonPrimitive(autoCorrectEnabled))
         if (keyboardType != null) put("keyboardType", keyboardType.call.toJson())
         if (imeAction != null) put("imeAction", imeAction.call.toJson())
         if (showKeyboardOnFocus != null) put("showKeyboardOnFocus", kotlinx.serialization.json.JsonPrimitive(showKeyboardOnFocus))
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (capitalization != null) put("capitalization", capitalization); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction); if (showKeyboardOnFocus != null) put("showKeyboardOnFocus", showKeyboardOnFocus) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (capitalization != null) put("capitalization", capitalization); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction); put("showKeyboardOnFocus", showKeyboardOnFocus) } },
+  )
+  /** `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?)` on a recorded value: the call carries the receiver (lock tag 202). */
+  public fun copy(
+    capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
+    autoCorrectEnabled: kotlin.Boolean?,
+    keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType? = null,
+    imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
+    showKeyboardOnFocus: kotlin.Boolean? = null,
+  ): dev.keliver.calls.compose.foundation.text.KeyboardOptions = dev.keliver.calls.compose.foundation.text.KeyboardOptions(
+    dev.keliver.calls.runtime.CallRecord(
+      202,
+      kotlinx.serialization.json.buildJsonObject {
+        if (capitalization != null) put("capitalization", capitalization.call.toJson())
+        put("autoCorrectEnabled", autoCorrectEnabled?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        if (keyboardType != null) put("keyboardType", keyboardType.call.toJson())
+        if (imeAction != null) put("imeAction", imeAction.call.toJson())
+        if (showKeyboardOnFocus != null) put("showKeyboardOnFocus", kotlinx.serialization.json.JsonPrimitive(showKeyboardOnFocus))
+      },
+      on = call,
+    ),
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (capitalization != null) put("capitalization", capitalization); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction); put("showKeyboardOnFocus", showKeyboardOnFocus) } },
   )
   /** `androidx.compose.foundation.text.KeyboardOptions#merge(other:KeyboardOptions?)` on a recorded value: the call carries the receiver (lock tag 203). */
   public fun merge(

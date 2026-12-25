@@ -230,7 +230,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `TopAppBarState` | remote object | partial | 1 | created and read, not driven: it draws `state.heightOffset`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
 | `WideNavigationRailState` | remote object | full | 2 | as the state of WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content) |
 | `AnimatedVisibility(visible,modifier,enter,exit,label,content)` | widget | full | 2 |  |
-| `AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)` | widget | full | 2 | not crossing (an error stub): border: androidx.compose.foundation.BorderStroke? |
+| `AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)` | widget | full | 2 |  |
 | `Badge(modifier,containerColor,contentColor,content)` | widget | full | 2 |  |
 | `BadgedBox(badge,modifier,content)` | widget | full | 2 |  |
 | `BasicText(text,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,color,autoSize)` | widget | full | 3 | not crossing (an error stub): onTextLayout: ((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?; color: androidx.compose.ui.graphics.ColorProducer?; autoSize: androidx.compose.foundation.text.TextAutoSize? |
@@ -269,7 +269,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `FilledTonalButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)` | widget | full | 2 |  |
 | `FilledTonalIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)` | widget | full | 2 |  |
 | `FilledTonalIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)` | widget | full | 2 |  |
-| `FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)` | widget | full | 2 | not crossing (an error stub): border: androidx.compose.foundation.BorderStroke? |
+| `FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)` | widget | full | 2 |  |
 | `FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)` | widget | full | 2 |  |
 | `FlowColumn(modifier,verticalArrangement,horizontalArrangement,itemHorizontalAlignment,maxItemsInEachColumn,maxLines,overflow,content)` | widget | full | 2 | not crossing (an error stub): overflow: androidx.compose.foundation.layout.FlowColumnOverflow |
 | `FlowRow(modifier,horizontalArrangement,verticalArrangement,itemVerticalAlignment,maxItemsInEachRow,maxLines,overflow,content)` | widget | full | 2 | not crossing (an error stub): overflow: androidx.compose.foundation.layout.FlowRowOverflow |
@@ -285,7 +285,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `Image(imageVector,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)` | widget | full | 2 |  |
 | `Image(painter,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)` | widget | full | 2 |  |
 | `Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)` | widget | none | 0 | it takes a PullToRefreshState, a remote object the generated sample has no native twin for (`rememberPullToRefreshState()` in a native sample is Compose's, in the guest's a proxy the widget must bind), and it draws with the state of the PullToRefreshBox around it; PullToRefreshBox's own samples draw it as the default indicator (its `indicator` slot default calls it), and ContainersTest's M3PullToRefreshIndicator is the same-source sample with a colour passed through |
-| `InputChip(selected,onClick,label,modifier,enabled,leadingIcon,avatar,trailingIcon,shape,colors,elevation,border,interactionSource)` | widget | full | 2 | not crossing (an error stub): border: androidx.compose.foundation.BorderStroke? |
+| `InputChip(selected,onClick,label,modifier,enabled,leadingIcon,avatar,trailingIcon,shape,colors,elevation,border,interactionSource)` | widget | full | 2 |  |
 | `LargeFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)` | widget | full | 2 |  |
 | `LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)` | widget | partial | 2 | no argument for: scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? |
 | `LazyColumn(modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)` | widget | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.FlingBehavior; overscrollEffect: androidx.compose.foundation.OverscrollEffect? |
@@ -312,7 +312,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `OutlinedCard(modifier,shape,colors,elevation,border,content)` | widget | full | 2 |  |
 | `OutlinedCard(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)` | widget | full | 2 |  |
 | `OutlinedIconButton(onClick,modifier,enabled,shape,colors,border,interactionSource,content)` | widget | full | 2 |  |
-| `OutlinedIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,border,interactionSource,content)` | widget | full | 2 | not crossing (an error stub): border: androidx.compose.foundation.BorderStroke? |
+| `OutlinedIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,border,interactionSource,content)` | widget | full | 2 |  |
 | `OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)` | widget | full | 2 | not crossing (an error stub): labelPosition: androidx.compose.material3.TextFieldLabelPosition; inputTransformation: androidx.compose.foundation.text.input.InputTransformation?; onTextLayout: (androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)? |
 | `OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)` | widget | full | 2 | not crossing (an error stub): labelPosition: androidx.compose.material3.TextFieldLabelPosition; inputTransformation: androidx.compose.foundation.text.input.InputTransformation?; outputTransformation: androidx.compose.foundation.text.input.OutputTransformation?; onTextLayout: (androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)? |
 | `OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)` | widget | full | 2 |  |
@@ -341,7 +341,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)` | widget | full | 2 |  |
 | `SnackbarHost(hostState,modifier,snackbar)` | widget | none | 0 | a host with no message draws nothing, so a still sample proves nothing: ContainersTest's M3SnackbarCommands, M3SnackbarDismissed, M3SnackbarBeforeItsHost and M3ScaffoldComplete are the same-source samples, a guest `showSnackbar` reaching the host's real SnackbarHost |
 | `Spacer(modifier)` | widget | full | 1 | no optional parameter: one sample |
-| `SuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)` | widget | full | 2 | not crossing (an error stub): border: androidx.compose.foundation.BorderStroke? |
+| `SuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)` | widget | full | 2 |  |
 | `Surface(checked,onCheckedChange,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)` | widget | full | 2 |  |
 | `Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)` | widget | full | 2 |  |
 | `Surface(onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)` | widget | full | 2 |  |

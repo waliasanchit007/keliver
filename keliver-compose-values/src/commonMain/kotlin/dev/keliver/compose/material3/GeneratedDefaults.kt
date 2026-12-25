@@ -453,14 +453,14 @@ public object AssistChipDefaults {
   public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
 
   /** Creates a [ChipBorder] that represents the default border used in a flat [AssistChip]. */
-  @Deprecated("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`.", level = DeprecationLevel.ERROR)
   @androidx.compose.runtime.Composable
   public fun assistChipBorder(
     enabled: kotlin.Boolean,
     borderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
     disabledBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
     borderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`.")
 
   /** Creates a [ChipColors] that represents the default container , label, and icon colors used in a flat [AssistChip]. */
   @androidx.compose.runtime.Composable
@@ -611,8 +611,8 @@ public object BottomSheetDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.wire.defaultsColorHere("BottomSheetDefaults.ContainerColor")
 
-  @Deprecated("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun DragHandle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DragHandle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
@@ -1061,11 +1061,11 @@ public object DatePickerDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val AllDates: dev.keliver.compose.material3.SelectableDates = dev.keliver.compose.material3.AllSelectableDates
 
-  @Deprecated("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun DatePickerHeadline(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DatePickerHeadline(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
-  @Deprecated("Keliver: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun DatePickerTitle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DatePickerTitle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
@@ -1167,11 +1167,11 @@ public object DatePickerDefaults {
 
 /** The guest's `androidx.compose.material3.DateRangePickerDefaults`: the members the generated API names (design §5–§7). */
 public object DateRangePickerDefaults {
-  @Deprecated("Keliver: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun DateRangePickerHeadline(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DateRangePickerHeadline(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
-  @Deprecated("Keliver: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun DateRangePickerTitle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DateRangePickerTitle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.DividerDefaults`: the members the generated API names (design §5–§7). */
@@ -1297,7 +1297,7 @@ public object FilterChipDefaults {
   }
 
   /** Creates a [BorderStroke] that represents the default border used in a flat [FilterChip]. */
-  @Deprecated("Keliver: 'borderColor': its default `FilterChipTokens.FlatUnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: 'borderColor': its default `FilterChipTokens.FlatUnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`.", level = DeprecationLevel.ERROR)
   @androidx.compose.runtime.Composable
   public fun filterChipBorder(
     enabled: kotlin.Boolean,
@@ -1308,7 +1308,7 @@ public object FilterChipDefaults {
     disabledSelectedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
     borderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
     selectedBorderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `FilterChipTokens.FlatUnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `FilterChipTokens.FlatUnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`.")
 
   /** Creates a [SelectableChipColors] that represents the default container and content colors used in a flat [FilterChip]. */
   @androidx.compose.runtime.Composable
@@ -1693,7 +1693,7 @@ public object InputChipDefaults {
   public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
 
   /** Creates a [BorderStroke] that represents the default border used in an [InputChip]. */
-  @Deprecated("Keliver: 'borderColor': its default `InputChipTokens.UnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: 'borderColor': its default `InputChipTokens.UnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`.", level = DeprecationLevel.ERROR)
   @androidx.compose.runtime.Composable
   public fun inputChipBorder(
     enabled: kotlin.Boolean,
@@ -1704,7 +1704,7 @@ public object InputChipDefaults {
     disabledSelectedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
     borderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
     selectedBorderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `InputChipTokens.UnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `InputChipTokens.UnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`.")
 
   /** Creates a [SelectableChipColors] that represents the default container, label, and icon colors used in an [InputChip]. */
   @androidx.compose.runtime.Composable
@@ -2298,8 +2298,8 @@ public object SegmentedButtonDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(12f), top = dev.keliver.compose.ui.unit.Dp(8f), end = dev.keliver.compose.ui.unit.Dp(12f), bottom = dev.keliver.compose.ui.unit.Dp(8f))
 
-  @Deprecated("Keliver: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun Icon(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun Icon(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
@@ -2524,14 +2524,14 @@ public object SuggestionChipDefaults {
     get() = dev.keliver.compose.wire.defaultsShapeHere("SuggestionChipDefaults.shape")
 
   /** Creates a [BorderStroke] that represents the default border used in a flat [SuggestionChip]. */
-  @Deprecated("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`.", level = DeprecationLevel.ERROR)
   @androidx.compose.runtime.Composable
   public fun suggestionChipBorder(
     enabled: kotlin.Boolean,
     borderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
     disabledBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
     borderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave the widget's `border` out for this one, or pass a `BorderStroke(width, color)`.")
 
   /** Creates a [ChipColors] that represents the default container, label, and icon colors used in a flat [SuggestionChip]. */
   @androidx.compose.runtime.Composable
@@ -2638,8 +2638,8 @@ public object TabRowDefaults {
   @dev.keliver.compose.KeliverErrorStub
   public fun Indicator(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
-  @Deprecated("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun PrimaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun PrimaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ScrollableTabRowEdgeStartPadding: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(52f)
@@ -2647,8 +2647,8 @@ public object TabRowDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ScrollableTabRowMinTabWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(90f)
 
-  @Deprecated("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun SecondaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun SecondaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   @Deprecated("Keliver: `TabRowDefaults.containerColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub

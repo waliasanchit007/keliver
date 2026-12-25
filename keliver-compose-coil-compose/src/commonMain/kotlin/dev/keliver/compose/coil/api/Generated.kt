@@ -4,7 +4,7 @@ package dev.keliver.compose.coil.api
 
 /**
  * What a bundle built against group coil (coil.lock.json) needs of its host (MS4-23, design §33). keliver-gradle-plugin's
- * `dev.keliver.compose-manifest` reads [MANIFEST_ITEM] from this module's klib and writes `17@2` into the
+ * `dev.keliver.compose-manifest` reads [MANIFEST_ITEM] from this module's klib and writes `17@3` into the
  * bundle's signed `keliver.compose`; a host whose declared level of [KEY] is below [LEVEL] refuses the bundle.
  * Do not reference [MANIFEST_ITEM] from other code: its value would be copied into that module's klib too
  * (harmless, since the highest level per key wins, but a copy that outlives an upgrade is noise).
@@ -14,8 +14,8 @@ public object ComposeApi {
   public const val KEY: String = "17"
 
   /** The level of the lock these stubs were generated at. */
-  public const val LEVEL: Int = 2
+  public const val LEVEL: Int = 3
 
   /** The item the manifest step reads. */
-  public const val MANIFEST_ITEM: String = "keliver.compose[17@2]"
+  public const val MANIFEST_ITEM: String = "keliver.compose[17@3]"
 }
