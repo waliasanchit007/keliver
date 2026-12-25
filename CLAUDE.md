@@ -51,8 +51,8 @@ them visually in a web portal that round-trips to the .kt files in git.
 
 **Environment:** `JAVA_HOME=$(/usr/libexec/java_home -v 17)` for every gradle
 command. `gh` resolves to upstream cashapp/redwood — use
-`GH_REPO=waliasanchit007/keliver`. `ci.yml` has two build jobs: `linux-build` ("Build (Linux: JVM, Android, JS, wasm, guards)",
-`ubuntu-latest`, everything that is not Apple, also on drafts) and `build` ("Build (iOS: Apple compiles, links,
+`GH_REPO=waliasanchit007/keliver`. `ci.yml` has two builds: `linux-build` (`ubuntu-latest`, everything that is not Apple, also on drafts, in
+three parallel parts `publish`, `generator`, `tests`, summed up by the job "Build (Linux: JVM, Android, JS, wasm, guards)") and `build` ("Build (iOS: Apple compiles, links,
 simulator tests)", hosted macOS via repo variable `CI_RUNNER=macos-latest`, skipped on drafts; both must pass);
 `ios-host.yml` runs on GitHub-hosted
 `macos-15` (repo variable `IOS_RUNNER=macos-15`, set 2026-11-21, the self-hosted
