@@ -220,13 +220,13 @@ internal const val SETTLE_MILLIS = 300L
  */
 @Composable
 @RedwoodCodegenApi
-@OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class) // LocalContentShown: is a cached frame still over this content?
 public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
   RemoteHostReporting(wire, state, dispatcher, reportStart = false, report = report)
 }
 
 /** [RemoteHost]; [reportStart] also sends the first settled values (a list, whose guest does not know its layout). */
 @Composable
+@OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class) // LocalContentShown: is a cached frame still over this content?
 internal fun <S> RemoteHostReporting(
   wire: RemoteObjectWire,
   state: S,
