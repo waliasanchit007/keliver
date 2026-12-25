@@ -561,12 +561,13 @@ private fun StringBuilder.iconsBody(g: LlmsGroup) {
 
 /**
  * Every name a group's config declares unsupported (stub messages, extra stubs, type messages), as matchers over fully
- * qualified Compose names (`*` is any run of characters; a name also covers what is nested in it).
+ * qualified Compose names (`*` is any run of characters; a name also covers what is nested in it). Stubbed functions are not
+ * here: one may share a type's name ([valuesBody]).
  */
 private fun unsupportedMatchers(input: LlmsInput): List<Regex> =
   input.groups.mapNotNull { it.config }.flatMap { c ->
     c.objs("stubMessages").flatMap { s -> s.arr("match").map { it.jsonPrimitive.content } } +
-      c.objs("extraStubs").map { it.getValue("name").jsonPrimitive.content } +
+      c.objs("extraStubs").filter { it["kind"]?.jsonPrimitive?.content != "fun" }.map { it.getValue("name").jsonPrimitive.content } +
       (c["typeMessages"] as? JsonObject)?.keys.orEmpty()
   }.distinct().map { glob -> Regex(glob.split('*').joinToString(".*") { Regex.escape(it) } + "(\\..*)?") }
 
@@ -575,7 +576,13 @@ private fun StringBuilder.valuesBody(g: LlmsGroup, input: LlmsInput) {
   // A type that Compose has but a group's config declares unsupported (`Indication`, `Flex*`) is not offered here, or this page
   // would say a screen may construct what the core page says does not compile.
   val unsupported = unsupportedMatchers(input)
-  val types = all.filter { (fq, _) -> unsupported.none { it.matches(fq) } }
+  // A stubbed function with a type's name makes the type unsupported only when nothing else makes one: `Font(resId)` is all of `Font`,
+  // but a `HorizontalAlignmentLine(merger)` of one's own leaves `FirstBaseline` and `LastBaseline`.
+  val stubbedFunctions = input.groups.mapNotNull { it.config }.flatMap { it.objs("extraStubs") }
+    .filter { it["kind"]?.jsonPrimitive?.content == "fun" }.map { it.getValue("name").jsonPrimitive.content }.toSet()
+  fun onlyStubbed(fq: String, type: JsonObject) =
+    fq in stubbedFunctions && type.objs("producers").all { it.getValue("key").jsonPrimitive.content.substringBefore('(') == fq }
+  val types = all.filter { (fq, v) -> unsupported.none { it.matches(fq) } && !onlyStubbed(fq, v.jsonObject) }
   append("${types.size} Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. ")
   if (all.size != types.size) append("${all.size - types.size} more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. ")
   append("The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.\n\n")
@@ -594,7 +601,8 @@ private fun StringBuilder.valuesBody(g: LlmsGroup, input: LlmsInput) {
       when (p.getValue("call").jsonPrimitive.content) {
         "ctor" -> "$owner($params)"
         "member" -> "<$owner>.$member($params)"
-        // A top-level function has no owner in its key (`androidx.compose.animation.slideInHorizontally(a:A,b:B)`).
+        // A top-level function or property has no owner in its key (`androidx.compose.animation.slideInHorizontally(a:A,b:B)`).
+        "package_prop" -> key.substringAfterLast('.')
         else -> if ('#' !in key) {
           "${key.substringBefore('(').substringAfterLast('.')}($params)"
         } else {

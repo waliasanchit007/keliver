@@ -7,15 +7,15 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 
 | module | samples | compile | rendered | match | unpromoted | ms4 | experimental | nopr | never | jvm-only | android-only | unmapped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| material3 | 179 | 81 | 79 | 79 | 0 | 69 | 0 | 1 | 4 | 8 | 16 | 0 |
+| material3 | 179 | 82 | 80 | 80 | 0 | 68 | 0 | 1 | 4 | 8 | 16 | 0 |
 | foundation | 165 | 46 | 42 | 41 | 1 | 44 | 4 | 13 | 40 | 0 | 17 | 0 |
-| foundation-layout | 124 | 36 | 36 | 36 | 0 | 52 | 9 | 0 | 4 | 0 | 23 | 0 |
-| animation | 49 | 6 | 6 | 6 | 0 | 29 | 2 | 1 | 1 | 0 | 10 | 0 |
+| foundation-layout | 124 | 38 | 38 | 38 | 0 | 48 | 9 | 0 | 6 | 0 | 23 | 0 |
+| animation | 49 | 9 | 9 | 9 | 0 | 27 | 2 | 1 | 0 | 0 | 10 | 0 |
 | animation-core | 37 | 8 | 5 | 5 | 0 | 18 | 3 | 0 | 4 | 0 | 4 | 0 |
-| ui | 141 | 29 | 26 | 26 | 0 | 24 | 3 | 1 | 60 | 3 | 21 | 0 |
-| **all** | 695 | 206 | 194 | 193 | 1 | 236 | 21 | 16 | 113 | 11 | 91 | 0 |
+| ui | 141 | 31 | 28 | 28 | 0 | 22 | 3 | 1 | 60 | 3 | 21 | 0 |
+| **all** | 695 | 214 | 202 | 201 | 1 | 227 | 21 | 16 | 114 | 11 | 91 | 0 |
 
-**81 of 179 material3 samples compile; 79 match.**
+**82 of 179 material3 samples compile; 80 match.**
 
 ## Compiles, but no test draws it
 

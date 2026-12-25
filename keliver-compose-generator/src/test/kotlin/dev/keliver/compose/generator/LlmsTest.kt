@@ -322,6 +322,10 @@ class LlmsTest {
              "params": [{"name": "initialColor", "type": "Color", "optional": true, "vararg": false}]},
             {"tag": 3, "key": "androidx.compose.animation.EnterTransition.Companion#None", "call": "static", "params": []},
             {"tag": 4, "key": "androidx.compose.animation.EnterTransition#plus(enter:EnterTransition)", "call": "member", "params": [{"name": "enter", "type": "EnterTransition", "optional": false, "vararg": false}]}]},
+        "androidx.compose.ui.layout.HorizontalAlignmentLine": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine", "interface": false,
+          "producers": [{"tag": 6, "key": "androidx.compose.ui.layout.FirstBaseline", "call": "package_prop", "params": []}]},
+        "androidx.compose.ui.text.font.Font": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.text.font.Font", "interface": true,
+          "producers": [{"tag": 7, "key": "androidx.compose.ui.text.font.Font(resId:Int)", "call": "package_fn", "params": []}]},
         "androidx.compose.foundation.Indication": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.Indication", "interface": true, "producers": []},
         "androidx.compose.foundation.layout.FlexBoxConfig": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "interface": false, "producers": []}}}
       """.trimIndent(),
@@ -329,7 +333,9 @@ class LlmsTest {
     val config = obj(
       """{"stubMessages": [
         {"match": ["androidx.compose.foundation.Indication"], "kind": "curated", "message": "no."},
-        {"match": ["androidx.compose.foundation.layout.Flex*"], "kind": "notYet", "message": "not yet."}]}""",
+        {"match": ["androidx.compose.foundation.layout.Flex*"], "kind": "notYet", "message": "not yet."}],
+        "extraStubs": [{"name": "androidx.compose.ui.layout.HorizontalAlignmentLine", "kind": "fun", "params": ["merger"], "message": "no."},
+          {"name": "androidx.compose.ui.text.font.Font", "kind": "fun", "params": ["resId"], "message": "no."}]}""",
     )
     val groups = listOf(
       LlmsGroup("core", "Core", "c", "widgets", false, emptyList(), obj("""{"widgets": [], "modifiers": []}"""), config, emptyList()),
@@ -337,8 +343,10 @@ class LlmsTest {
     )
     val page = llmsFiles(LlmsInput("D", "d", groups, screen, setOf("dev.keliver.compose.ui.Modifier"))).getValue("docs/agent/values.md")
     assertTrue("ContentTransform" in page, page)
-    assertFalse("Indication" in page || "FlexBoxConfig" in page, page)
-    assertTrue("2 more exist" in page, page)
+    // A stubbed FUNCTION with a type's name (making a line of one's own) says nothing about the type's values; a property has no `()`.
+    assertTrue("### `HorizontalAlignmentLine`" in page && "- `FirstBaseline`\n" in page, page)
+    assertFalse("Indication" in page || "FlexBoxConfig" in page || "`Font" in page, page)
+    assertTrue("3 more exist" in page, page)
     // A producer with no owner in its key is a top-level function: its name and parameters, no junk after them.
     // (Only the parameters that cross are listed: a spec and a lambda are not producers' arguments.)
     assertTrue("- `slideInHorizontally()`" in page && "- `unveilIn(initialColor: Color = …)`" in page, page)

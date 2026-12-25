@@ -184,7 +184,7 @@ object Classify {
       "custom layout (measure in guest)",
       """Layout layout measure place Measurable MeasureResult
       MeasureScope Placeable SubcomposeLayout MultiMeasureLayout LayoutModifier LookaheadScope
-      IntrinsicMeasurable IntrinsicMeasureScope AlignmentLine FirstBaseline LastBaseline
+      IntrinsicMeasurable IntrinsicMeasureScope AlignmentLine
       HorizontalAlignmentLine VerticalAlignmentLine MeasurePolicy layoutId LayoutIdParentData
       approachLayout ApproachLayoutModifierNode placeRelative LazyLayout LazyLayoutItemProvider
       HorizontalRuler VerticalRuler WindowInsetsRulers Ruler TextAutoSizeLayoutScope PopupPositionProvider""",
