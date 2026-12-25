@@ -45,7 +45,8 @@ public interface ZiplineTreehouseUi :
 
     /**
      * [addOnBackPressedCallback] for a guest that also wants the gesture's progress, to move a screen with the finger. At most one
-     * progress event waits for the guest's thread, always the newest. **A guest calls it only on a host that declares
+     * progress event waits for the guest's thread, always the newest. Once the guest cancels the registration no call comes, not even
+     * the gesture's end. **A guest calls it only on a host that declares
      * `keliver.backGesture@1`**: a host older than 0.5.0 fails the call. No 0.5.0 guest calls it; it is here so that a later
      * bundle can, on a host already installed.
      */

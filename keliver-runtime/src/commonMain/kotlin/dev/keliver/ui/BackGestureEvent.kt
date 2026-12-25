@@ -30,10 +30,14 @@ import kotlinx.serialization.Serializable
 public class BackGestureEvent(
   /** How far the gesture is, 0 to 1. Android's own number there; on iOS the distance over the content's width. */
   public val progress: Float,
-  /** The edge it started from: [EDGE_LEFT], [EDGE_RIGHT], or [EDGE_NONE] for a back that is no swipe. */
+  /** The edge it started from: [EDGE_LEFT], [EDGE_RIGHT], or [EDGE_NONE] for a back that is no touch. */
   public val swipeEdge: Int,
-  /** The finger in the host's window or view, in dp. Null for a back that is no touch (a button). */
+  /**
+   * The finger, in dp from the left. **In the window on Android, in the view of the view controller that holds the Keliver screen on
+   * iOS**: the Keliver screen's own corner is 0, 0 only where it fills that. Null, as [y] is, for a back that is no touch (a button or a key): ask `x == null`.
+   */
   public val x: Float? = null,
+  /** The finger, in dp from the top, of what [x] is measured in. */
   public val y: Float? = null,
 ) {
   init {

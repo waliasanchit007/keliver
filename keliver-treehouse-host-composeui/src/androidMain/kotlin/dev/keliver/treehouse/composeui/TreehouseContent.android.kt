@@ -37,7 +37,7 @@ internal actual fun platformOnBackPressedDispatcher(): RedwoodOnBackPressedDispa
 
 internal fun AndroidOnBackPressedDispatcher.asKeliver(density: () -> Float) = object : RedwoodOnBackPressedDispatcher {
   override fun addCallback(onBackPressedCallback: RedwoodOnBackPressedCallback): Cancellable {
-    val androidOnBackPressedCallback = onBackPressedCallback.toAndroid(density)
+    val androidOnBackPressedCallback = onBackPressedCallback.toAndroid(this@asKeliver, density)
     onBackPressedCallback.enabledChangedCallback = {
       androidOnBackPressedCallback.isEnabled = onBackPressedCallback.isEnabled
     }
@@ -51,9 +51,23 @@ internal fun AndroidOnBackPressedDispatcher.asKeliver(density: () -> Float) = ob
   }
 }
 
-private fun RedwoodOnBackPressedCallback.toAndroid(density: () -> Float): AndroidOnBackPressedCallback =
+private fun RedwoodOnBackPressedCallback.toAndroid(
+  dispatcher: AndroidOnBackPressedDispatcher,
+  density: () -> Float,
+): AndroidOnBackPressedCallback =
   object : AndroidOnBackPressedCallback(this@toAndroid.isEnabled) {
+    /**
+     * From API 34 androidx picks a back's receiver when the gesture STARTS and never again (activity 1.10.1,
+     * `OnBackPressedDispatcher.onBackStarted` and `inProgressCallback`), so this can run after the guest had nothing left to pop, or
+     * after the [BackGate] closed. Then the back belongs to whoever is enabled now: androidx has forgotten the gesture by this
+     * call, and asking it again picks that one. Without this the person's back would do nothing.
+     */
     override fun handleOnBackPressed() {
+      if (!isEnabled) {
+        this@toAndroid.handleOnBackCancelled()
+        dispatcher.onBackPressed()
+        return
+      }
       this@toAndroid.handleOnBackPressed()
     }
 
@@ -71,10 +85,17 @@ private fun RedwoodOnBackPressedCallback.toAndroid(density: () -> Float): Androi
     }
   }
 
-/** Android says NaN for the place of a back that is a button's press. */
-private fun BackEventCompat.toKeliver(density: Float) = BackGestureEvent(
-  progress = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f),
-  swipeEdge = swipeEdge,
-  x = if (touchX.isNaN()) null else touchX / density,
-  y = if (touchY.isNaN()) null else touchY / density,
-)
+/**
+ * A back that is no touch comes in two forms: the navigation bar's button has no place (NaN, `BackEvent.getTouchX`) but may name an
+ * edge (`BackTouchTracker` starts with the left one), a Back KEY has no edge but the place 0, 0 (`ViewRootImpl.doOnBackKeyEvent`;
+ * all of Android 16's sources). The guest gets one form: neither an edge nor a place.
+ */
+private fun BackEventCompat.toKeliver(density: Float): BackGestureEvent {
+  val touch = swipeEdge != BackGestureEvent.EDGE_NONE && !touchX.isNaN() && !touchY.isNaN()
+  return BackGestureEvent(
+    progress = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f),
+    swipeEdge = if (touch) swipeEdge else BackGestureEvent.EDGE_NONE,
+    x = if (touch) touchX / density else null,
+    y = if (touch) touchY / density else null,
+  )
+}

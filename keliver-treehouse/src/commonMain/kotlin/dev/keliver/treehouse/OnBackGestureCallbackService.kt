@@ -21,8 +21,9 @@ import kotlin.native.ObjCName
 
 /**
  * An [OnBackPressedCallbackService] that is told of the back gesture too, as [OnBackPressedCallback]'s hooks of the same names are:
- * started, progressed any number of times, then cancelled or [handleOnBackPressed]. Added in 0.5.0
- * ([ZiplineTreehouseUi.Host.addOnBackGestureCallback]).
+ * started, progressed any number of times, then cancelled or [handleOnBackPressed]. **A guest that cancels its registration during
+ * the gesture hears no end of it**: no call comes after that, so it puts its screen back itself. One that only turns [isEnabled]
+ * off is told: cancelled, if the gesture still moves or ends. Added in 0.5.0 ([ZiplineTreehouseUi.Host.addOnBackGestureCallback]).
  */
 @ObjCName("OnBackGestureCallbackService", exact = true)
 public interface OnBackGestureCallbackService : OnBackPressedCallbackService {

@@ -107,11 +107,16 @@ internal class BackGate(
       }
     }
 
-    /** [guest] was told of a gesture that has not ended. UI thread, as the four calls below. */
+    /**
+     * [guest] was told of a gesture that has not ended. UI thread, as the four calls below, but for one: androidx cancels a
+     * callback's gesture on the thread that removes the callback.
+     */
+    @Volatile
     private var gesture = false
 
     override fun handleOnBackPressed() {
       // A press the platform routed here before the gate closed still never reaches the guest: a gesture it knew of is cancelled.
+      // Android's adapter has by then passed the press on to whoever is enabled now (toAndroid); iOS picks at the gesture's end.
       if (!wanted()) return handleOnBackCancelled()
       gesture = false
       guest.handleOnBackPressed()

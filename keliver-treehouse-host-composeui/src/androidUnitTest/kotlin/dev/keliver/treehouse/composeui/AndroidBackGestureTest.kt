@@ -64,14 +64,16 @@ class AndroidBackGestureTest {
     assertEquals(listOf("guest started 0.0", "guest cancelled"), log)
   }
 
-  /** Android 14's Back button: NaN, which JSON cannot carry to the guest. */
-  @Test fun aButtonHasNoPlace() {
+  /** The navigation bar's button (NaN, which JSON cannot carry to the guest, and an edge) and a Back key (0, 0 and no edge). */
+  @Test fun aBackThatIsNoTouchHasNoPlaceAndNoEdge() {
     gate.addCallback(Guest("guest"))
-    val button = BackEventCompat(Float.NaN, Float.NaN, Float.NaN, 2)
-    activity.dispatchOnBackStarted(button)
-    activity.dispatchOnBackProgressed(button)
-    activity.onBackPressed()
-    assertEquals(listOf("guest started 0.0", "guest at 0.0 edge 2 (null, null)", "guest pressed"), log)
+    for (noTouch in listOf(BackEventCompat(Float.NaN, Float.NaN, Float.NaN, BackEventCompat.EDGE_LEFT), BackEventCompat(0f, 0f, 0f, 2))) {
+      activity.dispatchOnBackStarted(noTouch)
+      activity.dispatchOnBackProgressed(noTouch)
+      activity.onBackPressed()
+      assertEquals(listOf("guest started 0.0", "guest at 0.0 edge 2 (null, null)", "guest pressed"), log)
+      log.clear()
+    }
   }
 
   /** An embedded host: the app's own screens beneath (Compose Navigation, say) have the gesture when the guest cannot pop. */
@@ -95,5 +97,47 @@ class AndroidBackGestureTest {
     activity.dispatchOnBackStarted(event(0f))
     activity.onBackPressed()
     assertEquals(listOf("app started", "app pressed", "guest started 0.0", "guest pressed"), log)
+  }
+
+  /**
+   * Two quick backs: the second gesture starts before the guest has said that the first one took it to its root. androidx has given
+   * the gesture to the guest's callback for good, so the press comes there, and must not be lost.
+   */
+  @Test fun aBackWhoseGuestWasDisabledDuringTheGestureGoesToTheActivity() {
+    val guest = Guest("guest")
+    gate.addCallback(guest)
+    activity.dispatchOnBackStarted(event(0f))
+    guest.isEnabled = false
+    activity.onBackPressed()
+    assertEquals(listOf("guest started 0.0", "guest cancelled", "activity"), log)
+  }
+
+  /** The same, embedded: the app's own screens beneath have the back, once. */
+  @Test fun aBackWhoseGuestWasDisabledDuringTheGestureGoesToTheAppAroundIt() {
+    activity.addCallback(
+      object : AndroidOnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+          log += "app pressed"
+        }
+      },
+    )
+    val guest = Guest("guest")
+    gate.addCallback(guest)
+    activity.dispatchOnBackStarted(event(0f))
+    guest.isEnabled = false
+    activity.onBackPressed()
+    assertEquals(listOf("guest started 0.0", "guest cancelled", "app pressed"), log)
+  }
+
+  /** Content covered during the gesture (its gate closes): the content on top has the back. */
+  @Test fun aBackWhoseGateClosedDuringTheGestureGoesToWhoeverIsOpen() {
+    val top = BackGate(activity.asKeliver { 2f }, open = false)
+    top.addCallback(Guest("top"))
+    gate.addCallback(Guest("guest"))
+    activity.dispatchOnBackStarted(event(0f))
+    gate.open = false
+    top.open = true
+    activity.onBackPressed()
+    assertEquals(listOf("guest started 0.0", "guest cancelled", "top pressed"), log)
   }
 }
