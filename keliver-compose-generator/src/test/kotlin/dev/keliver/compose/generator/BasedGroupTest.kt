@@ -48,7 +48,8 @@ class BasedGroupTest {
   /** The base's `<Scope>Instance` is internal to core: the group implements the base's scope in a file-private object of its own. */
   @Test fun aSlotsScopeIsAFilePrivateObjectNamedWithTheGroupsSuffix() {
     assertTrue("private object ColumnScopeInstancePickers : dev.keliver.compose.foundation.layout.ColumnScope" in pickers, pickers)
-    assertTrue("{ f -> f(ColumnScopeInstancePickers) }" in pickers)
+    // A date picker dialog is a window: its slot is a place (design §51) whose content is the window's (§55).
+    assertTrue("{ f -> windowBack.Content { f(ColumnScopeInstancePickers) } }" in pickers)
     assertFalse("import dev.keliver.compose.foundation.layout.ColumnScopeInstance" in pickers)
   }
 

@@ -378,6 +378,8 @@ tasks.named('test') {
   }
   // Design §45.5 (GuestTypeDuplicatesTest): the checked-in list of today's duplicates, and every guest module's sources, read from the repository.
   inputs.file(file('guest-type-duplicates.txt')).withPropertyName('guestTypeDuplicates').withPathSensitivity(PathSensitivity.RELATIVE)
+  // Design §51 (PlacesEmitTest): which slots are places.
+  inputs.file(file('place-slots.txt')).withPropertyName('placeSlots').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.file(file('guest-function-gaps.txt')).withPropertyName('guestFunctionGaps').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.files(fileTree(rootProject.projectDir) {
     include 'keliver-compose-*/src/commonMain/kotlin/**/*.kt', 'keliver-nav/src/commonMain/kotlin/**/*.kt'

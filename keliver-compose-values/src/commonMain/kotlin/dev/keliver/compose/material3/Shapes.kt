@@ -22,6 +22,7 @@ import dev.keliver.compose.ui.graphics.ShapeCodec
 import dev.keliver.compose.ui.graphics.ShapeReference
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.decodeOrElse
 import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
@@ -73,7 +74,8 @@ public class Shapes(
   }
 }
 
-public object ShapesCodec : JsonCodec<Shapes>("dev.keliver.compose.Shapes") {
+@KeliverGeneratedApi
+public object ShapesCodec: JsonCodec<Shapes>("dev.keliver.compose.Shapes") {
   /** The host's own shapes. */
   override fun harmless(): Shapes = Shapes.Host
 

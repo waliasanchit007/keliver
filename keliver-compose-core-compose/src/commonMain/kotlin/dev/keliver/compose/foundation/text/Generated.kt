@@ -191,13 +191,14 @@ public fun BasicTextField(
   val default_cursorBrush = SolidColor(Color.Black)
   val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
   val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+  val here = androidx.compose.runtime.currentComposer
   GenBasicTextField3(
     value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
     valueAnswered = valueAnswered.intValue,
     onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
+    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
     keyboardActions = keyboardActionsBinding.wire,
     keyboardActionsEvent = keyboardActionsBinding::onEvent,
@@ -205,7 +206,7 @@ public fun BasicTextField(
     maxLines = if (maxLines == default_maxLines) null else maxLines,
     minLines = minLines,
     visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
-    cursorBrush = if (cursorBrush == default_cursorBrush) null else cursorBrush,
+    cursorBrush = if (cursorBrush == default_cursorBrush) null else cursorBrush.atThisPlace(here),
     decorationBox = { decorationBox { dev.keliver.compose.extras.SlotPlaceholder("decorationBox") } },
     modifierEvent = split.events,
     modifier = split.modifier,

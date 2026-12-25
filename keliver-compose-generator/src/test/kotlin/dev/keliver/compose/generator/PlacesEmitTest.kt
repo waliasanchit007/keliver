@@ -89,6 +89,31 @@ class PlacesEmitTest {
     assertTrue(counted.getValue("keliver-compose-core") > 150, counted.toString())
   }
 
+  /**
+   * Which slots are places is part of the wire: a bundle's `"up": 2` counts them, on hosts built months before or after it. So
+   * `place-slots.txt` says it for every slot of the checked-in groups (`<group> <widget and overload>.<slot> place` or `none`).
+   */
+  @Test fun aSlotNeverStartsOrStopsBeingAPlace() {
+    val now = listOf("core", "material3-overlays", "material3-pickers", "coil").flatMap { group ->
+      generated("keliver-compose-$group-composeui").flatMap { file ->
+        Regex("this@ComposeUiGen(\\w+)\\.(\\w+)\\.Render(Place)?\\(").findAll(file).map { m ->
+          val (widget, slot, place) = m.destructured
+          "$group $widget.$slot ${if (place.isEmpty()) "none" else "place"}"
+        }.toList()
+      }
+    }.distinct().sorted()
+    File("build/place-slots.txt").writeText(now.joinToString("\n", postfix = "\n"))
+    val recorded = File("place-slots.txt").readLines()
+    val lost = recorded - now.toSet()
+    assertEquals(
+      emptyList(),
+      lost,
+      "these slots changed: a colour or text style read outside such a slot is another one on every host, or for every bundle, built before " +
+        "(docs/COMPATIBILITY_RULES.md, \"JSON inside values\"). Do not edit a line of place-slots.txt after 0.5.0",
+    )
+    assertEquals(emptyList(), now - recorded.toSet(), "a new widget's slots: add these lines to place-slots.txt (build/place-slots.txt is the whole file)")
+  }
+
   private fun generated(module: String): List<String> {
     val files = File("../$module/src/commonMain").walk().filter { it.name.startsWith("Generated") && it.extension == "kt" }.map { it.readText() }.toList()
     assertTrue(files.isNotEmpty(), "../$module/src/commonMain has no generated file")
