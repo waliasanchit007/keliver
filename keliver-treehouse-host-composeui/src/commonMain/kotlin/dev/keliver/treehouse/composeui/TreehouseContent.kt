@@ -246,10 +246,12 @@ private fun <A : AppService> GatedTreehouseContent(
   // Created with the view below (one per widget system), so the view's guest always registers
   // through the gate this composition opens and closes.
   val onBackPressedDispatcher = remember(widgetSystem) { BackGate(platformBackDispatcher, open = backEnabled) }
-  SideEffect {
-    // Another one when content around this is covered or shown again (Android): the gate stays, so the guest does not start again.
+  SideEffect { onBackPressedDispatcher.open = backEnabled }
+  // Another one when content around this is covered or shown again (Android): the gate stays, so the guest does not start again.
+  // Not in the SideEffect, and before the content: a widget's own handler (an open drawer's) is added again after it, above the guest's.
+  DisposableEffect(onBackPressedDispatcher, platformBackDispatcher) {
     onBackPressedDispatcher.moveTo(platformBackDispatcher)
-    onBackPressedDispatcher.open = backEnabled
+    onDispose {}
   }
 
   var measuredSize: Size? by remember { mutableStateOf(null) }

@@ -82,7 +82,8 @@ internal class BackGate(
    */
   fun moveTo(dispatcher: OnBackPressedDispatcher) {
     if (dispatcher === delegate) return
-    // Before the lock: the platform cancels the gesture of a callback that is removed, which would call the guest with it held.
+    // Only a callback that follows a gesture tells its guest. Before the lock: the platform cancels the gesture of a callback that is
+    // removed, which would call the guest with the lock held.
     for (callback in gated.load()) callback.handleOnBackCancelled()
     registrations.withLock {
       delegate = dispatcher

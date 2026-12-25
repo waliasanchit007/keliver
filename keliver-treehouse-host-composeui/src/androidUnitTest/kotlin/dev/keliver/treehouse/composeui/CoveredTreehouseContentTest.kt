@@ -38,6 +38,7 @@ import dev.keliver.treehouse.TreehouseView
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
+import dev.keliver.widget.Widget
 import dev.keliver.widget.WidgetSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,6 +58,7 @@ class CoveredTreehouseContentTest {
 
   private val log = mutableListOf<String>()
   private var covered by mutableStateOf(false)
+  private var widgetEnabled by mutableStateOf(true)
   private val app = InnerApp()
 
   private fun show() {
@@ -99,6 +101,48 @@ class CoveredTreehouseContentTest {
     back()
     assertEquals(listOf("guest", "on show", "guest"), log)
     assertEquals(1, app.binds)
+  }
+
+  /** A host widget's own handler (Material's open drawer) comes before the guest's, whenever the app was covered. */
+  @Test fun aWidgetsHandlerStaysAboveTheGuestsWhenTheAppIsShownAgain() {
+    show()
+    showWidget()
+    backToWidgetThenGuest()
+    cover(true)
+    back()
+    cover(false)
+    backToWidgetThenGuest()
+    assertEquals(listOf("widget", "guest", "on show", "widget", "guest"), log)
+  }
+
+  @Test fun aWidgetsHandlerStaysAboveTheGuestsInAnAppFirstComposedWhileCovered() {
+    covered = true
+    show()
+    showWidget()
+    back()
+    cover(false)
+    backToWidgetThenGuest()
+    assertEquals(listOf("on show", "widget", "guest"), log)
+  }
+
+  /** The guest's changes put a widget with an enabled handler into the app, after the guest registered its own. */
+  private fun showWidget() {
+    @Suppress("UNCHECKED_CAST")
+    rule.runOnIdle { (app.view!!.children as Widget.Children<@Composable (Modifier) -> Unit>).insert(0, HandlerWidget()) }
+    rule.waitForIdle()
+  }
+
+  private fun backToWidgetThenGuest() {
+    back()
+    rule.runOnIdle { widgetEnabled = false }
+    back()
+    rule.runOnIdle { widgetEnabled = true }
+    rule.waitForIdle()
+  }
+
+  private inner class HandlerWidget : Widget<@Composable (Modifier) -> Unit> {
+    override var modifier: RedwoodModifier = RedwoodModifier
+    override val value: @Composable (Modifier) -> Unit = { BackHandler(widgetEnabled) { log += "widget" } }
   }
 
   private inner class Handler(private val name: String) : OnBackPressedCallback(true) {
