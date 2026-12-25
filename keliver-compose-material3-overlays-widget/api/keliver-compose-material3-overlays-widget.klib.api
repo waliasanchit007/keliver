@@ -83,6 +83,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun shadowElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.shadowElevation|shadowElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun windowBack(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1.windowBack|windowBack(kotlin.Function0<kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/GenDropdownMenu1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3overlays.widget/GenDropdownMenu1|null[0]
@@ -179,6 +180,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun shadowElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.shadowElevation|shadowElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun windowBack(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.windowBack|windowBack(kotlin.Function0<kotlin.Unit>?){}[0]
     abstract fun windowInsets(dev.keliver.compose.foundation.layout/WindowInsets?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.windowInsets|windowInsets(dev.keliver.compose.foundation.layout.WindowInsets?){}[0]
 }
 

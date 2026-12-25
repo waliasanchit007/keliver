@@ -193,7 +193,7 @@ private class FakeNode(id: Id) :
   override fun detach() = Unit
 }
 
-internal class FakeChildren :Widget.Children<String> {
+internal class FakeChildren : Widget.Children<String> {
   override val widgets = mutableListOf<Widget<String>>()
   override fun insert(index: Int, widget: Widget<String>) {
     widgets.add(index, widget)

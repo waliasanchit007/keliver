@@ -343,6 +343,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenDismissibleDr
 	public abstract fun drawerTonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun windowInsets (Ldev/keliver/compose/foundation/layout/WindowInsets;)V
 }
 
@@ -896,6 +897,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenModalDrawerSh
 	public abstract fun drawerTonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun windowInsets (Ldev/keliver/compose/foundation/layout/WindowInsets;)V
 }
 

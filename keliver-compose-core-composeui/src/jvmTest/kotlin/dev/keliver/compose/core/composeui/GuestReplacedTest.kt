@@ -196,6 +196,7 @@ class GuestReplacedTest {
   @Test fun aScrollPositionIsNotTheNextGuests() = runComposeUiTest {
     root()
     var at = -1
+
     @Composable
     fun Rows(name: String, to: Int) {
       val scroll = rememberScrollState()

@@ -45,6 +45,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -387,7 +388,7 @@ class WindowBackTest {
 
   /** Two presses: the first closes the widget, the second is the screen's. The log has what the screen reads of its state, too. */
   private fun closesOnce(name: String, expected: List<String>, native: @Composable (MutableList<String>) -> Unit, guest: @Composable (MutableList<String>) -> Unit) {
-    val control = nativeLog(2, native)
+    val control = nativeLog(2, screen = native)
     assertEquals(expected, control, "$name: native Compose, the control")
     assertEquals(control, guestLog(2, screen = guest), name)
   }
@@ -470,8 +471,9 @@ class WindowBackTest {
   private fun NativeModalDrawer(open: Boolean, log: (String) -> Unit, content: @Composable () -> Unit) {
     val drawer = rememberDrawerState(if (open) DrawerValue.Open else DrawerValue.Closed)
     var was by remember { mutableStateOf(false) }
+    val say by rememberUpdatedState(log)
     LaunchedEffect(drawer.isOpen) {
-      if (was && !drawer.isOpen) log("closed")
+      if (was && !drawer.isOpen) say("closed")
       was = drawer.isOpen
     }
     ModalNavigationDrawer(drawerState = drawer, drawerContent = { ModalDrawerSheet(drawer) { content() } }) { Text("page") }
@@ -482,8 +484,9 @@ class WindowBackTest {
     val drawer = guestRememberDrawerState(if (open) GuestDrawerValue.Open else GuestDrawerValue.Closed)
     // Not `open`: the guest reads `isOpen` as false until the host's first report.
     var was by remember { mutableStateOf(false) }
+    val say by rememberUpdatedState(log)
     LaunchedEffect(drawer.isOpen) {
-      if (was && !drawer.isOpen) log("closed")
+      if (was && !drawer.isOpen) say("closed")
       was = drawer.isOpen
     }
     GuestModalNavigationDrawer(drawerState = drawer, drawerContent = { GuestModalDrawerSheet(drawer) { content() } }) { GuestText("page") }

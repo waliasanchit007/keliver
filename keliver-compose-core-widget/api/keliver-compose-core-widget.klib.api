@@ -416,6 +416,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenDismissib
     abstract fun drawerStateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.drawerStateReport|drawerStateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
     abstract fun drawerTonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.drawerTonalElevation|drawerTonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun windowBack(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.windowBack|windowBack(kotlin.Function0<kotlin.Unit>?){}[0]
     abstract fun windowInsets(dev.keliver.compose.foundation.layout/WindowInsets?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.windowInsets|windowInsets(dev.keliver.compose.foundation.layout.WindowInsets?){}[0]
 }
 
@@ -1066,6 +1067,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenModalDraw
     abstract fun drawerStateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.drawerStateReport|drawerStateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
     abstract fun drawerTonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.drawerTonalElevation|drawerTonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun windowBack(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.windowBack|windowBack(kotlin.Function0<kotlin.Unit>?){}[0]
     abstract fun windowInsets(dev.keliver.compose.foundation.layout/WindowInsets?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.windowInsets|windowInsets(dev.keliver.compose.foundation.layout.WindowInsets?){}[0]
 }
 
