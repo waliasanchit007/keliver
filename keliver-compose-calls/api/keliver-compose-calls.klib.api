@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-calls>
+open annotation class dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation : kotlin/Annotation { // dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation|null[0]
+    constructor <init>() // dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation.<init>|<init>(){}[0]
+}
+
 open annotation class dev.keliver.calls.runtime/InternalCallApi : kotlin/Annotation { // dev.keliver.calls.runtime/InternalCallApi|null[0]
     constructor <init>() // dev.keliver.calls.runtime/InternalCallApi.<init>|<init>(){}[0]
 }
@@ -941,7 +945,8 @@ final class dev.keliver.calls.compose.foundation.text/KeyboardOptions : dev.keli
     final val showKeyboardOnFocus // dev.keliver.calls.compose.foundation.text/KeyboardOptions.showKeyboardOnFocus|{}showKeyboardOnFocus[0]
         final fun <get-showKeyboardOnFocus>(): kotlin/Boolean? // dev.keliver.calls.compose.foundation.text/KeyboardOptions.showKeyboardOnFocus.<get-showKeyboardOnFocus>|<get-showKeyboardOnFocus>(){}[0]
 
-    final fun copy(dev.keliver.calls.compose.ui.text.input/KeyboardCapitalization? = ..., kotlin/Boolean? = ..., dev.keliver.calls.compose.ui.text.input/KeyboardType? = ..., dev.keliver.calls.compose.ui.text.input/ImeAction? = ..., kotlin/Boolean? = ...): dev.keliver.calls.compose.foundation.text/KeyboardOptions // dev.keliver.calls.compose.foundation.text/KeyboardOptions.copy|copy(dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization?;kotlin.Boolean?;dev.keliver.calls.compose.ui.text.input.KeyboardType?;dev.keliver.calls.compose.ui.text.input.ImeAction?;kotlin.Boolean?){}[0]
+    final fun copy(dev.keliver.calls.compose.ui.text.input/KeyboardCapitalization? = ..., dev.keliver.calls.compose.ui.text.input/KeyboardType? = ..., dev.keliver.calls.compose.ui.text.input/ImeAction? = ..., kotlin/Boolean? = ...): dev.keliver.calls.compose.foundation.text/KeyboardOptions // dev.keliver.calls.compose.foundation.text/KeyboardOptions.copy|copy(dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization?;dev.keliver.calls.compose.ui.text.input.KeyboardType?;dev.keliver.calls.compose.ui.text.input.ImeAction?;kotlin.Boolean?){}[0]
+    final fun copy(dev.keliver.calls.compose.ui.text.input/KeyboardCapitalization? = ..., kotlin/Boolean?, dev.keliver.calls.compose.ui.text.input/KeyboardType? = ..., dev.keliver.calls.compose.ui.text.input/ImeAction? = ..., kotlin/Boolean? = ...): dev.keliver.calls.compose.foundation.text/KeyboardOptions // dev.keliver.calls.compose.foundation.text/KeyboardOptions.copy|copy(dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization?;kotlin.Boolean?;dev.keliver.calls.compose.ui.text.input.KeyboardType?;dev.keliver.calls.compose.ui.text.input.ImeAction?;kotlin.Boolean?){}[0]
     final fun merge(dev.keliver.calls.compose.foundation.text/KeyboardOptions?): dev.keliver.calls.compose.foundation.text/KeyboardOptions // dev.keliver.calls.compose.foundation.text/KeyboardOptions.merge|merge(dev.keliver.calls.compose.foundation.text.KeyboardOptions?){}[0]
 
     final object Companion { // dev.keliver.calls.compose.foundation.text/KeyboardOptions.Companion|null[0]

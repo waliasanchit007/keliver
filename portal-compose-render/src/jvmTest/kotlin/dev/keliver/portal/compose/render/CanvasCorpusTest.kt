@@ -138,6 +138,12 @@ class CanvasCorpusTest {
     // `floatingActionButtonPosition = FabPosition.Center` is read by ingest and kept in the document, but the generated renderer sends the
     // stub's default (`FabPosition.End`, tag 6) for that parameter, as it does for every call record it has no codec for.
     "Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)#explicit" to "floatingActionButtonPosition: the canvas sends the stub's default FabPosition.End, the compiled sample sends Center (tag 6)",
+    // #605 (design §51): a colours factory belongs to the place it was called in. The canvas reads the call from the document, which has no
+    // place, so it is not equal to the stub's default (called at the widget) and is sent as written, without `up`: the host makes the
+    // widget's own default colours of it. The same colours, a different wire.
+    "Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors()" to "a default colours factory, passed by name: sent as written ({\"f\":1}), elided by the compiled sample",
+    "ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors()" to "a default colours factory, passed by name: sent as written ({\"f\":19}), elided by the compiled sample",
+    "TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors()" to "a default colours factory, passed by name: sent as written ({\"f\":14}), elided by the compiled sample",
   )
 
   private fun generated(file: String, entries: List<CorpusEntry>): List<Sample> {
@@ -441,6 +447,7 @@ class CanvasCorpusTest {
     // "modifier not drawn", the canvas having no reader for a call record: 670 -> 680.
     // Everyday API (§53): + the snackbar-state sample, RawCode as the other snackbar samples are: 681.
     // The prototype is gone: its `GradientBorders` sample moved to the product (RawCode): 682.
-    const val EXPECTED_TOTALS = "682 samples: {K11 event=1, RawCode=306, drawn and equal=270, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
+    // The colours factories' places (#605, §51): three samples move from equal to a named exemption (270 -> 267, 4 -> 7).
+    const val EXPECTED_TOTALS = "682 samples: {K11 event=1, RawCode=306, drawn and equal=267, drawn, exempt or unequal=7, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
   }
 }
