@@ -24,7 +24,7 @@ New to Keliver 0.5.0: [the notes for a new adopter](https://github.com/waliasanc
 
 ### A second screen, your data, a screen you already have
 
-- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host has none, so give a pushed screen a back button.
+- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.
 - There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).
 - For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.
 - To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` and `androidx.compose.ui.geometry.*`, then follow each compiler message ([moving a Compose screen](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/MOVING_A_COMPOSE_SCREEN.md)).
@@ -62,7 +62,7 @@ Android's `viewModel()` and Hilt are not in a guest. Write an ordinary class tha
 | your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |
 | the host's storage, or your server | kept | kept | kept |
 
-When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing; a class of your own needs a `Saver`. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
+When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing, except two cases, which the log names; a class of your own needs a `Saver`.Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
 
 - **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. `remember(user) { … }` above `KeliverNavHost` works too, but loads again after a rotation.
 - **A screen that can be open twice:** use `remember(id) { DetailsState(id, repository) }` inside it, with a class of your own. It is freed with the screen (without retention, also while another screen covers it).
