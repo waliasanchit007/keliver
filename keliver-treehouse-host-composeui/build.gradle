@@ -57,6 +57,12 @@ kotlin {
         implementation libs.androidx.activity.compose
       }
     }
+    // Android's back gesture through androidx's own dispatcher (no Robolectric: SDK_INT is 0 here, and nothing else is Android's).
+    androidUnitTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
     // The guest's back swipe against a real UINavigationController, and what it does to the content under it (src/swipeTest,
     // the JVM tests' too; not commonTest, which Android's unit tests would run without a device).
     iosTest {

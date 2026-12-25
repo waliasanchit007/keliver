@@ -27,11 +27,14 @@ import dev.keliver.protocol.host.UiChange
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.treehouse.Content.State
+import dev.keliver.ui.BackGestureEvent
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.widget.EventBatch
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -567,16 +570,55 @@ private class ViewContentCodeBinding<A : AppService>(
 
   override fun addOnBackPressedCallback(
     onBackPressedCallbackService: OnBackPressedCallbackService,
+  ): CancellableService = addBackCallback(onBackPressedCallbackService, gestures = null)
+
+  override fun addOnBackGestureCallback(
+    onBackGestureCallbackService: OnBackGestureCallbackService,
+  ): CancellableService = addBackCallback(onBackGestureCallbackService, gestures = onBackGestureCallbackService)
+
+  /** [gestures]: the same service, when its guest wants the gesture's progress too. */
+  @OptIn(ExperimentalAtomicApi::class)
+  private fun addBackCallback(
+    onBackPressedCallbackService: OnBackPressedCallbackService,
+    gestures: OnBackGestureCallbackService?,
   ): CancellableService {
     dispatchers.checkZipline()
     val cancellableJob = bindingScope.launch(dispatchers.zipline) {
+      val registration = coroutineContext.job
       val onBackPressedCallback = object : OnBackPressedCallback(onBackPressedCallbackService.isEnabled.value) {
+        /** The newest progress of the gesture going on, until the guest's thread takes it. Null: no gesture. UI thread. */
+        private var progress: AtomicReference<BackGestureEvent?>? = null
+
         override fun handleOnBackPressed() {
+          progress = null
           // On the UI dispatcher, as an event is: a report after the press does not take the place of one from before it.
           eventBridge.seal()
           bindingScope.launch(dispatchers.zipline) {
             onBackPressedCallbackService.handleOnBackPressed()
           }
+        }
+
+        override fun handleOnBackStarted(event: BackGestureEvent) {
+          if (gestures == null) return
+          progress = AtomicReference(null)
+          tell { gestures.handleOnBackStarted(event) }
+        }
+
+        override fun handleOnBackProgressed(event: BackGestureEvent) {
+          val progress = progress ?: return
+          // One that still waits is replaced: a busy guest gets the newest place, not a queue of old ones.
+          if (progress.exchange(event) == null) tell { gestures?.handleOnBackProgressed(progress.exchange(null)!!) }
+        }
+
+        override fun handleOnBackCancelled() {
+          if (progress == null) return
+          progress = null
+          tell { gestures?.handleOnBackCancelled() }
+        }
+
+        /** In order, on the guest's thread, unless the guest took the callback back meanwhile. */
+        private fun tell(call: () -> Unit) {
+          bindingScope.launch(dispatchers.zipline) { if (registration.isActive) call() }
         }
       }
       val cancellable = onBackPressedDispatcher.addCallback(onBackPressedCallback)

@@ -1,8 +1,19 @@
 The 0.5 line's edit to BundleIndex.kt (both hosts): the host binds storage too (patches/KeliverHost.kt.edits, patches/MainViewController.kt.edits),
-so an app's bridge cannot take that name.
+so an app's bridge cannot take that name. On the 0.4 line it could, and an app's own storage under it holds values the host's does not:
+the refusal says how to bring them over, because an app that only drops its service would find its storage empty and nothing said.
 
 @@@FIND
 internal val HOST_SERVICE_NAMES = setOf("HostSqlDriver", "HostHttp")
 @@@WITH
 internal val HOST_SERVICE_NAMES = setOf("HostSqlDriver", dev.keliver.http.HOST_HTTP_SERVICE, dev.keliver.storage.HOST_STORAGE_SERVICE)
+@@@END
+
+@@@FIND
+    require(b.name !in HOST_SERVICE_NAMES) { "bridge \"${b.name}\": the host binds a service of that name itself" }
+@@@WITH
+    require(b.name != dev.keliver.storage.HOST_STORAGE_SERVICE) {
+      "bridge \"${b.name}\": the host binds a service of that name itself, with a store of its own that does not have the values yours holds. " +
+        "Bind yours under another name (\"AppStorage\") and let the guest copy them over once: docs/DEVICE_HOST.md, \"An app that bound its own storage\"."
+    }
+    require(b.name !in HOST_SERVICE_NAMES) { "bridge \"${b.name}\": the host binds a service of that name itself" }
 @@@END

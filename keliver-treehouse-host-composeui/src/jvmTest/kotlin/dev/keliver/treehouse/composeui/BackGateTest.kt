@@ -22,6 +22,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import dev.keliver.ui.BackGestureEvent
 import kotlin.concurrent.thread
 import kotlin.test.Test
 
@@ -116,6 +117,34 @@ class BackGateTest {
     routed.handleOnBackPressed() // a platform that picked its target before the gate closed
 
     assertThat(platform.received).isEmpty()
+  }
+
+  /** The gesture's hooks: a guest told of a start hears exactly one end, whatever happens to the gate meanwhile. */
+  @Test
+  fun aGestureEndsForTheGuestWhenTheGateCloses() {
+    val gate = BackGate(platform, open = true)
+    val guest = GuestBackHandler("guest", enabled = true, platform.received, gestures = true)
+    gate.addCallback(guest)
+    val routed = platform.registered.single()
+    val event = BackGestureEvent(progress = 0.5f, swipeEdge = BackGestureEvent.EDGE_LEFT)
+
+    routed.handleOnBackStarted(event)
+    routed.handleOnBackProgressed(event)
+    gate.open = false
+    routed.handleOnBackProgressed(event)
+    routed.handleOnBackProgressed(event)
+    routed.handleOnBackPressed()
+    assertThat(platform.received).containsExactly("guest started", "guest at 0.5", "guest cancelled")
+
+    // One that began while the gate was closed is not the guest's, though the gate opens during it: only the press is, as before.
+    platform.received.clear()
+    routed.handleOnBackStarted(event)
+    gate.open = true
+    routed.handleOnBackProgressed(event)
+    routed.handleOnBackCancelled()
+    assertThat(platform.received).isEmpty()
+    routed.handleOnBackPressed()
+    assertThat(platform.received).containsExactly("guest")
   }
 
   @Test

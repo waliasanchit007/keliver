@@ -776,6 +776,9 @@ if [ "$BUILD" = 1 ]; then
     n="$(cat "$H"/build/test-results/iosSimulatorArm64Test/TEST-*HostPrefetchRaceTest.xml 2>/dev/null | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)".*failures="0" errors="0".*/\1/p' | head -1)"
     [ "$rc" = 0 ] && [ "${n:-0}" -ge 2 ] && ok "NF4: the prefetch's race tests pass on the simulator ($n, 1,000 runs each: never two sends)" \
       || bad "NF4: the prefetch's race tests failed (rc=$rc, ${n:-no} passed)"
+    n="$(cat "$H"/build/test-results/iosSimulatorArm64Test/TEST-*IosSqlHostTest.xml 2>/dev/null | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)".*failures="0" errors="0".*/\1/p' | head -1)"
+    [ "$rc" = 0 ] && [ "${n:-0}" -ge 12 ] && ok "the guest database's simulator tests pass ($n: its move, stopped after every step, keeps the last commit)" \
+      || bad "the guest database's simulator tests failed (rc=$rc, ${n:-no} passed)"
     # A release framework refuses http:// — the check exists, fails here, and is wired to every release link.
     ( cd "$APP" && ./gradlew --console=plain -p host-ios checkReleaseUrls > "$DISP/release-urls.log" 2>&1 ); rc=$?
     [ "$rc" != 0 ] && grep -q "A release build needs https:// servers" "$DISP/release-urls.log" \
@@ -918,6 +921,15 @@ MV="${KF%/*}/MainViewController.kt"
   && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
   && ok "HTTP and storage: an app on 0.5.0 gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database in its iOS host; the 0.4 line has neither" \
   || bad "HTTP and storage: the 0.5 line's IosHttp.kt edits, KeliverHostHttpAnswer.kt, SqlHostStorage.kt, their bindings or their test, for an app on 0.5.0"
+# C16: the timing set takes the guest's composed() and splits a frame's lead with it, as in the Android host.
+TS="$APPF/host-ios/src/timing/kotlin/com/example/demo/host"
+[ -n "$PH" ] && grep -A8 '^public interface KeliverTrace : ZiplineService {$' "$TS/KeliverTiming.kt" | grepq -q '^  fun composed()$' \
+  && grep -q '^    override fun composed() {$' "$TS/KeliverTiming.kt" && grep -q '^      opening = Composition(timingNanos())$' "$TS/KeliverTiming.kt" \
+  && grep -q '^internal class Composition(' "$TS/KeliverFrames.kt" && grep -q 'CACurrentMediaTime() \* 1_000_000_000.0' "$TS/KeliverTimingClock.kt" \
+  && ! grep -rq 'composed\|timingNanos\|Composition' "$APPF/host-ios/src/notiming" \
+  && ! grep -q 'fun composed\|Composition(' "$H/src/timing/kotlin/com/example/demo/host/KeliverTiming.kt" \
+  && ok "C16: the timing marks of an app on 0.5.0 tell the guest's composition from its encoding in its iOS host (Debug and Benchmark only); the 0.4 line's do not" \
+  || bad "C16: the 0.5 line's edits to the iOS host's KeliverTiming.kt or KeliverFrames.kt, or their clock, for an app on 0.5.0"
 # A screen opened without a route can close itself; one that iOS has no way to close (an app's root) says so once.
 [ -n "$PH" ] && grep -qF 'app.launchRoute(route?.encode().orEmpty(), ScreenHost(close))' "$MV" && ! grep -q 'route == null ||' "$MV" \
   && grep -qF 'if (shownBy?.get()?.let(::closeShown) == false && !told) {' "$MV" && grep -q '^    return shown != null$' "$MV" \
@@ -1033,9 +1045,31 @@ cp "$APP/keliver.portal.json" "$APP/settings.gradle" "$APPC4/"; cp "$APP/src/jsM
 keliver_components_fixture "$APPC4"; bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPC4"
 keliver_require_isolated_store "$DISP" "$APPC4" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 ( cd "$APPC4" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" > /dev/null 2>&1 )
-! grep -rq 'AppComponents\|keliver-app:\|includeBuild' "$APPC4/host-ios" && ! grep -rq 'AppComponents\|keliver-app:\|includeBuild' "$APPF/host-ios" \
+! grep -rq 'AppComponents\|keliver-app:\|includeBuild' "$APPC4/host-ios" && ! grep -rq 'AppComponents\|keliver-app:app-components\|^includeBuild' "$APPF/host-ios" \
   && ok "MS4-32 slice 3: the 0.4 line (components or not) and a 0.5 app without components get no app-components wiring in the iOS host" \
   || bad "MS4-32 slice 3: app-components wiring in an iOS host where there must be none"
+# The app's own bridge modules (docs/BRIDGES_HOWTO.md): the iOS host reads the same line of keliver.portal.json, and its framework exports them.
+grep -q "^def keliverPortalJson = file('../keliver.portal.json')$" "$APPF/host-ios/build.gradle" && grep -q '^      for (d in exported) f.export(d)$' "$APPF/host-ios/build.gradle" \
+  && grep -q "+ 'dev.keliver:keliver-bridge:0.5.0'$" "$APPF/host-ios/build.gradle" && [ "$(grep -c "includeBuild('" "$APPF/host-ios/settings.gradle")" = 1 ] \
+  && [ "$(grep -c "includeBuild('" "$APPC/host-ios/settings.gradle")" = 1 ] && grep -A3 "^includeBuild('..') {$" "$APPC/host-ios/settings.gradle" | grepq -q '^    for (m in bridgeModules) substitute module(' \
+  && ! grep -q '@@' "$APPF/host-ios/build.gradle" "$APPF/host-ios/settings.gradle" \
+  && ! grep -q 'bridgeModules' "$APPC4/host-ios/build.gradle" "$APPC4/host-ios/settings.gradle" "$H/build.gradle" "$H/settings.gradle" \
+  && ok "bridge modules: a 0.5 iOS host's build reads bridgeModules from the app's keliver.portal.json and exports them (one includeBuild, with components too); the 0.4 line has none of it" \
+  || bad "bridge modules: the 0.5 iOS host's build files"
+APPB="$DISP/ios-bridge-module"; mkdir -p "$APPB/src/jsMain/kotlin/screens" "$APPB/bridge"
+cp "$APP/settings.gradle" "$APPB/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPB/src/jsMain/kotlin/screens/"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["bridgeModules"]=[":bridge"]; json.dump(d, open(sys.argv[2], "w"))' "$APPF/keliver.portal.json" "$APPB/keliver.portal.json"
+printf "\ninclude ':bridge'\n" >> "$APPB/settings.gradle"; printf 'kotlin {\n  jvm()\n  js()\n}\n' > "$APPB/bridge/build.gradle"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPB"
+keliver_require_isolated_store "$DISP" "$APPB" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPB" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "the app's bridge module bridge/build.gradle declares targets but not iosArm64()/iosSimulatorArm64()" && [ ! -e "$APPB/host-ios" ] \
+  && ok "bridge modules: a module without the iOS targets is refused by the iOS scaffolder (nothing written)" || bad "bridge modules: no iOS targets (rc=$rc): $(printf '%s' "$out" | head -1)"
+# No jvm(): the iOS host takes the module in iosMain alone, so an app with no Android host need not add it.
+printf 'kotlin {\n  js()\n  iosArm64()\n  iosSimulatorArm64()\n}\n' > "$APPB/bridge/build.gradle"
+out="$( cd "$APPB" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && printf '%s' "$out" | grepq -q '^  bridge modules   :bridge$' && cmp -s "$APPF/host-ios/build.gradle" "$APPB/host-ios/build.gradle" && cmp -s "$APPF/host-ios/settings.gradle" "$APPB/host-ios/settings.gradle" \
+  && ok "bridge modules: with the module there, the iOS host's build is the one every 0.5 app gets (the line is read, not copied)" || bad "bridge modules: the iOS host of an app with one (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 rm -rf "$APPC/host-ios"; rm "$APPC/composeui/src/commonMain/kotlin/com/example/demo/schema/composeui/Generated.kt"
 out="$( cd "$APPC" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "run generateKeliverAppComponents" && [ ! -e "$APPC/host-ios" ] \

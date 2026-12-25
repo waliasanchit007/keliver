@@ -1487,8 +1487,10 @@ Bind in your `Spec.bindServices`:
 zipline.bind<HostStorage>(HOST_STORAGE_SERVICE, retain(DataStoreHostStorage(dataStore)))
 ```
 
-The scaffolded production hosts of the 0.5 line bind it already, on Android and
-iOS: a table named `keliver_storage` in the guest's own SQL database, so it is
+That is for a host you write yourself. The scaffolded production hosts of the
+0.5 line bind the name already and refuse a second one (an app that bound its own
+on a 0.4 host copies its values over once: [`DEVICE_HOST.md`](DEVICE_HOST.md#storage-for-guests-the-05-lines-hosts)),
+on Android and iOS: a table named `keliver_storage` in the guest's own SQL database, so it is
 kept, deleted and backed up (or not) as that database is. They declare the host
 feature `keliver.hostStorage@1`; a bundle that cannot do without storage lists
 `HostStorage@1` in its `capabilities.txt`. The 0.4 line's hosts do not bind it.

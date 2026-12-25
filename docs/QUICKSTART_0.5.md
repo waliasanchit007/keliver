@@ -64,7 +64,7 @@ host flag ships the extended Material icons: put the icon's `ImageVector` file i
 
 `--embed --into DIR` writes the host as a module of your app
 ([embedding](DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app)). To embed a 0.5 host, your Android
-app must build with Kotlin 2.4.21, AGP 9.1.0 or later, compileSdk 37 and the `dev.keliver.zipline`
+app must build with Kotlin 2.4.21, AGP 9.1.1 or later, compileSdk 37 and the `dev.keliver.zipline`
 plugin 1.28.0-keliver.2.
 
 ## 6. Before you ship

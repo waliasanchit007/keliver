@@ -584,12 +584,14 @@ guest was built with. And the editor compiles the app's `logic/` for wasm
   source directory that uses only the annotations and kotlinx-serialization (which the editor
   already has, through `portal-editor`): a custom serializer or a field type from another
   library needs that library on wasm too.
-- **The templates stay generic:** both hosts read one Gradle property,
-  `keliver.bridgeContract=<group>:<name>` with `keliver.bridgeContractBuild=<dir>`; with them
-  set, `settings.gradle` includes that build and `build.gradle` adds the dependency (and, on
-  iOS, the exports). Unset, both builds are as today. A scaffolder flag
-  (`--bridge-contract <dir>`) writes the two properties, and the editor scaffolder adds the
-  contract's sources.
+- **The templates stay generic** (built on the 0.5 line, simpler than first designed: the
+  contract is a module of the app's own build, not a build of its own): `"bridgeModules":
+  [":bridge"]` in the app's `keliver.portal.json`. Both hosts' `settings.gradle` and
+  `build.gradle` read it at every build, include the app's build (once, shared with its app
+  components) and add the dependency (and, on iOS, the exports); the editor's build adds the
+  contract's sources. Without the line, or with an empty list, nothing is added. No scaffolder
+  flag and no Gradle property: adding a module later edits that line only
+  ([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md), "Wire the module").
 - **The bundle's declaration** (`keliver.bridges`, B4): on the 0.4 line it stays written by hand
   in `zipline { metadata }`. On the 0.5 line `dev.keliver.compose-manifest` writes it from the
   contract's generated `MANIFEST_ITEM` (MS4-26, B4's follow-up; see "What a bundle declares").
@@ -647,8 +649,9 @@ its editor still builds and previews the screen with a fake.
    simulator, which reads the host's file system) and gives Zipline its thread (an 8 MiB
    `NSThread` on iOS: Apple's 512 KiB default stack ends QuickJS with a bus error). CI runs
    `:keliver-bridge-fixture:iosSimulatorArm64Test`.
-3. **B5c** (`keliver-bridge-annotations` gains `wasmJs`; the templates' contract properties, the
-   scaffolder flags): §3. It reaches adopters only with the libraries release, so the tools
+3. **B5c** (`keliver-bridge-annotations` gains `wasmJs`, done; the hosts' and the editor's
+   wiring, `bridgeModules`, done with text self-tests only): §3. The rest of this step, building
+   a real contract through it, is open. It reaches adopters only with the libraries release, so the tools
    release that ships it follows that one. Until then its self-tests resolve the three modules
    from this checkout, published to a disposable local Maven repository for the run
    (`publishToMavenLocal` with `-Dmaven.repo.local`). The hosts need it too: a build resolves

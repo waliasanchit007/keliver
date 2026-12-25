@@ -192,7 +192,7 @@ the version and its line in their summary.
 | coroutines, serialization | 1.10.2, 1.9.0 | 1.11.0, 1.13.0 | the same |
 | OkHttp (and `mockwebserver3`) | 5.1.0 | 5.5.1 | the same; the Android hosts call OkHttp themselves |
 | Coil, its fetcher, Ktor's Darwin engine | Coil 3.3.0, Ktor 3.1.0, pinned | `dev.keliver:keliver-image` at the app's Keliver version | keliver-image brings Coil, its fetcher (OkHttp on Android, Ktor with the Darwin engine on iOS) and okio at the versions Keliver's libraries resolve. A pin would split them: Keliver 0.5.0 lifts `coil-core` to 3.6.3 while a pinned `coil-network-*` stays behind, and a Ktor client older than its engine fails only when the missing symbol is reached. |
-| AGP | 8.12.0 | 9.3.3 | androidx Compose UI, foundation and material 1.12.1 (what CMP 1.12.2 resolves to on Android) declare `minAndroidGradlePluginVersion=9.1.0` in their AAR metadata. 9.3.3 is what Keliver itself builds with (9.3.1 can dex an unverifiable class that crashes at launch). |
+| AGP | 8.12.0 | 9.3.3 | androidx Compose UI, foundation and material 1.12.1 (what CMP 1.12.2 resolves to on Android) declare `minAndroidGradlePluginVersion=9.1.0` in their AAR metadata, and [Google's table](https://developer.android.com/build/releases/about-agp) asks for 9.1.1 or newer with compileSdk 37, so an app that embeds the host needs **9.1.1**. 9.3.3 is what Keliver itself builds with (9.3.1 can dex an unverifiable class that crashes at launch). |
 | compileSdk | 35 | 37 | those AARs, and the fork's `zipline-android` and `zipline-loader-android`, declare `minCompileSdk=37` |
 | targetSdk | 35 | 36 | no library requires one; 36 is what Keliver's sample targets |
 | JDK | 17 | 17 | AGP 8 and 9 both run on 17 |
@@ -219,7 +219,7 @@ What the 0.5 line changes in what is written:
   says to check the module's plugins. This holds on the 0.4 line too: a 0.4.1
   host embedded into an AGP 9 app no longer applies the plugin AGP 9 refuses.
   The module gets compileSdk 37, and the scaffolder says the app needs AGP
-  9.1.0 or newer.
+  9.1.1 or newer, and warns when it reads an older one.
 - **The iOS host** and **the device target** take their Zipline, Kotlin and
   Compose from the same table. Neither has an AGP.
 - **Images:** the Android hosts (standalone and `--embed`) and the iOS host
@@ -412,6 +412,42 @@ What the swap does and does not promise:
   navigation controller's own pop, iOS 26's swipe from anywhere in the content included, waits; with
   no guest handler enabled, the swipe is the navigation controller's again. The screen does not
   follow the finger.
+- **Predictive back** (Android, the 0.5 line). A Compose app's `NavHost` draws the previous screen under
+  the finger while a back gesture runs. `KeliverNavHost` does not in 0.5.0: it pops when the finger lifts,
+  and nothing of it moves before that. The system needs Android 15, or Android 14 with the developer
+  option "Predictive back animations". Read from the sources of androidx.activity 1.10.1 and Android's own
+  documentation; **not yet seen on a device**:
+
+  | | what a person sees |
+  |---|---|
+  | The guest has a screen to go back to | The system's back arrow at the edge; the stack pops when the finger lifts, and stays when the gesture is given up. |
+  | The guest is at its first screen, in a host of its own | Keliver's handler is off, so the system does what it does for any app: the app shrinks towards the home screen under the finger, then goes to the background (from Android 12 the first activity of a launcher app is not closed by back). |
+  | The guest is at its first screen, inside your app (`--embed`) | Back is your app's: if your app has predictive back on, your own `NavHost` draws its previous screen under the finger, the whole Keliver screen moving as one. |
+  | A dialog is open | The dialog has a back handler of its own and closes when the finger lifts (unless its `dismissOnBackPress` is false); the guest's stack does not hear of it. |
+  | A `ModalBottomSheet`, a `SearchBar`, or a `ModalDrawerSheet` that was given its `drawerState` is open | Material 3's own handler, on the host: by Android's documentation it follows the finger by itself, then closes. |
+
+  **`android:enableOnBackInvokedCallback`** in the manifest switches this on. Android 14 and later read it on
+  the activity, else on the application; Android 13 on the application only. Missing, it is true on
+  Android 16 for an app with `targetSdk` 36, and false otherwise. False, every back is a plain press, and works.
+
+  **What `true` costs:** from Android 14 the system calls neither `Activity.onBackPressed()` nor any handling
+  of `KEYCODE_BACK`. `OnBackPressedDispatcher`, Compose's `BackHandler` and `NavHost`, and Keliver go on
+  working. So:
+  - **A host of the 0.5 line sets it to `true` on its activity.** Its generated `MainActivity` overrides neither,
+    no bundle can change a manifest later, and Android 16 does the same to an app with `targetSdk` 36. For a
+    back of your own there, use `onBackPressedDispatcher` or `BackHandler`.
+  - **An app that embeds the Keliver screen decides for itself**, and Keliver's screen works either way: the
+    scaffolder leaves your manifest alone. Before you switch it on, look for `onBackPressed` and
+    `KEYCODE_BACK` in every activity it covers, libraries' included, and move them to
+    `OnBackPressedDispatcher`: they stop being called, with no error. You can switch on one activity at a time.
+
+  The 0.5 hosts also forward the gesture itself: `ZiplineTreehouseUi.Host.addOnBackGestureCallback` tells a
+  guest when a back gesture starts, where the finger is (at most one waiting progress call, always the
+  newest) and whether it was given up; the press stays what it was. It is declared as `keliver.backGesture@1`,
+  written for Android 14 and later (older versions send the press alone) and for iOS, tested but **not yet seen
+  on a device**, and no 0.5.0 guest uses it. It is there because a bundle cannot
+  add it to a host that is already installed: with it, a later bundle can draw the screen beneath as the
+  finger moves. Neither the app's code nor the host's adds anything for it.
 
 Set it with `keliver.startPolicy` in `gradle.properties` (Android; `KeliverConfig(startPolicy = …)`
 in code) or `START_POLICY` in `HostConfig.kt` (iOS), to `network-first`, `parallel` or
@@ -951,9 +987,11 @@ carry `constraints`:
   16 lowercase hex digits, a name twice, `HostSqlDriver`, `HostHttp` (on the 0.5
   line `storage` too), or a name starting with `Keliver`, which the host keeps for its own services such as
   a debug build's `KeliverTrace`) is refused when it is set. In an embedded Android host
-  (`--embed`), Zipline is the library's own dependency: your module will reach
+  (`--embed`), Zipline is the library's own dependency: your module reaches
   `scope.zipline`'s type through the contract module, which depends on Zipline
-  with `api` (B5c). Each code load binds your bridges
+  with `api`. On the 0.5 line the hosts take that module from your app's build:
+  name it in `bridgeModules` in `keliver.portal.json`
+  ([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md), "Wire the module"). Each code load binds your bridges
   first, on Zipline's thread, then the host's own services. A binding must
   bind exactly its declared name, once; one that binds anything else, or
   throws, fails the load as `bridge bind failed: …` (reason `bridge-bind`), the
@@ -1192,13 +1230,28 @@ Each span is `p50/p95/max` in microseconds, or `-` when the window has none.
 | `apply` | the host applying the list on the main thread |
 | `queue` | the list waiting for the main thread |
 
+When the host was scaffolded for a 0.5 app and the screens are built on library 0.5.0, the same
+line goes on with the guest's own time in two parts:
+
+```
+… queue=60/400/700 compose=600/1700/1900 encode=100/200/300 open-compose=41000/41000/41000 open-encode=6000/6000/6000
+```
+
+| Field | What it counts |
+|---|---|
+| `compose` | from a frame's start to the end of the guest's composition, also for a frame that sent nothing |
+| `encode` | from there to the change list reaching the host: the guest encoding the list, its crossing, the host decoding it. For one list, `compose` + `encode` is its `lead` |
+| `open-compose`, `open-encode` | the same two for a screen's first change list, from the screen's start, which is not a frame. Together they are the guest's part of an open; `sink`, `queue` and `apply` are the host's |
+
+- **An older guest or host:** a guest built on a library before 0.5.0 does not report the
+  boundary, and its line ends with `queue=`. A host scaffolded for a 0.4 app, or by tools
+  0.3.18 and earlier, never prints the split.
 - **Where it comes from:** the host's `EventListener` times `sendFrame`
   (`callStart`/`callEnd`), and the timing wrapper around each screen's
   `ZiplineTreehouseUi.Host` times `sendChanges` and posts a message before and after the
   apply (Android: asynchronous messages, as `Dispatchers.Main` posts the apply).
-- **What it cannot split yet:** composition from encoding inside `guest` and `lead`. A guest
-  built on library 0.5.0 reports the boundary (next point); the hosts' `frames` line does not
-  print it yet, which is a later tools release. `apply` is the host's own apply
+- **What it does not split:** the guest's encoding from the host's decoding: both are in
+  `encode`. `apply` is the host's own apply
   of the list. The host UI's own recomposition, layout and draw come at its next frame and
   are not in it, except now and then: main-thread work that gets in between the two posts
   (Android: another asynchronous message due in that moment; iOS: a display-link render while
@@ -1211,8 +1264,8 @@ Each span is `p50/p95/max` in microseconds, or `-` when the window has none.
   frame's start to that call: the guest recomposes and applies the result to its widgets,
   which records the changes and serializes each changed value as it goes. Encoding runs from
   that call to the change list's arrival: Zipline encodes the list in the guest, the call
-  crosses, and the host decodes it. A host takes the call by adding `fun composed()` to its
-  `KeliverTrace` interface (by shape, as `mark` is).
+  crosses, and the host decodes it. The scaffolded 0.5 hosts take the call; a host of your own
+  does by adding `fun composed()` to its `KeliverTrace` interface (by shape, as `mark` is).
   - **Off:** the guest looks the service up once, when its lifecycle starts. A host that binds
     no `KeliverTrace` (a store build) gets no call at all, and a frame costs the guest one null
     check. A host whose `KeliverTrace` has no `composed()` (the templates of tools 0.3.10 to
@@ -1561,6 +1614,8 @@ their state by their order. The scaffolded host does both.
   Leaving a guest screen in a native `NavHost` or tab that keeps its state waits in the same way: up to 200 ms for each such screen, on the
   main thread, with no answer from a pause to fall back on.
 - What a widget of the host keeps for itself in `rememberSaveable`. The guest's state is what counts, and it draws the widget again.
+- A state whose guest then does not load. The state is taken as the host starts, before the code has loaded; when the load fails and there is
+  no cached release to fall back on, the person sees "not loaded", and **Try again starts clean**, on the same release too. Nothing logs it.
 
 "Not saved" is logged in every build, with sizes and types only; why a state was not restored is logged in a debug build. A guest built
 before 0.5.0 saves nothing. Content composed hidden (the app loaded beneath the one on show before an update swap) neither takes nor saves state, and
@@ -1597,6 +1652,13 @@ lines, when the screen also has a keyboard, are
 `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()`
 (without `imePadding()` the keyboard covers the content; the 0.4 root padded for it). Without either, the screen's top and bottom sit under the system bars. An embedded module follows its app's own
 activity: the app decides whether it is edge to edge.
+
+**The guest's database, in the same move.** It is no longer in the phone's backup, nor copied to a new phone: somebody who changes phones
+starts without it, unless the app opts in with `keliver.backupGuestDatabase=true` (Android) or `BACKUP_GUEST_DATABASE = true` (iOS;
+["Backups"](#4-embedding-the-host-in-an-existing-app)). The 0.5 host moves the database it finds to the new place at its first start, so an **older
+version of the app installed over it starts with an empty database**; what that version writes is kept when the newer one returns, but not read.
+An app that is killed during the move, or a phone too full for it, loses nothing: the database is used where it is, whole, until it has moved.
+An app that bound its own `"storage"` service has one thing to do: ["Storage for guests"](#storage-for-guests-the-05-lines-hosts).
 
 **The keyboard on iOS: not yet checked.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`,
 `FocusableAboveKeyboard`, which moves the whole scene up by what the keyboard covers of the focused field. The source read
@@ -1682,6 +1744,36 @@ own SQL can read that table; do not create one of the same name. If your SQL dro
 again. A value (and a key) is at most **1 MiB** of UTF-8 (`HOST_STORAGE_MAX_VALUE_BYTES`) on both platforms: a larger one fails with
 "HostStorage refused: the value is … bytes, over the limit of 1048576", and the old value stays. A value is stored as plain text: encrypt
 what must not be readable on the device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
+
+**`session(id)` does not separate it.** The guest's database and its storage belong to the install, not to a person: when A signs out and B
+signs in, B's guest reads what A's wrote. Have the guest delete it at sign-out (`for (key in storage.keys("")) storage.set(key, null)` on the
+`HostStorage` it took, and its own tables), or begin every key with the person's id.
+
+**An app that bound its own storage.** A 0.4 host bound none, so an app could bind a `HostStorage` of its own (on `DataStore`, on
+`NSUserDefaults`) under `"storage"`. The 0.5 host binds that name itself and refuses a bridge with it. Do not only remove yours: the guest
+would then read an empty table and nothing would say so, while the old values stay on the phone where no one reads them. Either keep your
+service for good, under a name of its own, and take it under that name in the guest; or let the guest copy the values once. The host binds
+your old service under another name, in a module with the Zipline plugin (the host's module has it):
+
+```kotlin
+KeliverBridgeBinding("AppStorage", 1, null) { it.zipline.bind<HostStorage>("AppStorage", DataStoreHostStorage(dataStore)) }
+```
+
+and the guest calls this before it reads any storage (your own code, once; an app that never had such a service needs none of it):
+
+```kotlin
+suspend fun copyOldStorage(old: HostStorage, new: HostStorage) {
+  if (new.get("copied-from-AppStorage") != null) return
+  for (key in old.keys("")) if (new.get(key) == null) new.set(key, old.get(key))
+  new.set("copied-from-AppStorage", "yes")
+}
+
+copyOldStorage(zipline.take("AppStorage"), zipline.take(HOST_STORAGE_SERVICE))
+```
+
+The mark is written last, so a copy that was interrupted goes on at the next start; a value over 1 MiB fails it with the message above. Keep
+the old service in the app for as long as people may update from a version that wrote to it, and take the copy out of the guest before you
+remove it from the app.
 
 ## 3. Your own production iOS host
 
@@ -2181,7 +2273,7 @@ for byte):
 - **Your build supplies the plugins**: `com.android.library`,
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`, with
   Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0, not yet published):** Kotlin
-  2.4.21, AGP 9.1.0 or later, compileSdk 37 and `dev.keliver.zipline`
+  2.4.21, AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline`
   1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.
 

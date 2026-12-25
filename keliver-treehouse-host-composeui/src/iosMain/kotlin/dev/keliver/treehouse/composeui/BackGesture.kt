@@ -15,6 +15,7 @@
  */
 package dev.keliver.treehouse.composeui
 
+import dev.keliver.ui.BackGestureEvent
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.ref.WeakReference
 import kotlinx.cinterop.ObjCAction
@@ -25,12 +26,14 @@ import platform.Foundation.valueForKey
 import platform.UIKit.UIGestureRecognizer
 import platform.UIKit.UIGestureRecognizerDelegateProtocol
 import platform.UIKit.UIGestureRecognizerStateBegan
+import platform.UIKit.UIGestureRecognizerStateChanged
 import platform.UIKit.UIGestureRecognizerStateEnded
 import platform.UIKit.UINavigationController
 import platform.UIKit.UIPanGestureRecognizer
 import platform.UIKit.UIRectEdgeLeft
 import platform.UIKit.UIRectEdgeRight
 import platform.UIKit.UIScreenEdgePanGestureRecognizer
+import platform.UIKit.UIView
 import platform.UIKit.UIViewController
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
@@ -41,7 +44,7 @@ import platform.darwin.dispatch_get_main_queue
  * callback ([callbacks]), as a back press does on Android. It is on only while a callback is enabled. Then it wins over a
  * navigation controller's own pop, which would take the whole Keliver screen away with everything the guest has open in it; with
  * none enabled it is off, and the navigation controller (or nothing) has the swipe. The back happens when the finger lifts; the
- * screen does not follow it.
+ * screen does not follow it, though a callback that asks is told where the finger is ([BackCallbacks.progressed]).
  *
  * Once the swipe begins, the content under the finger loses its gesture, as on Android. Compose reads touches with a recognizer of
  * its own, which `cancelsTouchesInView` does not reach (that ends the touch of native views in the content). It gives way to a
@@ -119,12 +122,34 @@ internal class BackGesture private constructor(viewController: UIViewController)
 
   private fun swiped(pan: UIPanGestureRecognizer) {
     if (pan.state == UIGestureRecognizerStateBegan) callbacks.swipeBegan()
-    if (pan.state != UIGestureRecognizerStateEnded) return
-    val view = pan.view ?: return
+    val view = pan.view ?: return callbacks.cancelled()
     val inward = if (rightToLeft) -1 else 1
     val distance = pan.translationInView(view).useContents { x * inward }
-    val velocity = pan.velocityInView(view).useContents { x * inward }
-    if (isBackSwipe(distance, velocity)) callbacks.back()
+    when (pan.state) {
+      UIGestureRecognizerStateBegan -> callbacks.started(event(pan, view, distance))
+
+      UIGestureRecognizerStateChanged -> callbacks.progressed(event(pan, view, distance))
+
+      UIGestureRecognizerStateEnded -> {
+        val velocity = pan.velocityInView(view).useContents { x * inward }
+        if (isBackSwipe(distance, velocity)) callbacks.back() else callbacks.cancelled()
+      }
+
+      else -> callbacks.cancelled()
+    }
+  }
+
+  /** Points are dp. */
+  private fun event(pan: UIPanGestureRecognizer, view: UIView, distance: Double): BackGestureEvent {
+    val width = view.bounds.useContents { size.width }
+    return pan.locationInView(view).useContents {
+      BackGestureEvent(
+        progress = if (width > 0) (distance / width).coerceIn(0.0, 1.0).toFloat() else 0f,
+        swipeEdge = if (rightToLeft) BackGestureEvent.EDGE_RIGHT else BackGestureEvent.EDGE_LEFT,
+        x = x.toFloat(),
+        y = y.toFloat(),
+      )
+    }
   }
 
   /** Whether [other] pops a navigation controller this view controller is in (however deep, as SwiftUI nests it). */
