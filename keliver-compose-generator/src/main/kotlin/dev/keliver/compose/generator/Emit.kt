@@ -391,7 +391,11 @@ class Emitter(
       // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
       // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.
       val overloadsOf = if (config.base == null) emptySet() else plans.filter { it.decl.kind == DeclKind.WIDGET }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
-      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories)
+      // §58: what makes a `ButtonColors` in the guest, for the message of its constructor.
+      val factories = defaults?.all.orEmpty().filterIsInstance<DefaultsMirror.Member.Factory>()
+        .flatMap { f -> f.overloads.map { it.returns.fq to "${f.ownerFq.substringAfterLast('.')}.${f.name}" } }
+        .groupBy({ it.first }, { it.second })
+      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories, factories)
     } else {
       null
     }
@@ -2289,7 +2293,7 @@ class Emitter(
       if (places && fq.endsWith("Colors")) {
         // Design §51: called further out than the widget the colours are given to, it is made under that place's theme and content colour.
         append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? =\n")
-        append("  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, \"a ${fq.substringAfterLast('.')}\") { made() }\n\n")
+        append("  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, \"${article(fq.substringAfterLast('.'))} ${fq.substringAfterLast('.')}\") { made() }\n\n")
         append("@Composable\nprivate fun ${mirrorFq(fq)}.made(): $fq? = when (call.factory) {\n")
       } else {
         append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")

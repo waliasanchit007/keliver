@@ -71,12 +71,16 @@
     "androidx.compose.material3.TooltipAnchorPosition",
     "androidx.compose.ui.autofill.ContentDataType",
     "androidx.compose.ui.autofill.ContentType",
+    "androidx.compose.ui.graphics.BlurEffect",
     "androidx.compose.ui.graphics.ClipOp",
     "androidx.compose.ui.graphics.CompositingStrategy",
     "androidx.compose.ui.graphics.LayerOutsets",
+    "androidx.compose.ui.graphics.Matrix",
+    "androidx.compose.ui.graphics.OffsetEffect",
     "androidx.compose.ui.graphics.PaintingStyle",
     "androidx.compose.ui.graphics.PathOperation",
     "androidx.compose.ui.graphics.PointMode",
+    "androidx.compose.ui.graphics.RenderEffect",
     "androidx.compose.ui.graphics.TransformOrigin",
     "androidx.compose.ui.graphics.VertexMode",
     "androidx.compose.ui.layout.AlignmentLine",
@@ -92,11 +96,13 @@
     "androidx.compose.ui.text.input.PasswordVisualTransformation",
     "androidx.compose.ui.text.input.VisualTransformation"
   ],
-  "widgetAliasSkip": [],
-  "screenTypes": {
-    "androidx.compose.ui.geometry.RoundRect": "`Path.addRoundRect` takes it",
-    "androidx.compose.ui.graphics.Matrix": "`Path.transform` and `DrawTransform.transform` take it",
-    "androidx.compose.ui.graphics.RenderEffect": "`graphicsLayer { renderEffect = … }` takes it"
+  "widgetAliasSkip": [
+    "androidx.compose.ui.graphics.BlurEffect#<init>(renderEffect:RenderEffect?,radiusX:Float,radiusY:Float,edgeTreatment:TileMode)",
+    "androidx.compose.ui.graphics.BlurEffect(radiusX:Float,radiusY:Float,edgeTreatment:TileMode)"
+  ],
+  "screenTypes": {},
+  "constantFields": {
+    "androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate": {"current": "0f", "range": "0f..0f", "steps": "0"}
   },
   "notImplementable": {
     "androidx.compose.ui.text.input.VisualTransformation": "a guest cannot implement VisualTransformation: the host calls filter while it lays the text out, and the guest is a message away. Format the text in onValueChange instead (keep the digits, add the spaces, and set the result as the field's value), or use PasswordVisualTransformation()."

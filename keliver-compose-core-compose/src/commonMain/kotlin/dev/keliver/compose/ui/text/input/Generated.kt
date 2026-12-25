@@ -53,7 +53,7 @@ public interface InputEventCallback
 @dev.keliver.compose.KeliverErrorStub
 public class MoveCursorCommand private constructor()
 
-@Deprecated("Keliver: `OffsetMapping` (class in `androidx.compose.ui.text.input`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a visual transformation of your own runs on every keystroke on the host. Use onValueChange to format the text in the guest (`onValueChange = { text = format(it) }`), or PasswordVisualTransformation() to hide it.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface OffsetMapping
 
@@ -97,7 +97,11 @@ public class TextInputService private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class TextInputSession private constructor()
 
-@Deprecated("Keliver: `TransformedText` (class in `androidx.compose.ui.text.input`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a visual transformation of your own runs on every keystroke on the host. Use onValueChange to format the text in the guest (`onValueChange = { text = format(it) }`), or PasswordVisualTransformation() to hide it.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class TransformedText private constructor()
+
+@Deprecated("Keliver: a visual transformation of your own runs on every keystroke on the host. Use onValueChange to format the text in the guest (`onValueChange = { text = format(it) }`), or PasswordVisualTransformation() to hide it.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TransformedText(text: Any?, offsetMapping: Any?): Nothing = throw UnsupportedOperationException()
 

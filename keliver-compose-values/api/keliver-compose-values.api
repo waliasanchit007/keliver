@@ -1421,9 +1421,16 @@ public final class dev/keliver/compose/foundation/shape/CornerBasedShapeKt {
 	public static final fun CornerSize (I)Ldev/keliver/compose/foundation/shape/CornerSize;
 	public static final fun CornerSize-Gh-9aM4 (F)Ldev/keliver/compose/foundation/shape/CornerSize;
 	public static final fun CutCornerShape (I)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static final fun CutCornerShape (IIII)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static final fun CutCornerShape (Ldev/keliver/compose/foundation/shape/CornerSize;)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static synthetic fun CutCornerShape$default (IIIIILjava/lang/Object;)Ldev/keliver/compose/foundation/shape/CutCornerShape;
 	public static final fun CutCornerShape-Gh-9aM4 (F)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static final fun CutCornerShape-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/shape/CutCornerShape;
+	public static synthetic fun CutCornerShape-xzAeQ4s$default (FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/shape/CutCornerShape;
 	public static final fun RoundedCornerShape (I)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
+	public static final fun RoundedCornerShape (IIII)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
 	public static final fun RoundedCornerShape (Ldev/keliver/compose/foundation/shape/CornerSize;)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
+	public static synthetic fun RoundedCornerShape$default (IIIIILjava/lang/Object;)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
 	public static final fun RoundedCornerShape-Gh-9aM4 (F)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
 	public static final fun RoundedCornerShape-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;
 	public static synthetic fun RoundedCornerShape-xzAeQ4s$default (FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/shape/RoundedCornerShape;

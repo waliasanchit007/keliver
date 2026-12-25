@@ -72,8 +72,8 @@ class ValuesConfig(
   val widgetAliases: List<String> = emptyList(),
   /**
    * Producer keys a widget alias does not forward (the alias's typealias still names the type, and the producer stays on the
-   * mirror): one that takes a mirrored type with no widget-API name of its own (`TextFieldValue(annotatedString, …)`: the guest's
-   * `AnnotatedString` is the hand-written one, which this producer cannot take).
+   * mirror): one that takes a mirrored type a screen has another class of (`BlurEffect(…, edgeTreatment)`: a screen's `TileMode` is
+   * the hand-written one). The calls module has that producer by hand, in the widget API's package.
    */
   val widgetAliasSkip: Set<String> = emptySet(),
   /**
@@ -89,13 +89,20 @@ class ValuesConfig(
   val defaultOverrides: Map<String, String> = emptyMap(),
   /** `<lock key>#<parameter>` to Compose's new text, where that is the recorded default written differently ([Config.sameDefaults]). */
   val sameDefaults: Map<String, String> = emptyMap(),
+  /** `<lock key>#<parameter>` to a default that is another value on purpose, with the reason (DefaultsLock.kt). */
+  val changedDefaults: Map<String, ChangedDefault> = emptyMap(),
   /**
-   * Mirrored types a screen names though no widget alias has them (`Matrix`, which `Path.transform` takes), each with the reason: with
-   * [widgetAliases], the types that do not get Keliver's marker ([CallRecordEmitter.screenTypes]).
+   * Mirrored types a screen names though no widget alias has them, each with the reason: with [widgetAliases], the types that do
+   * not get Keliver's marker ([CallRecordEmitter.screenTypes]).
    */
   val screenTypes: Map<String, String> = emptyMap(),
+  /**
+   * Producer key of a companion constant to what Compose's readable properties of it return, by property name, as guest text
+   * (`ProgressBarRangeInfo.Indeterminate`): the constant is a call, so without them a screen that reads it gets an error.
+   */
+  val constantFields: Map<String, Map<String, String>> = emptyMap(),
 ) {
-  internal val defaultsRecord = DefaultsRecord(sameDefaults)
+  internal val defaultsRecord = DefaultsRecord(sameDefaults, changedDefaults)
   private val appliedOverrides = mutableSetOf<String>()
 
   /** [defaults] of the declaration [key] with its [defaultOverrides]. */
@@ -103,7 +110,7 @@ class ValuesConfig(
     defaultOverrides["$key#$p"]?.also { appliedOverrides += "$key#$p" } ?: text
   }
 
-  /** The [defaultOverrides] and [sameDefaults] the generation from this config did not need. */
+  /** The [defaultOverrides], [sameDefaults] and [changedDefaults] the generation from this config did not need. */
   fun defaultsProblems(): List<String> =
     (defaultOverrides.keys - appliedOverrides).sorted().map { "defaultOverrides: no parameter matches $it" } + defaultsRecord.problems()
 }
@@ -262,6 +269,8 @@ class CallRecordEmitter(
     return when (fq) {
       "kotlin.collections.List" -> t.arguments.singleOrNull()?.type?.let(::supported) == true
       "kotlin.Pair" -> t.arguments.size == 2 && t.arguments.all { supported(it.type!!) }
+      // Kotlin's own `0f..1f` (`ProgressBarRangeInfo`): its two ends cross, as a widget's range does.
+      TypeMap.FLOAT_RANGE -> t.arguments.singleOrNull()?.type?.let { fqOf(it) == "kotlin.Float" && !it.isNullable } == true
       else -> fq in primitives || fq in hand || fq in mirrored
     }
   }
@@ -296,6 +305,7 @@ class CallRecordEmitter(
     val base = when {
       fq == "kotlin.collections.List" -> "kotlin.collections.List<${guestType(t.arguments.single().type!!)}>"
       fq == "kotlin.Pair" -> "kotlin.Pair<${guestType(t.arguments[0].type!!)}, ${guestType(t.arguments[1].type!!)}>"
+      fq == TypeMap.FLOAT_RANGE -> "$fq<kotlin.Float>"
       fq in primitives -> fq
       fq in hand -> hand.getValue(fq).guest
       fq in ADOPTED_GUEST_TYPES -> ADOPTED_GUEST_TYPES.getValue(fq)
@@ -319,6 +329,7 @@ class CallRecordEmitter(
     return when {
       fq == "kotlin.collections.List" -> "kotlinx.serialization.json.JsonArray($v.map { ${enc(t.arguments.single().type!!, "it")} })"
       fq == "kotlin.Pair" -> "kotlinx.serialization.json.JsonArray(listOf(${enc(t.arguments[0].type!!, "$v.first")}, ${enc(t.arguments[1].type!!, "$v.second")}))"
+      fq == TypeMap.FLOAT_RANGE -> "kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire($v.start), dev.keliver.calls.runtime.floatWire($v.endInclusive)))"
       // A float that is not finite is not a JSON number: "NaN", "inf" and "-inf" travel as strings (Offset and Size do the same).
       fq == "kotlin.Float" -> "dev.keliver.calls.runtime.floatWire($v)"
       fq == "kotlin.Double" -> "dev.keliver.calls.runtime.doubleWire($v)"
@@ -336,6 +347,7 @@ class CallRecordEmitter(
     val v = when {
       fq == "kotlin.collections.List" -> "$j.jsonArray.map { ${dec(t.arguments.single().type!!, "it")} }"
       fq == "kotlin.Pair" -> "$j.jsonArray.let { Pair(${dec(t.arguments[0].type!!, "it[0]")}, ${dec(t.arguments[1].type!!, "it[1]")}) }"
+      fq == TypeMap.FLOAT_RANGE -> "$j.jsonArray.let { decodeFloat(it[0])..decodeFloat(it[1]) }"
       fq == "kotlin.Float" -> "decodeFloat($j)"
       fq == "kotlin.Double" -> "decodeDouble($j)"
       fq == "kotlin.Char" -> "$j.jsonPrimitive.content.single()"
@@ -1133,7 +1145,14 @@ class CallRecordEmitter(
     val simpleReturn = simpleOf(c.returns)
     val carrier = if (abstractMirror(c.returns)) "${guestPkg(packageOf(c.returns))}.${simpleReturn}Call" else type
     val kdoc = "$indent/** `${c.key}`, recorded: the host makes the same call (lock tag $tag). */\n$marker"
-    if (c.isProperty) return kdoc + "${indent}public val ${c.name}: $type get() = $carrier(dev.keliver.calls.runtime.CallRecord($tag))\n"
+    if (c.isProperty) {
+      val fields = cfg.constantFields[c.key]
+      require(fields == null || fields.keys == readable[c.returns].orEmpty().keys) {
+        "constantFields: ${c.key} must give the readable properties ${readable[c.returns].orEmpty().keys}, not ${fields?.keys}"
+      }
+      val values = fields?.entries?.joinToString(prefix = ", fieldValues = mapOf<String, Any?>(", postfix = ")") { (n, text) -> "\"$n\" to $text" }
+      return kdoc + "${indent}public val ${c.name}: $type get() = $carrier(dev.keliver.calls.runtime.CallRecord($tag)${values.orEmpty()})\n"
+    }
     val name = if (c.kind == Kind.CTOR) simpleReturn else c.name
     val g = guestParams(c)
     val keep = readable[c.returns].orEmpty().keys

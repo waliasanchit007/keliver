@@ -67,8 +67,10 @@ fun loadValuesConfig(file: File): ValuesConfig {
     widgetAliasSkip = strings("widgetAliasSkip").toSet(),
     defaultOverrides = o["defaultOverrides"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    changedDefaults = changedDefaultsOf(o),
     screenTypes = o["screenTypes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     notImplementable = o["notImplementable"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    constantFields = o["constantFields"]?.jsonObject?.mapValues { c -> c.value.jsonObject.mapValues { it.value.jsonPrimitive.content } }.orEmpty(),
   )
 }
 

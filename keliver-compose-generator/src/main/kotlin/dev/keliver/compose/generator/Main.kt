@@ -50,6 +50,7 @@ fun loadConfig(file: File): Config {
     sharedRuntime = o["sharedRuntime"]?.jsonPrimitive?.boolean ?: false,
     frameRules = o["frameRules"]?.jsonObject?.let(::loadFrameRules),
     includePackages = strings("includePackages"),
+    factoryOnly = strings("factoryOnly"),
     stubMessages = o["stubMessages"]?.jsonArray?.map {
       val m = it.jsonObject
       StubMessage(
@@ -78,6 +79,7 @@ fun loadConfig(file: File): Config {
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
     sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    changedDefaults = changedDefaultsOf(o),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
     enumDefaultCommands = strings("enumDefaultCommands"),
@@ -456,7 +458,7 @@ fun generate(
   }
   if (orphans.isNotEmpty()) error(orphans.joinToString("\n"))
   // An app's components group (no marker) records no defaults: the app owns both sides (LockEntry.defaults).
-  val lock = LockBuilder(oldLock, factoryOwner, config.sameDefaults, recordsDefaults = config.composeGroupMarker)
+  val lock = LockBuilder(oldLock, factoryOwner, config.sameDefaults, recordsDefaults = config.composeGroupMarker, changedDefaults = config.changedDefaults)
   for (m in config.moved) lock.move(m.kind, if (m.kind == "widget") api.find(m.id).key else m.id, m.to)
   val plans = plan(config, decls, lock, defaults) + errorDecls.map { (d, message) -> Plan.ErrorStub(d, classify(d), "Keliver: $message") }
   val factories = planFactories(config, defaults, lock)
@@ -551,7 +553,7 @@ fun generate(
     remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
     excludedConstants = defaults.excludedConstants,
     carriedDeprecations = defaults.carriedDeprecations,
-    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans) + lock.lateSynthetic + lock.sameDefaultsProblems +
+    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans) + lock.lateSynthetic + lock.defaultsProblems +
       // Every field that joined the wire after its entry's level, against the recorded locks: only the 9 named ones are accepted.
       wireFieldsWithoutDefaultSince(built, plans).filter { late -> ACCEPTED_LATE_FIELDS.none { it in late } },
   )

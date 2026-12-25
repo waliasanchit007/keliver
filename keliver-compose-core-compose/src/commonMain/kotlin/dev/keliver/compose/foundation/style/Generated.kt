@@ -152,6 +152,10 @@ public class MutableStyleState private constructor()
 
 @Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
+public fun MutableStyleState(interactionSource: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
 public interface PositionScope
 
 @Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
@@ -189,6 +193,10 @@ public class StyleState private constructor()
 @Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class StyleStateKey<T> private constructor()
+
+@Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun StyleStateKey(defaultValue: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
