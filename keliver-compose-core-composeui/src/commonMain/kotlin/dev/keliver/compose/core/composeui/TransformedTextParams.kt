@@ -254,22 +254,17 @@ internal class Shown(
   private fun maskAt(at: Int): String {
     if (source.isEmpty()) return ""
     val neighbour = maxOf(at - 1, 0)
-    if (shows(neighbour)) return ""
-    val place = placeOf(neighbour)
+    // What is shown for it, with a separator after it.
+    val place = text.text.substring(toTransformed[neighbour], toTransformed[neighbour + 1])
+    if (source[neighbour].isIn(place)) return ""
     // Half of an emoji is not drawn.
     return place.firstOrNull { !it.isWhitespace() && !it.isSurrogate() }?.toString().orEmpty()
   }
 
-  /** What is shown for the character at [offset], with a separator after it. */
-  private fun placeOf(offset: Int): String = text.text.substring(toTransformed[offset], toTransformed[offset + 1])
+  /** Whether no character of [source] can be read anywhere: a mask of all of it. */
+  fun showsNothing(): Boolean = source.isNotEmpty() && source.none { it.isIn(text.text) }
 
-  private fun shows(offset: Int): Boolean {
-    val place = placeOf(offset)
-    return TransformedTextWire.FORMS.any { TransformedTextWire.drawnIn(source[offset], it) in place }
-  }
-
-  /** Whether no character of [source] can be read: a mask of all of it. */
-  fun showsNothing(): Boolean = source.isNotEmpty() && source.indices.none(::shows)
+  private fun Char.isIn(shown: String): Boolean = TransformedTextWire.FORMS.any { TransformedTextWire.drawnIn(this, it) in shown }
 
   private fun without(start: Int, end: Int): Shown {
     if (start == end) return this
