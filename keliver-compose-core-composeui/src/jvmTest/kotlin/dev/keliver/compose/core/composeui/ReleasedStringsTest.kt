@@ -23,38 +23,26 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.VectorGroup
-import androidx.compose.ui.graphics.vector.VectorNode
-import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -77,14 +65,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import dev.keliver.calls.composeui.GeneratedReplay
-import dev.keliver.compose.animation.EnterTransitionCodec
-import dev.keliver.compose.animation.ExitTransitionCodec
 import dev.keliver.compose.animation.core.AnimatedRefCodec
 import dev.keliver.compose.animation.core.AnimationSpecWire
-import dev.keliver.compose.animation.core.DecodedSpec
-import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.foundation.BorderStrokeCodec
 import dev.keliver.compose.foundation.ScrollStateWireCodec
 import dev.keliver.compose.foundation.layout.InsetsPaddingValues
@@ -119,13 +104,13 @@ import kotlin.test.assertNotNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * One line of `released/released-strings.jsonl`: a string a 0.5.0 bundle can write, the value it stands for in our own words
- * (never a library's `toString` of a Compose type), and the reports a host makes while reading it (only an unknown key has any).
+ * (never a library's `toString` or class name), and, for a string with an unknown part, the key the host reports.
  */
 @Serializable
 internal data class ReleasedString(
@@ -142,8 +127,9 @@ internal fun releasedResource(name: String): String =
   checkNotNull(ReleasedString::class.java.getResource("/released/$name")) { "released/$name is missing" }.readText()
 
 /**
- * Every released string, DECODED by the host's own reader and compared with the value it stands for. The golden tests of the
- * values module only write the strings; this is what stops a newer host from no longer reading an old one.
+ * Every released string, DECODED by the host's own reader and compared with the value it stands for: what the host's objects
+ * hold, never the wire's text. The golden tests of the values module only write the strings; this is what stops a newer host
+ * from no longer reading an old one.
  *
  * A form whose example changes gets a NEW line (`released/released-strings.jsonl` is append-only: [ReleasedStringsAppendOnlyTest]).
  * On a failure the values read are in `build/released-strings-read.jsonl`.
@@ -181,7 +167,8 @@ class ReleasedStringsTest {
       } catch (e: Throwable) {
         "NOT READ: ${e::class.simpleName}: ${e.message}"
       }
-      line.copy(value = value, reports = reports.toList())
+      // The key that was reported, not the sentence around it.
+      line.copy(value = value, reports = reports.map { Regex("'([^']*)'").find(it)?.groupValues?.get(1) ?: "reported" })
     }
     File("build/released-strings-read.jsonl").writeText(read.joinToString("") { Json.encodeToString(ReleasedString.serializer(), it) + "\n" })
     assertEquals(lines.joinToString("\n") { "${it.name}: ${it.value} ${it.reports}" }, read.joinToString("\n") { "${it.name}: ${it.value} ${it.reports}" })
@@ -204,7 +191,11 @@ class ReleasedStringsTest {
   }
 
   private fun decode(form: String, wire: String): String = when (form) {
-    "animated-ref" -> AnimatedRefCodec.fromJson(json(wire)).let { "id=${it.id} spec=${it.spec?.json} threshold=${it.visibilityThreshold} label=${it.label} tr=${transitionOf(wire)}" }
+    "animated-ref" -> AnimatedRefCodec.fromJson(json(wire)).let { ref ->
+      // A colour's end is its packed bits in a string, as the host reads it.
+      val to = (ref.infiniteTo as? JsonPrimitive)?.let { if (it.isString) androidx.compose.ui.graphics.Color(it.content.toULong()).describe() else it.content }
+      "id=${ref.id} spec=${ref.spec?.let(::animation)} threshold=${ref.visibilityThreshold?.r()} to=$to tr=${ref.transition} seg=${ref.segment}"
+    }
     "animation-spec" -> animation(AnimationSpecWire(json(wire)))
     "annotated-string" -> composed { ParsedAnnotatedString.of(AnnotatedStringWire(json(wire)), mutableStateOf<(Int) -> Unit>({})).toCompose().describe() }
     "call-record" -> replayed(GeneratedReplay.replay(CallRecordWire.Codec.fromJson(json(wire)).json))
@@ -224,10 +215,7 @@ class ReleasedStringsTest {
       val read = assertNotNull(LazyRuns.read(runs))
       "positions=${assertNotNull(LazyRuns.readPositions(positions)).toList()} runs=${List(read.size) { read.valueAt(it, -1) }}"
     }
-    "per-frame" -> wire.lines().joinToString(" | ") { line ->
-      val f = PerFrameForm.Codec.fromJson(json(line)).compile()
-      "animated=${f.input != null}/${f.input2 != null} remote=${f.remote != null} components=${f.components} ctor=${f.ctor} fallback=${f.fallback.toList()}"
-    }
+    "per-frame" -> wire.lines().joinToString(" | ") { PerFrameForm.Codec.fromJson(json(it)).compile().describe() }
     "per-frame-layer" -> "setters=${PerFrameLayerForm.names(wire)}"
     "reveal-ack" -> assertNotNull(RevealWireText.ack(wire)).let { "token=${it.token} entries=${it.entries}" }
     "reveal-answers" -> RevealWireText.answers(wire).joinToString { a ->
@@ -264,11 +252,11 @@ class ReleasedStringsTest {
       val read = WindowInsetsCodec.fromJson(json(insets))
       read.toCompose()
       val values = PaddingValuesCodec.fromJson(json(padding))
-      "insets=${read.spec} | padding=${(values as InsetsPaddingValues).insets.spec}"
+      "insets=${read.spec?.describe()} | padding=${(values as InsetsPaddingValues).insets.spec?.describe()}"
     }
     "color" -> ColorCodec.fromJson(json(wire)).let { c ->
       val ref = c.referenceName
-      if (ref != null) "ref=$ref alpha=${c.alpha} up=${c.up}" else composed { c.toCompose().describe() }
+      if (ref != null) "ref=$ref alpha=${c.alpha.r()} up=${c.up}" else composed { c.toCompose().describe() }
     }
     "brush" -> composed { BrushCodec.fromJson(json(wire)).toCompose().describe() }
     "shape" -> composed { ShapeCodec.fromJson(json(wire)).toCompose().describe() }
@@ -278,7 +266,7 @@ class ReleasedStringsTest {
       val painter = PainterCodec.fromJson(o)
       when {
         "res" in o -> "host painter ${(painter as dev.keliver.compose.ui.graphics.painter.HostPainter).name}"
-        "null" in o -> "no painter: ${painter::class.simpleName}"
+        "null" in o -> "explicit null=${painter === dev.keliver.compose.ui.graphics.painter.Painter.ExplicitNull}"
         else -> painter.toCompose().let { p -> if (p is ColorPainter) "colour painter ${p.color.describe()}" else "vector painter ${p.intrinsicSize.width}x${p.intrinsicSize.height}" }
       }
     }
@@ -293,13 +281,13 @@ class ReleasedStringsTest {
       "initial=${it.initialIndex},${it.initialOffset} id=${it.stateId} command=${it.command?.let { c -> "${c.id},${c.index},${c.offset},${c.animated}" }} " +
         "turn=${it.turn} start=${it.startIndex},${it.startOffset} fields=${it.fields?.let { f -> "${f.id} type=${f.type} observed=${f.observed} restore=${f.restore} commands=${f.commands.map { c -> "${c.seq}:${c.member}" }}" }}"
     }
+    "command-scroll-to" -> scrollCommandRun(wire, by = false)
+    "command-scroll-by" -> scrollCommandRun(wire, by = true)
+    "command-draggable" -> draggableRun(THREE_ANCHORS, wire, 500, 1500)
     else -> error("no reader for the form $form")
   }
 
   private fun json(text: String): JsonElement = Json.parseToJsonElement(text)
-
-  /** The transition an animated reference belongs to (`tr`, `seg`): read from the text, the reader keeps them private. */
-  private fun transitionOf(wire: String): String = (json(wire) as JsonObject).let { "${it["tr"]},${it["seg"]}" }
 
   private fun <T : Any> composed(block: @Composable () -> T): T {
     var out: T? = null
@@ -312,72 +300,55 @@ class ReleasedStringsTest {
 
   private fun animation(wire: AnimationSpecWire): String {
     if (wire.isExplicitNull()) return "explicit null"
-    val decoded = wire.decode()
-    val host = if ("\"vt\":[" in wire.json.toString()) wire.toAnimationSpec<IntOffset>() else wire.toAnimationSpec<Float>()
-    return "${decoded.describe()} host=${host::class.simpleName}"
-  }
-
-  private fun DecodedSpec.describe(): String = when (this) {
-    is DecodedSpec.Tween -> "tween $durationMillis+$delay easing=$easing"
-    is DecodedSpec.Spring -> "spring damping=$dampingRatio stiffness=$stiffness threshold=$threshold"
-    is DecodedSpec.Snap -> "snap $delay"
-    is DecodedSpec.Keyframes ->
-      "keyframes $durationMillis+$delay " +
-        entries.joinToString(prefix = "[", postfix = "]") { "at=${it.timestamp} fraction=${it.fraction} value=${it.value} easing=${if (it.easingSet) it.easing.toString() else "-"}" }
-    is DecodedSpec.Repeatable -> "repeat $iterations reverse=$reverse offset=$offsetMillis fastForward=$fastForward of (${animation.describe()})"
-    is DecodedSpec.Infinite -> "infinite reverse=$reverse offset=$offsetMillis fastForward=$fastForward of (${animation.describe()})"
+    // A threshold written as two numbers is an IntOffset's.
+    val spec = if ("\"vt\":[" in wire.json.toString()) wire.toAnimationSpec<IntOffset>() else wire.toAnimationSpec<Float>()
+    return spec.describe()
   }
 
   private fun replayed(made: Any): String = when (made) {
     is androidx.compose.ui.text.TextRange -> "TextRange ${made.start}..${made.end}"
-    is androidx.compose.animation.core.Easing -> "Easing half=${made.transform(0.5f)}"
-    else -> error("no description of ${made::class.simpleName}")
+    is androidx.compose.animation.core.Easing -> "Easing half=${made.transform(0.5f).r()}"
+    else -> error("no description of this")
   }
 
-  /** One transition object, on the scope only a running `AnimatedContent` hands out. */
+  /**
+   * One transition object, on the scope only a running `AnimatedContent` hands out: right to left, so that the `Start` and
+   * `End` directions differ from `Left` and `Right`, and with a content of 40 by 60 for the slides that name the container.
+   */
   private fun transform(text: String): String {
-    var result: ContentTransform? = null
+    var out: String? = null
     runComposeUiTest {
       var target by mutableStateOf(0)
+      var made: androidx.compose.animation.ContentTransform? = null
       setContent {
-        AnimatedContent(targetState = target, transitionSpec = { decodeContentTransform(text, this).also { result = it } }) { }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+          AnimatedContent(targetState = target, transitionSpec = { decodeContentTransform(text, this).also { made = it } }) { _ ->
+            Box(Modifier.size(40.dp, 60.dp))
+          }
+        }
       }
       waitForIdle()
       target = 1
       waitForIdle()
+      out = assertNotNull(made).describe()
     }
-    val t = assertNotNull(result)
-    val o = Json.parseToJsonElement(text).jsonObject
-    val enter = EnterTransitionCodec.fromJson(o.getValue("enter"))
-    val exit = ExitTransitionCodec.fromJson(o.getValue("exit"))
-    val plainFadeIn = t.targetContentEnter == fadeIn(tween(100, easing = LinearEasing), 0f)
-    val plainFadeOut = t.initialContentExit == fadeOut(tween(50, easing = LinearEasing), 0f)
-    return "z=${t.targetContentZIndex} size=${t.sizeTransform?.clip} enter=${t.targetContentEnter != EnterTransition.None} " +
-      "exit=${t.initialContentExit != ExitTransition.None} fade100=$plainFadeIn fade50=$plainFadeOut " +
-      "guestEmpty=${enter == dev.keliver.compose.animation.EnterTransition.None},${exit == dev.keliver.compose.animation.ExitTransition.None}"
+    return checkNotNull(out)
   }
-
-  private fun Color.describe(): String = if (this == Color.Unspecified) "unspecified" else "#%08x".format(toArgb())
 
   private fun TextUnit.describe(): String = if (!isSpecified) "-" else "$value${if (type == androidx.compose.ui.unit.TextUnitType.Sp) "sp" else "em"}"
-
-  /** A brush by what it paints: four points of a 64 by 64 square, one hex digit a channel (no `toString` of Compose's). */
-  private fun Brush.describe(): String {
-    if (this is SolidColor) return "solid ${value.describe()}"
-    val bitmap = ImageBitmap(64, 64)
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(64f, 64f)) { drawRect(this@describe) }
-    val pixels = bitmap.toPixelMap()
-    return "paints " + listOf(1 to 1, 32 to 32, 62 to 62, 62 to 1).joinToString(" ") { (x, y) ->
-      val argb = pixels[x, y].toArgb()
-      listOf(28, 20, 12, 4).joinToString("") { shift -> "%x".format((argb ushr shift) and 0xf) }
-    }
-  }
 
   private fun androidx.compose.ui.graphics.Shape.describe(): String {
     if (this === androidx.compose.ui.graphics.RectangleShape) return "rectangle"
     val corners = this as CornerBasedShape
     val size = Size(200f, 100f)
-    return "${this::class.simpleName} " + listOf(corners.topStart, corners.topEnd, corners.bottomEnd, corners.bottomStart).map { it.toPx(size, Density(1f)) }
+    val kind = if (this is RoundedCornerShape) {
+      "rounded"
+    } else if (this is CutCornerShape) {
+      "cut"
+    } else {
+      "unexpected"
+    }
+    return "$kind " + listOf(corners.topStart, corners.topEnd, corners.bottomEnd, corners.bottomStart).map { it.toPx(size, Density(1f)) }
   }
 
   private fun AnnotatedString.describe(): String = buildString {
@@ -445,16 +416,4 @@ class ReleasedStringsTest {
   )
 
   private fun TextStyle.describe(): String = "span {${toSpanStyle().describe()}} paragraph {${toParagraphStyle().describe()}}"
-
-  private fun ImageVector.describe(): String =
-    "name=$name ${defaultWidth.value}x${defaultHeight.value} viewport=${viewportWidth}x$viewportHeight tint=${tintColor.describe()} " +
-      "mirror=$autoMirror root=${root.describe()}"
-
-  private fun VectorNode.describe(): String = when (this) {
-    is VectorPath -> "path($name ${pathData.map { it::class.simpleName }} fill=${fill?.describe()} fillAlpha=$fillAlpha stroke=${stroke?.describe()} " +
-      "strokeAlpha=$strokeAlpha width=$strokeLineWidth miter=$strokeLineMiter trim=$trimPathStart,$trimPathEnd,$trimPathOffset)"
-    is VectorGroup ->
-      "group($name r=$rotation pivot=$pivotX,$pivotY scale=$scaleX,$scaleY move=$translationX,$translationY " +
-        "clip=${clipPathData.map { it::class.simpleName }} ${map { it.describe() }})"
-  }
 }

@@ -215,6 +215,7 @@ exist, those comparisons pass without comparing anything.** Never edit or delete
 
 The strings themselves are held the same way. `ReleasedStringsTest` (core-composeui) decodes every line of
 `released/released-strings.jsonl` with the host's reader; a new form or kind adds a line, and RELEASING.md's F3a copies the
-file, after which `ReleasedStringsAppendOnlyTest` refuses a changed or removed line. `HandWrittenMemberNumbersTest` (values)
+file, after which a line of the copy is final: `scripts/keliver-lock-levels-check.py` compares it with the base branch as
+it does the locks. `ReleasedCommandsTest` (core-composeui) reads the hand-written objects' commands and `init` keys as literals. `HandWrittenMemberNumbersTest` (values)
 fixes the member numbers of the hand-written state objects, and `ReleasedHostReportsTest` (core-compose) the host's reports
 as a guest reads them.
