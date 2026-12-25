@@ -67,7 +67,7 @@ else
     && ok "U1: the host runs with updates on-resume" || bad "U1: the host is not set to update on resume: $(grep -m1 'verifying manifests' "$C")"
 fi
 xcrun simctl io "$UDID" screenshot "$EV/U1-before.png" > /dev/null 2>&1
-swift "$HERE/ocr.swift" "$EV/U1-before.png" > "$EV/U1-before.ocr.txt" 2>"$EV/U1-before.ocr.err"
+ocr"$EV/U1-before.png" > "$EV/U1-before.ocr.txt" 2>"$EV/U1-before.ocr.err"
 pid_before="$(app_pid)"
 reads U1-before Garage && ok "U1: the screen reads 'Garage' (v8)" || bad "U1: 'Garage' is not on the screen: $(tr '\n' '|' < "$EV/U1-before.ocr.txt" | cut -c1-200)"
 
@@ -81,7 +81,7 @@ xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; sleep 5
 xcrun simctl launch "$UDID" "$BID" > "$EV/U1-forward.txt" 2>&1
 sleep 25
 xcrun simctl io "$UDID" screenshot "$EV/U1-after.png" > /dev/null 2>&1
-swift "$HERE/ocr.swift" "$EV/U1-after.png" > "$EV/U1-after.ocr.txt" 2>"$EV/U1-after.ocr.err"
+ocr"$EV/U1-after.png" > "$EV/U1-after.ocr.txt" 2>"$EV/U1-after.ocr.err"
 grep -q "KeliverHost: update check: sequence 9 is available (running 8); applying https://localhost:8443/bundles/v9/manifest.zipline.json" "$C" \
   && ok "U1: back in the foreground the host looked up and found v9" \
   || bad "U1: no update check on resume: $(grep -E 'KeliverHost' "$C" | tail -4 | tr '\n' ' ')"
@@ -142,7 +142,7 @@ if grep -rqs KELIVER_BUNDLE_SERVER "$APP/host-ios/src/iosMain/kotlin"; then
     else
       xcrun simctl launch --console-pty "$UDID" "$BID" > "$EV/$1.console.txt" 2>&1 &
     fi
-    local pid=$!; sleep 25; kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    local pid=$!; wait_settled "$1" "$EV/$1.console.txt" 25; kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
   }
   env_launch L1 https://localhost:8444
   C="$EV/L1.console.txt"
@@ -189,7 +189,7 @@ if [ "$W5_LIVE" = 1 ] && grep -rqs KELIVER_BUNDLE_SERVER "$APP/host-ios/src/iosM
     && ok "LV2: the debug host runs v9 and listens to /bundles/events while its screen shows" \
     || bad "LV2: not listening: $(grep -E 'KeliverHost' "$C" | tail -4 | tr '\n' ' ')"
   xcrun simctl io "$UDID" screenshot "$EV/LV2-before.png" > /dev/null 2>&1
-  swift "$HERE/ocr.swift" "$EV/LV2-before.png" > "$EV/LV2-before.ocr.txt" 2>"$EV/LV2-before.ocr.err"
+  ocr"$EV/LV2-before.png" > "$EV/LV2-before.ocr.txt" 2>"$EV/LV2-before.ocr.err"
   reads LV2-before Cellar && ok "LV2: v9 shows 'Cellar'" || bad "LV2: 'Cellar' is not on the screen: $(tr '\n' '|' < "$EV/LV2-before.ocr.txt" | cut -c1-200)"
   pid_live="$(app_pid)"
   lines_before="$(wc -l < "$C")"
@@ -210,7 +210,7 @@ if [ "$W5_LIVE" = 1 ] && grep -rqs KELIVER_BUNDLE_SERVER "$APP/host-ios/src/iosM
     && ! grep -q "update check skipped" "$L" \
     && ok "LV2: the same process (pid $pid_live), no restart and no resume" || bad "LV2: the process changed or restarted"
   xcrun simctl io "$UDID" screenshot "$EV/LV2-after.png" > /dev/null 2>&1
-  swift "$HERE/ocr.swift" "$EV/LV2-after.png" > "$EV/LV2-after.ocr.txt" 2>"$EV/LV2-after.ocr.err"
+  ocr"$EV/LV2-after.png" > "$EV/LV2-after.ocr.txt" 2>"$EV/LV2-after.ocr.err"
   reads LV2-after Loft && ok "LV2: the open app now reads 'Loft' (v10)" || bad "LV2: 'Loft' is not on the screen: $(tr '\n' '|' < "$EV/LV2-after.ocr.txt" | cut -c1-200)"
   closed_before="$(grep -c 'GET /bundles/events closed' "$EV/lv-server.log")"
   # To the background: Settings comes forward.
@@ -278,7 +278,7 @@ if [ "$W5_LIVE" = 1 ] && grep -rqs KELIVER_BUNDLE_SERVER "$APP/host-ios/src/iosM
       && ok "LV5: the server announced v10 again and the same process (pid $pid_lv5) looked it up and loaded it" \
       || bad "LV5: the failed first load was not loaded again: $(grep -E 'KeliverHost|codeLoad' "$L" | tail -5 | tr '\n' ' ')"
     xcrun simctl io "$UDID" screenshot "$EV/LV5-after.png" > /dev/null 2>&1
-    swift "$HERE/ocr.swift" "$EV/LV5-after.png" > "$EV/LV5-after.ocr.txt" 2>"$EV/LV5-after.ocr.err"
+    ocr"$EV/LV5-after.png" > "$EV/LV5-after.ocr.txt" 2>"$EV/LV5-after.ocr.err"
     reads LV5-after Loft && ok "LV5: the open app now reads 'Loft' (v10)" || bad "LV5: 'Loft' is not on the screen: $(tr '\n' '|' < "$EV/LV5-after.ocr.txt" | cut -c1-200)"
   else
     echo "  SKIP  LV5: this host predates loading again after a failed first load (not counted)"

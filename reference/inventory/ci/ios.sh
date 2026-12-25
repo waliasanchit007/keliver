@@ -40,6 +40,10 @@
 # The simulator has no view-hierarchy dump. What a screen shows is read from
 # its screenshot by macOS Vision (ci/ocr.swift), and every screenshot is kept.
 #
+# Time: a launch is watched until its console settles, 30 s at most
+# (ci/launch-wait.sh; launch-waits.tsv has how long each took), and phases.tsv
+# has the minutes of each phase, as a table in the run's summary.
+#
 # Isolation: every JVM runs with user.home = <work-dir>/home, behind the
 # repository's isolation guard. The keys are disposable and app-owned. Nothing
 # here reads, prints or copies a private key; the app's signing block is the
@@ -74,8 +78,37 @@ bad(){ printf '  FAIL  %s\n' "$1"; fail=$((fail+1)); echo "FAIL $1" >> "$EV/ios.
 sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 # shellcheck source=start-lines.sh
 . "$HERE/start-lines.sh"  # took_release, cache_start_after_failed_lookup, lookups_in: either start policy
-: > "$EV/ios.results"
+# shellcheck source=launch-wait.sh
+. "$HERE/launch-wait.sh"  # wait_settled: a launch is watched until its console settles, 30 s at most
+: > "$EV/ios.results"; : > "$EV/phases.tsv"; : > "$EV/launch-waits.tsv"
+# phase <name>: from here to the next phase (or the end) is that phase: phases.tsv, and a table in the
+# run's summary (phase_table, at every exit).
+phase(){
+  printf '%s\t%s\n' "$SECONDS" "$1" >> "$EV/phases.tsv"; echo "==> $1 (at $((SECONDS / 60)) min)"
+}
+phase_table(){
+  { echo "### ${ROUTE%%:*}: minutes per phase (ios.sh)"; echo; echo "| phase | min |"; echo "|---|---|"
+    awk -F '\t' -v end="$SECONDS" 'NR>1 {printf "| %s | %.1f |\n", name, ($1-at)/60} {at=$1; name=$2}
+      END {if (NR) printf "| %s | %.1f |\n| **all** | **%.1f** |\n", name, (end-at)/60, end/60}' "$EV/phases.tsv"
+    echo; awk -F '\t' '{n++; s+=$2; l+=$3} END {printf "%d launches watched for %d s together; the limits add up to %d s.\n", n, s, l}' "$EV/launch-waits.tsv"
+  } > "$EV/phases.md"
+  cat "$EV/phases.md"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then { cat "$EV/phases.md"; echo; } >> "$GITHUB_STEP_SUMMARY"; fi
+  return 0
+}
+# ocr <png> [<boxes.tsv>]: what a screenshot reads (ocr.swift), compiled once for all of the leg's screenshots;
+# `swift ocr.swift` compiles it again for each. A compiler that refuses leaves the old way.
+OCR_BIN=""
+ocr(){ if [ -n "$OCR_BIN" ]; then "$OCR_BIN" "$@"; else swift "$HERE/ocr.swift" "$@"; fi; }
+# shots: what each screenshot is (shot.py), four at a time, in the order of their names.
+# shellcheck disable=SC2016  # the inner sh expands them
+shots(){
+  find "$EV" -maxdepth 1 -name '*.png' -print0 \
+    | xargs -0 -n 1 -P 4 sh -c 'v="$(python3 "$1" "$2")"; printf "%s: %s\n" "$(basename "$2")" "$v"' sh "$HERE/shot.py" \
+    | LC_ALL=C sort > "$EV/shots.results"
+}
 out="$(bash "$HERE/start-lines-test.sh" 2>&1)" && ok "harness: $out" || bad "harness: $out"
+out="$(bash "$HERE/launch-wait-test.sh" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 out="$(python3 -I "$HERE/nf5/browse_log_test.py" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 
 export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Duser.home=$WORK/home"
@@ -103,6 +136,10 @@ else
 fi
 echo "ROUTE $ROUTE" >> "$EV/ios.results"; echo "$ROUTE" > "$EV/route.txt"
 echo "==> route: $ROUTE"
+trap phase_table EXIT   # cleanup (below) takes the trap over, and prints it too
+phase "the app"
+xcrun swiftc -O "$HERE/ocr.swift" -o "$WORK/ocr" > "$EV/ocr-build.log" 2>&1 && OCR_BIN="$WORK/ocr" \
+  || echo "    ocr.swift did not compile (ocr-build.log); each screenshot runs it with swift instead"
 # The relay's port: KELIVER_RELAY_PORT, 8077 by default (hosted CI), as
 # prepare.sh has it. Another one on a machine whose :8077 is someone else's
 # portal (a self-hosted runner); the editor follows at port + 19. It goes into
@@ -223,9 +260,11 @@ cleanup(){
   for l in "$EV"/relay-A-1.log "$EV"/relay-A-2.log "$EV"/relay-B.log; do relay_server_log "$l"; done
   if [ -n "$UDID" ]; then xcrun simctl shutdown "$UDID" >/dev/null 2>&1; xcrun simctl delete "$UDID" >/dev/null 2>&1; fi
   portal_down "$APP"; [ -n "$FAPP" ] && portal_down "$FAPP"
+  phase_table
   return 0
 }
 trap cleanup EXIT
+phase "the relay and publish v1"
 portal_up "$APP" "$EV/relay-A-1.log" && ok "the relay for this app answered on :$RELAY_PORT" \
   || { bad "the relay never answered"; tail -30 "$EV/relay-A-1.log"; exit 1; }
 STORE="$(cat "$APP/.gradle/keliver-store-path")"
@@ -245,6 +284,7 @@ if [ "$LIBRARIES" = local-maven ]; then
 fi
 
 # --- 3. P1: the iOS host, scaffolded, with THIS app's key ----------------------
+phase "P1: scaffold, xcodebuild"
 BID=inventory.ioshost
 # By default the zip's own copy is what is under test (published since 0.3.7),
 # so a missing or non-executable one fails here; there is no silent fallback.
@@ -300,6 +340,7 @@ else
 fi
 echo "    $(wc -l < "$EV/host-keliver-artifacts.txt" | tr -d ' ') dev.keliver artifacts: $(cut -d: -f3 "$EV/host-keliver-artifacts.txt" | sort -u | tr '\n' ' ')"
 
+phase "the simulator and the tap driver"
 # A simulator of our own: the newest iOS runtime, an iPhone it supports.
 SIM="$(python3 - <<'PY'
 import json, subprocess
@@ -353,7 +394,7 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
   xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
   xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
   pid=$!
-  sleep 30
+  wait_settled "$label" "$EV/$label.console.txt"
   # Nothing at all on the console: the process never started (seen on the first launch after
   # install on a slow CI runner, run for #161: an empty console and the home screen). Launch
   # once more; the first console is kept and the retry logged. A host that started and then
@@ -365,13 +406,13 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
     xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
     xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
     pid=$!
-    sleep 30
+    wait_settled "$label" "$EV/$label.console.txt"
   fi
   xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
   ax_dump "$label"
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
   # A failed reading must not let a "never appeared" check pass.
-  if swift "$HERE/ocr.swift" "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ]; then
+  if ocr "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ]; then
     printf '    %s: %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
   else
     bad "$label: the screenshot could not be read ($(head -1 "$EV/$label.ocr.err"))"
@@ -389,7 +430,7 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
     xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
     ax_dump "$label"
     mv "$EV/$label.ocr.boxes.tsv" "$EV/$label.first.ocr.boxes.tsv" 2>/dev/null || true
-    swift "$HERE/ocr.swift" "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>>"$EV/$label.ocr.err"
+    ocr "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>>"$EV/$label.ocr.err"
     printf '    %s (again): %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
   fi
 }
@@ -400,6 +441,7 @@ reads(){ grep -qx "$2" "$EV/$1.ocr.txt"; }   # the screen has a line exactly equ
 # 10 s lookup timeout (the first P2 runs for #158 and #164: "no bundle", and every later step
 # green). Ask for it once first, and keep how long it took: P2 then checks the host, and a
 # slow relay stays visible.
+phase "P2-P7"
 t0=$(date +%s)
 code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' http://localhost:$RELAY_PORT/bundles/index.json)
 echo "    the relay's first bundles/index.json: HTTP $code in $(( $(date +%s) - t0 )) s" | tee "$EV/relay-first-index.txt"
@@ -459,7 +501,7 @@ if [ -n "$TAP_BUILT" ]; then
       || bad "P3b: the back swipe: $(grep -E 'error: |BackSwipe: |ios-tap: ' "$EV/P3b-swipe.log" | head -3 | cut -c1-200 | tr '\n' ' ')"
   fi
   kill "$P3_PID" 2>/dev/null; wait "$P3_PID" 2>/dev/null
-  swift "$HERE/ocr.swift" "$EV/P3.png" "$EV/P3.ocr.boxes.tsv" > "$EV/P3.ocr.txt" 2>"$EV/P3.ocr.err"
+  ocr "$EV/P3.png" "$EV/P3.ocr.boxes.tsv" > "$EV/P3.ocr.txt" 2>"$EV/P3.ocr.err"
   printf '    P3: %s\n' "$(grep 'On hand' "$EV/P3.ocr.txt" | head -1)"
   # P2 ran v1 from the network; this launch may start it from the cache (start policy parallel),
   # shown once the lookup confirms that same v1, or load it again (network-first).
@@ -560,8 +602,10 @@ reads P7-offline Stockroom && ok "P7: the screen reads 'Stockroom' offline" || b
 # app. W2, W5's rows, WS6 and W8 stay on the other two routes: listed, never counted as passes.
 if [ "$LIBRARIES" = local-maven ]; then
   echo "ROWS local-maven: P1-P7, W3 (S2-S17d, B5), R2 (a, a2, c), M0 (T1-T4)" >> "$EV/ios.results"
+  phase "W3, R2: the static route"
   # shellcheck source=w3/ios-static.sh
   . "$HERE/w3/ios-static.sh"
+  phase "M0: T1-T4"
   # shellcheck source=m0/site-v9.sh
   . "$HERE/m0/site-v9.sh"
   # M0's T2 builds the Benchmark and Release configurations, and a release-type build refuses an http://
@@ -576,31 +620,40 @@ if [ "$LIBRARIES" = local-maven ]; then
   # bundle, changes the app's source for one build and leaves a newer sequence on the simulator, so nothing may run after it.
   if [ -n "${KELIVER_NF5_KIND:-}" ]; then
     echo "ROWS local-maven (NF5 kind row, last): NF5-K0..K5" >> "$EV/ios.results"
+    phase "NF5: the prepared item screen"
     # shellcheck source=nf5/ios-kind.sh
     . "$HERE/nf5/ios-kind.sh"
   fi
   echo "SKIP W2, W5's rows, WS6 and W8: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh" >> "$EV/ios.results"
   echo "  SKIP  W2, W5's rows, WS6 and W8: not on the local-maven route; the repo-scaffold job runs them"
-  for f in "$EV"/*.png; do echo "$(basename "$f"): $(python3 "$HERE/shot.py" "$f")"; done > "$EV/shots.results"
+  phase "the screenshots"
+  shots
   [ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) printed nothing and were relaunched (ios.retries):" && cat "$EV/ios.retries"
   echo "ios: passed $pass, failed $fail"
   [ "$fail" -eq 0 ]; exit $?
 fi
 
+phase "W3, R2: the static route"
 # shellcheck source=w3/ios-static.sh
 . "$HERE/w3/ios-static.sh"
+phase "W2: the embedded host"
 # shellcheck source=w2/ios-embed.sh
 . "$HERE/w2/ios-embed.sh"
+phase "W5: updates and reports"
 # shellcheck source=w5/ios-update.sh
 . "$HERE/w5/ios-update.sh"
+phase "WS6: crash rollback"
 # shellcheck source=ws6/ios-crash.sh
 . "$HERE/ws6/ios-crash.sh"
+phase "M0: T1-T4"
 # shellcheck source=m0/ios-timing.sh
 . "$HERE/m0/ios-timing.sh"
+phase "W8: key rotation"
 # shellcheck source=w8/ios-rotation.sh
 . "$HERE/w8/ios-rotation.sh"
 
-for f in "$EV"/*.png; do echo "$(basename "$f"): $(python3 "$HERE/shot.py" "$f")"; done > "$EV/shots.results"
+phase "the screenshots"
+shots
 # A relaunch can hide a first launch that printed nothing: say how many there were.
 [ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) printed nothing and were relaunched (ios.retries):" && cat "$EV/ios.retries"
 echo "ios: passed $pass, failed $fail"
