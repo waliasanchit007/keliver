@@ -201,6 +201,8 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
       val maxWidth = a.value("maxWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (TooltipDefaults.richTooltipMaxWidth)
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (TooltipDefaults.richTooltipContainerShape)
       val colors = a.value("colors", dev.keliver.compose.material3.RichTooltipColors.Codec) ?: (TooltipDefaults.richTooltipColors())
+      val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp)
+      val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (3.dp)
       with(receiver) {
         RichTooltip(
           modifier = modifier,
@@ -210,6 +212,8 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
           maxWidth = maxWidth,
           shape = shape,
           colors = colors,
+          tonalElevation = tonalElevation,
+          shadowElevation = shadowElevation,
           text = { slots.Render("text", null) },
         )
       }

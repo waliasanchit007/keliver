@@ -696,6 +696,10 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.RichTooltipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_shadowElevation: Any? = null
+  override fun shadowElevation(shadowElevation: dev.keliver.compose.ui.unit.Dp) { if (p_shadowElevation != shadowElevation) { p_shadowElevation = shadowElevation; version++ } }
   override val text: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
@@ -707,6 +711,8 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
       val maxWidth = (p_maxWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TooltipDefaults.richTooltipMaxWidth
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TooltipDefaults.richTooltipContainerShape
       val colors = (p_colors as dev.keliver.compose.material3.RichTooltipColors?)?.toCompose() ?: TooltipDefaults.richTooltipColors()
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 3.dp
       val receiver = nearestScope(scope, androidx.compose.material3.TooltipScope::class) as? androidx.compose.material3.TooltipScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.RichTooltip", "androidx.compose.material3.TooltipScope", scope) else receiver.OnScopeRichTooltip(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipScopeRichTooltip1),
@@ -716,6 +722,8 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
         maxWidth = maxWidth,
         shape = shape,
         colors = colors,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
         text = { this@ComposeUiGenTooltipScopeRichTooltip1.text.RenderPlace(null, window = false) },
       )
     }

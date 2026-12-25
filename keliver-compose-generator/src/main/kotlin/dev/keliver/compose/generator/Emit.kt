@@ -2247,7 +2247,7 @@ class Emitter(
       for (key in config.guestComputedDefaults.filter { it.substringBeforeLast('.') == ownerFq }) {
         for ((name, text) in GuestComputedDefaults.known.getValue(key)) {
           // A generated member of that name is an error stub only (a computed one replaces it); anything else is the config's mistake.
-          require(group.none { it.name == name && !(it is DefaultsMirror.Member.Factory && factories.filter { f -> f.decl.owner == simple && f.decl.name == name }.all { f -> f.error != null }) }) {
+          require(group.none { it.name == name && it !is DefaultsMirror.Member.Unsupported && !(it is DefaultsMirror.Member.Factory && factories.filter { f -> f.decl.owner == simple && f.decl.name == name }.all { f -> f.error != null }) }) {
             "guestComputedDefaults: $ownerFq.$name is already a generated member"
           }
           sb.append(text.prependIndent("  ")).append("\n\n")

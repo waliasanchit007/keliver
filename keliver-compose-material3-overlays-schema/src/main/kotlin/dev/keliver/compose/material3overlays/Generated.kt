@@ -240,6 +240,8 @@ public data class GenTooltipScopeRichTooltip1(
   @Property(5) @NotData val maxWidth: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.RichTooltipColors?,
+  @Property(8) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp,
   @Children(10) val text: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

@@ -4127,14 +4127,6 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
 
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
 public object TooltipDefaults {
-  @Deprecated("Keliver: `TooltipDefaults.caretShape`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  @dev.keliver.compose.KeliverErrorStub
-  public fun caretShape(vararg args: Any?): Nothing = throw UnsupportedOperationException()
-
-  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val caretSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
-
   /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
   public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -4227,6 +4219,14 @@ public object TooltipDefaults {
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val richTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(320f)
+
+  /** Compose's `caretSize`: the size of a tooltip's arrow. */
+  public val caretSize: dev.keliver.compose.ui.unit.DpSize = dev.keliver.compose.ui.unit.DpSize(dev.keliver.compose.ui.unit.Dp(16f), dev.keliver.compose.ui.unit.Dp(8f))
+
+  /** Compose's `caretShape`: a tooltip's arrow of [caretSize], for `PlainTooltip` and `RichTooltip`'s `caretShape`. */
+  @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+  public fun caretShape(caretSize: dev.keliver.compose.ui.unit.DpSize = this.caretSize): dev.keliver.compose.ui.graphics.Shape =
+    dev.keliver.compose.ui.graphics.TooltipCaretShape(caretSize)
 }
 
 /** The guest's `androidx.compose.material3.MultiChoiceSegmentedButtonRowScope`. */

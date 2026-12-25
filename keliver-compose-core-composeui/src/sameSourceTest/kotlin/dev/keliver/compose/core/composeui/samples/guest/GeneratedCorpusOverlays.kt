@@ -194,7 +194,7 @@ private fun S029() {
 
 @Composable
 private fun S030() {
-  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { RichTooltip(modifier = Modifier.padding(4.dp), title = { Text("title") }, action = { Text("action") }, caretShape = RoundedCornerShape(8.dp), maxWidth = 96.dp, shape = RoundedCornerShape(8.dp), colors = TooltipDefaults.richTooltipColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), titleContentColor = Color(0xFF1B5E20), actionContentColor = Color(0xFF0D47A1)), text = { Text("text") }) }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text("Anchor") }
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { RichTooltip(modifier = Modifier.padding(4.dp), title = { Text("title") }, action = { Text("action") }, caretShape = RoundedCornerShape(8.dp), maxWidth = 96.dp, shape = RoundedCornerShape(8.dp), colors = TooltipDefaults.richTooltipColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), titleContentColor = Color(0xFF1B5E20), actionContentColor = Color(0xFF0D47A1)), tonalElevation = 16.dp, shadowElevation = 16.dp, text = { Text("text") }) }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text("Anchor") }
 }
 
 @Composable

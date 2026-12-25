@@ -169,7 +169,7 @@ They have 2,078 parameters.
     - `InputTransformation`, `OutputTransformation` and `KeyboardActionHandler`: guest code per
       keystroke;
     - `ColorProducer`: per frame;
-    - `BringIntoViewSpec`, `SnapPosition`, `LookaheadScope`, `SnackbarData` and
+    - `BringIntoViewSpec`, `SnapPosition`, `LookaheadScope`, `SnackbarData` (by hand since: `COMPOSE_GENERATOR_DESIGN.md` §58) and
       `TextContextMenu.TextManager`;
     - a type parameter `T`, and Coil's `Any`.
 - **Remote objects.** The 19 state classes MS4-15 and MS4-39 name have 92 observed fields, 24

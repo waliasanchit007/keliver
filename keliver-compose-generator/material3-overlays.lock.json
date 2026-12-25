@@ -468,12 +468,16 @@
         "colors": 3,
         "text": 3,
         "title.present": 3,
-        "action.present": 3
+        "action.present": 3,
+        "tonalElevation": 9,
+        "shadowElevation": 9
       },
       "defaults": {
         "colors": "TooltipDefaults.richTooltipColors()",
         "maxWidth": "TooltipDefaults.richTooltipMaxWidth",
-        "shape": "TooltipDefaults.richTooltipContainerShape"
+        "shadowElevation": "3.dp",
+        "shape": "TooltipDefaults.richTooltipContainerShape",
+        "tonalElevation": "0.dp"
       }
     }
   },

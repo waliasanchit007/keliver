@@ -26,7 +26,7 @@ import kotlinx.serialization.json.jsonArray
 
 /**
  * The guest mirror of `androidx.compose.ui.unit.DpSize`: two [Dp]s a guest computes with. It never crosses to the host as a value of its
- * own: `Modifier.size(DpSize)` sends its two sides.
+ * own: `Modifier.size(DpSize)` and `TooltipDefaults.caretShape(DpSize)` send its two sides.
  */
 @Immutable
 public data class DpSize(public val width: Dp, public val height: Dp) {

@@ -626,6 +626,7 @@
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "guestComputedDefaults": [
     "androidx.compose.material3.SegmentedButtonDefaults.itemShape",
+    "androidx.compose.material3.TooltipDefaults.caretShape",
     "androidx.compose.material3.TextFieldDefaults.contentPaddingWithLabel",
     "androidx.compose.material3.TextFieldDefaults.contentPaddingWithoutLabel",
     "androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding"

@@ -31,6 +31,6 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)` | widget | full | 2 |  |
 | `TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)` | widget | full | 2 |  |
 | `TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)` | widget | full | 2 |  |
-| `TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)` | widget | full | 2 | not crossing (an error stub): tonalElevation: androidx.compose.ui.unit.Dp; shadowElevation: androidx.compose.ui.unit.Dp |
+| `TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)` | widget | full | 2 |  |
 
 27 entries: 25 full, 1 partial, 0 defaults only, 1 none (each with its reason); 0 uncovered (no sample and no reason).

@@ -431,6 +431,8 @@ public fun dev.keliver.compose.material3.TooltipScope.RichTooltip(
   maxWidth: dev.keliver.compose.ui.unit.Dp = TooltipDefaults.richTooltipMaxWidth,
   shape: dev.keliver.compose.ui.graphics.Shape = TooltipDefaults.richTooltipContainerShape,
   colors: dev.keliver.compose.material3.RichTooltipColors = TooltipDefaults.richTooltipColors(),
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  shadowElevation: dev.keliver.compose.ui.unit.Dp = 3.dp,
   text: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -447,26 +449,13 @@ public fun dev.keliver.compose.material3.TooltipScope.RichTooltip(
     maxWidth = if (maxWidth == default_maxWidth) null else maxWidth,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.RichTooltipColors(it) },
+    tonalElevation = tonalElevation,
+    shadowElevation = shadowElevation,
     text = dev.keliver.compose.wire.placeSlot("RichTooltip.text", text) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'tonalElevation': its default: `ElevationTokens.Level0` names Compose's non-public `ElevationTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'shadowElevation': its default: `RichTooltipTokens.ContainerElevation` names Compose's non-public `RichTooltipTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun dev.keliver.compose.material3.TooltipScope.RichTooltip(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  action: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  caretShape: dev.keliver.compose.ui.graphics.Shape? = null,
-  maxWidth: dev.keliver.compose.ui.unit.Dp = TooltipDefaults.richTooltipMaxWidth,
-  shape: dev.keliver.compose.ui.graphics.Shape = TooltipDefaults.richTooltipContainerShape,
-  colors: dev.keliver.compose.material3.RichTooltipColors = TooltipDefaults.richTooltipColors(),
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  shadowElevation: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  text: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'tonalElevation': its default: `ElevationTokens.Level0` names Compose's non-public `ElevationTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'shadowElevation': its default: `RichTooltipTokens.ContainerElevation` names Compose's non-public `RichTooltipTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design exposed dropdown menu](https://m3.material.io/components/menus/overview) Menus display a list of choices on a temporary surface. */
 @androidx.compose.runtime.Composable

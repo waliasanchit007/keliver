@@ -26,7 +26,9 @@
   "ownScopes": ["androidx.compose.material3.ExposedDropdownMenuBoxScope"],
   "notWindows": ["androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)"],
   "defaultOverrides": [
-    "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#properties=HostDefaultPopupProperties;host:omit;import:androidx.compose.ui.window.HostDefaultPopupProperties"
+    "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#properties=HostDefaultPopupProperties;host:omit;import:androidx.compose.ui.window.HostDefaultPopupProperties",
+    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#tonalElevation=0.dp",
+    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#shadowElevation=3.dp"
   ],
   "askedAheadArguments": [
     "androidx.compose.material3.rememberModalBottomSheetState#confirmValueChange",
