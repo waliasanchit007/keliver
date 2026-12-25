@@ -500,8 +500,9 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
    * (same id and compositions; route and epoch written in ONE snapshot; its stack entry pushed), and arms the
    * release of its held effects for after each composition's bind recomposition applies (R-release). The
    * click's task does no composition work of its own, but for a park that has not been composed ([composeParkNow]). An entry
-   * still being prepared, or whose park leaked or could not be composed (the content threw), is dropped and null is returned:
-   * the route is composed fresh, inline. Null too for a route of no prepared kind.
+   * still being prepared, or whose park leaked or could not be composed, is dropped and null is returned: the route is composed
+   * fresh, inline. (A content that THREW has also told the guest's handler, which a host treats as the end of the session.)
+   * Null too for a route of no prepared kind.
    */
   fun tryBind(route: R): NavEntry<R>? {
     val kind = kinds?.kindOf(route) ?: return null

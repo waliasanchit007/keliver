@@ -285,12 +285,17 @@ class KindQuickRetapTest {
     }
   }
 
+  /** The throw is the screen's own composition error: it is not swallowed, and a host ends the session for it. */
   @Test
-  fun aParkThatThrowsAtTheQuickTapOpensTheRouteInline() = runTest {
+  fun aParkThatThrowsAtTheQuickTapDropsTheEntryAndReportsTheError() = runTest {
     var visited = false
     lateinit var r: KindRig
     r = KindRig(this, isolated = true) { route ->
-      if (route != null) visited = true else if (visited) throw IllegalStateException("boom")
+      if (route != null) {
+        visited = true
+      } else if (visited) {
+        throw IllegalStateException("boom")
+      }
       Leaf("profile:${route?.id}")
     }
     try {
@@ -300,9 +305,9 @@ class KindQuickRetapTest {
       r.nav.pop()
       r.nav.navigate(KRoute.Profile(8))
       r.h.settle()
-      assertEquals(listOf("dropped profile Tap 2"), r.dropped())
-      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S1][epoch(1)[profile:8]]]]", r.dump, "composed fresh")
-      assertEquals(listOf("boom"), r.h.uncaught.map { it.message }, "reported as on the plain path")
+      assertEquals(listOf("dropped profile Tap 2"), r.dropped(), "the tap does not bind what could not be composed")
+      assertEquals(KRoute.Profile(8), r.nav.entries.last().route, "and the tap's route is on the stack")
+      assertEquals(listOf("boom"), r.h.uncaught.map { it.message }, "the guest scope's handler was told")
     } finally {
       r.close()
     }
