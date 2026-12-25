@@ -1267,6 +1267,42 @@ their required checks pass (Standing constraints, below).
 | NF5 B4e: a reveal for screen readers, keyboards and focus, PR #551 | **merged 2026-12-22**, carried by #553 (`feb2cd67e`): pane title, focus to the exact field or nowhere, no cost without reveals; the phone checks wait for B4g. | PR #551 |
 | NF5 B4c: a tap on a marked row reveals the prepared screen, PR #552 | **merged 2026-12-22**, carried by #553 (`feb2cd67e`): extras level 7 (519, 520), `Modifier.revealsPrepared`, one task per click and reveal. | PR #552 |
 | The editor reads a row that reveals a prepared screen, PR #553 | **merged 2026-12-22** (`feb2cd67e`): the marker is one element of a chain; its text said the root `apiCheck` failed in four modules whose dumps #552 had not updated (check main). | PR #553 |
+| **Records fold, 2026-12-25: PR #386 and PRs #554 to #608 that are on `main`.** One row each, merge commit and date from `git log origin/main`; what each does is in CHANGELOG.md, "Pull requests #555 to #615". | see rows | |
+| NF5 B1: the spike, tests and a bench, PR #386 | **merged 2026-12-20** (`f5239cf82`): no product code. | PR #386 |
+| NF5 B4f and what it carried, PRs #554, #556, #559 and #560 | **merged 2026-12-23** (`7081c81b9`, #560): both 0.5 host templates declare `keliver.nav.reveal@1`. | PR #560 |
+| NF5 B2: the kind tests, second part, PR #555 | **merged 2026-12-23** (`c130d471d`): `simple<Route, Route.Detail>(id)`. | PR #555 |
+| The relay: a cast of a long, PR #557 | **merged 2026-12-23** (`9541045a8`). | PR #557 |
+| The generator writes direct stubs, PR #558 | **merged 2026-12-23** (`47bfe9921`). | PR #558 |
+| NF5 B5: the phone kit, PR #561 | **merged 2026-12-23** (`b2b79f5fc`). | PR #561 |
+| CHANGELOG's 0.5.0 section, PR #562 | **merged 2026-12-23** (`d1f694a98`). | PR #562 |
+| Release row C2, run again, PR #563 | **merged 2026-12-23** (`c6b16ae4f`). | PR #563 |
+| `keliver-nav`: two slow preparations in a row, PR #564 | **merged 2026-12-23** (`60df76f89`). | PR #564 |
+| The first start on a bad connection, Android, PR #565 | **merged 2026-12-23** (`d5fe1e577`). | PR #565 |
+| A rehearsal of the freeze, PR #566 | **merged 2026-12-23** (`104da5d3c`). | PR #566 |
+| Records of #432 to #519, PR #567 | **merged 2026-12-23** (`57cbf0399`). | PR #567 |
+| API names before the freeze, PR #568 | **merged 2026-12-23** (`34772f074`): one opt-in, `@ExperimentalKeliverNavApi`. | PR #568 |
+| The wire before the freeze, PR #569 | **merged 2026-12-23** (`43b81fbe5`). | PR #569 |
+| `TextRange` and `TextFieldValue` as one class each, PR #570 | **merged 2026-12-23** (`16641ef21`). | PR #570 |
+| The first start on a bad connection, iOS, PR #571 | **merged 2026-12-23** (`632c41b47`). | PR #571 |
+| `keliver-nav`: names of the kept stacks, PR #574 | **merged 2026-12-23** (`df8c70ee3`). | PR #574 |
+| NF5 A5: the cached first frame in the host templates, PR #575 | **merged 2026-12-24** (`f5c666636`): off as shipped; the scaffolded hosts are not timed with it. | PR #575 |
+| Brushes in modifiers, and what it carried, PRs #572, #573 and #576 | **merged 2026-12-23** (`f240f40fe`, #576). | PR #576 |
+| NF5 B2: the rest, PR #577 | **merged 2026-12-24** (`af74f28f1`): `rememberPerVisit`, `ProvideRevealReports`. | PR #577 |
+| The Zipline fork's sources in `zipline-fork/`, PR #578 | **merged 2026-12-23** (`3de64d884`). | PR #578 |
+| Window insets as values, PR #579 | **merged 2026-12-24**, carried by #588 (`2417393d7`). | PR #579 |
+| The phone's own services, `zIndex`, scrollable tab rows, PR #581 | **merged 2026-12-25** (`8ed83dbfb`). | PR #581 |
+| Nested test builds download nothing, PRs #583 and #595 | **merged 2026-12-23** (`1b44b6bf8`) and **2026-12-24** (`84c4a062e`). | PRs #583, #595 |
+| Clicks, interaction state, dashed lines, PR #584 | **merged 2026-12-25** (`1e3bb9e15`). | PR #584 |
+| Fixtures of the prototype, PR #586 | **merged 2026-12-24** (`12ca21974`). | PR #586 |
+| Late code after a closed app (U84), PR #587 | **merged 2026-12-24** (`d79316c52`). | PR #587 |
+| Borders with a dynamic brush, PR #588 | **merged 2026-12-24** (`2417393d7`). | PR #588 |
+| NF5 B5: the bind gap and the park, PR #589 | **merged 2026-12-24** (`70ffd984e`): measured on the A12 (`docs/nf5-b5/BIND_GAP.md`); 100 ms to a simple screen's data is still missed; the re-tap fix is timed on a Mac only. | PR #589 |
+| Values that threw in a host, PR #590 | **merged 2026-12-24** (`11b138100`). | PR #590 |
+| The iOS templates' compile check, PR #591 | **merged 2026-12-24** (`96406bd4f`). | PR #591 |
+| The prototype modules deleted, PR #600 | **merged 2026-12-25** (`99b12326f`). | PR #600 |
+| The bridge guide and the compatibility rules, PR #606 | **merged 2026-12-24** (`c4e97739d`). | PR #606 |
+| What the editor reads, PR #607 | **merged 2026-12-25** (`7e8d56817`). | PR #607 |
+| Lows of the hosts, PR #608 | **merged 2026-12-25** (`7f5f6907e`). | PR #608 |
 
 ## Next action
 
@@ -1311,7 +1347,7 @@ entries and a 0.5.0 block for a new adopter.
   - Track A (NF5): #384 (A6 kit), #390 (A6 on the A12), #392 (A6b kit), #394 (A6b on the A12).
   - Size: #379 (link-map attribution, type-directed remote objects), #385 (optional groups pickers and overlays).
   - CI: #391 (Spotless names ktlint's style). Records: #378 (the owner's 12-04 decisions).
-- **Open, not folded (checked 2026-12-05); updated 2026-12-10:** #387, #393, #395 and #396, listed here as open on 12-05, and #397, #400, #401, #402 and #403, which came later that day, are all merged and have Status rows above. Still open: #386 (NF5 B1 spike, draft, kept for evidence). #404, #405, #406 (listed here as open on 12-07), #407, #408, #409 and #410 have merged and have Status rows above. #411, #412, #414, #415, #416, #417, #418 and #421 have merged and have Status rows above. #419, #420, #422, #423, #425, #426, #427, #428, #429, #430 and #431 have merged (checked 2026-12-13) and have Status rows above. Still open, not folded (checked 2026-12-13): #386, #432 (MS4-49b, draft), #433 (MS4-47 slice 2, draft), #434 (MS4-32 slice 4, draft) and #435 (this lows and records PR). The size finding of Material 3's translated strings back in core (about 1.25 MB on iOS) waits for the single size measurement before 0.5.0 (owner, 2026-12-05).
+- **Open, not folded (checked 2026-12-05); updated 2026-12-10:** #387, #393, #395 and #396, listed here as open on 12-05, and #397, #400, #401, #402 and #403, which came later that day, are all merged and have Status rows above. #386 (NF5 B1 spike), open then, merged 2026-12-20 and has a Status row above. #404, #405, #406 (listed here as open on 12-07), #407, #408, #409 and #410 have merged and have Status rows above. #411, #412, #414, #415, #416, #417, #418 and #421 have merged and have Status rows above. #419, #420, #422, #423, #425, #426, #427, #428, #429, #430 and #431 have merged (checked 2026-12-13) and have Status rows above. Open then (checked 2026-12-13): #386, #432, #433, #434 and #435; all have merged since and have Status rows above. The size finding of Material 3's translated strings back in core (about 1.25 MB on iOS) waits for the single size measurement before 0.5.0 (owner, 2026-12-05).
 - **Owner's open items** (from the 2026-12-05 morning report):
   - **A4b/A5 timing requirement (proposed, please confirm):** the code load starts before the frame's store read and compose, and the read stays off the main thread's critical path. #394 shows this cuts the cached frame's cost (A-3 +162 → +26 ms, A-4 31.5 → 2 ms past its bar) but no arm meets the bars yet; A-3's remaining gap (~+19 ms) is real. Recommendation: adopt the requirement and keep the bars; A4b removes the +19–27 ms (one Perfetto trace pair) and re-measures A-4 with 20 launches. Accepting +26 ms means changing the bar, which is the owner's call.
   - **MS4-11 (#393), app components.** (a) Approve the new permanent artifact `dev.keliver:keliver-compose-annotations` (no dependencies) and the permanent marker plugin id `dev.keliver.app-components.gradle.plugin`. (b) The plugin cannot work for adopters until the generator is published: publish it in its own small PR before the candidate, with a build-support "tool" mode (0.25–0.5 day), and gate C2 on it. (c) Android-classes support for 0.5.0 (~1–1.5 days on L1), since most Android+iOS apps have no `jvm()`, or ship `jvm()`-only and move Android classes to 0.5.1. Recommendation: the Opus review's, (a) yes, (b) yes, (c) in 0.5.0.

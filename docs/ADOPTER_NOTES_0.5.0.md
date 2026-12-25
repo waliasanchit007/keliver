@@ -1,125 +1,244 @@
 # Keliver 0.5.0: notes for a new adopter
 
-Who this is for: someone (or an agent working for them) writing a first Keliver app on the 0.5 line.
-It says what is different from the 0.4 line, what a first app needs, and where to learn the API. The
-list of what you may write is **not** here: it is generated from the catalog into
-[`llms.txt`](../llms.txt), [`AGENT_GUIDE.md`](AGENT_GUIDE.md) and `docs/agent/<group>.md`, so it cannot
-drift from what compiles.
+Who this is for: someone (or an agent working for them) writing a first Keliver app on the 0.5 line, or moving a 0.4
+app to it. The notes follow the order in which you meet things. The facts are those of the
+[CHANGELOG](../CHANGELOG.md)'s 0.5.0 section, which names the source of each.
+
+The list of what you may write is **not** here. It is generated from the catalog into [`llms.txt`](../llms.txt),
+[`AGENT_GUIDE.md`](AGENT_GUIDE.md) and `docs/agent/<group>.md`, so it cannot drift from what compiles.
+
+**0.5.0 is not yet published**, and it needs the tools release that follows it. Tools 0.3.18 makes only 0.4 apps.
 
 ## What 0.5.0 is
 
-- **A screen is written in Jetpack Compose's own API.** The same names, parameter orders and defaults
-  (`Column`, `Text`, `Button`, `LazyColumn`, `Modifier.padding`, `MaterialTheme`, …), generated from
-  Compose into checked-in sources ([`GENERATED_PACKAGES.md`](GENERATED_PACKAGES.md); the design is in
-  [`COMPOSE_GENERATOR_DESIGN.md`](COMPOSE_GENERATOR_DESIGN.md)). The 0.4 widget grammar (`StyledText`,
-  `Margin`, `Constraint`) is the older API; do not mix it into new screens.
-- **A name that exists in Compose but not in Keliver fails to compile with a message** that says what
-  to use instead (each catalog page's *Not supported* section). A name is never silently missing.
-- **One engine.** Guests run on Keliver's Zipline fork (QuickJS 2026) on Kotlin 2.4.x; Kotlin's `Long`
-  is a JavaScript `BigInt` in the guest. See [`GUEST_PROFILE.md`](GUEST_PROFILE.md).
-- **A screen is an ordinary composable**: parameters in, callbacks out. Only a screen that you edit in
-  the portal's visual editor needs Screen / Presenter / Bindings (Style B). The guide has an example of
-  each, and the build compiles both.
-- **What a screen saves survives** a rotation and a process death on Android, as in Compose:
-  `rememberSaveable`, and the back stack of `rememberKeliverNavController` (its routes `@Serializable`, as
-  Navigation's). An enum needs a `Saver`; the guest's log says so, with the line to write, as the screen
-  first composes ([`DEVICE_HOST.md`](DEVICE_HOST.md), "What a screen saves"). One call may no longer
-  compile: `rememberKeliverNavController(start)` in a function of your own that is generic in the route
-  (`fun <R : Any> App(start: R)`) cannot find the route's serializer. Make that function
-  `inline` with a `reified R`, or pass `routeSerializer = …`.
+- **A screen is written in Jetpack Compose's own API**: the same names, parameter orders and defaults (`Column`, `Text`,
+  `LazyColumn`, `Modifier.padding`, `MaterialTheme`, …), under `dev.keliver.compose.*` imports. It is generated from
+  Compose into checked-in sources ([`GENERATED_PACKAGES.md`](GENERATED_PACKAGES.md)).
+- **It ships as a signed bundle.** Your Android and iOS apps download the bundle and draw the screen with the real Compose
+  functions, so a screen changes without a store release. The app that downloads and draws is the **host**; your screen
+  code in the bundle is the **guest**.
+- **A name that exists in Compose but not in Keliver fails to compile with a message** that says what to use instead
+  (each catalog page's *Not supported* section). A name is never silently missing.
+- **Your code runs beside the host, not inside it.** The host scrolls, draws the ripple and runs animations without
+  waiting for your code; what your code decides arrives normally a frame or two later.
+- **No one outside the project uses it yet.** Everything here was proven on apps we wrote ourselves
+  ([`REFERENCE_APP.md`](REFERENCE_APP.md)).
 
-## What a first app needs
+## 1. Before you start
 
-1. Scaffold it: `keliver-init <Name>` from the tools bundle, with `KELIVER_VERSION` on the 0.5 line.
-   The scaffolder copies `llms.txt`, `docs/AGENT_GUIDE.md` and `docs/agent/*` into the app, so an
-   agent working inside the app finds the catalog without the Keliver repository.
-   The 0.5 template is generated-only (owner decision D1): the guest module depends on the generated
-   groups of owner decision D4 (2026-12-12), `dev.keliver:keliver-compose-core-compose`,
-   `keliver-compose-values`, `keliver-compose-icons-core-compose` and `keliver-compose-coil-compose`
-   (and `portal-sql`), and applies the `dev.keliver.compose-manifest` Gradle plugin (it writes the
-   levels the guest compiled against into the signed manifest, which hosts check). It names no
-   `keliver-material-*` or `keliver-layout-*` library. `screens/home.kt` is a Compose screen in
-   Style B: `HomeScreen(b: HomeScreenBindings)` only draws, `logic/HomePresenter.kt` holds the presenter
-   (state, the bindings it returns) and `HomeRoot()`, which joins them. The screen takes the Bindings
-   form, as AGENT_GUIDE.md's worked screen does: the visual editor reads an event as a call on the
-   bindings (`onClick = { b.refresh() }`) and shows `onClick = { onEvent(...) }` as RawCode (D14), so
-   the scaffolded screen is the editable one. `scripts/keliver-init-selftest.sh` pins both lines'
-   output; with `--compile <fresh dir> --host` it also publishes this checkout's libraries into a
-   disposable repository, compiles the app, ingests it with 0 RawCode and builds its Android host.
-2. Take the groups you use: `core`, `values` and `icons-core` are always present; `coil`,
-   `material3-pickers` and `material3-overlays` are separate dependencies that the guest module **and**
-   the host both need.
-3. Write screens from the guide and the pages; check with `./gradlew compileKotlinJs` (and
-   `keliver-check` from the tools bundle).
-4. Your own components become a catalog group too: the `dev.keliver.app-components` Gradle plugin writes
-   the editor metadata for the app's own `@Composable`s, and, when `agentPage` is set in the plugin's
-   block, an agent page for them, `docs/agent/<group>.md` of the app, written by
-   `generateKeliverAppComponents` and checked for freshness by `checkKeliverAppComponents`. With
-   `agentPage` unset, no page is written or checked.
-5. Apps stay on Compose Multiplatform 1.12.x with the 0.5 line (decision Q9, 2026-12-04).
+You need JDK 17, Python 3, the Android SDK for an Android host, and macOS with Xcode for an iOS host. The scaffolders
+write these versions; you need them yourself only when you put a host into an app you already have (section 4):
+
+| | Version |
+|---|---|
+| Kotlin | 2.4.21 |
+| Compose Multiplatform | 1.12.2; stay on 1.12.x with the 0.5 line |
+| Android | minSdk 23, compileSdk 37 |
+| Android Gradle Plugin | 9.1.1 or later (a new host gets 9.3.3, on Gradle 9.7.1) |
+| Zipline | Keliver's fork, `dev.keliver.zipline` 1.28.0-keliver.2, in place of `app.cash.zipline` |
+
+There is no `iosX64`. In the guest, Kotlin's `Long` is a JavaScript `BigInt` ([`GUEST_PROFILE.md`](GUEST_PROFILE.md)).
+
+## 2. A first app
+
+The commands are in [`QUICKSTART_0.5.md`](QUICKSTART_0.5.md). In short:
+
+1. **Scaffold it:** `keliver-init <Name>` from the tools bundle, with `KELIVER_VERSION=0.5.0`. It writes
+   `screens/home.kt`, a Compose screen that only draws, and `logic/HomePresenter.kt`, which holds the state and joins
+   the two. The guest gets the groups `core`, `values`, `icons-core` and `coil`, and the
+   `dev.keliver.compose-manifest` Gradle plugin, which writes into the signed manifest what the bundle needs from a host.
+   The app also gets `llms.txt`, `docs/AGENT_GUIDE.md` and `docs/agent/*`, so an agent working in it finds the catalog.
+2. **Write screens** from the guide and the pages, or [move one you have](MOVING_A_COMPOSE_SCREEN.md). Check them with
+   `./gradlew compileKotlinJs`, and with `keliver-check` from the tools bundle.
+3. **Start the portal once:** `keliver-portal .`. It is the editor and the preview, and it makes the key that signs your
+   bundles. Back that key up: installed apps accept no other.
+4. **Make it a bundle:** `keliver-new-device-target.sh` writes the bundle's entry point, `device/Main.kt`, and adds
+   `keliver-http`. `./gradlew serveDevelopmentZipline` then serves it to the development host on an emulator
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 1). That host never calls a real API.
+
+## 3. What a screen needs beyond Compose
+
+An ordinary screen needs only the changed imports. The rest is for a screen that wants that one thing; the full list is
+the CHANGELOG's "What you write that Compose does not have".
+
+- **The system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template is. Keep a screen clear with
+  `Modifier.safeDrawingPadding()` on its root, or in a `Scaffold` with
+  `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()`. New screens from the scaffolders
+  already do.
+- **A second screen.** Add `dev.keliver:keliver-nav` and use `KeliverNavHost` with `rememberKeliverNavController`;
+  `androidx.navigation`'s `NavHost` does not run in a guest. It pops on the system's back by itself. A `BackHandler`
+  inside a screen wins over it. On iOS, back is a swipe from the leading edge that acts when the finger lifts, and no
+  picture follows the finger: give each pushed screen a back button.
+- **What a screen saves.** `rememberSaveable` and the back stack survive a rotation and a process death on Android, as in
+  Compose ([`DEVICE_HOST.md`](DEVICE_HOST.md), "What a screen saves"). Three things to know:
+  - mark your routes `@Serializable`, as Navigation asks too, or the stack starts again;
+  - an **enum** needs a `Saver`; the guest's log prints the line to write;
+  - a function of your own that is generic in the route (`fun <R : Any> App(start: R)`) must be `inline` with a
+    `reified R`, or pass `routeSerializer = …`; otherwise it does not compile.
+
+  At most 128 KB is kept for one screen area and 256 KB together. Nothing is kept across an update of the bundle, or on
+  iOS after the system ended the app.
+- **Fonts and pictures of the app.** A bundle carries no `res/` folder. The host registers them by name, and the screen
+  uses `FontFamily.named("Brand")` and `hostPainter("logo")`. Your own vector icons and Coil images work in the guest.
+- **Your API.** `KeliverHttp` calls it through the host, which holds the credentials and decides what may be called. An
+  error status is an answer. No answer throws `HostHttpFailed`, with a `kind` (`Offline`, `Timeout`, …). A request ends
+  after 60 s unless it runs in `withRequestTimeout`; a body is at most 10 MiB each way ("What HostHttp carries").
+- **Values on the device.** `KeliverStorage`, at most 1 MiB for one value, stored as plain text ("Storage for guests").
+- **Anything else native.** There is no `Context`, `viewModel()` or Hilt in a guest. A bridge, one annotated interface,
+  calls your own native code. You wire it into the hosts by hand: no scaffolder does it yet, and no app's own host build
+  with a bridge has been tested ([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md), "Read this first").
+
+## 4. Your hosts
+
+Real users need hosts of your own, with your application id and your public key. Start the portal once before this, so
+that the key exists, and commit the **public** key file the scaffolder copies.
+
+1. **Android:** `keliver-new-production-host.sh --bundle-server <url> --api-base-url <url> --overlays --pickers`, then
+   `./gradlew -p host-android assembleDebug`. A release build needs `https://` servers and your own signing.
+2. **iOS:** `keliver-new-ios-host.sh` with the same flags, then build `host-ios/iosApp.xcodeproj`.
+3. **Choose the groups now.** A host's widget groups are fixed until its next store release. Without `--overlays` no
+   later bundle can use a dialog, a menu or a sheet; without `--pickers`, no date or time picker. The host refuses such a
+   bundle and keeps the one it has. The guest needs the same groups as dependencies,
+   `keliver-compose-material3-overlays-compose` and `keliver-compose-material3-pickers-compose`. The extended icons have
+   no flag: draw those as images.
+4. **If your app has accounts, call `session(id)`** before every `start()`, before a `recreate()` that replaces the
+   activity, and at each sign-in, sign-out (`null`) and change of user. Without it, what one person typed could come back
+   for another. A screen already open at a change of user is yours to clear.
+5. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 4). Your app must build with the versions of section 1. The scaffolder's
+   message names Android Gradle Plugin 9.1.0, which is what the AndroidX libraries declare; use 9.1.1 or later, which is
+   the lowest that Android supports for compileSdk 37.
+
+No iPhone run of the 0.5 line is recorded; iOS is checked on the simulator.
+
+## 5. The editor
+
+The web editor reads a **subset** of Compose and writes an edit back as a small change to the `.kt` file. Code outside
+the subset still compiles and runs; the editor keeps it as code, does not draw it, and names it in a panel. The list, with
+examples, is [`EDITOR_SUBSET.md`](EDITOR_SUBSET.md). What decides most: a screen takes a bindings object and writes an
+event as one call on it (`onClick = { b.refresh() }`); `onClick = { onEvent(...) }` is kept as code. The scaffolded
+screens have the editable form. The compiler asks for none of this.
+
+**Your own components.** Annotate a composable in your shared (`commonMain`) code with `@KeliverAppComponent`, with
+`@OptIn(ExperimentalKeliverAppComponentsApi::class)` ([`USAGE.md`](USAGE.md), "App components"). The `dev.keliver.app-components` Gradle plugin
+then makes it available to the editor. With `agentPage` set in the plugin's block, `generateKeliverAppComponents` also
+writes a page about your components for coding agents, and `checkKeliverAppComponents` checks that it is fresh.
+
+## 6. Later versions
+
+After 0.5.0 a new bundle and an installed host keep working together by written rules
+([`COMPATIBILITY_RULES.md`](COMPATIBILITY_RULES.md)). **Until the release step that freezes the format, it may still
+change**: do not give a pre-release 0.5 host to real users.
 
 ## A 0.4 app
 
-`keliver-init` picks the line from `KELIVER_VERSION` (default `0.4.1`; the app's
-`appRuntime.keliverVersion` is then what every scaffolder follows). On the 0.4 line it writes the
-legacy template exactly as before (a fixture pins it, `scripts/fixtures/keliver-init-0.4`): a guest on
-`keliver-material-compose` and `keliver-layout-compose` with a `StyledText` `home.kt`, upstream Zipline
-and no agent files (they describe the 0.5 API), and it prints a note saying so. A 0.4 app keeps building
-and publishing on 0.4 libraries and hosts; nothing forces a move. **A 0.5 host does not run a 0.4
-bundle**: the generated-only host (D1) refuses a bundle that carries no `keliver.compose` level, so
-move an app, its hosts and its channels together, and keep 0.4 hosts for the channels that still hold
-0.4 bundles.
+Nothing forces a move. A 0.4 app keeps building and publishing on the 0.4 libraries and hosts, and `keliver-init` still
+writes a 0.4 app unless `KELIVER_VERSION` says otherwise. The scaffolders follow the app's `appRuntime.keliverVersion`.
 
-How a 0.4 app moves (by hand today, in this order; the reference app's port is the worked example,
-[`reference/inventory/app-0.5`](../reference/inventory/app-0.5)):
+**A 0.5 host does not run a 0.4 bundle, and a 0.4 host does not run a 0.5 bundle.** Users see 0.5 screens only after a
+store update that carries a 0.5 host. Move the app, its hosts and its channels together, and keep 0.4 hosts for the
+channels that still hold 0.4 bundles.
 
-1. **Screens and components:** `keliver-migrate --write src/jsMain/kotlin/screens` (and the components
-   directory), from the tools bundle. It rewrites `StyledText`, `Column`, `ListItem` and the rest to
-   Compose's own API and reports each call it cannot convert exactly, which stays as written for you
-   to convert; the recipes it names go into the app. [`MIGRATION_TOOL.md`](MIGRATION_TOOL.md) has the
-   table. It writes **only the files you name**: it does not touch the build files or `device/Main.kt`.
-2. **Build files, by hand:** raise `appRuntime.keliverVersion` in `keliver.portal.json`; in
-   `settings.gradle` take the 0.5 line's Kotlin, Compose and serialization plugin versions (the table in
-   `keliver-runtime-line.sh`, which a fresh `keliver-init` on 0.5 writes), the fork's Zipline plugin
-   (`dev.keliver.zipline`) and `dev.keliver.compose-manifest` at the new version; in `build.gradle` replace
-   the two widget libraries with the four generated groups (step 1 above), apply `dev.keliver.compose-manifest`,
-   add `-Xes-long-as-bigint` and the fork's Zipline artifact; point the Gradle wrapper at the line's Gradle.
-   The quickest check of the list is a fresh `keliver-init` on the 0.5 line plus `keliver-new-device-target.sh`
-   (the fork's Zipline plugin and `-Xes-long-as-bigint` come from the device target, the rest from init), diffed against the app.
-3. **`device/Main.kt`:** replace the legacy protocol factory with the generated root's
-   (`dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory`, from
-   `keliver-compose-root-protocol-guest`, as in the reference app's port) and drop `StyledText`. On a new app,
-   `keliver-new-device-target.sh` does this for you: on the 0.5 line it writes `device/Main.kt` on the generated root's
-   protocol and the `keliver-compose-root-protocol-guest` dependency (on the 0.4 line, the legacy material protocol, as before);
-   `keliver-new-screen.sh` likewise writes the Bindings-form screen on the generated core widgets on the 0.5 line.
-   The line is the app's `appRuntime.keliverVersion`.
-4. **Hosts:** re-run the host scaffolders (`keliver-new-production-host.sh`, `keliver-new-ios-host.sh`)
-   for the new version, then publish to a new channel and move users over host by host.
-5. **The system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template is; a 0.4 host padded
-   the root. Either keep each screen clear of the bars as in Compose (`Modifier.safeDrawingPadding()` on its root,
-   or in a `Scaffold` `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()`,
-   `imePadding()` for a screen with a keyboard), or keep the padded root:
-   `keliver.padRoot=true` in `host-android/gradle.properties`, `const val PAD_ROOT: Boolean = true` in the iOS
-   host's `HostConfig.kt`. With neither, content sits under the status and navigation bars. New screens from
-   `keliver-init` and `keliver-new-screen.sh` already keep clear. An embedded module follows its app's activity.
+Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 scaffolders ship in it. Then, in this order
+(the reference app's port, [`reference/inventory/app-0.5`](../reference/inventory/app-0.5), is the worked example):
 
-`keliver-init` repeats the pointer in its output for a 0.4 app.
+1. **Screens and components:** `keliver-migrate --write src/jsMain/kotlin/screens` (and the components directory). It
+   rewrites `StyledText`, `Column`, `ListItem` and the rest to Compose's own API. A call it cannot convert exactly is
+   reported and stays as written, for you to convert. Look at each screen afterwards: some layouts differ, and
+   [`MIGRATION_TOOL.md`](MIGRATION_TOOL.md) says which. It writes **only the files you name**: it does not touch the build
+   files or `device/Main.kt`.
+
+   Where Compose has nothing like a 0.4 widget, the converted code calls a **recipe** (`StyledText`, `StyledBox`, …) that
+   your app must have. Recipes are app components: copy the ones it names from
+   [`migration-recipes`](../migration-recipes/src/commonMain/kotlin/legacy/recipes) in the repository into your shared
+   (`commonMain`) code and set up the `dev.keliver.app-components` Gradle plugin ([`USAGE.md`](USAGE.md), "App
+   components"). If you put them in another package than `legacy.recipes`, pass `--recipes-package <pkg>`. The one
+   exception is `RefreshableLazyColumn`, which is guest code: copy it from
+   [`migration-recipes-group`](../migration-recipes-group/compose/src/commonMain/kotlin/dev/keliver/legacy/recipes/RefreshableLazyColumn.kt)
+   into your screens' sources.
+2. **Build files, by hand:**
+   - raise `appRuntime.keliverVersion` in `keliver.portal.json`;
+   - in `settings.gradle` take the 0.5 line's Kotlin, Compose and serialization plugin versions, the fork's Zipline plugin
+     (`dev.keliver.zipline`) and `dev.keliver.compose-manifest`;
+   - in `build.gradle` replace the two widget libraries with the four generated groups
+     (`dev.keliver:keliver-compose-core-compose`, `keliver-compose-values`, `keliver-compose-icons-core-compose`,
+     `keliver-compose-coil-compose`), apply `dev.keliver.compose-manifest`, add `-Xes-long-as-bigint` and the fork's
+     Zipline artifact;
+   - remove `keliver-material-protocol-guest-web` too (it has no 0.5.0 release), raise every other `dev.keliver:*`
+     version in `build.gradle` to 0.5.0, and take the compose runtime, coroutines and serialization versions from the
+     fresh app below;
+   - point the Gradle wrapper at the line's Gradle.
+
+   The quickest check of the list is a fresh `keliver-init` on the 0.5 line plus `keliver-new-device-target.sh`, diffed
+   against the app. The fork's Zipline plugin and `-Xes-long-as-bigint` come from the device target, the rest from init.
+3. **`device/Main.kt`:** replace the legacy protocol factory (`KeliverMaterialProtocolWidgetSystemFactory`). If your app
+   has components of its own, or step 1 added recipes, use your own root's `<Root>ProtocolWidgetSystemFactory`, from your
+   root's protocol-guest module ([`USAGE.md`](USAGE.md), "App components"). Otherwise use
+   `dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory`, from
+   `keliver-compose-root-protocol-guest`, as in the fresh app. The fresh app of step 2 has the file to copy from.
+4. **Network code:** a failed request now throws `HostHttpFailed` where it threw `ZiplineException`. Header names in an
+   answer are lower case, a GET with a body is refused, and a request ends after 60 s unless it runs in
+   `withRequestTimeout`.
+5. **Back:** `KeliverNavHost` pops on back by itself. Delete your own `BackHandler(enabled = nav.canPop) { nav.pop() }`,
+   or keep it: one press pops once. A `BackHandler` that does something else must be inside a screen or after the host.
+6. **Saved state:** mark the routes `@Serializable` and give each enum in `rememberSaveable` a `Saver` (section 3).
+7. **The system bars:** a 0.4 host padded the root, a 0.5 host does not. Give each screen insets (section 3), or keep the
+   padded root: `keliver.padRoot=true` in `host-android/gradle.properties`, and `const val PAD_ROOT: Boolean = true` in the
+   iOS host's `HostConfig.kt`. With neither, content sits under the status and navigation bars. An embedded module
+   follows its app's activity.
+8. **Hosts:** the host scaffolders refuse to write over a host that is there. Move the old `host-android/` and `host-ios/`
+   (an embedded host: its module) away. Scaffold again with the same `--application-id` / `--bundle-id` if you gave one,
+   the same servers and key, `--overlays --pickers` (section 4) and the new channel of step 10 (`--channel`). Then carry
+   your own changes over, signing included, and set `versionCode` (iOS `CURRENT_PROJECT_VERSION`) above what you shipped:
+   a new scaffold starts at 1. With another application id, the store update does not update the installed app.
+9. **Accounts:** call `session(id)` (section 4). Only if your host was scaffolded from a checkout after tools 0.3.18:
+   `session(id)` replaces its `discardPrefetched()`, which is deprecated but still works.
+10. **Publish to a new channel** and move users over host by host. Run `keliver-new-publish-target.sh` again (it replaces
+    the signing block that tools 0.3.18 or earlier wrote, and refuses one you edited; "publishing is already wired" means
+    there is nothing to do). Then `keliver-publish --out <dir> --channel <new>`, where `<dir>` holds your live
+    `bundles/index.json`. The editor's Publish button takes no channel: it publishes to `stable`. Publish before you
+    release the store update. A phone that takes the update while it is offline has no 0.5 bundle yet: it shows the
+    "unavailable" screen until it is online.
+
+The 0.4 widget libraries (`keliver-material-*`, `keliver-layout-*`) are not published at 0.5.0; 0.4.1 stays on Maven
+Central.
 
 ## Google's samples as examples
 
-The realistic examples are Google's own Compose samples (the AndroidX `@Sampled` functions), which
-Keliver compiles as guest code and renders natively, comparing the result with real Compose pixel for
-pixel and by semantics tree. They are vendored **unchanged** in
-[`keliver-compose-google-samples/vendored/`](../keliver-compose-google-samples/vendored), with their
-Android Open Source Project headers: Copyright The Android Open Source Project, licensed under the
-Apache License, Version 2.0; [`NOTICE`](../keliver-compose-google-samples/vendored/NOTICE) names the
-androidx/androidx commits they come from. The current count of samples that compile, render and match
-is in the generated [`report.md`](../keliver-compose-google-samples/report.md); the list of those that
-do not is `samples.manifest`, each with its reason. When a sample you copy from Google's documentation
-does not compile, look it up there before assuming your code is wrong.
+The realistic examples are Google's own Compose samples (the AndroidX `@Sampled` functions), which Keliver compiles as
+guest code and compares with real Compose, by pixels and by accessibility tree. The current counts of samples that compile,
+render and match are in the generated [`report.md`](../keliver-compose-google-samples/report.md); the test runs on the JVM,
+not on a phone. The samples that do not compile are in `samples.manifest`, each with its reason. When a sample you copy
+from Google's documentation does not compile, look it up there before assuming your code is wrong.
+
+They are vendored **unchanged** in
+[`keliver-compose-google-samples/vendored/`](../keliver-compose-google-samples/vendored), with their Android Open Source
+Project headers: Copyright The Android Open Source Project, licensed under the Apache License, Version 2.0;
+[`NOTICE`](../keliver-compose-google-samples/vendored/NOTICE) names the androidx/androidx commits they come from.
+
+## Experimental, and off until you ask
+
+Three things make a slow phone feel faster, each opt-in for one screen: **prepared screens** (composed hidden before the
+tap), **the reveal** (the loading look of a prepared screen drawn at once) and **the cached first frame** at a cold start.
+The first two need a few extra lines per screen, the third also a switch in the host, `HostFeatures.cachedFrames`. What
+they gave on one slow phone, and where they missed our own goals, is in the CHANGELOG under "Experimental". Measure them on
+your own slowest phone before your users get them.
 
 ## What is not in 0.5.0
 
-[`KNOWN_BUGS.md`](KNOWN_BUGS.md) lists what stays different from Compose. Event
-signatures (the types of an `event lambda`'s arguments) are not yet in the catalog pages, which say
-only `event lambda`; read the parameter's type in Compose's own documentation.
+The full list is the CHANGELOG's "What does not work, or works differently", and [`KNOWN_BUGS.md`](KNOWN_BUGS.md). What
+you are most likely to meet:
+
+- **Does not compile:** `Layout {}`, `Modifier.layout`, `pointerInput`, nested-scroll connections of your own, an
+  `inputTransformation` or a `VisualTransformation` of your own (format the text in `onValueChange`), sticky headers and
+  items that span grid columns, a `MaterialTheme(colorScheme = …) { }` inside a screen (the host's theme applies),
+  reading the clipboard.
+- **Is a moment late:** a text formatted in `onValueChange` shows first as typed, then formatted. A visual that follows a
+  drag is at least one frame behind the finger, except an `AnchoredDraggableState`'s offset read in `Modifier.offset { … }`.
+- **Must stay simple:** `progress = { … }`, `offset { … }` and `graphicsLayer { … }` are read once and replayed on the
+  device. Anything but simple arithmetic fails in a debug build and shows the starting value in a release build.
+- **Is slower than native on a slow phone.** On a Galaxy A12 on 2026-12-24 a simple screen that was not prepared showed its
+  data 224 ms after the tap; a native one took 28 ms ([`nf5-b5/BIND_GAP.md`](nf5-b5/BIND_GAP.md)).
+- **Makes the app larger.** On 2026-12-03 iOS grew by 10.71 MB and Android arm64 by 2.76 MB over 0.4.1, both over our own
+  budget; the release has not been measured since.
+- **Is missing in the hosts:** a limit on a bundle's size, and a lowest bundle version for a store build.

@@ -1478,7 +1478,8 @@ frame recorded in light mode is never drawn in dark mode. The store opens as `LI
 as shipped; an app with no accounts changes it to `NONE`, one line, and then calls nothing). **Under `HOST` the store refuses every read and
 write until your code calls `keliver.session(id)`** (Android `KeliverHost.session`, iOS `Keliver.shared.session(id:)`; null: signed out) at
 every start and on every sign-in, sign-out and change of user: an app that never calls it gets no frames (fail closed). It **replaces
-`discardPrefetched()`**, which stays (it was in 0.4.1) but is deprecated: a change of account drops the prefetched responses as that call did
+`discardPrefetched()`**, which stays, deprecated, for hosts scaffolded from a checkout after tools 0.3.18 (no published release has it): a
+change of account drops the prefetched responses as that call did
 and deletes every frame of another session before it returns; the first call of a process drops the prefetched responses too, and
 `discardPrefetched()` never opens the frame store. A process's first `session` call also deletes any frame file of another session that is left
 (a process killed between a write and its deletion). `GUEST` (the guest's own login) opens from the session recorded at the last start, but this

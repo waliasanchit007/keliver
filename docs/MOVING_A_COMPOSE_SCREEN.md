@@ -47,10 +47,11 @@ APIs.
   ([Data over HTTP](AGENT_GUIDE.md#data-over-http)).
 - **Java's library:** the guest is Kotlin/JS, so there is no `java.*`, `String.format` or `NumberFormat`.
   Format prices and dates in Kotlin ([Not a JVM](AGENT_GUIDE.md#not-a-jvm)).
-- **Native things** (share, haptics, open one of your app's screens, pick an address): a bridge. You
-  write one annotated interface in a module the guest and the hosts share, and the hosts implement it.
-  One line in `keliver.portal.json` wires the module into both hosts and the editor. The guide is
-  [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md). The `keliver-bridge*` libraries publish with 0.5.0.
+- **Native things** (share, open one of your app's screens, pick an address): a bridge. You write one
+  annotated interface in a module the guest and the hosts share, and the hosts implement it. One line in
+  `keliver.portal.json` wires the module into both hosts and the editor. [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md)
+  shows how, and what has not been tried yet. The `keliver-bridge*` libraries publish with 0.5.0. Haptics
+  need no bridge: `LocalHapticFeedback` is in the guest, as in Compose.
 
 ## 3. Navigation
 
