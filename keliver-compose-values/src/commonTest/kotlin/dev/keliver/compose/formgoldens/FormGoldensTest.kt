@@ -133,7 +133,8 @@ class FormGoldensTest {
   }
 
   @OptIn(KeliverGeneratedApi::class)
-  @Test fun lazyRuns() {
+  @Test
+  fun lazyRuns() {
     val spans = LazyRuns.Writer().apply {
       add(LazyRuns.FULL_LINE)
       add(1, 2)

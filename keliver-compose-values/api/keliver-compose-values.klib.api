@@ -2959,6 +2959,36 @@ final class dev.keliver.compose.wire/KeyboardActionsWire { // dev.keliver.compos
     }
 }
 
+final class dev.keliver.compose.wire/LazyRuns { // dev.keliver.compose.wire/LazyRuns|null[0]
+    final val runs // dev.keliver.compose.wire/LazyRuns.runs|{}runs[0]
+        final fun <get-runs>(): kotlin/Int // dev.keliver.compose.wire/LazyRuns.runs.<get-runs>|<get-runs>(){}[0]
+    final val size // dev.keliver.compose.wire/LazyRuns.size|{}size[0]
+        final fun <get-size>(): kotlin/Int // dev.keliver.compose.wire/LazyRuns.size.<get-size>|<get-size>(){}[0]
+
+    final fun valueAt(kotlin/Int, kotlin/Int): kotlin/Int // dev.keliver.compose.wire/LazyRuns.valueAt|valueAt(kotlin.Int;kotlin.Int){}[0]
+
+    final class Writer { // dev.keliver.compose.wire/LazyRuns.Writer|null[0]
+        constructor <init>() // dev.keliver.compose.wire/LazyRuns.Writer.<init>|<init>(){}[0]
+
+        final fun add(kotlin/Int, kotlin/Int = ...) // dev.keliver.compose.wire/LazyRuns.Writer.add|add(kotlin.Int;kotlin.Int){}[0]
+        final fun build(kotlin/Int? = ...): kotlin/String // dev.keliver.compose.wire/LazyRuns.Writer.build|build(kotlin.Int?){}[0]
+    }
+
+    final object Companion { // dev.keliver.compose.wire/LazyRuns.Companion|null[0]
+        final const val FULL_LINE // dev.keliver.compose.wire/LazyRuns.Companion.FULL_LINE|{}FULL_LINE[0]
+            final fun <get-FULL_LINE>(): kotlin/Int // dev.keliver.compose.wire/LazyRuns.Companion.FULL_LINE.<get-FULL_LINE>|<get-FULL_LINE>(){}[0]
+        final const val MAX_POSITIONS // dev.keliver.compose.wire/LazyRuns.Companion.MAX_POSITIONS|{}MAX_POSITIONS[0]
+            final fun <get-MAX_POSITIONS>(): kotlin/Int // dev.keliver.compose.wire/LazyRuns.Companion.MAX_POSITIONS.<get-MAX_POSITIONS>|<get-MAX_POSITIONS>(){}[0]
+
+        final val None // dev.keliver.compose.wire/LazyRuns.Companion.None|{}None[0]
+            final fun <get-None>(): dev.keliver.compose.wire/LazyRuns // dev.keliver.compose.wire/LazyRuns.Companion.None.<get-None>|<get-None>(){}[0]
+
+        final fun positionsText(kotlin/IntArray): kotlin/String // dev.keliver.compose.wire/LazyRuns.Companion.positionsText|positionsText(kotlin.IntArray){}[0]
+        final fun read(kotlin/String): dev.keliver.compose.wire/LazyRuns? // dev.keliver.compose.wire/LazyRuns.Companion.read|read(kotlin.String){}[0]
+        final fun readPositions(kotlin/String): kotlin/IntArray? // dev.keliver.compose.wire/LazyRuns.Companion.readPositions|readPositions(kotlin.String){}[0]
+    }
+}
+
 final class dev.keliver.compose.wire/PerFrameForm { // dev.keliver.compose.wire/PerFrameForm|null[0]
     constructor <init>(kotlinx.serialization.json/JsonElement) // dev.keliver.compose.wire/PerFrameForm.<init>|<init>(kotlinx.serialization.json.JsonElement){}[0]
 
@@ -5793,6 +5823,8 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stable
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop|#static{}dev_keliver_compose_wire_JsonCodec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop|#static{}dev_keliver_compose_wire_KeyboardActionsWire$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop|#static{}dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_LazyRuns$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_LazyRuns$stableprop|#static{}dev_keliver_compose_wire_LazyRuns$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_LazyRuns_Writer$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_LazyRuns_Writer$stableprop|#static{}dev_keliver_compose_wire_LazyRuns_Writer$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop[0]
@@ -6271,6 +6303,8 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stable
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop_getter|dev_keliver_compose_wire_JsonCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter|dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop_getter|dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_LazyRuns$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_LazyRuns$stableprop_getter|dev_keliver_compose_wire_LazyRuns$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_LazyRuns_Writer$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_LazyRuns_Writer$stableprop_getter|dev_keliver_compose_wire_LazyRuns_Writer$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop_getter(){}[0]

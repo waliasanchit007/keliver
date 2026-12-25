@@ -5085,6 +5085,33 @@ public final class dev/keliver/compose/wire/KeyboardActionsWire$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/keliver/compose/wire/LazyRuns {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/wire/LazyRuns$Companion;
+	public static final field FULL_LINE I
+	public static final field MAX_POSITIONS I
+	public synthetic fun <init> ([I[ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getRuns ()I
+	public final fun getSize ()I
+	public final fun valueAt (II)I
+}
+
+public final class dev/keliver/compose/wire/LazyRuns$Companion {
+	public final fun getNone ()Ldev/keliver/compose/wire/LazyRuns;
+	public final fun positionsText ([I)Ljava/lang/String;
+	public final fun read (Ljava/lang/String;)Ldev/keliver/compose/wire/LazyRuns;
+	public final fun readPositions (Ljava/lang/String;)[I
+}
+
+public final class dev/keliver/compose/wire/LazyRuns$Writer {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun add (II)V
+	public static synthetic fun add$default (Ldev/keliver/compose/wire/LazyRuns$Writer;IIILjava/lang/Object;)V
+	public final fun build (Ljava/lang/Integer;)Ljava/lang/String;
+	public static synthetic fun build$default (Ldev/keliver/compose/wire/LazyRuns$Writer;Ljava/lang/Integer;ILjava/lang/Object;)Ljava/lang/String;
+}
+
 public abstract class dev/keliver/compose/wire/PerFrameComponent {
 	public static final field $stable I
 	public abstract fun eval (F)F

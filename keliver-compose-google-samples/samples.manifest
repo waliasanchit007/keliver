@@ -293,18 +293,18 @@ foundation/LazyDslSamples.kt/AnimateItemSample	compiles
 foundation/LazyDslSamples.kt/LazyColumnSample	compiles
 foundation/LazyDslSamples.kt/LazyListCustomScrollUsingLazyLayoutScrollScopeSample	nopr	gesture state with guest callbacks (MS4-47) [LazyLayoutScrollScope]
 foundation/LazyDslSamples.kt/LazyRowSample	compiles
-foundation/LazyDslSamples.kt/StickyHeaderGridSample	ms4	stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
-foundation/LazyDslSamples.kt/StickyHeaderHeaderIndexSample	ms4	MS4-12 [offset]; stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
-foundation/LazyDslSamples.kt/StickyHeaderListSample	ms4	stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
+foundation/LazyDslSamples.kt/StickyHeaderGridSample	compiles
+foundation/LazyDslSamples.kt/StickyHeaderHeaderIndexSample	compiles
+foundation/LazyDslSamples.kt/StickyHeaderListSample	compiles
 foundation/LazyDslSamples.kt/UsingListLayoutInfoForSideEffectSample	ms4	overloads/parameters: cannot infer type for type parameter 'T'. Specify it explicitly.
 foundation/LazyDslSamples.kt/UsingListScrollPositionForSideEffectSample	compiles
 foundation/LazyDslSamples.kt/UsingListScrollPositionInCompositionSample	compiles
 foundation/LazyGridSamples.kt/GridAnimateItemSample	compiles
 foundation/LazyGridSamples.kt/LazyGridCustomScrollUsingLazyLayoutScrollScopeSample	nopr	gesture state with guest callbacks (MS4-47) [LazyLayoutScrollScope]
 foundation/LazyGridSamples.kt/LazyHorizontalGridSample	compiles
-foundation/LazyGridSamples.kt/LazyHorizontalGridSpanSample	never	custom layout (measure in guest) [a]
+foundation/LazyGridSamples.kt/LazyHorizontalGridSpanSample	compiles
 foundation/LazyGridSamples.kt/LazyVerticalGridSample	compiles
-foundation/LazyGridSamples.kt/LazyVerticalGridSpanSample	never	custom layout (measure in guest) [a]
+foundation/LazyGridSamples.kt/LazyVerticalGridSpanSample	compiles
 foundation/LazyGridSamples.kt/UsingGridLayoutInfoForSideEffectSample	ms4	stub: `LazyGridState.layoutInfo` (LazyGridLayoutInfo) is a type that does no [LazyGridState.layoutInfo]
 foundation/LazyGridSamples.kt/UsingGridScrollPositionForSideEffectSample	compiles
 foundation/LazyGridSamples.kt/UsingGridScrollPositionInCompositionSample	compiles
@@ -313,10 +313,10 @@ foundation/LazyLayoutSamples.kt/LazyLayoutPrefetchStateSample	never	custom layou
 foundation/LazyLayoutSamples.kt/LazyLayoutSample	never	custom layout (measure in guest) [LazyLayout, LazyLayoutItemProvider, custom, layout, place]
 foundation/LazyLayoutSamples.kt/LazyLayoutScrollableSample	never	custom layout (measure in guest) [LazyLayout, LazyLayoutItemProvider, MeasureResult, custom, layout, measure, place]
 foundation/LazyStaggeredGridSamples.kt/LazyHorizontalStaggeredGridSample	compiles
-foundation/LazyStaggeredGridSamples.kt/LazyHorizontalStaggeredGridSpanSample	never	custom layout (measure in guest) [a]
+foundation/LazyStaggeredGridSamples.kt/LazyHorizontalStaggeredGridSpanSample	compiles
 foundation/LazyStaggeredGridSamples.kt/LazyStaggeredGridCustomScrollUsingLazyLayoutScrollScopeSample	nopr	gesture state with guest callbacks (MS4-47) [LazyLayoutScrollScope]
 foundation/LazyStaggeredGridSamples.kt/LazyVerticalStaggeredGridSample	compiles
-foundation/LazyStaggeredGridSamples.kt/LazyVerticalStaggeredGridSpanSample	never	custom layout (measure in guest) [a]
+foundation/LazyStaggeredGridSamples.kt/LazyVerticalStaggeredGridSpanSample	compiles
 foundation/LazyStaggeredGridSamples.kt/StaggeredGridAnimateItemSample	compiles
 foundation/MagnifierSamples.kt/MagnifierSample	android-only	unresolved reference 'android'.
 foundation/MutatorMutexSamples.kt/mutatorMutexStateObject	ms4	stub: `MutatorMutex` (class in `androidx.compose.foundation`) is not in the  [MutatorMutex]

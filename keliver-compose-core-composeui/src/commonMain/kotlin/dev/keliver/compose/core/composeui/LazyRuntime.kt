@@ -476,6 +476,7 @@ internal class GridSource(private val state: LazyGridState, private val vertical
     val laid = visible()
     if (laid.isEmpty() || info.totalItemsCount <= 0) return null
     val starts = lineStarts()
+
     // A header's own line number is not kept while it sticks, so with headers a line is found from its items.
     fun lineOf(item: LazyLaid): Int = starts?.find(item.index)?.let { if (it < 0) -it - 2 else it } ?: item.line
     val lines = laid.groupBy(::lineOf).entries.sortedBy { it.key }.map { (line, items) ->
