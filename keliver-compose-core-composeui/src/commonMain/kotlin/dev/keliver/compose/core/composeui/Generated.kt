@@ -7468,7 +7468,7 @@ internal fun dev.keliver.compose.material3.FloatingActionButtonElevation.toCompo
 /** Makes the guest's recorded `IconButtonColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.IconButtonColors.toCompose(): androidx.compose.material3.IconButtonColors? =
-  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, "a IconButtonColors") { made() }
+  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, "an IconButtonColors") { made() }
 
 @Composable
 private fun dev.keliver.compose.material3.IconButtonColors.made(): androidx.compose.material3.IconButtonColors? = when (call.factory) {
@@ -7486,7 +7486,7 @@ private fun dev.keliver.compose.material3.IconButtonColors.made(): androidx.comp
 /** Makes the guest's recorded `IconToggleButtonColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.IconToggleButtonColors.toCompose(): androidx.compose.material3.IconToggleButtonColors? =
-  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, "a IconToggleButtonColors") { made() }
+  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, "an IconToggleButtonColors") { made() }
 
 @Composable
 private fun dev.keliver.compose.material3.IconToggleButtonColors.made(): androidx.compose.material3.IconToggleButtonColors? = when (call.factory) {

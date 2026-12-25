@@ -614,14 +614,13 @@ These names exist in the guest so that using one fails to compile with a message
 - `AbsoluteAlignment`, `BiasAbsoluteAlignment`: use BiasAlignment(horizontalBias, verticalBias), BiasAlignment.Horizontal(bias) or an Alignment constant (Alignment.TopStart): start and end change sides in a right-to-left layout.
 - `BrushPainter`: a brush is drawn by a modifier in the guest. Use Modifier.background(brush), or drawRect(brush) in Modifier.drawBehind.
 - `ColorMatrix`, `ColorMatrixColorFilter`, `LightingColorFilter`: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).
-- other overloads of `CutCornerShape`: the guest's CutCornerShape takes one Dp, one percent or four CornerSize: CutCornerShape(8.dp), CutCornerShape(50), CutCornerShape(CornerSize(8.dp), CornerSize(0.dp), CornerSize(0.dp), CornerSize(0.dp)).
 - `DpRect`, `IntRect`: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.
 - `FixedScale`, `ScaleFactor`: the guest's scales are ContentScale's own. Use ContentScale.Crop, Fit, FillWidth, FillHeight, FillBounds, Inside or None, with Modifier.size for a fixed size or Modifier.scale for a factor.
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
 - `ModalBottomSheetProperties`, `ModalWideNavigationRailProperties`: the window of the sheet or rail keeps the host's settings. Leave it out.
 - `PathEasing`: use CubicBezierEasing(a, b, c, d) or one of FastOutSlowInEasing, LinearOutSlowInEasing, FastOutLinearInEasing and LinearEasing; for a curve with more points use keyframes { … }.
 - `LocalRippleConfiguration`, `RippleConfiguration`: the ripple is the host's. Leave it out: the theme's ripple applies.
-- other overloads of `CornerSize`, other overloads of `RoundedCornerShape`: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).
+- other overloads of `CornerSize`, other overloads of `CutCornerShape`, other overloads of `RoundedCornerShape`: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).
 - `Velocity`: nothing in the guest takes one: flings run on the host. Keep a speed in a Float, or in an androidx.compose.ui.geometry.Offset.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
 - `KeyframesWithSplineSpec`, `keyframesWithSpline`: use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them.
