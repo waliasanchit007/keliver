@@ -524,12 +524,21 @@ ac_report() {
   printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
 }
 # Timing marks (M0), the guest frame profile (M4) and the memory profile (M5): the real ones when Xcode's KELIVER_TIMING
-# is YES (Debug, Benchmark), a no-op otherwise.
+# is YES (Debug, Benchmark), a no-op otherwise. C16: the 0.5 line edits the timing set (the guest's composed(), and its split
+# in the "frames" line), never the no-op one.
+mkdir -p "$EDIT_TMP"
 for set in timing notiming debuglink nodebuglink; do
   for f in "$TEMPLATES"/src/$set/kotlin/*.kt; do
-    subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    src="$f"
+    if [ "$set" = timing ] && [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+      src="$EDIT_TMP/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
   done
 done
+rm -rf "$EDIT_TMP"
 # ED3: the debug link's check is the Android host's own file (one source for both hosts), in the
 # Debug configuration's set and, with its vectors, in the JVM tests.
 LINK_SRC="$(dirname "$TEMPLATES")/production-host/src"

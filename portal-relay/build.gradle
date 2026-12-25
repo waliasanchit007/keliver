@@ -214,7 +214,10 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
     out.mkdirs()
     ['main/kotlin/OkHttpHostHttp.kt', 'main/kotlin/RequestPolicy.kt', 'main/kotlin/HostPrefetch.kt', 'line-0.5/kotlin/SqlHostStorage.kt',
      'test/kotlin/AppClientHostHttpTest.kt', 'test/kotlin/RequestPolicyTest.kt', 'test/kotlin/HostPrefetchTest.kt',
-     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt'].each { path ->
+     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt',
+     // C16: the guest frame profile's window with the 0.5 line's split, under the 0.4 line's tests and its own.
+     'timing/kotlin/KeliverFrames.kt', 'testDebug/kotlin/FrameWindowTest.kt', 'line-0.5/testDebug/kotlin/FrameSplitTest.kt',
+    ].each { path ->
       def source = new File(templates, path)
       def text = source.getText('UTF-8')
       def edits = new File(templates, "line-0.5/patches/${source.name}.edits")

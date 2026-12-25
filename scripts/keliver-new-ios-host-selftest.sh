@@ -831,6 +831,15 @@ MV="${KF%/*}/MainViewController.kt"
   && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
   && ok "HTTP and storage: an app on 0.5.0 gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database in its iOS host; the 0.4 line has neither" \
   || bad "HTTP and storage: the 0.5 line's IosHttp.kt edits, KeliverHostHttpAnswer.kt, SqlHostStorage.kt, their bindings or their test, for an app on 0.5.0"
+# C16: the timing set takes the guest's composed() and splits a frame's lead with it, as in the Android host.
+TS="$APPF/host-ios/src/timing/kotlin/com/example/demo/host"
+[ -n "$PH" ] && grep -A8 '^public interface KeliverTrace : ZiplineService {$' "$TS/KeliverTiming.kt" | grep -q '^  fun composed()$' \
+  && grep -q '^    override fun composed() {$' "$TS/KeliverTiming.kt" && grep -q '^      opening = Composition(timingNanos())$' "$TS/KeliverTiming.kt" \
+  && grep -q '^internal class Composition(' "$TS/KeliverFrames.kt" && grep -q 'CACurrentMediaTime() \* 1_000_000_000.0' "$TS/KeliverTimingClock.kt" \
+  && ! grep -rq 'composed\|timingNanos\|Composition' "$APPF/host-ios/src/notiming" \
+  && ! grep -q 'fun composed\|Composition(' "$H/src/timing/kotlin/com/example/demo/host/KeliverTiming.kt" \
+  && ok "C16: the timing marks of an app on 0.5.0 tell the guest's composition from its encoding in its iOS host (Debug and Benchmark only); the 0.4 line's do not" \
+  || bad "C16: the 0.5 line's edits to the iOS host's KeliverTiming.kt or KeliverFrames.kt, or their clock, for an app on 0.5.0"
 # A screen opened without a route can close itself; one that iOS has no way to close (an app's root) says so once.
 [ -n "$PH" ] && grep -qF 'app.launchRoute(route?.encode().orEmpty(), ScreenHost(close))' "$MV" && ! grep -q 'route == null ||' "$MV" \
   && grep -qF 'if (shownBy?.get()?.let(::closeShown) == false && !told) {' "$MV" && grep -q '^    return shown != null$' "$MV" \

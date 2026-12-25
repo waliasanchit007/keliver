@@ -858,6 +858,18 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
     && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \
     || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
+  # C16: the timing set takes the guest's composed() and splits a frame's lead with it; the no-op set, and the 0.4 line, know nothing of it.
+  TS="$APPF/host-android/src/timing/kotlin/com/example/demo/host"; TN="$APPF/host-android/src/notiming/kotlin/com/example/demo/host"
+  [ -n "$PHL" ] && grep -A8 '^interface KeliverTrace : ZiplineService {$' "$TS/KeliverTiming.kt" | grep -q '^  fun composed()$' \
+    && grep -q '^    override fun composed() {$' "$TS/KeliverTiming.kt" && grep -q '^      opening = Composition(timingNanos())$' "$TS/KeliverTiming.kt" \
+    && grep -q '^internal class Composition(' "$TS/KeliverFrames.kt" && grep -q 'open-encode=\${openEncode.take()}"' "$TS/KeliverFrames.kt" \
+    && grep -q '^internal fun timingNanos(): Long = System.nanoTime()$' "$TS/KeliverTimingClock.kt" \
+    && [ -f "$APPF/host-android/src/testDebug/kotlin/com/example/demo/host/FrameSplitTest.kt" ] \
+    && ! grep -rq 'composed\|timingNanos\|Composition' "$TN" \
+    && ! grep -q 'fun composed\|Composition(' "$H/src/timing/kotlin/com/example/demo/host/KeliverTiming.kt" \
+    && [ ! -e "$H/src/testDebug/kotlin/com/example/demo/host/FrameSplitTest.kt" ] \
+    && ok "C16: the timing marks of an app on $v tell the guest's composition from its encoding (debug and benchmark only); the 0.4 line's do not" \
+    || bad "C16: the 0.5 line's edits to KeliverTiming.kt or KeliverFrames.kt, their clock or their test, for an app on $v"
   # Accessibility: the saved frame's one spoken label is a string the app translates, contrast and bold text are in the frame's
   # key, and a screen's update swap goes through the line's KeliverSwapContent.
   [ -n "$PHL" ] && cmp -s "$PHL/src/line-0.5/android-res/values/keliver_strings.xml" "$APPF/host-android/src/main/res/values/keliver_strings.xml" \

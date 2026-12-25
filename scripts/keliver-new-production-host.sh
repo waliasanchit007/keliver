@@ -752,12 +752,22 @@ else
   done
 fi
 # Timing marks (M0) and the guest frame profile (M4): the real ones for debug and benchmark, a
-# no-op for every other build type.
+# no-op for every other build type. C16: the 0.5 line edits the timing set (the guest's composed(), and its split in the
+# "frames" line), never the no-op one.
+EDIT_TMP="$STAGE/.line-edits"; mkdir -p "$EDIT_TMP"
 for set in timing notiming; do
   for f in "$TEMPLATES"/src/$set/kotlin/*.kt; do
-    subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    src="$f"
+    if [ "$set" = timing ] && [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      [ -f "$HERE/keliver-line-edits.py" ] || fail "keliver-line-edits.py is missing beside this script ($HERE)."
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+      src="$EDIT_TMP/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
   done
 done
+rm -rf "$EDIT_TMP"
 # The same Kotlin in both modes; only the app shell (its Application and its
 # activity) stays out of the library.
 #
@@ -870,6 +880,11 @@ if ! $EMBED; then
   rm -rf "$EDIT_TMP"
   # The frame profile's window exists only in the debug and benchmark builds (src/timing).
   for f in "$TEMPLATES"/src/testDebug/kotlin/*.kt; do
+    subst "$f" "$STAGE/src/testDebug/kotlin/$PKG_PATH/$(basename "$f")"
+  done
+  # C16: the line's own tests of that window (the 0.5 line's split; the 0.4 line has none).
+  for f in "$LINE_SRC"/../testDebug/kotlin/*.kt; do
+    [ -f "$f" ] || continue
     subst "$f" "$STAGE/src/testDebug/kotlin/$PKG_PATH/$(basename "$f")"
   done
   # MS4-04: the behavioural checks of the host features the app's line declares, in that line's

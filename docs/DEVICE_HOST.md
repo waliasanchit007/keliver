@@ -1091,13 +1091,28 @@ Each span is `p50/p95/max` in microseconds, or `-` when the window has none.
 | `apply` | the host applying the list on the main thread |
 | `queue` | the list waiting for the main thread |
 
+When the host was scaffolded for a 0.5 app and the screens are built on library 0.5.0, the same
+line goes on with the guest's own time in two parts:
+
+```
+… queue=60/400/700 compose=600/1700/1900 encode=100/200/300 open-compose=41000/41000/41000 open-encode=6000/6000/6000
+```
+
+| Field | What it counts |
+|---|---|
+| `compose` | from a frame's start to the end of the guest's composition, also for a frame that sent nothing |
+| `encode` | from there to the change list reaching the host: the guest encoding the list, its crossing, the host decoding it. For one list, `compose` + `encode` is its `lead` |
+| `open-compose`, `open-encode` | the same two for a screen's first change list, from the screen's start, which is not a frame. Together they are the guest's part of an open; `sink`, `queue` and `apply` are the host's |
+
+- **An older guest or host:** a guest built on a library before 0.5.0 does not report the
+  boundary, and its line ends with `queue=`. A host scaffolded for a 0.4 app, or by tools
+  0.3.18 and earlier, never prints the split.
 - **Where it comes from:** the host's `EventListener` times `sendFrame`
   (`callStart`/`callEnd`), and the timing wrapper around each screen's
   `ZiplineTreehouseUi.Host` times `sendChanges` and posts a message before and after the
   apply (Android: asynchronous messages, as `Dispatchers.Main` posts the apply).
-- **What it cannot split yet:** composition from encoding inside `guest` and `lead`. A guest
-  built on library 0.5.0 reports the boundary (next point); the hosts' `frames` line does not
-  print it yet, which is a later tools release. `apply` is the host's own apply
+- **What it does not split:** the guest's encoding from the host's decoding: both are in
+  `encode`. `apply` is the host's own apply
   of the list. The host UI's own recomposition, layout and draw come at its next frame and
   are not in it, except now and then: main-thread work that gets in between the two posts
   (Android: another asynchronous message due in that moment; iOS: a display-link render while
@@ -1110,8 +1125,8 @@ Each span is `p50/p95/max` in microseconds, or `-` when the window has none.
   frame's start to that call: the guest recomposes and applies the result to its widgets,
   which records the changes and serializes each changed value as it goes. Encoding runs from
   that call to the change list's arrival: Zipline encodes the list in the guest, the call
-  crosses, and the host decodes it. A host takes the call by adding `fun composed()` to its
-  `KeliverTrace` interface (by shape, as `mark` is).
+  crosses, and the host decodes it. The scaffolded 0.5 hosts take the call; a host of your own
+  does by adding `fun composed()` to its `KeliverTrace` interface (by shape, as `mark` is).
   - **Off:** the guest looks the service up once, when its lifecycle starts. A host that binds
     no `KeliverTrace` (a store build) gets no call at all, and a frame costs the guest one null
     check. A host whose `KeliverTrace` has no `composed()` (the templates of tools 0.3.10 to
