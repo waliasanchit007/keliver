@@ -106,6 +106,15 @@ data class LockEntry(
   @OptIn(ExperimentalSerializationApi::class)
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   val types: Map<String, String> = emptyMap(),
+  /**
+   * The default of each property a bundle can leave out (DefaultsLock.kt): the host uses its own for it, so another value, or none,
+   * is another meaning of the same bundle, and [checkAppendOnly] refuses it. A remote object's: those of the factory arguments
+   * (`@init.<name>`) that joined it later, the only ones a bundle may lack. Recorded without raising the level; null in a lock
+   * written before, and in an app's own components lock (the app owns both sides, and a changed default is an ordinary edit there).
+   */
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val defaults: Map<String, String>? = null,
 )
 
 val lockJson = Json {
@@ -132,7 +141,27 @@ class LockBuilder(
    * none of its own; its own lock's factories are kept as they are.
    */
   private val factoryOwner: Lock? = null,
+  /** The config's `sameDefaults`: `<entry name>#<parameter>` to the text that is the recorded default written differently. */
+  sameDefaults: Map<String, String> = emptyMap(),
+  /** False for a group whose defaults are not recorded ([LockEntry.defaults]). */
+  private val recordsDefaults: Boolean = true,
 ) {
+  private val defaultsRecord = DefaultsRecord(sameDefaults)
+
+  /** The `sameDefaults` entries this run did not need. */
+  val sameDefaultsProblems: List<String> get() = defaultsRecord.problems()
+
+  /** Records the [defaults] of the entry at [key], which is in [map]. */
+  private fun record(map: MutableMap<String, LockEntry>, key: String, defaults: Map<String, String>): LockEntry {
+    val entry = map.getValue(key)
+    if (!recordsDefaults) return entry
+    return entry.copy(defaults = defaultsRecord.merge(entry.name, entry.defaults, defaults)).also { map[key] = it }
+  }
+
+  /** Records what a bundle can leave out of the widget or modifier [plan] ([wireDefaults]), whose entry this builder made. */
+  fun record(plan: Plan.Generated): LockEntry =
+    record(if (plan.decl.kind == DeclKind.WIDGET) widgets else modifiers, plan.decl.key, wireDefaults(plan))
+
   private val widgets = old.widgets.toMutableMap()
   private val modifiers = old.modifiers.toMutableMap()
   private val factories = old.factories.toMutableMap()
@@ -141,7 +170,7 @@ class LockBuilder(
   private var nextFactoryTag = old.nextFactoryTag
 
   /** A `*Defaults` factory overload's entry (tag 0 is the explicit-null marker, so tags start at 1). */
-  fun factory(decl: DeclInfo, wire: List<String>): LockEntry {
+  fun factory(decl: DeclInfo, wire: List<String>, defaults: Map<String, String> = emptyMap()): LockEntry {
     if (factoryOwner != null) {
       val owned = factoryOwner.factories[decl.key]
         ?: error(
@@ -156,25 +185,26 @@ class LockBuilder(
     factories[decl.key]?.let { existing ->
       val oldWire = existing.wire ?: wire.associateWith { existing.since }
       val newWire = wire.filter { it !in oldWire }
-      if (newWire.isEmpty() && existing.wire != null) return existing
       if (newWire.isNotEmpty()) appended = true
-      return existing.copy(wire = oldWire + newWire.associateWith { newLevel }).also { factories[decl.key] = it }
+      factories[decl.key] = existing.copy(wire = oldWire + newWire.associateWith { newLevel })
+      return record(factories, decl.key, defaults)
     }
     appended = true
     val base = "${decl.owner}.${decl.name}"
     val name = base + (factories.values.count { it.name.trimEnd { c -> c.isDigit() } == base } + 1)
     val params = decl.params.withIndex().associate { (i, p) -> p.name to i + 1 }
-    return LockEntry(nextFactoryTag++, name, params, since = newLevel, wire = wire.associateWith { newLevel })
-      .also { factories[decl.key] = it }
+    factories[decl.key] = LockEntry(nextFactoryTag++, name, params, since = newLevel, wire = wire.associateWith { newLevel })
+    return record(factories, decl.key, defaults)
   }
   private val remotes = old.remotes.toMutableMap()
   private var nextRemoteTag = old.nextRemoteTag
 
   /**
    * The entry of remote object [fq] with [members] (canonical signatures) that cross: the existing
-   * one with any new member appended at the next free tag, or a new one.
+   * one with any new member appended at the next free tag, or a new one. [defaults] are those of the factory's arguments, by
+   * their key in [types]: every bundle sends every argument it knows, so only one an existing entry gains is recorded.
    */
-  fun remote(fq: String, members: List<String>, types: Map<String, String>): LockEntry {
+  fun remote(fq: String, members: List<String>, types: Map<String, String>, defaults: Map<String, String> = emptyMap()): LockEntry {
     val existing = remotes[fq]
     if (existing == null) {
       appended = true
@@ -189,7 +219,13 @@ class LockBuilder(
     // The wire is what crosses now, not what ever did: a member that stopped crossing leaves it, and so fails
     // checkAppendOnly (its tag stays reserved in params). Likewise the types: a changed or dropped one fails.
     val wire = members.associateWith { oldWire[it] ?: newLevel }
-    val updated = existing.copy(params = params, wire = wire, types = types)
+    val late = defaults.filterKeys { it !in existing.types || it in existing.defaults.orEmpty() }
+    val updated = existing.copy(
+      params = params,
+      wire = wire,
+      types = types,
+      defaults = if (late.isEmpty()) null else defaultsRecord.merge(existing.name, existing.defaults, late),
+    )
     if (updated == existing) return existing
     if (members.any { it !in oldWire } || types.keys.any { it !in existing.types }) appended = true
     return updated.also { remotes[fq] = it }
@@ -378,6 +414,8 @@ fun checkAppendOnly(old: Lock, new: Lock): List<String> = buildList {
         now.since != entry.since -> add("$kind $key changed its level")
         entry.animated && !now.animated -> add("$kind $key stopped accepting animated references")
         entry.types.any { (k, t) -> now.types[k] != t } -> add("$kind $key changed the type of a member or of a factory argument, or dropped one (the wire changed: a new key, or the old guests stay on the old shape)")
+        // A remote object's record has only the arguments that joined later, so one more is not a default an old one gained.
+        else -> addAll(defaultProblems("$kind $key (${entry.name})", entry.defaults, now.defaults) { kind != "remote object" && it in entry.wire.orEmpty() })
       }
     }
   }

@@ -35,6 +35,10 @@
         "headline.present": 2,
         "title.passed": 4,
         "headline.passed": 4
+      },
+      "defaults": {
+        "colors": "DatePickerDefaults.colors()",
+        "dateFormatter": "remember { DatePickerDefaults.dateFormatter() }"
       }
     },
     "androidx.compose.material3/DatePickerDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,dismissButton:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,tonalElevation:androidx.compose.ui.unit.Dp,colors:androidx.compose.material3.DatePickerColors,properties:androidx.compose.ui.window.DialogProperties,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -63,6 +67,12 @@
         "content": 2,
         "dismissButton.present": 2,
         "properties": 3
+      },
+      "defaults": {
+        "colors": "DatePickerDefaults.colors()",
+        "properties": "DialogProperties(usePlatformDefaultWidth = false)",
+        "shape": "DatePickerDefaults.shape",
+        "tonalElevation": "DatePickerDefaults.TonalElevation"
       }
     },
     "androidx.compose.material3/DateRangePicker(state:androidx.compose.material3.DateRangePickerState,modifier:androidx.compose.ui.Modifier,dateFormatter:androidx.compose.material3.DatePickerFormatter,colors:androidx.compose.material3.DatePickerColors,title:(@Composable ()->kotlin.Unit)?,headline:(@Composable ()->kotlin.Unit)?,showModeToggle:kotlin.Boolean,focusRequester:androidx.compose.ui.focus.FocusRequester?)": {
@@ -96,6 +106,10 @@
         "headline.present": 2,
         "title.passed": 4,
         "headline.passed": 4
+      },
+      "defaults": {
+        "colors": "DatePickerDefaults.colors()",
+        "dateFormatter": "remember { DatePickerDefaults.dateFormatter() }"
       }
     },
     "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {
@@ -112,6 +126,9 @@
         "state": 1,
         "colors": 1,
         "state.report": 1
+      },
+      "defaults": {
+        "colors": "TimePickerDefaults.colors()"
       }
     },
     "androidx.compose.material3/TimePicker(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors,layoutType:androidx.compose.material3.TimePickerLayoutType)": {
@@ -130,6 +147,10 @@
         "colors": 2,
         "layoutType": 2,
         "state.report": 2
+      },
+      "defaults": {
+        "colors": "TimePickerDefaults.colors()",
+        "layoutType": "TimePickerDefaults.layoutType()"
       }
     },
     "androidx.compose.material3/TimePickerDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,properties:androidx.compose.ui.window.DialogProperties,modeToggleButton:(@Composable ()->kotlin.Unit)?,dismissButton:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -162,6 +183,11 @@
         "modeToggleButton.present": 2,
         "dismissButton.present": 2,
         "properties": 3
+      },
+      "defaults": {
+        "containerColor": "TimePickerDialogDefaults.containerColor",
+        "properties": "DialogProperties(usePlatformDefaultWidth = false)",
+        "shape": "TimePickerDialogDefaults.shape"
       }
     }
   },

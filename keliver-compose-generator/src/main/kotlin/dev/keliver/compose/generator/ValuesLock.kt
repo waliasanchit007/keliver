@@ -66,6 +66,14 @@ data class ValuesEntry(
    * type gained a mirror later is appended here at the new level, as in a widget's wire).
    */
   val wire: Map<String, Int> = emptyMap(),
+  /**
+   * The default of each of those a record can leave out (DefaultsLock.kt): the replay uses the host's own for it, so another one is
+   * another value from the same record, and [checkValuesAppendOnly] refuses it. Recorded without raising the level; null in a lock
+   * written before.
+   */
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val defaults: Map<String, String>? = null,
 )
 
 /**
@@ -75,7 +83,9 @@ data class ValuesEntry(
  * never fail). An emitted key takes the old entry's tag and level, and a parameter that no longer
  * travels is dropped from its wire, which the check reports too.
  */
-class ValuesLockBuilder(private val old: ValuesLock) {
+class ValuesLockBuilder internal constructor(private val old: ValuesLock, private val record: DefaultsRecord) {
+  constructor(old: ValuesLock) : this(old, DefaultsRecord(emptyMap()))
+
   private val producers = mutableMapOf<String, ValuesEntry>()
   private var nextTag = old.nextTag
   private var appended = false
@@ -84,8 +94,11 @@ class ValuesLockBuilder(private val old: ValuesLock) {
   /** U67's half for call records: a parameter an existing producer starts to send, and that has no Compose default (see [lateRequiredFields]). */
   val problems = mutableListOf<String>()
 
-  /** The entry for [key] travelling [wire] parameters: the existing one (a newly travelling parameter appended at the new level), or a new one. */
-  fun producer(key: String, wire: List<String>, required: Set<String> = emptySet()): ValuesEntry {
+  /**
+   * The entry for [key] travelling [wire] parameters, with the [defaults] of those that have one: the existing one (a newly
+   * travelling parameter appended at the new level), or a new one.
+   */
+  fun producer(key: String, wire: List<String>, required: Set<String> = emptySet(), defaults: Map<String, String> = emptyMap()): ValuesEntry {
     val existing = old.producers[key]
     val entry = if (existing == null) {
       appended = true
@@ -94,13 +107,20 @@ class ValuesLockBuilder(private val old: ValuesLock) {
       lateRequiredFields("producer", key, existing, wire, required)?.let { problems += it }
       if (wire.any { it !in existing.wire }) appended = true
       existing.copy(wire = wire.associateWith { existing.wire[it] ?: newLevel })
-    }
+    }.let { it.copy(defaults = record.merge(key, existing?.defaults, defaults)) }
     producers[key] = entry
     return entry
   }
 
-  /** Keeps [key]'s old entry unchanged (a hidden overload whose replay goes through its successor); null when the lock has no such key. */
-  fun keep(key: String): ValuesEntry? = old.producers[key]?.also { producers[key] = it }
+  /**
+   * Keeps [key]'s old entry (a hidden overload whose replay goes through its successor, whose [defaults] fill in what an old record
+   * left out); null when the lock has no such key. A default the successor gives to what the old overload required is not its: every
+   * record of the old overload carries that argument.
+   */
+  fun keep(key: String, defaults: Map<String, String> = emptyMap()): ValuesEntry? = old.producers[key]?.let { existing ->
+    val leftOut = defaults.filterKeys { it in (existing.defaults?.keys ?: existing.wire.keys) }
+    existing.copy(defaults = record.merge(key, existing.defaults, leftOut)).also { producers[key] = it }
+  }
 
   fun build(): ValuesLock = ValuesLock(
     level = if (appended) newLevel else old.level,
@@ -129,6 +149,7 @@ fun checkValuesAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = buil
       now.tag != entry.tag -> add("producer $key changed its tag")
       now.since != entry.since -> add("producer $key changed its level")
       entry.wire.any { (p, level) -> now.wire[p] != level } -> add("producer $key stopped sending a parameter, or changed when it started")
+      else -> addAll(defaultProblems("producer $key", entry.defaults, now.defaults) { it in entry.wire })
     }
   }
   for ((key, entry) in old.scopes) {
@@ -138,6 +159,7 @@ fun checkValuesAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = buil
       now.tag != entry.tag -> add("scope member $key changed its tag")
       now.since != entry.since -> add("scope member $key changed its level")
       entry.wire.any { (p, level) -> now.wire[p] != level } -> add("scope member $key stopped sending a parameter, or changed when it started")
+      else -> addAll(defaultProblems("scope member $key", entry.defaults, now.defaults) { it in entry.wire })
     }
   }
   addAll(checkFormsAppendOnly(old, new))

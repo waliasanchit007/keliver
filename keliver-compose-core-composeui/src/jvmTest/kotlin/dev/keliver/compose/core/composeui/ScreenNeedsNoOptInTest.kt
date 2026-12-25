@@ -1,0 +1,229 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.jetbrains.kotlin.cli.common.ExitCode
+import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
+
+/**
+ * A screen is ordinary Compose: what it reaches of the call records (`dev.keliver.calls`) asks for no opt-in, and the rest, which only
+ * generated code uses, has `@KeliverGeneratedApi`. This module's own sources opt in, so they cannot tell: the snippets are compiled against
+ * the guest as a screen is, with no opt-in.
+ */
+class ScreenNeedsNoOptInTest {
+  private fun compile(source: String): Pair<ExitCode, String> {
+    val dir = Files.createTempDirectory("keliver-screen")
+    val file = dir.resolve("Screen.kt").also { Files.writeString(it, source) }
+    val out = ByteArrayOutputStream()
+    val code = K2JVMCompiler().exec(
+      PrintStream(out),
+      file.toString(),
+      "-d",
+      dir.resolve("out").toString(),
+      "-classpath",
+      System.getProperty("java.class.path"),
+      "-no-stdlib",
+      "-no-reflect",
+      "-jvm-target",
+      "17",
+    )
+    return code to out.toString()
+  }
+
+  private fun compiles(source: String) {
+    val (code, text) = compile(source.trimIndent())
+    assertEquals(ExitCode.OK, code, text)
+  }
+
+  @Test fun drawing() = compiles(
+    """
+    import androidx.compose.runtime.Composable
+    import androidx.compose.ui.geometry.Offset
+    import androidx.compose.ui.geometry.Rect
+    import dev.keliver.calls.compose.ui.geometry.CornerRadius
+    import dev.keliver.calls.compose.ui.geometry.RoundRect
+    import dev.keliver.calls.compose.ui.graphics.Matrix
+    import dev.keliver.compose.foundation.Canvas
+    import dev.keliver.compose.ui.Modifier
+    import dev.keliver.compose.ui.draw.drawBehind
+    import dev.keliver.compose.ui.draw.drawWithContent
+    import dev.keliver.compose.ui.graphics.Brush
+    import dev.keliver.compose.ui.graphics.ClipOp
+    import dev.keliver.compose.ui.graphics.Color
+    import dev.keliver.compose.ui.graphics.Path
+    import dev.keliver.compose.ui.graphics.PointMode
+    import dev.keliver.compose.ui.graphics.StrokeCap
+    import dev.keliver.compose.ui.graphics.drawscope.DrawScope
+    import dev.keliver.compose.ui.graphics.drawscope.Stroke
+    import dev.keliver.compose.ui.graphics.drawscope.clipPath
+    import dev.keliver.compose.ui.graphics.drawscope.rotate
+
+    fun outline(): Path {
+      val path = Path()
+      path.moveTo(0f, 0f)
+      path.lineTo(10f, 0f)
+      path.cubicTo(1f, 2f, 3f, 4f, 5f, 6f)
+      path.addOval(Rect(0f, 0f, 4f, 4f))
+      path.addRoundRect(RoundRect(0f, 0f, 8f, 8f, CornerRadius.Zero.copy(x = 2f)))
+      path.addRoundRect(RoundRect(0f, 0f, 8f, 8f, 2f, 2f))
+      path.transform(Matrix())
+      path.addPath(path, Offset(1f, 1f))
+      path.close()
+      return path
+    }
+
+    fun DrawScope.dots(points: List<Offset>) = drawPoints(points, PointMode.Polygon, Color.Red, cap = StrokeCap.Round)
+
+    @Composable fun Drawing() {
+      val fill = Brush.linearGradient(listOf(Color.Red, Color.Blue))
+      Canvas(Modifier) {
+        drawCircle(Color.Red)
+        drawCircle(fill, radius = 4f, style = Stroke(width = 2f))
+        drawPath(outline(), fill)
+        dots(listOf(Offset(0f, 0f), Offset(size.width, size.height)))
+        rotate(45f) { drawRect(fill) }
+        clipPath(outline(), ClipOp.Difference) { drawRect(Color.Blue) }
+      }
+      Canvas(Modifier.drawBehind { drawRect(fill) }.drawWithContent { drawContent() }) {}
+    }
+    """,
+  )
+
+  @Test fun shapesLayersAndText() = compiles(
+    """
+    import androidx.compose.runtime.Composable
+    import dev.keliver.calls.compose.ui.graphics.BlurEffect
+    import dev.keliver.compose.foundation.background
+    import dev.keliver.compose.foundation.shape.CircleShape
+    import dev.keliver.compose.foundation.shape.RoundedCornerShape
+    import dev.keliver.compose.foundation.text.KeyboardOptions
+    import dev.keliver.compose.material3.OutlinedTextField
+    import dev.keliver.compose.material3.Text
+    import dev.keliver.compose.ui.Modifier
+    import dev.keliver.compose.ui.draw.clip
+    import dev.keliver.compose.ui.graphics.Color
+    import dev.keliver.compose.ui.graphics.CompositingStrategy
+    import dev.keliver.compose.ui.graphics.Shape
+    import dev.keliver.compose.ui.graphics.TransformOrigin
+    import dev.keliver.compose.ui.graphics.graphicsLayer
+    import dev.keliver.compose.ui.text.TextStyle
+    import dev.keliver.compose.ui.text.font.FontWeight
+    import dev.keliver.compose.ui.text.input.ImeAction
+    import dev.keliver.compose.ui.text.input.KeyboardType
+    import dev.keliver.compose.ui.text.input.PasswordVisualTransformation
+    import dev.keliver.compose.ui.text.input.VisualTransformation
+    import dev.keliver.compose.ui.unit.dp
+    import dev.keliver.compose.ui.unit.sp
+
+    val corner: Shape = RoundedCornerShape(8.dp)
+    val title = TextStyle(color = Color.Red, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+
+    fun transformation(hidden: Boolean): VisualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None
+
+    @Composable fun Texts(text: String, onText: (String) -> Unit) {
+      Text(
+        "Title",
+        Modifier.clip(CircleShape).background(Color.Blue, corner).graphicsLayer {
+          alpha = 0.5f
+          shape = corner
+          transformOrigin = TransformOrigin.Center
+          compositingStrategy = CompositingStrategy.Offscreen
+          renderEffect = BlurEffect(4f, 4f)
+        },
+        style = title.copy(fontSize = 24.sp),
+      )
+      val options = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
+      OutlinedTextField(text, onText, visualTransformation = transformation(true), keyboardOptions = options.copy(imeAction = ImeAction.Next))
+    }
+    """,
+  )
+
+  @Test fun semantics() = compiles(
+    """
+    import dev.keliver.compose.ui.Modifier
+    import dev.keliver.compose.ui.autofill.ContentType
+    import dev.keliver.compose.ui.semantics.CollectionInfo
+    import dev.keliver.compose.ui.semantics.LiveRegionMode
+    import dev.keliver.compose.ui.semantics.ProgressBarRangeInfo
+    import dev.keliver.compose.ui.semantics.Role
+    import dev.keliver.compose.ui.semantics.SemanticsPropertyReceiver
+    import dev.keliver.compose.ui.semantics.collectionInfo
+    import dev.keliver.compose.ui.semantics.contentDescription
+    import dev.keliver.compose.ui.semantics.contentType
+    import dev.keliver.compose.ui.semantics.heading
+    import dev.keliver.compose.ui.semantics.liveRegion
+    import dev.keliver.compose.ui.semantics.onClick
+    import dev.keliver.compose.ui.semantics.progressBarRangeInfo
+    import dev.keliver.compose.ui.semantics.role
+    import dev.keliver.compose.ui.semantics.semantics
+    import dev.keliver.compose.ui.semantics.stateDescription
+
+    fun SemanticsPropertyReceiver.busy() {
+      progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+    }
+
+    fun described(): Modifier = Modifier.semantics(mergeDescendants = true) {
+      contentDescription = "half"
+      stateDescription = "on"
+      role = Role.Button
+      contentType = ContentType.Password + ContentType.Username
+      liveRegion = LiveRegionMode.Polite
+      collectionInfo = CollectionInfo(1, 2)
+      heading()
+      busy()
+      onClick("open") { true }
+    }
+    """,
+  )
+
+  /** Every Kotlin value has these three; the class that writes them for a recorded value is Keliver's own. */
+  @Test fun aValuesOwnMembers() = compiles(
+    """
+    import dev.keliver.compose.foundation.text.KeyboardOptions
+    import dev.keliver.compose.ui.text.input.ImeAction
+
+    val done = ImeAction.Done
+    val same = done == ImeAction.Done && done.equals(ImeAction.Done)
+    val text = done.toString() + done.hashCode() + KeyboardOptions.Default.toString()
+    """,
+  )
+
+  @Test fun whatOnlyGeneratedCodeNamesIsRefused() {
+    val (code, text) = compile(
+      """
+      import dev.keliver.calls.compose.ui.text.TextStyle
+      import dev.keliver.calls.compose.ui.graphics.Brush
+      import dev.keliver.calls.runtime.CallRecord
+      import dev.keliver.compose.remote.CommandLedger
+      val style = TextStyle()
+      fun brush(b: Brush) = b
+      fun record(r: CallRecord) = r
+      fun claim() = CommandLedger.claim(1, 1)
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    for (line in 5..8) {
+      // The compiler writes a message's first letter small.
+      assertTrue(Regex("""Screen\.kt:$line:.*[Kk]eliver's generated API uses this to talk to the host""").containsMatchIn(text), "line $line: $text")
+    }
+  }
+}

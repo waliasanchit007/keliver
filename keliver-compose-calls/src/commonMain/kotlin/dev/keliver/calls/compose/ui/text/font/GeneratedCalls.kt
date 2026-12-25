@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.ui.text.font
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.text.font.Font`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface Font : dev.keliver.calls.runtime.CallRecorded {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Font.weight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -22,6 +23,7 @@ public interface Font : dev.keliver.calls.runtime.CallRecorded {
 internal class FontCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), Font
 
 /** Guest mirror of `androidx.compose.ui.text.font.FontFamily`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface FontFamily : dev.keliver.calls.runtime.CallRecorded {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FontFamily.canLoadSynchronously` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -46,6 +48,7 @@ internal class FontFamilyCall(call: dev.keliver.calls.runtime.CallRecord, fieldV
 internal val NotPassedFontFamily: FontFamily = FontFamilyCall(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.font.FontLoadingStrategy`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FontLoadingStrategy @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FontLoadingStrategy.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -61,6 +64,7 @@ public class FontLoadingStrategy @dev.keliver.calls.runtime.InternalCallApi cons
 }
 
 /** Guest mirror of `androidx.compose.ui.text.font.FontStyle`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FontStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val value: kotlin.Int get() = (readValues("FontStyle.value")["value"] as kotlin.Int)
@@ -76,6 +80,7 @@ public class FontStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 internal val NotPassedFontStyle: FontStyle = FontStyle(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.font.FontSynthesis`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FontSynthesis @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FontSynthesis.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -107,6 +112,7 @@ public class FontSynthesis @dev.keliver.calls.runtime.InternalCallApi constructo
 internal val NotPassedFontSynthesis: FontSynthesis = FontSynthesis(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.font.FontWeight`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FontWeight @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val weight: kotlin.Int get() = (readValues("FontWeight.weight")["weight"] as kotlin.Int)
@@ -154,6 +160,7 @@ public class FontWeight @dev.keliver.calls.runtime.InternalCallApi constructor(c
 internal val NotPassedFontWeight: FontWeight = FontWeight(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.font.GenericFontFamily`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class GenericFontFamily @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.font.SystemFontFamily, dev.keliver.calls.compose.ui.text.font.FontFamily {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `GenericFontFamily.name` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -161,12 +168,14 @@ public class GenericFontFamily @dev.keliver.calls.runtime.InternalCallApi constr
 }
 
 /** Guest mirror of `androidx.compose.ui.text.font.SystemFontFamily`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface SystemFontFamily : dev.keliver.calls.runtime.CallRecorded, dev.keliver.calls.compose.ui.text.font.FontFamily {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class SystemFontFamilyCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), SystemFontFamily
 
 /** `androidx.compose.ui.text.font.Font(resId:Int,weight:FontWeight,style:FontStyle,loadingStrategy:FontLoadingStrategy)`, recorded: the host makes the same call (lock tag 549). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Font(
   resId: kotlin.Int,
   weight: dev.keliver.calls.compose.ui.text.font.FontWeight? = null,
@@ -185,6 +194,7 @@ public fun Font(
 )
 
 /** `androidx.compose.ui.text.font.FontFamily(fonts:Font...)`, recorded: the host makes the same call (lock tag 550). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FontFamily(
   vararg fonts: dev.keliver.calls.compose.ui.text.font.Font,
 ): dev.keliver.calls.compose.ui.text.font.FontFamily = dev.keliver.calls.compose.ui.text.font.FontFamilyCall(
@@ -197,6 +207,7 @@ public fun FontFamily(
 )
 
 /** `androidx.compose.ui.text.font.FontFamily(fonts:List<Font>)`, recorded: the host makes the same call (lock tag 551). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FontFamily(
   fonts: kotlin.collections.List<dev.keliver.calls.compose.ui.text.font.Font>,
 ): dev.keliver.calls.compose.ui.text.font.FontFamily = dev.keliver.calls.compose.ui.text.font.FontFamilyCall(
@@ -209,6 +220,7 @@ public fun FontFamily(
 )
 
 /** `androidx.compose.ui.text.font.FontStyle#<init>(value:Int)`, recorded: the host makes the same call (lock tag 560). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FontStyle(
   value: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.font.FontStyle = dev.keliver.calls.compose.ui.text.font.FontStyle(
@@ -222,6 +234,7 @@ public fun FontStyle(
 )
 
 /** `androidx.compose.ui.text.font.FontWeight#<init>(weight:Int)`, recorded: the host makes the same call (lock tag 568). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FontWeight(
   weight: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.font.FontWeight = dev.keliver.calls.compose.ui.text.font.FontWeight(
@@ -235,6 +248,7 @@ public fun FontWeight(
 )
 
 /** `androidx.compose.ui.text.font.lerp(start:FontWeight,stop:FontWeight,fraction:Float)`, recorded: the host makes the same call (lock tag 587). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.font.FontWeight,
   stop: dev.keliver.calls.compose.ui.text.font.FontWeight,
