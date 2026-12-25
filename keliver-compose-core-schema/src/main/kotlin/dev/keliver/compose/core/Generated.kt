@@ -153,6 +153,8 @@ import dev.keliver.schema.StyleToken
     GenPullToRefreshBox1::class,
     GenPullToRefreshDefaultsIndicator1::class,
     GenExposedDropdownMenuDefaultsTrailingIcon1::class,
+    GenSearchBarDefaultsInputField1::class,
+    GenBottomSheetDefaultsDragHandle1::class,
     GenSingleChoiceSegmentedButtonRow1::class,
     GenMultiChoiceSegmentedButtonRow1::class,
     GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
@@ -173,6 +175,8 @@ import dev.keliver.schema.StyleToken
     ExtraContentEpoch::class,
     ExtraEntrySection::class,
     ExtraThemeScope::class,
+    ExtraSnackbarHost::class,
+    ExtraSnackbar::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -1544,6 +1548,7 @@ public data class GenTextField3(
   @Property(32) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
   @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(33) @NeverCached val visualTransformationResult: dev.keliver.compose.wire.TransformedTextWire? = null,
   @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(25) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
@@ -1581,6 +1586,7 @@ public data class GenTextField2(
   @Property(30) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
   @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(33) @NeverCached val visualTransformationResult: dev.keliver.compose.wire.TransformedTextWire? = null,
   @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
@@ -1618,6 +1624,7 @@ public data class GenOutlinedTextField3(
   @Property(32) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
   @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(33) @NeverCached val visualTransformationResult: dev.keliver.compose.wire.TransformedTextWire? = null,
   @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(25) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
@@ -1655,6 +1662,7 @@ public data class GenOutlinedTextField2(
   @Property(30) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
   @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(33) @NeverCached val visualTransformationResult: dev.keliver.compose.wire.TransformedTextWire? = null,
   @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
@@ -1765,6 +1773,7 @@ public data class GenBasicTextField3(
   @Property(10) @NotData val maxLines: kotlin.Int?,
   @Property(11) @NotData val minLines: kotlin.Int,
   @Property(12) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(19) @NeverCached val visualTransformationResult: dev.keliver.compose.wire.TransformedTextWire? = null,
   @Property(15) @StyleToken val cursorBrush: dev.keliver.compose.ui.graphics.Brush?,
   @Children(16) val decorationBox: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
@@ -1787,6 +1796,7 @@ public data class GenBasicTextField1(
   @Property(10) @NotData val maxLines: kotlin.Int?,
   @Property(11) @NotData val minLines: kotlin.Int,
   @Property(12) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(19) @NeverCached val visualTransformationResult: dev.keliver.compose.wire.TransformedTextWire? = null,
   @Property(15) @StyleToken val cursorBrush: dev.keliver.compose.ui.graphics.Brush?,
   @Children(16) val decorationBox: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
@@ -2356,6 +2366,37 @@ public data class GenPullToRefreshDefaultsIndicator1(
 @Widget(124)
 public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
   @Property(1) val expanded: kotlin.Boolean,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.InputField`: A text field to input a query in a search bar. */
+@Widget(137)
+public data class GenSearchBarDefaultsInputField1(
+  @Property(1) val query: kotlin.String,
+  @Property(13) @NotData val queryAnswered: kotlin.Int,
+  @Property(2) val onQueryChange: ((kotlin.String) -> Unit)?,
+  @Property(3) val onSearch: ((kotlin.String) -> Unit)?,
+  @Property(4) val expanded: kotlin.Boolean,
+  @Property(5) val onExpandedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(7) val enabled: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(14) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(15) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(16) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Property(11) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DragHandle`: The optional visual marker placed on top of a bottom sheet to indicate it may be dragged. */
+@Replayable
+@Widget(138)
+public data class GenBottomSheetDefaultsDragHandle1(
+  @Property(2) @NotData val width: dev.keliver.compose.ui.unit.Dp,
+  @Property(3) @NotData val height: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

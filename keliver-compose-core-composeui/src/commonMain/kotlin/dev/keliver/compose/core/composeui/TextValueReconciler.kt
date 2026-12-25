@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.launch
 
@@ -96,6 +97,9 @@ internal class ReconciledText private constructor(
     tick++
   }
 
+  /** [onValueChange] of a field that reports its text only (`BasicTextField(value: String)`): Compose keeps the caret, and this finds it. */
+  val onTextChange: (String) -> Unit = { new -> onValueChange(TextFieldValue(new, TextRange(caretAfterEdit(machine.shown.text, new)))) }
+
   // The callback runs after its frame's recomposition: it sends what is held, and only asks for the recomposition that adopts an answer.
   private fun scheduleFlush() {
     if (flushScheduled) return
@@ -136,6 +140,28 @@ internal fun rememberReconciledText(value: String, answered: Int, onValueChange:
   return ReconciledFieldValue(text.current(value, answered, onValueChange), text.onValueChange, text::flushHeld)
 }
 
+/**
+ * The reconciled text of a field Compose has only with a `String` (`SearchBarDefaults.InputField(query, onQueryChange)`): Compose keeps the caret,
+ * so when the guest's text differs from what the user typed the caret stays at its offset, also at the end, as in native Compose.
+ */
+@Composable
+internal fun rememberReconciledString(value: String, answered: Int, onValueChange: (String) -> Unit): ReconciledFieldString {
+  val frames = rememberFrames()
+  val text = remember { ReconciledText(value, answered, frames) }
+  DisposableEffect(text) { onDispose { text.flushHeld(action = false) } }
+  return ReconciledFieldString(text.current(value, answered, onValueChange).text, text.onTextChange, text::flushHeld)
+}
+
+/** Where the caret is after the user made [new] of [old]: behind what was typed. Of the places a repeated letter allows, the last one. */
+internal fun caretAfterEdit(old: String, new: String): Int {
+  val shorter = minOf(old.length, new.length)
+  var prefix = 0
+  while (prefix < shorter && old[prefix] == new[prefix]) prefix++
+  var suffix = 0
+  while (suffix < shorter - prefix && old[old.length - 1 - suffix] == new[new.length - 1 - suffix]) suffix++
+  return new.length - suffix
+}
+
 /** The composition's frame clock as a [FrameScheduler]. */
 @Composable
 private fun rememberFrames(): FrameScheduler {
@@ -169,3 +195,6 @@ internal fun interface FrameScheduler {
 
 /** What the renderer passes to the `TextFieldValue` overload: the generated code reads `value`, `onValueChange` and `flush`. */
 internal class ReconciledFieldValue(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit, val flush: (action: Boolean) -> Unit)
+
+/** The same for a field that has only a `String` overload ([rememberReconciledString]). */
+internal class ReconciledFieldString(val value: String, val onValueChange: (String) -> Unit, val flush: (action: Boolean) -> Unit)

@@ -67,6 +67,20 @@ object GuestComputedDefaults {
         listOf("start" to 16f, "top" to 16f, "end" to 16f, "bottom" to 16f),
       ),
     ),
+    // §58: a tooltip's arrow is a shape the host makes from its size (`TooltipCaretShape`), for it points at the anchor.
+    // TooltipLookTest compares the size with Compose's own.
+    "androidx.compose.material3.TooltipDefaults.caretShape" to listOf(
+      "caretSize" to """
+        |/** Compose's `caretSize`: the size of a tooltip's arrow. */
+        |public val caretSize: dev.keliver.compose.ui.unit.DpSize = dev.keliver.compose.ui.unit.DpSize(dev.keliver.compose.ui.unit.Dp(16f), dev.keliver.compose.ui.unit.Dp(8f))
+      """.trimMargin(),
+      "caretShape" to """
+        |/** Compose's `caretShape`: a tooltip's arrow of [caretSize], for `PlainTooltip` and `RichTooltip`'s `caretShape`. */
+        |@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+        |public fun caretShape(caretSize: dev.keliver.compose.ui.unit.DpSize = this.caretSize): dev.keliver.compose.ui.graphics.Shape =
+        |  dev.keliver.compose.ui.graphics.TooltipCaretShape(caretSize)
+      """.trimMargin(),
+    ),
     "androidx.compose.material3.SegmentedButtonDefaults.itemShape" to listOf(
       "baseShape" to """
         |/** Compose's `baseShape` (`OutlinedSegmentedButtonTokens.Shape`, the full-corner token, drawn as `CircleShape`). */

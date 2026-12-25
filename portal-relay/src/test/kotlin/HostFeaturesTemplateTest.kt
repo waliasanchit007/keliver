@@ -88,6 +88,22 @@ class HostFeaturesTemplateTest {
   }
 
   /**
+   * The HTTP service's level 3, both ways: a line declares `keliver.hostHttp@3` exactly when BOTH its hosts count a request's
+   * bytes, and the gate of a held app passes the call on. A host that only inherited the call would do the request and report
+   * nothing, with a guest that believes it is told. What the hosts report is run by OkHttpHostHttpProgressTest and its iOS twin.
+   */
+  @Test
+  fun theHttpProgressLevelIsDeclaredExactlyWhereBothHostsCount() {
+    assertEquals(dev.keliver.capabilities.HOST_HTTP_FEATURE_3, KeliverHostFeatures.HOST_HTTP_3)
+    val patches = File(templates, "production-host/src/line-0.5/patches")
+    fun text(name: String) = File(patches, "$name.kt.edits").readText()
+    val counted = listOf("OkHttpHostHttp", "IosHttp").all { "listener.reporting { counter -> " in text(it) } &&
+      "return delegate.executeWithProgress(request, listener)" in text("CallGates")
+    assertEquals(counted, KeliverHostFeatures.HOST_HTTP_3 in declared.getValue("0.5"), "both hosts count: $counted")
+    assertTrue(counted)
+  }
+
+  /**
    * NF5 B3b, both ways: a line declares `keliver.hostSignals@1` exactly when its host feeds all three kinds (touch is
    * `TreehouseContent`'s own observer; memory and front or background are the line's), on BOTH platforms; and the 0.4 line,
    * whose libraries have no `HostSignals`, names none of it.

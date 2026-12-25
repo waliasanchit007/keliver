@@ -136,6 +136,27 @@ class ReconciledTextTest {
     assertEquals("hellox", f.show("hellox", 8).text)
   }
 
+  /** §58: a field that reports its text only (`SearchBarDefaults.InputField`): the caret is found from the edit. */
+  @Test fun theCaretIsBehindTheEdit() {
+    assertEquals(3, caretAfterEdit("", "abc"), "typed into an empty field")
+    assertEquals(2, caretAfterEdit("ac", "abc"), "in the middle")
+    assertEquals(1, caretAfterEdit("abc", "ac"), "deleted")
+    assertEquals(3, caretAfterEdit("aa", "aaa"), "a repeated letter: the last place")
+    assertEquals(0, caretAfterEdit("abc", ""), "cleared")
+    assertEquals(5, caretAfterEdit("a one", "a by one"), "a word pasted")
+    assertEquals(3, caretAfterEdit("abc", "abc"), "nothing changed")
+  }
+
+  @Test fun textAloneIsReconciledAsAWholeValueIs() {
+    val f = field()
+    f.onTextChange("a")
+    f.onTextChange("ab")
+    assertEquals(listOf("a", "ab"), sent)
+    assertEquals("ab", f.show("a", 1).text)
+    // The owner writes capitals.
+    assertEquals("AB", f.show("AB", 2).text)
+  }
+
   @Test fun aRecompositionWithTheOldGuestValueChangesNothingWhileAnEventIsUnanswered() {
     val f = field()
     f.type("a")

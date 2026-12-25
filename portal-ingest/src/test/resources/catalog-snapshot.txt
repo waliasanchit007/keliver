@@ -581,6 +581,12 @@ core dev.keliver.compose.material3.BottomAppBar#86
   contentPadding: paddingValues = BottomAppBarDefaults.ContentPadding (doc)
   windowInsets: windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
+core dev.keliver.compose.material3.BottomSheetDefaults.DragHandle#138
+  modifier: modifier
+  width: dp = 32.dp
+  height: dp = 4.dp
+  shape: shape = MaterialTheme.shapes.extraLarge
+  color: color = MaterialTheme.colorScheme.onSurfaceVariant
 core dev.keliver.compose.material3.Button#18
   onClick: event (doc)
   modifier: modifier (doc)
@@ -1207,6 +1213,19 @@ core dev.keliver.compose.material3.ScrollableTabRow#129
   indicator: unsupported = @Composable { tabPositions -> TabRowDefaults.SecondaryIndicator( Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]) ) } (doc)
   divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
   tabs: slot (doc)
+core dev.keliver.compose.material3.SearchBarDefaults.InputField#137 optIn=androidx.compose.material3.ExperimentalMaterial3Api
+  query: string (doc)
+  onQueryChange: event (doc)
+  onSearch: event (doc)
+  expanded: boolean (doc)
+  onExpandedChange: event (doc)
+  modifier: modifier (doc)
+  enabled: boolean = true (doc)
+  placeholder: slot = null [optional] (doc)
+  leadingIcon: slot = null [optional] (doc)
+  trailingIcon: slot = null [optional] (doc)
+  colors: textFieldColors = inputFieldColors() (doc)
+  interactionSource: mutableInteractionSource = null (doc)
 core dev.keliver.compose.material3.SecondaryScrollableTabRow#128
   selectedTabIndex: int (doc)
   modifier: modifier (doc)
@@ -1683,7 +1702,7 @@ material3-overlays dev.keliver.compose.material3.BasicAlertDialog#4 optIn=androi
 material3-overlays dev.keliver.compose.material3.BottomSheetScaffold#2 optIn=androidx.compose.material3.ExperimentalMaterial3Api
   sheetContent: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
   modifier: modifier (doc)
-  scaffoldState: unsupported = rememberBottomSheetScaffoldState() (doc)
+  scaffoldState: bottomSheetScaffoldState = rememberBottomSheetScaffoldState() (doc)
   sheetPeekHeight: dp = BottomSheetDefaults.SheetPeekHeight (doc)
   sheetMaxWidth: dp = BottomSheetDefaults.SheetMaxWidth (doc)
   sheetShape: shape = BottomSheetDefaults.ExpandedShape (doc)
@@ -1694,7 +1713,7 @@ material3-overlays dev.keliver.compose.material3.BottomSheetScaffold#2 optIn=and
   sheetDragHandle: slot = dev.keliver.compose.wire.HostDefaultSlot [optional] (doc)
   sheetSwipeEnabled: boolean = true (doc)
   topBar: slot = null [optional] (doc)
-  snackbarHost: unsupported = { SnackbarHost(it) } (doc)
+  snackbarHost: slot = { SnackbarHost(it) } [optional] (doc)
   containerColor: color = MaterialTheme.colorScheme.surface (doc)
   contentColor: color = contentColorFor(containerColor) (doc)
   content: slot (doc)
@@ -1704,7 +1723,7 @@ material3-overlays dev.keliver.compose.material3.DockedSearchBar#8 optIn=android
   onExpandedChange: event (doc)
   modifier: modifier (doc)
   shape: shape = SearchBarDefaults.dockedShape (doc)
-  colors: unsupported = SearchBarDefaults.colors() (doc)
+  colors: searchBarColors = SearchBarDefaults.colors() (doc)
   tonalElevation: dp = SearchBarDefaults.TonalElevation (doc)
   shadowElevation: dp = SearchBarDefaults.ShadowElevation (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
@@ -1712,7 +1731,7 @@ material3-overlays dev.keliver.compose.material3.DropdownMenu#5
   expanded: boolean (doc)
   onDismissRequest: event (doc)
   modifier: modifier (doc)
-  offset: unsupported = DpOffset(0.dp, 0.dp) (doc)
+  offset: dpOffset = DpOffset(0.dp, 0.dp) (doc)
   scrollState: scrollState = rememberScrollState() (doc)
   properties: popupProperties = HostDefaultPopupProperties (doc)
   shape: shape = MenuDefaults.shape (doc)
@@ -1766,7 +1785,7 @@ material3-overlays dev.keliver.compose.material3.ModalBottomSheet#1 optIn=androi
   scrimColor: color = BottomSheetDefaults.ScrimColor (doc)
   dragHandle: slot = dev.keliver.compose.wire.HostDefaultSlot [optional] (doc)
   contentWindowInsets: function0 = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda (doc)
-  properties: unsupported = ModalBottomSheetProperties() (doc)
+  properties: modalBottomSheetProperties = ModalBottomSheetProperties() (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
 material3-overlays dev.keliver.compose.material3.PlainTooltip#10 optIn=androidx.compose.material3.ExperimentalMaterial3Api
   modifier: modifier (doc)
@@ -1786,8 +1805,8 @@ material3-overlays dev.keliver.compose.material3.RichTooltip#11 optIn=androidx.c
   maxWidth: dp = TooltipDefaults.richTooltipMaxWidth (doc)
   shape: shape = TooltipDefaults.richTooltipContainerShape (doc)
   colors: richTooltipColors = TooltipDefaults.richTooltipColors() (doc)
-  tonalElevation: unsupported = ElevationTokens.Level0 (doc)
-  shadowElevation: unsupported = RichTooltipTokens.ContainerElevation (doc)
+  tonalElevation: dp = 0.dp (doc)
+  shadowElevation: dp = 3.dp (doc)
   text: slot (doc)
 material3-overlays dev.keliver.compose.material3.SearchBar#7 optIn=androidx.compose.material3.ExperimentalMaterial3Api
   inputField: slot (doc)
@@ -1795,7 +1814,7 @@ material3-overlays dev.keliver.compose.material3.SearchBar#7 optIn=androidx.comp
   onExpandedChange: event (doc)
   modifier: modifier (doc)
   shape: shape = SearchBarDefaults.inputFieldShape (doc)
-  colors: unsupported = SearchBarDefaults.colors() (doc)
+  colors: searchBarColors = SearchBarDefaults.colors() (doc)
   tonalElevation: dp = SearchBarDefaults.TonalElevation (doc)
   shadowElevation: dp = SearchBarDefaults.ShadowElevation (doc)
   windowInsets: windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets (doc)

@@ -52,11 +52,16 @@ import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
 import dev.keliver.compose.ui.graphics.vector.addPathNodes
 import dev.keliver.compose.ui.graphics.vector.group
 import dev.keliver.compose.ui.graphics.vector.path
+import dev.keliver.compose.ui.text.AnnotatedString
 import dev.keliver.compose.ui.text.ParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.SpanStyle
 import dev.keliver.compose.ui.text.SpanStyleCodec
 import dev.keliver.compose.ui.text.font.FontWeight
+import dev.keliver.compose.ui.text.input.OffsetMapping
+import dev.keliver.compose.ui.text.input.TransformedText
+import dev.keliver.compose.ui.text.input.TransformedTextQuestions
+import dev.keliver.compose.ui.text.input.VisualTransformation
 import dev.keliver.compose.ui.text.style.TextAlign
 import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.dp
@@ -71,6 +76,7 @@ import dev.keliver.compose.wire.PerFrameComponent
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameInput
 import dev.keliver.compose.wire.PerFrameLayerForm
+import dev.keliver.compose.wire.TransformedTextWire
 import dev.keliver.compose.wire.perFrameFormJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -153,6 +159,29 @@ class FormGoldensTest {
       ),
     )
     assertEquals(FormGoldens.ANNOTATED_STRING, wire.json.toString())
+  }
+
+  /** A card number's groups with the next texts ahead; and what no guest of today sends: a text of its own, a span, a mask entry. */
+  @Test fun transformedText() {
+    val groups = VisualTransformation { text ->
+      val shown = text.text.chunked(4).joinToString("") { if (it.length == 4) "$it " else it }
+      TransformedText(
+        AnnotatedString(shown),
+        object : OffsetMapping {
+          override fun originalToTransformed(offset: Int) = offset + offset / 4
+          override fun transformedToOriginal(offset: Int) = offset - offset / 5
+        },
+      )
+    }
+    val card = TransformedTextQuestions().wire(AnnotatedString("4242"), 4, 4, groups, ahead = true, place = null) { error(it) }
+    val span = AnnotatedStringWire.styled(AnnotatedStringWire.SPAN, 0, 1, SpanStyleCodec.toJson(SpanStyle(fontSize = 14.sp)))
+    val same = intArrayOf(0, 1, 2)
+    val hidden = TransformedTextWire.of(
+      TransformedTextWire.result(AnnotatedStringWire.of("ab", listOf(span)).json, same, same),
+      listOf(TransformedTextWire.entry(2, 0, "a", TransformedTextWire.result(JsonPrimitive("***"), same + 3, same + 3), holes = emptyList())),
+      source = "xy",
+    )
+    assertEquals(FormGoldens.TRANSFORMED_TEXT, listOf(card, hidden).joinToString("\n") { TransformedTextWire.Codec.toJson(it).toString() })
   }
 
   @Test fun imageVector() {

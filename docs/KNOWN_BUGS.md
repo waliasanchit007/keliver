@@ -1069,9 +1069,8 @@ The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of
 are snapshots: the number Compose's jar held at generation. A host on a newer Compose renders its own value for a parameter left
 at its default (the host evaluates the default), but a guest that READS the constant (`Modifier.size(ButtonDefaults.IconSize)`)
 keeps the old one until the guest is regenerated against the new Compose (the same bound as every snapshot, design §5). Not mirrored,
-each with its ERROR stub: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap` and `.ProgressAnimationSpec`,
-`WideNavigationRailDefaults.ModalExpandedProperties`, and `TooltipDefaults.caretSize`
-(`DpSize`); and `PagerDefaults.BeyondViewportPageCount`, deferred (reading it would make Pager's `beyondViewportPageCount` a wire
+each with its ERROR stub: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap` and `.ProgressAnimationSpec`, and
+`WideNavigationRailDefaults.ModalExpandedProperties`; and `PagerDefaults.BeyondViewportPageCount`, deferred (reading it would make Pager's `beyondViewportPageCount` a wire
 property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndicatorSize` are mirrored from their design tokens
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
 `.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
@@ -1392,8 +1391,8 @@ Fixed by the MS4-18 remainder (design §32): `SwipeToDismissBox(onDismiss)` (enu
 
 - `rememberSwipeToDismissBoxState(confirmValueChange = …)` and `(positionalThreshold = …)` do not exist in the guest (K13/K12: the
   host needs the answer at once): passing one is a compile error, not a message.
-- `SnackbarHost`'s `snackbar` slot is the host's: it takes a `SnackbarData`, which has no mirror, so a guest cannot theme its
-  snackbars (owner decision 7). `showSnackbar(message, actionLabel, withDismissAction)` crosses; `SnackbarVisuals` and `duration` do not.
+- ~~`SnackbarHost`'s `snackbar` slot is the host's, so a guest cannot theme its snackbars~~ — FIXED: `SnackbarHost(state) { data -> Snackbar(data, …) }`
+  is an app's own look, and `SnackbarData`, `SnackbarVisuals` and `duration` cross (design §58).
 - ~~Every drawer sheet's `windowInsets` and `Scaffold`'s `contentWindowInsets` are host-only~~ — FIXED: a guest describes window insets and the
   host's Compose resolves them (design §46, U78). Reading an inset as a number is still a compile error.
 
@@ -1459,12 +1458,11 @@ first; the platform commands keep their order among themselves only. Workaround:
 default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
 defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
 
-### U44. `SecureTextField` does not exist, and `PasswordVisualTransformation(mask)` is an error — OPEN, ROW MS4-17e (found 2026-12-05, MS4-17d)
+### U44. `SecureTextField` did not exist, and `PasswordVisualTransformation(mask)` was an error — FIXED (found 2026-12-05)
 
-A password on a `TextFieldState` needs `SecureTextField`/`OutlinedSecureTextField` (a `TextObfuscationMode` mirror and a
-`Char`), which are not generated: the `TextFieldState` overloads take no `visualTransformation`. Use a `String` field
-with `PasswordVisualTransformation()`. A custom mask (`PasswordVisualTransformation('*')`) is an error overload that
-says so: a `Char` does not cross in a call record yet. Planned as MS4-17e (0.5.x, additive).
+`SecureTextField` and `OutlinedSecureTextField` are generated, with `textObfuscationMode` and
+`textObfuscationCharacter`, and `PasswordVisualTransformation('*')` takes a mask. Their `labelPosition`,
+`inputTransformation` and `onTextLayout` are still not supported: leave them out.
 
 ### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — NOT OURS: the same difference exists between two identical NATIVE panels (investigated 2026-12-15; found 2026-12-05, MS4-20b)
 
@@ -3987,6 +3985,13 @@ imports. Annotated text in the value: a debug host throws, a release host report
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
 
+### U91. A `Slider` or `draggable` whose handler is slower than the finger falls further and further behind — OPEN (seen 2026-12-25 on an emulator with an artificial 300 ms per event; not measured at normal speed)
+Every move of the finger that changes the value is an event to the app, and the app handles every one of them, in order (design §26: "nothing is coalesced"). While the handler is quicker than the moves arrive, nothing shows. When it is
+slower, the events queue without limit: with 300 ms added to each, the thumb had not moved 14 s after a 1.5 s drag. Compose merges the moves of a frame, so a native app with the same slow handler is jerky but never far behind.
+**Not measured:** whether a real app meets it. Still to do: drag a slider with no added delay on a slow phone (the A12) and see whether the thumb falls behind.
+**The fix, not built:** it is in the runtime inside the app's bundle only, so a later bundle brings it with no new host. The app's side queues incoming events and handles them in a task posted behind the calls already waiting; of consecutive events of the
+same widget and the same value event it keeps the last (for `draggable` it adds up the deltas), never across another event and never for a text field. It is the same place as U87's fix (`FastGuestProtocolAdapter.sendEvent`): build both together.
+
 ### U87. A text an app clears and then handles queued keystrokes before it draws comes back, for good — OPEN (older than U76: `main` has it too; found 2026-12-24, review of PR #585)
 A chat clears its text on Send, and a keystroke typed right after Send reaches the app's thread **after the Send and before the app's next frame**. A text event carries the whole text the field had
 (`helloy`), so that keystroke's handler writes the sent text back over the clear. The app then draws `helloy`, which is exactly what the host sent: an echo. The clear was never drawn, so **no correction ever
@@ -4015,7 +4020,7 @@ in all; the `DrawScope` placeholder's removal must precede the freeze). DECIDED 
 **Five properties that MUST be decided before the freeze** (a property cannot be overloaded: changing its type later breaks source, changes the JVM getter and links-then-fails on a klib):
 `GraphicsLayerScope.shape`, `.blendMode`, `.colorFilter`, `.renderEffect` and `SemanticsPropertyReceiver.shape`. Nothing that compiles today with Compose's imports sets them (they take record types); the fix is the values type.
 Adding values-typed OVERLOADS of the functions is no way out either: the defaulted record parameters make `drawCircle(Color.Red)` ambiguous (design §45.5, "Why added overloads are wrong").
-An app's own `VisualTransformation` (a card number's spaces, syntax highlighting) does not compile in a guest: the host would have to call it while it draws. Format the text in `onValueChange`; `PasswordVisualTransformation()` works.
+An app's own `VisualTransformation` (a card number's spaces, syntax highlighting) did not compile in a guest: built since (U89).
 
 ### U84. A bundle that finished loading after its app was closed crashed the process — FIXED in 0.5.0 (found 2026-12-23, CI run 51302504796, emulator)
 Under the start policy `parallel` the cached release finished loading 3 ms before the lookup named a newer one; the host closed the cached release's `TreehouseApp`; the loaded code then reached `createCodeSession` on the Zipline
@@ -4065,3 +4070,22 @@ The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowIns
 - **`contentType` is accepted and not sent**, as for every lazy item: the host reuses item slots without it.
 - **A stored frame (NF5)** draws a list's first rows and does not stick a header: it is replaced by the live list.
 - **The portal's editor** keeps a `stickyHeader { }` block, and an item with `span = …`, as code (the canvas says it does not draw it).
+
+### U89. An app's own `VisualTransformation`: what a person can see before the guest has answered — OPEN, RECORDED (built in `feat/visual-transformation`, 2026-12-25; design §59)
+
+A card number in groups, an amount with separators, a date with its placeholder are ordinary Compose code in a guest: a lambda, a class or a remembered `VisualTransformation`. The guest runs it and sends its result, with the results for the likely next keystrokes, and the host draws them. After the guest's answer everything is Compose's (text, styles, caret). Right at once, at the end of the text: one or two characters of the kind (digit, letter, sign) of the last one, after a sign one more sign or one digit, and one or two deleted. A letter after a digit, a digit after a letter or a letter after a sign (`12/a`) is not foreseen. For one trip to the guest and back the rest is the last result carried over the edit:
+- **A paste:** the first two characters are formatted, the others run on (`$7654321`, then `$7,654,321`).
+- **The first edit after a tap into the middle of a `String` field:** the separators are one place off. A `TextFieldValue` field's guest knows the caret, and is right at once.
+- **More than two characters typed ahead of the guest**, a hardware keyboard's Delete, an autocorrected word: separators off, until the answer.
+- **A filter that treats particular characters otherwise** (a check digit in red) can colour the typed one as its neighbour.
+- **A field that hides characters** (a mask of the app's own; `PasswordVisualTransformation` runs on the host and is not concerned). A character typed or deleted where the guest expected it looks as in Compose at once. Any other new character is drawn as the mask of the character before it or, where that one is visible, not at all until the answer: a card number pasted into an empty field with "the last four visible" shows nothing for one trip, and of two digits typed fast after `•••-` the second appears with the answer. The caret counts what is not drawn: a tap at the end, or the End key, puts it after it. If the guest never answers, it stays so. What was visible before stays visible until the answer: with the last four visible, a fifth character pasted behind them leaves the four as they were.
+- **What can still be drawn in the clear for that moment** is a character of a filter that hides only for a text nobody asked it about. It is asked for the field's text, the texts one or two characters away, ten, twelve and sixteen digits (a telephone, an identity and a card number), and one text of about sixty characters with two scripts, digits, signs, an emoji and an address. If it hides one character in any of them, nothing unforeseen is shown (a filter that hides something else and shows digits still shows a text of up to sixteen digits only). A filter that hides nothing in all of them, and does hide for example eleven digits exactly, a text that is one whole e-mail address, or what follows a certain word, shows a PASTE of such a text until the answer. So does one that hides a single letter or sign the mixed text does not have (some of the digits only is seen, and each digit is then asked), and a remembered one that reads changed state: it is not asked about the long texts again. For a secret take `PasswordVisualTransformation`, or hide by place or kind.
+- **A filter that leaves a sign out and shows it as another** (drops `+`, draws `(`) can draw a paste after it with that sign repeated, until the answer.
+- **The first moment after a field appears:** what the filter hides is not known yet, so an unforeseen character is not drawn until the answer, also in a field that hides nothing.
+- **A filter that takes numbers only** (it throws for a letter or drops it) shows a pasted text of up to sixteen characters at once, a longer one with the answer; one that reads an `Int`, up to ten.
+- **The filter runs seven times for a keystroke** (eleven to thirteen when the screen makes it anew each time, without `remember`; for one that hides some of the ten digits thirteen, and seventeen), also for texts nobody typed (`4256` after `42`): it must be a pure function, as Compose asks. What it throws for such a text is ignored. In a text over 100 characters the next ones are not asked. When nothing changed but a lambda that is not remembered, it runs five to seven times and nothing is sent.
+- **Paragraph styles that cross** (Compose throws for them in the filter's own `AnnotatedString`; a guest's bug could still send them): the host leaves out the later one and reports it once, in a field and in a `Text`.
+- **A wrong `OffsetMapping`** (an offset outside the text) throws on a debug host with Compose's message. A release app reports it once and moves the offset to the text's end, where native Compose crashes.
+- **A cached first frame (NF5)** shows the field empty, also where the filter shows something for an empty text (`+91 `).
+- **The portal's editor** keeps such a field as code; the compiled preview draws it.
+- **Not built:** `outputTransformation` and `inputTransformation` of the `TextFieldState` fields are still compile errors (§59.5).

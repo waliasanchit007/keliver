@@ -1,8 +1,10 @@
 """M4's guest frame profile in a host's log: python3 frames.py [--changed] <log file>.
 
 Reads the "KeliverTiming: frames <nanos> n=… guest=… lead=… sink=… apply=… queue=…" lines
-(logcat or the iOS console) and checks them:
-  - every such line is well formed, each span "-" or p50/p95/max with p50 <= p95 <= max;
+(logcat or the iOS console) and checks them. A 0.5 host with a 0.5 guest adds the guest's own
+time, "compose=… encode=… open-compose=… open-encode=…". The checks:
+  - every such line is well formed (those four are all there or none is), each span "-" or
+    p50/p95/max with p50 <= p95 <= max;
   - at least one guest frame was timed (n) and one change list applied (apply);
   - with --changed, at least one timed frame sent a change list (n > empty, and a lead):
     a screen left alone may time only frames that send nothing;
@@ -14,9 +16,17 @@ import re
 import sys
 
 SPANS = ["guest", "lead", "sink", "apply", "queue"]
+SPLIT = ["compose", "encode", "open-compose", "open-encode"]
+
+
+def spans(names):
+    return "".join(rf" {s}=(-|\d+/\d+/\d+)" for s in names)
+
+
 LINE = re.compile(
-    r"KeliverTiming: frames (\d+) n=(\d+) empty=(\d+) lists=(\d+) changes=(\d+) "
-    + " ".join(rf"{s}=(-|\d+/\d+/\d+)" for s in SPANS)
+    r"KeliverTiming: frames (\d+) n=(\d+) empty=(\d+) lists=(\d+) changes=(\d+)"
+    + spans(SPANS)
+    + f"(?:{spans(SPLIT)})?"
     + r"\r?$"
 )
 
@@ -32,7 +42,7 @@ def main(path, changed=False):
     if not raw:
         fail("no frames line")
     totals = dict(n=0, empty=0, lists=0, changes=0)
-    worst = {s: None for s in SPANS}
+    worst = {s: None for s in SPANS + SPLIT}
     for l in raw:
         m = LINE.search(l)
         if not m:
@@ -40,9 +50,9 @@ def main(path, changed=False):
         line_max = {}
         for i, k in enumerate(["n", "empty", "lists", "changes"]):
             totals[k] += int(m.group(i + 2))
-        for i, s in enumerate(SPANS):
+        for i, s in enumerate(SPANS + SPLIT):
             v = m.group(i + 6)
-            if v == "-":
+            if v is None or v == "-":
                 continue
             p50, p95, mx = (int(x) for x in v.split("/"))
             if not p50 <= p95 <= mx:
@@ -57,7 +67,7 @@ def main(path, changed=False):
         fail(f"no timed frame sent a change list (frames={totals['n']}, empty {totals['empty']})")
     if totals["lists"] < 1 or worst["apply"] is None:
         fail("no change list was applied")
-    shown = " ".join(f"{s}<={worst[s]}us" if worst[s] is not None else f"{s}=-" for s in SPANS)
+    shown = " ".join(f"{s}<={worst[s]}us" if worst[s] is not None else f"{s}=-" for s in SPANS + [s for s in SPLIT if worst[s] is not None])
     print(f"{len(raw)} lines: frames={totals['n']} (empty {totals['empty']}) lists={totals['lists']} changes={totals['changes']}; {shown}")
 
 

@@ -4,6 +4,7 @@
   "schemaName": "KeliverComposeMaterial3Pickers",
   "base": "dev.keliver.compose.core",
   "guestFileSuffix": "Pickers",
+  "factoryOnly": ["androidx.compose.material3.*Colors"],
   "declarations": [
     "androidx.compose.material3.TimeInput(state,modifier,colors)",
     "androidx.compose.material3.TimePicker(state,modifier,colors,layoutType)",

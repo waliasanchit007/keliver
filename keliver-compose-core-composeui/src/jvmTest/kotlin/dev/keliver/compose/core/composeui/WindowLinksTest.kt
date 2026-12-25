@@ -176,8 +176,10 @@ class WindowLinksTest {
         "AlertDialog", "BasicAlertDialog", "DatePickerDialog", "Dialog", "DockedSearchBar", "DropdownMenu",
         "ExposedDropdownMenuBox", "ExposedDropdownMenuBoxScopeExposedDropdownMenu", "ModalBottomSheet", "Popup", "SearchBar",
         "TimePickerDialog", "TooltipBox",
-        // No window of their own: a sheet inside the scaffold, a menu's row, and what stands inside a TooltipBox's popup.
-        "BottomSheetScaffold", "DropdownMenuItem", "TooltipScopePlainTooltip", "TooltipScopeRichTooltip",
+        // No window of their own: a sheet inside the scaffold, a sheet's handle, a search bar's field, a menu's row, and what stands
+        // inside a TooltipBox's popup.
+        "BottomSheetScaffold", "BottomSheetDefaultsDragHandle", "SearchBarDefaultsInputField", "DropdownMenuItem",
+        "TooltipScopePlainTooltip", "TooltipScopeRichTooltip",
         "DismissibleDrawerSheet", "ModalDrawerSheet", "PermanentDrawerSheet", "ExposedDropdownMenuDefaultsTrailingIcon",
       ),
       named,

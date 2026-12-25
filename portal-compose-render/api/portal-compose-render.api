@@ -48,6 +48,12 @@ public final class dev/keliver/portal/compose/render/ComposableSingletons$Genera
 	public final fun getLambda$468777443$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class dev/keliver/portal/compose/render/ComposableSingletons$GeneratedEditorRender_Material3OverlaysKt {
+	public static final field INSTANCE Ldev/keliver/portal/compose/render/ComposableSingletons$GeneratedEditorRender_Material3OverlaysKt;
+	public fun <init> ()V
+	public final fun getLambda$335894298$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+}
+
 public final class dev/keliver/portal/compose/render/ComposeCanvasKt {
 	public static final field EDITOR_NODE_TAG Ljava/lang/String;
 	public static final fun ComposeCanvas (Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/compose/render/CanvasEnv;Landroidx/compose/runtime/Composer;I)V

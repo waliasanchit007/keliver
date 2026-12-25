@@ -121,9 +121,15 @@ public final class dev/keliver/capabilities/HostHttpKt {
 	public static final field HOST_HTTP_CAPABILITY_2 Ljava/lang/String;
 	public static final field HOST_HTTP_DEFAULT_TIMEOUT_SECONDS I
 	public static final field HOST_HTTP_FEATURE_2 Ljava/lang/String;
+	public static final field HOST_HTTP_FEATURE_3 Ljava/lang/String;
 	public static final field HOST_HTTP_LEVEL I
 	public static final field HOST_HTTP_MAX_BODY_BYTES I
 	public static final field HOST_HTTP_MAX_TIMEOUT_SECONDS I
+}
+
+public final class dev/keliver/capabilities/HostHttpProgressKt {
+	public static final fun withRequestProgress (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun withRequestProgress$default (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/capabilities/HostHttpReplayException : java/lang/Exception {
@@ -256,6 +262,16 @@ public final class dev/keliver/capabilities/RecordingHostAnalytics : dev/keliver
 	public final fun clear ()V
 	public final fun getEvents ()Ljava/util/List;
 	public fun track (Ldev/keliver/capabilities/AnalyticsEvent;)V
+}
+
+public final class dev/keliver/capabilities/RequestProgress : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Ldev/keliver/capabilities/RequestProgress$Key;
+	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)V
+	public final fun getOnDownload ()Lkotlin/jvm/functions/Function2;
+	public final fun getOnUpload ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class dev/keliver/capabilities/RequestProgress$Key : kotlin/coroutines/CoroutineContext$Key {
 }
 
 public final class dev/keliver/capabilities/RequestTimeout : kotlin/coroutines/AbstractCoroutineContextElement {

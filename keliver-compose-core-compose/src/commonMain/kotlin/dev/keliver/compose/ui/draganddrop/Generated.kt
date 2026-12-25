@@ -31,6 +31,10 @@ public class DragAndDropEvent private constructor()
 
 @Deprecated("Keliver: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
+public fun DragAndDropEvent(action: Any?, nativeEvent: Any?, positionInRootImpl: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
 public interface DragAndDropModifierNode
 
 @Deprecated("Keliver: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.", level = DeprecationLevel.ERROR)
@@ -56,6 +60,10 @@ public class DragAndDropTransferAction private constructor()
 @Deprecated("Keliver: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DragAndDropTransferData private constructor()
+
+@Deprecated("Keliver: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DragAndDropTransferData(transferable: Any?, supportedActions: Any?, dragDecorationOffset: Any? = null, onTransferCompleted: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

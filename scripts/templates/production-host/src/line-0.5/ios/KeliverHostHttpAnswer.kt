@@ -1,7 +1,7 @@
 /*
- * One guest request over NSURLSession, with its answer held to a size limit and its failures given a kind (IosHttp.kt's
- * NSURLSessionHostHttp, as the 0.5 line edits it: patches/IosHttp.kt.edits). Scaffolded by keliver-new-ios-host.sh; the Android host
- * does both in OkHttpHostHttp.kt.
+ * One guest request over NSURLSession, with its answer held to a size limit, its failures given a kind and its bytes counted
+ * (IosHttp.kt's NSURLSessionHostHttp, as the 0.5 line edits it: patches/IosHttp.kt.edits). Scaffolded by keliver-new-ios-host.sh;
+ * the Android host does all of it in OkHttpHostHttp.kt.
  */
 @file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 
@@ -9,6 +9,7 @@ package @@PACKAGE@@
 
 import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
+import dev.keliver.http.HttpProgressCounter
 import dev.keliver.http.hostHttpIdleTimeout
 import kotlin.time.DurationUnit
 import kotlinx.cinterop.BetaInteropApi
@@ -24,6 +25,7 @@ import platform.CoreFoundation.CFStringConvertIANACharSetNameToEncoding
 import platform.CoreFoundation.CFStringCreateWithCString
 import platform.CoreFoundation.kCFStringEncodingInvalidId
 import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.Foundation.HTTPBody
 import platform.Foundation.HTTPMethod
 import platform.Foundation.NSData
 import platform.Foundation.NSError
@@ -64,18 +66,22 @@ internal fun hostHttpCall(url: String, method: String, body: ByteArray?): NSMuta
 
 /**
  * Sends [request] in [session]. No redirect is followed. An answer over [maxBytes] fails, and is logged: at its
- * Content-Length, or as soon as more arrives, so it is never held in memory. No answer is a [HostHttpFailed].
+ * Content-Length, or as soon as more arrives, so it is never held in memory. No answer is a [HostHttpFailed]. [counter] is
+ * told of the bytes both ways, when the guest asked for them.
  */
 internal suspend fun sendForAnswer(
   session: NSURLSession,
   request: NSURLRequest,
   maxBytes: Int,
+  counter: HttpProgressCounter? = null,
   log: (String) -> Unit = ::consoleLine,
 ): HostHttpAnswer =
   suspendCancellableCoroutine { continuation ->
     val task = session.dataTaskWithRequest(request)
+    val bodyBytes = request.HTTPBody?.length?.toLong() ?: 0
+    counter?.sent(0, bodyBytes)
     // Of this task alone, over the session's own delegate.
-    task.delegate = AnswerDelegate(maxBytes, bodyless = request.HTTPMethod == "HEAD") { answer ->
+    task.delegate = AnswerDelegate(maxBytes, bodyless = request.HTTPMethod == "HEAD", bodyBytes, counter) { answer ->
       // A request its caller cancelled (the guest's, or the host's time limit, which logs its own line) also ends in an
       // error here (NSURLErrorCancelled): not one to log.
       if (continuation.isActive) answer.exceptionOrNull()?.let { log("KeliverHost: ${it.message}") }
@@ -90,11 +96,26 @@ private class AnswerDelegate(
   private val maxBytes: Int,
   /** An answer to HEAD declares the size of a body it does not have. */
   private val bodyless: Boolean,
+  private val bodyBytes: Long,
+  private val counter: HttpProgressCounter?,
   private val done: (Result<HostHttpAnswer>) -> Unit,
 ) : NSObject(), NSURLSessionDataDelegateProtocol {
   private val data = NSMutableData()
   private var response: NSHTTPURLResponse? = null
   private var tooLarge = false
+
+  /** The answer's length; null when it is not known, or is that of the compressed bytes, which arrive here unpacked. */
+  private var answerBytes: Long? = null
+
+  override fun URLSession(
+    session: NSURLSession,
+    task: NSURLSessionTask,
+    didSendBodyData: Long,
+    totalBytesSent: Long,
+    totalBytesExpectedToSend: Long,
+  ) {
+    counter?.sent(minOf(totalBytesSent, bodyBytes), bodyBytes)
+  }
 
   override fun URLSession(
     session: NSURLSession,
@@ -104,6 +125,9 @@ private class AnswerDelegate(
   ) {
     response = didReceiveResponse as? NSHTTPURLResponse
     tooLarge = !bodyless && didReceiveResponse.expectedContentLength > maxBytes
+    val compressed = response?.allHeaderFields?.keys.orEmpty().any { "$it".equals("Content-Encoding", ignoreCase = true) }
+    answerBytes = didReceiveResponse.expectedContentLength.takeIf { !bodyless && !compressed }
+    counter?.received(0, answerBytes)
     completionHandler(if (tooLarge) NSURLSessionResponseCancel else NSURLSessionResponseAllow)
   }
 
@@ -115,6 +139,7 @@ private class AnswerDelegate(
       return
     }
     data.appendData(didReceiveData)
+    counter?.received(data.length.toLong(), answerBytes)
   }
 
   override fun URLSession(

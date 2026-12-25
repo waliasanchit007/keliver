@@ -13,7 +13,15 @@ public fun BitmapPainter(image: Any?, srcOffset: Any? = null, srcSize: Any? = nu
 @dev.keliver.compose.KeliverErrorStub
 public class BitmapPainter private constructor()
 
-@Deprecated("Keliver: `BrushPainter` (class in `androidx.compose.ui.graphics.painter`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: an ImageBitmap does not cross to the host. Use AsyncImage with a URL, an icon of the icon group, or an app component.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun BitmapPainter(image: Any?, srcOffset: Any? = null, srcSize: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a brush is drawn by a modifier in the guest. Use Modifier.background(brush), or drawRect(brush) in Modifier.drawBehind.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class BrushPainter private constructor()
+
+@Deprecated("Keliver: a brush is drawn by a modifier in the guest. Use Modifier.background(brush), or drawRect(brush) in Modifier.drawBehind.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun BrushPainter(brush: Any?): Nothing = throw UnsupportedOperationException()
 

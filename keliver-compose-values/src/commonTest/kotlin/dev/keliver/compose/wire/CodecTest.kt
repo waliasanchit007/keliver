@@ -24,6 +24,8 @@ import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.foundation.lazy.LazyListStateWire
 import dev.keliver.compose.foundation.lazy.ScrollCommand
 import dev.keliver.compose.foundation.shape.CircleShape
+import dev.keliver.compose.foundation.shape.CornerSize
+import dev.keliver.compose.foundation.shape.CutCornerShape
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.material3.ColorScheme
 import dev.keliver.compose.material3.Typography
@@ -82,6 +84,18 @@ class CodecTest {
     roundTrip(ScrollStateWire.serializer(), ScrollStateWire(0, null), "0")
     roundTrip(ScrollStateWire.serializer(), ScrollStateWire(10, ScrollStateCommand(2, 300, true)), "{\"i\":10,\"c\":[2,300,true]}")
     roundTrip(ScrollStateWire.serializer(), ScrollStateWire(10, ScrollStateCommand(2, 300, true), stateId = 77), "{\"i\":10,\"s\":77,\"c\":[2,300,true]}")
+  }
+
+  /** Compose's corner forms in dp and percent, on the shapes' one wire form (four corners). */
+  @Test fun cornerForms() {
+    roundTrip(Shape.serializer(), CutCornerShape(topStart = 8.dp), "{\"cut\":[8,0,0,0]}")
+    roundTrip(Shape.serializer(), CutCornerShape(8.dp, 4.dp, 2.dp, 1.dp), "{\"cut\":[8,4,2,1]}")
+    roundTrip(Shape.serializer(), CutCornerShape(topStartPercent = 10, bottomEndPercent = 20), "{\"cut\":[\"10%\",\"0%\",\"20%\",\"0%\"]}")
+    roundTrip(Shape.serializer(), RoundedCornerShape(topEndPercent = 30), "{\"rr\":[\"0%\",\"30%\",\"0%\",\"0%\"]}")
+    roundTrip(Shape.serializer(), CutCornerShape(CornerSize(6.dp)), "{\"cut\":[6,6,6,6]}")
+    // One argument is the one-size form, as in Compose.
+    assertEquals(CutCornerShape(CornerSize(8.dp)), CutCornerShape(8.dp))
+    assertEquals(RoundedCornerShape(CornerSize(50)), RoundedCornerShape(50))
   }
 
   @Test fun shapesAndText() {

@@ -142,18 +142,18 @@ class GeneratedComposeValuesTest {
       ),
       // MS4-17e (§30.2): a Char in a record travels as a one-character string; the bullet is spelled as its escape.
       Golden(
-        "dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation",
+        "dev.keliver.compose.ui.text.input.PasswordVisualTransformation",
         "PasswordVisualTransformation('*')",
         """{"call":641,"args":{"mask":"*"}}""",
         "PasswordVisualTransformation('*')",
-        setOf("dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation"),
+        setOf("dev.keliver.compose.ui.text.input.PasswordVisualTransformation"),
       ),
       Golden(
-        "dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation",
+        "dev.keliver.compose.ui.text.input.PasswordVisualTransformation",
         "PasswordVisualTransformation('\\u2022')",
         "{\"call\":641,\"args\":{\"mask\":\"\\u2022\"}}",
         "PasswordVisualTransformation('\\u2022')",
-        setOf("dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation"),
+        setOf("dev.keliver.compose.ui.text.input.PasswordVisualTransformation"),
       ),
       Golden(
         "dev.keliver.calls.compose.foundation.text.input.TextObfuscationMode",
@@ -312,6 +312,7 @@ class GeneratedComposeValuesTest {
       "kotlin.Char" -> JsonPrimitive("*")
       "kotlin.collections.List" -> JsonArray(listOf(exampleArgument(arguments.single(), visiting)))
       "kotlin.Pair" -> JsonArray(arguments.map { exampleArgument(it, visiting) })
+      ComposeValues.FLOAT_RANGE -> JsonArray(listOf(JsonPrimitive(-1.5f), JsonPrimitive(2f)))
       "androidx.compose.ui.unit.Dp" -> readExample("8.dp", ComposeValues.DP)
       "androidx.compose.ui.unit.TextUnit" -> readExample("12.sp", ComposeValues.TEXT_UNIT)
       "androidx.compose.ui.graphics.Color" -> readExample("Color(0xFF00FF00)", ComposeValues.COLOR)

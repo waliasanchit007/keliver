@@ -158,7 +158,10 @@ class CorpusEmitTest {
       // Dialog and the two Popups (core level 37, §55) join, full (3); a Popup takes a position provider, so the four
       // TooltipDefaults.remember*PositionProvider factories are sampled in core now and no longer exempt: 313 full, 24 none.
       // Baselines (core level 39, §52): alignByBaseline, alignBy, two paddingFromBaseline and two paddingFrom join (full): 319.
-      listOf(319, 16, 0, 24),
+      // The search field (core level 42, §58): SearchBarDefaults.inputFieldColors is sampled as a TextField's colours (320 full);
+      // SearchBarDefaults.colors and InputField are exempt, their same-source samples being the overlays' and SearchFieldTest's;
+      // BottomSheetDefaults.DragHandle is too (SheetArgumentsTest's): 27 none.
+      listOf(320, 16, 0, 27),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -420,7 +423,8 @@ class CorpusEmitTest {
       // A factory the config lists in `handWrittenFactories` is in a hand-written file of the same package (DatePickers.kt).
       val byHand = file.parentFile.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && !it.name.startsWith("Generated") }.map { it.readText() }
       for ((cls, factory) in messages) {
-        val declaration = Regex("public fun $factory\\([^{]*\\): $cls \\{")
+        // A question's default is a lambda (`confirmValueChange: … = { true }`, design §58): the only braces a parameter list has.
+        val declaration = Regex("public fun $factory\\((?:[^{]|\\{ true \\})*\\): $cls \\{")
         val source = (listOf(remote) + byHand).firstOrNull { declaration.containsMatchIn(it) }
         assertTrue(source != null, "$cls: `$factory` is not its factory (${file.name})")
         assertTrue("return remember(remote) { $cls(remote) }" in source, "$cls: the factory constructs through the primary constructor")

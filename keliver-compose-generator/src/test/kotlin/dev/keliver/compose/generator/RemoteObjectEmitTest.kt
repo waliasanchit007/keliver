@@ -18,6 +18,7 @@ package dev.keliver.compose.generator
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -198,6 +199,127 @@ class RemoteObjectEmitTest {
     assertEquals("androidx.compose.material3.DrawerValue", lock.remotes.getValue("androidx.compose.material3.DrawerState").types.getValue("@init.initialValue"))
   }
 
+  /** Design §58: `confirmValueChange` is asked by the guest ahead, where the config says so; elsewhere it stays Compose's default. */
+  @Test fun aQuestionOfAnEnumIsAskedAhead() {
+    val fq = "androidx.compose.material3.SheetState"
+    val spec = "$fq#rememberModalBottomSheetState"
+    val argument = "androidx.compose.material3.rememberModalBottomSheetState#confirmValueChange"
+    fun emitAsked(spec: String, vararg asked: String): Pair<RemoteObjectEmitter.Result, Lock> {
+      val builder = LockBuilder(Lock("t"))
+      val cfg = Config(
+        "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+        askedAheadArguments = asked.toList(),
+      )
+      return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(spec)) to builder.build()
+    }
+    val (result, lock) = emitAsked(spec, argument)
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    assertTrue("confirmValueChange: (dev.keliver.compose.material3.SheetValue) -> kotlin.Boolean = { true }): SheetState" in guest, guest)
+    assertTrue("confirmValueChangeAhead.toWire()?.let { put(\"confirmValueChange\", it) }" in guest)
+    assertTrue("r.onAsked = confirmValueChangeAhead::onAsked" in guest)
+    assertTrue("`confirmValueChange` is asked AHEAD" in guest && "`onDismissRequest`" in guest, "the author is told: $guest")
+    // Unqualified: this group has no base; the overlays' own file names core's.
+    assertTrue("confirmValueChange = rememberAskedAhead(wire, \"confirmValueChange\", report)" in host, host)
+    assertEquals("(androidx.compose.material3.SheetValue)->kotlin.Boolean", lock.remotes.getValue(fq).types["@init.confirmValueChange"])
+
+    val (without, plain) = emitAsked(spec)
+    assertTrue("confirmValueChange" !in without.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt").substringAfter("fun rememberModalBottomSheetState").substringBefore("{\n"))
+    assertEquals(null, plain.remotes.getValue(fq).types["@init.confirmValueChange"])
+    // An argument that is no such question is a mistake in the config, not a silent no.
+    val wrong = assertFailsWith<IllegalArgumentException> { emitAsked(spec, "androidx.compose.material3.rememberModalBottomSheetState#skipPartiallyExpanded") }
+    assertTrue("askedAheadArguments" in wrong.message.orEmpty(), wrong.message)
+  }
+
+  /**
+   * Design §58: a class made by two `remember*` functions (config `moreFactories`). Each has its guest function; the host calls the one
+   * whose own argument is on the wire, and the lock types the arguments of both.
+   */
+  @Test fun aStateMadeByTwoFunctions() {
+    val fq = "androidx.compose.material3.SheetState"
+    // As in the overlays group: the class was on the wire with its first function's arguments, so the second's defaults are recorded.
+    val before = emit(listOf("$fq#rememberModalBottomSheetState")).second
+    fun emitBoth(entry: String): Pair<RemoteObjectEmitter.Result, Lock> {
+      val builder = LockBuilder(before)
+      val cfg = Config(
+        "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+        enumDefaultFactories = listOf("androidx.compose.material3.rememberStandardBottomSheetState"),
+        moreFactories = listOf(entry),
+      )
+      return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf("$fq#rememberModalBottomSheetState")) to builder.build()
+    }
+    val (result, lock) = emitBoth("$fq#rememberStandardBottomSheetState|initialValue=currentValue|isVisible=currentValue!=Hidden")
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    assertTrue("public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false" in guest, guest)
+    val standard = guest.substringAfter("public fun rememberStandardBottomSheetState(")
+    assertTrue(standard.startsWith("initialValue: dev.keliver.compose.material3.SheetValue = SheetValue.PartiallyExpanded"), standard)
+    // The sheet's position comes back after a process death, and what follows from it is right before the host's first report.
+    assertTrue("put(\"initialValue\", peek(" in standard, standard)
+    assertTrue("!= \"Hidden\"))" in standard, standard)
+    assertTrue("if (\"initialValue\" in wire.init) {\n        androidx.compose.material3.rememberStandardBottomSheetState(" in host, host)
+    assertTrue("} else {\n        androidx.compose.material3.rememberModalBottomSheetState(" in host, host)
+    // Compose refuses a sheet that starts hidden and may not be hidden.
+    assertTrue("contentOrNull != \"Hidden\"" in host.substringAfter("skipHiddenState = "), host)
+    // The guest says so from the start, by the app's argument: by the live position the host would make a new state once it moved.
+    assertTrue("JsonPrimitive((skipHiddenState && initialValue.name != \"Hidden\"))" in standard, standard)
+    val types = lock.remotes.getValue(fq).types
+    assertEquals("androidx.compose.material3.SheetValue", types["@init.initialValue"])
+    assertEquals("kotlin.Boolean", types["@init.skipPartiallyExpanded"])
+    assertEquals("SheetValue.PartiallyExpanded", lock.remotes.getValue(fq).defaults?.get("@init.initialValue"))
+    // A second function the host could not tell from the first is a mistake in the config.
+    val same = assertFailsWith<IllegalStateException> { emitBoth("$fq#rememberModalBottomSheetState") }
+    assertTrue("no argument of its own" in same.message.orEmpty(), same.message)
+  }
+
+  /** Design §58: members whose two ends are hand-written (config `handWrittenMembers`): the lock tags and types them, the class calls them. */
+  @Test fun handWrittenMembers() {
+    val fq = "androidx.compose.material3.SnackbarHostState"
+    fun emitWritten(vararg members: HandWrittenMember): Pair<RemoteObjectEmitter.Result, Lock> {
+      val builder = LockBuilder(Lock("t"))
+      val cfg = Config(
+        "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+        handWrittenMembers = members.toList(),
+      )
+      return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf("$fq#<init>")) to builder.build()
+    }
+    val field = HandWrittenMember(fq, "currentSnackbarData", "app.Data?", "val data = Shown(remote, {tag}, {tag:data.dismiss()})\n\nval more = 1", "toJson(state)", null)
+    val answer = HandWrittenMember(fq, "data.dismiss()", "kotlin.Unit", null, null, "onDismiss(state, args)")
+    val (result, lock) = emitWritten(field, answer)
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    val entry = lock.remotes.getValue(fq)
+    val read = entry.params.getValue("currentSnackbarData")
+    val invoke = entry.params.getValue("data.dismiss()")
+    assertTrue("  val data = Shown(remote, $read, $invoke)\n\n  val more = 1\n" in guest, guest)
+    assertTrue("$read -> toJson(state)" in host, host)
+    assertTrue("$invoke -> onDismiss(state, args)" in host, host)
+    assertEquals("app.Data?", entry.types["currentSnackbarData"])
+    // The stub it replaces is gone, and the other stub stays.
+    assertTrue("currentSnackbarData: Nothing" !in guest, guest)
+    assertTrue("`SnackbarHostState.showSnackbar` takes an argument type (`visuals`" in guest, guest)
+    // What the generator does write needs no hand.
+    val command = entry.params.keys.first { it.startsWith("showSnackbar(message") && '#' !in it }
+    val crosses = assertFailsWith<IllegalArgumentException> { emitWritten(HandWrittenMember(fq, command, "kotlin.Unit", null, null, "x()")) }
+    assertTrue("crosses without it" in crosses.message.orEmpty(), crosses.message)
+    // With no host text it is the guest's half only: the command keeps its tag, its types and the host's generated call.
+    val (half, sameLock) = emitWritten(field, answer, HandWrittenMember(fq, command, "x", "fun mine() = {tag:data.dismiss()}", null, null))
+    val halfGuest = half.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    assertTrue("  fun mine() = $invoke\n" in halfGuest && "fun showSnackbar(message" !in halfGuest, halfGuest)
+    assertTrue("public enum class SnackbarResult {" in halfGuest, halfGuest)
+    assertEquals(host, half.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt"))
+    assertEquals(entry, sameLock.remotes.getValue(fq))
+    val nothing = assertFailsWith<IllegalArgumentException> { emitWritten(HandWrittenMember(fq, "data.more()", "x", "y", null, null)) }
+    assertTrue("no command that crosses" in nothing.message.orEmpty(), nothing.message)
+  }
+
+  @Test fun aStateHolderSaysWhatCrossesForIt() {
+    val holder = StateHolder.parse("a.ScaffoldState|rememberScaffoldState|sheet:a.SheetState|bar:a.BarState")
+    assertEquals("sheet", holder.crossing.name)
+    assertEquals(listOf("a.SheetState", "a.BarState"), holder.parts.map { it.type })
+    assertFailsWith<IllegalArgumentException> { StateHolder.parse("a.ScaffoldState|rememberScaffoldState") }
+  }
+
   @Test fun aCommandThatReturnsAnEnumCrossesItsResult() {
     val (result, _) = emit(listOf("androidx.compose.material3.SnackbarHostState#<init>"))
     val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
@@ -354,10 +476,11 @@ class RemoteObjectEmitTest {
     // (it crosses), so the error stubs fall from 41 to 40.
     // §55: the same four members of the two date states: 79 observed, 15 setters, 36 stubs.
     // §45.9: `layoutInfo` of the two grids and of `PagerState` are observed JSON fields (`jsonFields`): 82 observed, 33 stubs.
-    assertEquals(listOf(82, 27, 7, 15, 33), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
+    // §58: `SnackbarHostState`'s `currentSnackbarData` and `showSnackbar(visuals)` are written by hand (`handWrittenMembers`): 31 stubs.
+    assertEquals(listOf(82, 27, 7, 15, 31), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
-    // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState and MutableInteractionSource
-    // wait for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState
+    // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState only holds two others (`stateHolders`, §58) and
+    // MutableInteractionSource waits for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState
     // (`#<init>`, and a `SnackbarResult` result), and adds PullToRefreshState, the 20th class.
     val waiting = STATES.filter { fq -> generated.none { it.fq == fq } }.map { it.substringAfterLast('.') }
     assertEquals(

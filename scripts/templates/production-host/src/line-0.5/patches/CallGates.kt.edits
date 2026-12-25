@@ -1,0 +1,29 @@
+The 0.5 line's edit to CallGates.kt, in both hosts: level 3 of the HTTP service, the call that tells the guest how far a request is
+(docs/DEVICE_HOST.md, "What HostHttp carries"), waits for the gate as every other one does. The 0.4 line's Keliver has no such call.
+
+@@@FIND
+import dev.keliver.http.HostHttpProvider
+@@@WITH
+import dev.keliver.http.HostHttpProgressListener
+import dev.keliver.http.HostHttpProvider
+@@@END
+
+@@@FIND
+    return delegate.execute(request)
+  }
+@@@WITH
+    return delegate.execute(request)
+  }
+
+  /** As [execute]. [delegate] closes the guest's [listener] when it has it; a request that never gets there closes it here. */
+  override suspend fun executeWithProgress(request: HttpRequest, listener: HostHttpProgressListener): HttpResponse {
+    var handedOver = false
+    try {
+      if (!gate.await()) throw IllegalStateException("HostHttp: $DROPPED_CALL")
+      handedOver = true
+      return delegate.executeWithProgress(request, listener)
+    } finally {
+      if (!handedOver) runCatching { listener.close() }
+    }
+  }
+@@@END

@@ -297,6 +297,7 @@ internal object DrawerStateRemote : RemoteDispatcher<androidx.compose.material3.
 /** Host dispatcher for `androidx.compose.material3.SnackbarHostState`: reads a field and runs a command on the real state, by tag. */
 internal object SnackbarHostStateRemote : RemoteDispatcher<androidx.compose.material3.SnackbarHostState> {
   override fun read(state: androidx.compose.material3.SnackbarHostState, member: Int): JsonElement? = when (member) {
+    3 -> snackbarDataToJson(state.currentSnackbarData)
     else -> null
   }
 
@@ -306,6 +307,9 @@ internal object SnackbarHostStateRemote : RemoteDispatcher<androidx.compose.mate
           val durationSent = args["duration"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { it.jsonPrimitive.content.let { n -> androidx.compose.material3.SnackbarDuration.entries.firstOrNull { it.name == n } ?: run { reportFailure("unknown enum entry '$n' for androidx.compose.material3.SnackbarDuration"); return null } } }
           if (durationSent == null) state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean) else state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean, duration = durationSent)
         }.name)
+      4 -> showGuestSnackbar(state, args)
+      5 -> onShownSnackbar(state, args) { performAction() }
+      6 -> onShownSnackbar(state, args) { dismiss() }
       else -> null
     }
   }

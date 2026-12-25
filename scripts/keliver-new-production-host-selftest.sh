@@ -981,6 +981,14 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
     && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \
     || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
+  # HostHttp level 3: how far a request is, for a guest that asks, and a held app's waits for its gate.
+  [ -n "$PHL" ] && grep -q '^    listener.reporting { counter -> exchange(request, counter) }$' "${KF%/*}/OkHttpHostHttp.kt" \
+    && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \
+    && grep -q '^    "keliver.hostHttp@3",$' "${KF%/*}/HostFeatures.kt" \
+    && [ -f "$KT/OkHttpHostHttpProgressTest.kt" ] && [ -f "$KT/CallGatesProgressTest.kt" ] \
+    && ! grep -rq 'executeWithProgress\|hostHttp@3' "$H/src" \
+    && ok "HTTP progress: an app on $v gets HostHttp level 3, through a held app's gate too, and its tests; the 0.4 line has none of it" \
+    || bad "HTTP progress: the 0.5 line's OkHttpHostHttp.kt or CallGates.kt edits, its HostFeatures.kt or the tests, for an app on $v"
   # C16: the timing set takes the guest's composed() and splits a frame's lead with it; the no-op set, and the 0.4 line, know nothing of it.
   TS="$APPF/host-android/src/timing/kotlin/com/example/demo/host"; TN="$APPF/host-android/src/notiming/kotlin/com/example/demo/host"
   [ -n "$PHL" ] && grep -A8 '^interface KeliverTrace : ZiplineService {$' "$TS/KeliverTiming.kt" | grepq -q '^  fun composed()$' \

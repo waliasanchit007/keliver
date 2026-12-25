@@ -73,9 +73,9 @@ What breaks:
   and `TextStyle() != TextStyle(color = Color.Unspecified)`, though both pairs are equal in Compose.
   Recomposition skipping is unaffected, because equal calls are equal. Guest code that compares
   values differs; a lint check can flag it.
-- **A guest subclass** of an open type (a custom `Shape`, `VisualTransformation`,
+- **A guest subclass** of an open type (a custom `Shape`,
   `PopupPositionProvider` or `Indication`) cannot be recorded, so it is an error stub. That rule
-  exists today.
+  exists today. (A custom `VisualTransformation` crosses since `COMPOSE_GENERATOR_DESIGN.md` §59, as its results.)
 - **Arithmetic value classes stay hand codecs:** `Dp`, `Color`, `TextUnit`, `Offset`, `Size`, `DpSize`
   and `TransformOrigin`, plus theme references (§7).
 - **Not built in the spike:**
@@ -164,12 +164,12 @@ They have 2,078 parameters.
   - "Has a producer" is not "works": some covered types are behaviours a guest would implement,
     such as `VisualTransformation` (×8), `Indication` (×6), `PopupPositionProvider`,
     `NestedScrollConnection` and `FocusRequester`. Factory-made values of these replay, and guest
-    implementations stay error stubs.
+    implementations stay error stubs (but for `VisualTransformation`: `COMPOSE_GENERATOR_DESIGN.md` §59).
   - Outside the mechanism:
     - `InputTransformation`, `OutputTransformation` and `KeyboardActionHandler`: guest code per
       keystroke;
     - `ColorProducer`: per frame;
-    - `BringIntoViewSpec`, `SnapPosition`, `LookaheadScope`, `SnackbarData` and
+    - `BringIntoViewSpec`, `SnapPosition`, `LookaheadScope`, `SnackbarData` (by hand since: `COMPOSE_GENERATOR_DESIGN.md` §58) and
       `TextContextMenu.TextManager`;
     - a type parameter `T`, and Coil's `Any`.
 - **Remote objects.** The 19 state classes MS4-15 and MS4-39 name have 92 observed fields, 24

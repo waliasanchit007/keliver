@@ -1,6 +1,6 @@
 {
-  "level": 6,
-  "nextTag": 961,
+  "level": 7,
+  "nextTag": 962,
   "producers": {
     "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)": {
       "tag": 1,
@@ -4901,6 +4901,18 @@
       "wire": {},
       "defaults": {}
     },
+    "androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)": {
+      "tag": 961,
+      "since": 7,
+      "wire": {
+        "current": 7,
+        "range": 7,
+        "steps": 7
+      },
+      "defaults": {
+        "steps": "0"
+      }
+    },
     "androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate": {
       "tag": 916,
       "since": 2,
@@ -9007,6 +9019,16 @@
       "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/ui/text/StyleWireCheck.kt",
       "goldens": {
         "1": "96dd3f359ae55a3e02d1332f72750185eb93abf83abe3c72e365757b036072b5"
+      }
+    },
+    "transformed-text": {
+      "version": 1,
+      "versions": {
+        "1": 7
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/TransformedTextWire.kt",
+      "goldens": {
+        "1": "14a779294adfdb2171d9b7b0e6d1acc4c48822464ed463df5cac74881fb2ee3a"
       }
     },
     "window-insets": {

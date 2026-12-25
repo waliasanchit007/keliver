@@ -84,6 +84,7 @@ the CHANGELOG's "What you write that Compose does not have".
 - **Your API.** `KeliverHttp` calls it through the host, which holds the credentials and decides what may be called. An
   error status is an answer. No answer throws `HostHttpFailed`, with a `kind` (`Offline`, `Timeout`, …). A request ends
   after 60 s unless it runs in `withRequestTimeout`; a body is at most 10 MiB each way ("What HostHttp carries").
+  `withRequestProgress(onUpload = { sent, total -> … }) { … }` tells how far a request is.
 - **Values on the device.** `KeliverStorage`, at most 1 MiB for one value, stored as plain text ("Storage for guests").
 - **Anything else native.** There is no `Context`, `viewModel()` or Hilt in a guest. A bridge, one annotated interface,
   calls your own native code. One line in `keliver.portal.json`, `"bridgeModules": [":bridge"]`, wires its module into both
@@ -92,6 +93,9 @@ the CHANGELOG's "What you write that Compose does not have".
   ([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md), "Read this first"). Haptics need no bridge: `LocalHapticFeedback` works.
 - **The phone's 24-hour setting** is `UiConfiguration.current.is24Hour`; a native app reads it from a `Context`.
 - **A date picker's `selectableDates`** is asked ahead of time: write the rule in a `remember`.
+- **A sheet's `confirmValueChange`** is asked ahead too, when the sheet opens and again whenever its answer may have changed,
+  not when the user closes it: let it only read and write Compose state. Do other work (a view model call, a `StateFlow`,
+  `launch`, a request) in `onDismissRequest` or in `LaunchedEffect(state.currentValue)`.
 
 ## 4. Your hosts
 
@@ -102,10 +106,10 @@ that the key exists, and commit the **public** key file the scaffolder copies.
    `./gradlew -p host-android assembleDebug`. A release build needs `https://` servers and your own signing.
 2. **iOS:** `keliver-new-ios-host.sh` with the same flags, then build `host-ios/iosApp.xcodeproj`.
 3. **Choose the groups now.** A host's widget groups are fixed until its next store release. Without `--overlays` no
-   later bundle can use a dialog, a menu or a sheet; without `--pickers`, no date or time picker. The host refuses such a
-   bundle and keeps the one it has. The guest needs the same groups as dependencies,
+   later bundle can use an `AlertDialog`, a menu or a sheet (`Dialog` and `Popup` need no flag); without `--pickers`, no
+   date or time picker. The host refuses such a bundle and keeps the one it has. The guest needs the same groups as dependencies,
    `keliver-compose-material3-overlays-compose` and `keliver-compose-material3-pickers-compose`. The extended icons have
-   no flag: draw those as images.
+   no flag: put the icon's `ImageVector` file in the app ([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
 4. **If your app has accounts, call `session(id)`** before every `start()`, before a `recreate()` that replaces the
    activity, and at each sign-in, sign-out (`null`) and change of user. Without it, what one person typed could come back
    for another. A screen already open at a change of user is yours to clear. So are the guest's own SQL tables and
@@ -192,7 +196,7 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
 5. **Back:** `KeliverNavHost` pops on back by itself. Delete your own `BackHandler(enabled = nav.canPop) { nav.pop() }`,
    or keep it: one press pops once. A `BackHandler` that does something else must be inside a screen or after the host.
 6. **Saved state:** mark the routes `@Serializable`, and give a class of your own in `rememberSaveable` a `Saver` (section 3).
-   An enum needs none.
+   An enum needs none (two rare cases do: section 3).
 7. **The system bars:** a 0.4 host padded the root, a 0.5 host does not. Give each screen insets (section 3), or keep the
    padded root: `keliver.padRoot=true` in `host-android/gradle.properties`, and `const val PAD_ROOT: Boolean = true` in the
    iOS host's `HostConfig.kt`. With neither, content sits under the status and navigation bars. An embedded module
@@ -253,10 +257,12 @@ The full list is the CHANGELOG's "What does not work, or works differently", and
 you are most likely to meet:
 
 - **Does not compile:** `Layout {}`, `Modifier.layout`, `pointerInput`, nested-scroll connections of your own, an
-  `inputTransformation` or a `VisualTransformation` of your own (format the text in `onValueChange`), reading the
-  clipboard, `dynamicLightColorScheme` (leave the scheme out: the host's theme follows the wallpaper once its `DYNAMIC_COLOR` is on) and
+  `inputTransformation` or `outputTransformation` of your own (use a `String` or `TextFieldValue` field: a `VisualTransformation`
+  formats what is drawn, `onValueChange` the text), reading the clipboard, `dynamicLightColorScheme` (leave the scheme out: the host's theme follows the wallpaper once its `DYNAMIC_COLOR` is on) and
   `rememberAsyncImagePainter` (use `AsyncImage`). A literal `null` in `KeyboardOptions.copy` needs its argument's name.
-- **Is a moment late:** a text formatted in `onValueChange` shows first as typed, then formatted. A visual that follows a
+- **Is a moment late:** a text formatted in `onValueChange` shows first as typed, then formatted; with a `VisualTransformation`
+  typing is right at once and a pasted text is formatted a moment later (in a field whose transformation hides characters,
+  a pasted text is masked or missing for that moment). A visual that follows a
   drag is at least one frame behind the finger, except an `AnchoredDraggableState`'s offset read in `Modifier.offset { … }`.
 - **Must stay simple:** `progress = { … }`, `offset { … }` and `graphicsLayer { … }` are read once and replayed on the
   device. Anything but simple arithmetic fails in a debug build and shows the starting value in a release build.

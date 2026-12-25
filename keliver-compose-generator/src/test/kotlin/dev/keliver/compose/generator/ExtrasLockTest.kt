@@ -61,7 +61,7 @@ class ExtrasLockTest {
     // ExtraSharedTransitionLayout, #473; 509: NF5 B0's ExtraContentEpoch) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..511).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..513).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)
@@ -290,6 +290,22 @@ class ExtrasLockTest {
     )
     assertTrue(w.members.filterKeys { it.startsWith("property:") }.values.all { it.default }, "every value is optional")
     assertEquals(12, checkedIn.modifiers.getValue("524").since)
+  }
+
+  /** An app's own look of a snackbar (§58) is the extras level 14 addition: two new widgets (512, 513), nothing older moved. */
+  @Test fun theSnackbarsAreLockedAtLevelFourteen() {
+    historyUpTo(14)
+    assertTrue(checkedIn.level >= 14)
+    val host = checkedIn.widgets.getValue("512")
+    assertEquals("ExtraSnackbarHost", host.name)
+    assertEquals(14, host.since)
+    assertEquals("kotlin.String?", host.members.getValue("property:3").type)
+    val look = checkedIn.widgets.getValue("513")
+    assertEquals("ExtraSnackbar", look.name)
+    assertEquals(14, look.since)
+    // The shape and the five colours: null, or absent, is Compose's own.
+    assertTrue((5..10).all { look.members.getValue("property:$it").default }, "every look is optional")
+    assertEquals(13, checkedIn.widgets.getValue("511").since)
   }
 
   @Test fun aFreshLockIsLevelOne() {

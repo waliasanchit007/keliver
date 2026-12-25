@@ -35,6 +35,7 @@ Popup(popupPositionProvider,onDismissRequest,properties,content)#factory Tooltip
 PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults	not recorded: notAtOrigin
 SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#defaults	not recorded: notReplayable:widget:19000007
 SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#explicit	not recorded: notReplayable:widget:19000007
+SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#factory SearchBarDefaults.colors(containerColor,dividerColor,inputFieldColors)	not recorded: notReplayable:widget:19000007
 TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)#defaults	not recorded: notReplayable:widget:18000006
 TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)#explicit	not recorded: notReplayable:widget:18000006
 TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#defaults	not recorded: notReplayable:widget:19000009

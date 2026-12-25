@@ -6,9 +6,32 @@ public final class dev/keliver/http/HostHttpAdapterKt {
 	public static final fun toHttpResponse (Ldev/keliver/capabilities/HostHttpResponse;)Ldev/keliver/http/HttpResponse;
 }
 
+public final class dev/keliver/http/HostHttpProgressKt {
+	public static final fun reporting (Ldev/keliver/http/HostHttpProgressListener;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/keliver/http/HostHttpProgressListener : app/cash/zipline/ZiplineService {
+	public static final field Companion Ldev/keliver/http/HostHttpProgressListener$Companion;
+	public abstract fun onProgress (Ldev/keliver/http/HttpProgress;)V
+}
+
+public final class dev/keliver/http/HostHttpProgressListener$Companion {
+}
+
+public final class dev/keliver/http/HostHttpProgressListener$Companion$Adapter : app/cash/zipline/internal/bridge/ZiplineServiceAdapter, kotlinx/serialization/KSerializer {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public final fun getSerialName ()Ljava/lang/String;
+	public final fun getSerializers ()Ljava/util/List;
+	public final fun getSimpleName ()Ljava/lang/String;
+	public synthetic fun outboundService (Lapp/cash/zipline/internal/bridge/OutboundCallHandler;)Lapp/cash/zipline/ZiplineService;
+	public fun outboundService (Lapp/cash/zipline/internal/bridge/OutboundCallHandler;)Ldev/keliver/http/HostHttpProgressListener;
+	public fun ziplineFunctions (Lkotlinx/serialization/modules/SerializersModule;)Ljava/util/List;
+}
+
 public abstract interface class dev/keliver/http/HostHttpProvider : app/cash/zipline/ZiplineService {
 	public static final field Companion Ldev/keliver/http/HostHttpProvider$Companion;
 	public abstract fun execute (Ldev/keliver/http/HttpRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun executeWithProgress (Ldev/keliver/http/HttpRequest;Ldev/keliver/http/HostHttpProgressListener;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/http/HostHttpProvider$Companion {
@@ -38,6 +61,45 @@ public final class dev/keliver/http/HostHttpServingKt {
 	public static final fun servingRefusal (Ldev/keliver/http/HttpRequest;I)Ldev/keliver/capabilities/HostHttpFailed;
 	public static synthetic fun servingRefusal$default (Ldev/keliver/http/HttpRequest;IILjava/lang/Object;)Ldev/keliver/capabilities/HostHttpFailed;
 	public static final fun splitSetCookie (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/keliver/http/HttpProgress {
+	public static final field Companion Ldev/keliver/http/HttpProgress$Companion;
+	public fun <init> ()V
+	public fun <init> (JLjava/lang/Long;JLjava/lang/Long;)V
+	public synthetic fun <init> (JLjava/lang/Long;JLjava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/Long;
+	public final fun component3 ()J
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun copy (JLjava/lang/Long;JLjava/lang/Long;)Ldev/keliver/http/HttpProgress;
+	public static synthetic fun copy$default (Ldev/keliver/http/HttpProgress;JLjava/lang/Long;JLjava/lang/Long;ILjava/lang/Object;)Ldev/keliver/http/HttpProgress;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReceived ()J
+	public final fun getReceivedTotal ()Ljava/lang/Long;
+	public final fun getSent ()J
+	public final fun getSentTotal ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/keliver/http/HttpProgress$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/keliver/http/HttpProgress$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/http/HttpProgress;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/http/HttpProgress;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/http/HttpProgress$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/http/HttpProgressCounter {
+	public final fun received (JLjava/lang/Long;)V
+	public final fun sent (JLjava/lang/Long;)V
 }
 
 public final class dev/keliver/http/HttpRequest {

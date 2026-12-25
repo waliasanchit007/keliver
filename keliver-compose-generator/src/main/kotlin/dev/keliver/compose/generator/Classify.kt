@@ -67,6 +67,9 @@ object TypeMap {
     "androidx.compose.ui.window.DialogProperties",
     "androidx.compose.ui.window.PopupProperties",
     "androidx.compose.ui.unit.IntOffset",
+    // §58: a modal sheet's dismissal, and a menu's distance from its anchor.
+    "androidx.compose.material3.ModalBottomSheetProperties",
+    "androidx.compose.ui.unit.DpOffset",
   )
 
   /** `TooltipBox`'s state: the renderer passes one that opens no tooltip while its screen is not shown (`rememberWindowTooltipState`). */
@@ -192,6 +195,10 @@ object TypeMap {
    */
   val callRecord: MutableSet<String> = sortedSetOf()
   const val CALL_RECORD_WIRE = "dev.keliver.compose.wire.CallRecordWire"
+
+  /** An app's own one runs in the guest and its results cross ([transformationParam], design §59). */
+  const val VISUAL_TRANSFORMATION = "androidx.compose.ui.text.input.VisualTransformation"
+  const val TRANSFORMED_TEXT_WIRE = "dev.keliver.compose.wire.TransformedTextWire"
 
   /**
    * MS4-17d (design §30): a text field's IME-action handlers, guest code that cannot ride in a record. The widget's
@@ -397,6 +404,9 @@ object TypeMap {
   /** The members of [remoteState] whose host side is hand-written (MS4-17: `TextFieldState`). Reset by every run. */
   val handWrittenRemote: MutableSet<String> = sortedSetOf()
 
+  /** The members of [remoteState] that only hold other states (config `stateHolders`, design §58), by class. Reset by every run. */
+  val stateHolders: MutableMap<String, StateHolder> = sortedMapOf()
+
   /** `<declaration spec>#<parameter>` the config leaves out of the guest's function (Plan.kt's `dropParams`). Reset by every run. */
   val droppedParams: MutableSet<String> = sortedSetOf()
 
@@ -431,8 +441,20 @@ object TypeMap {
   fun modifierNullableNull(decl: DeclInfo, p: ParamInfo): Boolean =
     decl.kind != DeclKind.WIDGET && p.type.nullable && p.hasDefault && p.defaultText == "null" && p.type.fq in nullableModifierTypes && p.type.args.isEmpty()
 
-  /** The declarations of the config's `reconcileStringValue`: they carry `value.answered` (the guest's acknowledgement). Reset by every run. */
-  val reconciled: MutableSet<String> = sortedSetOf()
+  /**
+   * The declarations of the config's `reconcileStringValue`, each with its text's parameter (`value`; a search field's `query`): they carry
+   * `<parameter>.answered` (the guest's acknowledgement). Reset by every run.
+   */
+  val reconciled: MutableMap<String, String> = sortedMapOf()
+
+  /** The text parameter of a `reconcileStringValue` entry: `value` with its `onValueChange`, or `query` with its `onQueryChange`; null for neither. */
+  fun reconciledParam(spec: String): String? {
+    val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
+    return listOf("value", "query").firstOrNull { it in names && changeEvent(it) in names }
+  }
+
+  /** The event that carries a reconciled [param]'s change: `onValueChange`. */
+  fun changeEvent(param: String): String = "on${param.replaceFirstChar { it.uppercase() }}Change"
   const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
@@ -494,7 +516,35 @@ enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK, CONST }
  * - [PLACER]: a composable to place (`decorationBox`'s `innerTextField`, K8): the guest composes a
  *   placeholder child the host fills with the real one.
  */
-enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER, INLINE }
+enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER, INLINE, STATE }
+
+/**
+ * Design §58: a state class that only holds others (config `stateHolders`), as `BottomSheetScaffoldState` does. [parts] are the arguments
+ * of its [factory], which are its properties too; the first is the remote object that crosses for it.
+ */
+data class StateHolder(val fq: String, val factory: String, val parts: List<Part>) {
+  data class Part(val name: String, val type: String)
+
+  val crossing: Part get() = parts.first()
+
+  companion object {
+    fun parse(entry: String): StateHolder {
+      val fields = entry.split('|')
+      require(fields.size > 2) { "stateHolders: `<class>|<remember function>|<argument>:<type>|…`, not $entry" }
+      return StateHolder(fields[0], fields[1], fields.drop(2).map { Part(it.substringBefore(':'), it.substringAfter(':')) })
+    }
+  }
+}
+
+/** The holder parameter of [decl] whose part [slot] is called with, and that part's name ([SlotArg.STATE]). */
+fun heldState(decl: DeclInfo, slot: ParamInfo): Pair<String, String> {
+  val wanted = slot.type.functionParams.single().fq
+  for (p in decl.params) {
+    val part = TypeMap.stateHolders[p.type.fq]?.parts?.firstOrNull { it.type == wanted } ?: continue
+    return p.name to part.name
+  }
+  error("${decl.spec}: no parameter holds the $wanted its slot ${slot.name} is called with (config stateHolders)")
+}
 
 /**
  * MS4-49 (design §38): `inlineContent: Map<String, InlineTextContent>` of a text widget. Not a function, but a slot: the
@@ -528,6 +578,10 @@ fun slotArg(t: TypeRef): SlotArg? {
       t.receiver?.fq == BOX_WITH_CONSTRAINTS_SCOPE && params.isEmpty() -> SlotArg.CONSTRAINTS
       t.receiver == null && params.size == 1 && params[0].fq == PADDING_VALUES && !params[0].nullable -> SlotArg.PADDING
       else -> null
+    }
+    // §58: the guest has the state itself, so it calls the slot with it; the host's lambda only draws the children.
+    SlotKind.K7 -> SlotArg.STATE.takeIf {
+      t.receiver == null && params.size == 1 && !params[0].nullable && TypeMap.stateHolders.values.any { h -> h.parts.any { it.type == params[0].fq } }
     }
     SlotKind.K8 -> {
       val inner = params.singleOrNull()
