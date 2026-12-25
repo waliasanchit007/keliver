@@ -171,6 +171,53 @@ put values "$(vals 1 "$(form spec 1 '"1":1' '"1":"h1"')")"
 out="$(run)"; rc=$?
 [[ $rc -eq 0 ]] && ok "a reset of the values lock passes" || bad "a reset of the values lock passes (rc=$rc: $out)"
 
+# 10. Recorded defaults against the base's. A parameter may be called `value` or `since`: those are names in the maps, not the lock's own keys.
+entry(){ printf '{"group":"core","level":3,"modifiers":{"M":{"tag":1,"since":2,"wire":{"on":2,"value":2,"gap":2}%s}},"remotes":{"S":{"tag":1,"since":3,"wire":{"now":3},"types":{"now":"kotlin.Int","@init.years":"kotlin.Int"},"defaults":{"@init.years":"%s"}}}}' "$1" "${2:-9}"; }
+extra(){ printf '{"group":"core-extras","level":3,"widgets":{},"modifiers":{"501":{"name":"E","since":3,"members":{"property:label":{"name":"label","type":"kotlin.String","since":3,"default":true%s}}}}}' "$1"; }
+D='{"on":"true","value":"0f"}'
+put core "$(entry ",\"defaults\":$D")"; put core-extras "$(extra ',"value":"\"\""')"
+git -C "$R" add -A; git -C "$R" commit -q -m defaults-base
+BASE="$(git -C "$R" rev-parse HEAD)"
+expect_pass "unchanged defaults pass"
+# 10a. Another text, one gone, the record gone, one gained by a member the base carries.
+put core "$(entry ',"defaults":{"on":"false","value":"0f"}')"
+expect_refused "a changed default is refused" "modifiers/M/defaults/on changed from \`true\` to \`false\`"
+put core "$(entry ',"defaults":{"on":"true","value":"1f"}')"
+expect_refused "a changed default of a parameter called value is refused once" "modifiers/M/defaults/value changed from \`0f\` to \`1f\`"
+[[ "$(grep -c REFUSED <<< "$out")" -eq 1 ]] && ok "one problem for one default" || bad "one problem for one default ($out)"
+put core "$(entry ',"defaults":{"on":"true"}')"
+expect_refused "a removed default is refused" "modifiers/M/defaults/value (\`0f\`) was removed"
+put core "$(entry '')"
+expect_refused "a removed record is refused" "modifiers/M/defaults was removed"
+put core "$(entry ',"defaults":{"on":"true","value":"0f","gap":"4.dp"}')"
+expect_refused "a default gained on the wire is refused" "modifiers/M/defaults/gap (\`4.dp\`) is new on a member the base already carries"
+put core "$(entry ",\"defaults\":$D" 10)"
+expect_refused "a changed default of a remote object's argument is refused" "remotes/S/defaults/@init.years changed"
+# 10b. On purpose: the text and a reason, both.
+put core "$(entry ',"defaults":{"on":"false","value":"0f"},"changedDefaults":{"on":{"text":"false","reason":"it was wrong"}}')"
+expect_pass "a changed default with its reason passes"
+put core "$(entry ',"defaults":{"on":"false","value":"0f"},"changedDefaults":{"on":{"text":"false","reason":""}}')"
+expect_refused "a changed default without a reason is refused" "\`changedDefaults\` gives no reason"
+put core "$(entry ',"defaults":{"on":"maybe","value":"0f"},"changedDefaults":{"on":{"text":"false","reason":"it was wrong"}}')"
+expect_refused "a reason for another text is refused" "modifiers/M/defaults/on changed from \`true\` to \`maybe\`"
+put core "$(entry ",\"defaults\":$D")"
+# 10c. An extras member's value.
+put core-extras "$(extra ',"value":"\"x\""')"
+expect_refused "an extra's changed default is refused" "modifiers/501/members/property:label/value changed from"
+put core-extras "$(extra '')"
+expect_refused "an extra's removed default is refused" "modifiers/501/members/property:label/value changed from"
+put core-extras "$(extra ',"value":"\"\""')"
+# 10d. A base without a record gets one freely, and so does a member that joins with its default.
+put core "$(entry '')"
+git -C "$R" add -A; git -C "$R" commit -q -m no-record
+BASE="$(git -C "$R" rev-parse HEAD)"
+put core "$(entry ",\"defaults\":$D")"
+expect_pass "a first record passes"
+git -C "$R" add -A; git -C "$R" commit -q -m record
+BASE="$(git -C "$R" rev-parse HEAD)"
+put core '{"group":"core","level":4,"modifiers":{"M":{"tag":1,"since":2,"wire":{"on":2,"value":2,"gap":2,"late":4},"defaults":{"on":"true","value":"0f","late":"1"}}},"remotes":{"S":{"tag":1,"since":3,"wire":{"now":3},"types":{"now":"kotlin.Int","@init.years":"kotlin.Int","@init.late":"kotlin.Int"},"defaults":{"@init.years":"9","@init.late":"1"}}}}'
+expect_pass "a new member with its default passes"
+
 echo "keliver-lock-levels-check-selftest: $pass passed, $fail failed"
 rm -rf "$RUN"
 [[ $fail -eq 0 ]]

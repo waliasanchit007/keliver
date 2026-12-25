@@ -12,6 +12,12 @@ the pull request's merge ref already contains: every `since` the head has and th
 than the base's level, so an addition that shares its level with what the base already holds is refused. A
 `since` that changed on an existing entry is refused too (append-only already says so; this is the cheap net).
 
+It compares the recorded defaults the same way (`defaults` of an entry, `value` of an extras member): a bundle leaves out what equals
+its default, so another one is another meaning of the same bundle. The generator refuses that against the lock it starts from, but a merge
+can take the wrong side of a lock, and after the freeze only the entries in the frozen copies are compared with anything else. A default
+that is another text than the base's, or is gone, or that a member gained after it was on the wire is refused, unless the entry's
+`changedDefaults` names the new text with a reason (the config's; not for extras). An entry the base has no record for gets one freely.
+
 A head whose level is LOWER than the base's is passed only as a pre-freeze reset (the lock deleted and
 regenerated, a release step): the head must be at level 1 with every `since` (and wire field) 1, which is what a
 regeneration writes, and the base lock must not be frozen (`"frozen": true`); any other lower level is refused. The extras lock has no frozen flag: once the base holds its frozen copy
@@ -33,9 +39,38 @@ def base_text(base, path):
     return r.stdout if r.returncode == 0 else None
 
 
+def default_problems(head, base, where, problems):
+    """Collect a problem for each default the entry or extras member `base` records that `head` has not kept."""
+    before = base.get("defaults")
+    if isinstance(before, dict):
+        now = head.get("defaults")
+        if not isinstance(now, dict):
+            problems.append(f"{where}/defaults was removed: bundles leave out what equals its default")
+            return
+        changed = head.get("changedDefaults") or {}
+        for name, text in before.items():
+            meant = changed.get(name) or {}
+            if name not in now:
+                problems.append(f"{where}/defaults/{name} (`{text}`) was removed: bundles leave it out when it has that value")
+            elif now[name] != text and not (meant.get("text") == now[name] and meant.get("reason")):
+                problems.append(f"{where}/defaults/{name} changed from `{text}` to `{now[name]}`, and `changedDefaults` gives no reason")
+        # What the base's entry already carried: a widget's, modifier's or call's `wire`, a remote object's factory arguments (`types`).
+        carried = {**(base.get("types") or {}), **(base.get("wire") or {})}
+        for name, text in now.items():
+            if name not in before and name in carried:
+                problems.append(f"{where}/defaults/{name} (`{text}`) is new on a member the base already carries: released hosts have no default for it")
+    # An extras member: `default` says that it has one, `value` is its text (a modifier's).
+    if "since" in base and "default" in base and isinstance(base.get("value"), str) and head.get("value") != base["value"]:
+        problems.append(f"{where}/value changed from `{base['value']}` to `{head.get('value')}`: an extra's default is final, add a new member")
+
+
 def walk(head, base, path, base_level, problems, in_wire=False):
-    """Collect, for every level stamp in `head` that is new or changed against `base`, a problem."""
+    """Collect, for every level stamp in `head` that is new or changed against `base`, a problem, and for every changed default."""
+    if isinstance(base, dict):
+        default_problems(head, base, "/".join(str(p) for p in path), problems)
     for key, value in head.items():
+        if key in ("defaults", "changedDefaults") and isinstance(value, dict):
+            continue  # default_problems' (their keys are parameter names, `value` and `since` among them)
         here = path + [key]
         before = base.get(key) if isinstance(base, dict) else None
         is_new = not isinstance(base, dict) or key not in base
@@ -153,8 +188,9 @@ def main():
             print(f"  {path}: ok")
     if failed:
         print(
-            "keliver-lock-levels-check: a lock level is shared with what the base branch already holds (KNOWN_BUGS U69). "
-            "Merge the base branch, regenerate (`./gradlew :keliver-compose-generator:generateComposeApi`) so the lock moves to the next level, and commit.",
+            "keliver-lock-levels-check: a lock level is shared with what the base branch already holds (KNOWN_BUGS U69), or a recorded default is not the base's. "
+            "Merge the base branch with the base's side of the locks, regenerate (`./gradlew :keliver-compose-generator:generateComposeApi`) so that additions move to the next level and "
+            "the defaults are compared again, and commit.",
             file=sys.stderr,
         )
         return 1
