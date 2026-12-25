@@ -1354,7 +1354,7 @@ class Emitter(
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
           ParamKind.SLOT -> {
-            val line = "        $n = ${hostSlot(w, cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n"
+            val line = "        $n = ${hostSlot(w, cls, c)},\n"
             if (c.hostDefaultSlot) splitLines[n] = line
             body.append(line)
           }
@@ -1708,15 +1708,6 @@ class Emitter(
    * Compose passes it (a padding handle is resolved for the children, the constraints are reported, the
    * placeholder is filled with the real composable), or `null` for a nullable slot whose flag is not set.
    */
-  /**
-   * MS4-18 remainder (§32): the remote-state classes an object-member widget takes (`PullToRefreshState`, for
-   * `PullToRefreshDefaults.Indicator`). Such a widget draws with the state of the widget whose slot it is in, so a widget that
-   * takes one of these hands its real state down its slots ([hostSlot]) and the member finds it ([hostLocal]).
-   */
-  private val sharedStateClasses: Set<String> by lazy {
-    widgets.filter { it.decl.objectOwner != null }.flatMap { w -> w.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { it.param.type.fq } }.toSet()
-  }
-
   /** The renderer classes of the `TopAppBar` family whose `navigationIcon` slot hears the reveal's back (`ComposeUiGen…TopAppBar1`). */
   private val topBarClass = Regex("ComposeUiGen(CenterAligned|Medium|Large)?TopAppBar\\d*")
 
@@ -1730,15 +1721,14 @@ class Emitter(
     return "$children.RenderPlace($scope, window = $window)"
   }
 
-  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified, hostedStates: List<String>): String {
+  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified): String {
     val n = c.param.name
     // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
     if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
     val plain = slotRender(p, c, cls, scope, isWindow(p))
-    val hosted = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
     // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
-    val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
+    val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $plain }" else plain
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
@@ -1853,11 +1843,8 @@ class Emitter(
       // The creator of the parameter's own class (static type): only that state class is linked by this renderer.
       // A hand-written class (MS4-17: TextFieldState) comes from handWrittenRemoteHost instead.
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
-      // MS4-18 remainder (§32): an object-member widget draws with the state of the enclosing widget (its slot's provider); one with
-      // no such widget around it (a stray call) makes a state of its own, as any widget would.
-      if (d.objectOwner != null) {
-        return "val $n = (hostedState(p_$n as ${TypeMap.REMOTE_WIRE}) as? ${t.fq}) ?: $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
-      }
+      // §32.1: the creator gives every widget that takes the guest's state the one real state (`hostedRemoteState`): a drawer and the
+      // sheet in it, a pull-to-refresh box and its indicator; a widget that is alone with it makes its own.
       // MS4-47 slice 2: a nullable one (`scrollBehavior`) is made only when the guest sent a wire, and `as?`: a wire the host cannot
       // make a state of (undecodable, another class's) leaves it null, as a guest that sent none (review of #433, M1).
       if (t.nullable) {

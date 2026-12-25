@@ -19,11 +19,9 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -136,20 +134,31 @@ private val rootlessHeldCommands = HeldCommands()
  * observable map: a form whose lambda looks an id up before its state registers runs again when it does.
  */
 internal class HostRemoteObjects {
-  private class Entry(val cls: Int, val state: Any?, val dispatcher: RemoteDispatcher<Any?>)
+  private class Entry(val cls: Int, val state: Any?, val dispatcher: RemoteDispatcher<Any?>) {
+    var holds = 0
+  }
 
   private val entries = mutableStateMapOf<String, Entry>()
+
+  /** Design §32.1: the one real state per guest state, by class tag and guest id ([RemotePlace]). */
+  internal val sharedStates = HashMap<String, SharedRemoteState>()
 
   /** §45.9: the one real `ScrollState` per guest state id, and the places (tokens) that carry its report element. */
   internal val scrollStates = mutableStateMapOf<Int, SharedScrollState>()
   internal val scrollReporters = mutableStateMapOf<Int, SnapshotStateList<Any>>()
 
-  /** Registers [state] for guest id [id] (class tag [cls]); returns its removal, which removes only this entry. */
+  /**
+   * Registers [state] for guest id [id] (class tag [cls]); returns its removal, which removes only this entry, and only once every
+   * widget that registered the same state has left.
+   */
   internal fun <S> register(id: String, cls: Int, state: S, dispatcher: RemoteDispatcher<S>): () -> Unit {
     @Suppress("UNCHECKED_CAST")
-    val e = Entry(cls, state, dispatcher as RemoteDispatcher<Any?>)
-    entries[id] = e
-    return { if (entries[id] === e) entries.remove(id) }
+    val e = entries[id]?.takeIf { it.state === state } ?: Entry(cls, state, dispatcher as RemoteDispatcher<Any?>).also { entries[id] = it }
+    e.holds++
+    return {
+      e.holds--
+      if (e.holds == 0 && entries[id] === e) entries.remove(id)
+    }
   }
 
   /** [member] of the state registered as [id], if it is of class [cls]; NaN otherwise (a snapshot read: call it in the phase). */
@@ -184,21 +193,18 @@ internal fun hostRemoteReader(): (id: String, cls: Int, member: Int) -> Float {
 }
 
 /**
- * MS4-18 remainder (design §32): the real states a widget hands down its slots, by the guest's id. A composable member of an object
- * (`PullToRefreshDefaults.Indicator`) takes the guest's state as a parameter, but it draws with the state of the widget it is a
- * child of (`PullToRefreshBox`), which is the one the guest's commands run on: a second real state made for it would not follow the
- * gesture. A local, not a registry: ids are the guest's (two guests in one process both have an `r1`), the nesting is the scope.
+ * MS4-51b slice 2a: the per-frame forms of this root find the real state by the guest's id. Only a class with per-frame members
+ * registers (a focus requester's id can be shared by several widgets, and nothing would read it).
  */
-private val LocalHostedStates = compositionLocalOf<Map<String, Any>> { emptyMap() }
-
 @Composable
-internal fun ProvideHostedState(id: String, state: Any, content: @Composable () -> Unit) {
-  CompositionLocalProvider(LocalHostedStates provides (LocalHostedStates.current + (id to state)), content)
+internal fun <S> RegisterPerFrameMembers(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>) {
+  if (!dispatcher.hasPerFrameMembers) return
+  val registry = currentHostRemoteObjects()
+  DisposableEffect(registry, wire.id, wire.type, state, dispatcher) {
+    val unregister = registry.register(wire.id, wire.type, state, dispatcher)
+    onDispose(unregister)
+  }
 }
-
-/** The real state a widget around this one handed down for [wire], or null. */
-@Composable
-internal fun hostedState(wire: RemoteObjectWire): Any? = LocalHostedStates.current[wire.id]
 
 /** Tests only: told the real state of each bound remote object, by the guest's id. */
 internal var remoteStateProbe: ((id: String, state: Any?) -> Unit)? = null
@@ -219,8 +225,7 @@ internal const val SETTLE_MILLIS = 300L
  * `snapshotFlow`, so on change, and at most once a frame; the restorable ones once still, and every [SETTLE_MILLIS] of a scroll.
  */
 @Composable
-@RedwoodCodegenApi
-public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
+internal fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
   RemoteHostReporting(wire, state, dispatcher, reportStart = false, report = report)
 }
 
@@ -235,23 +240,19 @@ internal fun <S> RemoteHostReporting(
   report: (RemoteReport) -> Unit,
   /** Members whose JSON is compared by this instead of its whole value: a change the key does not see is not reported. */
   compareBy: (member: Int, value: JsonElement, observed: List<Int>) -> Any = { _, v, _ -> v },
+  /** For a state several widgets take ([hostedRemoteState]): what the commands still on the wire came to, whichever widget ran them. */
+  outcomes: HashMap<Int, RemoteReport>? = null,
 ) {
   val currentReport by rememberUpdatedState(report)
   SideEffect { remoteStateProbe?.invoke(wire.id, state) }
-  // MS4-51b slice 2a: the per-frame forms of this root find the real state by the guest's id. Only a class with per-frame
-  // members registers (a focus requester's id can be shared by several widgets, and nothing would read it).
-  if (dispatcher.hasPerFrameMembers) {
-    val registry = currentHostRemoteObjects()
-    DisposableEffect(registry, wire.id, wire.type, state, dispatcher) {
-      val unregister = registry.register(wire.id, wire.type, state, dispatcher)
-      onDispose(unregister)
-    }
-  }
+  RegisterPerFrameMembers(wire, state, dispatcher)
   // Read only for a dispatcher that waits, so no other state's widget recomposes when a cached frame goes.
   val shown by rememberUpdatedState(dispatcher !is WaitsForShownContent || LocalContentShown.current)
   val held = LocalRootObjects.current?.getOrPut(HeldCommandsKey) { HeldCommands() } ?: rootlessHeldCommands
   val started = remember { mutableSetOf<Int>() }
-  started.retainAll(wire.commands.mapTo(HashSet()) { it.seq })
+  val onWire = wire.commands.mapTo(HashSet()) { it.seq }
+  started.retainAll(onWire)
+  outcomes?.keys?.retainAll(onWire)
   for (command in wire.commands) {
     key(command.seq) {
       LaunchedEffect(Unit) {
@@ -267,6 +268,11 @@ internal fun <S> RemoteHostReporting(
           }
         }
         if (!started.add(command.seq)) return@LaunchedEffect
+        // The widget that ran it left before the guest had its answer: the answer again, not the command.
+        outcomes?.get(command.seq)?.let {
+          currentReport(it)
+          return@LaunchedEffect
+        }
         // A channel's command may have run on the widget that carried it before (design §45.8): acknowledge, never re-run.
         val once = dispatcher is OncePerChannel
         if (once && !ChannelLedger.claim(wire.id, command.seq)) {
@@ -297,6 +303,7 @@ internal fun <S> RemoteHostReporting(
           RemoteReport(failed = mapOf(command.seq to (e.message ?: e.toString())))
         }
         if (once) ChannelLedger.finished(wire.id, command.seq, outcome)
+        outcomes?.put(command.seq, outcome)
         currentReport(outcome)
       }
     }

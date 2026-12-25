@@ -73,8 +73,11 @@ class RemoteObjectEmitTest {
     assertTrue("r.read(" !in guest.substringAfter("public fun rememberPagerState"), "no field is observed from creation")
     assertTrue("put(\"initialPage\", peek($currentPage)" in guest, "a re-created host starts at the position the guest last knew")
     assertTrue("androidx.compose.foundation.pager.rememberPagerState(" in host)
-    // The host keys by the object's id (M2), ignores an unknown field and fails an unknown command (M3).
-    assertTrue("return key(wire.id) {" in host)
+    // Every widget that takes the guest's state gets the one real state (§32.1); a lambda reads the newest `init` any of them brought.
+    assertTrue("return hostedRemoteState(wire, PagerStateRemote, report" in host)
+    assertTrue("(init()[\"pageCount\"] as? JsonPrimitive)" in host)
+    assertTrue("RemoteHost(wire" !in host && "remember(" !in host.substringAfter("fun hostPagerState"), "no creator makes a state past the shared one")
+    // The host ignores an unknown field and fails an unknown command (M3).
     // One creator per class (SIZE_OPTIONS step 2): it refuses another class's wire, and the `when` only dispatches to it.
     assertTrue("fun hostPagerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.pager.PagerState? {\n    if (wire.type != 1) return null" in host)
     assertTrue("1 -> hostPagerState(wire, report)" in host)
