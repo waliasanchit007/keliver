@@ -590,6 +590,7 @@ internal object ComposeValues {
     }
     val expression = unparen(e)
     return when (generic) {
+      FLOAT_RANGE -> (floatRange(expression) as? Read.Ok)?.let { Json.parseToJsonElement(it.json) }
       "kotlin.Boolean" -> expression.text.toBooleanStrictOrNull()?.let { JsonPrimitive(it) }
       "kotlin.Int" -> intLit(expression)?.let(::JsonPrimitive)
       "kotlin.Long" -> expression.text.trim().removeSuffix("L").toLongOrNull()?.let(::JsonPrimitive)
@@ -789,7 +790,10 @@ internal object ComposeValues {
       "package_fn", "package_prop" -> producer.key.substringBefore('(')
       else -> producer.returns
     }
-    return "dev.keliver.calls." + source.removePrefix("androidx.")
+    val calls = "dev.keliver.calls." + source.removePrefix("androidx.")
+    // A type the values module writes by hand (`PasswordVisualTransformation`, `TextRange`) has no recorded class beside it.
+    val byHand = "dev.keliver." + source.removePrefix("androidx.")
+    return if (calls !in GeneratedComposeValueTable.types && byHand in GeneratedComposeValueTable.types) byHand else calls
   }
 
   private fun spellArgument(typeText: String, value: JsonElement): Spelled? {
@@ -809,6 +813,10 @@ internal object ComposeValues {
       val first = spellArgument(args[0], array[0]) ?: return null
       val second = spellArgument(args[1], array[1]) ?: return null
       return Spelled("Pair(${first.text}, ${second.text})", first.imports + second.imports)
+    }
+    if (generic == FLOAT_RANGE) {
+      val ends = (value as? JsonArray)?.takeIf { it.size == 2 }?.map { spellArgument("kotlin.Float", it) ?: return null } ?: return null
+      return Spelled("${ends[0].text}..${ends[1].text}", emptySet())
     }
     return when (generic) {
       "kotlin.Boolean", "kotlin.Int", "kotlin.Long", "kotlin.Double" -> Spelled(value.jsonPrimitive.content, emptySet())

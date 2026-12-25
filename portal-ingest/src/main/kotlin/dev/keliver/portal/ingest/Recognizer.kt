@@ -1042,6 +1042,7 @@ object Recognizer {
             "placer" -> "a composable to place"
             "constraints" -> "a scope, not a parameter"
             "inline" -> "inline content"
+            "state" -> "a state of the screen's"
             else -> "not one this slot's metadata declares"
           }
           return listOf(raw(lambda, "slot parameter `$n` of `$name` is $what; only a PaddingValues slot parameter is read"))

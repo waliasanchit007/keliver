@@ -21,6 +21,7 @@ import app.cash.zipline.ZiplineException
 import dev.keliver.capabilities.GuestHostFeatures
 import dev.keliver.capabilities.HOST_HTTP_DEFAULT_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HOST_HTTP_FEATURE_2
+import dev.keliver.capabilities.HOST_HTTP_FEATURE_3
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
 import dev.keliver.capabilities.HostHttp
 import dev.keliver.capabilities.HostHttpFailed
@@ -28,6 +29,7 @@ import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HostHttpResponse
 import dev.keliver.capabilities.InternalKeliverGuestApi
+import dev.keliver.capabilities.RequestProgress
 import dev.keliver.capabilities.RequestTimeout
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.currentCoroutineContext
@@ -99,13 +101,82 @@ internal suspend fun HostHttpProvider.sendChecked(request: HttpRequest): HttpRes
     throw HostHttpFailed(HostHttpFailureKind.TooLarge, "the ${request.method} was not sent: $why")
   }
   val limit = currentCoroutineContext()[RequestTimeout]?.timeout ?: HOST_HTTP_DEFAULT_TIMEOUT_SECONDS.seconds
+  val listener = currentCoroutineContext()[RequestProgress]
+    ?.takeIf { (it.onUpload != null || it.onDownload != null) && hostTellsProgress(GuestHostFeatures.source) }
+    ?.let(::GuestProgressListener)
   return try {
-    withTimeoutOrNull(limit) { execute(request) }
+    withTimeoutOrNull(limit) { if (listener == null) execute(request) else executeWithProgress(request, listener) }
       ?: throw HostHttpFailed(HostHttpFailureKind.Timeout, "the ${request.method} got no whole answer within $limit")
   } catch (e: ZiplineException) {
     throw HostHttpFailed.fromHostMessage(e.message) ?: unnamed(e)
+  } finally {
+    listener?.stop()
   }
 }
+
+/** The guest's end of [HostHttpProvider.executeWithProgress]: calls the app's listeners when their own number has changed. */
+private class GuestProgressListener(asked: RequestProgress) : HostHttpProgressListener {
+  private var asked: RequestProgress? = asked
+  private var last = HttpProgress()
+  private var saidItThrew = false
+
+  override fun onProgress(progress: HttpProgress) {
+    val before = last
+    last = progress
+    if (progress.sent != before.sent || progress.sentTotal != before.sentTotal) {
+      tell { asked?.onUpload?.invoke(progress.sent, progress.sentTotal) }
+    }
+    if (progress.received != before.received || progress.receivedTotal != before.receivedTotal) {
+      tell { asked?.onDownload?.invoke(progress.received, progress.receivedTotal) }
+    }
+  }
+
+  /**
+   * No listener is called from here on: a report may still be on its way when the request is cancelled. And a host that
+   * never closes this service keeps nothing of the app's alive with it.
+   */
+  fun stop() {
+    asked = null
+  }
+
+  private fun tell(listener: () -> Unit) {
+    try {
+      listener()
+    } catch (e: Exception) {
+      if (!saidItThrew) println("keliver-http: a progress listener threw, and the request goes on: $e")
+      saidItThrew = true
+    }
+  }
+}
+
+/** Whether this guest has said that its host tells no progress; `internal` for the tests. */
+internal var saidNoProgress: Boolean = false
+
+/** Whether it has said that a request came before the host had started the app; `internal` for the tests. */
+internal var saidNotStarted: Boolean = false
+
+/**
+ * Whether the host has [HostHttpProvider.executeWithProgress]. When it does not, the request is still worth making, so the
+ * guest says it once and goes on. Without a [features] source (a unit test's fake service) the call is made: a fake that
+ * knows nothing of it does the plain request.
+ */
+private fun hostTellsProgress(features: (() -> Set<String>?)?): Boolean {
+  if (features == null) return true
+  val declared = features()
+  if (declared != null && HOST_HTTP_FEATURE_2 in declared && HOST_HTTP_FEATURE_3 in declared) return true
+  // A request made too early says so in a line of its own: the one about an older host is still to come.
+  if (declared == null) {
+    if (!saidNotStarted) sayNoProgress("the host has not started the app yet")
+    saidNotStarted = true
+  } else {
+    if (!saidNoProgress) sayNoProgress("this app's host does not declare $HOST_HTTP_FEATURE_3 (Keliver's hosts do from 0.5.0)")
+    saidNoProgress = true
+  }
+  return false
+}
+
+private fun sayNoProgress(why: String) =
+  println("keliver-http: withRequestProgress hears nothing, and the request is made without it: $why")
 
 /** A failure of a host that throws no [HostHttpFailed] (the 0.4 line's, or an app's own): only the thrown class is told. */
 private fun unnamed(e: ZiplineException): HostHttpFailed {

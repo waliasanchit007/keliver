@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core
 
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.Children
 import dev.keliver.schema.HostReport
 import dev.keliver.schema.Modifier
@@ -23,6 +24,7 @@ import dev.keliver.schema.NotData
 import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
+import dev.keliver.schema.Report
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.TextPaths
 import dev.keliver.schema.Widget
@@ -721,4 +723,42 @@ public data class ExtraThemeScope(
   @Property(7) @NotData val textStyleMerges: Boolean = false,
   @Property(8) @NotData val minimumInteractiveComponentSize: dev.keliver.compose.ui.unit.Dp? = null,
   @Children(1) val content: () -> Unit,
+)
+
+/*
+ * An app's own look of a snackbar (docs/COMPOSE_GENERATOR_DESIGN.md §58), extras level 14. No host feature: the extras level gates it (§33.2).
+ */
+
+/**
+ * `SnackbarHost(hostState) { data -> … }`: the host's own `SnackbarHost` decides which message shows, for how long, and fades it; [content]
+ * is what the guest composed for the message named [key] (null: none yet), and the host keeps it while that message fades out.
+ */
+@Replayable
+@AtOrigin
+@Widget(512)
+public data class ExtraSnackbarHost(
+  @Property(1) @StyleToken val hostState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(2) @Report val hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  /** Which message [content] is for, as the host's report of its state names it: text, for the name of a plain message is what it says. */
+  @Property(3) val key: String? = null,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+  @Children(1) val content: () -> Unit,
+)
+
+/** `Snackbar(snackbarData, …)`: Material's look of a message. A null colour or shape is Compose's default. */
+@Widget(513)
+public data class ExtraSnackbar(
+  @Property(1) val message: String,
+  @Property(2) val actionLabel: String?,
+  @Property(3) val withDismissAction: Boolean,
+  @Property(4) val actionOnNewLine: Boolean = false,
+  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape? = null,
+  @Property(6) val containerColor: dev.keliver.compose.ui.graphics.Color? = null,
+  @Property(7) val contentColor: dev.keliver.compose.ui.graphics.Color? = null,
+  @Property(8) val actionColor: dev.keliver.compose.ui.graphics.Color? = null,
+  @Property(9) val actionContentColor: dev.keliver.compose.ui.graphics.Color? = null,
+  @Property(10) val dismissActionContentColor: dev.keliver.compose.ui.graphics.Color? = null,
+  @Property(11) val onAction: () -> Unit,
+  @Property(12) val onDismiss: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

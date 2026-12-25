@@ -17,6 +17,7 @@ KeliverComposeCore: widget BasicTextField.enabled: kotlin.Boolean
 KeliverComposeCore: widget BasicTextField.readOnly: kotlin.Boolean
 KeliverComposeCore: widget BasicTextField.singleLine: kotlin.Boolean
 KeliverComposeCore: widget BottomAppBar x2
+KeliverComposeCore: widget BottomSheetDefaultsDragHandle
 KeliverComposeCore: widget Box x2
 KeliverComposeCore: widget BoxWithConstraints
 KeliverComposeCore: widget Button
@@ -55,6 +56,7 @@ KeliverComposeCore: widget ExtraLazyItem
 KeliverComposeCore: widget ExtraRetained
 KeliverComposeCore: widget ExtraRetainedEntry
 KeliverComposeCore: widget ExtraSlotPlaceholder
+KeliverComposeCore: widget ExtraSnackbarHost
 KeliverComposeCore: widget ExtraThemeScope
 KeliverComposeCore: widget FilledIconButton
 KeliverComposeCore: widget FilledIconButton.enabled: kotlin.Boolean

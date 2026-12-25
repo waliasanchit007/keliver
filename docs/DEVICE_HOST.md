@@ -1697,13 +1697,16 @@ A guest's request travels to the host as one `HttpRequest` and the answer comes 
 |---|---|---|---|
 | 1 | nothing (every host) | method, path, one value per query name and header, a text body, a text answer | all |
 | 2 | `keliver.hostHttp@2` | a body in bytes, an answer in bytes, a query name or a header that comes more than once, each `Set-Cookie` of an answer | the 0.5 line |
+| 3 | `keliver.hostHttp@3` (with 2) | a second call, `executeWithProgress`: the same request and answer, and a listener that hears how far they are | the 0.5 line |
 
 - **Nothing is dropped silently.** An older host would ignore a field it does not know, so the guest asks before it sends: a level 2
   request to a host that does not declare `keliver.hostHttp@2` is not sent, and the call throws `HostHttpFailed` (kind `Refused`) with what
   the request needs and which feature is missing. A request says its own level too, and a 0.5 host refuses one above its own. A request
   that uses nothing of level 2 is written exactly as before.
+- **Progress is not worth a refusal.** On a host without `keliver.hostHttp@3` a request inside `withRequestProgress` is made with the plain
+  call, no listener is called, and the guest logs one line that says so. A request outside `withRequestProgress` always uses the plain call.
 - **How it may grow.** A new field of a request or an answer is a new level: a new feature name, a new `HOST_HTTP_LEVEL`, and the hosts that
-  serve it. No field is removed, renamed or given another meaning, so a newer guest works with an older host as far as that host's level
+  serve it; so is a new call (a body in pieces, a request that is paused and resumed). A field added to `HttpProgress` has a default. No field is removed, renamed or given another meaning, so a newer guest works with an older host as far as that host's level
   goes, and an older guest works with a newer host in full. A new failure kind needs no level: an older guest reads it as `Other`.
   `HostHttpLevelsTest` (and `SqlLevelsTest`, for the SQL service) fails when a field is added without a level.
 
@@ -1721,7 +1724,13 @@ What the 0.5 line's hosts do, the same on Android (`OkHttpHostHttp`) and iOS (`N
 | Size | 10 MiB each way (`HOST_HTTP_MAX_BODY_BYTES`), counted in the body's bytes; a larger answer fails as soon as it passes the limit and is not kept in memory; nothing is cut |
 | Time | a guest waits 60 s for a whole request (`HOST_HTTP_DEFAULT_TIMEOUT_SECONDS`, in `keliver-http`), or as long as it says: `withRequestTimeout(5.minutes) { … }`. A host allows 10 minutes at most (`HOST_HTTP_MAX_TIMEOUT_SECONDS`), your own client's retries and `requestHeaders` included; without a client of your own, also 30 s in which nothing moves either way, so a server that thinks for longer than that before it answers fails whatever the guest asked for. A request with a body gets longer, 30 s and a second for each 32 KiB of its body, 158 s at most (from 4 MiB up), because a phone sends the last part of an upload out of a buffer where its HTTP client sees nothing move (`hostHttpIdleTimeout`) |
 | A cancelled call | the request is stopped: a screen that closes, or `withTimeout`, which ends the whole block it surrounds |
+| Progress (`withRequestProgress`) | the newest count at most every 100 ms and the last one before the answer, in order, none after it; a slow guest skips counts and never slows the transfer. Every rule of this table holds for such a request too. **Up:** the bytes the phone's system has taken, which is up to a few MiB ahead of the network. **Down:** the bytes read, against `Content-Length`; the total is null when the server names none or compresses the answer. On Android the count starts again at 0 when your client's retry or `Authenticator` sends the body again; iOS does not tell the host about a second try, and the count stays at most the total. A prefetched answer has no progress |
 | No answer | `HostHttpFailed` with a kind (next table) |
+
+If you replace `HostHttp` with your own, count in `executeWithProgress` through `listener.reporting { counter -> … }` (`keliver-http`), which
+keeps the pace and closes the guest's listener however the request ends, or remove `keliver.hostHttp@3` from `HostFeatures.kt`.
+A wrapper around Keliver's class (`HostHttpProvider by delegate`, to sign, check or log each request) must override both `execute` and
+`executeWithProgress`: a request that asks for progress goes only through the second, straight to the delegate if you leave it out.
 
 Your host may pass a lower `maxBodyBytes` or `timeout` to either class, never a higher one. The 0.4 line's hosts have neither limit, and
 none of the rest of this table. A guest that calls the Zipline service itself, without `keliver-http`, has only the host's limits.

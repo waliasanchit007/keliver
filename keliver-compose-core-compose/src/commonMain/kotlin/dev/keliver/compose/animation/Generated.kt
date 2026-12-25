@@ -99,11 +99,11 @@ public fun dev.keliver.compose.ui.Modifier.animateContentSize(
   val default_animationSpec = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, )
   return then(GenAnimateContentSize1Impl(animationSpec = animationSpec.wire, animationSpecIsDefault = animationSpec == default_animationSpec))
 }
-@Deprecated("Keliver: 'finishedListener': sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'finishedListener': sizes are measured on the host, and the end of the host's animation is not reported to the guest yet. Leave it out.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.animateContentSize(
   animationSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntSize> = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ),
   finishedListener: ((dev.keliver.compose.ui.unit.IntSize, dev.keliver.compose.ui.unit.IntSize) -> kotlin.Unit)? = null,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'finishedListener': sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.")
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'finishedListener': sizes are measured on the host, and the end of the host's animation is not reported to the guest yet. Leave it out.")
 
 /** This modifier animates its own size when its child modifier (or the child composable if it is already at the tail of the chain) changes size. */
 @androidx.compose.runtime.Stable
@@ -114,12 +114,12 @@ public fun dev.keliver.compose.ui.Modifier.animateContentSize(
   val default_animationSpec = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, )
   return then(GenAnimateContentSize2Impl(animationSpec = animationSpec.wire, animationSpecIsDefault = animationSpec == default_animationSpec, alignment = alignment))
 }
-@Deprecated("Keliver: 'finishedListener': sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'finishedListener': sizes are measured on the host, and the end of the host's animation is not reported to the guest yet. Leave it out.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.animateContentSize(
   animationSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntSize> = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ),
   alignment: dev.keliver.compose.ui.Alignment = Alignment.TopStart,
   finishedListener: ((dev.keliver.compose.ui.unit.IntSize, dev.keliver.compose.ui.unit.IntSize) -> kotlin.Unit)? = null,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'finishedListener': sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.")
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'finishedListener': sizes are measured on the host, and the end of the host's animation is not reported to the guest yet. Leave it out.")
 
 /** The guest's `androidx.compose.animation.AnimatedVisibilityScope`. */
 @androidx.compose.runtime.Immutable

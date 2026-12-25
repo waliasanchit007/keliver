@@ -19,7 +19,38 @@
 # Usage: reset.sh <runner work dir> <relay port>
 # Test: reset-test.sh (stand-ins; touches no simulator).
 set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
 [ $# -eq 2 ] || { echo "usage: reset.sh <runner work dir> <relay port>" >&2; exit 2; }
+
+# ── Keep the runner out of it ────────────────────────────────────────────────
+# A runner started by launchd directly (GitHub's svc.sh install) is ONE process group with
+# every process of its jobs, this script and an earlier job's orphans included. macOS sends
+# SIGHUP to a whole group when it holds a stopped process and loses its last tie to its
+# session, so stopping an orphan there ended the runner itself, 15 to 30 s into its job
+# (2026-11-20, 2026-11-21, 2026-12-25; docs/CI_RUNNER_SETUP.md). Two rules:
+#   - this script runs in a session of its own (own-session.py);
+#   - it never stops (SIGSTOP) a process whose group is the runner's: the group of any
+#     ancestor of this script, noted here before the new session hides nothing of it, and
+#     of any runner process on this machine.
+if [ "${KELIVER_OWN_SESSION:-}" != "$$" ]; then
+  groups=""; p=$$
+  while [ -n "$p" ] && [ "$p" -gt 1 ]; do
+    groups="$groups $(ps -o pgid= -p "$p" 2>/dev/null | tr -d ' ')"
+    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
+  done
+  export KELIVER_RESET_CALLER_GROUPS="$groups"
+  exec python3 "$HERE/own-session.py" bash "$0" "$@"
+fi
+keep_groups=" ${KELIVER_RESET_CALLER_GROUPS:-} "
+for pid in $(pgrep -f '/Runner\.(Listener|Worker)|/runsvc\.sh' 2>/dev/null); do
+  keep_groups="$keep_groups$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ') "
+done
+may_stop() { # <pid>: its process group is known and is not the runner's
+  local g; g="$(ps -o pgid= -p "$1" 2>/dev/null | tr -d ' ')"
+  [ -n "$g" ] || return 1
+  case "$keep_groups" in *" $g "*) return 1 ;; esac
+}
+
 work="${1%/}"; port="$2"
 # Every match below is "under $work/": a relative or empty work dir (an unset
 # RUNNER_TEMP gives ".") would match far more than this runner's jobs.
@@ -42,16 +73,28 @@ running() { # <pid>: still running (a zombie has exited; its parent just hasn't 
 # The whole tree goes, children first: stopping only the scripts would leave their
 # foreground child (xcodebuild, gradle, swift, curl) running, with the lock released
 # under it. The walk follows parent pids (pgrep -P), never a process group, which could
-# reach the runner itself. Each process is frozen (SIGSTOP) before its children are
-# listed, so none can start another while the tree is taken; then each gets SIGTERM and
-# SIGCONT, deepest first, so the scripts' EXIT traps (ios.sh deletes its simulator and
-# stops its relay) run after their children are gone. The topmost process is signalled
-# only once the rest of its tree has exited (up to 60 s), then gets 15 s itself.
-freeze() { # <pid>: stops it and every process below it; prints them, parents first
-  kill -STOP "$1" 2>/dev/null || return 0
-  echo "$1"
+# reach the runner itself. Each process that may be stopped (may_stop, above) is frozen
+# (SIGSTOP) before its children are listed, so none can start another while the tree is
+# taken; then each gets SIGTERM and SIGCONT, deepest first, so the scripts' EXIT traps
+# (ios.sh deletes its simulator and stops its relay) run after their children are gone.
+# The topmost process is signalled only once the rest of its tree has exited (up to 60 s),
+# then gets 15 s itself.
+#
+# In the runner's own group nothing is stopped, so the order is the other way round:
+# SIGTERM to the parents first (bash ends when its foreground child has, and starts no
+# further command but its EXIT trap), then to the children, those started meanwhile
+# included. Only a lock wrapper is left for last there too: with its script gone it ends
+# by itself, releasing the lock.
+take() { # <pid>: freezes it if it may be stopped, then every process below it; prints "<pid> frozen|loose", parents first
+  if may_stop "$1"; then
+    kill -STOP "$1" 2>/dev/null || return 0
+    echo "$1 frozen"
+  else
+    running "$1" || return 0
+    echo "$1 loose"
+  fi
   local child
-  for child in $(pgrep -P "$1" 2>/dev/null); do freeze "$child"; done
+  for child in $(pgrep -P "$1" 2>/dev/null); do take "$child"; done
 }
 runs_harness() { # <command line>: bash runs a harness script (bash itself, or the lock
   # wrapper whose arguments are "bash <script> ..."). A pager, editor or tail with the
@@ -67,21 +110,38 @@ runs_harness() { # <command line>: bash runs a harness script (bash itself, or t
   done
   return 1
 }
+is_script() { # <pid>: bash running a harness script itself, not a wrapper that runs "bash <script>"
+  local -a w
+  read -ra w <<<"$(ps -o command= -p "$1" 2>/dev/null)"
+  runs_harness "${w[0]-} ${w[1]-}"
+}
 ours=" "
 for pid in $(pgrep -f 'reference/inventory/ci/ios\.sh|scripts/keliver-new-ios-host-selftest\.sh' 2>/dev/null); do
   cmd="$(ps -o command= -p "$pid" 2>/dev/null)"
   case "$cmd" in *"$work/"*) runs_harness "$cmd" && ours="$ours$pid " ;; esac
 done
-tree=(); roots=" "
+tree=(); roots=" "; loose=" "
 for pid in $ours; do
   # The lock wrapper and the script it runs both match: take the tree from the topmost.
   case "$ours" in *" $(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ') "*) continue ;; esac
   case " ${tree[*]-} " in *" $pid "*) continue ;; esac
   echo "reset: stopping an earlier job's harness: $(ps -o pid=,command= -p "$pid" 2>/dev/null | cut -c1-200)"
   roots="$roots$pid "
-  while read -r p; do tree+=("$p"); done < <(freeze "$pid")
+  while read -r p how; do
+    tree+=("$p"); [ "$how" = frozen ] || loose="$loose$p "
+  done < <(take "$pid")
 done
-signal() { local p; for p in "$@"; do kill -TERM "$p"; kill -CONT "$p"; done 2>/dev/null; }
+[ "$loose" = " " ] || echo "reset: in the runner's own process group, so ended without being stopped first:$loose"
+sent=" "
+signal() { # <pid>...: SIGTERM, once (a second could cut a running EXIT trap short), and SIGCONT to a frozen one
+  local p
+  for p in "$@"; do
+    case "$sent" in *" $p "*) continue ;; esac
+    sent="$sent$p "
+    kill -TERM "$p"
+    case "$loose" in *" $p "*) ;; *) kill -CONT "$p" ;; esac
+  done 2>/dev/null
+}
 wait_gone() { # <seconds> <pid>...: until none is running, or the time is up; leaves the rest in alive
   local n="$1" p; shift
   for _ in $(seq 1 "$n"); do
@@ -91,6 +151,23 @@ wait_gone() { # <seconds> <pid>...: until none is running, or the time is up; le
   done
 }
 if [ "${#tree[@]}" -gt 0 ]; then
+  # The loose ones first, parents before children (see above), all but a lock wrapper.
+  first=(); wrappers=()
+  for p in "${tree[@]}"; do
+    case "$loose" in *" $p "*) ;; *) continue ;; esac
+    case "$roots" in *" $p "*) is_script "$p" || { wrappers+=("$p"); continue; } ;; esac
+    first+=("$p")
+  done
+  if [ "${#first[@]}" -gt 0 ]; then
+    signal "${first[@]}"
+    # What they started between the listing and their signal: waited for like the rest, and
+    # killed with the rest if it stays. Not signalled: it may be an EXIT trap's own command.
+    for p in "${first[@]}"; do
+      for child in $(pgrep -P "$p" 2>/dev/null); do
+        case " ${tree[*]} " in *" $child "*) ;; *) tree+=("$child"); loose="$loose$child "; sent="$sent$child " ;; esac
+      done
+    done
+  fi
   # The topmost process of each tree (the lock wrapper, whose EXIT trap releases the
   # lock, or a script with no wrapper) goes last, once everything below it has exited:
   # ios.sh's EXIT trap is still deleting its simulator and stopping its relay until then.
@@ -100,6 +177,8 @@ if [ "${#tree[@]}" -gt 0 ]; then
   done
   # Bounded: the scripts' EXIT traps shut down a simulator and a relay.
   if [ "${#below[@]}" -gt 0 ]; then signal "${below[@]}"; wait_gone 60 "${below[@]}"; fi
+  # A loose wrapper's script is gone now: it ends by itself, its EXIT trap undisturbed.
+  if [ "${#wrappers[@]}" -gt 0 ]; then wait_gone 10 "${wrappers[@]}"; fi
   signal "${top[@]}"
   wait_gone 15 "${tree[@]}"
   if [ "${#alive[@]}" -gt 0 ]; then

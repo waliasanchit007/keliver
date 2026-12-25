@@ -109,12 +109,17 @@ data class LockEntry(
   /**
    * The default of each property a bundle can leave out (DefaultsLock.kt): the host uses its own for it, so another value, or none,
    * is another meaning of the same bundle, and [checkAppendOnly] refuses it. A remote object's: those of the factory arguments
-   * (`@init.<name>`) that joined it later, the only ones a bundle may lack. Recorded without raising the level; null in a lock
+   * (`@init.<name>`) that joined it later, the only ones a bundle may lack; of a hand-written factory (`handWrittenFactories`: the
+   * date pickers' states), which leaves out what is Compose's default, every argument's. Recorded without raising the level; null in a lock
    * written before, and in an app's own components lock (the app owns both sides, and a changed default is an ordinary edit there).
    */
   @OptIn(ExperimentalSerializationApi::class)
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   val defaults: Map<String, String>? = null,
+  /** Those of [defaults] that were changed on purpose after they were recorded (the config's `changedDefaults`), with the reason. */
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val changedDefaults: Map<String, ChangedDefault>? = null,
 )
 
 val lockJson = Json {
@@ -132,6 +137,9 @@ const val WINDOW_BACK_TAG = 1001
 /** The synthetic property that numbers a model's requests (`model.request`, §50): null, its default, when nobody asked for the states. */
 const val REQUEST_SUFFIX = ".request"
 
+/** What an app's own `VisualTransformation` gave (`visualTransformation.result`, §59): null, its default, for Compose's own ones. */
+const val RESULT_SUFFIX = ".result"
+
 class LockBuilder(
   private val old: Lock,
   /**
@@ -145,17 +153,25 @@ class LockBuilder(
   sameDefaults: Map<String, String> = emptyMap(),
   /** False for a group whose defaults are not recorded ([LockEntry.defaults]). */
   private val recordsDefaults: Boolean = true,
+  /** The config's `changedDefaults`: `<entry name>#<parameter>` to a default that is another value on purpose. */
+  changedDefaults: Map<String, ChangedDefault> = emptyMap(),
 ) {
-  private val defaultsRecord = DefaultsRecord(sameDefaults)
+  private val defaultsRecord = DefaultsRecord(sameDefaults, changedDefaults)
 
-  /** The `sameDefaults` entries this run did not need. */
-  val sameDefaultsProblems: List<String> get() = defaultsRecord.problems()
+  /** The `sameDefaults` and `changedDefaults` entries this run did not need. */
+  val defaultsProblems: List<String> get() = defaultsRecord.problems()
+
+  /** This entry with the defaults [now], joined with those it has. */
+  private fun LockEntry.recording(now: Map<String, String>): LockEntry {
+    val merged = defaultsRecord.merge(name, defaults, now)
+    return copy(defaults = merged, changedDefaults = defaultsRecord.changes(name, defaults, changedDefaults, merged))
+  }
 
   /** Records the [defaults] of the entry at [key], which is in [map]. */
   private fun record(map: MutableMap<String, LockEntry>, key: String, defaults: Map<String, String>): LockEntry {
     val entry = map.getValue(key)
     if (!recordsDefaults) return entry
-    return entry.copy(defaults = defaultsRecord.merge(entry.name, entry.defaults, defaults)).also { map[key] = it }
+    return entry.recording(defaults).also { map[key] = it }
   }
 
   /** Records what a bundle can leave out of the widget or modifier [plan] ([wireDefaults]), whose entry this builder made. */
@@ -202,14 +218,22 @@ class LockBuilder(
   /**
    * The entry of remote object [fq] with [members] (canonical signatures) that cross: the existing
    * one with any new member appended at the next free tag, or a new one. [defaults] are those of the factory's arguments, by
-   * their key in [types]: every bundle sends every argument it knows, so only one an existing entry gains is recorded.
+   * their key in [types]: every bundle sends every argument it knows, so only one an existing entry gains is recorded. A bundle that
+   * [leavesOut] the arguments that are Compose's default (a hand-written factory's) has them all recorded.
    */
-  fun remote(fq: String, members: List<String>, types: Map<String, String>, defaults: Map<String, String> = emptyMap()): LockEntry {
+  fun remote(
+    fq: String,
+    members: List<String>,
+    types: Map<String, String>,
+    defaults: Map<String, String> = emptyMap(),
+    leavesOut: Boolean = false,
+  ): LockEntry {
     val existing = remotes[fq]
     if (existing == null) {
       appended = true
       val params = members.withIndex().associate { (i, m) -> m to i + 1 }
       return LockEntry(nextRemoteTag++, fq.substringAfterLast('.'), params, since = newLevel, wire = members.associateWith { newLevel }, types = types)
+        .let { if (leavesOut) it.recording(defaults) else it }
         .also { remotes[fq] = it }
     }
     val fresh = members.filter { it !in existing.params }
@@ -219,13 +243,9 @@ class LockBuilder(
     // The wire is what crosses now, not what ever did: a member that stopped crossing leaves it, and so fails
     // checkAppendOnly (its tag stays reserved in params). Likewise the types: a changed or dropped one fails.
     val wire = members.associateWith { oldWire[it] ?: newLevel }
-    val late = defaults.filterKeys { it !in existing.types || it in existing.defaults.orEmpty() }
-    val updated = existing.copy(
-      params = params,
-      wire = wire,
-      types = types,
-      defaults = if (late.isEmpty()) null else defaultsRecord.merge(existing.name, existing.defaults, late),
-    )
+    val recorded = defaults.filterKeys { leavesOut || it !in existing.types || it in existing.defaults.orEmpty() }
+    val updated = existing.copy(params = params, wire = wire, types = types)
+      .let { if (recorded.isEmpty()) it.copy(defaults = null) else it.recording(recorded) }
     if (updated == existing) return existing
     if (members.any { it !in oldWire } || types.keys.any { it !in existing.types }) appended = true
     return updated.also { remotes[fq] = it }
@@ -302,13 +322,15 @@ class LockBuilder(
       val newSynthetic = synthetic.filter { it !in existing.params }
       // A synthetic counter (`content.before`, `value.answered`, a report or event) an existing entry gains later: an older bundle
       // never sends it, and the schema declares it without a default (U67, the synthetic half). Refused here.
-      // Allowed: the one the schema gives a default, `null` ([REQUEST_SUFFIX]), and a list's report event (`content.scroll`,
+      // Allowed: those the schema gives a default, `null` ([REQUEST_SUFFIX], [RESULT_SUFFIX]), and a list's report event (`content.scroll`,
       // §45.9): an event is a nullable lambda the host sets only when the bundle sends it, so an older bundle leaves it null and the
       // host reports nothing.
       // §56: so are a list's sticky items and a grid's spans (texts whose default "" is none) and a grid's line report (an event).
       // MS4-08 (§5.1): so is a three-state slot flag: it is nullable, and null, which is what "never sent" reads as, means the screen
       // left the slot out. Not where the entry's bundles said it with the two-state flag, though: see [changedSlotFlags].
-      val refusedSynthetic = newSynthetic.filterNot { it.endsWith(REQUEST_SUFFIX) || it in LATE_SYNTHETIC || it.endsWith(Classified.PASSED_SUFFIX) }
+      val refusedSynthetic = newSynthetic.filterNot {
+        it.endsWith(REQUEST_SUFFIX) || it.endsWith(RESULT_SUFFIX) || it in LATE_SYNTHETIC || it.endsWith(Classified.PASSED_SUFFIX)
+      }
       if (refusedSynthetic.isNotEmpty()) {
         lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${refusedSynthetic.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
       }
@@ -414,8 +436,12 @@ fun checkAppendOnly(old: Lock, new: Lock): List<String> = buildList {
         now.since != entry.since -> add("$kind $key changed its level")
         entry.animated && !now.animated -> add("$kind $key stopped accepting animated references")
         entry.types.any { (k, t) -> now.types[k] != t } -> add("$kind $key changed the type of a member or of a factory argument, or dropped one (the wire changed: a new key, or the old guests stay on the old shape)")
-        // A remote object's record has only the arguments that joined later, so one more is not a default an old one gained.
-        else -> addAll(defaultProblems("$kind $key (${entry.name})", entry.defaults, now.defaults) { kind != "remote object" && it in entry.wire.orEmpty() })
+        // A remote object's defaults are its factory arguments', which its `types` name: one that joins with its default is an append.
+        else -> addAll(
+          defaultProblems("$kind $key (${entry.name})", entry.defaults, now.defaults, now.changedDefaults) {
+            it in if (kind == "remote object") entry.types else entry.wire.orEmpty()
+          },
+        )
       }
     }
   }

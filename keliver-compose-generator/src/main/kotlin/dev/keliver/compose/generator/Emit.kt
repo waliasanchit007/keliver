@@ -23,7 +23,7 @@ private val builtins = setOf("Int", "Float", "Long", "Double", "String", "Boolea
 private val keywords = setOf("if", "else", "when", "while", "for", "return", "null", "true", "false", "this", "is", "in", "as")
 
 /** The imports a copied default expression needs: original (`androidx.…`) or mirrored (`dev.keliver.…`). */
-fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String> = buildSet {
+fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean, inObject: Boolean = true): Set<String> = buildSet {
   for (m in Regex("""(\.?)\b([A-Za-z_][A-Za-z0-9_]*)(\s*\()?""").findAll(expr)) {
     val afterDot = m.groupValues[1] == "."
     val id = m.groupValues[2]
@@ -37,13 +37,20 @@ fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String
       else -> "${decl.pkg}.$id"
     } ?: continue
     if (fq.startsWith("kotlin.")) continue
+    // A function of the declaration's own object (SourceReader): the guest writes the call inside its mirror of that object, the canvas
+    // ([inObject] false) outside it.
+    if (mirror && (decl.owner ?: decl.objectOwner.takeIf { inObject })?.let { fq == "${decl.pkg}.$it.$id" } == true) continue
     // The guest compiles against Compose's own runtime (`@Composable` in a default lambda), not a mirror of it.
     add(if (mirror && !fq.startsWith("androidx.compose.runtime.")) mirrorFq(fq) else fq)
   }
 }
 
-/** The types of a window's `properties`, each with a `dismissOnBackPress`. */
-private val WINDOW_PROPERTIES = setOf("androidx.compose.ui.window.DialogProperties", "androidx.compose.ui.window.PopupProperties")
+/** The types of a window's `properties`, each with the name of its "back dismisses" flag. */
+private val WINDOW_PROPERTIES = mapOf(
+  "androidx.compose.ui.window.DialogProperties" to "dismissOnBackPress",
+  "androidx.compose.ui.window.PopupProperties" to "dismissOnBackPress",
+  "androidx.compose.material3.ModalBottomSheetProperties" to "shouldDismissOnBackPress",
+)
 
 /** A type as the guest writes it: mirrors, fully qualified. */
 fun guestType(t: TypeRef, scopeMirror: (TypeRef) -> String = { mirrorFq(it.fq) }): String {
@@ -281,18 +288,23 @@ class Emitter(
             else -> {
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION || frameRules.replaysEmpty(w.decl.spec, c.param.name))},\n")
               // MS4-17 (review N1): the guest's count of handled value-change events, sent with `value`.
-              if (c.param.name == "value" && w.decl.spec in TypeMap.reconciled) {
+              if (c.param.name == TypeMap.reconciled[w.decl.spec]) {
+                val n = c.param.name
                 // MS4-36 slice 2c (review): the count is about one per keystroke, so in a stored frame of a field replayed
                 // empty it would reveal the typed length: `@NeverCached`, with the default the renderer starts from.
-                if (frameRules.replaysEmpty(w.decl.spec, "value")) {
-                  append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.neverCachedAnnotation()}val valueAnswered: kotlin.Int = 0,\n")
+                if (frameRules.replaysEmpty(w.decl.spec, n)) {
+                  append("  @Property(${w.entry.params.getValue("$n.answered")}) ${frameRules.neverCachedAnnotation()}val ${n}Answered: kotlin.Int = 0,\n")
                 } else {
-                  append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
+                  append("  @Property(${w.entry.params.getValue("$n.answered")}) ${frameRules.bookkeepingAnnotation()}val ${n}Answered: kotlin.Int,\n")
                 }
               }
               // §50: which request of the model the host's events answer. The guest's bookkeeping: a stored frame has nobody to answer.
               if (c.param.name == requestParam(w.params)?.param?.name) {
                 append("  @Property(${w.entry.params.getValue(c.param.name + REQUEST_SUFFIX)}) ${frameRules.neverCachedAnnotation()}val ${c.param.name}Request: kotlin.Int? = null,\n")
+              }
+              // §59: what an app's own transformation shows for the typed text, so never in a stored frame.
+              if (c.param.name == transformationParam(w.params)?.param?.name) {
+                append("  @Property(${w.entry.params.getValue(c.param.name + RESULT_SUFFIX)}) ${frameRules.neverCachedAnnotation()}val ${c.param.name}Result: ${TypeMap.TRANSFORMED_TEXT_WIRE}? = null,\n")
               }
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {
@@ -305,7 +317,7 @@ class Emitter(
             }
           }
         }
-        if (isWindow(w)) append("  @Property($WINDOW_BACK_TAG) val windowBack: (() -> Unit)? = null,\n")
+        if (isWindow(w) || hasContentBack(w)) append("  @Property($WINDOW_BACK_TAG) val windowBack: (() -> Unit)? = null,\n")
         append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n)\n\n")
       }
       for (m in modifiers) {
@@ -391,7 +403,11 @@ class Emitter(
       // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
       // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.
       val overloadsOf = if (config.base == null) emptySet() else plans.filter { it.decl.kind == DeclKind.WIDGET }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
-      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories)
+      // §60: what makes a `ButtonColors` in the guest, for the message of its constructor.
+      val factories = defaults?.all.orEmpty().filterIsInstance<DefaultsMirror.Member.Factory>()
+        .flatMap { f -> f.overloads.map { it.returns.fq to "${f.ownerFq.substringAfterLast('.')}.${f.name}" } }
+        .groupBy({ it.first }, { it.second })
+      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories, factories, baseErrorStubFunctions)
     } else {
       null
     }
@@ -412,7 +428,9 @@ class Emitter(
           }
           imports(d.mirrorPkg) += "$composePkg.${sent(p)}" + if (d.kind == DeclKind.WIDGET) "" else "Impl"
           if (d.kind == DeclKind.WIDGET) sb.append(widgetStub(p, imports(d.mirrorPkg))) else sb.append(modifierStub(p, imports(d.mirrorPkg), member = false))
-          if (p.dropped.isNotEmpty()) sb.append(errorStub(d, p.params, p.dropped.joinToString(" ") { dropMessage(config, it) }, imports(d.mirrorPkg)))
+          // Design §58: the overload that takes what this one drops may be written by hand (`SnackbarHost`'s `snackbar`).
+          val byHand = "${d.pkg}.${d.name}" in config.handWrittenFunctions
+          if (p.dropped.isNotEmpty() && !byHand) sb.append(errorStub(d, p.params, p.dropped.joinToString(" ") { dropMessage(config, it) }, imports(d.mirrorPkg)))
         }
         is Plan.ErrorStub -> sb.append(errorStub(d, p.params, p.message, imports(d.mirrorPkg)))
       }
@@ -557,6 +575,9 @@ class Emitter(
   /** The base's error-stub classes (`@KeliverErrorStub`, deprecated at ERROR level): mirror package → names. A signature cannot name one. */
   var baseErrorStubs: Map<String, Set<String>> = emptyMap()
 
+  /** The base's error-stub functions: mirror package → names. A based group writes no constructor stub of these ([ErrorStubs]). */
+  var baseErrorStubFunctions: Map<String, Set<String>> = emptyMap()
+
   /** Whether the base's guest declares Compose type [fq]'s mirror (its outermost class) as a usable type, for a group with a base. */
   private fun inBaseGuest(fq: String): Boolean {
     val pkg = mirrorPackage(packageOf(fq))
@@ -697,8 +718,9 @@ class Emitter(
     }
     // MS4-17 (review N1): the count of value-change events this field's handler has run, sent with `value`: the guest
     // redraws (and the host learns it answered) even when the handler left the state as it was (a filter, a cap).
-    val acknowledges = d.spec in TypeMap.reconciled
-    if (acknowledges) append("  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }\n")
+    val reconciled = TypeMap.reconciled[d.spec]
+    val answers = reconciled?.let(TypeMap::changeEvent)
+    if (reconciled != null) append("  val ${reconciled}Answered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }\n")
     // §50: the number of the model's request, which the host's events carry back (`rememberRequest`, by hand beside the group's types).
     val request = requestParam(p.params)?.param?.name
     if (request != null) append("  val request_$request = rememberRequest(dev.keliver.compose.internal.imageModel($request))\n")
@@ -722,6 +744,8 @@ class Emitter(
           append("  androidx.compose.runtime.SideEffect { ${c.param.name}Values.settle() }\n")
         }
         SlotArg.CONSTRAINTS -> append("  val ${c.param.name}Measurement = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<dev.keliver.compose.ui.unit.Dp>?>(null) }\n")
+        // §58: the state this call was given last (remembered with no key, as `placeSlot`'s lambda is).
+        SlotArg.STATE -> append("  val ${c.param.name}Latest = androidx.compose.runtime.rememberUpdatedState(${heldState(d, c.param).let { (holder, part) -> "$holder.$part" }})\n")
         else -> {}
       }
     }
@@ -730,6 +754,12 @@ class Emitter(
     if (window) {
       generatedApiPkgs += d.mirrorPkg
       append("  val windowBack = dev.keliver.compose.internal.rememberWindowBack(${windowDismissal(p)})\n")
+    }
+    // U90: the same for the content of a sheet or a search bar, which take back themselves without being a window.
+    val contentBack = hasContentBack(p)
+    if (contentBack) {
+      generatedApiPkgs += d.mirrorPkg
+      append("  val windowBack = dev.keliver.compose.internal.${contentBackOf(p)}\n")
     }
     val widgetCall = length
     append("  ${sent(p)}(\n")
@@ -761,6 +791,7 @@ class Emitter(
             SlotArg.PADDING -> "$f(${n}Values)"
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
+            SlotArg.STATE -> "$f(${n}Latest.value)"
             // MS4-49 (§38): the map's entries are composed as the children `ExtraInlineContent`.
             SlotArg.INLINE -> {
               // The entries the STRING names, one child per occurrence (Compose composes per occurrence, with the alternate text).
@@ -779,7 +810,7 @@ class Emitter(
           }
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val measured = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
-          val body = if (window) "windowBack.Content { $measured }" else measured
+          val body = if (window || (contentBack && n == "content")) "windowBack.Content { $measured }" else measured
           // Design §51: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
           // key (`…Values`, `…Measurement`, `windowBack`).
           val placeSlot = "dev.keliver.compose.wire.placeSlot${if (childScope(c.param.type) != null) "In" else ""}"
@@ -827,6 +858,11 @@ class Emitter(
               append("    ${n}Request = ${if (unasked == null) "" else "if ($unasked) null else "}request_$n,\n")
             }
           }
+          // §59: Compose's own transformation crosses as its call, an app's as what it gave for the value.
+          n == transformationParam(p.params)?.param?.name -> append(
+            "    $n = dev.keliver.compose.internal.visualTransformationWire($n),\n" +
+              "    ${n}Result = dev.keliver.compose.internal.rememberTransformedText(value, $n),\n",
+          )
           c.explicitNull -> {
             val here = atThisPlace(c.param.type, n, nullable = true, d.mirrorPkg, imports)
             append("    $n = if ($n == default_$n) null else ($here ?: ${mirrorFq(c.param.type.fq)}.ExplicitNull),\n")
@@ -844,9 +880,9 @@ class Emitter(
         ParamKind.EVENT -> append(
           when {
             // U76: a `TextFieldValue` arrives as its wire; the guest's handler takes its own class.
-            acknowledges && n == "onValueChange" && c.param.type.functionParams.singleOrNull()?.let { TypeMap.isTextFieldValue(it) } == true ->
-              "    $n = { w -> valueAnswered.intValue++; $n(dev.keliver.compose.ui.text.input.textFieldValue(w)) },\n"
-            acknowledges && n == "onValueChange" -> "    $n = { v -> valueAnswered.intValue++; $n(v) },\n"
+            n == answers && c.param.type.functionParams.singleOrNull()?.let { TypeMap.isTextFieldValue(it) } == true ->
+              "    $n = { w -> ${reconciled}Answered.intValue++; $n(dev.keliver.compose.ui.text.input.textFieldValue(w)) },\n"
+            n == answers -> "    $n = { v -> ${reconciled}Answered.intValue++; $n(v) },\n"
             // MS4-18 remainder (§32): an enum event arrives as the entry's name; the guest's copy of the enum is read back by name
             // (a name this guest does not know, an entry of a newer host, calls nothing).
             c.param.type.functionParams.singleOrNull()?.fq?.let { it in TypeMap.eventEnums } == true ->
@@ -865,9 +901,9 @@ class Emitter(
         )
         else -> append("    $n = $n,\n")
       }
-      if (acknowledges && c.kind == ParamKind.VALUE && n == "value") append("    valueAnswered = valueAnswered.intValue,\n")
+      if (c.kind == ParamKind.VALUE && n == reconciled) append("    ${n}Answered = ${n}Answered.intValue,\n")
     }
-    if (window) append("    windowBack = windowBack.onBack,\n")
+    if (window || contentBack) append("    windowBack = windowBack.onBack,\n")
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
     declareHere(widgetCall)
@@ -1209,13 +1245,17 @@ class Emitter(
             // parameter travelled never sends it, and the renderer then uses Compose's default.
             body.append("  private var p_$n: Any? = ${if (c.param.hasDefault || frameRules.replaysEmpty(d.spec, n)) "null" else "Unset"}\n")
             body.append("  override fun $n($n: ${TypeMap.wireType(c.param.type, c.param.type.nullable || c.defaultCase == DefaultCase.EXPRESSION || frameRules.replaysEmpty(d.spec, n))}) { if (p_$n != $n) { p_$n = $n; version++ } }\n")
-            if (n == "value" && d.spec in TypeMap.reconciled) {
-              body.append("  private var p_valueAnswered: Int = 0\n")
-              body.append("  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }\n")
+            if (n == TypeMap.reconciled[d.spec]) {
+              body.append("  private var p_${n}Answered: Int = 0\n")
+              body.append("  override fun ${n}Answered(${n}Answered: kotlin.Int) { if (p_${n}Answered != ${n}Answered) { p_${n}Answered = ${n}Answered; version++ } }\n")
             }
             if (n == requestParam(w.params)?.param?.name) {
               body.append("  private var p_${n}Request: Int? = null\n")
               body.append("  override fun ${n}Request(${n}Request: kotlin.Int?) { if (p_${n}Request != ${n}Request) { p_${n}Request = ${n}Request; version++ } }\n")
+            }
+            if (n == transformationParam(w.params)?.param?.name) {
+              body.append("  private var p_${n}Result: ${TypeMap.TRANSFORMED_TEXT_WIRE}? = null\n")
+              body.append("  override fun ${n}Result(${n}Result: ${TypeMap.TRANSFORMED_TEXT_WIRE}?) { if (p_${n}Result != ${n}Result) { p_${n}Result = ${n}Result; version++ } }\n")
             }
             if (c.param.type.fq in TypeMap.remoteState) {
               body.append("  private var p_${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)? = null\n")
@@ -1229,7 +1269,7 @@ class Emitter(
           }
         }
       }
-      if (isWindow(w)) {
+      if (isWindow(w) || hasContentBack(w)) {
         body.append("  private var p_windowBack: (() -> Unit)? = null\n")
         body.append("  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }\n")
       }
@@ -1262,6 +1302,12 @@ class Emitter(
           // The guest's animated reference (`animate*AsState`): the real one runs here (Gate B-e).
           val n = c.param.name
           line = "val $n = (" + line.removePrefix("val $n = ") + ").animated(animatedRefs, \"$n\")"
+        }
+        // §59: an app's own transformation: the results the guest sent for its value.
+        if (c.param.name == transformationParam(w.params)?.param?.name) {
+          val n = c.param.name
+          val text = if (w.called.any { it.param.name == "value" && TypeMap.isTextFieldValue(it.param.type) }) "value.text" else "value"
+          line = "val $n = p_${n}Result?.let { rememberHostVisualTransformation(it, $text) } ?: " + line.removePrefix("val $n = ")
         }
         // §50: an event of the model's loading goes out with the number of its request.
         if (request != null && isEventValue(c)) line = line.replace("send(${TypeMap.reverseExpr(c.param.type.functionParams.single().fq)})", "${request}Reports.send(a, send)")
@@ -1311,12 +1357,22 @@ class Emitter(
         body.append("      if (frameListening?.isListening == true) SideEffect { this@$cls.hooks().composed(text.toString()) }\n")
       }
       // MS4-17 (H1): a `String` field whose text the host keeps and reconciles with the guest's (TextValueReconciler.kt).
-      val reconcile = d.spec in config.reconcileStringValue
-      if (reconcile) {
-        // U76: the `TextFieldValue` overloads keep the selection and the composing region too (one class, two entry points).
-        val remember = if (w.called.any { it.param.name == "value" && TypeMap.isTextFieldValue(it.param.type) }) "rememberReconciledValue" else "rememberReconciledText"
-        body.append("      val reconciled = $remember(value, p_valueAnswered, onValueChange)\n")
+      val reconcile = TypeMap.reconciled[d.spec]
+      if (reconcile != null) {
+        val change = TypeMap.changeEvent(reconcile)
+        val remember = when {
+          // U76: the `TextFieldValue` overloads keep the selection and the composing region too (one class, two entry points).
+          w.called.any { it.param.name == reconcile && TypeMap.isTextFieldValue(it.param.type) } -> "rememberReconciledValue"
+          // A field Compose has only with a `String`: the caret is its own.
+          reconcile == "query" -> "rememberReconciledString"
+          else -> "rememberReconciledText"
+        }
+        body.append("      val reconciled = $remember($reconcile, p_${reconcile}Answered, $change)\n")
         body.append("      flushHeld = reconciled.flush\n")
+        // A search field's key of the keyboard: what the field holds back goes first, as before `KeyboardActions` ([hostLocal]).
+        if (w.called.any { it.param.name == "onSearch" }) {
+          body.append("      val searches: (kotlin.String) -> Unit = { text -> flushHeld(mayEmptyField(dev.keliver.compose.wire.ImeActionCode.SEARCH)); onSearch(text) }\n")
+        }
       }
       // NF5 B3b follow-up: a window's own motion is "user input active" while it moves, as a scroll container's is: a menu's
       // `scrollState`, a sheet's drag (from its handle) and settle. Nothing is registered where the host has no HostInput.
@@ -1347,14 +1403,22 @@ class Emitter(
       val splitLines = linkedMapOf<String, String>()
       for (c in w.called) {
         val n = c.param.name
-        if (reconcile && (n == "value" || n == "onValueChange")) {
-          body.append("        $n = reconciled.$n,\n")
-          continue
+        if (reconcile != null) {
+          val kept = when (n) {
+            reconcile -> "reconciled.value"
+            TypeMap.changeEvent(reconcile) -> "reconciled.onValueChange"
+            "onSearch" -> "searches"
+            else -> null
+          }
+          if (kept != null) {
+            body.append("        $n = $kept,\n")
+            continue
+          }
         }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
           ParamKind.SLOT -> {
-            val line = "        $n = ${hostSlot(w, cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n"
+            val line = "        $n = ${hostSlot(w, cls, c)},\n"
             if (c.hostDefaultSlot) splitLines[n] = line
             body.append(line)
           }
@@ -1708,15 +1772,6 @@ class Emitter(
    * Compose passes it (a padding handle is resolved for the children, the constraints are reported, the
    * placeholder is filled with the real composable), or `null` for a nullable slot whose flag is not set.
    */
-  /**
-   * MS4-18 remainder (§32): the remote-state classes an object-member widget takes (`PullToRefreshState`, for
-   * `PullToRefreshDefaults.Indicator`). Such a widget draws with the state of the widget whose slot it is in, so a widget that
-   * takes one of these hands its real state down its slots ([hostSlot]) and the member finds it ([hostLocal]).
-   */
-  private val sharedStateClasses: Set<String> by lazy {
-    widgets.filter { it.decl.objectOwner != null }.flatMap { w -> w.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { it.param.type.fq } }.toSet()
-  }
-
   /** The renderer classes of the `TopAppBar` family whose `navigationIcon` slot hears the reveal's back (`ComposeUiGen…TopAppBar1`). */
   private val topBarClass = Regex("ComposeUiGen(CenterAligned|Medium|Large)?TopAppBar\\d*")
 
@@ -1730,17 +1785,23 @@ class Emitter(
     return "$children.RenderPlace($scope, window = $window)"
   }
 
-  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified, hostedStates: List<String>): String {
+  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified): String {
     val n = c.param.name
     // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
     if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
     val plain = slotRender(p, c, cls, scope, isWindow(p))
-    val hosted = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
     // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
-    val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
+    val render = when {
+      revealsClicks && n == "navigationIcon" && topBarClass.matches(cls) -> "RevealNavigationIcon { $plain }"
+      // Inside the slot, so newer than the widget's own back handler, as the content's handlers are in Compose (U90).
+      n == "content" && hasContentBack(p) -> "ContentBack(p_windowBack) { $plain }"
+      else -> plain
+    }
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
+      // §58: the guest called its slot with its own state; the widgets in it bind to the host's states of that one.
+      SlotArg.STATE -> "{ _ -> $render }"
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
       SlotArg.CONSTRAINTS -> "{ ReportConstraints(this) { a, b, c, d -> p_${n}Constraints?.invoke(a, b, c, d) }; $render }"
       SlotArg.PLACER -> "{ inner -> ProvideSlotPlaceholder(\"$n\", inner) { $render } }"
@@ -1849,15 +1910,20 @@ class Emitter(
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
       return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} } ?: androidx.compose.runtime.remember { ${t.fq}() }"
     }
+    // §58: a holder of states: its first part is the host's own state for the guest's wire, and Compose's `remember*` function makes
+    // the rest. No wire (a bundle from before the parameter crossed): Compose's default.
+    TypeMap.stateHolders[t.fq]?.takeIf { c.kind == ParamKind.VALUE }?.let { h ->
+      val part = h.crossing
+      val made = "${t.fq.substringBeforeLast('.')}.${h.factory}"
+      return "val ${part.name}_$n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> GeneratedRemoteObjects.host${part.type.substringAfterLast('.')}(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } }\n" +
+        "      val $n = if (${part.name}_$n == null) $made() else $made(${part.name} = ${part.name}_$n)"
+    }
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.remoteState) {
       // The creator of the parameter's own class (static type): only that state class is linked by this renderer.
       // A hand-written class (MS4-17: TextFieldState) comes from handWrittenRemoteHost instead.
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
-      // MS4-18 remainder (§32): an object-member widget draws with the state of the enclosing widget (its slot's provider); one with
-      // no such widget around it (a stray call) makes a state of its own, as any widget would.
-      if (d.objectOwner != null) {
-        return "val $n = (hostedState(p_$n as ${TypeMap.REMOTE_WIRE}) as? ${t.fq}) ?: $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
-      }
+      // §32.1: the creator gives every widget that takes the guest's state the one real state (`hostedRemoteState`): a drawer and the
+      // sheet in it, a pull-to-refresh box and its indicator; a widget that is alone with it makes its own.
       // MS4-47 slice 2: a nullable one (`scrollBehavior`) is made only when the guest sent a wire, and `as?`: a wire the host cannot
       // make a state of (undecodable, another class's) leaves it null, as a guest that sent none (review of #433, M1).
       if (t.nullable) {
@@ -1962,6 +2028,17 @@ class Emitter(
     p.decl.spec in config.windows ||
       (p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT })
 
+  /** Whether [p] takes back itself around its `content`, without being a window ([Config.contentBack]). */
+  private fun hasContentBack(p: Plan.Generated): Boolean = p.decl.spec in config.contentBack
+
+  /** The guest's `WindowBack` of such a widget, told what the widget's own back does: close the drawer, or collapse the search bar. */
+  private fun contentBackOf(p: Plan.Generated): String = when {
+    p.called.any { it.param.name == "drawerState" && it.kind == ParamKind.VALUE } -> "rememberDrawerContentBack(drawerState)"
+    p.called.any { it.param.name == "onExpandedChange" && it.kind == ParamKind.EVENT } && p.called.any { it.param.name == "expanded" } ->
+      "rememberContentBack(expanded) { onExpandedChange(false) }"
+    else -> error("contentBack: ${p.decl.spec} has no drawerState and no expanded with onExpandedChange: say here what its own back does")
+  }
+
   /**
    * What back does in the window [p] when no `BackHandler` inside it is enabled, as the guest writes it: its `onDismissRequest`, or null
    * where its properties say back does not dismiss. A popup that is not focusable (Compose's default) never gets back at all.
@@ -1971,7 +2048,7 @@ class Emitter(
     val properties = p.called.firstOrNull { it.kind == ParamKind.VALUE && it.param.type.fq in WINDOW_PROPERTIES } ?: return "onDismissRequest"
     val name = properties.param.name
     val focusable = if (properties.param.type.fq.endsWith(".PopupProperties")) "$name.focusable && " else ""
-    return "if ($focusable$name.dismissOnBackPress) onDismissRequest else null"
+    return "if ($focusable$name.${WINDOW_PROPERTIES.getValue(properties.param.type.fq)}) onDismissRequest else null"
   }
 
   /**
@@ -2206,7 +2283,7 @@ class Emitter(
       for (key in config.guestComputedDefaults.filter { it.substringBeforeLast('.') == ownerFq }) {
         for ((name, text) in GuestComputedDefaults.known.getValue(key)) {
           // A generated member of that name is an error stub only (a computed one replaces it); anything else is the config's mistake.
-          require(group.none { it.name == name && !(it is DefaultsMirror.Member.Factory && factories.filter { f -> f.decl.owner == simple && f.decl.name == name }.all { f -> f.error != null }) }) {
+          require(group.none { it.name == name && it !is DefaultsMirror.Member.Unsupported && !(it is DefaultsMirror.Member.Factory && factories.filter { f -> f.decl.owner == simple && f.decl.name == name }.all { f -> f.error != null }) }) {
             "guestComputedDefaults: $ownerFq.$name is already a generated member"
           }
           sb.append(text.prependIndent("  ")).append("\n\n")
@@ -2289,7 +2366,7 @@ class Emitter(
       if (places && fq.endsWith("Colors")) {
         // Design §51: called further out than the widget the colours are given to, it is made under that place's theme and content colour.
         append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? =\n")
-        append("  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, \"a ${fq.substringAfterLast('.')}\") { made() }\n\n")
+        append("  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, \"${article(fq.substringAfterLast('.'))} ${fq.substringAfterLast('.')}\") { made() }\n\n")
         append("@Composable\nprivate fun ${mirrorFq(fq)}.made(): $fq? = when (call.factory) {\n")
       } else {
         append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")
@@ -2409,6 +2486,7 @@ class Emitter(
           if (c.kind == ParamKind.SLOT) t.receiver?.let { append(", \"scope\": \"${mirrorFq(it.fq)}\"") }
           if (c.kind == ParamKind.SLOT && (c.param.hasDefault || t.nullable)) append(", \"optional\": true")
           if (c.slotArg != SlotArg.NONE) append(", \"slotArg\": \"${c.slotArg.name.lowercase()}\"")
+          if (c.slotArg == SlotArg.STATE) append(", \"slotArgType\": \"${mirrorFq(t.functionParams.single().fq)}\"")
           if (t.nullable && c.kind != ParamKind.SLOT) append(", \"nullable\": true")
           // MS4-34 slice 2b: the callback's arguments, in order, as the guest stub writes the types and with Compose's own
           // names where its declaration names them (`onValueChange: (newValue: String) -> Unit`). Always present for an
@@ -2462,8 +2540,9 @@ class Emitter(
         // (One with a default is left out instead, `onSuccess = null`: the canvas draws the image without it, §50.)
         w.params.any { it.kind == ParamKind.EVENT && !leftOutOfTheCanvas(it) && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } } -> "K11 event"
         // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
-        // (A nullable one, `scrollBehavior = null`, is drawn without it: the canvas takes the stub's default.)
-        w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable } -> "remote state"
+        // (A nullable one, `scrollBehavior = null`, is drawn without it, and so is a holder's default, `scaffoldState`, §58: the canvas
+        // takes the stub's default, a state at rest.)
+        w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable && it.param.type.fq !in TypeMap.stateHolders } -> "remote state"
         // Nor a text widget's `inlineContent` map (MS4-49): the canvas has no InlineTextContent to build from slot children.
         w.params.any { it.kind == ParamKind.SLOT && it.slotArg == SlotArg.INLINE } -> "inline content"
         else -> null
@@ -2493,15 +2572,15 @@ class Emitter(
             // value the owner measured, handed to the content under the author's own name for it (MS4-29: `Scaffold { innerPadding -> }`).
             val lambda = if (c.slotArg == SlotArg.PADDING) {
               "{ slotValue -> slots.Render(\"$n\", null, slotValue) }"
-            } else if (c.slotArg == SlotArg.PLACER) {
-              "{ _ -> slots.Render(\"$n\", null) }"
+            } else if (c.slotArg == SlotArg.PLACER || c.slotArg == SlotArg.STATE) {
+              "{ _ ->slots.Render(\"$n\", null) }"
             } else {
               "{ slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
             }
             // Parenthesised: after `if (…)` a bare `{ … }` is a block, not the lambda.
             // A slot the node leaves out that has a default (a tab row's indicator) gets the stub's own default, as a compiled call would.
-            val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && c.slotArg == SlotArg.NONE }
-            if (default != null) imports += expressionImports(default, d, mirror = true)
+            val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && (c.slotArg == SlotArg.NONE || c.slotArg == SlotArg.STATE) }
+            if (default != null) imports += expressionImports(default, d, mirror = true, inObject = false)
             args += "$n = ${when {
               // MS4-08: a slot the document does not have is one the screen left out (an explicit `null` does not ingest), so Compose's default.
               c.hostDefaultSlot -> "if (slots.has(\"$n\")) ($lambda) else ${TypeMap.SLOT_DEFAULT}"
@@ -2620,9 +2699,9 @@ class Emitter(
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
     // A call record (MS4-17d) has no document codec yet: the stub's default. Nor IME-action handlers (guest code).
     // A per-frame lambda (MS4-51b) has no document value either: guest code.
-    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.isTextFieldValue(t) || TypeMap.perFrameOf(t) != null || (t.fq in TypeMap.remoteState && t.nullable)) {
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.isTextFieldValue(t) || TypeMap.perFrameOf(t) != null || (t.fq in TypeMap.remoteState && t.nullable) || t.fq in TypeMap.stateHolders) {
       if (default == null) return missing
-      imports += expressionImports(default, d, mirror = true)
+      imports += expressionImports(default, d, mirror = true, inObject = false)
       return "($default)"
     }
     val read = when {
@@ -2641,7 +2720,7 @@ class Emitter(
     return when {
       default == null -> if (t.nullable) read else "$read ?: $missing"
       else -> {
-        imports += expressionImports(default, d, mirror = true)
+        imports += expressionImports(default, d, mirror = true, inObject = false)
         // An integer literal default (`0`) of a Long or Double parameter: converted, so the two branches agree.
         // Only a numeric literal is converted: `null` (a nullable parameter's default) has no `toLong()`.
         val numeric = Regex("""-?\d[\d_]*(\.\d+)?[fFlL]?""").matches(default.trim())

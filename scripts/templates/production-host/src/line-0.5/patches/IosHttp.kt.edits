@@ -1,15 +1,18 @@
 The 0.5 line's edits to the iOS host's IosHttp.kt, all in NSURLSessionHostHttp: level 2 of the HTTP service (bytes, repeated query names and
-headers, a size limit both ways), failures with a kind and a limit on time (docs/DEVICE_HOST.md, "What HostHttp carries"), as
-patches/OkHttpHostHttp.kt.edits on Android. HostFeatures.kt declares keliver.hostHttp@2 for it, and ios/KeliverHostHttpAnswer.kt reads the
-answer. Applied by scripts/keliver-line-edits.py; the 0.4 line's Keliver has none of these fields, and its host is unchanged.
+headers, a size limit both ways), failures with a kind and a limit on time; and level 3, a request that tells the guest how far it is
+(docs/DEVICE_HOST.md, "What HostHttp carries"), as patches/OkHttpHostHttp.kt.edits on Android. HostFeatures.kt declares keliver.hostHttp@2 and
+@3 for them, and ios/KeliverHostHttpAnswer.kt reads the answer and counts. Applied by scripts/keliver-line-edits.py; the 0.4 line's Keliver has none of these fields, and its host is unchanged.
 
 @@@FIND
 import dev.keliver.http.HttpResponse
 @@@WITH
+import dev.keliver.http.HostHttpProgressListener
+import dev.keliver.http.HttpProgressCounter
 import dev.keliver.http.HttpResponse
 import dev.keliver.http.bodyBytes
 import dev.keliver.http.hostHttpIdleTimeout
 import dev.keliver.http.queryPairs
+import dev.keliver.http.reporting
 import dev.keliver.http.responseOf
 import dev.keliver.http.servingRefusal
 import dev.keliver.http.splitSetCookie
@@ -39,6 +42,9 @@ import platform.Foundation.valueForHTTPHeaderField
  * URL, header or body. A whole request takes [timeout] at most, your
  * requestHeaders' answer included, and stops when the guest's caller does.
  *
+ * A guest that asks hears how far its request is (`keliver.hostHttp@3`): the
+ * bytes NSURLSession says it has sent, and the answer's as they come in.
+ *
  * Retries or certificate pinning: add them here — this is your code.
  */
 @@@END
@@ -64,9 +70,21 @@ import platform.Foundation.valueForHTTPHeaderField
 @@@END
 
 @@@FIND
+  override suspend fun execute(request: HttpRequest): HttpResponse {
+@@@WITH
+  override suspend fun execute(request: HttpRequest): HttpResponse = guestExchange(request, null)
+
+  override suspend fun executeWithProgress(request: HttpRequest, listener: HostHttpProgressListener): HttpResponse =
+    listener.reporting { counter -> guestExchange(request, counter) }
+
+  /** Counts in [counter] when the guest asked; a prefetched answer has nothing to count. */
+  private suspend fun guestExchange(request: HttpRequest, counter: HttpProgressCounter?): HttpResponse {
+@@@END
+
+@@@FIND
     return exchange(request, prefetchable = true)
 @@@WITH
-    return inTime { exchange(request, prefetchable = true) }
+    return inTime { exchange(request, prefetchable = true, counter) }
 @@@END
 
 @@@FIND
@@ -83,7 +101,7 @@ request -> inTime { exchange(request, prefetchable = false) } }
     withTimeoutOrNull(timeout) { exchange() }
       ?: throw HostHttpFailed(HostHttpFailureKind.Timeout, "no whole answer within $timeout").also { consoleLine("KeliverHost: ${it.message}") }
 
-  private suspend fun exchange(request: HttpRequest, prefetchable: Boolean): HttpResponse {
+  private suspend fun exchange(request: HttpRequest, prefetchable: Boolean, counter: HttpProgressCounter? = null): HttpResponse {
     request.servingRefusal(maxBodyBytes)?.let { refused(it) }
 @@@END
 
@@ -156,7 +174,7 @@ request -> inTime { exchange(request, prefetchable = false) } }
       headers = headers.filterKeys { !(appOwnsCredentials && it.lowercase() in RESPONSE_CREDENTIAL_HEADERS) },
     )
 @@@WITH
-    val answer = sendForAnswer(session, call, maxBodyBytes)
+    val answer = sendForAnswer(session, call, maxBodyBytes, counter)
     return request.responseOf(
       status = answer.status,
       headers = answer.headers

@@ -40,8 +40,8 @@ the project has adopted Keliver").
   `Crossfade`), focus, accessibility semantics, gestures such as `draggable` and `anchoredDraggable`, and Coil images.
   The running log lists each one.
 - **Checked against real Compose.** The same screens are drawn once by real Compose and once from a guest through
-  the protocol, and the pixels and the accessibility trees are compared. Of Google's own 695 Compose samples, 252 compile
-  as guest code; 237 of those can be drawn by the test, and 236 match real Compose in every pixel and in the
+  the protocol, and the pixels and the accessibility trees are compared. Of Google's own 695 Compose samples, 265 compile
+  as guest code; 250 of those can be drawn by the test, and 249 match real Compose in every pixel and in the
   accessibility tree. The other one draws random values. This runs on the JVM, not on a phone
   (keliver-compose-google-samples/report.md, 2026-12-25). Of our own samples, on the Android emulator on 2026-12-22 (CI
   run 50932998597), 549 had equal accessibility trees and 507 had equal pixels; 42 overlays are not compared because they
@@ -56,7 +56,8 @@ the project has adopted Keliver").
 - **Optional groups keep the app small.** Core, values and the core icons are always in. Coil images are in every new
   app. The date and time pickers, the overlays (dialogs, menus and sheets) and the extended icons are separate groups:
   the guest and the host must both have them. **A host's groups are fixed until its next store release**, so scaffold it
-  with `--overlays --pickers` unless you are sure (docs/QUICKSTART_0.5.md; #362, #385).
+  with `--overlays --pickers` unless you are sure (docs/QUICKSTART_0.5.md; #362, #385). The extended icons have no
+  scaffold flag: put the icon's `ImageVector` file in the app (docs/MOVING_A_COMPOSE_SCREEN.md).
 - **Your own components.** Annotate a composable of your own with `@KeliverAppComponent` and the build makes it
   available to your screens and to the editor (docs/USAGE.md, "App components"; #393).
 - **The editor.** The web editor reads Compose screens, shows their named states, and writes an edit back as a small
@@ -122,7 +123,7 @@ the detail):
    `BackHandler(enabled = nav.canPop) { nav.pop() }`, or keep it, one press pops once. A `BackHandler` that does something
    else must be inside a screen or after the host (#604).
 6. **Check saved state.** Mark your routes `@Serializable`, or the stack starts again after a rotation, and give a class
-   of your own in `rememberSaveable` a `Saver` (#596). An enum needs none (#623).
+   of your own in `rememberSaveable` a `Saver` (#596). An enum needs none (two rare cases do, and the log names them) (#623).
 7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
    is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
    `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a screen
@@ -217,7 +218,7 @@ wants that one thing:
   `Modifier.revealBack()` in a loading look with its own back button, and `KeliverNavIdle`.
 - The cached first frame: `Modifier.cachedFrame(...)`, `cached()` and `notCached()`.
 - Retained back stack: `LaunchedOnReturn`, `LaunchedWhileVisible`, `LaunchedOnceShown`.
-- Your data and native code: `KeliverHttp` for your API (`HostHttpFailed`, `withRequestTimeout`), `KeliverStorage` for
+- Your data and native code: `KeliverHttp` for your API (`HostHttpFailed`, `withRequestTimeout`, `withRequestProgress`), `KeliverStorage` for
   values on the device, and a bridge, one annotated interface, for anything else native, wired into the hosts and the
   editor by one line, `"bridgeModules"` in `keliver.portal.json` (docs/BRIDGES_HOWTO.md; #620). There is
   no `Context`, `viewModel()` or Hilt in a guest.
@@ -231,24 +232,31 @@ From docs/KNOWN_BUGS.md unless another source is named.
   - layout: `Layout {}`, `Modifier.layout`, alignment lines of your own, window insets read as numbers;
   - touch and scrolling: `pointerInput`, nested-scroll connections of your own, `Modifier.scrollable` over a state other
     than a `ScrollState`, an `Indication` or `InteractionSource` of your own;
-  - text: `inputTransformation`, a `VisualTransformation` of your own (format the text in `onValueChange`), measuring text
-    with `TextMeasurer.measure()`;
+  - text: an `inputTransformation` or `outputTransformation` (use a `String` or `TextFieldValue` field with a
+    `VisualTransformation`), measuring text with `TextMeasurer.measure()`;
   - themes and images: `dynamicLightColorScheme` and `dynamicDarkColorScheme`, `rememberAsyncImagePainter`;
-  - windows: a snackbar layout of your own, a `PopupPositionProvider` of your own;
+  - windows: a `PopupPositionProvider` of your own, the search bars around a `SearchBarState` (write
+    `SearchBar(inputField, expanded, onExpandedChange)`);
   - the phone: reading the clipboard, a `Context`;
   - Compose's experimental FlexBox, Grid and Style.
 
   (U48, U77, U78, U86; #338, #429, #455, #580, #581, #584, #594, #612.)
 - **Your screen code answers a moment later.** It runs beside the host, so an answer takes one round trip, normally a frame
-  or two. A text formatted in `onValueChange` shows first as typed, then formatted; a `collectIsPressedAsState()` changes
-  a little after the touch, while the ripple, which the host draws, does not wait (#584, #585). In a rare case a busy app
+  or two. A text formatted in `onValueChange` shows first as typed, then formatted. With a `VisualTransformation` of your
+  own, one or two characters of the same kind typed or deleted at the end are right at once; after a paste, or the first edit in the middle, separators can be
+  in the wrong place for that moment, and in a field that hides characters the new ones are masked or missing (U89, which
+  also names the rare filter that shows one in the clear: for a secret take `PasswordVisualTransformation`). A
+  `collectIsPressedAsState()` changes a little after the touch, while the ripple, which the host draws, does not wait
+  (#584, #585). In a rare case a busy app
   that clears a field gets its text back (U87), and a key typed while your code edits a `TextFieldState` can be lost
   (U74).
 - **What a screen saves has limits.** At most 128 KB for one screen area and 256 KB together. Nothing is kept across an
   update of the bundle, and nothing on iOS after the system ended the app, as in Compose Multiplatform (#596).
 - **Back on iOS** is a swipe from the leading edge. It works when the finger lifts; no picture follows the finger. Give
   each pushed screen a back button: people look for one (#598).
-- **A picker's `selectableDates` is asked ahead of time**, 24 months first; write the rule in a `remember` (U86).
+- **A picker's `selectableDates` is asked ahead of time**, 24 months first; write the rule in a `remember` (U86). **A sheet's
+  `confirmValueChange` is asked ahead too**, when the sheet opens and again whenever its answer may have changed: let it only
+  read and write Compose state, and do other work in `onDismissRequest` (docs/ADOPTER_NOTES_0.5.0.md) (#622).
 - **A frame of lag.** A visual that follows a drag reads guest state, which changes at least one guest frame after the
   finger moved. An `AnchoredDraggableState`'s offset read inside `Modifier.offset { … }` follows the drag on the host
   (#497); read anywhere else it is a frame late. A custom slot that branches on a host-owned field lags a moving
@@ -298,7 +306,7 @@ decided.
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
-are in the groups below; #432 to #519 and #555 to #625 have a section each at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
+are in the groups below; #432 to #519 and #555 to #631 have a section each at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
@@ -1162,7 +1170,7 @@ and #502 (main repaired after merge skew), #466 (local-maven lows), #475 (a rela
 samples in the corpus), #499 (U73 was the corpus harness), #501 (U70 tests), #516 and #519 (the speed spike and the
 first sections step, test and bench code).
 
-### Pull requests #555 to #625 (merged from 2026-12-22)
+### Pull requests #555 to #631 (merged from 2026-12-22)
 
 Written from the pull request texts. The lock levels these pull requests name in their texts were renumbered when they
 were merged together; the current ones are in `keliver-compose-generator/*.lock.json`, and the freeze resets them.
@@ -1336,7 +1344,45 @@ The last ones, merged through #624:
   quick back dismisses only a popup that is focusable (#624).
 - The report of two lazy items with one key names their indexes (#621). Compile messages say what to use today, and the
   agent guide has an example app with its test (#616). The generated copies of Compose's values in `dev.keliver.calls.*`
-  that no screen names need `@OptIn(KeliverGeneratedApi::class)` (#625). #614 is tests for the compatibility rules.
+  that no screen names need `@OptIn(KeliverGeneratedApi::class)`; screens use `dev.keliver.compose.*` and are not affected
+  (#625). #614 is tests for the compatibility rules.
+
+After #624 (#622, #626 and #628 have not been run on a phone):
+
+- **Sheets, menus, search and snackbars (#622).** `ModalBottomSheet(properties = …)`, `DropdownMenu(offset = …)`,
+  `rememberModalBottomSheetState(confirmValueChange = { … })`, `SearchBarDefaults.InputField(…)`, the `colors` of `SearchBar`
+  and `DockedSearchBar`, `BottomSheetDefaults.DragHandle(…)`, `BottomSheetScaffold(scaffoldState = …, snackbarHost = …)` with
+  `rememberBottomSheetScaffoldState` and `rememberStandardBottomSheetState`, a snackbar look of your own with
+  `SnackbarHost(state) { data -> Snackbar(data, …) }`, `SnackbarData` and `SnackbarVisuals`, `RichTooltip`'s elevations,
+  `TooltipDefaults.caretShape` and `caretSize`. Limits: `confirmValueChange` is asked ahead; a snackbar of your own appears one
+  round trip later; an `InputField` keeps the host's selection colours; the editor keeps the content of a sheet scaffold's
+  `snackbarHost = { state -> … }` as code.
+- **A `VisualTransformation` of your own (#626)** (a card number in groups, an amount with separators, a date with its
+  placeholder) works on `TextField`, `OutlinedTextField` and `BasicTextField` with a `String` or a `TextFieldValue`, written as
+  in Compose. The guest runs it seven times or more per keystroke, so it must be a pure function. One or two characters of the
+  same kind typed or deleted at the end are right at once; what a person sees until the guest has answered after any other edit
+  is in KNOWN_BUGS U89. Paragraph styles that cross in an `AnnotatedString` no longer crash the host: the later one is left
+  out and reported.
+- **Shapes, drawing and semantics (#625).** Every corner form of `RoundedCornerShape` and `CutCornerShape` in dp and percent
+  (`CutCornerShape(topStart = 8.dp)`, `RoundedCornerShape(topStartPercent = 50)`); a corner in pixels is a compile error.
+  `RoundRect` in drawing code is Compose's own class and takes Compose's `CornerRadius`; `Matrix`, `RenderEffect`,
+  `BlurEffect` and `OffsetEffect` are in `dev.keliver.compose.ui.graphics`. `ProgressBarRangeInfo(current, range, steps)`, and
+  the fields of `ProgressBarRangeInfo.Indeterminate`.
+- **A value of Compose that a screen cannot use names the replacement (#625)** in its compile error, its constructor included:
+  `ButtonColors(…)` says `ButtonDefaults.buttonColors(…)`, `GenericShape` says `RoundedCornerShape`.
+- **How far an upload or a download is (#628).** `withRequestProgress(onUpload, onDownload) { … }` around a request, as Ktor's
+  `onUpload` and `onDownload`, at most about ten calls a second. It needs a 0.5.0 host (`keliver.hostHttp@3`); on an older one
+  the request is made without it and the guest logs one line. A host with its own `HostHttpProvider` counts in
+  `executeWithProgress` through `listener.reporting { counter -> … }` (docs/USAGE.md, "How far an upload or a download is").
+- **Guides (#627).** docs/MOVING_A_COMPOSE_SCREEN.md shows how an iOS host registers your font and image, and what to write in
+  place of `dynamicLightColorScheme`. A new 0.5 app's `build.gradle` names navigation, overlays, pickers and HTTP as lines to
+  uncomment.
+- **One state on two widgets is one state (#629).** A drawer's, a sheet's, a pager's or a list's state given to two widgets is
+  one real state on the host, as in Compose. Before, back closed only one copy of an open drawer, and the next back left the
+  screen. A `BackHandler` inside a drawer's sheet or an open search bar comes first, as in Compose. What still differs is in
+  KNOWN_BUGS U90.
+- **A screen that is kept but not on show takes no back (#631).** Go on from a screen with its drawer or its search bar open:
+  back on the next screen is that screen's own.
 
 ## Keliver 0.4.1 - 2026-10-27
 

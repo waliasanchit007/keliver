@@ -79,6 +79,10 @@ internal object HostFeatures {
     // edits it (patches/OkHttpHostHttp.kt.edits, patches/IosHttp.kt.edits). If you replace HostHttp with your own, serve them all
     // (keliver-http's queryPairs, headerPairs, bodyBytes and responseOf do) or remove this line.
     "keliver.hostHttp@2",
+    // Its level 3: HostHttp counts a request's bytes for a guest that asks how far it is (requires level 2). If you replace
+    // HostHttp with your own, count in executeWithProgress (keliver-http's `reporting` does the rest) or remove this line: the
+    // requests are then made all the same, and the guest logs that no progress will come.
+    "keliver.hostHttp@3",
     // Key-value storage: HostStorage is bound, in the guest's own database (SqlHostStorage.kt).
     "keliver.hostStorage@1",
     // The back gesture's progress, for a guest that asks for it (none does yet): TreehouseContent forwards it on both platforms.

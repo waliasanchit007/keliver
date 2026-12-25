@@ -355,6 +355,8 @@ class FrameRuleEmitterTest {
         "ExtraFocusManager", "ExtraProgressSemantics", "ExtraDraggable", "ExtraNestedScroll",
         // Added to main after slice 1 was drafted (MS4-47 and the animated-content work): unannotated, so fail closed.
         "ExtraTransformable", "ExtraAnimatedContent", "ExtraCrossfade",
+        // §58: a message on show is data, so no recorded frame has one (`ExtraSnackbarHost` is recorded with nothing showing).
+        "ExtraSnackbar",
         // #455's anchoredDraggable and scrollable: hand-written, kept off like ExtraDraggable.
         "ExtraAnchoredDraggable", "ExtraScrollable",
         // MS4-48: shared elements are presentation, never replayable (design §42.1).

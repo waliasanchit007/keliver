@@ -100,7 +100,7 @@ public fun MultiMeasureLayout(modifier: Any? = null, content: Any?, measurePolic
 @dev.keliver.compose.KeliverErrorStub
 public fun RectRulers(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ScaleFactor` (function in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's scales are ContentScale's own. Use ContentScale.Crop, Fit, FillWidth, FillHeight, FillBounds, Inside or None, with Modifier.size for a fixed size or Modifier.scale for a factor.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ScaleFactor(scaleX: Any?, scaleY: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -186,9 +186,13 @@ public interface BeyondBoundsLayout
 @dev.keliver.compose.KeliverErrorStub
 public interface BeyondBoundsLayoutProviderModifierNode
 
-@Deprecated("Keliver: `FixedScale` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's scales are ContentScale's own. Use ContentScale.Crop, Fit, FillWidth, FillHeight, FillBounds, Inside or None, with Modifier.size for a fixed size or Modifier.scale for a factor.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class FixedScale private constructor()
+
+@Deprecated("Keliver: the guest's scales are ContentScale's own. Use ContentScale.Crop, Fit, FillWidth, FillHeight, FillBounds, Inside or None, with Modifier.size for a fixed size or Modifier.scale for a factor.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun FixedScale(value: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `HorizontalRuler` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -294,9 +298,13 @@ public class Ruler private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public interface RulerScope
 
-@Deprecated("Keliver: `ScaleFactor` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's scales are ContentScale's own. Use ContentScale.Crop, Fit, FillWidth, FillHeight, FillBounds, Inside or None, with Modifier.size for a fixed size or Modifier.scale for a factor.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ScaleFactor private constructor()
+
+@Deprecated("Keliver: the guest's scales are ContentScale's own. Use ContentScale.Crop, Fit, FillWidth, FillHeight, FillBounds, Inside or None, with Modifier.size for a fixed size or Modifier.scale for a factor.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ScaleFactor(packedValue: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `SubcomposeLayoutState` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

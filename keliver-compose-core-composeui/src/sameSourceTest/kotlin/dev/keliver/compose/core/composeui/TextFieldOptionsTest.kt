@@ -227,8 +227,6 @@ class TextFieldOptionsTest {
       ),
     )
     assertEquals(androidx.compose.foundation.text.KeyboardOptions.Default, replay(dev.keliver.compose.foundation.text.KeyboardOptions.Default))
-    assertEquals(androidx.compose.ui.text.input.PasswordVisualTransformation(), replay(dev.keliver.compose.ui.text.input.PasswordVisualTransformation()))
-    assertEquals(androidx.compose.ui.text.input.VisualTransformation.None, replay(dev.keliver.compose.ui.text.input.VisualTransformation.None))
   }
 
   /** Two guest fields; [actions] is the first one's `keyboardActions`, its IME action Next, the second field is plain. */
@@ -287,7 +285,7 @@ class TextFieldOptionsTest {
     GeneratedMismatches.reset()
     try {
       val unknown = dev.keliver.compose.wire.CallRecordWire(Json.parseToJsonElement("""{"call":99999,"args":{}}"""))
-      val wrongType = callRecordWire(dev.keliver.compose.ui.text.input.VisualTransformation.None)
+      val wrongType = callRecordWire(dev.keliver.compose.ui.text.input.ImeAction.Next)
       var tick by mutableStateOf(0)
       val made = mutableListOf<Any?>()
       setContent {

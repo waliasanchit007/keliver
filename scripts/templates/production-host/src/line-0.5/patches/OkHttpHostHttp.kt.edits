@@ -1,15 +1,19 @@
 The 0.5 line's edits to OkHttpHostHttp.kt: level 2 of the HTTP service (bytes, repeated query names and headers, a size limit both ways),
-failures with a kind, a limit on time, and a request that stops when its caller does (docs/DEVICE_HOST.md, "What HostHttp carries").
-HostFeatures.kt declares keliver.hostHttp@2 for it. The iOS host's are patches/IosHttp.kt.edits.
+failures with a kind, a limit on time, and a request that stops when its caller does; and level 3, a request that tells the guest how far
+it is (docs/DEVICE_HOST.md, "What HostHttp carries"). HostFeatures.kt declares keliver.hostHttp@2 and @3 for them. The iOS host's are
+patches/IosHttp.kt.edits.
 Applied by scripts/keliver-line-edits.py; the 0.4 line's Keliver has none of these fields, and its host is unchanged.
 
 @@@FIND
 import dev.keliver.http.HttpResponse
 @@@WITH
+import dev.keliver.http.HostHttpProgressListener
+import dev.keliver.http.HttpProgressCounter
 import dev.keliver.http.HttpResponse
 import dev.keliver.http.bodyBytes
 import dev.keliver.http.hostHttpIdleTimeout
 import dev.keliver.http.queryPairs
+import dev.keliver.http.reporting
 import dev.keliver.http.responseOf
 import dev.keliver.http.servingRefusal
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
@@ -36,6 +40,12 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.RequestBody
+import okio.Buffer
+import okio.BufferedSink
+import okio.BufferedSource
+import okio.ForwardingSink
+import okio.buffer
 @@@END
 
 @@@FIND
@@ -57,7 +67,35 @@ import kotlinx.coroutines.withTimeoutOrNull
  * as on iOS ([hostHttpFailed]); its message, which the guest gets, names no URL,
  * header or body. A whole request takes [timeout] at most, your client's retries
  * included, and stops when the guest's caller does.
+ *
+ * A guest that asks hears how far its request is (`keliver.hostHttp@3`): the
+ * bytes as the last interceptor hands them to the network, from 0 again when a
+ * retry or your `Authenticator` sends the body again, and the answer's as they
+ * are read.
  */
+@@@END
+
+@@@FIND
+    return chain.proceed(chain.request())
+@@@WITH
+    val request = chain.request()
+    val body = request.body
+    // Each attempt on the network counts for itself; before it (no connection yet) an interceptor of yours may still retry.
+    val counter = request.tag(HttpProgressCounter::class.java)?.takeIf { chain.connection() != null }
+    if (body == null || counter == null) return chain.proceed(request)
+    return chain.proceed(request.newBuilder().method(request.method, CountedBody(body, counter)).build())
+@@@END
+
+@@@FIND
+  override suspend fun execute(request: HttpRequest): HttpResponse = withContext(Dispatchers.IO) {
+@@@WITH
+  override suspend fun execute(request: HttpRequest): HttpResponse = exchange(request, null)
+
+  override suspend fun executeWithProgress(request: HttpRequest, listener: HostHttpProgressListener): HttpResponse =
+    listener.reporting { counter -> exchange(request, counter) }
+
+  /** Counts in [counter] when the guest asked; a prefetched answer has nothing to count. */
+  private suspend fun exchange(request: HttpRequest, counter: HttpProgressCounter?): HttpResponse = withContext(Dispatchers.IO) {
 @@@END
 
 @@@FIND
@@ -84,7 +122,7 @@ import kotlinx.coroutines.withTimeoutOrNull
     prefetched?.responseFor(request, checked.headers)?.let { return@withContext it }
     send(checked, request.body)
 @@@WITH
-    inTime { prefetched?.responseFor(request, checked.headers) ?: send(checked, request) }
+    inTime { prefetched?.responseFor(request, checked.headers) ?: send(checked, request, counter) }
 @@@END
 
 @@@FIND
@@ -158,7 +196,7 @@ withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } 
       ?: throw HostHttpFailed(HostHttpFailureKind.Timeout, "no whole answer within $timeout").also { Log.w(TAG, "${it.message}") }
 
   /** Sends what [check] allowed; a caller that is cancelled stops the request. */
-  private suspend fun send(checked: Checked, request: HttpRequest): HttpResponse {
+  private suspend fun send(checked: Checked, request: HttpRequest, counter: HttpProgressCounter? = null): HttpResponse {
 @@@END
 
 @@@FIND
@@ -184,6 +222,8 @@ withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } 
       checked.repeatedHeaders.forEach { addHeader(it.name, it.value) }
       // A body with no type is bytes of no type, and says so, as on iOS.
       if (contentType == null && bytes != null) header("Content-Type", "application/octet-stream")
+      // For sameAsChecked, which counts what goes out.
+      if (counter != null) tag(HttpProgressCounter::class.java, counter)
 @@@END
 
 @@@FIND
@@ -209,17 +249,17 @@ withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } 
       continuation.invokeOnCancellation { sent.cancel() }
       // Blocking, so in a thread of its own: this coroutine then ends as soon as it is cancelled.
       Dispatchers.IO.asExecutor().execute {
-        val answer = runCatching { sent.execute().use { read(it, request, method) } }
+        val answer = runCatching { sent.execute().use { read(it, request, method, counter) } }
         continuation.resumeWith(answer.recoverCatching { throw if (it is Exception) hostHttpFailed(it) else it })
       }
     }
   }
 
-  private fun read(response: Response, request: HttpRequest, method: String): HttpResponse =
+  private fun read(response: Response, request: HttpRequest, method: String, counter: HttpProgressCounter?): HttpResponse =
     request.responseOf(
       status = response.code,
       headers = response.headers.filterNot { (name, _) -> appOwnsCredentials && name.lowercase() in RESPONSE_CREDENTIAL_HEADERS },
-      body = bounded(response, method),
+      body = bounded(response, method, counter),
       decode = ::textIn,
     )
 
@@ -228,13 +268,25 @@ withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } 
     runCatching { Charset.forName(charset).newDecoder().decode(ByteBuffer.wrap(bytes)).toString() }.getOrNull()
 
   /** The answer's body, never holding more than [maxBodyBytes] of it. */
-  private fun bounded(response: Response, method: String): ByteArray {
+  private fun bounded(response: Response, method: String, counter: HttpProgressCounter?): ByteArray {
     val body = response.body ?: return ByteArray(0)
     // An answer to HEAD declares the size of a body it does not have.
-    if ((method == "HEAD" || body.contentLength() <= maxBodyBytes) && !body.source().request(maxBodyBytes + 1L)) {
+    val declared = if (method == "HEAD") 0 else body.contentLength()
+    if (declared <= maxBodyBytes && !body.source().fills(maxBodyBytes + 1L, declared, counter)) {
       return body.source().readByteArray()
     }
     throw HostHttpFailed(HostHttpFailureKind.TooLarge, "the answer is larger than $maxBodyBytes bytes").also { Log.w(TAG, "${it.message}") }
+  }
+
+  /** `request(byteCount)`: whether there are so many bytes, all of them read into the buffer. Counted as they come in. */
+  private fun BufferedSource.fills(byteCount: Long, declared: Long, counter: HttpProgressCounter?): Boolean {
+    if (counter == null) return request(byteCount)
+    counter.received(0, declared)
+    while (buffer.size < byteCount) {
+      if (!request(buffer.size + 1)) return false
+      counter.received(buffer.size, declared)
+    }
+    return true
   }
 @@@END
 
@@ -242,6 +294,38 @@ withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } 
 class HostHttpRefused(message: String) : IllegalArgumentException(message)
 @@@WITH
 class HostHttpRefused(why: String) : HostHttpFailed(HostHttpFailureKind.Refused, why.removePrefix("HostHttp refused: "))
+
+/** [body], saying in [counter] what the network has taken of it, from 0 at each attempt. */
+private class CountedBody(private val body: RequestBody, private val counter: HttpProgressCounter) : RequestBody() {
+  override fun contentType() = body.contentType()
+  override fun contentLength() = body.contentLength()
+  override fun isOneShot() = body.isOneShot()
+  override fun isDuplex() = body.isDuplex()
+
+  override fun writeTo(sink: BufferedSink) {
+    val total = contentLength()
+    var sent = 0L
+    counter.sent(sent, total)
+    val counted = object : ForwardingSink(sink) {
+      // A whole body arrives in one write: in parts, each counted once the network has taken it.
+      override fun write(source: Buffer, byteCount: Long) {
+        var left = byteCount
+        while (left > 0) {
+          val part = minOf(left, COUNTED_PART_BYTES)
+          super.write(source, part)
+          left -= part
+          sent += part
+          counter.sent(sent, total)
+        }
+      }
+    }.buffer()
+    body.writeTo(counted)
+    // A body may close the sink it is given, as OkHttp's own gzip example does: that wrote, and counted, all there was.
+    if (counted.isOpen) counted.emit()
+  }
+}
+
+private const val COUNTED_PART_BYTES = 16 * 1024L
 
 /**
  * What [e], thrown by the client or by one of the app's interceptors, is to the guest: a kind, and [e]'s class. Its message

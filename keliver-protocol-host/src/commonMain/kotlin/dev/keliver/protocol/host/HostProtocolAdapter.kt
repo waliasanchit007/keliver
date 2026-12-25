@@ -31,6 +31,7 @@ import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.widget.ChangeListener
+import dev.keliver.widget.GuestContainer
 import dev.keliver.widget.Widget
 import dev.keliver.widget.WidgetSystem
 import kotlin.native.ObjCName
@@ -86,8 +87,14 @@ public class HostProtocolAdapter<W : Any>(
 
   private var closed = false
 
+  /** The container, until this guest's first changes: an adapter is one guest, however that one came to replace another. */
+  private var startsIn: GuestContainer? = container as? GuestContainer
+
   override fun sendChanges(changes: List<UiChange>) {
     check(!closed)
+    // With the changes, not when this adapter is made: until then the guest before it may still be on screen.
+    startsIn?.guestStarting()
+    startsIn = null
 
     @Suppress("NAME_SHADOWING")
     val changes = applyReuse(changes)
@@ -237,6 +244,7 @@ public class HostProtocolAdapter<W : Any>(
 
     // Break the reference to the widget system (Swift objects on iOS). Upstream Redwood #2899.
     widgetSystem = null
+    startsIn = null
   }
 
   private fun poolOrDetach(removedNode: ProtocolNode<W>) {

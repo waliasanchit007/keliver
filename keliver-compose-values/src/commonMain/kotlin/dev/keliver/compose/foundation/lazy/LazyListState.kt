@@ -36,6 +36,7 @@ import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireMismatches
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -123,7 +124,15 @@ public class LazyListState(
       LazyListStateMembers.LastScrolledForward,
       LazyListStateMembers.LastScrolledBackward,
     ),
-  ).apply { whenGone(LazyListStateMembers.IsScrollInProgress) { JsonPrimitive(false) } }
+  ).apply {
+    whenGone(LazyListStateMembers.IsScrollInProgress) { JsonPrimitive(false) }
+    secondWidget = {
+      WireMismatches.reportOnce(LazyListState::class) {
+        "one LazyListState is on two lists at the same time. Each list scrolls on its own, and the state tells the position of " +
+          "whichever moved last. Give each list a rememberLazyListState() of its own"
+      }
+    }
+  }
 
   // Where the host's state of the list that shows this one starts, and which of the states shown at that place this is ([shownAt]).
   private var turn = 0

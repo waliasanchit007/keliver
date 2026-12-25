@@ -481,19 +481,16 @@ public class SnackbarHostState(public val remote: RemoteObject) {
     remote.onHostReport(report)
   }
 
-  @Deprecated("Keliver: `SnackbarHostState.currentSnackbarData` (SnackbarData?) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val currentSnackbarData: Nothing get() = error("not remote")
+  private val shown = ShownSnackbars(remote, field = 3, performAction = 5, dismiss = 6)
 
-  /** `showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)` on the host's state; returns when the host's call returns. */
-  public suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false, duration: dev.keliver.compose.material3.SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite): dev.keliver.compose.material3.SnackbarResult = (remote.call(1, kotlinx.serialization.json.buildJsonObject {
-      put("message", kotlinx.serialization.json.JsonPrimitive(message))
-      put("actionLabel", if (actionLabel == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(actionLabel))
-      put("withDismissAction", kotlinx.serialization.json.JsonPrimitive(withDismissAction))
-      put("duration", kotlinx.serialization.json.JsonPrimitive(duration.name))
-    }))?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SnackbarResult.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SnackbarResult.entries.first()
+  /** The snackbar the host shows now, as last reported (observed from the first read), or null. */
+  public val currentSnackbarData: SnackbarData? get() = shown.current
 
-  @Deprecated("Keliver: `SnackbarHostState.showSnackbar` takes an argument type (`visuals`: SnackbarVisuals), which does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public fun showSnackbar(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
+  /** As Compose's; returns when the message has left. Each call is a message of its own, also when two say the same. */
+  public suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false, duration: dev.keliver.compose.material3.SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite): dev.keliver.compose.material3.SnackbarResult = shown.show(4, message, actionLabel, withDismissAction, duration)
+
+  /** As Compose's, with a message object of the app's own: the host shows its four values, and [currentSnackbarData] has the object itself. */
+  public suspend fun showSnackbar(visuals: SnackbarVisuals): SnackbarResult = shown.show(4, visuals)
 }
 
 /**

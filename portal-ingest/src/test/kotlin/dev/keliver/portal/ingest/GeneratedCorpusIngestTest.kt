@@ -152,7 +152,8 @@ class GeneratedCorpusIngestTest {
       // `onDismissRequest = { }` is not an action (151 -> 153), and a Popup that passes everything matches neither overload (52 -> 54: its
       // `offset`, an IntOffset, is not in the value table, or the same `{ }`).
       // Baselines (§52): + the ten samples of alignByBaseline, alignBy, paddingFromBaseline and paddingFrom: 30 widgets, no new RawCode.
-      functions = 502,
+      // Design §58: + the text field with `SearchBarDefaults.inputFieldColors(…)`: 1 function, 1 widget, read whole.
+      functions = 503,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
@@ -168,7 +169,7 @@ class GeneratedCorpusIngestTest {
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
       // MS4-29 (slot parameter): Scaffold's two samples (S286, S287) read their `{ padding -> Column(Modifier.padding(padding)) { … } }`
       // content: widgets 1093 -> 1101, "is outside the Compose ingest subset" 2 -> 0.
-      widgets = 1265,
+      widgets = 1266,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not an action" to 153,
@@ -200,13 +201,17 @@ class GeneratedCorpusIngestTest {
       // (MS4-29: the editor's value table reading a call record as a factory's argument).
       // MS4-29d: the position provider's `positioning` (a call record named through its alias) reads: the three TooltipBox rows are gone.
       // MS4-17h2 on top: + `exposedDropdownSize`'s two samples (an `onExpandedChange = { }` is not an action).
-      functions = 38,
+      // Design §58: + the search bar with `SearchBarDefaults.colors(…)`: its `onExpandedChange = { _ -> }` is not an action (25 -> 26), so
+      // only the column around it counts. The explicit BottomSheetScaffold passes the new `snackbarHost`: one more slot node, whose
+      // `{ state -> … }` stays code; everything else of that sample reads as before. No other sample moved (compared one by one).
+      functions = 39,
       // MS4-29 (slot parameter): BottomSheetScaffold's two samples (S005, S006) read their `{ padding -> … }` content: 118 -> 126.
       // MS4-08: the explicit one passes its `sheetDragHandle` (a slot and its Text): 128.
-      widgets = 128,
+      widgets = 130,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
-        "is not an action" to 25,
+        "is not an action" to 26,
+        "other: slot parameter `_` of `snackbarHost` is a state of the screen's; only a PaddingValues slot parameter is read" to 1,
       ),
     ),
     "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),

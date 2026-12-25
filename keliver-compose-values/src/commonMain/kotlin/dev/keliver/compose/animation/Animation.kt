@@ -84,7 +84,7 @@ public fun InfiniteTransition.animateColor(
 ): State<Color> = infiniteColorReference(initialValue, targetValue, animationSpec, label)
 
 @Deprecated(
-  "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet (Gate B-e). " +
+  "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet. " +
     "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect, which needs " +
     "@OptIn(KeliverGuestClockedAnimation::class) because it sends one change over the bridge per frame.",
   level = DeprecationLevel.ERROR,

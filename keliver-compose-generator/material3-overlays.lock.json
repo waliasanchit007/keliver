@@ -1,6 +1,6 @@
 {
   "group": "material3-overlays",
-  "level": 8,
+  "level": 9,
   "nextWidgetTag": 14,
   "nextModifierTag": 3,
   "widgets": {
@@ -100,7 +100,8 @@
         "topBar.present": 18,
         "content.padding": 19,
         "content.paddingReport": 20,
-        "sheetDragHandle.passed": 21
+        "sheetDragHandle.passed": 21,
+        "scaffoldState.report": 22
       },
       "since": 2,
       "wire": {
@@ -121,7 +122,10 @@
         "content.padding": 2,
         "content.paddingReport": 2,
         "sheetDragHandle": 8,
-        "sheetDragHandle.passed": 8
+        "sheetDragHandle.passed": 8,
+        "scaffoldState": 9,
+        "snackbarHost": 9,
+        "scaffoldState.report": 9
       },
       "defaults": {
         "containerColor": "MaterialTheme.colorScheme.surface",
@@ -156,9 +160,11 @@
         "shape": 2,
         "tonalElevation": 2,
         "shadowElevation": 2,
-        "content": 2
+        "content": 2,
+        "colors": 9
       },
       "defaults": {
+        "colors": "SearchBarDefaults.colors()",
         "shadowElevation": "SearchBarDefaults.ShadowElevation",
         "shape": "SearchBarDefaults.dockedShape",
         "tonalElevation": "SearchBarDefaults.TonalElevation"
@@ -192,10 +198,12 @@
         "shadowElevation": 2,
         "border": 2,
         "content": 2,
-        "properties": 7
+        "properties": 7,
+        "offset": 9
       },
       "defaults": {
         "containerColor": "MenuDefaults.containerColor",
+        "offset": "DpOffset(0.dp, 0.dp)",
         "properties": "HostDefaultPopupProperties;host:omit",
         "shadowElevation": "MenuDefaults.ShadowElevation",
         "shape": "MenuDefaults.shape",
@@ -324,12 +332,14 @@
         "sheetState.report": 2,
         "contentWindowInsets": 6,
         "dragHandle": 8,
-        "dragHandle.passed": 8
+        "dragHandle.passed": 8,
+        "properties": 9
       },
       "defaults": {
         "containerColor": "BottomSheetDefaults.ContainerColor",
         "contentColor": "contentColorFor(containerColor)",
         "contentWindowInsets": "dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda;host:dev.keliver.compose.core.composeui.insetsDefault({ BottomSheetDefaults.windowInsets })",
+        "properties": "ModalBottomSheetProperties()",
         "scrimColor": "BottomSheetDefaults.ScrimColor",
         "shape": "BottomSheetDefaults.ExpandedShape",
         "sheetMaxWidth": "BottomSheetDefaults.SheetMaxWidth"
@@ -359,9 +369,11 @@
         "tonalElevation": 2,
         "shadowElevation": 2,
         "content": 2,
-        "windowInsets": 6
+        "windowInsets": 6,
+        "colors": 9
       },
       "defaults": {
+        "colors": "SearchBarDefaults.colors()",
         "shadowElevation": "SearchBarDefaults.ShadowElevation",
         "shape": "SearchBarDefaults.inputFieldShape",
         "tonalElevation": "SearchBarDefaults.TonalElevation",
@@ -456,12 +468,16 @@
         "colors": 3,
         "text": 3,
         "title.present": 3,
-        "action.present": 3
+        "action.present": 3,
+        "tonalElevation": 9,
+        "shadowElevation": 9
       },
       "defaults": {
         "colors": "TooltipDefaults.richTooltipColors()",
         "maxWidth": "TooltipDefaults.richTooltipMaxWidth",
-        "shape": "TooltipDefaults.richTooltipContainerShape"
+        "shadowElevation": "3.dp",
+        "shape": "TooltipDefaults.richTooltipContainerShape",
+        "tonalElevation": "0.dp"
       }
     }
   },
@@ -540,7 +556,15 @@
         "partialExpand()": "kotlin.Unit",
         "show()": "kotlin.Unit",
         "hide()": "kotlin.Unit",
-        "@init.skipPartiallyExpanded": "kotlin.Boolean"
+        "@init.skipPartiallyExpanded": "kotlin.Boolean",
+        "@init.confirmValueChange": "(androidx.compose.material3.SheetValue)->kotlin.Boolean",
+        "@init.initialValue": "androidx.compose.material3.SheetValue",
+        "@init.skipHiddenState": "kotlin.Boolean"
+      },
+      "defaults": {
+        "@init.confirmValueChange": "{ true }",
+        "@init.initialValue": "SheetValue.PartiallyExpanded",
+        "@init.skipHiddenState": "true"
       }
     },
     "androidx.compose.material3.TooltipState": {

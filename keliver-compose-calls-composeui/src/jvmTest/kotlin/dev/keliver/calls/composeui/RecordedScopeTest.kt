@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Offset as HostOffset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Rect as HostRect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Size as HostSize
 import androidx.compose.ui.graphics.BlendMode as HostBlendMode
@@ -493,6 +494,30 @@ class RecordedScopeTest {
       drawRect(color = HostColor.Blue, topLeft = HostOffset(60f, 60f), size = HostSize(size.width / 4, size.height / 4))
     }
     assertEquals(0, differing(commands, native), "differing pixels")
+  }
+
+  /** A screen's `RoundRect` is Compose's own, as its `CornerRadius` is: whatever made it, the host has an equal one. */
+  @Test fun aRoundRectIsComposesOwn() {
+    val rect = Rect(1f, 2f, 30f, 40f)
+    val a = CornerRadius(8f)
+    val b = CornerRadius(0.1f, 6.5f)
+    val c = CornerRadius(3f, 0f)
+    val sent = listOf(
+      RoundRect(rect, a),
+      RoundRect(1f, 2f, 30f, 40f, b),
+      RoundRect(1f, 2f, 30f, 40f, 4f, 5f),
+      RoundRect(rect, a, b, c),
+      RoundRect(rect, topRight = a),
+      RoundRect(1f, 2f, 30f, 40f, a, c, b, a),
+      RoundRect(1f, 2f, 30f, 40f, bottomLeftCornerRadius = b),
+      RoundRect(1f, 2f, 30f, 40f),
+      RoundRect.Zero,
+    )
+    val path = Path().apply { sent.forEach { addRoundRect(it) } }
+    val received = Json.parseToJsonElement(path.recorded.toString()).jsonArray.map {
+      GeneratedReplay.replay(it.jsonObject.getValue("a").jsonObject.getValue("roundRect"))
+    }
+    assertEquals<List<Any>>(sent, received)
   }
 
   /** H3: a `Path` reused across re-recordings (`remember { Path() }` + `reset()`) does not grow, and keeps its fill type. */

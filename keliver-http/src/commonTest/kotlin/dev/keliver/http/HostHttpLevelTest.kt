@@ -209,9 +209,9 @@ class HostHttpLevelTest {
   @Test fun aHostRefusesWhatItCannotServeWhole() {
     assertNull(HttpRequest("GET", "/a").servingRefusal())
     assertNull(everything.servingRefusal())
-    val newer = wire.decodeFromString(HttpRequest.serializer(), """{"method":"GET","path":"/a","level":3,"new":1}""")
+    val newer = wire.decodeFromString(HttpRequest.serializer(), """{"method":"GET","path":"/a","level":4,"new":1}""")
     assertEquals(
-      "HostHttp refused: the request needs level 3 of the HTTP service, and this host has level 2",
+      "HostHttp refused: the request needs level 4 of the HTTP service, and this host has level 3",
       newer.servingRefusal()?.message,
     )
     // A host's own, lower limit; and none above the service's.

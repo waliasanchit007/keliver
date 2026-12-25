@@ -117,14 +117,20 @@ class ContainersTest {
     assertFalse("this." in member, member)
   }
 
-  /** The host draws the member with the state of the box around it (the box hands its real state down its slots), else its own. */
-  @Test fun theHostCallsTheMemberWithTheStateOfTheEnclosingBox() {
+  /** §32.1: the member and the box around it, a drawer and its sheet: each asks the one creator, which gives both the same real state. */
+  @Test fun everyWidgetThatTakesAStateAsksTheCreatorThatSharesIt() {
     val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
     assertTrue("androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(" in host)
-    assertTrue("val state = (hostedState(p_state as dev.keliver.compose.remote.RemoteObjectWire) as? androidx.compose.material3.pulltorefresh.PullToRefreshState) ?: GeneratedRemoteObjects.hostPullToRefreshState(" in host)
-    assertTrue("indicator = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) {" in host)
-    // Only the widget whose slots hold an object member's state class hands its state down: no other widget's output changes.
-    assertEquals(2, Regex("""ProvideHostedState\(""").findAll(host).count(), "the box's two slots only")
+    fun takers(creator: String) = Regex("""= GeneratedRemoteObjects\.$creator\(p_\w+ as""").findAll(host).count()
+    assertEquals(2, takers("hostPullToRefreshState"), "the box and its indicator")
+    assertEquals(4, takers("hostDrawerState"), "two drawers and two sheets")
+    // A rule of the creators, not of some pairs: every creator of every group goes through the shared state.
+    for (group in listOf("core" to "core", "material3-pickers" to "material3pickers", "material3-overlays" to "material3overlays")) {
+      val remote = File("../keliver-compose-${group.first}-composeui/src/commonMain/kotlin/dev/keliver/compose/${group.second}/composeui/GeneratedRemote.kt").readText()
+      val creators = Regex("""fun host\w+State\(wire: RemoteObjectWire""").findAll(remote).count()
+      assertTrue(creators > 0, group.first)
+      assertEquals(creators, Regex("""return hostedRemoteState\(wire, """).findAll(remote).count(), group.first)
+    }
   }
 
   /** A type the guest declares for real (a remote object's value enum, a generated scope) gets no placeholder beside it. */

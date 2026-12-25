@@ -4,6 +4,9 @@
 
 package dev.keliver.compose.ui.graphics
 
+/** Compose's `androidx.compose.ui.graphics.BlurEffect` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
+public typealias BlurEffect = dev.keliver.calls.compose.ui.graphics.BlurEffect
+
 /** Compose's `androidx.compose.ui.graphics.ClipOp` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias ClipOp = dev.keliver.calls.compose.ui.graphics.ClipOp
 
@@ -32,6 +35,28 @@ public fun LayerOutsets(
   horizontal: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.ui.graphics.LayerOutsets = dev.keliver.calls.compose.ui.graphics.LayerOutsets(vertical = vertical, horizontal = horizontal)
 
+/** Compose's `androidx.compose.ui.graphics.Matrix` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
+public typealias Matrix = dev.keliver.calls.compose.ui.graphics.Matrix
+
+/** `androidx.compose.ui.graphics.Matrix#<init>(values:FloatArray)`, recorded: the host makes the same call (lock tag 413). */
+public fun Matrix(
+): dev.keliver.calls.compose.ui.graphics.Matrix = dev.keliver.calls.compose.ui.graphics.Matrix()
+
+/** Compose's `androidx.compose.ui.graphics.OffsetEffect` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
+public typealias OffsetEffect = dev.keliver.calls.compose.ui.graphics.OffsetEffect
+
+/** `androidx.compose.ui.graphics.OffsetEffect#<init>(renderEffect:RenderEffect?,offset:Offset)`, recorded: the host makes the same call (lock tag 414). */
+public fun OffsetEffect(
+  renderEffect: dev.keliver.calls.compose.ui.graphics.RenderEffect?,
+  offset: androidx.compose.ui.geometry.Offset,
+): dev.keliver.calls.compose.ui.graphics.OffsetEffect = dev.keliver.calls.compose.ui.graphics.OffsetEffect(renderEffect = renderEffect, offset = offset)
+
+/** `androidx.compose.ui.graphics.OffsetEffect(offsetX:Float,offsetY:Float)`, recorded: the host makes the same call (lock tag 415). */
+public fun OffsetEffect(
+  offsetX: kotlin.Float,
+  offsetY: kotlin.Float,
+): dev.keliver.calls.compose.ui.graphics.OffsetEffect = dev.keliver.calls.compose.ui.graphics.OffsetEffect(offsetX = offsetX, offsetY = offsetY)
+
 /** Compose's `androidx.compose.ui.graphics.PaintingStyle` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias PaintingStyle = dev.keliver.calls.compose.ui.graphics.PaintingStyle
 
@@ -40,6 +65,9 @@ public typealias PathOperation = dev.keliver.calls.compose.ui.graphics.PathOpera
 
 /** Compose's `androidx.compose.ui.graphics.PointMode` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias PointMode = dev.keliver.calls.compose.ui.graphics.PointMode
+
+/** Compose's `androidx.compose.ui.graphics.RenderEffect` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
+public typealias RenderEffect = dev.keliver.calls.compose.ui.graphics.RenderEffect
 
 /** Compose's `androidx.compose.ui.graphics.TransformOrigin` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias TransformOrigin = dev.keliver.calls.compose.ui.graphics.TransformOrigin

@@ -5,9 +5,6 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlinx.serialization.json.JsonElement
@@ -297,6 +294,7 @@ internal object DrawerStateRemote : RemoteDispatcher<androidx.compose.material3.
 /** Host dispatcher for `androidx.compose.material3.SnackbarHostState`: reads a field and runs a command on the real state, by tag. */
 internal object SnackbarHostStateRemote : RemoteDispatcher<androidx.compose.material3.SnackbarHostState> {
   override fun read(state: androidx.compose.material3.SnackbarHostState, member: Int): JsonElement? = when (member) {
+    3 -> snackbarDataToJson(state.currentSnackbarData)
     else -> null
   }
 
@@ -306,6 +304,9 @@ internal object SnackbarHostStateRemote : RemoteDispatcher<androidx.compose.mate
           val durationSent = args["duration"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { it.jsonPrimitive.content.let { n -> androidx.compose.material3.SnackbarDuration.entries.firstOrNull { it.name == n } ?: run { reportFailure("unknown enum entry '$n' for androidx.compose.material3.SnackbarDuration"); return null } } }
           if (durationSent == null) state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean) else state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean, duration = durationSent)
         }.name)
+      4 -> showGuestSnackbar(state, args)
+      5 -> onShownSnackbar(state, args) { performAction() }
+      6 -> onShownSnackbar(state, args) { dismiss() }
       else -> null
     }
   }
@@ -423,15 +424,12 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostPagerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.pager.PagerState? {
     if (wire.type != 1) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.foundation.pager.rememberPagerState(
+    return hostedRemoteState(wire, PagerStateRemote, report, reportStart = true, compareBy = compareLayout(14)) { init ->
+      androidx.compose.foundation.pager.rememberPagerState(
             initialPage = ((wire.init["initialPage"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
             initialPageOffsetFraction = ((wire.init["initialPageOffsetFraction"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(-0.5f, 0.5f),
-            pageCount = { ((init.value["pageCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
+            pageCount = { ((init()["pageCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
       )
-      RemoteHostReporting(wire, state, PagerStateRemote, reportStart = true, report = report, compareBy = compareLayout(14))
-      state
     }
   }
 
@@ -439,14 +437,11 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostLazyGridState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.lazy.grid.LazyGridState? {
     if (wire.type != 2) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState(
+    return hostedRemoteState(wire, LazyGridStateRemote, report, reportStart = true, compareBy = compareLayout(11)) {
+      androidx.compose.foundation.lazy.grid.rememberLazyGridState(
             initialFirstVisibleItemIndex = ((wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
             initialFirstVisibleItemScrollOffset = ((wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
-      RemoteHostReporting(wire, state, LazyGridStateRemote, reportStart = true, report = report, compareBy = compareLayout(11))
-      state
     }
   }
 
@@ -454,14 +449,11 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostLazyStaggeredGridState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState? {
     if (wire.type != 3) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState(
+    return hostedRemoteState(wire, LazyStaggeredGridStateRemote, report, reportStart = true, compareBy = compareLayout(11)) {
+      androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState(
             initialFirstVisibleItemIndex = ((wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
             initialFirstVisibleItemScrollOffset = ((wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
-      RemoteHostReporting(wire, state, LazyStaggeredGridStateRemote, reportStart = true, report = report, compareBy = compareLayout(11))
-      state
     }
   }
 
@@ -469,13 +461,10 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostSwipeToDismissBoxState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SwipeToDismissBoxState? {
     if (wire.type != 9) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
+    return hostedRemoteState(wire, SwipeToDismissBoxStateRemote, report) {
+      androidx.compose.material3.rememberSwipeToDismissBoxState(
             initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.SwipeToDismissBoxValue.Settled
       )
-      RemoteHost(wire, state, SwipeToDismissBoxStateRemote, report)
-      state
     }
   }
 
@@ -483,14 +472,11 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostSliderState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SliderState? {
     if (wire.type != 10) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberSliderState(
+    return hostedRemoteState(wire, SliderStateRemote, report) {
+      androidx.compose.material3.rememberSliderState(
             value = (wire.init["value"] as? JsonPrimitive)?.floatOrNull ?: 0f,
             steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
-      RemoteHost(wire, state, SliderStateRemote, report)
-      state
     }
   }
 
@@ -498,15 +484,12 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostRangeSliderState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.RangeSliderState? {
     if (wire.type != 11) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberRangeSliderState(
+    return hostedRemoteState(wire, RangeSliderStateRemote, report) {
+      androidx.compose.material3.rememberRangeSliderState(
             activeRangeStart = ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f),
             activeRangeEnd = maxOf(((wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f).coerceIn(0f, 1f), ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f)),
             steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
-      RemoteHost(wire, state, RangeSliderStateRemote, report)
-      state
     }
   }
 
@@ -514,14 +497,11 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostTopAppBarState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TopAppBarState? {
     if (wire.type != 12) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberTopAppBarState(
+    return hostedRemoteState(wire, TopAppBarStateRemote, report) {
+      androidx.compose.material3.rememberTopAppBarState(
             initialHeightOffset = (wire.init["initialHeightOffset"] as? JsonPrimitive)?.floatOrNull ?: 0f,
             initialContentOffset = (wire.init["initialContentOffset"] as? JsonPrimitive)?.floatOrNull ?: 0f
       )
-      RemoteHost(wire, state, TopAppBarStateRemote, report)
-      state
     }
   }
 
@@ -529,13 +509,10 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostDrawerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DrawerState? {
     if (wire.type != 13) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberDrawerState(
+    return hostedRemoteState(wire, DrawerStateRemote, report) {
+      androidx.compose.material3.rememberDrawerState(
             initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.DrawerValue.entries.first()
       )
-      RemoteHost(wire, state, DrawerStateRemote, report)
-      state
     }
   }
 
@@ -543,10 +520,8 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostSnackbarHostState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SnackbarHostState? {
     if (wire.type != 14) return null
-    return key(wire.id) {
-      val state = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
-      RemoteHost(wire, state, SnackbarHostStateRemote, report)
-      state
+    return hostedRemoteState(wire, SnackbarHostStateRemote, report) {
+      androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
     }
   }
 
@@ -554,13 +529,10 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostPullToRefreshState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.pulltorefresh.PullToRefreshState? {
     if (wire.type != 15) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState(
+    return hostedRemoteState(wire, PullToRefreshStateRemote, report) {
+      androidx.compose.material3.pulltorefresh.rememberPullToRefreshState(
             
       )
-      RemoteHost(wire, state, PullToRefreshStateRemote, report)
-      state
     }
   }
 
@@ -568,13 +540,10 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostWideNavigationRailState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.WideNavigationRailState? {
     if (wire.type != 16) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberWideNavigationRailState(
+    return hostedRemoteState(wire, WideNavigationRailStateRemote, report) {
+      androidx.compose.material3.rememberWideNavigationRailState(
             initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.WideNavigationRailValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.WideNavigationRailValue.Collapsed
       )
-      RemoteHost(wire, state, WideNavigationRailStateRemote, report)
-      state
     }
   }
 
@@ -582,14 +551,11 @@ internal object GeneratedRemoteObjects {
   @Composable
   fun hostCarouselState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.carousel.CarouselState? {
     if (wire.type != 17) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.carousel.rememberCarouselState(
+    return hostedRemoteState(wire, CarouselStateRemote, report, reportStart = true) { init ->
+      androidx.compose.material3.carousel.rememberCarouselState(
             initialItem = ((wire.init["initialItem"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
-            itemCount = { ((init.value["itemCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
+            itemCount = { ((init()["itemCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
       )
-      RemoteHostReporting(wire, state, CarouselStateRemote, reportStart = true, report = report)
-      state
     }
   }
 

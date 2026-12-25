@@ -10,6 +10,7 @@ import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.PlainTooltip as OnScopePlainTooltip
 import androidx.compose.material3.RichTooltip as OnScopeRichTooltip
 import androidx.compose.material3.SearchBarDefaults
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import dev.keliver.Modifier as KeliverModifier
@@ -74,6 +76,8 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
   override fun dragHandlePresent(dragHandlePresent: kotlin.Boolean?) { if (p_dragHandlePresent != dragHandlePresent) { p_dragHandlePresent = dragHandlePresent; version++ } }
   private var p_contentWindowInsets: Any? = null
   override fun contentWindowInsets(contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_contentWindowInsets != contentWindowInsets) { p_contentWindowInsets = contentWindowInsets; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.material3.ModalBottomSheetProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   private var p_windowBack: (() -> Unit)? = null
   override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
@@ -91,6 +95,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
       val contentWindowInsets = (p_contentWindowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toInsetsLambda() ?: dev.keliver.compose.core.composeui.insetsDefault({ BottomSheetDefaults.windowInsets })
+      val properties = (p_properties as dev.keliver.compose.material3.ModalBottomSheetProperties?)?.toCompose() ?: ModalBottomSheetProperties()
       RegisterHostSheetMotion(sheetState)
       GeneratedWindow(p_windowBack) {
       when {
@@ -107,6 +112,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
         tonalElevation = tonalElevation,
         scrimColor = scrimColor,
         contentWindowInsets = contentWindowInsets,
+        properties = properties,
         content = { this@ComposeUiGenModalBottomSheet1.content.RenderPlace(this, window = true) },
       )
         else ->
@@ -123,6 +129,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
         scrimColor = scrimColor,
         dragHandle = if (p_dragHandlePresent == true) ({ this@ComposeUiGenModalBottomSheet1.dragHandle.RenderPlace(null, window = true) }) else null,
         contentWindowInsets = contentWindowInsets,
+        properties = properties,
         content = { this@ComposeUiGenModalBottomSheet1.content.RenderPlace(this, window = true) },
       )
       }
@@ -138,7 +145,15 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_scaffoldState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_scaffoldState == null || p_scaffoldState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_scaffoldState as? androidx.compose.material3.BottomSheetScaffoldState)?.atFrameOrigin(p_scaffoldState as? dev.keliver.compose.remote.RemoteObjectWire) == true
   override val sheetContent: ScopedChildren = ScopedChildren()
+  private var p_scaffoldState: Any? = null
+  override fun scaffoldState(scaffoldState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_scaffoldState != scaffoldState) { p_scaffoldState = scaffoldState; version++ } }
+  private var p_scaffoldStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scaffoldStateReport(scaffoldStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scaffoldStateReport = scaffoldStateReport }
   private var p_sheetPeekHeight: Any? = null
   override fun sheetPeekHeight(sheetPeekHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_sheetPeekHeight != sheetPeekHeight) { p_sheetPeekHeight = sheetPeekHeight; version++ } }
   private var p_sheetMaxWidth: Any? = null
@@ -161,6 +176,7 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
   override val topBar: ScopedChildren = ScopedChildren()
   private var p_topBarPresent: Boolean? = null
   override fun topBarPresent(topBarPresent: kotlin.Boolean) { if (p_topBarPresent != topBarPresent) { p_topBarPresent = topBarPresent; version++ } }
+  override val snackbarHost: ScopedChildren = ScopedChildren()
   private var p_containerColor: Any? = null
   override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
   private var p_contentColor: Any? = null
@@ -174,6 +190,8 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
+      val bottomSheetState_scaffoldState = (p_scaffoldState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scaffoldState -> GeneratedRemoteObjects.hostSheetState(w_scaffoldState) { r -> (p_scaffoldStateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } }
+      val scaffoldState = if (bottomSheetState_scaffoldState == null) androidx.compose.material3.rememberBottomSheetScaffoldState() else androidx.compose.material3.rememberBottomSheetScaffoldState(bottomSheetState = bottomSheetState_scaffoldState)
       val sheetPeekHeight = (p_sheetPeekHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomSheetDefaults.SheetPeekHeight
       val sheetMaxWidth = (p_sheetMaxWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomSheetDefaults.SheetMaxWidth
       val sheetShape = (p_sheetShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: BottomSheetDefaults.ExpandedShape
@@ -184,11 +202,13 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
       val sheetSwipeEnabled = (p_sheetSwipeEnabled as kotlin.Boolean?) ?: true
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.surface
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      h_scaffoldState = scaffoldState
       when {
         p_sheetDragHandlePresent == null ->
       androidx.compose.material3.BottomSheetScaffold(
         sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.RenderPlace(this, window = false) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetScaffold1),
+        scaffoldState = scaffoldState,
         sheetPeekHeight = sheetPeekHeight,
         sheetMaxWidth = sheetMaxWidth,
         sheetShape = sheetShape,
@@ -198,6 +218,7 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
         sheetShadowElevation = sheetShadowElevation,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (p_topBarPresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.topBar.RenderPlace(null, window = false) }) else null,
+        snackbarHost = { _ -> this@ComposeUiGenBottomSheetScaffold1.snackbarHost.RenderPlace(null, window = false) },
         containerColor = containerColor,
         contentColor = contentColor,
         content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.RenderPlace(null, window = false) } },
@@ -206,6 +227,7 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
       androidx.compose.material3.BottomSheetScaffold(
         sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.RenderPlace(this, window = false) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetScaffold1),
+        scaffoldState = scaffoldState,
         sheetPeekHeight = sheetPeekHeight,
         sheetMaxWidth = sheetMaxWidth,
         sheetShape = sheetShape,
@@ -216,6 +238,7 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
         sheetDragHandle = if (p_sheetDragHandlePresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.sheetDragHandle.RenderPlace(null, window = false) }) else null,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (p_topBarPresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.topBar.RenderPlace(null, window = false) }) else null,
+        snackbarHost = { _ -> this@ComposeUiGenBottomSheetScaffold1.snackbarHost.RenderPlace(null, window = false) },
         containerColor = containerColor,
         contentColor = contentColor,
         content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.RenderPlace(null, window = false) } },
@@ -340,6 +363,8 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
   override fun expanded(expanded: kotlin.Boolean) { if (p_expanded != expanded) { p_expanded = expanded; version++ } }
   private var p_onDismissRequest: Any? = null
   override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  private var p_offset: Any? = null
+  override fun offset(offset: dev.keliver.compose.ui.unit.DpOffset?) { if (p_offset != offset) { p_offset = offset; version++ } }
   private var p_scrollState: Any? = null
   override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
   private var p_properties: Any? = null
@@ -363,6 +388,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
     if (p_expanded !== Unset) {
       val expanded = (p_expanded as kotlin.Boolean)
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
+      val offset = (p_offset as dev.keliver.compose.ui.unit.DpOffset?)?.toCompose() ?: DpOffset(0.dp, 0.dp)
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: MenuDefaults.shape
@@ -377,6 +403,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1),
+        offset = offset,
         scrollState = scrollState,
         shape = shape,
         containerColor = containerColor,
@@ -390,6 +417,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1),
+        offset = offset,
         scrollState = scrollState,
         properties = properties,
         shape = shape,
@@ -464,6 +492,8 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
   override fun onExpandedChange(onExpandedChange: ((kotlin.Boolean) -> Unit)?) { if (p_onExpandedChange != onExpandedChange) { p_onExpandedChange = onExpandedChange; version++ } }
   private var p_shape: Any? = null
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SearchBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_tonalElevation: Any? = null
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_shadowElevation: Any? = null
@@ -471,6 +501,8 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
   private var p_windowInsets: Any? = null
   override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -478,6 +510,7 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
       val expanded = (p_expanded as kotlin.Boolean)
       val onExpandedChange = (p_onExpandedChange as ((kotlin.Boolean) -> Unit)?) ?: { _ -> }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SearchBarDefaults.inputFieldShape
+      val colors = (p_colors as dev.keliver.compose.material3.SearchBarColors?)?.toCompose() ?: SearchBarDefaults.colors()
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.ShadowElevation
       val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: SearchBarDefaults.windowInsets
@@ -487,10 +520,11 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
         onExpandedChange = onExpandedChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSearchBar1),
         shape = shape,
+        colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         windowInsets = windowInsets,
-        content = { this@ComposeUiGenSearchBar1.content.RenderPlace(this, window = false) },
+        content = { ContentBack(p_windowBack) { this@ComposeUiGenSearchBar1.content.RenderPlace(this, window = false) } },
       )
     }
   }
@@ -510,11 +544,15 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
   override fun onExpandedChange(onExpandedChange: ((kotlin.Boolean) -> Unit)?) { if (p_onExpandedChange != onExpandedChange) { p_onExpandedChange = onExpandedChange; version++ } }
   private var p_shape: Any? = null
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SearchBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_tonalElevation: Any? = null
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_shadowElevation: Any? = null
   override fun shadowElevation(shadowElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_shadowElevation != shadowElevation) { p_shadowElevation = shadowElevation; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -522,6 +560,7 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
       val expanded = (p_expanded as kotlin.Boolean)
       val onExpandedChange = (p_onExpandedChange as ((kotlin.Boolean) -> Unit)?) ?: { _ -> }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SearchBarDefaults.dockedShape
+      val colors = (p_colors as dev.keliver.compose.material3.SearchBarColors?)?.toCompose() ?: SearchBarDefaults.colors()
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.ShadowElevation
       androidx.compose.material3.DockedSearchBar(
@@ -530,9 +569,10 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
         onExpandedChange = onExpandedChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDockedSearchBar1),
         shape = shape,
+        colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
-        content = { this@ComposeUiGenDockedSearchBar1.content.RenderPlace(this, window = false) },
+        content = { ContentBack(p_windowBack) { this@ComposeUiGenDockedSearchBar1.content.RenderPlace(this, window = false) } },
       )
     }
   }
@@ -660,6 +700,10 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.RichTooltipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_shadowElevation: Any? = null
+  override fun shadowElevation(shadowElevation: dev.keliver.compose.ui.unit.Dp) { if (p_shadowElevation != shadowElevation) { p_shadowElevation = shadowElevation; version++ } }
   override val text: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
@@ -671,6 +715,8 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
       val maxWidth = (p_maxWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TooltipDefaults.richTooltipMaxWidth
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TooltipDefaults.richTooltipContainerShape
       val colors = (p_colors as dev.keliver.compose.material3.RichTooltipColors?)?.toCompose() ?: TooltipDefaults.richTooltipColors()
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 3.dp
       val receiver = nearestScope(scope, androidx.compose.material3.TooltipScope::class) as? androidx.compose.material3.TooltipScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.RichTooltip", "androidx.compose.material3.TooltipScope", scope) else receiver.OnScopeRichTooltip(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipScopeRichTooltip1),
@@ -680,6 +726,8 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
         maxWidth = maxWidth,
         shape = shape,
         colors = colors,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
         text = { this@ComposeUiGenTooltipScopeRichTooltip1.text.RenderPlace(null, window = false) },
       )
     }

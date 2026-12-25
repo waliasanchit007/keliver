@@ -1163,9 +1163,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
   stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be
   read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list (a 0.5.x row in docs/MS4_PLAN.md, with the `contentPadding` factories).
-- **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
-  passing one state to two fields shows typing in neither of the other (remote objects have one host state per
-  widget, `RemoteObject.kt`); nothing detects it.
+- **One state, two fields (review L4): FIXED by §32.1.** Each renderer made its own host state for a `TextFieldState` wire, so
+  typing in one field did not show in the other. Both fields now have the one real state, as in Compose.
 - **A `TextFieldState` edited while its field is hidden (review M2)** updates the guest's copy only (the
   command is not sent when no field is bound, `RemoteObject.isBound`), and the wire's `init` carries the text and
   selection into the host state of the field when it is shown again. The commands still queued from when the field
@@ -1558,9 +1557,8 @@ the alpha.
   - `ExposedDropdownMenuBox` needs its scope too (MS4-17b).
   - `TopAppBarScrollBehavior` stays excluded (Gate B part b, nested scrolling): the app bars take no `scrollBehavior`
     yet, so the collapse-on-scroll gate is open.
-  - Not crossing yet (error stubs typed `Any?`): `DialogProperties`, `PopupProperties`, `ModalBottomSheetProperties`,
-    `DpOffset` (DropdownMenu's `offset`), `SearchBarColors`, `WindowInsets`. `BottomSheetScaffold`'s `scaffoldState`
-    waits for G1.
+  - What did not cross here crosses since: the window properties and `WindowInsets` (§55, level 6), `SearchBarColors`,
+    `BottomSheetScaffold`'s `scaffoldState` and `DropdownMenu`'s `offset` (§58, which lists what the overlay widgets still lack).
 
 ## 30. MS4-17d: call records as a widget's own parameter (text-field input options)
 
@@ -1602,9 +1600,8 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `values.lock.json` (200, 201, 641), which the core group's level does not capture, so MS4-23's manifest must carry
   the values level (it matters for `*Defaults` arguments the same way). The MS4-23 row says so.
 - **Not generated.** A call record as a modifier's parameter, as a nullable widget parameter, or as a `*Defaults`
-  factory's argument: dropped or an error stub with a message naming this section. A guest's own
-  `VisualTransformation` implementation (card or phone formatting) is not supported either: format in
-  `onValueChange` (follow-up: a type-specific message).
+  factory's argument: dropped or an error stub with a message naming this section. (A guest's own
+  `VisualTransformation`, card or phone formatting, was not supported here either; since §59 it is.)
 - **IME-action handlers are bound, not recorded (`keyboardActions`).** A handler is guest code, so it cannot ride in a
   record. `TypeMap.actionBinding` makes the parameter a binding, as a remote object's state is (MS4-43): the guest's
   stub binds the value (`rememberKeyboardActionsBinding`, core-compose's `KeyboardActionBindings.kt`) and sends
@@ -1800,8 +1797,9 @@ A password on a `TextFieldState` (the `TextFieldState` overloads take no `visual
   keeps `contentWindowInsets` as the host's (window insets are Gate B part b's).
 - **Snackbar and drawers need nothing new.** `DrawerState`, `SnackbarHostState`, `SwipeToDismissBoxState` and
   `PullToRefreshState` were already remote objects (MS4-43); the widgets that take them make their corpus entries
-  full ("as the state of …"). `SnackbarHost`'s `snackbar` slot takes a `SnackbarData` (no mirror), so it is the host's
-  default snackbar; the guest passes the message, action label and dismiss action to `showSnackbar`. The corpus exempts
+  full ("as the state of …"). `SnackbarHost(state)` draws the host's
+  default snackbar; the guest passes the message, action label and dismiss action to `showSnackbar` (its `snackbar` slot, an app's
+  own look, crosses since §58). The corpus exempts
   `SnackbarHost` (its required state has no native twin to build in a generated sample); `ContainersTest` is its gate
   (both samples write `remember { SnackbarHostState() }` since §53).
 - **rv-395 L5: the host replay names a public owner member.** A factory default that names a public member of its own
@@ -1825,9 +1823,8 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
     the error overload is gone. A guest that passes no indicator composes the default one as a child, which the host draws.
     A guest built before this level (core 20) sent no indicator and now draws none: the lock is unfrozen until 0.5.0.
   - *Host.* The member's renderer calls `Owner.member(…)`. It takes a `PullToRefreshState`, which must be the state of the box it sits
-    in (a second real state would not follow the gesture), so a widget that takes a state class an object-member widget also takes hands
-    its real state down its slots (`ProvideHostedState`, a composition local keyed by the guest's id: two guests in one process both
-    have an `r1`) and the member finds it (`hostedState`), or makes its own when stray. Only `PullToRefreshBox`'s output changed.
+    in (a second real state would not follow the gesture). Built here as a hand-down through the box's slots; since §32.1 every
+    remote state is one real state per guest state, and the hand-down is gone.
   - *A branching indicator is no K7 error.* The task text expected one; `indicator` is Compose's plain `BoxScope.() -> Unit` (K3), and a
     guest reading `state.distanceFraction` in it is an observed field of the remote state (one frame behind). Gated
     (`aCustomIndicatorThatBranchesOnTheStateFollowsTheRealPull`). A slot parameterised by a state (Slider's `thumb`) stays K7.
@@ -1848,6 +1845,7 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   so a state created at `StartToEnd` reads it from the first frame. `confirmValueChange` and `positionalThreshold` (K13/K12)
   stay host-only: passing one is a compile error. §34's K13 rule (a semantics action answers `true`) does not carry over: a
   `confirmValueChange` that always said yes is no veto, so deciding the change in the guest stays the advice.
+  (A modal sheet's `confirmValueChange` crosses since §58, which can do this one too.)
 
 (§33 is MS4-23's gate and §34 MS4-45's semantics; this remainder belongs to §32.)
 
@@ -1971,7 +1969,7 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
-  `ProgressBarRangeInfo` whose range is not a call record, so the guest sends the numbers and the host calls Compose's
+  `ProgressBarRangeInfo` whose range was not a call record then (it is since §60), so the guest sends the numbers and the host calls Compose's
   `progressSemantics`. The two overloads are the two Google samples' gate.
 - **No host-feature flag.** Unlike the draw modifiers (`keliver.recordedDraw@1`), an old host that does not know tag 511 or 512
   skips the modifier, reports it as any unknown modifier, and draws the rest: a missing semantics node is not a wrong picture.
@@ -2098,12 +2096,77 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   their capture; the two `#explicit` samples are listed as unobservable); `TooltipsTest` (core-composeui, JVM) shows the rich
   tooltip, taps its action (which reaches the guest, which dismisses the real state and shows the plain one) and compares both
   images with native Compose: 0 differing pixels. `RichTooltip`'s colours, shape, max width and caret are not pixel-tested
-  (the popup is not in the corpus capture; the pixel test uses the defaults), nor is a non-null `caretShape`.
+  (the popup is not in the corpus capture; the pixel test uses the defaults). The arrow and the elevations are, since §58.
 - **Not done: `ExposedDropdownMenuBox`.** Its content scope is a sealed class whose menu is a *member* composable
   (`ExposedDropdownMenuBoxScope.ExposedDropdownMenu`; member widgets are not supported), its `Modifier.menuAnchor` is a scoped
   modifier of a based group (a based group has widgets only; core's `applyScoped` would have to dispatch to the group), and
   both take the `ExposedDropdownMenuAnchorType` call record, which factories do not. Each is a generator change of its own
   (member widgets; cross-group scoped modifiers; call records as widget arguments). It stays an error stub with its reason.
+
+### 32.1 One guest state is one real state on the host (`fix/shared-host-state`)
+
+A guest state object (`rememberDrawerState()`, `rememberPagerState()`, …) crosses as a `RemoteObjectWire` with an id. Until 0.5.0 every
+WIDGET that took it made a real state of its own. Seen on an emulator: `ModalNavigationDrawer(drawerState = drawer, drawerContent = {
+ModalDrawerSheet(drawer) { … } })` had one state in the drawer and one in the sheet. Material's back handler is in the sheet, so back closed
+the sheet's copy, which nobody sees; the drawer stayed open and the next back left the screen under it.
+
+The rule, for every remote class and not for a list of pairs: **the widgets of one root that take the same guest state (class and id) use
+one real state.** The generated host creator calls `hostedRemoteState(wire, dispatcher, report) { init -> <Compose's own factory> }`
+(`SharedRemoteState.kt`).
+
+- *Who makes it.* The first widget that composes with the id. A stray sheet (no drawer around it) is simply the first.
+- *How long it lives.* Until the last widget that takes it leaves. A widget joins while it composes and leaves when the change is
+  applied, so `if (keyboard) TimeInput(time) else TimePicker(time)` keeps the one state through the swap. When no widget has it for a
+  frame or longer, the next one starts from the guest's `init`, which is the last value the guest was told (as before).
+- *Commands and reports run once.* One place is the reporter (the oldest). It runs the guest's commands and reports the fields. When it
+  leaves, the next oldest takes over: it says at once where the state is, and for a command that is still on the wire but already
+  finished it repeats the answer instead of running it again (`outcomes`). A command still running at the hand-over is cancelled with its
+  widget and run again by the next one: a snackbar that is showing goes on showing in the new host. Not `scrollBy` and `animateScrollBy`:
+  run again they would go too far, so the caller's coroutine is told the scroll was cancelled, and it stops where it was. (In Compose the
+  scroll belongs to the state and goes on.) If no widget takes the state at that moment, nobody can tell the guest anything: a widget that
+  takes it later runs what is still on the wire from the start.
+- *A widget on its way out is not the reporter.* `AnimatedContent` and `Crossfade` go on drawing the old content while it leaves, from
+  widgets the guest has removed: nothing they report arrives, and no command comes to them. So a widget of the new content reports from the
+  start, however old the other one is (`LocalContentLeaving`), and the old one's `init` no longer counts.
+- *`init` lambdas* (`pageCount`) read the newest `init`, whichever widget brought it.
+- *Answers given ahead* (`confirmValueChange`, §58.3) are the newest too, and "this answer was used" goes to the guest through the widget
+  that is the reporter then (`HostedStateScope`, the receiver of the lambda that makes the state). The widget that made the state may be
+  gone: a sheet in `if (wide) … else …` kept refusing after the draft was discarded, and its question reached nobody.
+- *A rule that a factory updates in the widget's composition* (the date pickers' `selectableDates`, the only one) follows the newest `init`
+  too: the pickers get the real state behind a wrapper that reads the rule from there (`HostDatePickers.kt`). The state itself stays, so the
+  chosen day, the shown month and the input mode do. A new answer is a new rule object, because Compose remembers each day by the object it
+  asked.
+- *Not across roots.* A guest composition's root has its own registry (`HostRemoteObjects`), so two guests that both have an `r1` never meet.
+- *Not across guests in one root.* Every guest counts its ids from `r1`, and one container shows many guests: an update in place, another
+  app loaded in it, another try after a crash, a development reload, a start from the stored copy followed by the network's version, a view
+  bound again. What they have in common is that each is a new `HostProtocolAdapter`, which takes the old widgets out and puts the new ones in
+  within one frame. So the adapter tells the container before its first changes (`GuestContainer.guestStarting`), and
+  `ComposeWidgetChildren` gives everything below it new `RootObjects` for each guest: this registry, the shared scroll states, the held
+  commands, the focus requesters and the nested-scroll connections. A guest's container is a root of its own inside another guest's, too.
+- *The class* is the dispatcher object, not the class tag: tags repeat between the groups (`PagerState` and `DatePickerState` are both 1).
+- `AnchoredDraggableState`, `TextFieldState`, `FocusRequester` and a top app bar's scroll behaviour go through the same function;
+  `ScrollState` had its own (`sharedScrollState`, §45.9). The slot hand-down PullToRefreshBox used is gone.
+
+**What stays apart: two lists that show one `LazyListState` at the same time.** The guest composes only the rows a list shows, so each list
+has a window of its own and a host state that belongs to it. Each scrolls on its own and the guest's log says so once. One list that
+moves in the tree keeps its position (it starts where the state was last reported).
+
+**Back inside a drawer's sheet or a search bar.** Their own back handler is around their content, so in Compose a `BackHandler` inside is
+newer and goes first. The generator's `contentBack` list (`core.json`: the modal and the dismissible drawer sheet; `material3-overlays.json`:
+`SearchBar`, `DockedSearchBar`) gives such a widget the hidden `windowBack` event of §55, and the host takes back inside the `content` slot
+(`ContentBack`), where a handler written there would be. So Compose's exception holds too: a `DockedSearchBar` that is expanded from its
+first composition has its own back first, because Material's handler comes after the content. It is not a window: its focus, its keyboard and what it saves are the screen's. `PermanentDrawerSheet` has no back of its
+own, so a handler inside it is one of the screen's, as before.
+
+Content that is not on show takes no back there (`ContentBack` asks what a window asks before it opens). And where a host goes back on its own
+(`LocalHostBackDispatcher`, a retained stack), the entry must not allow it while such a widget is open or a handler in a drawer's sheet is
+enabled: the host's callback would be the newest and pop the screen under an open drawer. So the guest's `WindowBack` tells the screen
+around it (`KeliverOwnBackDispatcher`, which keliver-nav's entries provide). A collapsed search bar tells nothing: Compose does not compose
+its content.
+
+No lock line changed; the only new thing on the wire is that hidden event on these four widgets. Compared with native Compose in one source
+(`SharedStateTest`: the same screen and steps on both, then the values the screen reads and every text's place), through the back dispatcher
+(`WindowBackTest`) and with one guest after another in one container (`GuestReplacedTest`).
 
 ## 33. MS4-23: the compatibility gate for the generated API (`keliver.compose`)
 
@@ -3924,8 +3987,8 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   (the group config's `perFrameFields`, MS4-51b) so a drag-following lambda is host-evaluated each frame instead of one guest frame late.
   Not in this slice.
 - **`Modifier.scrollable(ScrollState, orientation, …)`** (`ExtraScrollable`, tag 517) is Compose's own `scrollable` on the host over the real
-  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. One host state per widget: the same guest `ScrollState` on two widgets
-  scrolls two host states, and the guest cannot read its `value` (U64 (16)). Other states still give §41's K13 error.
+  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. The same guest `ScrollState` on two widgets is one host state
+  since §45.9 (`sharedScrollState`; U64 (16)). Other states still give §41's K13 error.
 - **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
   from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
 - **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made
@@ -4762,8 +4825,8 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    A held selection that the guest's answer would overwrite wins when the text is the same (it is newer), and when the guest reformatted the text it stays beside its character, if that survived.
    **The caret of a `String` field**, whose guest has none: at the end it stays at the end when the guest's text differs (`123456` formatted to `12345-6`: after the 6. Compose keeps the offset, so its caret is
    before the 6 and the next digit goes there: on purpose not copied), anywhere else it keeps its offset, as Compose's does.
-8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays); the transformed text is never what crosses. So `PasswordVisualTransformation()` works, and an app's
-   own `VisualTransformation { … }` does not compile: the host would have to call it while it draws. Format the text in `onValueChange` instead (a `TextFieldValue` field lets the app say where the caret goes).
+8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays): `PasswordVisualTransformation()` works. What the user types and the guest answers is always the
+   original text. An app's own `VisualTransformation { … }` did not compile here; since §59 the guest runs it and its result crosses beside the text.
 9. **The code.** `ReconciledText` is one class for both: the `String` fields are the same class with `values = false` (they report text changes only; their tests are unchanged), the
    value fields use `currentValue`; the rules of both are `TextFieldMachine`'s (point 4), `ReconciledText` is its place in a composition. The generator routes by the parameter's type: `TypeMap.isTextFieldValue` (property, event argument, `replayEmpty`).
    The three overloads are lock entries with `value.answered` like the `String` ones (appended tags; core level 35 -> 36). Tests: `ReconciledValueTest` (the class, a manual frame),
@@ -4809,7 +4872,7 @@ started at; there is no `since`: naming a form raises no level, and `keliver-loc
 values', keliver-nav's and core-compose's `commonMain`). Thirteen forms are named: `per-frame` v2 and `per-frame-layer` v2 (`PerFrameForm`, `PerFrameLayerForm`), `animation-spec` v1 (`AnimationSpecWire`),
 `animated-ref` v1 (`AnimatedRefCodec`), `enter-exit-transition` v1 (the codecs), `style-wire` v1 (`StyleWireCheck`: `SpanStyle`, `ParagraphStyle`, brushes), `annotated-string` v1 (`AnnotatedStringWire`),
 `keyboard-actions` v1 (`KeyboardActionsWire`), `call-record` v1 (`CallRecordWire`: `{"call":tag,"on":…,"args":{…}}`), `defaults-call` v1 (`DefaultsCall`: `{"f":n,"a":{…}}`),
-`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`). (Named since, by the change that added it: `lazy-runs` v1, §56.)
+`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`). (Named since, by the change that added it: `lazy-runs` v1, §47.)
 (The first version of this item named seven; the review found the other six, among them one whose module was outside `--forms-source`.)
 
 **The rule for what is a form, and what is left out.** A form is a grammar that a guest's hand-written code writes into a string or JSON property and a host parses, and that no lock lists the parts of. Left out:
@@ -4889,7 +4952,7 @@ A second pass in the same test reads top-level and extension FUNCTIONS: `guest-f
 | Family (the other class) | Types | What a screen written with Compose's imports gets | Where the call record reaches a screen's signature | Compiles? | After the freeze |
 |---|---|---|---|---|---|
 | **ONE class by adoption** (hand-written class, the generator uses it for the calls) | `TextRange`, `TextFieldValue` (45.2), **`AnnotatedString`** (this item) | the one class | none: the record class is gone | yes | done |
-| **ONE class by alias** (the stub is gone, the call record is named by Compose's name) | `ContentDataType`, `CollectionInfo`, `CollectionItemInfo`, `InputTextSuggestionState`, `LiveRegionMode`, `ProgressBarRangeInfo`, `ClipOp`, `CompositingStrategy`, `LayerOutsets`, `PaintingStyle`, `PathOperation`, `PointMode`, `TransformOrigin`, `VertexMode` (+ the 12 aliased before; `PathFillType` was one until §54) | the alias | the semantics, graphicsLayer and draw members take them | yes (`semantics { liveRegion = LiveRegionMode.Polite }`, `transformOrigin = TransformOrigin(0.5f, 0f)` did not) | done |
+| **ONE class by alias** (the stub is gone, the call record is named by Compose's name) | `ContentDataType`, `CollectionInfo`, `CollectionItemInfo`, `InputTextSuggestionState`, `LiveRegionMode`, `ProgressBarRangeInfo`, `ClipOp`, `CompositingStrategy`, `LayerOutsets`, `PaintingStyle`, `PathOperation`, `PointMode`, `TransformOrigin`, `VertexMode` (+ the 12 aliased before; `PathFillType` was one until §54; `Matrix`, `RenderEffect`, `BlurEffect` and `OffsetEffect` since §60) | the alias | the semantics, graphicsLayer and draw members take them | yes (`semantics { liveRegion = LiveRegionMode.Polite }`, `transformOrigin = TransformOrigin(0.5f, 0f)` did not) | done |
 | **stub** (81): an ERROR stub beside the call record | `Path`, `PathEffect`, `RenderEffect`, `BlurEffect`, `OffsetEffect`, `Shader`, `Matrix`, `ColorMatrix`, `GraphicsLayerScope`, the `Flex*`/`Grid*` layout family, `Constraints`, `DpOffset`/`DpSize`/`DpRect`/`IntRect`/`Velocity`, `Float*Spec`, `DragHandle*`, … (the list file has all) | a compile error that says why (a stub is `@Deprecated(ERROR)` with the reason) | `Path`, `PathEffect`, `RenderEffect`, `Matrix`, `GraphicsLayerScope` are in the draw and graphicsLayer members; the rest are only in call-record signatures | **no** for a screen that names one of these | **additive**: an alias replaces the stub (config, as the 15 above); a stub is outside the dumps, so nothing that compiles changes. (Exception: a stub that is a PROPERTY type or a parameter of a defaulted member follows the rule of the values row.) |
 | **values** (84, and `PathFillType` since §54: an icon's paths hold it, and `Path.fillType` takes that class and records its call, as `StrokeCap` does; it costs a record class no screen meets): a real class in keliver-compose-values beside the call record | `Brush`, `ColorFilter`, `BlendMode`, `Shape` (+ `RoundedCornerShape`, `CutCornerShape`, `CornerSize`), `DrawStyle`, `Stroke`, `StrokeCap`, `TextStyle`, `TextOverflow`, `SpanStyle`, `ParagraphStyle`, `Alignment`, `ContentScale`, the 23 `*Colors`/`*Elevation`, `ColorScheme`, `Typography`, `Shapes`, `IntOffset`, `IntSize`, the text `style/` and `font/` families, the animation specs, `DrawScope` (a constants-only placeholder) | the values class, which the widget parameters take | **`DrawScope`'s members** (`drawRect(brush: calls.Brush, style: calls.DrawStyle, colorFilter, blendMode)`, `drawText(style: calls.TextStyle, overflow)`), `graphicsLayer`'s `shape`, `blendMode`, `colorFilter`, and `semantics { shape }`; nothing else (the `*Colors` and the rest are in call-record signatures only) | yes for a widget parameter; **no** for `drawRect(brush = Brush.verticalGradient(…))`, `drawRect(style = Stroke(2f))`, `semantics { shape = RoundedCornerShape(8.dp) }`, and for `fun DrawScope.helper()` called inside a `drawBehind {}` | **a break if the member types change after the freeze, and NOT additive as "added overloads"**: see "Why added overloads are wrong" below. **DECIDED (maintainer, 2026-12-23): the members take the values classes BEFORE the freeze** (branch `feat/drawing-compose-types`, stacked on this one) |
 | **core-compose** (9): a real hand-written class in core-compose (`Indication` is the values module's since §46) | `FlowRowOverflow`, `FlowColumnOverflow`, `WindowInsets`, `KeyboardActions`, `TextAutoSize`, `DrawerValue`, `SnackbarResult`, `SwipeToDismissBoxValue`, `WideNavigationRailValue` | the core class, which the widget parameters take | none | yes | harmless: no signature takes the record; the record class stays public API (see "what to decide") |
@@ -4931,8 +4994,8 @@ What is safe either way: an app that is already built (the bundle carries its ow
 
 **What an app author must write that Compose does not have (this item): nothing.** `AnnotatedString` and the fifteen alias types are Compose's names. **Today's Keliver-only spelling that this sweep found**
 (not opt-in, not new, listed in the table above): the `dev.keliver.calls.…` imports of the draw scope's extension functions (`drawText`, `inset`, `translate`, `rotate`, `scale`, `clipRect`, `clipPath`,
-`withTransform`) and of the call records themselves, and the refusal of annotated text in a semantics property or a recorded `drawText` (a screen builds the annotated string for a `Text` widget instead), and the same
-refusal at RUNTIME, not compile time, of a styled `VisualTransformation.filter` result (for example syntax highlighting: `TransformedText` takes the one `AnnotatedString`, and a result with spans is refused where it is returned).
+`withTransform`) and of the call records themselves, and the refusal of annotated text in a semantics property or a recorded `drawText` (a screen builds the annotated string for a `Text` widget instead).
+(The same refusal of a styled `VisualTransformation.filter` result is gone since §59: `TransformedText` is a values class and its text keeps its spans.)
 The first two go away with the `feat/drawing-compose-types` work that is decided (one `DrawScope`, the scope's functions in `dev.keliver.compose.…`, the members taking the values classes); the opt-in marker adds no spelling to a screen
 if its exempt set is right (test above). No item of this section is opt-in per screen; every one is today's gap, not an addition.
 
@@ -5528,7 +5591,7 @@ as code with that reason, and the device and the compiled preview draw it.
 1. **Every generated window opens through `GeneratedWindow` (core-composeui).** A renderer that `Emitter.isWindow` calls a window wraps its call to the real Compose function in it, so a new overlay in a schema gets the rule with nothing to add by hand (`WindowHostInputTest` reads the generated files). It composes nothing while the screen is not shown: `LocalRetainedHidden` (a hidden or a prepared entry; a stack nested in one is hidden with it), an inert shell (`LocalRetainedInert`), or `LocalContentShown` false (a cached frame covers the live content). What the renderer holds (the sheet's state, the guest's children) is outside it and stays; what the window's content saves with `rememberSaveable` goes to a holder around the window, because Android gives a dialog a registry of its own that would leave with it. A `TooltipBox` is not a window (it draws its anchor); it gets a state that reads as not visible meanwhile.
 2. **`Dialog`, `Popup` (both), `DialogProperties`, `PopupProperties`** are core declarations and values classes with the constructor Compose has on every platform. `properties` of `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`, `DatePickerDialog` and `TimePickerDialog` crosses with it. The wire holds only what differs from Compose's defaults; a name of a newer guest is reported and the others are kept. None is replayable in a frame.
 3. **The date pickers' factories are hand-written on both sides** (`handWrittenFactories` in the config: the proxy, the lock's tags and the host's dispatcher stay generated), because `selectableDates` is guest code. `SelectableDatesQuestions` asks it: all years and 24 months (the one shown, the 12 before it and the 11 after) before the first message, then 6 months on each side a frame, published each time the number of answered months doubles. It is asked again when a composition brings another instance, and when state the rule read changes (whichever month read it). The answer (`SelectableDatesAnswer`, form `selectable-dates` v1) is the selectable years as ranges and one 31-bit mask per month, each distinct mask once. The host gives Compose a `SelectableDates` that says yes only to what the answer says yes to; a month outside it, an unreadable answer, or an unreadable `yearRange` is no. A new answer is a new instance, which Compose's own factory gives to the state it already made, as it does with an app's changed rule. A date outside the range throws in the guest, as Compose does; on the host the same argument is reported and left out. A new instance, and a change of state the rule read, start from no answers: a month nobody asked this rule about is never a yes. So a rule written in the call without `remember`, on a screen that keeps recomposing, has answers only for the first 24 months. A throw is the app's for the month shown and a reported no for any other.
-4. **Back inside a window: one hidden event, `windowBack`, tag 1001 on every window widget** (`WINDOW_BACK_TAG`, next to `modifierEvent`'s 1000; no other widget has it). Guest: the window's slots provide a back dispatcher of their own (`WindowBack`), so a `BackHandler` in them registers there and not with the screen; the event is non-null while one of them is enabled. An event crosses as its presence, so that is the flag too. Host: `GeneratedWindow` takes the event, and each slot of the window composes a `BackHandler` of the platform (`WindowBackHandler`: activity-compose on Android, navigationevent elsewhere), enabled while the event is there, before the content. It is in the window's own content, so it stands in the order Compose gives a handler written there, on every platform. A press runs the newest enabled handler of the guest; if there is none any more (the second of two quick presses) the guest does what the window would have: `onDismissRequest`, unless the properties' `dismissOnBackPress` is false, or the window is a `Popup` that is not focusable: natively back is the screen's there, and never dismisses it. (That one press then does nothing; it does not go on to the screen, as it would natively.) With no handler inside, nothing is sent and back is the platform window's alone. The host's own back (a retained stack's, a reveal's) is off inside a window: its dispatcher is the screen's.
+4. **Back inside a window: one hidden event, `windowBack`, tag 1001 on every window widget** (`WINDOW_BACK_TAG`, next to `modifierEvent`'s 1000; besides windows only the four `contentBack` widgets of §32.1 have it). Guest: the window's slots provide a back dispatcher of their own (`WindowBack`), so a `BackHandler` in them registers there and not with the screen; the event is non-null while one of them is enabled. An event crosses as its presence, so that is the flag too. Host: `GeneratedWindow` takes the event, and each slot of the window composes a `BackHandler` of the platform (`WindowBackHandler`: activity-compose on Android, navigationevent elsewhere), enabled while the event is there, before the content. It is in the window's own content, so it stands in the order Compose gives a handler written there, on every platform. A press runs the newest enabled handler of the guest; if there is none any more (the second of two quick presses) the guest does what the window would have: `onDismissRequest`, unless the properties' `dismissOnBackPress` is false, or the window is a `Popup` that is not focusable: natively back is the screen's there, and never dismisses it. (That one press then does nothing; it does not go on to the screen, as it would natively.) With no handler inside, nothing is sent and back is the platform window's alone. The host's own back (a retained stack's, a reveal's) is off inside a window: its dispatcher is the screen's.
 5. **No window for a frame in an entry with sections.** A section registers with its entry while the content composes, so a window composed before it cannot know that the entry is held. In an entry that declares its state (only a stack with prepared kinds does) a window opens one frame after the composition it appears in, when the container has read its entries again.
 6. **A window has a focus manager and a keyboard controller of its own, as in Compose.** `LocalFocusManager` and `LocalSoftwareKeyboardController` read inside a window run on a widget of that window (`LocalGuestWindow`, `ChannelScope.window`): `moveFocus(FocusDirection.Down)` from a dialog's `TextField` goes to the dialog's next one, not to one of the screen behind it. The commands' channels are per window for these two only; a link, a clipboard text or a haptic sent as its dialog closes stays the composition's, so it still runs. Between a window's keyboard and those there is therefore no order. A window that closes takes the commands nothing could carry yet with it. Nothing on the wire changed.
 7. **A default that is internal to Compose is left to Compose.** `DropdownMenu`'s `properties` is `DefaultMenuProperties`, `internal expect`. The config names a stand-in with `host:omit`: the guest sends an explicit value always, the stand-in never, and the renderer then calls Compose without the argument.
@@ -5590,3 +5653,155 @@ Built before the freeze because it is a form on the wire. A **host report** is w
 6. **The cached first frame.** `FrameRecorder` reads the handle, the last argument: a `@HostReport` modifier's report is not input, a drag's or an accessibility action's is.
 
 **What an app author or a host developer must write that Compose does not have: nothing.** What an author can see: a guest that is behind gets fewer callbacks than native Compose would (the newest position, a sum of deltas, one change of a pinch); one that keeps up gets every one.
+
+## 58. The overlay widgets' last everyday parameters, and a question asked ahead (`feat/sheet-parts`)
+
+**One raise each: material3-overlays 8 to 9, core 41 to 42, core-extras 13 to 14.** `ModalBottomSheet(properties = ModalBottomSheetProperties(…))`, `DropdownMenu(offset = DpOffset(…))` and `rememberModalBottomSheetState(confirmValueChange = { … })` were compile errors and are now Compose's own code.
+
+1. **`ModalBottomSheetProperties`** is a values class with the constructor Compose has on every platform (`shouldDismissOnBackPress`, `shouldDismissOnClickOutside`; Android's `isAppearanceLight…Bars` are not in common code). As for a dialog (§55.2, §55.4), the wire holds only what differs from the default, and `windowBack` follows `shouldDismissOnBackPress`.
+2. **`DpOffset`** crosses as its two `Dp`s.
+3. **`confirmValueChange` is asked ahead.** The host needs the answer in the middle of a gesture and cannot wait for the guest (K13). But the question has few arguments, the entries of an enum. So the guest asks it for every entry (`AskedAhead`) and sends the answers with the state's arguments: `{"no":["Hidden"]}`, or nothing when all are allowed. It asks again when a state the question read changes. The host's lambda (`rememberAskedAhead`) answers at once from them, and says yes for an entry the guest did not name.
+   - **A question that writes state** (`if (dirty) { asking = true; false } else true`, the usual "Discard the draft?") is run ahead in a snapshot that is thrown away, so nothing is asked of the user early. Its entries cross as `"tell"` too: when the host uses such an answer it reports the entry, under a field key below zero, and the guest runs the question again, for its writes.
+   - **What differs from Compose.** (a) An answer is as old as the last message: a change of state and a swipe in the same frame may use the answer from before it. (b) What the question does besides Compose state (a call to a view model, a log line, a plain `var`) happens when it is asked ahead, not when the sheet moves, and not again when it does unless it also writes state. A question should read and write Compose state only; other work belongs in `onDismissRequest` or in `LaunchedEffect(state.currentValue)`. The KDoc of both functions, the agent guide's page and the adopter notes say so. No debug build warns of it: a question with such work looks the same from outside as one that is only asked again, so a warning would sometimes be wrong.
+   - **The config names each argument** (`askedAheadArguments`), so a lock moves only when its group says so. An argument that is not an `(Enum) -> Boolean` with the default `{ true }` fails the generation. `rememberSwipeToDismissBoxState(confirmValueChange)` and `rememberDrawerState(confirmStateChange)` have the same shape and need one line each, and a raise of the core lock.
+
+**What an overlay widget still lacks.** Uses are counted in Google's samples (`keliver-compose-google-samples/vendored`). The drag handles cross since level 8 (§5.1).
+
+| Parameter | | State |
+|---|---|---|
+| `BottomSheetScaffold(scaffoldState)`, `rememberBottomSheetScaffoldState`, `rememberStandardBottomSheetState` | everyday, 4 uses | crosses, 6 below |
+| `BottomSheetScaffold(snackbarHost)` | everyday | crosses, 6 |
+| `SnackbarHost(snackbar)` with its `SnackbarData`, and `SnackbarVisuals` | everyday, 2 samples | crosses, 7 |
+| `BottomSheetDefaults.DragHandle(…)`, `SearchBarDefaults.InputField(…)` | everyday, 0 and 3 uses | cross, 4 and 5 |
+| `SearchBar(colors)`, `DockedSearchBar(colors)` | rare, 0 uses | cross, 4 |
+| `RichTooltip(tonalElevation, shadowElevation)` | rare, 0 uses | cross, 8 |
+| `TooltipDefaults.caretShape` (a tooltip's arrow) | rare, 9 uses, all in the tooltip samples | crosses, 8 |
+| The search bars around a `SearchBarState` (`rememberSearchBarState`, `ExpandedFullScreenSearchBar`, the `InputField` with a `TextFieldState`) | newer, 3 samples | do not cross. Write `SearchBar(inputField, expanded, onExpandedChange)`, which does the same |
+| `Popup(popupPositionProvider)` with a provider of the app's own | 1 sample | **impossible**: guest code in the middle of the host's layout. Write `Popup(alignment, offset)`, or a `TooltipBox` with one of `TooltipDefaults`' providers |
+
+4. **`SearchBarDefaults.InputField` and `colors`.** The field is a text field like the others (§30): the guest owns the text, the host reconciles what is typed. `SearchBarDefaults.colors()` and `inputFieldColors()` are factories whose defaults are theme tokens. **What differs:** when the guest changes the text itself, the caret goes where Compose's own `String` overload puts it; the selection colours stay the host's; and Compose's field calls `onQueryChange` once more with the text the owner already has when the keyboard closes, the guest's does not. A field is not replayed from the cached first frame.
+5. **`BottomSheetDefaults.DragHandle(…)`** is a widget that is a member of a `Defaults` object; its width and height (32 and 4 dp) are written in the config, because Compose's are internal tokens.
+6. **`BottomSheetScaffoldState`** is in the guest what it is in Compose, a plain holder of a `SheetState` and a `SnackbarHostState` (`stateHolders`); only the sheet's state crosses, and the host makes the holder around it. `rememberStandardBottomSheetState` is a second factory of one remote class (`moreFactories`), named in the state's arguments, so that the host calls the right one; its `confirmValueChange` is asked ahead (3). `expand()`, `partialExpand()` and `hide()` are awaited commands. The guest calls the `snackbarHost` slot with its own `SnackbarHostState`. **What differs:** a sheet that starts `Hidden` is made with `skipHiddenState = false` on the host, whatever was passed (Compose refuses the other combination); the guest sends it so from the start, by the app's argument, so that the host keeps that one state wherever the sheet goes. A bundle from before level 9 gets Compose's default state, as it did.
+7. **An app's own look of a snackbar** (`SnackbarHost(state) { data -> Snackbar(data, containerColor = …) }`, or any content). `SnackbarData` cannot cross as a slot's argument, since the host has it first (K7). So the host's `SnackbarHostState` stays the queue and the clock and Compose's `SnackbarHost` shows and fades; the guest hears which message is on show (`currentSnackbarData`, a field of the state), composes its content, and sends it under the message's name; the host draws it when that message is up. `performAction()` and `dismiss()` go back with the name, and do nothing if the message is no longer on show. An app's own `SnackbarVisuals` stays in the guest: its four values cross under a number, and `data.visuals` is the app's own object, extra fields included. `showSnackbar("Item deleted", "Undo")` goes the same way, so two messages that say the same are two, and a late tap on the first does nothing to the second. The two widgets are hand-written (`ExtraSnackbarHost`, `ExtraSnackbar`), the state's members are the config's `handWrittenMembers` (of `showSnackbar(message, …)` only the guest's half: its own command and tag stay on the host). `SnackbarHost(state)` without a slot is the generated widget, as before.
+   - **What differs from Compose.** (a) The look appears one round trip after the message does. (b) Content on its way out is a kept copy: it follows no more state of the guest. (c) A frame with a message on show is not recorded for the cached first frame.
+8. **`RichTooltip`'s elevations** are written in the config (0 and 3 dp, Compose's internal tokens). **`TooltipDefaults.caretShape(caretSize)`** crosses as a form of a shape that holds only the size (`{"caret":[16,8]}`); the host calls Compose's own function, because the arrow points at the anchor, which only the host's layout knows. Used outside a tooltip it is what Compose makes of it there. `TooltipDefaults.caretSize` is a copy of Compose's value.
+
+The numbers copied from Compose in 5 and 8 are compared with the real ones by the tests below, so an update of Compose that changes one is seen.
+
+`AlertDialog`, `BasicAlertDialog`, `Dialog`, `Popup(alignment)`, `DropdownMenuItem`, `ExposedDropdownMenuBox`, `PlainTooltip`, `TooltipBox` and `Snackbar` lack nothing that common code has.
+
+**Compared with Compose** (a guest and a native panel that differ in their imports only; the pixels, and the semantics of every window: a dialog's, a sheet's, a menu's, a tooltip's): `SheetArgumentsTest` (how often a tap outside and back close each sheet; the draft that is refused, asked about, refused again and let go, by a tap and by a swipe; an answer one message old; the handles), `SearchFieldTest` (typed into, closed and expanded, with colours), `SheetStatesTest` (the sheet moved from a coroutine, one that refuses a finger, the scaffold's snackbar), `OwnSnackbarTest` (each answer reaches the caller of `showSnackbar`, two equal messages are two, a message leaves by itself, its content stays while it fades), `TooltipLookTest`. A control loses an argument on the way, and is seen. The shared `renderPair` compares every window's semantics too; the older overlay tests had no difference to show. Twelve more of Google's samples compile unchanged and are compared (`GoogleSamplesTest`): the nine with an arrow, two with an own snackbar, `SimpleBottomSheetScaffoldSample`.
+
+**What an app author must write that Compose does not have: nothing.**
+
+## 59. An app's own `VisualTransformation` (`feat/visual-transformation`)
+
+Built before the freeze because a released host has to know the wire, and what to draw while the guest has not answered. **One raise of the core lock, 42 to 43** (one late, nullable property on the six text fields that take a `visualTransformation`; no new widget). A screen writes ordinary Compose: `visualTransformation = VisualTransformation { text -> TransformedText(AnnotatedString(…), object : OffsetMapping { … }) }`, a class of its own, or a remembered one. **An app author writes nothing that Compose does not have.**
+
+**The problem.** Compose calls `filter` inside the composition that draws the keystroke. The host cannot call the guest there and wait (K13). So the guest runs the author's `filter` and sends its RESULT: the text shown, with its spans, and the offset mapping as numbers, for the exact text it was computed for. What is left is what the host draws in the frames between a keystroke and the guest's answer. Three ways were compared:
+
+| | A card number, `4111` shown, the user types `1` (Compose shows `4111 1`) | Verdict |
+|---|---|---|
+| (a) the untransformed text until the answer | with `4111 1111` shown, a `1` gives `411111111`, then `4111 1111 1` | the whole text and the caret move twice for every keystroke, TalkBack hears two changes, and a mask of the author's own (`*` for each character) SHOWS THE SECRET for that moment. Rejected |
+| (b) the last transformation carried over the edit | `41111`, then `4111 1` | right except beside a separator, where it is one separator off until the answer; the rest of the text stands still; a mask stays a mask |
+| (c) results for the likely next texts, sent ahead | `4111 1` at once | right for every text that was sent ahead; says nothing about the others |
+
+**Chosen: (c), and (b) for what (c) did not foresee.** (a) is never drawn. The host's rule is one pure function of the guest's text B, its wire, and the text X the field shows. No clock, no state, no memory of earlier frames: when the answer comes, X is B again and the function gives the author's own result.
+
+**59.1 The wire** (`TransformedTextWire`, form `transformed-text` v1, values module; property `visualTransformationResult`, lock name `visualTransformation.result`, null by default):
+
+- `{"t": text, "o": breaks, "i": breaks, "f": text, "v": [visible, …], "a": [entry, …]}`. `t` is the transformed text: a string, or `[text, [annotation, …]]` (§38) when it has spans. `o` gives a transformed offset for each original one, `i` an original offset for each transformed one, both as flat BREAKS `[at0, value0, at1, value1, …]`: from each `at` on, the value is `value` and goes up by one per offset; before the first break it is the offset itself. A card number costs `"o":[5,6,9,11]` and the like, a left-out one is the identity, and any mapping can be written. `f` is the original text the result is for; left out, it is the widget's own `value`.
+- An entry is `[at, delete, insert, {t, o, i}, holes]`: the result for B with `delete` characters at `at` replaced by `insert`. Without `holes` it is for that text only (a backspace). With `holes` it is for ANY inserted characters of the same kinds (digit, letter, other) as those of `insert`: `holes` is flat triples `[k, j, form]`: transformed character `k` is the `j`-th inserted one as typed (0), in upper case (1), in lower case (2). An empty list is a mask: the inserted characters are not shown. **The first entry that is for the text shown is used**: one for a particular character goes before one for all of its kind.
+- A `visible` is `[kinds, length, drawn, form]`, the guest's word that the filter hides nothing in a text that has characters of these kinds only (bits: 1 digit, 2 letter, 4 other) and at most `length` of them (-1: any number): its first `drawn` characters (-1: all) are shown in `form`, a hole's, and the others are left out. A card number's is `[7,-1,-1,0]`. **Left out, something may be hidden, and a host never draws a character as typed that no result was sent for.** So a guest that does not send it, or sends one the host cannot read whole, costs a moment's delay and not a secret.
+- A host reads the first 64 elements of `v` and of `a` (`TransformedTextWire.MOST`): each entry costs it a text on every frame that is ahead of the guest, and a field needs a handful.
+- Append-only: a reader leaves out keys and elements it does not know, and does not use an entry with a hole form it does not know, nor a `visible` with any number more than the four or a form it does not know. The decoder never throws: a wire that cannot be read is reported once, and the characters are drawn hidden rather than guessed.
+- It is `@NeverCached`: typed text must not reach a stored first frame (NF5).
+- `PasswordVisualTransformation(mask)` and `VisualTransformation.None` cross as before (the call record 641, and nothing): the host's own Compose runs them on every keystroke, with no round trip.
+
+**59.2 The host** (`TransformedTextParams.kt`, core-composeui): a real `VisualTransformation` whose `filter(X)` is:
+
+1. X is B: the author's result.
+2. An entry is for exactly X (one with holes takes its characters from X): the author's own result for X. This is the usual case.
+3. A `visible` holds for X: of B and the entries, the one with the fewest characters between the common start and the common end of its text and X is taken and the rest of the edit carried over. Deleted characters take what they show with them; inserted ones are drawn as `visible` says. Spans move and stretch.
+4. Otherwise the filter may hide what was typed: the edit is carried over from B, and the inserted characters are drawn as the character before them is hidden (its `•`), or not at all where that one is visible or there is none. An entry is used in B's place only when none of its text can be read (two characters typed at once into an empty masked field are two `•`): one that shows a single digit says nothing of the digit's place in a longer text (the last four visible).
+
+A character that B shows stays shown until the answer: the host does not know at which place the filter would hide it. A character that is not drawn is still in the text: the place where it would be maps to after it, so a tap at the end, or the End key, puts the caret behind it, and the start stays the start.
+
+Offsets are clamped into the text and made to rise (Compose's own contract for a mapping) when the wire is read, so a wrong mapping (a guest's bug, a newer form) cannot throw inside Compose's layout or drawing. Compose throws for an `AnnotatedString` with paragraph styles that cross; the host leaves out the later one and reports it once, here and in every `Text` (`ParsedAnnotatedString`, `ParagraphOverlapTest`). `TextFieldMachine` (§45.2) did not change: it decides which text is shown and does not know of a transformation.
+
+**59.3 The guest.** `VisualTransformation`, `TransformedText`, `OffsetMapping` (with `Identity`) and `PasswordVisualTransformation` are Compose's names, written once in the values module (`dev.keliver.compose.ui.text.input`). They replace the call-record classes, whose lock tags stay (`ADOPTED_GUEST_TYPES`, as `TextFieldValue`). The stub asks the author's `filter` as Compose does (once per text and transformation) and, once the field is on the screen, about the likely next texts around the caret: one and two more characters of the kind before the caret, after a sign one sign and one digit (each asked twice, with different characters, which shows where they land), and one and two deleted. That is seven calls for a keystroke. Where the filter hides some digits and shows others, whatever their place, two samples do not speak for the rest: each of the ten is asked by itself and sent as an entry for that text only. A `String` field's guest does not know the caret: it is taken from where the last two texts differ. Nothing is asked ahead for texts over 100 characters. An exception for a text nobody has typed is swallowed and that entry left out; one for the text itself is the author's, as in Compose. For a **wrong mapping** (an offset outside the text) Compose throws: on a debug host the guest throws the same message, a release guest reports it once and clamps.
+
+**When it says `visible`.** Once per transformation object the filter is asked for four texts nobody typed: about sixty mixed characters (two scripts, both cases, signs, an emoji, an address, sixteen digits in a row), and sixteen, twelve and ten digits alone, the lengths of a card, an identity and a telephone number. One hidden character in a number, and nothing is claimed; one in the mixed text only, and at most digits are. If every character of the mixed text can be seen in its result, the claim is for all texts. If the filter throws for the letters or leaves something out, as one that takes numbers only does, the claim is for digits and, after one more question with a decimal point, for digits with signs, and only up to the longest number it took (sixteen, twelve, ten or, after another question, eight). Then every answer the filter gave for THIS field (its text and the ones asked ahead) is checked against the claim, on every message: one hidden character anywhere, and no claim is sent. The claim comes with the first message after the field is on the screen, not with the one that opens it.
+
+**What fools it.** Hiding by place, length or kind is seen as soon as one of the texts above meets the condition: the last four visible, everything after the third character, all but the last typed one, only a complete card, identity or telephone number, only digits, only some of the digits. What is left is a filter that hides under a condition none of them meets: exactly eleven digits, a text that is one whole e-mail address, what follows a certain word, a single letter or sign that the mixed text does not have; and a remembered object that reads changed state, because the long texts are asked once per object. There a pasted (for a single letter also a typed) character is drawn in the clear until the answer, and for good if the guest has stopped. Where nothing at all may be seen for a moment, `PasswordVisualTransformation` runs on the host.
+
+A lambda that is not remembered is a new object in each composition. With the same text it is asked five times (the text and the four above; up to seven for one that takes numbers only); when all answers are as before, the last message stands and nothing is sent.
+
+**59.4 Compared with Compose** (`VisualTransformationTest`: one source for both sides but for the imports, `formatted/native` and `formatted/guest`): a card number in a `BasicTextField(String)`, an amount `$1,234,567.5` in a `TextField(String)` (every digit moves all the separators) and a date `25/12/YYYY` with the untyped part in grey in an `OutlinedTextField(TextFieldValue)`. The script types, deletes across a separator, taps into the middle, steps with the arrow keys, selects, types over a selection and pastes. After the guest's answer the drawn text, its styles and the selection are native Compose's after EVERY step. Before it:
+
+| The guest answers | card, 38 steps | amount, 22 steps | date, 21 steps |
+|---|---|---|---|
+| each keystroke | 4 differ | 1 | 1 |
+| every second one | 5 | 2 | 4 |
+| every fifth one | 13 | 7 | 13 |
+
+It lasts one trip to the guest and back, as long as a text formatted in `onValueChange` is drawn unformatted (not timed on a phone). What differs in that time (nearly always where a separator or a placeholder stands):
+
+1. **A paste**: the first two characters are formatted, the rest runs on (`$7654321`, then `$7,654,321`).
+2. **The first edit after a tap into the middle of a `String` field**: its guest is not told where the caret is (Compose's `String` overload does not say it either), so nothing was sent ahead for that place. The next edit there is foreseen. A `TextFieldValue` field knows its caret.
+3. **The Delete key of a hardware keyboard**, and typing more than two characters ahead of the guest.
+4. **A filter that treats particular characters otherwise** (a check digit in red, letters turned to digits): it is asked with samples. Where the samples disagree nothing is sent and the character is drawn as typed, without its colour, if the filter hides nothing, else as 59.2's rule 4 says; where they agree by chance the typed character is drawn as the sample was.
+5. **A field that hides something, or whose first message ahead has not come yet:** an unforeseen character is a mask or missing until the answer (59.2, rule 4).
+6. **A filter that takes numbers only:** a pasted text of more than sixteen characters (ten for one that reads an `Int`) is not drawn until the answer.
+
+The other cases that were thought through:
+
+- **A mask of the author's own.** Hidden by default (59.2, rule 4), also for TalkBack, which reads the drawn text, and also when the guest never answers. The earlier rule drew an unforeseen character as its neighbour and showed three things in the clear: a digit typed after `•••-` in a field that hides digits, a card number pasted into an empty field that shows the last four, and what is pasted after the visible `j` of `j***@x.com`. They are tests now, beside a property test over ten filters that hide by kind, place or length. What is left: the filters that fool the guest's questions (59.3), and characters that were already readable, which stay so for one trip more.
+- **IME composition**: Compose underlines the composed range through the mapping, which is defined for every text the field can show. An autocorrected word is a deletion and an insertion at once: carried over.
+- **TalkBack** reads the transformed text, as in Compose: one change for a foreseen keystroke, a second one when the answer moves a separator. With (a) it would be two for every keystroke.
+- **Saved state, a field scrolled out of a lazy list and back, a retained screen**: the value and its result cross in one message, so the first frame is right. **A cached first frame** (NF5) holds neither: the field is empty there, also where the filter shows something for an empty text (`+91 `); that appears with the live screen.
+- **Cost.** Seven calls of the author's `filter` for a keystroke (Compose: one, and one more in Material's decoration), eleven with a lambda that is not remembered (up to thirteen for one that takes numbers only), six more for one that hides some of the digits only, five to seven for a recomposition with a lambda that is not remembered and the same text, one when a field is opened. A card number's message with its four entries is about 430 characters (`TransformedTextQuestionsTest` prints it). A filter with side effects (a counter, a log) sees texts that nobody typed.
+- **An annotated `value`** of a `TextFieldValue` field keeps its spans for the author's `filter`, as in Compose, and the result carries what the filter leaves of them.
+
+**59.5 `OutputTransformation` and `InputTransformation` (not built).** The `TextFieldState` fields' `outputTransformation` can use this wire as it is: the guest would run it on a buffer and send the resulting text and mapping, with `f` (the text of a `TextFieldState` is the host's and moves without a message, so a result must name its text), and the host's own `OutputTransformation` would replay the replacements that the mapping describes. The property is new when it is built, so a 0.5.0 host does not draw it: a raise of the core level then. `InputTransformation` is another thing: it changes the TEXT, so it is the answer to an edit and not a way to draw it. `maxLength(n)`, `allCaps(locale)` and chains of them are Compose's own classes and could cross as recorded calls that the host runs, with no trip; an author's own filter there is what `setTextAndPlaceCursorAtEnd` after the edit is today (§30). Neither needs anything of a 0.5.0 host.
+
+**59.6 The editor.** The portal keeps a field with a transformation of the app's own as code (its canvas cannot run the author's `filter`); the compiled preview and the device draw it.
+
+**What an app author must write that Compose does not have: nothing.**
+
+## 60. Last additions before the freeze: a screen names Compose's names (`feat/freeze-last`)
+
+**What an app author must write that Compose does not have: nothing.** Each item below removes something of that kind, or replaces a bare compiler error with a sentence that says what to write.
+
+1. **`RoundRect` and `CornerRadius` are Compose's own.** A screen imports both from `androidx.compose.ui.geometry`, as it does `Offset`, `Rect` and `Size`: pure Kotlin classes the guest has through Compose's geometry artifact. `RoundRect` was a call record a screen had to import from `dev.keliver.calls`, and it did not take Compose's `CornerRadius`. The recorded scopes now take Compose's class and write the same record as before (`roundRectWire`, `ScopeValueWire.kt`): the call with one radius when the four corners are equal, a `copy` that sets the other three corners otherwise. No tag, no host code and no level changed.
+2. **Four more aliases** (`widgetAliases`): `Matrix`, `RenderEffect`, `BlurEffect` and `OffsetEffect` are `dev.keliver.compose.ui.graphics` names, so nothing a screen writes comes from `dev.keliver.calls` (`screenTypes` is empty). `BlurEffect(…)` is written by hand because its `TileMode` is the values module's; the two generated functions of that name are left out (`widgetAliasSkip`).
+3. **`ProgressBarRangeInfo(current, range, steps)`** is a call record (tag 961, values level 7). `ClosedFloatingPointRange<Float>` is a type a record's argument can have; it travels as its two ends. `ProgressBarRangeInfo.Indeterminate` reads as Compose's (`current` 0, `range` 0..0, `steps` 0): a constant is a call, so its fields are written in the config (`constantFields`).
+4. **A default that changes on purpose** says so in the config: `changedDefaults: {"<entry>#<parameter>": {"text": …, "reason": …}}`. The lock takes the new text and keeps the reason. Before, the only ways past the check were to say that the value was the same or to keep the old one. The level check (`scripts/keliver-lock-levels-check.py`) compares the recorded defaults with the base branch's, so a changed one without a reason fails there too. The hand-written `rememberDatePickerState` and `rememberDateRangePickerState` record their defaults like every generated factory.
+5. **A value the guest does not have says what to write instead.** Three rules, all in the config:
+   - `stubMessages` has a sentence for each value a screen is likely to reach for (the table);
+   - the public constructors of a stubbed class with such a sentence are stubs too. Without them `GenericShape { … }` fails on the class stub's private constructor, and the reader sees an error about arguments;
+   - `factoryOnly` (`androidx.compose.material3.*Colors`): the constructor of a class the guest makes with a `*Defaults` factory is a stub that names this group's factories: "Use ButtonDefaults.buttonColors(…), and name the colours you change."
+
+   `"overloads": true` on a message says that the guest has the name and only some of its overloads are stubs, so the agent pages do not call `RoundedCornerShape` unsupported.
+
+| A screen writes | The message says |
+|---|---|
+| `GenericShape { }`, `Outline.*` | `RoundedCornerShape`, `CutCornerShape`, or a `Path` drawn |
+| `AbsoluteRoundedCornerShape`, `AbsoluteCutCornerShape`, `BiasAbsoluteAlignment`, `AbsoluteAlignment` | the start/end form |
+| `RoundedCornerShape(8f)`, `CornerSize(8f)`, `CutCornerShape(topStart = 8f)` (pixels) | the Dp and percent forms |
+| `ShaderBrush` and the `*Shader` functions | `Brush.*Gradient`, `AsyncImage` |
+| `ColorMatrix`, `ColorFilter.colorMatrix`, `ColorFilter.lighting` | `ColorFilter.tint`, a `BlendMode` |
+| `BrushPainter`, `BitmapPainter`, `ImageBitmap` | `Modifier.background(brush)`, `AsyncImage` |
+| `Shadow(radius, …)`, `Modifier.dropShadow`, `Modifier.innerShadow` | `Modifier.shadow` |
+| `FixedScale`, `ScaleFactor` | `ContentScale`'s constants, `Modifier.scale` |
+| `Constraints`, `DpRect`, `IntRect`, `Velocity` | size modifiers; Compose's `Rect` and `Offset` |
+| `FontFamily(Font(…))` | `FontFamily.named` |
+| an `InputTransformation` of one's own | format in `onValueChange` |
+| an `OutputTransformation` of one's own | a field with a value and a `VisualTransformation` (§59) |
+| `TextSelectionColors`, `ModalWideNavigationRailProperties`, `RippleConfiguration` | leave it out |
+| `ButtonColors(…)`, `CardColors(…)` and the other `*Colors(…)` | the component's `*Defaults` factory |
+| `PathEasing`, `keyframesWithSpline` | `CubicBezierEasing`, `keyframes` |
+
+`RoundedCornerShape` and `CutCornerShape` take every corner form of Compose's in dp and percent (`CornerBasedShape.kt`, guest only: they cross as the same four corners).
+
+`ScreenNeedsNoOptInTest.aValueTheGuestDoesNotHaveSaysWhatToWrite` compiles one line for each, as a screen writes it, and fails when a line's errors do not name the replacement. None of these values is built: each can be added after the freeze at a new level.

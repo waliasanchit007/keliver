@@ -89,7 +89,7 @@ internal object TextFieldStateRemote : RemoteDispatcher<TextFieldState> {
  */
 @Composable
 internal fun handWrittenRemoteHost(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
-  HandWrittenRemoteTypes.TextFieldState -> key(wire.id) {
+  HandWrittenRemoteTypes.TextFieldState -> hostedRemoteState(wire, TextFieldStateRemote, report) {
     val text = (wire.init["initialText"] as? JsonPrimitive)?.contentOrNull ?: ""
     val start = (wire.init["initialSelectionStart"] as? JsonPrimitive)?.intOrNull
     val end = (wire.init["initialSelectionEnd"] as? JsonPrimitive)?.intOrNull
@@ -98,9 +98,7 @@ internal fun handWrittenRemoteHost(wire: RemoteObjectWire, report: (RemoteReport
     } else {
       TextRange(text.length)
     }
-    val state = rememberTextFieldState(initialText = text, initialSelection = selection)
-    RemoteHost(wire, state, TextFieldStateRemote, report)
-    state
+    rememberTextFieldState(initialText = text, initialSelection = selection)
   }
   HandWrittenRemoteTypes.TopAppBarScrollBehavior -> hostTopAppBarScrollBehavior(wire, report)
   else -> null

@@ -147,7 +147,7 @@ private fun StringBuilder.stateSection(retentionExample: String) {
   append("| your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |\n")
   append("| the host's storage, or your server | kept | kept | kept |\n\n")
   append("When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. ")
-  append("A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing; a class of your own needs a `Saver`. ")
+  append("A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing, except two cases, which the log names; a class of your own needs a `Saver`. ")
   append("Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. ")
   append("On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.\n\n")
   append("- **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. ")
@@ -167,7 +167,7 @@ private fun StringBuilder.notAJvmSection() {
   append("### Not a JVM\n\n")
   append("The guest is Kotlin/JS: no `java.*`, `String.format`, `SimpleDateFormat` or `NumberFormat`. Format in Kotlin, as `dollars()` in the example app does: ")
   append("`val cents = (price * 100).roundToLong()`, then `\"$\" + cents / 100 + \".\" + (cents % 100).toString().padStart(2, '0')` (prices of 0 or more). ")
-  append("For a text field that groups digits, format in `onValueChange`: a guest cannot implement `VisualTransformation`.\n\n")
+  append("For a text field that groups digits, write a `VisualTransformation` of your own, as in Compose, and keep the plain digits in the state.\n\n")
 }
 
 private fun StringBuilder.iconsSection() {

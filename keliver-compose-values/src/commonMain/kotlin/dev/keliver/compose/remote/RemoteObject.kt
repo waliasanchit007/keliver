@@ -168,10 +168,10 @@ public class RemoteCommandException(message: String) : RuntimeException(message)
  *   that reads it recomposes, and re-sends the property, when any of them changes.
  * - Without a widget bound ([bind] composed) a command cannot reach any host state: it fails at once
  *   with a message saying so, where it would otherwise wait for ever (an object made with `waitsForWidget` waits, as Compose's does).
- * - One proxy belongs to one widget at a time. Passed to two widgets at once (or toggled between two
- *   widgets that take the same class), each widget's renderer makes its own host state, and a command
- *   the guest takes off the wire when one host finishes it is cancelled partway on the other. Pass the
- *   proxy to one widget; to share a position, share the fields (a page index) instead of the state.
+ * - One proxy is one real state on the host, however many widgets take it (a drawer and its sheet, a
+ *   dial that replaces the time's fields, two pagers): one of them runs the commands and reports, and
+ *   the next takes over when it leaves (design §32.1). `LazyListState` alone is not shared: two lists
+ *   that show one at the same time each scroll their own, and the log says so once.
  * - A call pending when its widget leaves composition ([bind] forgotten) keeps waiting, on the wire,
  *   until a widget binds this object again (as in Compose, where a scroll waits for layout); cancel the
  *   caller to stop it.
@@ -265,6 +265,9 @@ public class RemoteObject(
   public fun whenGone(member: Int, change: (JsonElement) -> JsonElement) {
     whenGone[member] = change
   }
+
+  /** Called when a second widget shows this object while the first still does: for the class whose host halves are not shared. */
+  internal var secondWidget: (() -> Unit)? = null
 
   private fun unbound() {
     bound--
@@ -585,7 +588,11 @@ public class RemoteObject(
       }
     }
 
-    override fun onRemembered() {}
+    // The bindings the same recomposition ended are released by now, so a widget that replaces another is not a second one.
+    override fun onRemembered() {
+      if (bound > 1) secondWidget?.invoke()
+    }
+
     override fun onForgotten() = release()
     override fun onAbandoned() = release()
   }
@@ -613,9 +620,13 @@ public class RemoteObject(
       thresholds.toMap() + publishedQuiet.associateWith { listOf(Float.MAX_VALUE) },
     )
 
+  /** The host used an answer given ahead ([AskedAhead]): called with the entry's name. Set by the state's factory. */
+  public var onAsked: ((JsonElement) -> Unit)? = null
+
   /** The host's report, from the widget's event. */
   public fun onHostReport(report: RemoteReport) {
     for ((k, v) in report.fields) {
+      if (k < 0) continue // `AskedAhead.field`, below
       setField(k, v)
       if (k in restore) settled[k] = v
     }
@@ -638,6 +649,8 @@ public class RemoteObject(
     }
     purgeDead()
     if (pending.isEmpty()) onDrained?.invoke()
+    // Last: the app's code sees the values of the same report.
+    for ((k, v) in report.fields) if (k < 0) onAsked?.invoke(v)
   }
 
   public companion object {

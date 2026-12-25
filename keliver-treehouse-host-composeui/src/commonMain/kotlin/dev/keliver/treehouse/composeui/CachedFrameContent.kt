@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class)
+@file:OptIn(KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class, RedwoodCodegenApi::class)
 
 package dev.keliver.treehouse.composeui
 
@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.dp
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.composeui.CoveredBack
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.ChildrenTag
 import dev.keliver.protocol.ModifierTag
@@ -145,7 +147,8 @@ public fun CachedFrameContent(
       LocalFrameReplay provides true,
       LocalContentShown provides false,
     ) {
-      prepared.children.Render()
+      // A picture takes no back: Material's handler in a drawer that was open when it was taken would.
+      CoveredBack(covered = true) { prepared.children.Render() }
     }
     // Last child: hit tests reach it first and stop there, so the frame's widgets get no input.
     Box(
