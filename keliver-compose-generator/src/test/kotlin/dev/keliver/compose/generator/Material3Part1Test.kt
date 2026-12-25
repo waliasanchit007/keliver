@@ -61,7 +61,7 @@ class Material3Part1Test {
       assertTrue(stubs.isNotEmpty(), "the deprecated $name(progress = …) overloads are error stubs")
       for (s in stubs) {
         assertTrue(
-          "gapSize" in s.groupValues[1] && "evaluates each frame" in s.groupValues[1] &&"indeterminate" in s.groupValues[1],
+          "gapSize" in s.groupValues[1] && "evaluates each frame" in s.groupValues[1] && "indeterminate" in s.groupValues[1],
           "the stub names the generated overload and the indeterminate indicator: ${s.groupValues[1]}",
         )
       }
