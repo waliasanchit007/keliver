@@ -105,7 +105,7 @@ that the key exists, and commit the **public** key file the scaffolder copies.
    later bundle can use a dialog, a menu or a sheet; without `--pickers`, no date or time picker. The host refuses such a
    bundle and keeps the one it has. The guest needs the same groups as dependencies,
    `keliver-compose-material3-overlays-compose` and `keliver-compose-material3-pickers-compose`. The extended icons have
-   no flag: draw those as images.
+   no flag: put the icon's `ImageVector` file in the app ([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
 4. **If your app has accounts, call `session(id)`** before every `start()`, before a `recreate()` that replaces the
    activity, and at each sign-in, sign-out (`null`) and change of user. Without it, what one person typed could come back
    for another. A screen already open at a change of user is yours to clear. So are the guest's own SQL tables and
@@ -192,7 +192,7 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
 5. **Back:** `KeliverNavHost` pops on back by itself. Delete your own `BackHandler(enabled = nav.canPop) { nav.pop() }`,
    or keep it: one press pops once. A `BackHandler` that does something else must be inside a screen or after the host.
 6. **Saved state:** mark the routes `@Serializable`, and give a class of your own in `rememberSaveable` a `Saver` (section 3).
-   An enum needs none.
+   An enum needs none (two rare cases do: section 3).
 7. **The system bars:** a 0.4 host padded the root, a 0.5 host does not. Give each screen insets (section 3), or keep the
    padded root: `keliver.padRoot=true` in `host-android/gradle.properties`, and `const val PAD_ROOT: Boolean = true` in the
    iOS host's `HostConfig.kt`. With neither, content sits under the status and navigation bars. An embedded module

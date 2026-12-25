@@ -1459,12 +1459,11 @@ first; the platform commands keep their order among themselves only. Workaround:
 default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
 defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
 
-### U44. `SecureTextField` does not exist, and `PasswordVisualTransformation(mask)` is an error — OPEN, ROW MS4-17e (found 2026-12-05, MS4-17d)
+### U44. `SecureTextField` did not exist, and `PasswordVisualTransformation(mask)` was an error — FIXED (found 2026-12-05)
 
-A password on a `TextFieldState` needs `SecureTextField`/`OutlinedSecureTextField` (a `TextObfuscationMode` mirror and a
-`Char`), which are not generated: the `TextFieldState` overloads take no `visualTransformation`. Use a `String` field
-with `PasswordVisualTransformation()`. A custom mask (`PasswordVisualTransformation('*')`) is an error overload that
-says so: a `Char` does not cross in a call record yet. Planned as MS4-17e (0.5.x, additive).
+`SecureTextField` and `OutlinedSecureTextField` are generated, with `textObfuscationMode` and
+`textObfuscationCharacter`, and `PasswordVisualTransformation('*')` takes a mask. Their `labelPosition` and
+`inputTransformation` are still not supported: leave them out.
 
 ### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — NOT OURS: the same difference exists between two identical NATIVE panels (investigated 2026-12-15; found 2026-12-05, MS4-20b)
 

@@ -1655,8 +1655,8 @@ to a parent route or pass it through host services.
   System back needs nothing from you (0.5.0, not yet published): `KeliverNavHost` pops in the
   guest while there is more than one entry. On 0.4, write
   `dev.keliver.compose.BackHandler(enabled = nav.canPop) { nav.pop() }` in the **guest**, beside
-  `KeliverNavHost`. On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host
-  has none. Deep linking from a notification tap → guest route is a
+  `KeliverNavHost`. On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled
+  handler; 0.4 hosts have none. Deep linking from a notification tap → guest route is a
   v2 feature (separate `HostNavTrigger : ZiplineService`).
 - **Animated transitions.** `KeliverNavHost` renders the top route
   directly; no animated-content wrapper yet. Will be added as an
@@ -1675,6 +1675,10 @@ of products, the user's saved items, etc.), you want the three-service
 pattern. It's the recipe the reference integration's Quotes tab used — wire it
 once and you get filtering, tap navigation, and reactive updates from
 the host's view model into the guest screen.
+
+From 0.5.0 you do not write these services by hand for a call into your app's
+own code: you write one annotated interface, a bridge
+([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md)).
 
 The contract:
 

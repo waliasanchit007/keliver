@@ -158,6 +158,8 @@ any code editor, and AI agents all edit the **same screen document**, with the
 
 See [`docs/PORTAL_USAGE.md`](./docs/PORTAL_USAGE.md) (workflow) and
 [`docs/PORTAL_V2_COMPLETE.md`](./docs/PORTAL_V2_COMPLETE.md) (architecture).
+From 0.5.0 the editor reads a subset of Compose:
+[what it shows, keeps as code or refuses](./docs/EDITOR_SUBSET.md).
 The [playground](http://keliver.me/keliver/) is this editor running
 serverlessly in wasm.
 
@@ -207,6 +209,8 @@ Or just poke the hosted playground: **http://keliver.me/keliver/**.
 - **[docs/SCREEN_ARCHITECTURE.md](./docs/SCREEN_ARCHITECTURE.md)** — how to
   structure an app: Repository → Presenter → Screen, API + database via host
   services, and the two presentation styles (with when to use each).
+- **[docs/BRIDGES_HOWTO.md](./docs/BRIDGES_HOWTO.md)** — how a screen calls your
+  app's own native code (share, deep links, pickers; 0.5.0).
 - **[docs/USAGE.md](./docs/USAGE.md)** — the exhaustive reference: vendoring
   Keliver into a Compose Multiplatform host, the dev loop, and every
   silent-failure shape to watch for.
@@ -225,11 +229,8 @@ site is not built yet, so these guides are the documentation.
 
 ## Known limitations + open bugs
 
-[`docs/KNOWN_BUGS.md`](./docs/KNOWN_BUGS.md) is the punch list (U1–U38),
-each entry headed with its status. Open as of 2026-10-27: U19 (a live-preview
-re-render), U20 (the editor's frame rate, measured but not assessed), U28 (a
-false `codeLoadFailed` log line on every production-host start) and U38 (the
-browser can keep a cached editor after switching to an app's own one).
+[`docs/KNOWN_BUGS.md`](./docs/KNOWN_BUGS.md) is the punch list, each entry
+headed with its status: read the headings for what is open.
 **U8 part 1** (`@MainThread` codegen) still has no Keliver-side fix: its root
 cause is in Zipline's compiler plugin, tracked at
 [cashapp/zipline#1825](https://github.com/cashapp/zipline/issues/1825), and the
@@ -241,6 +242,8 @@ Keliver is **pre-1.0** — pin an exact `dev.keliver:*` version and expect
 breaking API changes across `0.x`. The public surface of every published module
 is tracked by the binary-compatibility-validator on each build, so no API change
 ships by accident. See [`docs/API_STABILITY.md`](./docs/API_STABILITY.md).
+From 0.5.0, what may never change between your bundles and hosts already in the
+stores is in [`docs/COMPATIBILITY_RULES.md`](./docs/COMPATIBILITY_RULES.md).
 
 ## What's planned
 

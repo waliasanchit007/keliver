@@ -52,6 +52,20 @@ APIs.
   `keliver.portal.json` wires the module into both hosts and the editor. [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md)
   shows how, and what has not been tried yet. The `keliver-bridge*` libraries publish with 0.5.0. Haptics
   need no bridge: `LocalHapticFeedback` is in the guest, as in Compose.
+- **The wallpaper's colours** (`dynamicLightColorScheme(context)` in your `Theme.kt`): write
+  `val colorScheme = if (isSystemInDarkTheme()) DarkColorScheme else LightColorScheme` and drop the
+  `Build.VERSION` and `LocalContext` branch. If you want the wallpaper's colours, pass no `colorScheme`
+  to `MaterialTheme` and set `DYNAMIC_COLOR` to `true` in your Android host's `KeliverLine.kt`: the
+  screen then draws with the host's theme (Android 12 or later).
+
+Some things that look like they need a change do not:
+
+- `Dialog` and `Popup` are in the core group and need no host flag (`AlertDialog`, `DropdownMenu` and
+  sheets do: section 5). A `PopupPositionProvider` of your own does not compile.
+- `TextField` and `BasicTextField` take a `TextFieldValue`, as well as a `String`.
+- `stickyHeader` is in lazy lists and grids.
+- An enum in `rememberSaveable` needs no `Saver`. Two rare cases do, and the log names them
+  ([what a screen saves](DEVICE_HOST.md#what-a-screen-saves-a-rotation-and-a-process-death-the-05-lines-hosts)).
 
 ## 3. Navigation
 
@@ -101,8 +115,9 @@ screen, and what the user typed in `rememberSaveable`.
 On Android the back stack survives a rotation and a process death when the route type and every route are
 `@Serializable`, as above (the app needs the Kotlin serialization plugin, which `keliver-init` applies).
 
-**On iOS a swipe from the leading edge is a back press** on a 0.5 host, as system back is on Android. A
-0.4 host has none, and many people look for a button: give each pushed screen one.
+**On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler** (a `BackHandler`,
+or the pop of `KeliverNavHost`), as system back does on Android; 0.4 hosts have none. Many people look for a
+button: give each pushed screen one.
 
 The screen pops when the back gesture ends. `NavHost`'s preview of the previous screen under the
 finger (Android's predictive back) is not there yet; [what a person sees](DEVICE_HOST.md) is under
@@ -118,8 +133,10 @@ draw it; the device and the compiled preview do. A photo or another bitmap is an
 `AsyncImage`.
 
 A bundle carries no `res/` folder, so your brand's font and any image that must be there without a
-network belong to the host. Register them by name before the first screen (Android: in
-`Application.onCreate`; iOS: before the host starts):
+network belong to the host. Register them by name, once, before the first screen. On Android that is
+`onCreate` of the host's `Application` (`HostApp.kt`), before `keliver.start()`, with the files in the
+host's `res/`. On iOS it is `MainViewController()` in `host-ios`, before `Keliver.viewController()`,
+with Compose Multiplatform's own `FontFamily` and `Painter` in place of the `R.` references below.
 
 ```kotlin
 // host: import dev.keliver.compose.core.composeui.HostResources

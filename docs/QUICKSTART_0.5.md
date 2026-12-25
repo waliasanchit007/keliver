@@ -60,6 +60,30 @@ menus, sheets) or `dev.keliver:keliver-compose-material3-pickers-compose` (date 
 host flag ships the extended Material icons: put the icon's `ImageVector` file in the app
 ([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
 
+**Your brand's font and images** belong to the hosts: a bundle carries no `res/` folder. Each host
+registers them by name, once, before the first screen (Android: in `HostApp.onCreate`, before
+`keliver.start()`; iOS: in `MainViewController()`, before `Keliver.viewController()`), and a screen
+names them:
+
+```kotlin
+// host: import dev.keliver.compose.core.composeui.HostResources
+HostResources.registerFontFamily("Brand", FontFamily(Font(R.font.brand_regular)))
+HostResources.registerPainter("logo") { painterResource(R.drawable.logo) }
+```
+
+```kotlin
+// screen
+val Brand = FontFamily.named("Brand")   // then TextStyle(fontFamily = Brand), or your Typography
+Image(hostPainter("logo"), contentDescription = "Our logo")
+```
+
+Ship a host with a new name before the bundle that uses it
+([more](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
+
+**Your `Theme.kt`:** `dynamicLightColorScheme(context)` does not compile in a screen, which has no
+Android `Context`. Choose your own two schemes with `isSystemInDarkTheme()`, or pass no `colorScheme`
+and take the host's ([the wallpaper's colours](MOVING_A_COMPOSE_SCREEN.md#2-what-the-screen-may-not-reach)).
+
 ## 5. Into an app you already have
 
 `--embed --into DIR` writes the host as a module of your app
@@ -73,8 +97,9 @@ plugin 1.28.0-keliver.2.
   from your relay, or it will refuse the new ones.
 - Before each store build, set the lowest bundle sequence that build will run, `keliver.minSequence`
   (Android) and `MIN_SEQUENCE` (iOS), to the newest sequence you have published to everyone. It is 0,
-  no minimum, until you set it, and **0 protects nobody**: a new install would run any old bundle your
-  key signed ([the build's minimum](DEVICE_HOST.md)).
+  no minimum, until you set it. **With 0, a new install, a reinstall or cleared app data runs any old
+  bundle your key signed**, if your bundle server serves it (an install that has already run a sequenced
+  bundle still refuses older ones; [the build's minimum](DEVICE_HOST.md)).
 - Back up `keys/ed25519.priv` from your store: installed apps accept only bundles signed with a key
   they already trust.
 - To roll back, run `keliver-publish --out <dir> --republish <version>` and upload the result; never
