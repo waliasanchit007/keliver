@@ -91,15 +91,20 @@ class HostOnlyDefaultsTest {
     assertTrue("(fallback ?: dev.keliver.compose.ui.graphics.painter.Painter.ExplicitNull)" in guest)
   }
 
-  /** `KeyboardOptions.copy`: a Boolean has no stand-in, so there is one overload per combination of the two that is passed. */
-  @Test fun aCopyWithNullableBooleansHasAnOverloadPerCombination() {
+  /**
+   * `KeyboardOptions.copy(autoCorrectEnabled = this.autoCorrectEnabled)`: a Boolean has no stand-in, so there is an overload with it and one
+   * without. `showKeyboardOnFocus` needs none: Compose's default is `null` itself, so leaving it out clears it, in the call and in what the
+   * guest reads back.
+   */
+  @Test fun aCopyWithANullableBooleanHasAnOverloadWithAndWithoutIt() {
     val calls = File("../keliver-compose-calls/src/commonMain/kotlin/dev/keliver/calls/compose/foundation/text/GeneratedCalls.kt").readText()
     val overloads = Regex("""public fun copy\(\n(.*?)\n  \): dev\.keliver\.calls\.compose\.foundation\.text\.KeyboardOptions""", RegexOption.DOT_MATCHES_ALL).findAll(calls).map { it.groupValues[1] }.toList()
-    assertEquals(
-      setOf(emptySet(), setOf("autoCorrectEnabled"), setOf("showKeyboardOnFocus"), setOf("autoCorrectEnabled", "showKeyboardOnFocus")),
-      overloads.map { o -> Regex("(autoCorrectEnabled|showKeyboardOnFocus): kotlin\\.Boolean\\?,").findAll(o).map { it.groupValues[1] }.toSet() }.toSet(),
-    )
-    assertEquals(4, overloads.size)
+    assertEquals(listOf(false, true), overloads.map { "autoCorrectEnabled: kotlin.Boolean?," in it }.sorted())
+    assertTrue(overloads.all { "showKeyboardOnFocus: kotlin.Boolean? = null," in it }, overloads.toString())
+    assertTrue("""; put("showKeyboardOnFocus", showKeyboardOnFocus) }""" in calls, "read back as cleared")
+    val replay = File("../keliver-compose-calls-composeui/src/commonMain/kotlin/dev/keliver/calls/composeui/GeneratedReplay.kt").readText()
+    assertTrue("(on as androidx.compose.foundation.text.KeyboardOptions).autoCorrectEnabled" in replay)
+    assertTrue("(on as androidx.compose.foundation.text.KeyboardOptions).showKeyboardOnFocus" !in replay, "the host does not keep what Compose clears")
     assertTrue("cannot be told from not passed" !in File("values.report.md").readText(), "no explicit null is lost in a recorded call")
   }
 }

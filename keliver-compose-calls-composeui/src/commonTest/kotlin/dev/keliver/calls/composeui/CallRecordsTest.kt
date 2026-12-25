@@ -201,8 +201,8 @@ class CallRecordsTest {
   }
 
   /**
-   * MS4-08: `KeyboardOptions.copy`'s two `Boolean?` parameters keep the receiver's value when they are left out and clear it when they are
-   * null. A Boolean has no stand-in for "left out", so the guest has one `copy` per combination that is passed.
+   * MS4-08: `KeyboardOptions.copy` keeps `autoCorrectEnabled` when it is left out and clears it when it is null. A Boolean has no stand-in
+   * for "left out", so the guest has a `copy` with it and one without. `showKeyboardOnFocus` is cleared either way: its default is null.
    */
   @Test fun anExplicitNullBooleanClearsWhatCopyWouldKeep() {
     val base = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next, showKeyboardOnFocus = false)
@@ -216,9 +216,10 @@ class CallRecordsTest {
       hostBase.copy(autoCorrectEnabled = true, imeAction = HostImeAction.Done, showKeyboardOnFocus = null),
       replay(base.copy(autoCorrectEnabled = true, imeAction = ImeAction.Done, showKeyboardOnFocus = null)),
     )
-    // What the guest reads back follows: kept, cleared.
-    assertEquals(false, base.copy(imeAction = ImeAction.Done).showKeyboardOnFocus)
-    assertEquals(null, base.copy(showKeyboardOnFocus = null).showKeyboardOnFocus)
+    // Compose's copy keeps every property but this one, whose default is null: left out, it is cleared. The guest reads back the same.
+    assertEquals(null, hostBase.copy(imeAction = HostImeAction.Done).showKeyboardOnFocus)
+    assertEquals(null, base.copy(imeAction = ImeAction.Done).showKeyboardOnFocus)
+    assertEquals(false, base.copy(showKeyboardOnFocus = false).showKeyboardOnFocus)
     // On the wire: absent, or JSON null.
     assertEquals(false, base.copy(imeAction = ImeAction.Done).call.args.containsKey("autoCorrectEnabled"))
     assertEquals(true, base.copy(autoCorrectEnabled = null).call.toJson().toString().contains(""""args":{"autoCorrectEnabled":null}"""))

@@ -175,7 +175,8 @@ of them with one call site.
 | `ModalBottomSheet` | `dragHandle` | compile error (so was a slot) | no handle |
 | `BottomSheetScaffold` | `sheetDragHandle` | compile error (so was a slot) | no handle |
 | coil's `AsyncImage` | `fallback` (default `error`) | compile error (so was a painter) | nothing is drawn without a model |
-| `KeyboardOptions.copy` | `autoCorrectEnabled`, `showKeyboardOnFocus` | **silently kept the receiver's value** | cleared |
+| `KeyboardOptions.copy` | `autoCorrectEnabled` | **silently kept the receiver's value** | cleared |
+| `KeyboardOptions.copy` | `showKeyboardOnFocus` (its default IS `null`: `copy` does not keep it) | **silently kept the receiver's value**, also when left out | cleared in both cases |
 | `Button`, `ElevatedButton`, `FilledTonalButton`, `OutlinedButton`, `OutlinedIconButton`, the chips | `elevation`, `border` where the guest can write the default | crossed (`ExplicitNull`) | unchanged |
 | `animateItem` | the three specs | crossed (§36.2) | unchanged |
 | `clickable`, `combinedClickable`, `selectable`, `toggleable`, `triStateToggleable` | `role`, `onClickLabel`, `onLongClickLabel` | crossed (§46b); their default is `null`, so an explicit `null` is the default | unchanged |
@@ -194,8 +195,9 @@ apart where the stub is called; the wire says "left out" with a null, which is a
   the old one keeps its tag reserved and gains the new one, a compatible append (never sent = left out).
 - **A painter** (`fallback`): the guest can write the default, so only the explicit `null` needed a form, `{"null":1}`
   (`Painter.ExplicitNull`).
-- **A `Boolean?` of a recorded `copy`**: a Boolean has no stand-in, so the guest has one overload per combination of the two that is
-  passed (four). The wire is unchanged: absent, or JSON null, which the host's replay already read.
+- **A `Boolean?` of a recorded `copy`**: a Boolean has no stand-in, so the guest has an overload with it and one without
+  (`autoCorrectEnabled`). The wire is unchanged: absent, or JSON null, which the host's replay already read. Where Compose's default is a
+  literal `null` (`showKeyboardOnFocus`) the replay no longer puts the receiver's value in its place, and the guest reads back null.
 
 **What still differs from Compose.** `KeyboardOptions.copy(x, null)` with a positional literal `null` does not compile (it fits two
 of the overloads); name the argument. An app component with such a parameter is still refused by its plugin. In the visual editor a

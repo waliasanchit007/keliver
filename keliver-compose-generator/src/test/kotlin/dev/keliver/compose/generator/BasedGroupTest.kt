@@ -123,13 +123,15 @@ class BasedGroupTest {
 
   /**
    * A slot whose default names a `*Defaults` member the guest has not got (`DatePicker`'s `title`: `{ DatePickerDefaults.DatePickerTitle(…) }`)
-   * is left to Compose's default: the generated function has no such parameter, and passing one is the error stub with the reason.
-   * (A guest's own title needs MS4-08's presence split.)
+   * is left to Compose's default when the screen leaves it out, which the stand-in says (MS4-08's presence split, [HostOnlyDefaultsTest]);
+   * a screen's own title, or null, crosses.
    */
   @Test fun aSlotWhoseDefaultTheGuestCannotWriteIsLeftToTheHost() {
-    val generated = pickers.substringAfter("public fun DatePicker(\n").substringBefore(") {")
-    assertFalse("title" in generated || "headline" in generated, generated)
-    assertTrue("'title': its default: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value" in pickers)
+    val generated = pickers.substringAfter("public fun DatePicker(\n").substringBefore("\n) {")
+    for (slot in listOf("title", "headline")) {
+      assertTrue(Regex("""$slot: \(?@androidx\.compose\.runtime\.Composable .*\? = dev\.keliver\.compose\.wire\.HostDefaultSlot,""").containsMatchIn(generated), generated)
+    }
+    assertFalse("'title': its default:" in pickers, "no error stub for it")
   }
 
   /** The base's factory-made types are read from its values (so the group's plan of `DatePickerDefaults.colors(…, dateTextFieldColors)` is the owner's). */
