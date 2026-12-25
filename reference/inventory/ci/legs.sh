@@ -14,7 +14,8 @@
 # scripts/fixtures/host-0.4.1/*.sha256: a pull request that leaves those manifests alone and passes
 # the self-test cannot have changed the host this leg would test. So on a pull request the leg runs
 # only when the manifests changed (a line of the host itself, not of its tests), or when something
-# else changed that only this leg runs: keliver-publish, the 0.4 line's app, the embedded app (W2),
+# else changed that only this leg runs: keliver-publish, the upgrade of an older app's publishing
+# (keliver-new-publish-target.sh), M0's timing rows on the 0.4 host, the 0.4 line's app, the embedded app (W2),
 # updates and reports (W5), crash rollback (WS6), key rotation (W8), the legacy-to-Compose
 # comparison (it needs both legs), this harness, or a tools release being prepared.
 # Nightly, on a push to main and by hand nothing is left out.
@@ -23,13 +24,13 @@
 set -uo pipefail
 
 # Files only the central leg would test (see above), one extended regular expression per line.
-CENTRAL_FILES='^scripts/(keliver-publish|keliver-store-path\.sh)$
+CENTRAL_FILES='^scripts/(keliver-publish|keliver-store-path\.sh|keliver-new-publish-target\.sh)$
 ^scripts/templates/publish/
 ^scripts/templates/ios-host-embed/KeliverScreen\.swift$
 ^portal-relay/src/main/kotlin/(StaticIndex|KeliverPublish|PublishSignature|KeyRotation)\.kt$
 ^reference/inventory/app(-0\.5)?/
 ^reference/embed/ios/
-^reference/inventory/ci/(compare|m0/ios-tap)/
+^reference/inventory/ci/(compare|m0)/
 ^reference/inventory/ci/local-maven/route\.sh$
 ^reference/inventory/ci/w2/ios-
 ^reference/inventory/ci/w3/(ios-static|bridge-stub|static_https|tls|tools)
@@ -40,18 +41,18 @@ CENTRAL_FILES='^scripts/(keliver-publish|keliver-store-path\.sh)$
 ^\.github/workflows/ios-host\.yml$
 ^build-support/portal-tools\.version$'
 
-# T2 on the local-maven leg: what T2 checks is the host's Kotlin (timing, no-timing, the debug
-# link, iosMain: HostConfig's release checks), the app shell and its Info.plist, the build
+# T2 on the local-maven leg: what T2 checks is the host's Kotlin and cinterop (a release-type build
+# compiles and links all of it), the versions the scaffolder picks for the line, the app shell and its Info.plist, the build
 # configurations, the host's Gradle build, and the harness's timing scripts.
-T2_FILES='^scripts/templates/ios-host[^/]*/(src/(timing|notiming|debuglink|nodebuglink|iosMain)/|iosApp/|Configuration/|iosApp\.xcodeproj/|build\.gradle|settings\.gradle|gradle\.properties)
+T2_FILES='^scripts/templates/ios-host[^/]*/(src/(timing|notiming|debuglink|nodebuglink|iosMain|commonMain|nativeInterop)/|iosApp/|Configuration/|iosApp\.xcodeproj/|build\.gradle|settings\.gradle|gradle\.properties)
 ^reference/inventory/ci/(m0/|ios\.sh$)
 ^scripts/templates/production-host/src/(debug/kotlin/DebugBundleLink\.kt$|main/kotlin/ReleaseIdentity\.kt$|line-)
-^scripts/keliver-new-ios-host\.sh$
+^scripts/(keliver-new-ios-host|keliver-runtime-line)\.sh$
 ^\.github/workflows/ios-host\.yml$'
 
 # T2 on the central leg: the same release-type builds of the 0.4 line, so only for the files of its
 # host that a release-type build treats differently, or T2's own scripts.
-T2_HOST_FILES='/src/(timing|notiming|debuglink|nodebuglink)/|^\./(iosApp|iosApp\.xcodeproj|Configuration)/|^\./(build\.gradle|settings\.gradle|gradle\.properties)$|/(HostConfig|ReleaseIdentity|KeliverLine|ConsoleLine)\.kt$'
+T2_HOST_FILES='/src/(timing|notiming|debuglink|nodebuglink|commonMain|nativeInterop)/|^\./(iosApp|iosApp\.xcodeproj|Configuration)/|^\./(build\.gradle|settings\.gradle|gradle\.properties)$|/(HostConfig|ReleaseIdentity|KeliverLine|ConsoleLine)\.kt$'
 T2_CENTRAL_FILES='^reference/inventory/ci/(m0/|ios\.sh$)
 ^\.github/workflows/ios-host\.yml$'
 

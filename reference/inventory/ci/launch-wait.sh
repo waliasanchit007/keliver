@@ -11,9 +11,10 @@
 #   - or a bundle on trial "proved healthy" (WS6: 10 s on show with no failure), and then
 #     nothing more for 3 s.
 #
-# LAUNCH_QUIET is 12 s because two things in the host take 10 s without a word: a lookup that
-# gets no answer, and the crash window, inside which ending the app would count as a crash of
-# a bundle on trial. So a "never appeared" check reads the console no earlier than the last
+# While a bundle is on trial ("is on trial: shown", and nothing since about it proving healthy,
+# failing or going off show) no quiet ends the wait: ending the app then would count as a crash
+# of that bundle, and a loaded Mac can print "proved healthy" late.
+# LAUNCH_QUIET is 12 s because a lookup that gets no answer takes 10 s without a word. So a "never appeared" check reads the console no earlier than the last
 # thing the host could still do. A console with neither line (an app that printed nothing, a
 # start that loads no code at all) is watched for the whole 30 s, as before.
 # Not used where a launch's settling is itself measured or tapped on: P3, W5's U1, M0.
@@ -22,6 +23,7 @@ LAUNCH_QUIET=12
 
 # settled <console> <quiet seconds>: a console that has not grown for that long is a start's last word.
 settled(){
+  case "$(grep "KeliverHost: crash rollback: " "$1" | tail -1)" in *"is on trial: shown"*) return 1 ;; esac
   if [ "$2" -ge 3 ] && grep -qE "proved healthy on this install \([0-9]+ ms on show" "$1"; then return 0; fi
   [ "$2" -ge "$LAUNCH_QUIET" ] || return 1
   if grep -q "codeLoadSuccess" "$1"; then

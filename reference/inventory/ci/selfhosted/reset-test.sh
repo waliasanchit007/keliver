@@ -9,6 +9,8 @@
 #       status comes back
 #   S3  a command ended by a signal gives 128 + its number (launchd starts the runner
 #       again), a missing one 127
+#   S4  the command starts with SIGPIPE and SIGXFSZ at their defaults (Python ignores both,
+#       and a command inherits that)
 #   R1  a relative, empty or root work dir is refused (exit 2)
 #   R2  with no orphan, nothing is stopped and there is no wait
 #   R3  an orphaned ios.sh under its lock wrapper, with a child and a grandchild
@@ -99,6 +101,11 @@ python3 "$HERE/own-session.py" sh -c 'kill -HUP $$'; rc=$?
 if [ "$rc" = 129 ]; then ok "S3: a command that SIGHUP ended gives 129"; else bad "S3: ended by SIGHUP: exit $rc"; fi
 python3 "$HERE/own-session.py" "$T/no-such-command" 2>/dev/null; rc=$?
 if [ "$rc" = 127 ]; then ok "S3: a missing command gives 127"; else bad "S3: a missing command: exit $rc"; fi
+# 13 and 25 on macOS and Linux. A shell started with either ignored cannot reset it, and would exit 0.
+for s in PIPE:13 XFSZ:25; do
+  python3 "$HERE/own-session.py" sh -c "kill -${s%:*} \$\$; exit 0"; rc=$?
+  if [ "$rc" = $((128 + ${s#*:})) ]; then ok "S4: SIG${s%:*} has its default effect on the command"; else bad "S4: SIG${s%:*} did not end the command: exit $rc"; fi
+done
 
 # ── Stand-ins for the harness ────────────────────────────────────────────────
 # A stand-in harness script: records the start and the end of its EXIT trap, runs a child

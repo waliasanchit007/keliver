@@ -17,7 +17,7 @@ end. The exit status is the command's own, or 128 + the signal that ended it, so
 launchd's KeepAlive (SuccessfulExit = false) starts a runner again that died.
 The command finds its own pid in KELIVER_OWN_SESSION: a script that reads its own pid
 there knows that it already leads a session.
-Test: reset-test.sh, S1 to S3.
+Test: reset-test.sh, S1 to S4.
 """
 
 import os
@@ -37,6 +37,10 @@ def main():
     if child == 0:
         os.setsid()
         os.environ["KELIVER_OWN_SESSION"] = str(os.getpid())
+        # Python ignores these two, and exec would hand that on: under a wrapped runner
+        # `yes | head -1` would print a write error instead of ending quietly.
+        for number in (signal.SIGPIPE, signal.SIGXFSZ):
+            signal.signal(number, signal.SIG_DFL)
         signal.pthread_sigmask(signal.SIG_UNBLOCK, PASSED_ON)
         try:
             os.execvp(sys.argv[1], sys.argv[1:])

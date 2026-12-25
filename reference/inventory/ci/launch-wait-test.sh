@@ -19,6 +19,9 @@ loaded="KeliverHost: codeLoadSuccess modules=9 sequence=4 source=network"
 failed_line="KeliverHost: codeLoadFailed: manifest signature for key portal-ed25519 did not verify"
 content="KeliverTiming: content 123456789"
 healthy="KeliverHost: crash rollback: sequence 4 proved healthy on this install (10000 ms on show, no failure)"
+trial="KeliverHost: crash rollback: sequence 4 is on trial: shown; it proves healthy after 10000 ms on show with no failure"
+off="KeliverHost: crash rollback: sequence 4 is off show before it proved healthy: ending the app now counts nothing"
+counted="KeliverHost: crash rollback: sequence 4 failed on this install (its code threw): 1 of 2; at 2 it is set aside"
 back="KeliverHost: crash rollback: sequence 5 is set aside; starting from sequence 4, the newest that proved healthy on this install (its kept manifest)"
 
 check no 29 "an empty console" < /dev/null
@@ -55,6 +58,30 @@ check yes 3 "proved healthy" <<<"$loaded
 $content
 $healthy"
 check no 3 "a start that only names an earlier healthy bundle" <<<"$back"
+check no 29 "on trial, not healthy yet" <<<"$loaded
+$trial
+$content"
+check no 2 "on trial, then healthy" <<<"$loaded
+$content
+$trial
+$healthy"
+check yes 3 "on trial, then healthy" <<<"$loaded
+$content
+$trial
+$healthy"
+check yes 12 "on trial, then off show" <<<"$loaded
+$content
+$trial
+$off"
+check yes 12 "on trial, then failed" <<<"$loaded
+$content
+$trial
+$counted"
+check no 29 "healthy, then an update on trial" <<<"$loaded
+$content
+$healthy
+$loaded
+$trial"
 
 [ "$failed" = 0 ] && echo "launch-wait.sh: $n cases"
 [ "$failed" = 0 ]
