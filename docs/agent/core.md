@@ -620,7 +620,7 @@ These names exist in the guest so that using one fails to compile with a message
 - `ModalBottomSheetProperties`, `ModalWideNavigationRailProperties`: the window of the sheet or rail keeps the host's settings. Leave it out.
 - `PathEasing`: use CubicBezierEasing(a, b, c, d) or one of FastOutSlowInEasing, LinearOutSlowInEasing, FastOutLinearInEasing and LinearEasing; for a curve with more points use keyframes { … }.
 - `LocalRippleConfiguration`, `RippleConfiguration`: the ripple is the host's. Leave it out: the theme's ripple applies.
-- other overloads of `CornerSize`, other overloads of `CutCornerShape`, other overloads of `RoundedCornerShape`: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).
+- other overloads of `CornerSize`, other overloads of `CutCornerShape`, other overloads of `RoundedCornerShape`: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).
 - `Velocity`: nothing in the guest takes one: flings run on the host. Keep a speed in a Float, or in an androidx.compose.ui.geometry.Offset.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
 - `KeyframesWithSplineSpec`, `keyframesWithSpline`: use keyframes { … }: the same frames (`value at millis using easing`), without the spline between them.

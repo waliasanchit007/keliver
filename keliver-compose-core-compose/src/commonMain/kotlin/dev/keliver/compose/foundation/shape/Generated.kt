@@ -21,23 +21,23 @@ public fun AbsoluteRoundedCornerShape(corner: Any?): Nothing = throw Unsupported
 @dev.keliver.compose.KeliverErrorStub
 public fun AbsoluteRoundedCornerShape(topLeft: Any? = null, topRight: Any? = null, bottomRight: Any? = null, bottomLeft: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CornerSize(size: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CutCornerShape(corner: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CutCornerShape(topStart: Any?, topEnd: Any? = null, bottomEnd: Any? = null, bottomStart: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RoundedCornerShape(corner: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a corner in pixels (Float) is not in the guest. Use a Dp or a percent: RoundedCornerShape(8.dp), RoundedCornerShape(topStart = 8.dp), CutCornerShape(topStart = 8.dp), RoundedCornerShape(50), CornerSize(8.dp).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RoundedCornerShape(topStart: Any?, topEnd: Any? = null, bottomEnd: Any? = null, bottomStart: Any? = null): Nothing = throw UnsupportedOperationException()
 
