@@ -15,6 +15,7 @@
  */
 package dev.keliver.treehouse.composeui
 
+import dev.keliver.ui.BackGestureEvent
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
@@ -106,8 +107,21 @@ internal class GuestBackHandler(
   val name: String,
   enabled: Boolean,
   private val received: MutableList<String>,
+  private val gestures: Boolean = false,
 ) : OnBackPressedCallback(enabled) {
   override fun handleOnBackPressed() {
     received += name
+  }
+
+  override fun handleOnBackStarted(event: BackGestureEvent) {
+    if (gestures) received += "$name started"
+  }
+
+  override fun handleOnBackProgressed(event: BackGestureEvent) {
+    if (gestures) received += "$name at ${event.progress}"
+  }
+
+  override fun handleOnBackCancelled() {
+    if (gestures) received += "$name cancelled"
   }
 }

@@ -25,4 +25,16 @@ public abstract class OnBackPressedCallback(enabled: Boolean) {
   public var enabledChangedCallback: (() -> Unit)? = null
 
   public abstract fun handleOnBackPressed()
+
+  /**
+   * A back gesture began over this callback, and it moves ([handleOnBackProgressed]) until it ends, in exactly one of
+   * [handleOnBackPressed] and [handleOnBackCancelled]. Only where the platform tells (Android 14 and later, iOS); every other back is
+   * [handleOnBackPressed] alone. Main thread, as the two below. Added in 0.5.0.
+   */
+  public open fun handleOnBackStarted(event: BackGestureEvent) {}
+
+  public open fun handleOnBackProgressed(event: BackGestureEvent) {}
+
+  /** The gesture ended with no back. */
+  public open fun handleOnBackCancelled() {}
 }

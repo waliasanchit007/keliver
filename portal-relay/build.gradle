@@ -46,6 +46,8 @@ tasks.withType(Test).configureEach {
   ['keliver-treehouse-host', 'keliver-treehouse-host-composeui', 'keliver-compose'].each { module ->
     inputs.dir(rootProject.file("$module/src/iosMain")).withPropertyName("iosMain-$module").withPathSensitivity(PathSensitivity.RELATIVE)
   }
+  // HostFeaturesTemplateTest reads TreehouseContent's Android side too: a host declares the back gesture only while both forward it.
+  inputs.dir(rootProject.file('keliver-treehouse-host-composeui/src/androidMain')).withPropertyName('androidMain-host-composeui').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {

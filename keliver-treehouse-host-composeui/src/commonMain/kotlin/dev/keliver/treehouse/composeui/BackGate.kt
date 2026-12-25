@@ -15,6 +15,7 @@
  */
 package dev.keliver.treehouse.composeui
 
+import dev.keliver.ui.BackGestureEvent
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
@@ -106,9 +107,30 @@ internal class BackGate(
       }
     }
 
+    /** [guest] was told of a gesture that has not ended. UI thread, as the four calls below. */
+    private var gesture = false
+
     override fun handleOnBackPressed() {
-      // A press the platform routed here before the gate closed still never reaches the guest.
-      if (wanted()) guest.handleOnBackPressed()
+      // A press the platform routed here before the gate closed still never reaches the guest: a gesture it knew of is cancelled.
+      if (!wanted()) return handleOnBackCancelled()
+      gesture = false
+      guest.handleOnBackPressed()
+    }
+
+    override fun handleOnBackStarted(event: BackGestureEvent) {
+      gesture = wanted()
+      if (gesture) guest.handleOnBackStarted(event)
+    }
+
+    override fun handleOnBackProgressed(event: BackGestureEvent) {
+      if (!wanted()) return handleOnBackCancelled()
+      if (gesture) guest.handleOnBackProgressed(event)
+    }
+
+    override fun handleOnBackCancelled() {
+      if (!gesture) return
+      gesture = false
+      guest.handleOnBackCancelled()
     }
   }
 }

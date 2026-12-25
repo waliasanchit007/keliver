@@ -921,6 +921,11 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '^    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),$' "$KD/KeliverScreen.kt" \
     && ok "edge to edge: an app on $v gets enableEdgeToEdge, adjustResize, no root padding, the keliver.padRoot switch and padded host screens" \
     || bad "edge to edge: the generated host of an app on $v"
+  # The attribute no later bundle can add (docs/DEVICE_HOST.md, "Predictive back"); the 0.4 host, whose libraries forward nothing, has none.
+  grep -q 'android:enableOnBackInvokedCallback="true"' "$APPF/host-android/src/main/AndroidManifest.xml" \
+    && ! grep -q 'enableOnBackInvokedCallback' "$APP/host-android/src/main/AndroidManifest.xml" \
+    && ok "predictive back: the host of an app on $v opts in on Android 14 and 15; the 0.4 host's manifest is as it was" \
+    || bad "predictive back: the manifest of an app on $v, or of the 0.4 app"
 done
 # MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
 APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"

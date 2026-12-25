@@ -81,6 +81,8 @@ internal object HostFeatures {
     "keliver.hostHttp@2",
     // Key-value storage: HostStorage is bound, in the guest's own database (SqlHostStorage.kt).
     "keliver.hostStorage@1",
+    // The back gesture's progress, for a guest that asks for it (none does yet): TreehouseContent forwards it on both platforms.
+    "keliver.backGesture@1",
   )
 
   /**

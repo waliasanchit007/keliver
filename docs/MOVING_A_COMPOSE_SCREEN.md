@@ -78,6 +78,10 @@ something else than pop.
 **On iOS a swipe from the leading edge is a back press** on a 0.5 host, as system back is on Android. A
 0.4 host has none, and many people look for a button: give each pushed screen one.
 
+The screen pops when the back gesture ends. `NavHost`'s preview of the previous screen under the
+finger (Android's predictive back) is not there yet; [what a person sees](DEVICE_HOST.md) is under
+"Predictive back".
+
 ## 4. Icons and images
 
 `Icons.*` holds the 48 Material icons of the core set ([the list](agent/icons-core.md)). An icon

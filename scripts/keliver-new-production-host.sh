@@ -699,11 +699,13 @@ STAGE="$(mktemp -d "$(dirname "$TARGET")/.$(basename "$TARGET").XXXXXX")"
 chmod 755 "$STAGE"
 trap 'rm -rf "$STAGE"' EXIT
 PKG_PATH="${PACKAGE//.//}"
-# Edge to edge (the 0.5 line, whose android/ directory has its own MainActivity): the manifest's adjustResize, the one switch that
+# Edge to edge (the 0.5 line, whose android/ directory has its own MainActivity): the manifest's adjustResize (and predictive back), the one switch that
 # brings back the padded root, and host screens that keep clear of the bars. All empty on the 0.4 line, so its output is unchanged.
 ACTIVITY_ATTRS=""; LINE_BUILD_CONFIG=""; LINE_PROPERTIES=""; HOST_SCREEN_IMPORT=""; HOST_SCREEN_PAD=""
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
-  ACTIVITY_ATTRS=$'\n            android:windowSoftInputMode="adjustResize"'
+  # The system's predictive back, on for Android 14 and 15 too (16 has it on for the host's targetSdk 36): only then does the host
+  # hear a back gesture's progress, and no bundle can switch it on later (docs/DEVICE_HOST.md, "Predictive back").
+  ACTIVITY_ATTRS=$'\n            android:windowSoftInputMode="adjustResize"\n            android:enableOnBackInvokedCallback="true"'
   LINE_BUILD_CONFIG=$'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
   LINE_PROPERTIES=$'\n# The screen is edge to edge: the screens handle the window insets (statusBarsPadding,\n# imePadding, a Scaffold\'s padding; docs/DEVICE_HOST.md, "Edge to edge"). true pads the\n# whole screen to the safe area instead, for an app whose screens do not handle them.\n# Empty or false: edge to edge.\nkeliver.padRoot='
   HOST_SCREEN_IMPORT=$'\nimport androidx.compose.foundation.layout.safeDrawingPadding'

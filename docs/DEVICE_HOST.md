@@ -412,6 +412,30 @@ What the swap does and does not promise:
   navigation controller's own pop, iOS 26's swipe from anywhere in the content included, waits; with
   no guest handler enabled, the swipe is the navigation controller's again. The screen does not
   follow the finger.
+- **Predictive back** (Android 13 to 16, the 0.5 line). A Compose app's `NavHost` draws the previous
+  screen under the finger while a back gesture runs. `KeliverNavHost` does not in 0.5.0: it pops when
+  the finger lifts, and nothing moves before that. Read from the sources of androidx.activity 1.10.1 and
+  navigation-compose; not yet looked at on a device:
+
+  | | what a person sees |
+  |---|---|
+  | The guest has a screen to go back to | The system's back arrow at the edge, nothing else; the stack pops when the finger lifts, and stays when the gesture is given up. |
+  | The guest is at its first screen, in a host of its own | Keliver's handler is off, so the system does what it does for any app: from Android 15 (on 13 and 14 with the developer option) the app shrinks towards the home screen under the finger, then closes. |
+  | The guest is at its first screen, inside your app (`--embed`) | Back is your app's: your own `NavHost` draws its previous screen under the finger, the whole Keliver screen moving as one. |
+  | A dialog is open | The dialog has a back handler of its own and closes when the finger lifts (unless its `dismissOnBackPress` is false), with no preview; the guest's stack does not hear of it. |
+
+  `android:enableOnBackInvokedCallback` decides whether the system runs those animations and whether the
+  app hears the gesture's progress, never whether back works. Missing, it counts as true on Android 16
+  for an app with `targetSdk` 36 and as false before that; false, back is a plain press everywhere.
+  **A host of the 0.5 line sets it to `true` on its activity** (which Android reads from 14 on). An app
+  that embeds the Keliver screen decides this in its own manifest.
+
+  The 0.5 hosts also forward the gesture itself: `ZiplineTreehouseUi.Host.addOnBackGestureCallback` tells a
+  guest when a back gesture starts, where the finger is (at most one waiting progress call, always the
+  newest) and whether it was given up; the press stays what it was. It is declared as `keliver.backGesture@1`, works from
+  Android 14 (older versions send the press alone) and on iOS, and **no 0.5.0 guest uses it**. It is there because a bundle
+  cannot add it to a host that is already installed: with it, a later bundle can draw the screen
+  beneath as the finger moves. Neither the app's code nor the host's adds anything for it.
 
 Set it with `keliver.startPolicy` in `gradle.properties` (Android; `KeliverConfig(startPolicy = …)`
 in code) or `START_POLICY` in `HostConfig.kt` (iOS), to `network-first`, `parallel` or
