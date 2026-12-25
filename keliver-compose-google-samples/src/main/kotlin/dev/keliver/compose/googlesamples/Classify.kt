@@ -125,8 +125,8 @@ object Classify {
       ms4,
       "MS4-38",
       """HorizontalPager VerticalPager LazyVerticalGrid LazyHorizontalGrid GridCells
-      GridItemSpan LazyVerticalStaggeredGrid LazyHorizontalStaggeredGrid StaggeredGridCells
-      StaggeredGridItemSpan PagerDefaults PageSize""",
+      LazyVerticalStaggeredGrid LazyHorizontalStaggeredGrid StaggeredGridCells
+      PagerDefaults PageSize""",
     )
     put(
       ms4,

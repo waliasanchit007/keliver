@@ -49,6 +49,8 @@ public fun LazyColumn(
     contentAfter = window_content.after,
     contentViewport = window_content::onViewport,
     contentScroll = window_content::onScroll,
+    contentSticky = window_content.sticky,
+    contentPinned = window_content.pinned,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -97,6 +99,8 @@ public fun LazyRow(
     contentAfter = window_content.after,
     contentViewport = window_content::onViewport,
     contentScroll = window_content::onScroll,
+    contentSticky = window_content.sticky,
+    contentPinned = window_content.pinned,
     modifierEvent = split.events,
     modifier = split.modifier,
   )

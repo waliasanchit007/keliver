@@ -269,7 +269,8 @@ class LockBuilder(
       // Two are allowed: the one the schema gives a default, `null` ([REQUEST_SUFFIX]), and a list's report event (`content.scroll`,
       // §45.9): an event is a nullable lambda the host sets only when the bundle sends it, so an older bundle leaves it null and the
       // host reports nothing.
-      val refusedSynthetic = newSynthetic.filterNot { it.endsWith(REQUEST_SUFFIX) || it == "content.scroll" }
+      // §56: so are a list's sticky items and a grid's spans (texts whose default "" is none) and a grid's line report (an event).
+      val refusedSynthetic = newSynthetic.filterNot { it.endsWith(REQUEST_SUFFIX) || it in LATE_SYNTHETIC }
       if (refusedSynthetic.isNotEmpty()) {
         lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${refusedSynthetic.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
       }

@@ -226,6 +226,9 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
   /** The annotation of wire bookkeeping (`…IsDefault`, an event handle, a window count), or "". */
   fun bookkeepingAnnotation(): String = if (rules == null) "" else "${use("NotData")} "
 
+  /** The annotation of layout numbers written as a text (a list's `LazyRuns`): `@StyleToken`, since a String cannot be `@NotData`; or "". */
+  fun layoutCodeAnnotation(): String = if (rules == null) "" else "${use("StyleToken")} "
+
   /** `@NeverCached` with a trailing space, or "" without frame rules (a field the config replays empty: its answered count). */
   fun neverCachedAnnotation(): String = if (rules == null) "" else "${use("NeverCached")} "
 

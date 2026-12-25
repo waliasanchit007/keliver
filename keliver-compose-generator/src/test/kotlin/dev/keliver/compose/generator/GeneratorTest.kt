@@ -594,10 +594,10 @@ class GeneratorTest {
       return Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
     }
     val row = hostOf("LazyRow")
-    assertTrue("val lazyHost_content = rememberLazyHost(state, vertical = false)\n" in row, row)
+    assertTrue("val lazyHost_content = rememberLazyHost(state, vertical = false, shape = shape_content)\n" in row, row)
     assertTrue("flingBehavior = lazyHost_content.fling," in row, "the generated lazy list passes the host's predicting fling")
     val column = hostOf("LazyColumn")
-    assertTrue("val lazyHost_content = rememberLazyHost(state)\n" in column, column)
+    assertTrue("val lazyHost_content = rememberLazyHost(state, shape = shape_content)\n" in column, column)
     assertTrue("flingBehavior = lazyHost_content.fling," in column)
   }
 
@@ -769,6 +769,11 @@ class GeneratorTest {
     assertTrue("  private var count_contentAfter by mutableIntStateOf(0)\n" in lazy, lazy)
     assertTrue("  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }\n" in lazy, lazy)
     assertFalse(Regex("p_content(Before|After)").containsMatchIn(lazy), lazy)
+    // §56: the sticky indexes and the pinned headers go to the list's own shape, whose states the list reads where it measures.
+    assertTrue("  private val shape_content = LazyShape()\n" in lazy, lazy)
+    assertTrue("  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }\n" in lazy, lazy)
+    assertTrue("  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }\n" in lazy, lazy)
+    assertFalse("contentSpans" in lazy, "a list has no spans")
     assertTrue("  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }\n" in lazy, lazy)
     // The counts are read only inside the list's content lambda, which Compose runs in a derived
     // state: that state, not the renderer, is invalidated when they change.

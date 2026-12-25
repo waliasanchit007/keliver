@@ -18,12 +18,16 @@
 package dev.keliver.compose.foundation.lazy.staggeredgrid
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.currentCompositeKeyHash
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import dev.keliver.compose.foundation.lazy.ItemIntervals
 import dev.keliver.compose.foundation.lazy.LazyWindow
 import dev.keliver.compose.foundation.lazy.rememberLazyItemStates
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.LazyRuns
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -31,14 +35,23 @@ import kotlinx.serialization.json.jsonPrimitive
  * The guest's `LazyStaggeredGridScope` (MS4-38), written by hand as `LazyGridScope` is (LazyGridDsl.kt):
  * Compose's DSL behind which the generated `LazyVerticalStaggeredGrid` and `LazyHorizontalStaggeredGrid`
  * compose a window of items, each one `ExtraLazyItem` the host renders inside the real
- * `LazyStaggeredGridScope.items` lambda. Not here: `span` (`StaggeredGridItemSpan.FullLine`), which the
- * host asks for as it measures, items the guest has not composed included (K13).
+ * `LazyStaggeredGridScope.items` lambda. Every item's `span` is evaluated when the content changes and
+ * sent as runs, as a grid's are (design §56). Compose's staggered grids have no `stickyHeader`.
  */
 
-/** Why a staggered grid item's span is not in the generated API (the error overloads below). */
-private const val SPAN_MESSAGE = "Keliver: a staggered grid item's span is not in the generated API: the host asks for " +
-  "every item's span as it measures, items the guest has not composed included, and the guest runs a message away " +
-  "(K13). Leave it out (each item takes one lane), or put the full-width content above the grid."
+/** The lanes an item takes, as `androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan`: all of them, or one. */
+@Immutable
+public class StaggeredGridItemSpan private constructor(private val name: String) {
+  override fun toString(): String = name
+
+  public companion object {
+    /** The item takes every lane. */
+    public val FullLine: StaggeredGridItemSpan = StaggeredGridItemSpan("FullLine")
+
+    /** The item takes one lane, as an item with no span does. */
+    public val SingleLane: StaggeredGridItemSpan = StaggeredGridItemSpan("SingleLane")
+  }
+}
 
 /** The receiver scope of the staggered grids' content, as `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope`. */
 @LazyStaggeredGridScopeMarker // Compose's own marker (MS4-17g), declared by the generator in Generated.kt
@@ -46,6 +59,7 @@ public interface LazyStaggeredGridScope {
   public fun item(
     key: Any? = null,
     contentType: Any? = null,
+    span: StaggeredGridItemSpan? = null,
     content: @Composable LazyStaggeredGridItemScope.() -> Unit,
   )
 
@@ -53,87 +67,96 @@ public interface LazyStaggeredGridScope {
     count: Int,
     key: ((index: Int) -> Any)? = null,
     contentType: (index: Int) -> Any? = { null },
+    span: ((index: Int) -> StaggeredGridItemSpan)? = null,
     itemContent: @Composable LazyStaggeredGridItemScope.(index: Int) -> Unit,
   )
-
-  @Deprecated(SPAN_MESSAGE, level = DeprecationLevel.ERROR)
-  public fun item(
-    key: Any? = null,
-    contentType: Any? = null,
-    span: Any?,
-    content: @Composable LazyStaggeredGridItemScope.() -> Unit,
-  ): Unit = throw UnsupportedOperationException(SPAN_MESSAGE)
-
-  @Deprecated(SPAN_MESSAGE, level = DeprecationLevel.ERROR)
-  public fun items(
-    count: Int,
-    key: ((index: Int) -> Any)? = null,
-    contentType: (index: Int) -> Any? = { null },
-    span: Any?,
-    itemContent: @Composable LazyStaggeredGridItemScope.(index: Int) -> Unit,
-  ): Unit = throw UnsupportedOperationException(SPAN_MESSAGE)
 }
 
 public inline fun <T> LazyStaggeredGridScope.items(
   items: List<T>,
   noinline key: ((item: T) -> Any)? = null,
   crossinline contentType: (item: T) -> Any? = { null },
+  noinline span: ((item: T) -> StaggeredGridItemSpan)? = null,
   crossinline itemContent: @Composable LazyStaggeredGridItemScope.(item: T) -> Unit,
 ): Unit = items(
   count = items.size,
   key = if (key != null) { index: Int -> key(items[index]) } else null,
   contentType = { index: Int -> contentType(items[index]) },
+  span = if (span != null) { index: Int -> span(items[index]) } else null,
 ) { itemContent(items[it]) }
 
 public inline fun <T> LazyStaggeredGridScope.itemsIndexed(
   items: List<T>,
   noinline key: ((index: Int, item: T) -> Any)? = null,
   crossinline contentType: (index: Int, item: T) -> Any? = { _, _ -> null },
+  noinline span: ((index: Int, item: T) -> StaggeredGridItemSpan)? = null,
   crossinline itemContent: @Composable LazyStaggeredGridItemScope.(index: Int, item: T) -> Unit,
 ): Unit = items(
   count = items.size,
   key = if (key != null) { index: Int -> key(index, items[index]) } else null,
   contentType = { index -> contentType(index, items[index]) },
+  span = if (span != null) { index: Int -> span(index, items[index]) } else null,
 ) { itemContent(it, items[it]) }
 
 public inline fun <T> LazyStaggeredGridScope.items(
   items: Array<T>,
   noinline key: ((item: T) -> Any)? = null,
   crossinline contentType: (item: T) -> Any? = { null },
+  noinline span: ((item: T) -> StaggeredGridItemSpan)? = null,
   crossinline itemContent: @Composable LazyStaggeredGridItemScope.(item: T) -> Unit,
 ): Unit = items(
   count = items.size,
   key = if (key != null) { index: Int -> key(items[index]) } else null,
   contentType = { index: Int -> contentType(items[index]) },
+  span = if (span != null) { index: Int -> span(items[index]) } else null,
 ) { itemContent(items[it]) }
 
 public inline fun <T> LazyStaggeredGridScope.itemsIndexed(
   items: Array<T>,
   noinline key: ((index: Int, item: T) -> Any)? = null,
   crossinline contentType: (index: Int, item: T) -> Any? = { _, _ -> null },
+  noinline span: ((index: Int, item: T) -> StaggeredGridItemSpan)? = null,
   crossinline itemContent: @Composable LazyStaggeredGridItemScope.(index: Int, item: T) -> Unit,
 ): Unit = items(
   count = items.size,
   key = if (key != null) { index: Int -> key(index, items[index]) } else null,
   contentType = { index -> contentType(index, items[index]) },
+  span = if (span != null) { index: Int -> span(index, items[index]) } else null,
 ) { itemContent(it, items[it]) }
 
 /** A staggered grid's content block, collected. */
-private class StaggeredGridIntervals :
+private class StaggeredGridIntervals(content: LazyStaggeredGridScope.() -> Unit) :
   ItemIntervals(),
   LazyStaggeredGridScope {
-  override fun item(key: Any?, contentType: Any?, content: @Composable LazyStaggeredGridItemScope.() -> Unit) {
+  private val runs = LazyRuns.Writer()
+
+  init {
+    content()
+    spans = runs.build(implied = 1)
+  }
+
+  override fun item(
+    key: Any?,
+    contentType: Any?,
+    span: StaggeredGridItemSpan?,
+    content: @Composable LazyStaggeredGridItemScope.() -> Unit,
+  ) {
     add(1, if (key != null) { _ -> key } else null) { LazyStaggeredGridItemScopeInstance.content() }
+    runs.add(lanesOf(span))
   }
 
   override fun items(
     count: Int,
     key: ((index: Int) -> Any)?,
     contentType: (index: Int) -> Any?,
+    span: ((index: Int) -> StaggeredGridItemSpan)?,
     itemContent: @Composable LazyStaggeredGridItemScope.(index: Int) -> Unit,
   ) {
     add(count, key) { LazyStaggeredGridItemScopeInstance.itemContent(it) }
+    if (span == null) runs.add(1, count) else for (i in 0 until count) runs.add(lanesOf(span(i)))
   }
+
+  private fun lanesOf(span: StaggeredGridItemSpan?): Int = if (span === StaggeredGridItemSpan.FullLine) LazyRuns.FULL_LINE else 1
 }
 
 /** The `firstVisibleItemIndex` field's tag in the generated `LazyStaggeredGridState` proxy (core.lock.json, append-only). */
@@ -152,6 +175,8 @@ public fun rememberLazyStaggeredGridWindow(state: LazyStaggeredGridState, conten
     LazyWindow(initial, { null }, { _, _, _ -> }, site).also { w -> w.onKeys = { state.remote.itemKeyOf = it } }
   }
   window.itemStates = rememberLazyItemStates()
-  window.update(content) { StaggeredGridIntervals().apply(content) }
+  // Derived, as a grid's: a scroll evaluates no span.
+  val intervals by remember(content) { derivedStateOf { StaggeredGridIntervals(content) } }
+  window.update(intervals)
   return window
 }

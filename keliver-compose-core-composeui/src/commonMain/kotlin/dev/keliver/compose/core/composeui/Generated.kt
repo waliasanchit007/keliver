@@ -1094,6 +1094,9 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   private var p_contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun contentScroll(contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_contentScroll = contentScroll }
+  private val shape_content = LazyShape()
+  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }
+  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1105,7 +1108,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
       val horizontalAlignment = (p_horizontalAlignment as dev.keliver.compose.ui.Alignment.Horizontal?)?.toCompose() ?: Alignment.Start
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state)
+      val lazyHost_content = rememberLazyHost(state, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyColumn1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.LazyColumn(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyColumn1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyColumn1),
@@ -1153,6 +1156,9 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   private var p_contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun contentScroll(contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_contentScroll = contentScroll }
+  private val shape_content = LazyShape()
+  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }
+  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1164,7 +1170,7 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
       val verticalAlignment = (p_verticalAlignment as dev.keliver.compose.ui.Alignment.Vertical?)?.toCompose() ?: Alignment.Top
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      val lazyHost_content = rememberLazyHost(state, vertical = false, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyRow1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.LazyRow(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyRow1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyRow1),
@@ -1214,6 +1220,11 @@ internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable 
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private val shape_content = LazyShape()
+  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }
+  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }
+  override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
+  override fun contentLanes(contentLanes: ((kotlin.Int) -> Unit)?) { shape_content.lanes(contentLanes) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1226,7 +1237,7 @@ internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable 
       val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: Arrangement.Start
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state)
+      val lazyHost_content = rememberLazyHost(state, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyVerticalGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         columns = columns,
@@ -1241,6 +1252,7 @@ internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable 
         flingBehavior = lazyHost_content.fling,
       )
       ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportLazyLanes(lazyHost_content)
     }
   }
 }
@@ -1276,6 +1288,11 @@ internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composa
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private val shape_content = LazyShape()
+  override fun contentSticky(contentSticky: kotlin.String) { shape_content.sticky(contentSticky) }
+  override fun contentPinned(contentPinned: kotlin.String) { shape_content.pinned(contentPinned) }
+  override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
+  override fun contentLanes(contentLanes: ((kotlin.Int) -> Unit)?) { shape_content.lanes(contentLanes) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1288,7 +1305,7 @@ internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composa
       val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: Arrangement.Top
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      val lazyHost_content = rememberLazyHost(state, vertical = false, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyHorizontalGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
         rows = rows,
@@ -1303,6 +1320,7 @@ internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composa
         flingBehavior = lazyHost_content.fling,
       )
       ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportLazyLanes(lazyHost_content)
     }
   }
 }
@@ -1338,6 +1356,8 @@ internal class ComposeUiGenLazyVerticalStaggeredGrid1 : GenLazyVerticalStaggered
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private val shape_content = LazyShape()
+  override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1350,7 +1370,7 @@ internal class ComposeUiGenLazyVerticalStaggeredGrid1 : GenLazyVerticalStaggered
       val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: Arrangement.spacedBy(0.dp)
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state)
+      val lazyHost_content = rememberLazyHost(state, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyVerticalStaggeredGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
         columns = columns,
@@ -1400,6 +1420,8 @@ internal class ComposeUiGenLazyHorizontalStaggeredGrid1 : GenLazyHorizontalStagg
   private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  private val shape_content = LazyShape()
+  override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -1412,7 +1434,7 @@ internal class ComposeUiGenLazyHorizontalStaggeredGrid1 : GenLazyHorizontalStagg
       val horizontalItemSpacing = (p_horizontalItemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
-      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      val lazyHost_content = rememberLazyHost(state, vertical = false, shape = shape_content)
       if (frameListening != null) SideEffect { this@ComposeUiGenLazyHorizontalStaggeredGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid(
         rows = rows,

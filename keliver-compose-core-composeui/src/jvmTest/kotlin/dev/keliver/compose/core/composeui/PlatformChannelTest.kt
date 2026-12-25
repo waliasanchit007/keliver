@@ -345,6 +345,83 @@ class PlatformChannelTest {
     host.close()
   }
 
+  private var firstShown by mutableStateOf(true)
+  private var asks by mutableStateOf(false)
+  private var buzzes by mutableIntStateOf(0)
+  private var clicks = 0
+  private val requester = GuestFocusRequester()
+
+  /** A screen that asks for a channel, and emits no widget. */
+  @Composable
+  private fun Asks() {
+    val haptic = GuestLocalHapticFeedback.current
+    LaunchedEffect(buzzes) { repeat(buzzes) { haptic.performHapticFeedback(GuestHapticType.Confirm) } }
+  }
+
+  /** "first" watches the composition's channels; nothing of "second" changes when it leaves. */
+  @Composable
+  private fun TwoWidgets() {
+    if (firstShown) Text("first")
+    GuestBox(
+      GuestModifier.guestSize(40.guestDp).guestFocusRequester(requester).guestOnFocusChanged { if (it.isFocused) focused = true }
+        .guestFocusable().clickable { clicks++ },
+    ) { Text("second") }
+    if (asks) Asks()
+  }
+
+  @Test fun aChannelAskedForAfterTheWatcherLeftIsCarried() = runComposeUiTest {
+    val host = start { TwoWidgets() }
+    firstShown = false
+    sync(host)
+    // Nobody is subscribed now: "second" was composed while "first" watched, and has not run since.
+    buzzes = 1
+    asks = true
+    sync(host)
+    assertEquals(listOf("haptic"), log.filter { it != "clearFocus" })
+    host.close()
+  }
+
+  @Test fun nothingIsLostWhenTheCarrierLeaves() = runComposeUiTest {
+    asks = true
+    val host = start { TwoWidgets() }
+    // In one snapshot: the carrier leaves, a haptic is asked for, and focus is asked for of a widget that stays.
+    Snapshot.withMutableSnapshot {
+      firstShown = false
+      buzzes = 1
+    }
+    requester.requestFocus()
+    sync(host)
+    assertEquals(listOf("haptic"), log.filter { it != "clearFocus" })
+    assertTrue(focused, "the focus request ran")
+    onNodeWithText("second").performClick()
+    sync(host)
+    assertEquals(1, clicks, "and the click reaches the widget that took over")
+    host.close()
+  }
+
+  /** The second guest's channel is its own: the first guest's widgets, which asked for none, neither carry it nor run again. */
+  @Test fun eachCompositionHasItsOwnWatcher() = runComposeUiTest {
+    val quiet = guestOnHost(null) {
+      Column { Text("quiet") }
+    }
+    val host = start {
+      if (firstShown) Text("first")
+      Text("second")
+      Asks()
+    }
+    repeat(3) { quiet.pump() }
+    val sent = quiet.wire.size
+    firstShown = false
+    buzzes = 1
+    sync(host)
+    repeat(3) { quiet.pump() }
+    assertEquals(listOf("haptic"), log.filter { it != "clearFocus" })
+    assertEquals(sent, quiet.wire.size, "the other guest sent nothing")
+    assertTrue(!quiet.carries())
+    quiet.close()
+    host.close()
+  }
+
   private var keys by mutableStateOf(listOf("home"))
   private var tick by mutableIntStateOf(0)
 
