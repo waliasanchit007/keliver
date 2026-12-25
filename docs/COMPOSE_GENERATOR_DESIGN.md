@@ -4572,7 +4572,7 @@ emulator and gives both platforms one result format and a control.
   unobservable check, and the results summary has its own "pixels not compared" column. Android's "pixels equal" is
   therefore over the compared samples only; iOS compares every sample (Skiko draws overlays into the scene).
 - **The ratchet is CorpusTest's, per platform (I1).** Android's test also asserts: a blank native picture only if listed
-  (`EXPECTED_BLANK`), an explicit sample that looks like its defaults only if listed (`EXPECTED_UNOBSERVABLE`), a listed pixel
+  (`EXPECTED_BLANK`), an explicit sample that looks like its defaults only if listed (`UNOBSERVABLE`, one list for all platforms in `CorpusExpectations.kt`), a listed pixel
   difference only within its bound and only if it still differs (`checkPixels`, `<=N`, a size mismatch is a failure), a listed id
   that names no sample, no failed render, and at least 500 samples run. The lists are for the recorded configuration below.
 - **Threading and settling (I3).** The test body runs on the instrumentation thread; the guest's batches are applied with
