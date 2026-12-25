@@ -61,6 +61,8 @@ public fun DatePicker(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   dateFormatter: dev.keliver.compose.material3.DatePickerFormatter = remember { DatePickerDefaults.dateFormatter() },
   colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
+  headline: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
   showModeToggle: kotlin.Boolean = true,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -72,24 +74,28 @@ public fun DatePicker(
     stateReport = state::onHostReport,
     dateFormatter = if (dateFormatter == default_dateFormatter) null else dateFormatter,
     colors = if (colors == default_colors) null else colors,
+    title = { title?.let { f -> f() } },
+    titlePresent = if (title === dev.keliver.compose.wire.HostDefaultSlot) null else title != null,
+    headline = { headline?.let { f -> f() } },
+    headlinePresent = if (headline === dev.keliver.compose.wire.HostDefaultSlot) null else headline != null,
     showModeToggle = showModeToggle,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'title': its default: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'headline': its default: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun DatePicker(
   state: dev.keliver.compose.material3.DatePickerState,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   dateFormatter: dev.keliver.compose.material3.DatePickerFormatter = remember { DatePickerDefaults.dateFormatter() },
   colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
-  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  headline: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
+  headline: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
   showModeToggle: kotlin.Boolean = true,
   focusRequester: dev.keliver.compose.ui.focus.FocusRequester? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'title': its default: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'headline': its default: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+): Unit = throw UnsupportedOperationException("Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 /** [Material Design date range picker](https://m3.material.io/components/date-pickers/overview) Date range pickers let people select a range of dates and can be embedded into Dialogs. */
 @androidx.compose.runtime.Composable
@@ -98,6 +104,8 @@ public fun DateRangePicker(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   dateFormatter: dev.keliver.compose.material3.DatePickerFormatter = remember { DatePickerDefaults.dateFormatter() },
   colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
+  headline: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
   showModeToggle: kotlin.Boolean = true,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -109,24 +117,28 @@ public fun DateRangePicker(
     stateReport = state::onHostReport,
     dateFormatter = if (dateFormatter == default_dateFormatter) null else dateFormatter,
     colors = if (colors == default_colors) null else colors,
+    title = { title?.let { f -> f() } },
+    titlePresent = if (title === dev.keliver.compose.wire.HostDefaultSlot) null else title != null,
+    headline = { headline?.let { f -> f() } },
+    headlinePresent = if (headline === dev.keliver.compose.wire.HostDefaultSlot) null else headline != null,
     showModeToggle = showModeToggle,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'title': its default: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'headline': its default: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun DateRangePicker(
   state: dev.keliver.compose.material3.DateRangePickerState,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   dateFormatter: dev.keliver.compose.material3.DatePickerFormatter = remember { DatePickerDefaults.dateFormatter() },
   colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
-  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  headline: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
+  headline: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
   showModeToggle: kotlin.Boolean = true,
   focusRequester: dev.keliver.compose.ui.focus.FocusRequester? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'title': its default: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'headline': its default: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+): Unit = throw UnsupportedOperationException("Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 /** [Material Design date picker dialog](https://m3.material.io/components/date-pickers/overview) A dialog for displaying a [DatePicker]. */
 @androidx.compose.runtime.Composable

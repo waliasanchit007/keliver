@@ -113,6 +113,12 @@ internal class ComposeUiGenDatePicker1 : GenDatePicker1<@Composable (Modifier) -
   override fun dateFormatter(dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?) { if (p_dateFormatter != dateFormatter) { p_dateFormatter = dateFormatter; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.DatePickerColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override val title: ScopedChildren = ScopedChildren()
+  private var p_titlePresent: Boolean? = null
+  override fun titlePresent(titlePresent: kotlin.Boolean?) { if (p_titlePresent != titlePresent) { p_titlePresent = titlePresent; version++ } }
+  override val headline: ScopedChildren = ScopedChildren()
+  private var p_headlinePresent: Boolean? = null
+  override fun headlinePresent(headlinePresent: kotlin.Boolean?) { if (p_headlinePresent != headlinePresent) { p_headlinePresent = headlinePresent; version++ } }
   private var p_showModeToggle: Any? = null
   override fun showModeToggle(showModeToggle: kotlin.Boolean) { if (p_showModeToggle != showModeToggle) { p_showModeToggle = showModeToggle; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -124,6 +130,8 @@ internal class ComposeUiGenDatePicker1 : GenDatePicker1<@Composable (Modifier) -
       val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
       val showModeToggle = (p_showModeToggle as kotlin.Boolean?) ?: true
       h_state = state
+      when {
+        p_titlePresent == null && p_headlinePresent == null ->
       androidx.compose.material3.DatePicker(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDatePicker1),
@@ -131,6 +139,35 @@ internal class ComposeUiGenDatePicker1 : GenDatePicker1<@Composable (Modifier) -
         colors = colors,
         showModeToggle = showModeToggle,
       )
+        p_titlePresent != null && p_headlinePresent == null ->
+      androidx.compose.material3.DatePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDatePicker1),
+        dateFormatter = dateFormatter,
+        colors = colors,
+        title = if (p_titlePresent == true) ({ this@ComposeUiGenDatePicker1.title.Render(null) }) else null,
+        showModeToggle = showModeToggle,
+      )
+        p_titlePresent == null && p_headlinePresent != null ->
+      androidx.compose.material3.DatePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDatePicker1),
+        dateFormatter = dateFormatter,
+        colors = colors,
+        headline = if (p_headlinePresent == true) ({ this@ComposeUiGenDatePicker1.headline.Render(null) }) else null,
+        showModeToggle = showModeToggle,
+      )
+        else ->
+      androidx.compose.material3.DatePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDatePicker1),
+        dateFormatter = dateFormatter,
+        colors = colors,
+        title = if (p_titlePresent == true) ({ this@ComposeUiGenDatePicker1.title.Render(null) }) else null,
+        headline = if (p_headlinePresent == true) ({ this@ComposeUiGenDatePicker1.headline.Render(null) }) else null,
+        showModeToggle = showModeToggle,
+      )
+      }
     }
   }
 }
@@ -154,6 +191,12 @@ internal class ComposeUiGenDateRangePicker1 : GenDateRangePicker1<@Composable (M
   override fun dateFormatter(dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?) { if (p_dateFormatter != dateFormatter) { p_dateFormatter = dateFormatter; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.DatePickerColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override val title: ScopedChildren = ScopedChildren()
+  private var p_titlePresent: Boolean? = null
+  override fun titlePresent(titlePresent: kotlin.Boolean?) { if (p_titlePresent != titlePresent) { p_titlePresent = titlePresent; version++ } }
+  override val headline: ScopedChildren = ScopedChildren()
+  private var p_headlinePresent: Boolean? = null
+  override fun headlinePresent(headlinePresent: kotlin.Boolean?) { if (p_headlinePresent != headlinePresent) { p_headlinePresent = headlinePresent; version++ } }
   private var p_showModeToggle: Any? = null
   override fun showModeToggle(showModeToggle: kotlin.Boolean) { if (p_showModeToggle != showModeToggle) { p_showModeToggle = showModeToggle; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -165,6 +208,8 @@ internal class ComposeUiGenDateRangePicker1 : GenDateRangePicker1<@Composable (M
       val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
       val showModeToggle = (p_showModeToggle as kotlin.Boolean?) ?: true
       h_state = state
+      when {
+        p_titlePresent == null && p_headlinePresent == null ->
       androidx.compose.material3.DateRangePicker(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDateRangePicker1),
@@ -172,6 +217,35 @@ internal class ComposeUiGenDateRangePicker1 : GenDateRangePicker1<@Composable (M
         colors = colors,
         showModeToggle = showModeToggle,
       )
+        p_titlePresent != null && p_headlinePresent == null ->
+      androidx.compose.material3.DateRangePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDateRangePicker1),
+        dateFormatter = dateFormatter,
+        colors = colors,
+        title = if (p_titlePresent == true) ({ this@ComposeUiGenDateRangePicker1.title.Render(null) }) else null,
+        showModeToggle = showModeToggle,
+      )
+        p_titlePresent == null && p_headlinePresent != null ->
+      androidx.compose.material3.DateRangePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDateRangePicker1),
+        dateFormatter = dateFormatter,
+        colors = colors,
+        headline = if (p_headlinePresent == true) ({ this@ComposeUiGenDateRangePicker1.headline.Render(null) }) else null,
+        showModeToggle = showModeToggle,
+      )
+        else ->
+      androidx.compose.material3.DateRangePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDateRangePicker1),
+        dateFormatter = dateFormatter,
+        colors = colors,
+        title = if (p_titlePresent == true) ({ this@ComposeUiGenDateRangePicker1.title.Render(null) }) else null,
+        headline = if (p_headlinePresent == true) ({ this@ComposeUiGenDateRangePicker1.headline.Render(null) }) else null,
+        showModeToggle = showModeToggle,
+      )
+      }
     }
   }
 }

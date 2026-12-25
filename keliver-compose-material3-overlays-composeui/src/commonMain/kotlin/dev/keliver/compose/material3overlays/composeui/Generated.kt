@@ -68,6 +68,9 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_scrimColor: Any? = null
   override fun scrimColor(scrimColor: dev.keliver.compose.ui.graphics.Color?) { if (p_scrimColor != scrimColor) { p_scrimColor = scrimColor; version++ } }
+  override val dragHandle: ScopedChildren = ScopedChildren()
+  private var p_dragHandlePresent: Boolean? = null
+  override fun dragHandlePresent(dragHandlePresent: kotlin.Boolean?) { if (p_dragHandlePresent != dragHandlePresent) { p_dragHandlePresent = dragHandlePresent; version++ } }
   private var p_contentWindowInsets: Any? = null
   override fun contentWindowInsets(contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_contentWindowInsets != contentWindowInsets) { p_contentWindowInsets = contentWindowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
@@ -86,6 +89,8 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
       val contentWindowInsets = (p_contentWindowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toInsetsLambda() ?: dev.keliver.compose.core.composeui.insetsDefault({ BottomSheetDefaults.windowInsets })
       RegisterHostSheetMotion(sheetState)
+      when {
+        p_dragHandlePresent == null ->
       androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalBottomSheet1),
@@ -100,6 +105,23 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
         contentWindowInsets = contentWindowInsets,
         content = { this@ComposeUiGenModalBottomSheet1.content.Render(this, window = true) },
       )
+        else ->
+      androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalBottomSheet1),
+        sheetState = sheetState,
+        sheetMaxWidth = sheetMaxWidth,
+        sheetGesturesEnabled = sheetGesturesEnabled,
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        tonalElevation = tonalElevation,
+        scrimColor = scrimColor,
+        dragHandle = if (p_dragHandlePresent == true) ({ this@ComposeUiGenModalBottomSheet1.dragHandle.Render(null, window = true) }) else null,
+        contentWindowInsets = contentWindowInsets,
+        content = { this@ComposeUiGenModalBottomSheet1.content.Render(this, window = true) },
+      )
+      }
     }
   }
 }
@@ -126,6 +148,9 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
   override fun sheetTonalElevation(sheetTonalElevation: dev.keliver.compose.ui.unit.Dp) { if (p_sheetTonalElevation != sheetTonalElevation) { p_sheetTonalElevation = sheetTonalElevation; version++ } }
   private var p_sheetShadowElevation: Any? = null
   override fun sheetShadowElevation(sheetShadowElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_sheetShadowElevation != sheetShadowElevation) { p_sheetShadowElevation = sheetShadowElevation; version++ } }
+  override val sheetDragHandle: ScopedChildren = ScopedChildren()
+  private var p_sheetDragHandlePresent: Boolean? = null
+  override fun sheetDragHandlePresent(sheetDragHandlePresent: kotlin.Boolean?) { if (p_sheetDragHandlePresent != sheetDragHandlePresent) { p_sheetDragHandlePresent = sheetDragHandlePresent; version++ } }
   private var p_sheetSwipeEnabled: Any? = null
   override fun sheetSwipeEnabled(sheetSwipeEnabled: kotlin.Boolean) { if (p_sheetSwipeEnabled != sheetSwipeEnabled) { p_sheetSwipeEnabled = sheetSwipeEnabled; version++ } }
   override val topBar: ScopedChildren = ScopedChildren()
@@ -154,6 +179,8 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
       val sheetSwipeEnabled = (p_sheetSwipeEnabled as kotlin.Boolean?) ?: true
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.surface
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      when {
+        p_sheetDragHandlePresent == null ->
       androidx.compose.material3.BottomSheetScaffold(
         sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.Render(this) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetScaffold1),
@@ -170,6 +197,25 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
         contentColor = contentColor,
         content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.Render(null) } },
       )
+        else ->
+      androidx.compose.material3.BottomSheetScaffold(
+        sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.Render(this) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetScaffold1),
+        sheetPeekHeight = sheetPeekHeight,
+        sheetMaxWidth = sheetMaxWidth,
+        sheetShape = sheetShape,
+        sheetContainerColor = sheetContainerColor,
+        sheetContentColor = sheetContentColor,
+        sheetTonalElevation = sheetTonalElevation,
+        sheetShadowElevation = sheetShadowElevation,
+        sheetDragHandle = if (p_sheetDragHandlePresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.sheetDragHandle.Render(null) }) else null,
+        sheetSwipeEnabled = sheetSwipeEnabled,
+        topBar = if (p_topBarPresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.topBar.Render(null) }) else null,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.Render(null) } },
+      )
+      }
     }
   }
 }

@@ -1101,37 +1101,26 @@ public fun OutlinedIconToggleButton(
   enabled: kotlin.Boolean = true,
   shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
   colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = IconButtonDefaults.outlinedShape
   val default_colors = IconButtonDefaults.outlinedIconToggleButtonColors()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   GenOutlinedIconToggleButton1(
     checked = checked,
     onCheckedChange = onCheckedChange,
     enabled = enabled,
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     content = { content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun OutlinedIconToggleButton(
-  checked: kotlin.Boolean,
-  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
-  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1145,12 +1134,14 @@ public fun AssistChip(
   shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = AssistChipDefaults.shape
   val default_colors = AssistChipDefaults.assistChipColors()
   val default_elevation = AssistChipDefaults.assistChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   GenAssistChip1(
     onClick = onClick,
     label = { label() },
@@ -1162,26 +1153,11 @@ public fun AssistChip(
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun AssistChip(
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
-  colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
-  elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1232,12 +1208,14 @@ public fun FilterChip(
   shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = FilterChipDefaults.shape
   val default_colors = FilterChipDefaults.filterChipColors()
   val default_elevation = FilterChipDefaults.filterChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   GenFilterChip1(
     selected = selected,
     onClick = onClick,
@@ -1250,27 +1228,11 @@ public fun FilterChip(
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun FilterChip(
-  selected: kotlin.Boolean,
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
-  colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
-  elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1324,12 +1286,14 @@ public fun InputChip(
   shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = InputChipDefaults.shape
   val default_colors = InputChipDefaults.inputChipColors()
   val default_elevation = InputChipDefaults.inputChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   GenInputChip1(
     selected = selected,
     onClick = onClick,
@@ -1344,28 +1308,11 @@ public fun InputChip(
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun InputChip(
-  selected: kotlin.Boolean,
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  avatar: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
-  colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
-  elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1378,12 +1325,14 @@ public fun SuggestionChip(
   shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_shape = SuggestionChipDefaults.shape
   val default_colors = SuggestionChipDefaults.suggestionChipColors()
   val default_elevation = SuggestionChipDefaults.suggestionChipElevation()
+  val default_border = dev.keliver.compose.foundation.HostDefaultBorderStroke
   GenSuggestionChip1(
     onClick = onClick,
     label = { label() },
@@ -1393,25 +1342,11 @@ public fun SuggestionChip(
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun SuggestionChip(
-  onClick: () -> kotlin.Unit,
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
-  colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
-  elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable

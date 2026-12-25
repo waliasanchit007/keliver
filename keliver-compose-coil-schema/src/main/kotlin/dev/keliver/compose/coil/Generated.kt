@@ -52,6 +52,7 @@ public data class GenAsyncImage2(
   @Property(2) val contentDescription: kotlin.String?,
   @Property(4) @StyleToken val placeholder: dev.keliver.compose.ui.graphics.painter.Painter?,
   @Property(5) @StyleToken val error: dev.keliver.compose.ui.graphics.painter.Painter?,
+  @Property(6) @StyleToken val fallback: dev.keliver.compose.ui.graphics.painter.Painter?,
   @Property(10) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
   @Property(11) @StyleToken val contentScale: dev.keliver.compose.ui.layout.ContentScale,
   @Property(12) @NotData val alpha: kotlin.Float?,

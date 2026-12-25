@@ -42,6 +42,7 @@ internal fun renderGeneratedCoil(type: String, a: CanvasArgs, modifier: Modifier
       val contentDescription = a.string("contentDescription")
       val placeholder = if (a.has("placeholder")) a.value("placeholder", dev.keliver.compose.ui.graphics.painter.PainterCodec) else (null)
       val error = if (a.has("error")) a.value("error", dev.keliver.compose.ui.graphics.painter.PainterCodec) else (null)
+      val fallback = if (a.has("fallback")) a.value("fallback", dev.keliver.compose.ui.graphics.painter.PainterCodec) else (error)
       val alignment = a.value("alignment", dev.keliver.compose.ui.AlignmentCodec) ?: (Alignment.Center)
       val contentScale = a.value("contentScale", dev.keliver.compose.ui.layout.ContentScaleCodec) ?: (ContentScale.Fit)
       val alpha = a.float("alpha") ?: (DefaultAlpha)
@@ -54,6 +55,7 @@ internal fun renderGeneratedCoil(type: String, a: CanvasArgs, modifier: Modifier
         modifier = modifier,
         placeholder = placeholder,
         error = error,
+        fallback = fallback,
         alignment = alignment,
         contentScale = contentScale,
         alpha = alpha,

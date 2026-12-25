@@ -93,6 +93,8 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
   override fun placeholder(placeholder: dev.keliver.compose.ui.graphics.painter.Painter?) { if (p_placeholder != placeholder) { p_placeholder = placeholder; version++ } }
   private var p_error: Any? = null
   override fun error(error: dev.keliver.compose.ui.graphics.painter.Painter?) { if (p_error != error) { p_error = error; version++ } }
+  private var p_fallback: Any? = null
+  override fun fallback(fallback: dev.keliver.compose.ui.graphics.painter.Painter?) { if (p_fallback != fallback) { p_fallback = fallback; version++ } }
   private var p_alignment: Any? = null
   override fun alignment(alignment: dev.keliver.compose.ui.Alignment) { if (p_alignment != alignment) { p_alignment = alignment; version++ } }
   private var p_contentScale: Any? = null
@@ -113,6 +115,7 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
       val contentDescription = (p_contentDescription as kotlin.String?)
       val placeholder = (p_placeholder as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
       val error = (p_error as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
+      val fallback = (p_fallback as dev.keliver.compose.ui.graphics.painter.Painter?).let { v -> if (v == null) error else if (v.isExplicitNull()) null else v.toCompose() }
       val alignment = (p_alignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.Center
       val contentScale = (p_contentScale as dev.keliver.compose.ui.layout.ContentScale?)?.toCompose() ?: ContentScale.Fit
       val alpha = (p_alpha as kotlin.Float?) ?: DefaultAlpha
@@ -125,6 +128,7 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAsyncImage2),
         placeholder = placeholder,
         error = error,
+        fallback = fallback,
         alignment = alignment,
         contentScale = contentScale,
         alpha = alpha,

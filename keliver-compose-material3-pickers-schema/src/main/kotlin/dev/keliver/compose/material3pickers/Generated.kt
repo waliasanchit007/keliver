@@ -69,6 +69,10 @@ public data class GenDatePicker1(
   @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
   @Property(4) @StyleToken val colors: dev.keliver.compose.material3.DatePickerColors?,
+  @Children(5) val title: () -> Unit,
+  @Property(12) @NotData val titlePresent: kotlin.Boolean?,
+  @Children(6) val headline: () -> Unit,
+  @Property(13) @NotData val headlinePresent: kotlin.Boolean?,
   @Property(7) val showModeToggle: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -82,6 +86,10 @@ public data class GenDateRangePicker1(
   @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
   @Property(4) @StyleToken val colors: dev.keliver.compose.material3.DatePickerColors?,
+  @Children(5) val title: () -> Unit,
+  @Property(12) @NotData val titlePresent: kotlin.Boolean?,
+  @Children(6) val headline: () -> Unit,
+  @Property(13) @NotData val headlinePresent: kotlin.Boolean?,
   @Property(7) val showModeToggle: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
