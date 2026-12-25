@@ -31,7 +31,7 @@ public class Shadow private constructor()
 
 @Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun Shadow(radius: Any?, brush: Any?, spread: Any? = null, offset: Any? = null, alpha: Any? = null, blendMode: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun Shadow(radius: Any?, brush: Any? = null, spread: Any? = null, offset: Any? = null, alpha: Any? = null, blendMode: Any? = null, color: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

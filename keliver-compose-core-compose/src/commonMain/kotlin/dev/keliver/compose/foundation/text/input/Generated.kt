@@ -5,26 +5,8 @@
 package dev.keliver.compose.foundation.text.input
 
 
-/** Placeholder: Compose's `InputTransformation` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class InputTransformation private constructor()
-
-/** Placeholder: Compose's `OutputTransformation` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class OutputTransformation private constructor()
-
 /** Placeholder: Compose's `TextFieldDecorator` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TextFieldDecorator private constructor()
-
-@Deprecated("Keliver: `allCaps` (function in `androidx.compose.foundation.text.input`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.foundation.text.input.InputTransformation.allCaps(locale: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: 'transformation': `(kotlin.CharSequence,kotlin.CharSequence)->kotlin.CharSequence` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.foundation.text.input.InputTransformation.byValue(transformation: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `maxLength` (function in `androidx.compose.foundation.text.input`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.foundation.text.input.InputTransformation.maxLength(maxLength: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberTextFieldState` (composable function in `androidx.compose.foundation.text.input`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
