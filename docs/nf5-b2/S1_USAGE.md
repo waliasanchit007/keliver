@@ -217,13 +217,18 @@ entry; it is not parked afterwards).
   value (the host's `rememberLazyListState` ignores it) would have moved it. **Now the host resets it at the park:** a kind
   entry's content sees the entry's declared epoch as `LocalEntryVisit`, and `LazyListStateWire.toCompose` keys the remembered state
   on it, so the list starts again at the wire's initial position at each bind and park (the entry is hidden at the park; within a
-  visit the epoch is constant and the position is left alone). Nothing for the author to write: a list is ordinary Compose, and there
+  visit the epoch is constant and the position is left alone). Nothing for the author to write (but see "A remembered lambda over a
+  state" just below): a list is ordinary Compose, and there
   is no helper (`rememberPerVisitLazyListState` was removed). An entry of no kind is never parked and is not touched.
   `rememberLazyListState()`, `rememberScrollState()`, `rememberPagerState { … }`, the grids' and the other generated `remember…State`
   functions start fresh at the park too, on the guest: hoisted above `if (loading) … else LazyColumn`, item 8 reads 0 and opens at the
   top, and a product's photos open at the first one. Limits: a state made without them (`remember { LazyListState() }`, or one held in a
   view model) is one object for every visit, and so is `rememberTextFieldState()`; make those with the item as key
   (`key(id) { rememberTextFieldState() }`). Tests: `EntryListResetTest`, `EntryHoistedListTest` (core-composeui).
+  **A remembered lambda over a state needs the state as its key, in a prepared entry only.** The next item has another state object, so
+  `val showTop by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }` goes on reading item 7's: on item 8 the button keeps
+  what item 7 had and never changes, and nothing reports it. Write `remember(list) { derivedStateOf { … } }`. The same holds for a pager's, a grid's and a `ScrollState`, and for a `remember { snapshotFlow { … } }`; a
+  `LaunchedEffect` takes the state as its key as always.
 - **The screen's name for a screen reader: the kind's `paneTitle`, or your own, not both.** `KeliverNavKind.simple(…, paneTitle = {
   "Order" }, …)` puts that title on the content root while a route is bound (never on the shell or a parked entry), and the screen
   reader announces it once per visit. A screen that also sets `Modifier.semantics { paneTitle = … }` on its own root (or a

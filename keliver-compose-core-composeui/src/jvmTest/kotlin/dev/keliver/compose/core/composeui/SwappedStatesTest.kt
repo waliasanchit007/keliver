@@ -83,6 +83,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 
 /**
  * §45.9: hoisted scroll states that leave and come back, and two that take turns in one place, are where Compose's own are.
@@ -522,6 +523,45 @@ class SwappedStatesTest {
     assertEquals(40, read, "the caller goes on once the list is at the item, and reads it")
     assertEquals(40, (reals["ll"] as HostLazyListState).firstVisibleItemIndex)
     onNodeWithText("row 41").assertIsDisplayed()
+    guest.close()
+  }
+
+  /**
+   * Two scrolls asked while the screen loads: both callers go on, and the list is where the later one said. Effects are dispatched, as on a
+   * device: the test's own way, inside the frame that applies the composition, is too early for a real `scrollToItem` of rows made in it.
+   */
+  @Test fun ofTwoScrollsAskedBeforeTheListIsShownTheLastWins() = runComposeUiTest(effectContext = StandardTestDispatcher()) {
+    probe()
+    val state = LazyListState()
+    var shown by mutableStateOf(false)
+    val guest = guestOnHost { if (shown) rows(state)() }
+    show(guest) { }
+    val first = GlobalScope.launch(Dispatchers.Unconfined + guest.clock) { state.scrollToItem(40) }
+    val second = GlobalScope.launch(Dispatchers.Unconfined + guest.clock) { state.scrollToItem(20) }
+    settle(guest)
+    shown = true
+    settle(guest)
+    assertEquals(20, (reals["ll"] as HostLazyListState).firstVisibleItemIndex)
+    assertEquals(20, state.firstVisibleItemIndex)
+    assertTrue(first.isCompleted && second.isCompleted, "neither caller is left waiting")
+    guest.close()
+  }
+
+  /** An item the list does not have: the list opens at its end, and the state says so. */
+  @Test fun aScrollPastTheEndAskedBeforeTheListIsShownEndsAtTheEnd() = runComposeUiTest(effectContext = StandardTestDispatcher()) {
+    probe()
+    val state = LazyListState()
+    var shown by mutableStateOf(false)
+    val guest = guestOnHost { if (shown) rows(state)() }
+    show(guest) { }
+    val job = GlobalScope.launch(Dispatchers.Unconfined + guest.clock) { state.scrollToItem(100_000) }
+    settle(guest)
+    shown = true
+    settle(guest)
+    val real = reals["ll"] as HostLazyListState
+    assertTrue(real.firstVisibleItemIndex > 0 && !real.canScrollForward, "the host's list is at its end: ${real.firstVisibleItemIndex}")
+    assertEquals(real.firstVisibleItemIndex, state.firstVisibleItemIndex)
+    assertTrue(job.isCompleted)
     guest.close()
   }
 
