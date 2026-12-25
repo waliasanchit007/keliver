@@ -470,9 +470,12 @@ class ErrorStubsTest {
     val button = stubsOf("ButtonColors").single()
     assertTrue("ButtonDefaults.buttonColors(…)" in button.message, button.message)
     assertTrue("containerColor: Any?, contentColor: Any?, disabledContainerColor: Any?, disabledContentColor: Any?" in button.text, button.text)
+    // Two constructors that differ in types only are one stub that takes the names of both.
+    val shadow = stubsOf("Shadow").single().text
+    assertTrue("(radius: Any?, " in shadow && "brush: Any? = null" in shadow && "color: Any? = null" in shadow, shadow)
     // A class with only the generic message keeps its class stub alone.
-    assertTrue(core.errorStubs.any { it.name == "AnimationVector1D" && it.kind == "generic" })
-    assertEquals(emptyList(), stubsOf("AnimationVector1D").map { it.text })
+    assertTrue(core.errorStubs.any { it.name == "FloatTweenSpec" && it.kind == "generic" })
+    assertEquals(emptyList(), stubsOf("FloatTweenSpec").map { it.text })
   }
 
   @Test fun globsMatchByNameAndAMessageNeedsAMatch() {

@@ -98,11 +98,11 @@ public fun dev.keliver.compose.ui.Modifier.drawWithCache(onBuildDrawCache: Any?)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.drawWithContent(onDraw: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.dropShadow(shape: Any?, shadow: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.innerShadow(shape: Any?, shadow: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

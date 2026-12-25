@@ -217,19 +217,19 @@ public class BlendModeColorFilter private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public interface Canvas
 
-@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ColorMatrix private constructor()
 
-@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ColorMatrix(values: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ColorMatrixColorFilter private constructor()
 
-@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ColorMatrixColorFilter(colorMatrix: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -261,11 +261,11 @@ public class Interval<T> private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class IntervalTree<T> private constructor()
 
-@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class LightingColorFilter private constructor()
 
-@Deprecated("Keliver: not yet: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's colour filter is a tint. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LightingColorFilter(multiply: Any?, add: Any?): Nothing = throw UnsupportedOperationException()
 

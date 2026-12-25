@@ -334,6 +334,7 @@ class ScreenNeedsNoOptInTest {
       "BitmapPainter(null)" to "AsyncImage",
       "ImageBitmap(8, 8)" to "AsyncImage",
       "Shadow(radius = 4.dp, spread = 2.dp, color = Color.Red)" to "Modifier.shadow",
+      "Shadow(4.dp, Brush.linearGradient(listOf(Color.Red)))" to "Modifier.shadow",
       "Modifier.dropShadow(CircleShape, 1)" to "Modifier.shadow",
       "FixedScale(2f)" to "ContentScale.Crop",
       "ScaleFactor(1f, 1f)" to "ContentScale.Crop",

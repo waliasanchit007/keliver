@@ -377,16 +377,28 @@ class ErrorStubs(
    */
   private fun constructorStubs(fq: String, c: KmClass, msg: String, kind: String): List<Stub> {
     if (c.kind != ClassKind.CLASS || c.modality == Modality.ABSTRACT || c.modality == Modality.SEALED) return emptyList()
+    // The config writes this one itself (`VerticalAlignmentLine(merger)`).
+    if (config.extraStubs.any { it.name == fq }) return emptyList()
     val pkg = packageOf(fq)
     val simple = fq.removePrefix("$pkg.")
     val jvm = index.jvmName(fq)
-    return c.constructors.filter { isPublic(it.visibility) && !index.isHidden(jvm, it) && it.valueParameters.isNotEmpty() }.map { ctor ->
-      val params = ctor.valueParameters.joinToString(", ") { p ->
-        if (p.varargElementType != null) "vararg ${id(p.name)}: Any?" else "${id(p.name)}: Any?" + if (p.declaresDefaultValue) " = null" else ""
+    fun type(p: KmValueParameter) = if (p.varargElementType != null) "vararg" else "Any?"
+    // Two constructors that differ in types only (`Shadow(radius, brush, …)` and `Shadow(radius, color, …)`) are one signature here:
+    // one stub, with the parameters of both, and those that only one has are optional.
+    return c.constructors.filter { isPublic(it.visibility) && !index.isHidden(jvm, it) && it.valueParameters.isNotEmpty() }
+      .groupBy { ctor -> ctor.valueParameters.map(::type) }.values
+      .map { twins ->
+        val all = twins.flatMap { it.valueParameters }.groupBy { it.name }
+        val params = all.map { (name, uses) ->
+          when {
+            uses.first().varargElementType != null -> "vararg ${id(name)}: Any?"
+            uses.size < twins.size || uses.any { it.declaresDefaultValue } -> "${id(name)}: Any? = null"
+            else -> "${id(name)}: Any?"
+          }
+        }
+        val erased = "$simple(${all.values.joinToString(",") { type(it.first()) }})"
+        Stub(mirrorPackage(pkg), simple, render(msg, "public fun ${id(simple)}(${params.joinToString(", ")}): Nothing = ${body()}"), kind, msg, erased)
       }
-      val erased = "$simple(${ctor.valueParameters.joinToString(",") { if (it.varargElementType != null) "vararg" else "Any?" }})"
-      Stub(mirrorPackage(pkg), simple, render(msg, "public fun ${id(simple)}($params): Nothing = ${body()}"), kind, msg, erased)
-    }
   }
 
   private val factoryOnly = config.factoryOnly.map(::globToRegex)

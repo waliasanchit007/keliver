@@ -5,35 +5,35 @@
 package dev.keliver.compose.ui.graphics.shadow
 
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(a: Any?, b: Any?, t: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DropShadowPainter private constructor()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun DropShadowPainter(shape: Any?, shadow: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class InnerShadowPainter private constructor()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun InnerShadowPainter(shape: Any?, shadow: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class Shadow private constructor()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Shadow(radius: Any?, brush: Any?, spread: Any? = null, offset: Any? = null, alpha: Any? = null, blendMode: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet: a shadow with its own radius, spread and offset. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface ShadowContext
 

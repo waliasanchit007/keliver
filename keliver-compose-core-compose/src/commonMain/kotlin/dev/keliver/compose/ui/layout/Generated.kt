@@ -326,10 +326,6 @@ public class TestModifierUpdater private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class VerticalAlignmentLine private constructor()
 
-@Deprecated("Keliver: Compose has no vertical alignment line of its own, and one of yours is measured on the host. Use align(Alignment.Start), CenterHorizontally or End in a Column; otherwise an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun VerticalAlignmentLine(merger: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `VerticalRuler` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class VerticalRuler private constructor()

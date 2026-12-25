@@ -1848,7 +1848,7 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/Path : dev
 	public abstract fun addPath-MZcJ67o (Ldev/keliver/calls/compose/ui/graphics/Path;Landroidx/compose/ui/geometry/Offset;)V
 	public static synthetic fun addPath-MZcJ67o$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/Path;Landroidx/compose/ui/geometry/Offset;ILjava/lang/Object;)V
 	public abstract fun addRect (Landroidx/compose/ui/geometry/Rect;)V
-	public abstract fun addRoundRect (Ldev/keliver/calls/compose/ui/geometry/RoundRect;)V
+	public abstract fun addRoundRect (Landroidx/compose/ui/geometry/RoundRect;)V
 	public abstract fun arcTo (Landroidx/compose/ui/geometry/Rect;FFZ)V
 	public abstract fun arcToRad (Landroidx/compose/ui/geometry/Rect;FFZ)V
 	public abstract fun close ()V
@@ -1988,7 +1988,7 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingPath : dev/kel
 	public fun addOval (Landroidx/compose/ui/geometry/Rect;)V
 	public fun addPath-MZcJ67o (Ldev/keliver/calls/compose/ui/graphics/Path;Landroidx/compose/ui/geometry/Offset;)V
 	public fun addRect (Landroidx/compose/ui/geometry/Rect;)V
-	public fun addRoundRect (Ldev/keliver/calls/compose/ui/geometry/RoundRect;)V
+	public fun addRoundRect (Landroidx/compose/ui/geometry/RoundRect;)V
 	public fun arcTo (Landroidx/compose/ui/geometry/Rect;FFZ)V
 	public fun arcToRad (Landroidx/compose/ui/geometry/Rect;FFZ)V
 	public fun close ()V
@@ -2422,6 +2422,8 @@ public final class dev/keliver/calls/compose/ui/semantics/GeneratedCallsKt {
 	public static final fun CollectionItemInfo (IIII)Ldev/keliver/calls/compose/ui/semantics/CollectionItemInfo;
 	public static final fun InputTextSuggestionState (Ljava/lang/Boolean;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;
 	public static synthetic fun InputTextSuggestionState$default (Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;
+	public static final fun ProgressBarRangeInfo (FLkotlin/ranges/ClosedFloatingPointRange;Ljava/lang/Integer;)Ldev/keliver/calls/compose/ui/semantics/ProgressBarRangeInfo;
+	public static synthetic fun ProgressBarRangeInfo$default (FLkotlin/ranges/ClosedFloatingPointRange;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/semantics/ProgressBarRangeInfo;
 }
 
 public final class dev/keliver/calls/compose/ui/semantics/InputTextSuggestionState : dev/keliver/calls/runtime/CallValue {
@@ -2449,6 +2451,9 @@ public final class dev/keliver/calls/compose/ui/semantics/ProgressBarRangeInfo :
 	public static final field Companion Ldev/keliver/calls/compose/ui/semantics/ProgressBarRangeInfo$Companion;
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCurrent ()F
+	public final fun getRange ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public final fun getSteps ()I
 }
 
 public final class dev/keliver/calls/compose/ui/semantics/ProgressBarRangeInfo$Companion {
@@ -3453,11 +3458,21 @@ public final class dev/keliver/compose/foundation/text/GeneratedCallAliasesKt {
 	public static synthetic fun KeyboardOptions$default (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;ZLdev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
 }
 
+public final class dev/keliver/compose/ui/graphics/BlurEffectKt {
+	public static final fun BlurEffect-ZnzBeyg (Ldev/keliver/calls/compose/ui/graphics/RenderEffect;FFI)Ldev/keliver/calls/compose/ui/graphics/BlurEffect;
+	public static synthetic fun BlurEffect-ZnzBeyg$default (Ldev/keliver/calls/compose/ui/graphics/RenderEffect;FFIILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/BlurEffect;
+	public static final fun BlurEffect-k_9HQzI (FFI)Ldev/keliver/calls/compose/ui/graphics/BlurEffect;
+	public static synthetic fun BlurEffect-k_9HQzI$default (FFIILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/BlurEffect;
+}
+
 public final class dev/keliver/compose/ui/graphics/GeneratedCallAliasesKt {
 	public static final fun LayerOutsets-2VcQAlI (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
 	public static synthetic fun LayerOutsets-2VcQAlI$default (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
 	public static final fun LayerOutsets-Gh-9aM4 (F)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
 	public static final fun LayerOutsets-RrD7v-g (FF)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
+	public static final fun Matrix ()Ldev/keliver/calls/compose/ui/graphics/Matrix;
+	public static final fun OffsetEffect (FF)Ldev/keliver/calls/compose/ui/graphics/OffsetEffect;
+	public static final fun OffsetEffect-Uv8p0NA (Ldev/keliver/calls/compose/ui/graphics/RenderEffect;J)Ldev/keliver/calls/compose/ui/graphics/OffsetEffect;
 	public static final fun TransformOrigin (FF)Ldev/keliver/calls/compose/ui/graphics/TransformOrigin;
 }
 
@@ -3505,6 +3520,8 @@ public final class dev/keliver/compose/ui/semantics/GeneratedCallAliasesKt {
 	public static final fun CollectionItemInfo (IIII)Ldev/keliver/calls/compose/ui/semantics/CollectionItemInfo;
 	public static final fun InputTextSuggestionState (Ljava/lang/Boolean;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;
 	public static synthetic fun InputTextSuggestionState$default (Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;
+	public static final fun ProgressBarRangeInfo (FLkotlin/ranges/ClosedFloatingPointRange;Ljava/lang/Integer;)Ldev/keliver/calls/compose/ui/semantics/ProgressBarRangeInfo;
+	public static synthetic fun ProgressBarRangeInfo$default (FLkotlin/ranges/ClosedFloatingPointRange;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/semantics/ProgressBarRangeInfo;
 }
 
 public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
