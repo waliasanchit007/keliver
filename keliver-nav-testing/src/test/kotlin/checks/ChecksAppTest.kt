@@ -128,7 +128,7 @@ class ChecksAppTest {
       listOf(
         "Scroll: Plain", "Scroll: Reports", "Scroll: Reports, slow guest", "Drag and slider", "List", "Http",
         "Upload with progress", "Typing", "Typing: values", "Masks", "Swap", "Sheets and tabs", "Sheets: more", "Windows",
-        "Back", "Back: handlers", "Shared states", "Sections", "Themes", "Icons and pictures", "Links", "Platform",
+        "Back", "Back: handlers", "Shared states", "Back: kept screens", "Sections", "Themes", "Icons and pictures", "Links", "Platform",
         "Survives a kill", "Close",
       ),
       MENU.map { it.first },
@@ -278,6 +278,28 @@ class ChecksAppTest {
     runFor(10, 100)
     assertShows("Back, screen 1 of 3")
     assertShows("Last back: FAIL: screen 2 left with its dialog open")
+  }
+
+  /**
+   * The return from a second screen is counted for the part that opened it. A dialog's or a sheet's back is its window's,
+   * which this fake host does not send, and a drawer or search bar closing is the host's report: only a phone shows those.
+   */
+  @Test fun keptScreensCountTheReturns() = guest {
+    click("Back: kept screens")
+    for ((button, part) in listOf("Second screen from the drawer" to "drawer", "Second screen from the search" to "search")) {
+      click(button)
+      assertShows("Back: the second screen")
+      back()
+      assertShows("Back: kept screens")
+      assertShows("Backs taken here: 1 ($part)")
+    }
+    for ((open, close) in listOf("Draft dialog" to "Close the draft dialog", "Draft sheet" to "Close the draft sheet")) {
+      click(open)
+      type("Type a draft", "x")
+      assertShowsNo("Discard the draft?")
+      click(close)
+    }
+    assertShows("Backs taken here: 0 (dialog and sheet)")
   }
 
   /** The fake tells the counts where keliver-http's adapter would; a real host's counts only a device shows. */

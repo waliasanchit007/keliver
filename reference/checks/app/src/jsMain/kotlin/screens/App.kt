@@ -109,7 +109,15 @@ sealed interface Route {
   @Serializable data object BackHandlers : Route
 
   @Serializable data object Shared : Route
+
+  @Serializable data object KeptScreens : Route
+
+  @Serializable data class KeptNext(val part: KeptPart) : Route
 }
+
+/** The parts of "Back: kept screens" that open a second screen. */
+@Serializable
+enum class KeptPart { Drawer, Search }
 
 /** The menu's entries, in the order the sheet walks them (README.md). The test opens each. */
 val MENU: List<Pair<String, Route>> = listOf(
@@ -130,6 +138,7 @@ val MENU: List<Pair<String, Route>> = listOf(
   "Back" to Route.Back(1),
   "Back: handlers" to Route.BackHandlers,
   "Shared states" to Route.Shared,
+  "Back: kept screens" to Route.KeptScreens,
   "Sections" to Route.Sections,
   "Themes" to Route.Themes,
   "Icons and pictures" to Route.Icons,
@@ -150,6 +159,11 @@ class ChecksState(val env: ChecksEnv) {
 
   /** What the Back screens last saw. */
   var lastBack by mutableStateOf("nothing yet")
+
+  /** The backs that did something on "Back: kept screens", one count per part. */
+  var keptDrawerBacks by mutableIntStateOf(0)
+  var keptSearchBacks by mutableIntStateOf(0)
+  var keptDraftBacks by mutableIntStateOf(0)
 
   /** The "Slow" switch: call it where the app's own work would be. */
   fun work() {
@@ -208,6 +222,8 @@ fun ChecksApp(env: ChecksEnv, onNavigator: (KeliverNavController<Route>) -> Unit
         Route.SheetsMore -> SheetsMoreScreen()
         Route.BackHandlers -> BackHandlersScreen()
         Route.Shared -> SharedScreen()
+        Route.KeptScreens -> KeptScreensScreen()
+        is Route.KeptNext -> KeptNextScreen(route.part)
       }
     }
   }

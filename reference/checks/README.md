@@ -78,7 +78,7 @@ On an iOS simulator: `build.sh ios`, `serve.sh --lan`, then
 
 ## Android (A0 to A19)
 
-In the menu's order. The minutes are what each row is planned to take, not a measurement: about 30 in all. Rows with a
+In the menu's order. The minutes are what each row is planned to take, not a measurement: about 32 in all. Rows with a
 letter (A8b and the others) came with the last bundle before 0.5.0 and take about 5 of them.
 
 | | Min | Do | Read |
@@ -100,6 +100,7 @@ letter (A8b and the others) came with the last bundle before 0.5.0 and take abou
 | A12 | 2.5 | **Back**: the list below | the list below |
 | A12b | 1 | **Back: handlers**: `Open the drawer`, press back; turn `Back handler on` off (in the drawer), press back twice. Again on the screen: tap the search field, press back (the keyboard goes), back again; switch off, back twice | switch on: the count goes up and the drawer or search stays; off: back closes it, the next back leaves the screen |
 | A12c | 1 | **Shared states**: type in the first field, `Change the field`; `Open the shared drawer`, `Change the sheet`, press back; `Next page`, `Change the pager` | both fields hold the one text; back closes the changed drawer; the changed pager stays on its page |
+| A12d | 2.5 | **Back: kept screens**: parts 1 to 4 as the screen says: a drawer and a search bar left open under a second screen, a draft in a dialog and in a sheet, then the same with the back swipe, cancelled first | one press per step; each `Backs taken here` grows as the screen says (a press nothing took shows as no growth); nothing stays half open or dimmed |
 | A13 | 0.5 | **Sections**: scroll the list and the grid | a header stays at the top until the next pushes it away; the grid's wide items fill their columns |
 | A14 | 0.5 | **Themes**: press each button and chip | the two halves have their own colours; in each button the star has the colour of its words; the counts go up |
 | A15 | 0.3 | **Icons and pictures** (right-to-left needs the owner's yes) | both arrows one colour, pointing the same way (left in right-to-left); the flag is sharp |
@@ -168,6 +169,7 @@ order:
 | I11 | **Back**: `Go deeper` twice, edge swipes (completed and cancelled); swipe back with the dialog, the sheet, the drawer and the keyboard open | one screen at a time; only the open thing closes; `Last back` has no `FAIL` |
 | I11b | **Back: handlers**: as A12b, with an edge swipe for back | as on Android |
 | I11c | **Shared states**: as A12c, with an edge swipe for back | as on Android |
+| I11d | **Back: kept screens**: as A12d, with an edge swipe for back | as on Android |
 | I12 | **Sections** | as A13 |
 | I13 | **Themes** | as A14 |
 | I14 | **Icons and pictures** (right-to-left needs the owner's yes) | as A15 |
