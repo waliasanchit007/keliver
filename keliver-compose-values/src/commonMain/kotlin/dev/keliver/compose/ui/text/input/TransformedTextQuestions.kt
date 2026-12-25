@@ -191,7 +191,7 @@ public class TransformedTextQuestions {
 
   private companion object {
     /** No results are sent ahead for a longer text: each holds all of it. */
-    const val LONGEST = 100
+    private const val LONGEST = 100
 
     /** Two samples per kind ([TransformedTextWire.kindOf]), different in every place. */
     val SAMPLES = listOf(listOf("56", "78"), listOf("ab", "cd"), listOf(".", "-"))

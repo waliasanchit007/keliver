@@ -155,6 +155,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicTextFiel
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenBasicTextField2 : dev/keliver/widget/Widget {
@@ -188,6 +189,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicTextFiel
 	public abstract fun value (Ldev/keliver/compose/wire/TextFieldValueWire;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenBottomAppBar1 : dev/keliver/widget/Widget {
@@ -1118,6 +1120,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextField3 : dev/keliver/widget/Widget {
@@ -1152,6 +1155,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun value (Ldev/keliver/compose/wire/TextFieldValueWire;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenPermanentDrawerSheet1 : dev/keliver/widget/Widget {
@@ -1653,6 +1657,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField2 : 
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenTextField3 : dev/keliver/widget/Widget {
@@ -1687,6 +1692,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField3 : 
 	public abstract fun value (Ldev/keliver/compose/wire/TextFieldValueWire;)V
 	public abstract fun valueAnswered (I)V
 	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun visualTransformationResult (Ldev/keliver/compose/wire/TransformedTextWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenTopAppBar1 : dev/keliver/widget/Widget {
