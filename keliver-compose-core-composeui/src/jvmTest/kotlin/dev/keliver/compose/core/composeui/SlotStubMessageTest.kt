@@ -75,7 +75,7 @@ class SlotStubMessageTest {
     assertTrue(Regex("""Snippet\.kt:11:.*Keliver: 'snackbar':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
     // A K12 parameter no slice binds (`takeOrElse`'s `() -> Color`): the declaration's own message says what to write instead.
     val colorLine = text.lines().firstOrNull { "Snippet.kt:12:" in it }
-    assertTrue(colorLine != null && "'block'" in colorLine && "(K12)" in colorLine && "if (value.isSpecified) value else other" in colorLine, text)
+    assertTrue(colorLine != null && "'block'" in colorLine && "if (value.isSpecified) value else other" in colorLine, text)
   }
 
   /** MS4-51b's gate: a K7 slot whose TYPE has a host-state parameter (a custom slider thumb) still fails to compile with its message. */

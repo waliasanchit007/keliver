@@ -535,7 +535,7 @@ These names exist in the guest so that using one fails to compile with a message
 - `painterResource`: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
 - `pluralStringResource`: pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
-- `rememberSwipeToDismissBoxState`: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, onDismiss = { value -> … }).
+- `rememberSwipeToDismissBoxState`: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.
 - `stringResource`: Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `stringResource`: stringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `ui.node.*`: a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component.
@@ -552,7 +552,7 @@ These names exist in the guest so that using one fails to compile with a message
 
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
-- `takeOrElse`: 'block': `takeOrElse { … }` is not in the generated API (K12). Use `if (value.isSpecified) value else other`.
+- `takeOrElse`: 'block': `takeOrElse { … }` is not in the generated API. Use `if (value.isSpecified) value else other`.
 
 ### Parameter types that do not cross
 
