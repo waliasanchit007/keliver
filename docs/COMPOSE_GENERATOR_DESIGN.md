@@ -716,9 +716,11 @@ Still the prototype modules, still unpublished (`-PkeliverComposePrototype` only
   `firstVisibleItemIndex` and its offset follow the viewport event. The guest's
   `rememberLazyListState` saves the position with a `Saver`, as Compose's does, and the host saves
   the id of the last command it ran beside its state, so a restored subtree does not run the
-  guest's last command again. A guest state that was not restored (an Android process death keeps
-  the host's saved state, not the guest's) numbers its commands from a random start, so its first
-  command is not taken for one the host already ran. Known limits of NF1, each a follow-up:
+  guest's last command again. The host keeps that only while the content is on show: nothing of a host
+  widget goes into the activity's saved state, so a rotation or a process death brings back the
+  guest's state alone (docs/DEVICE_HOST.md, "What a screen saves"), and that only to the release and
+  the person it was saved for. A guest state that was not restored numbers its commands from a random
+  start, so its first command is not taken for one the host already ran. Known limits of NF1, each a follow-up:
   - **The guest's state sees the predicted position during a fling.** The predicted window travels
     as the viewport event, so the guest's `firstVisibleItemIndex` is the resting index (offset 0)
     until the fling ends, and a process death mid-fling saves that. Separating a "window hint" from

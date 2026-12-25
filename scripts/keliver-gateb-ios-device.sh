@@ -40,8 +40,8 @@
 #   6. warm timing: N process-cold launches per route (terminate, 1 s, launch), alternating, of
 #      orders (default 10). The guest's Zipline cache is warm, so a guest launch is the manifest
 #      over Wi-Fi plus modules from the local cache;
-#   7. empty-cache timing: N times, a `clear-cache` launch (the app deletes Library/Caches/gateb and
-#      shows nothing), then a guest launch, which downloads every module as a fresh install does;
+#   7. empty-cache timing: N times, a `clear-cache` launch (the app deletes the bundle cache, Library/Application
+#      Support/gateb, and shows nothing), then a guest launch, which downloads every module as a fresh install does;
 #   8. whatever happened once the install began (even an install that failed partway): the server
 #      stopped, the app uninstalled, the phone's apps listed again.
 # Results: DIR/results.md, DIR/*.png, DIR/logs/ (each launch's console; the app also writes its lines
@@ -150,19 +150,19 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 # 1. Build.
-GRADLE_APP="$ROOT/keliver-compose-gatea-sample-ios/build/gateb-device/$TYPE/GateB.app"
+GRADLE_APP="$ROOT/keliver-compose-gateb-sample-ios/build/gateb-device/$TYPE/GateB.app"
 if [ "$SKIP_BUILD" = 0 ]; then
   say "building the guest bundle and the $TYPE iosArm64 app (Gradle; log in $OUT/logs/gradle.log)"
   ( cd "$ROOT" && ./gradlew --console=plain -Pkeliver.gatebIos -PgatebTarget=device -PgatebBuildType="$TYPE" \
       -DRELEASE_SIGNING_ENABLED=false -Pkotlin.native.disableCompilerDaemon=true -Pkotlin.native.jvmArgs=-Xmx6g \
-      :keliver-compose-gatea-sample-guest:compileProductionExecutableKotlinJsZipline \
-      :keliver-compose-gatea-sample-ios:assembleGateBApp ) > "$OUT/logs/gradle.log" 2>&1 \
+      :keliver-compose-gateb-sample-guest:compileProductionExecutableKotlinJsZipline \
+      :keliver-compose-gateb-sample-ios:assembleGateBApp ) > "$OUT/logs/gradle.log" 2>&1 \
     || { grep -E '^e: |What went wrong' -A4 "$OUT/logs/gradle.log" | head -30 >&2; fail "the build failed; see $OUT/logs/gradle.log"; }
 fi
 [ -x "$GRADLE_APP/GateB" ] || fail "no app at $GRADLE_APP"
 lipo -archs "$GRADLE_APP/GateB" 2>/dev/null | grepq -qw arm64 || fail "$GRADLE_APP/GateB is not an arm64 binary"
-BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-gatea-sample-guest/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
-[ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-gatea-sample-guest/build/zipline"
+BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-gateb-sample-guest/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
+[ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-gateb-sample-guest/build/zipline"
 grep -q '"gateb-ed25519"' "$BUNDLE/manifest.zipline.json" || fail "the manifest is not signed with the scratch key"
 BUNDLE_BYTES="$(find "$BUNDLE" -name '*.zipline' -exec cat {} + | wc -c | tr -d ' ')"
 

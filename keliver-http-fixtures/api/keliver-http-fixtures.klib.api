@@ -71,6 +71,8 @@ final class dev.keliver.http.fixtures/HttpFixtureMatcher { // dev.keliver.http.f
             final fun <get-MAX_BODY_BYTES>(): kotlin/Int // dev.keliver.http.fixtures/HttpFixtureMatcher.Companion.MAX_BODY_BYTES.<get-MAX_BODY_BYTES>|<get-MAX_BODY_BYTES>(){}[0]
         final const val MISS_STATUS // dev.keliver.http.fixtures/HttpFixtureMatcher.Companion.MISS_STATUS|{}MISS_STATUS[0]
             final fun <get-MISS_STATUS>(): kotlin/Int // dev.keliver.http.fixtures/HttpFixtureMatcher.Companion.MISS_STATUS.<get-MISS_STATUS>|<get-MISS_STATUS>(){}[0]
+
+        final fun isBodyTooLarge(dev.keliver.capabilities/HostHttpRequest): kotlin/Boolean // dev.keliver.http.fixtures/HttpFixtureMatcher.Companion.isBodyTooLarge|isBodyTooLarge(dev.keliver.capabilities.HostHttpRequest){}[0]
     }
 }
 

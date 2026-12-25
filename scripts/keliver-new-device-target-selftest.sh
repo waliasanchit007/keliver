@@ -122,6 +122,9 @@ for v in 0.5.0 0.5.3; do
     && grep -q "implementation 'dev.keliver:keliver-compose-root-protocol-guest:$v'" "$G/build.gradle" \
     && ! grep -qE "keliver-material|keliver-layout" "$G/build.gradle" \
     && [ "$(grep -c "keliver-compose-root-protocol-guest" "$G/build.gradle")" = 1 ] \
+    && grep -q "^        implementation 'dev.keliver:keliver-http:$v'$" "$G/build.gradle" \
+    && grep -q 'dev.keliver:keliver-http' "$M" && grep -q 'dev.keliver.http.HostHttpProvider' "$M" \
+    && grep -q '^   \* opened without a route gets an empty one\.$' "$M" \
     && [ -f "$G/src/jsMain/kotlin/device/KeliverTiming.kt" ] && [ -f "$G/src/jsMain/kotlin/device/KeliverScreenHost.kt" ]; then
     ok "MS4-32: an app on $v gets device/Main.kt on the generated root's protocol, and the root's guest protocol library (no material)"
   else

@@ -917,9 +917,9 @@ differs from Compose, each a compile error or a documented difference, not a sil
   - **The hand `TextStyle` is complete (review round).** Every field Compose's has, with `copy`, `merge`, `plus`,
     `toSpanStyle`, `toParagraphStyle` (§38). The portal's ingest recognizes only the first nine arguments of `TextStyle(…)`
     (the rest stays RawCode), and `ComposeValues.spellTextStyle` ends in `else -> error(k)`, so a write-back value that
-    carried a newer key would throw instead of being refused (the editor cannot produce one today); the generated prototype
-    host (`keliver-compose-gatea-composeui`) reads only the first nine. Costed in ROADMAP ("TextStyle's remaining fields in
-    the ingest") and the MS4-49b row. Unknown keys inside a text style's `set` are reported by the host as an annotated
+    carried a newer key would throw instead of being refused (the editor cannot produce one today). The ingest half is done
+    since (PR #522; ROADMAP, "TextStyle's remaining fields in the ingest"), and the prototype host that read only nine is
+    deleted (MS4-40 S5). Unknown keys inside a text style's `set` are reported by the host as an annotated
     string's are. Compose's public field-wise `TextStyle.merge(color = …, fontSize = …, …)` overload is not mirrored (a
     compile error in the guest, not a silent difference).
   - **`Stroke(pathEffect = …)`** is Compose's since design §45.6 (review of #573): `PathEffect` is one class; corner, chain and (design §46b, values level 4) dash cross; a dash inside a text style's `drawStyle` is still refused (the frozen wire has no slot).
@@ -3588,6 +3588,13 @@ invariant (cache is under `Library/Caches`, not the sandbox root) rather than th
 itself. **Consumers** that shipped the `cacheName = "Library/Caches/<name>"` workaround
 must revert to a plain `cacheName` when adopting this build, or the platform's new
 `Library/Caches` prefix will double into a non-writable path.
+**Since 0.5.0** the directory is `<sandbox>/Library/Application Support/<name>`, excluded from backup: iOS may delete
+`Library/Caches` while the app is not running, and an app opened offline then had no bundle. An existing cache is moved
+there once, when the host first makes its cache; a start that cannot move it (a full disk) uses it where it is, and the next
+start tries again. **An app updated from 0.4.x to 0.5 while offline shows the unavailable screen all the same, by design**
+(Android too): the kept bundle was compiled for 0.4's engine (QuickJS 2021), which 0.5's (QuickJS 2026) does not run, so the
+host does not start it (`lastGoodForEngine`, `BundleIndex.kt`). The first lookup that gets an answer loads a bundle for the new
+engine, and from then on the app opens offline again.
 
 Original report retained below for context.
 
@@ -3805,7 +3812,7 @@ last index (a viewport of exactly 3 pages, or 16 rows or 16 cells in a grid; any
 
 **Fix (`LazyDsl.kt`, `LazyWindow`):** `onViewport` counts a report the loaded window does not cover (`uncoveredReports`, snapshot state), and `update` reads it, so exactly such a report recomposes the list and `loadRange` then loads what is shown. A covered
 report recomposes nothing (`FirstViewportReportTest.aCoveredReportSendsNoBatch`: a five-row list sends one batch), and only `onViewport` bumps the count, never `update`, so it cannot loop. No API changed (`apiCheck` is clean).
-The prototype's copy (`keliver-compose-gatea-compose`'s `LazyDsl.kt`, not on Maven Central) still has the bug; MS4-40 retires it.
+The prototype's copy (`keliver-compose-gatea-compose`'s `LazyDsl.kt`, never on Maven Central) had the bug too; MS4-40 S5 deleted it.
 
 **The Android harness** (`CorpusGoldenAndroidTest`) also changed, and is not the proof: it tells the guest its density and theme once, in the first composition (the theme snapshot is read from a first frame, the guest is created after it, the configuration is never set again), and a picture settles
 only when no event reached the guest and the guest sent no batch in the round; a row that hits the settle cap fails as "not settled". **Not yet confirmed on a device:** the dispatch of `corpus-golden.yml` on the PR's branch must show both pagers equal.

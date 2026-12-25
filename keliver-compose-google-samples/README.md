@@ -80,7 +80,7 @@ ignored per file in a Gradle compile task).
 **The probe** (`./gradlew :keliver-compose-google-samples:probeGoogleSamples`, not part of `check` or CI): it
 compiles the native copy of every sample against Compose Multiplatform (desktop) and the guest copy of what is
 left against the product groups' JVM jars (core, material3-pickers, material3-overlays, icons-core,
-icons-extended; never the prototype `keliver-compose-gatea-*`), in-process with the Compose compiler plugin.
+icons-extended), in-process with the Compose compiler plugin.
 Each error is attributed by its line to a declaration or an import; the samples whose closure has one are
 dropped and the rest compiled again until it compiles. It prints the newly compiling, the regressed and the
 class changes, and writes the derived manifest to `build/google-samples-probe/probe.manifest`. The JVM stands

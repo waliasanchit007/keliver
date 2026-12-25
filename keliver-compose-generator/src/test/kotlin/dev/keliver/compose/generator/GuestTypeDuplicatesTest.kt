@@ -50,7 +50,7 @@ class GuestTypeDuplicatesTest {
 
   /** The guest modules: `keliver-compose-*` that hold guest sources (not schema, widget, modifiers, host or protocol code), and keliver-nav. */
   private fun guestModules(): List<File> {
-    val notGuest = listOf("-schema", "-widget", "-modifiers", "-composeui", "-protocol-", "-size-", "-annotations", "-generator", "-google-samples", "-gatea", "-root-")
+    val notGuest = listOf("-schema", "-widget", "-modifiers", "-composeui", "-protocol-", "-size-", "-annotations", "-generator", "-google-samples", "-gateb-", "-root-")
     return repo.listFiles { f -> f.isDirectory && (f.name == "keliver-nav" || (f.name.startsWith("keliver-compose-") && notGuest.none { it in f.name })) }
       .orEmpty().sortedBy { it.name }
   }

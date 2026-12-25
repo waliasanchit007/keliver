@@ -48,9 +48,10 @@
  * runs: a newer bundle is picked up on the next process start. A start that
  * created nothing ("No bundle") is retried by the next screen; a first load
  * that fails falls back to the cached last good bundle, or shows "Bundle did
- * not load", and the next update check (a live event, a return to the
- * foreground with on-resume or live updates, or the app's own checkForUpdate)
- * then looks up and loads again in the same process.
+ * not load"; the next screen, a return to the front, Try again, or the next
+ * update check (a live event, a return to the foreground with on-resume or
+ * live updates, or the app's own checkForUpdate) then looks up and loads again
+ * in the same process.
  *
  * Updates (W5): checkForUpdate() looks up again and, after a network start,
  * applies a newer bundle in place (Zipline loads it while the old code runs; a
@@ -135,6 +136,7 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -293,12 +295,12 @@ public sealed interface KeliverHostState {
    * The host cannot show a screen. [outcome] is the report's (W6): `no-bundle` (the lookup failed
    * and nothing is cached; the next screen to open looks again), `refused` (the build's key or
    * bundle server is unusable), `not-loaded` (the bundle did not load, and no last good one did
-   * either; the next update check loads again) or `crash-rollback` (WS6: the bundle was set aside
-   * for failing on this install, and none proved healthy here before it; the next screen to open
-   * looks for a newer one). [reason] is the report's fixed category. [title] and [message] say what happened for
-   * a developer: they can name addresses and paths, so a release binary's screen does not show
-   * them. [attempt] numbers these in the process from 1, so the same failure on a retry is a new
-   * state; compare [outcome] and [reason], not whole states.
+   * either; the next screen to open, or the next update check, loads again) or `crash-rollback`
+   * (WS6: the bundle was set aside for failing on this install, and none proved healthy here before
+   * it; the next screen to open looks for a newer one). [reason] is the report's fixed category.
+   * [title] and [message] say what happened for a developer: they can name addresses and paths, so a
+   * release binary's screen does not show them. [attempt] numbers these in the process from 1, so
+   * the same failure on a retry is a new state; compare [outcome] and [reason], not whole states.
    */
   public data class Unavailable(
     val outcome: String,
@@ -306,7 +308,13 @@ public sealed interface KeliverHostState {
     val title: String,
     val message: String,
     val attempt: Int,
-  ) : KeliverHostState
+  ) : KeliverHostState {
+    /**
+     * Whether another try can change it, so that the default screen offers Try again and a return to the front tries by itself:
+     * the network or the server failed ("no bundle"), or the bundle did not arrive whole ("not loaded").
+     */
+    internal val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"
+  }
 
   /** The bundle is running; screens show it. */
   public class Running internal constructor(internal val app: TreehouseApp<PortalPresenter>) : KeliverHostState
@@ -664,6 +672,7 @@ public object Keliver {
       crashWindow?.cancel()
       crashWindow = null
       guard.windowClosed(sequence)
+      log("crash rollback: sequence $sequence is off show before it proved healthy: ending the app now counts nothing")
     }
   }
 
@@ -760,7 +769,8 @@ public object Keliver {
   }
 
   /**
-   * Looks up and loads the bundle, once per process; later calls do nothing. From any thread: it
+   * Looks up and loads the bundle, once per process; later calls do nothing, except after "no
+   * bundle" or "not loaded", when the next call tries again. From any thread: it
    * runs on the main one. Call it early, in your App's init() (NF4; the template does). Until a
    * scene is in the foreground it waits, and the host starts when one enters it, the app becomes
    * active, or a Keliver screen is made while a scene is in the foreground (UiStart.kt: StartGate):
@@ -773,8 +783,25 @@ public object Keliver {
       dispatch_async(dispatch_get_main_queue()) { start() }
       return
     }
-    if (started) return
+    if (started) return tryNotLoadedAgain()
     startGate.run(::startNow)
+  }
+
+  /** A later [start] after "not loaded" ([loadNotLoadedAgain], StartPolicy.kt). Loading before it returns. Main thread. */
+  private fun tryNotLoadedAgain() {
+    val s = session ?: return
+    appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+      loadNotLoadedAgain<KeliverHostState, KeliverHostState.Unavailable>(
+        notLoaded = { s.notLoaded },
+        state = { mutableState.value },
+        setState = { setState(it) },
+        loading = KeliverHostState.Loading,
+        failure = { state -> (state as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } },
+        nextAttempt = { it.copy(attempt = ++unavailableAttempts) },
+        log = { log(it) },
+        loadAgain = { loadAgain(s) },
+      )
+    }
   }
 
   /** [start], once the process starts toward a screen. Main thread. */
@@ -809,7 +836,7 @@ public object Keliver {
         is HostState.Message -> {
           if (s.retry) {
             started = false
-            lookAgainOnReturn.watch() // "No bundle": the app's return to the front looks again (idempotent)
+            tryAgainOnReturn.watch() // "No bundle": the app's return to the front looks again (idempotent)
           }
           unavailable(s.outcome ?: if (s.retry) "no-bundle" else "refused", s.title, s.text, detail = s.text, sequence = s.sequence, report = s.report)
         }
@@ -1061,24 +1088,24 @@ public object Keliver {
   // Each also opens or closes a new bundle's crash window (WS6).
   private fun screenShown() {
     screensShown++
-    // "No bundle": a screen that comes back to the front looks again, as one made later does (the first screen's own start is not
-    // this: the state is Loading then). The app's own return to the front does the same ([lookAgainOnReturn]).
-    lookAgainAfterNoBundle()
+    // "No bundle" or "not loaded": a screen that comes back to the front tries again, as one made later does (the first screen's
+    // own start is not this: the state is Loading then). The app's own return to the front does the same ([tryAgainOnReturn]).
+    tryAgainIfUnavailable()
     syncLiveListener()
     crash?.screens(true) // WS6: code still loading has its marker set only while a screen shows
     syncCrashWindow()
   }
 
   /**
-   * The app back in the foreground after "No bundle": looks up again. Through UIKit's own notifications, not only the Compose
-   * lifecycle ([screenShown]): the first answer on iOS (an app returning from the background) must not depend on which of them
-   * a hosted view controller reports (see [AppBackground]). Watched from the first "No bundle" on. Main thread.
+   * The app back in the foreground after "No bundle" or "not loaded": tries again. Through UIKit's own notifications, not only the
+   * Compose lifecycle ([screenShown]): the first answer on iOS (an app returning from the background) must not depend on which of
+   * them a hosted view controller reports (see [AppBackground]). Watched from the first such failure on. Main thread.
    */
-  private val lookAgainOnReturn = ForegroundReturns { lookAgainAfterNoBundle() }
+  private val tryAgainOnReturn = ForegroundReturns { tryAgainIfUnavailable() }
 
-  /** Starts the lookup again when the state is "No bundle" (nothing was created); [start] does nothing while one runs. Main thread. */
-  internal fun lookAgainAfterNoBundle() {
-    if ((mutableState.value as? KeliverHostState.Unavailable)?.outcome == NO_BUNDLE_OUTCOME) start()
+  /** Tries again when the state is one another try can change; [start] does nothing while one runs. Main thread. */
+  private fun tryAgainIfUnavailable() {
+    if ((mutableState.value as? KeliverHostState.Unavailable)?.canTryAgain == true) start()
   }
 
   private fun screenHidden() {
@@ -1198,6 +1225,7 @@ public object Keliver {
       log(detail)
       unavailable(CRASH_ROLLBACK_OUTCOME, "Set aside", detail.take(300), detail = detail, sequence = step.sequence)
     } else {
+      tryAgainOnReturn.watch() // the app's return to the front tries again (idempotent)
       unavailable("not-loaded", "Bundle did not load", reason.take(300), detail = reason)
     }
   }
@@ -1213,8 +1241,8 @@ public object Keliver {
    * [viewController], and [onUnavailable] (K2): called on the main thread each time this screen
    * shows an [KeliverHostState.Unavailable] state. Replace the Keliver screen there with what it
    * replaced (your web page or native screen, with the route you were showing): dismiss or pop it
-   * rather than stacking the fallback over it. After "no bundle", a screen created later looks up
-   * again (Loading meanwhile).
+   * rather than stacking the fallback over it. After "no bundle" or "not loaded", a screen created
+   * later tries again (Loading meanwhile).
    */
   public fun viewController(safeArea: Boolean, onUnavailable: ((KeliverHostState.Unavailable) -> Unit)?): UIViewController =
     viewController(safeArea, onUnavailable, route = null, onClose = null)
@@ -1314,23 +1342,22 @@ public object Keliver {
     LaunchedEffect(Unit) { start() }
     // Live updates (UPDATES = "live", debug builds): the host listens for publishes while a
     // screen is on show. The composition outlives that (a tab not selected, a screen pushed over
-    // it), so this follows the view controller's lifecycle, as Android's KeliverScreen does.
+    // it), so this follows the view controller's lifecycle, as Android's KeliverScreen does, and
+    // UIKit's own word that the app left and came back (ScreenSignals.kt: crash rollback's marker
+    // must not stay set in an app the user left).
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-      var shown = false
+      val onShow = ScreenOnShow(onShown = { screenShown() }, onHidden = { screenHidden() })
       val observer = LifecycleEventObserver { _, event ->
-        if (event == Lifecycle.Event.ON_START && !shown) {
-          shown = true
-          screenShown()
-        } else if (event == Lifecycle.Event.ON_STOP && shown) {
-          shown = false
-          screenHidden()
-        }
+        if (event == Lifecycle.Event.ON_START) onShow.started() else if (event == Lifecycle.Event.ON_STOP) onShow.stopped()
       }
+      val background = AppBackgroundWatch(onBackground = { onShow.appInBackground() }, onForeground = { onShow.appInForeground() })
       lifecycle.addObserver(observer)
+      background.start()
       onDispose {
         lifecycle.removeObserver(observer)
-        if (shown) screenHidden()
+        background.stop()
+        onShow.stopped()
       }
     }
     val current by mutableState.collectAsState()
@@ -1395,10 +1422,18 @@ public object Keliver {
     }
     val widgetSystem = remember { lineWidgetSystem(imageLoader) }
     val treehouseApp = app
+    // One close at a time, none after it went (ScreenClose.kt). ([close] is this view
+    // controller's, fixed for its life.)
+    val closer = remember { ScreenClose(kotlin.time.TimeSource.Monotonic, close) }
+    DisposableEffect(closer) { onDispose { closer.gone() } }
+    androidx.lifecycle.compose.LifecycleStartEffect(closer) {
+      closer.shown()
+      onStopOrDispose { closer.hidden() }
+    }
     val contentSource = remember(app) {
       object : TreehouseContentSource<PortalPresenter> {
         // first-frame, in Debug and Benchmark builds only (M0); the UI itself elsewhere.
-        override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route, close))
+        override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route) { closer.ask() })
       }
     }
     val latestFirstChanges by rememberUpdatedState(onFirstChanges)
@@ -1413,9 +1448,10 @@ public object Keliver {
         if (!failureWidgets.loadingShown) latestFirstChanges()
       }
     }
-    // Hidden: out of hardware-keyboard reach too (focus does not move into it). (Back: Treehouse's
-    // iOS back dispatcher registers nothing, so a hidden guest's back handlers never run here; from
-    // the 0.5 line its back is also gated off until it is shown, as on Android: NF5 H0, KeliverLine.kt.)
+    // Hidden: out of hardware-keyboard reach too (focus does not move into it). (Back: from the 0.5
+    // line a swipe from the leading edge is the guest's while it has a back handler enabled, and a
+    // hidden guest's is gated off until it is shown, as on Android: NF5 H0, KeliverLine.kt. On the
+    // 0.4 line Treehouse's iOS back dispatcher registers nothing.)
     Box(
       if (hidden) {
         Modifier.focusProperties {
@@ -1451,16 +1487,14 @@ public object Keliver {
 /** A screen the host cannot show: the host's own text only when [Keliver.showsDeveloperText]. */
 @Composable
 private fun UnavailableScreen(s: KeliverHostState.Unavailable, safeArea: Boolean) {
-  // "No bundle" (the lookup failed and nothing is cached) is the one state a tap can change: the host looks up again (Loading
-  // meanwhile), as a screen made later or brought back to the front does. The same texts and button as Android's default screen.
-  val tryAgain = if (s.outcome == NO_BUNDLE_OUTCOME) ({ Keliver.start() }) else null
+  // "No bundle" (the lookup failed and nothing is cached) and "not loaded" (the bundle did not arrive) are the states a tap can
+  // change: the host tries again (Loading meanwhile), as a screen made later or brought back to the front does. The same texts
+  // and button as Android's default screen.
+  val tryAgain = if (s.canTryAgain) ({ Keliver.start() }) else null
   if (Keliver.showsDeveloperText) MessageScreen(s.title, s.message, safeArea, tryAgain)
   else if (tryAgain != null) MessageScreen("Not available", "Check your connection and try again.", safeArea, tryAgain)
   else MessageScreen("Not available", "This screen can't be shown right now. Please try again later.", safeArea)
 }
-
-/** The state's outcome when the lookup failed and nothing is cached or kept ([HostState.Message] with `retry`). */
-internal const val NO_BUNDLE_OUTCOME = "no-bundle"
 
 /**
  * What a screen shows in place of the guest's content while code loads, and once the code it showed

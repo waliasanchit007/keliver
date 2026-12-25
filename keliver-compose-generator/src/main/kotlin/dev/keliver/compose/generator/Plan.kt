@@ -248,7 +248,7 @@ class Config(
   val perFrameBindings: Boolean = false,
   /**
    * §46: `WindowInsets` is a mirrored type of this group: the guest describes an inset (`keliver-compose-values`' class), the host's Compose
-   * resolves it. Only for a group whose guest module sees the values module (core and the groups based on it); the gatea profile's does not.
+   * resolves it. Only for a group whose guest module sees the values module (core and the groups based on it).
    */
   val windowInsets: Boolean = false,
   /**

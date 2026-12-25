@@ -18,6 +18,7 @@ package dev.keliver.treehouse
 import kotlinx.cinterop.ExportObjCClass
 import kotlinx.cinterop.ObjCAction
 import platform.Foundation.NSRunLoop
+import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSSelectorFromString
 import platform.QuartzCore.CADisplayLink
 import platform.darwin.NSObject
@@ -37,18 +38,17 @@ internal class DisplayLinkTarget(
     callback(this)
   }
 
+  /**
+   * In the common modes, not the loop's current one: while a `UIScrollView` moves, the main run loop is in
+   * `UITrackingRunLoopMode`. A link added to that mode alone never fired once the scroll had ended, and the guest, which asks
+   * for its next frame only after this one, then never got another.
+   */
   fun subscribe() {
-    displayLink?.addToRunLoop(
-      NSRunLoop.currentRunLoop,
-      NSRunLoop.currentRunLoop.currentMode,
-    )
+    displayLink?.addToRunLoop(NSRunLoop.mainRunLoop, NSRunLoopCommonModes)
   }
 
   fun unsubscribe() {
-    displayLink?.removeFromRunLoop(
-      NSRunLoop.currentRunLoop,
-      NSRunLoop.currentRunLoop.currentMode,
-    )
+    displayLink?.removeFromRunLoop(NSRunLoop.mainRunLoop, NSRunLoopCommonModes)
   }
 
   fun close() {

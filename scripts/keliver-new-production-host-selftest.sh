@@ -256,17 +256,18 @@ grep -q 'data object Loading : KeliverHostState' "$M" && grep -q 'data class Una
   || bad "host kit: the typed state, the onUnavailable hook or the release text policy is not wired"
 # The first start, when the server cannot be reached at once: with nothing cached, a lookup request
 # that got no answer is asked again within the lookup's budget (StartPolicy.kt's lookupAgainAfter,
-# tested in StartPolicyTest); "No bundle" is looked up again when a screen comes back to the front,
-# and the default unavailable screen offers Try again for it (and only for it).
+# tested in StartPolicyTest); "No bundle" and "not loaded" are tried again when a screen comes back to
+# the front, and the default unavailable screen offers Try again for them (and only for them).
 grep -q 'nothingCached, deadline, { SystemClock.elapsedRealtime() }, { Thread.sleep(it) }, { noActiveNetwork() }, { lookupStalled(it) },' "$M" \
   && grep -q 'onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null)' "$M" \
   && grep -q 'onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })' "$M" \
   && [ "$(grep -c 'facts) { recordStartOverride' "$M")" = 0 ] \
   && grep -q 'lookupAgainAfter(nothingCached, deadline - now(), askedAgain = asked - 1) ?: throw e' "${M%/*}/StartPolicy.kt" \
-  && grep -A6 '^  fun screenShown() {' "$M" | grepq -q '(mutableState.value as? KeliverHostState.Unavailable)?.outcome == "no-bundle") start()' \
-  && grep -q 'val tryAgain = if (state.outcome == "no-bundle") ({ host.start() }) else null' "$S" \
+  && grep -A6 '^  fun screenShown() {' "$M" | grepq -q '(mutableState.value as? KeliverHostState.Unavailable)?.canTryAgain == true) start()' \
+  && grep -q 'val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"$' "$M" && grep -q 'scope.launch { tryNotLoadedAgain() }' "$M" \
+  && grep -q 'val tryAgain = if (state.canTryAgain) ({ host.start() }) else null' "$S" \
   && grep -q 'TextButton(onClick = tryAgain) { Text(text = "Try again") }' "$S" \
-  && ok "first start: nothing cached, the lookup asks again within its budget; No bundle retries on return to the front and on Try again" \
+  && ok "first start: nothing cached, the lookup asks again within its budget; No bundle and not loaded retry on return to the front and on Try again" \
   || bad "first start: the lookup's second ask, the return-to-front retry or Try again is not wired"
 # Host kit K1, screen-failed: code that throws while a screen shows it is reported, and that
 # screen draws its unavailable slot and calls its onUnavailable (Treehouse's crashed widget).
@@ -285,7 +286,8 @@ grep -q 'fun launchRoute(route: String, screen: KeliverScreenHost): ZiplineTreeh
   && grep -q '^package dev.keliver.hostkit$' "${M%/*}/KeliverScreenHost.kt" \
   && grep -q 'catch (e: app.cash.zipline.ZiplineApiMismatchException)' "$M" && grep -q 'noRouteCode = code' "$M" \
   && grep -q 'val contentSource = remember(app, route) {' "$S" && grep -q 'route: KeliverRoute? = null,' "$S" \
-  && grep -q 'onClose ?: { activity?.finish() }' "$S" && grep -q 'if (active.get()) latestOnClose()' "$S" \
+  && grep -q 'onClose ?: { activity?.finish() }' "$S" && grep -q 'host.launch(app, treehouseApp, route) { closer.ask() })$' "$S" \
+  && grep -q 'DisposableEffect(closer) { onDispose { closer.gone() } }' "$S" && [ -f "$H/src/test/kotlin/com/example/demo/host/ScreenCloseTest.kt" ] \
   && grep -q 'override fun onNewIntent(intent: Intent)' "$H/src/main/kotlin/com/example/demo/host/MainActivity.kt" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/KeliverRouteTest.kt" ] \
   && ok "host kit: routes (allowed query keys only, a new route relaunches, older guests still open) and close" \
@@ -602,7 +604,7 @@ grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"
 [ ! -e "$LK/HostApp.kt" ] && [ ! -e "$LK/MainActivity.kt" ] && ok "no app shell (HostApp, MainActivity) in the library" || bad "the library carries the app shell"
-same=1; for f in KeliverHost.kt KeliverScreen.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt OkHttpHostHttp.kt GuestContract.kt; do
+same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt OkHttpHostHttp.kt GuestContract.kt; do
   cmp -s "$LK/$f" "$H/src/main/kotlin/com/example/demo/host/$f" || { same=0; bad "$f differs between the library and the standalone host"; }
 done
 [ "$same" = 1 ] && ok "the host Kotlin is byte-identical in the library and the standalone host (one set of sources)"
@@ -836,6 +838,47 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \
     && ok "NF5 A5: an app on $v gets the cached first frame's calls in its start, session() with a deprecated discardPrefetched(), the loading screen's frame and the route's key (off as shipped)" \
     || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
+  # A screen opened without a route can close itself: by default its activity finishes.
+  [ -n "$PHL" ] && grep -qF 'app.launchRoute(route?.encode().orEmpty(), ScreenHost(onClose))' "$KH" && ! grep -q 'route == null ||' "$KH" \
+    && grep -q 'route == null ||' "$H/src/main/kotlin/com/example/demo/host/KeliverHost.kt" \
+    && ok "close: on $v a screen without a route can close itself (its activity finishes, or the app's onClose); the 0.4 line calls launch() as before" \
+    || bad "close: the host of an app on $v does not give a screen without a route its close"
+  # The 0.5 line's services: HostHttp serves every field of a request and holds both bodies to the size limit, HostStorage is bound
+  # over the guest's own database, both by the libraries' names, with the line's own tests. The 0.4 line's files are byte for byte.
+  KT="$APPF/host-android/src/test/kotlin/com/example/demo/host"
+  [ -n "$PHL" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { why ->$' "${KF%/*}/OkHttpHostHttp.kt" \
+    && grep -q '^      request.queryPairs().forEach' "${KF%/*}/OkHttpHostHttp.kt" && grep -q '^ *request.responseOf($' "${KF%/*}/OkHttpHostHttp.kt" \
+    && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
+    && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, if (held)' "$KH" \
+    && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)' "$KH" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
+    && grep -q "implementation 'dev.keliver:keliver-storage:$v'" "$HF" \
+    && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] \
+    && grep -q 'catch (e: dev.keliver.capabilities.HostHttpFailed)' "$KT/RequestPolicyTest.kt" \
+    && grep -q '"failed (HostHttpFailed)" in it' "$KT/HostPrefetchTest.kt" \
+    && ! grep -q 'HostStorage\|HOST_HTTP_CAPABILITY_2' "$H/src/main/kotlin/com/example/demo/host/KeliverHost.kt" \
+    && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
+    && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \
+    || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
+  # Accessibility: the saved frame's one spoken label is a string the app translates, contrast and bold text are in the frame's
+  # key, and a screen's update swap goes through the line's KeliverSwapContent.
+  [ -n "$PHL" ] && cmp -s "$PHL/src/line-0.5/android-res/values/keliver_strings.xml" "$APPF/host-android/src/main/res/values/keliver_strings.xml" \
+    && grep -q 'stringResource(R.string.keliver_loading)' "${KF%/*}/KeliverPlatformFrames.kt" \
+    && [ "$(grep -c 'loadingLabel = platformLoadingLabel(),' "$KF")" = 2 ] \
+    && grep -q '{frameAccessibilityKey(contrast, bold)}"$' "${KF%/*}/KeliverPlatformFrames.kt" \
+    && grep -q 'KeliverSwapContent(front, back) { app, hidden ->' "$KS" \
+    && grep -q 'else MessageScreen(platformLoadingLabel(), null)$' "$KS" \
+    && grep -q "implementation 'dev.keliver:keliver-widget-composeui:$v'" "$HF" \
+    && ok "accessibility: an app on $v gets the translatable loading label, contrast and bold text in the frame key, and the announced update swap" \
+    || bad "accessibility: the loading label, the frame key or the announced update swap, for an app on $v"
+  # A screen's saved state: whose it is (the person and the route), and what the log says when it is not saved or not restored.
+  [ -n "$PHL" ] && grep -q '^    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner, LocalGuestStateKey provides stateKey) {$' "$KF" \
+    && grep -q '^  val stateKey = screenStateKey() ' "$KS" && grep -q '^                  host, app, route, stateKey, hidden = hidden,$' "$KS" \
+    && grep -q '^      stateKey = stateKey,$' "$KS" \
+    && grep -q '^  override fun guestStateNotSaved(reason: String) {$' "$KH" \
+    && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$KH" | grepq -q 'if (BuildConfig.DEBUG) Log.d(TAG, ' \
+    && ok "an app on $v saves its screens' state for one person and route, logs what was not saved, and in a debug build why a state was not restored" \
+    || bad "the saved state's owner or its log lines, for an app on $v"
   # Every file of the host is one package: a type of the line's files that repeats a name of the shared ones does not compile, and
   # only the reference-app workflow compiles a scaffolded host (#581's second KeliverView, 2026-12-24).
   twice="$(cat "${KF%/*}"/*.kt | sed -nE 's/^((public|private|internal|data|sealed|enum|abstract|open|value|annotation|fun) )*(class|object|interface) ([A-Za-z0-9_]+).*/\4/p' | sort | uniq -d | tr '\n' ' ')"
@@ -883,6 +926,11 @@ GD="$APPG/host-android/src/main/kotlin/com/example/demo/host"
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/overlays-level.kt" | cmp -s - "$GD/OverlaysLevel.kt" \
   && ok "MS4-32 (D4): --pickers --overlays ship both optional groups (dependencies, renderers, levels)" \
   || bad "MS4-32 (D4): --pickers --overlays (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# What the host will not be able to show is printed: with both flags only the extended icons, which no flag ships.
+printf '%s' "$out" | grepq -q '^  cannot show ' && printf '%s' "$out" | grepq -q '^    icons-extended ' \
+  && ! printf '%s' "$out" | grepq -qE '^    material3-(overlays|pickers) ' \
+  && ok "groups: a host with --pickers --overlays says it cannot show icons-extended, and only that" \
+  || bad "groups: what a --pickers --overlays host cannot show: $(printf '%s' "$out" | grep -A4 'cannot show' | tr '\n' ' ')"
 # MS4-53 slice 2 (owner decision 7): the host's group set is the editor's, keliver.portal.json's composeGroups.
 groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1], encoding="utf-8")).get("composeGroups") or ["-"]))' "$1" 2>/dev/null; }
 [ "$(groups_of "$DISP/fork-0-5-0/keliver.portal.json")" = "core,coil,values,icons-core" ] \
@@ -904,6 +952,9 @@ out="$( cd "$APPP" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$
   && printf '%s' "$out" | grepq -q 'editor groups    \["core", "coil", "values", "icons-core", "material3-overlays"\] (written' \
   && ok "MS4-53: --overlays writes its group to composeGroups (an app with no group set yet)" \
   || bad "MS4-53: --overlays on a fresh app (rc=$rc): $(groups_of "$APPP/keliver.portal.json") $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+printf '%s' "$out" | grepq -q '^    material3-pickers .*--pickers' && ! printf '%s' "$out" | grepq -q '^    material3-overlays ' \
+  && ok "groups: a host without --pickers says it cannot show the pickers, and names the flag" \
+  || bad "groups: what an --overlays host cannot show: $(printf '%s' "$out" | grep -A4 'cannot show' | tr '\n' ' ')"
 # A host without a group the file names is refused, and writes nothing (no host, the file unchanged).
 APPR="$DISP/fork-0-5-0-groups-refused"; mkdir -p "$APPR/src/jsMain/kotlin/screens"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["composeGroups"]=["core","coil","values","icons-core","material3-pickers"]; json.dump(d, open(sys.argv[2], "w"))' "$DISP/fork-0-5-0/keliver.portal.json" "$APPR/keliver.portal.json"
@@ -1050,7 +1101,9 @@ for variant in "jvm-block|kotlin {\n  jvm {\n    compilerOptions {}\n  }\n}" "so
   [ "$rc" = 0 ] && [ -f "$APPW/host-android/build.gradle" ] && ok "M3: a composeui module with $vn is accepted by the Android host" \
     || bad "M3: composeui with $vn (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
 done
-printf '%s' "$(cd "$APPT" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1)" | grepq -q "Add jvm() explicitly" \
+out="$(cd "$APPT" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1)"
+# Not a pipe: under pipefail, grep -q stopping at its line could end the writer with SIGPIPE and fail a matching check.
+grep -q "Add jvm() explicitly" <<<"$out" \
   && ok "M3: the refusal says the fix (add jvm() explicitly)" || bad "M3: the refusal does not say the fix"
 # L2: the detection's own failure is not "no components": a crash inside it (the self-test hook) exits 2 through main's handler.
 KELIVER_APP_COMPONENTS_SELFTEST_CRASH=1 python3 "$ROOT/scripts/keliver-app-components.py" detect "$APPC" > /dev/null 2>"$DISP/crash.err"; [ "$?" = 2 ] && grep -q "crash requested" "$DISP/crash.err" \
@@ -1179,9 +1232,9 @@ grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" &&
 grep -rq 'OWNS_WINDOW: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep -rq 'OWNS_WINDOW: Boolean = true' "$EXF/keliver-host/src/main" \
   && ok "MS4-14b: an --embed host leaves the adopter's window and system bars alone" \
   || bad "MS4-14b: the window ownership of the embedded 0.5 host"
-printf '%s' "$out" | grepq -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" \
-  && printf '%s' "$out" | grepq -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" \
-  && ! printf '%s' "$out" | grepq -q "could not read .*AGP version" \
+grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" <<<"$out" \
+  && grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" <<<"$out" \
+  && ! grep -q "could not read .*AGP version" <<<"$out" \
   && ok "L1: --embed read the app's AGP 9.3.3 from its build.gradle, and says so" || bad "L1: --embed's Kotlin plugin summary: $(printf '%s' "$out" | grep -E 'Kotlin plugin|Keliver  ' | tr '\n' ' ')"
 # L1 (review of #299): the Kotlin plugin line follows the APP's AGP and android.builtInKotlin, not
 # the line's AGP. <label> <app's version> <its gradle.properties or -> <build file name> <its text> <want: applied|builtin|builtin-false>

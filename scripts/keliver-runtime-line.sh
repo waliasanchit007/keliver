@@ -40,6 +40,10 @@
 # its fetcher (OkHttp on Android; Ktor with the Darwin engine on iOS) and okio at the versions
 # Keliver's libraries use. Otherwise Coil at COIL (and on iOS Ktor's Darwin engine at KTOR).
 #
+#   keliver_compose_groups_missing_report <pickers: true|false> <overlays: true|false>
+# (0.5 line and later) prints the generated groups a host scaffolded with these flags does not ship, and
+# what a screen loses with each: a host's groups are fixed until its next store release.
+#
 #   keliver_version_at_least <have> <want>
 # true when version <have> is <want> or newer, by its numeric fields (9.7.0 >= 9.5.0, 8.13 < 9.0).
 #
@@ -240,6 +244,14 @@ with open(tmp, 'w', encoding='utf-8') as f:
     f.write(json.dumps(cfg, indent=2, ensure_ascii=False) + '\n')
 os.replace(tmp, path)
 PY
+}
+
+keliver_compose_groups_missing_report() {
+  local pickers="${1:-false}" overlays="${2:-false}"
+  echo "  cannot show      a published screen that uses one of these is refused (compose-missing) until you ship a new build of this host:"
+  [ "$overlays" = true ] || echo "    material3-overlays   AlertDialog, DropdownMenu, sheets, search bars, tooltips (scaffold with --overlays)"
+  [ "$pickers" = true ] || echo "    material3-pickers    date and time pickers and their dialogs (scaffold with --pickers)"
+  echo "    icons-extended       Material icons outside the core set (no flag)"
 }
 
 keliver_version_at_least() {

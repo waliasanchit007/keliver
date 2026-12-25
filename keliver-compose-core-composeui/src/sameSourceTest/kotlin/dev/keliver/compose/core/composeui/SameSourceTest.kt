@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel as GuestAnimatedPanel
 import dev.keliver.compose.core.composeui.samples.guest.FoundationPanel as GuestFoundationPanel
 import dev.keliver.compose.core.composeui.samples.guest.FrameClockPanel as GuestFrameClockPanel
+import dev.keliver.compose.core.composeui.samples.guest.GradientBorders as GuestGradientBorders
 import dev.keliver.compose.core.composeui.samples.guest.InsertedModifierPanel as GuestInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.guest.ItemDetail as GuestItemDetail
 import dev.keliver.compose.core.composeui.samples.guest.LongList as GuestLongList
@@ -59,6 +60,7 @@ import dev.keliver.compose.core.composeui.samples.guest.SampleOrders as GuestSam
 import dev.keliver.compose.core.composeui.samples.native.AnimatedPanel as NativeAnimatedPanel
 import dev.keliver.compose.core.composeui.samples.native.FoundationPanel as NativeFoundationPanel
 import dev.keliver.compose.core.composeui.samples.native.FrameClockPanel as NativeFrameClockPanel
+import dev.keliver.compose.core.composeui.samples.native.GradientBorders as NativeGradientBorders
 import dev.keliver.compose.core.composeui.samples.native.InsertedModifierPanel as NativeInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.native.ItemDetail as NativeItemDetail
 import dev.keliver.compose.core.composeui.samples.native.M3Panel as NativeM3Panel
@@ -158,6 +160,35 @@ class SameSourceTest {
     waitForIdle()
     host.pump()
     assertEquals(listOf("Order 1042", "Order 1041"), opened)
+  }
+
+  /**
+   * Review of #576, blocking 1: a gradient border of a widget (`border = BorderStroke(w, brush)` on Button, OutlinedButton, Card and
+   * Surface) and the brush modifiers: the pixels equal Compose's (the border was once drawn with no colour).
+   */
+  @Test fun samePixelsForGradientBorders() = runComposeUiTest {
+    val host = guestOnHost { GuestGradientBorders() }
+    var showGuest by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 400.dp).testTag("slot")) {
+          if (showGuest) Box(Modifier.testTag("guest")) { host.root.Render(null) } else NativeGradientBorders()
+        }
+      }
+    }
+    waitForIdle()
+    val native = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    repeat(3) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+    val guest = onNodeWithTag("slot").captureToImage()
+    saveImage("gate-b/gradient-borders-native.png", native)
+    saveImage("gate-b/gradient-borders-guest.png", guest)
+    assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
+    assertEquals(0, differingPixels(native, guest, "gate-b/gradient-borders-diff.png"), "pixels that differ between native Compose and the generated guest")
   }
 
   /**

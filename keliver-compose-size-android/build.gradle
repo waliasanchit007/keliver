@@ -13,12 +13,12 @@ apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'app.cash.zipline' // rewrites the host's zipline.take
 
-// The native samples, copied without MS4-05a's generated corpus files (they name a test class and an icon resolver
-// of core's, outside this folder: not size samples). AGP's source set cannot filter a folder, so a task copies it.
+// The three native samples the app draws: the folder's other samples need test helpers and more groups. AGP's source set
+// cannot filter a folder, so a task copies them.
 def samplesDir = layout.buildDirectory.dir('generated/sizeSamples/kotlin')
 def samplesCopy = tasks.register('sizeSamplesCopy', Sync) {
   from(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')) {
-    exclude '**/Generated*Corpus*.kt'
+    include 'SampleCard.kt', 'SampleOrders.kt', 'ItemDetail.kt'
   }
   into(samplesDir)
 }

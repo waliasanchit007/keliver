@@ -303,7 +303,9 @@ grep -q 'public class KeliverRoute(path: String, query: Map<String, String> = em
   && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/KeliverRouteTest.kt" ] \
   && grep -q 'fun launchRoute(route: String, screen: KeliverScreenHost): ZiplineTreehouseUi' "$K/GuestContract.kt" \
   && grep -q 'catch (e: app.cash.zipline.ZiplineApiMismatchException)' "$K/MainViewController.kt" \
-  && grep -q 'override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route, close))' "$K/MainViewController.kt" \
+  && grep -q 'override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route) { closer.ask() })' "$K/MainViewController.kt" \
+  && grep -q 'DisposableEffect(closer) { onDispose { closer.gone() } }' "$K/MainViewController.kt" \
+  && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/ScreenCloseTest.kt" ] \
   && grep -q 'nav.popToViewController(stack\[i - 1\] as UIViewController, animated = true)' "$K/MainViewController.kt" \
   && grep -q 'runCatching(close).onFailure' "$K/MainViewController.kt" && grep -q 'noRouteCode = code' "$K/MainViewController.kt" \
   && grep -q '^import dev.keliver.hostkit.KeliverScreenHost$' "$K/GuestContract.kt" \
@@ -512,6 +514,20 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && ! grep -q 'rollbackProblem(manifestSequence(manifest.metadata), floor())' "$V" \
   && ok "WS6: crash rollback counts verified failures (load, exception, process end), sets aside at the threshold, keeps the floor's one exception, reports it" \
   || bad "WS6: crash rollback is not wired"
+# WS6: the marker of a bundle on trial is cleared by UIKit's own word that the app went to the
+# background too, not only by the lifecycle a hosted view controller reports (ScreenSignals.kt).
+SG="$H/src/commonMain/kotlin/com/example/demo/host/ScreenSignals.kt"
+grep -q '^internal class ScreenOnShow(' "$SG" && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/ScreenSignalsTest.kt" ] \
+  && grep -q 'val onShow = ScreenOnShow(onShown = { screenShown() }, onHidden = { screenHidden() })' "$V" \
+  && grep -q 'AppBackgroundWatch(onBackground = { onShow.appInBackground() }, onForeground = { onShow.appInForeground() })' "$V" \
+  && ok "WS6: a screen is off show when the app goes to the background, by the lifecycle or by UIKit, once per change" \
+  || bad "WS6: a screen's end of show hangs on the lifecycle alone"
+# "Bundle did not load" is tried again as "No bundle" is: Try again, a later screen, a return to the front.
+grep -q 'val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"$' "$V" \
+  && grep -q 'if (started) return tryNotLoadedAgain()' "$V" && grep -q 'val tryAgain = if (s.canTryAgain) ({ Keliver.start() }) else null' "$V" \
+  && [ "$(grep -c 'tryAgainOnReturn.watch()' "$V")" = 2 ] \
+  && ok "a bundle that did not load is tried again: Try again, a later screen, the app's return to the front" \
+  || bad "a bundle that did not load is not tried again"
 # Start policy, as on Android: the decision (src/commonMain/StartPolicy.kt, the Android host's file)
 # and its JVM tests; HostConfig's START_POLICY (parallel when empty); crash rollback decides
 # as network-first; each start logs its policy; every index read keeps the override for the next
@@ -803,6 +819,31 @@ MV="${KF%/*}/MainViewController.kt"
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverPlatformFrames.kt" | cmp -s - "${KF%/*}/KeliverPlatformFrames.kt" \
   && ok "NF5 A5: an app on 0.5.0 gets the cached first frame's calls in its iOS start, session() with a deprecated discardPrefetched(), the loading screen's frame, the route's key and its iOS platform file (off as shipped)" \
   || bad "NF5 A5: the iOS host's MainViewController.kt edits or KeliverPlatformFrames.kt of an app on 0.5.0"
+# The 0.5 line's services, as in the Android host: HostHttp level 2 and HostStorage over the guest's own database.
+[ -n "$PH" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { refused(it) }$' "${KF%/*}/IosHttp.kt" \
+  && grep -q '^    val answer = sendForAnswer(session, call, maxBodyBytes)$' "${KF%/*}/IosHttp.kt" && grep -q '^    return request.responseOf($' "${KF%/*}/IosHttp.kt" \
+  && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
+  && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)' "$MV" \
+  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, shared.storage)' "$MV" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverHostHttpAnswer.kt" | cmp -s - "${KF%/*}/KeliverHostHttpAnswer.kt" \
+  && grep -q "implementation 'dev.keliver:keliver-storage:0.5.0'" "$HF" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/UrlSessionHostHttpLevel2Test.kt" ] \
+  && ! grep -q 'HostStorage\|HOST_HTTP_CAPABILITY_2' "$H/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt" \
+  && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
+  && ok "HTTP and storage: an app on 0.5.0 gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database in its iOS host; the 0.4 line has neither" \
+  || bad "HTTP and storage: the 0.5 line's IosHttp.kt edits, KeliverHostHttpAnswer.kt, SqlHostStorage.kt, their bindings or their test, for an app on 0.5.0"
+# A screen opened without a route can close itself; one that iOS has no way to close (an app's root) says so once.
+[ -n "$PH" ] && grep -qF 'app.launchRoute(route?.encode().orEmpty(), ScreenHost(close))' "$MV" && ! grep -q 'route == null ||' "$MV" \
+  && grep -qF 'if (shownBy?.get()?.let(::closeShown) == false && !told) {' "$MV" && grep -q '^    return shown != null$' "$MV" \
+  && grep -q 'route == null ||' "$H/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt" \
+  && ok "close: on 0.5.0 a screen without a route can close itself in the iOS host, and a root screen says once that it stays; the 0.4 line calls launch() as before" \
+  || bad "close: the iOS host of an app on 0.5.0 does not give a screen without a route its close"
+# A screen's saved state: the log says when it was not saved (every build) and, for a developer, why it was not restored.
+[ -n "$PH" ] && grep -q "^  override fun guestStateNotSaved(reason: String) = log(\"a screen's state was not saved: " "$MV" \
+  && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$MV" | grepq -q 'if (Keliver.showsDeveloperText) log(' \
+  && ok "an app on 0.5.0 logs on iOS what a screen did not save, and to a developer why a state was not restored" \
+  || bad "the iOS host's log lines for a screen's saved state, for an app on 0.5.0"
 # MS4-32 slice 2 (D1, D4): the iOS host is the generated root too: the generated libraries in iosMain, the ones HostFeatures.kt
 # reads (the shared source set, which also compiles for the JVM target) in a commonMain block, the levels in commonMain, the
 # renderers in iosMain; pickers and overlays are the "no-" files without the flags.
@@ -818,6 +859,10 @@ sub05() { sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/groups/$1
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-ios/src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
   && ok "MS4-32: an app on 0.5.0 gets the generated root in its iOS host (core, coil, values, icons-core; no pickers, no overlays, no keliver-material)" \
   || bad "MS4-32: the generated iOS host of an app on 0.5.0: $(grep -hE 'keliver-compose|commonMain' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+[ "$(grep -c 'MessageScreen(platformLoadingLabel(), null' "$MV")" = 2 ] && ! grep -q 'MessageScreen("Loading…"' "$MV" \
+  && [ "$(grep -c "implementation 'dev.keliver:keliver-widget-composeui:0.5.0'" "$HF")" = 2 ] \
+  && ok "accessibility: an app on 0.5.0 gets the translated label on its iOS loading screen" \
+  || bad "accessibility: the iOS loading screen's label, or the swap's widget-composeui dependency, for an app on 0.5.0"
 IH="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host"
 grep -qx 'internal const val PAD_ROOT: Boolean = false' "$IH/HostConfig.kt" \
   && grep -q 'public fun viewController(safeArea: Boolean = PAD_ROOT): UIViewController' "$IH/MainViewController.kt" \
@@ -836,6 +881,10 @@ GI="$APPG/host-ios/src/iosMain/kotlin/com/example/demo/host"; GC="$APPG/host-ios
   && sub05 overlays.kt | cmp -s - "$GI/OverlaysGroup.kt" && sub05 overlays-level.kt | cmp -s - "$GC/OverlaysLevel.kt" \
   && ok "MS4-32 (D4): --pickers --overlays ship both optional groups in the iOS host (iosMain and commonMain dependencies, renderers, levels)" \
   || bad "MS4-32 (D4): --pickers --overlays on iOS (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+printf '%s' "$out" | grepq -q '^  cannot show ' && printf '%s' "$out" | grepq -q '^    icons-extended ' \
+  && ! printf '%s' "$out" | grepq -qE '^    material3-(overlays|pickers) ' \
+  && ok "groups: an iOS host with --pickers --overlays says it cannot show icons-extended, and only that" \
+  || bad "groups: what a --pickers --overlays iOS host cannot show: $(printf '%s' "$out" | grep -A4 'cannot show' | tr '\n' ' ')"
 # MS4-53 slice 2 (owner decision 7): the host's group set is the editor's, keliver.portal.json's composeGroups.
 groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1], encoding="utf-8")).get("composeGroups") or ["-"]))' "$1" 2>/dev/null; }
 [ "$(groups_of "$APPF/keliver.portal.json")" = "core,coil,values,icons-core" ] \

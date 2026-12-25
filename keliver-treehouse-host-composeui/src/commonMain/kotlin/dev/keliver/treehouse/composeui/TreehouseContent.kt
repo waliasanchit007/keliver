@@ -13,7 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(
+  KeliverFrameFoldApi::class,
+  KeliverFrameWidgetApi::class,
+  ExperimentalKeliverHostFeaturesApi::class,
+  KeliverGuestStateApi::class,
+)
 
 package dev.keliver.treehouse.composeui
 
@@ -28,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -43,8 +49,10 @@ import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.FrameObserver
 import dev.keliver.treehouse.FrameTap
+import dev.keliver.treehouse.GuestStateKeeper
 import dev.keliver.treehouse.HostSignals
 import dev.keliver.treehouse.KeliverFrameFoldApi
+import dev.keliver.treehouse.KeliverGuestStateApi
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
@@ -68,6 +76,10 @@ import dev.keliver.widget.compose.ProvideHostInput
 import dev.keliver.widget.compose.observeHostInput
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/**
+ * Shows [contentSource]'s content of [treehouseApp]. What its guest's screens save (`rememberSaveable`) is kept in the platform's own
+ * saved state: on Android it survives a rotation and a process death. A host with sign-in provides [LocalGuestStateOwner].
+ */
 @Composable
 public fun <A : AppService> TreehouseContent(
   treehouseApp: TreehouseApp<A>,
@@ -99,8 +111,8 @@ public fun <A : AppService> TreehouseContent(
  * update swap), or, from NF5's (A), the live content beneath a cached first frame. Composed with
  * true it behaves exactly as the overload without [backEnabled].
  *
- * On iOS a guest never receives back (Treehouse's iOS dispatcher registers nothing), so there the
- * gate changes nothing.
+ * On iOS a guest's back is a swipe from the leading edge, and the gate holds for it in the same way:
+ * while [backEnabled] is false the swipe is not this content's.
  */
 @ExperimentalKeliverBackApi
 @Composable
@@ -252,12 +264,16 @@ private fun <A : AppService> GatedTreehouseContent(
     is24Hour = settings.is24Hour,
     motionDurationScale = settings.motionDurationScale,
   )
+  // What the guest's screens save goes with the platform's own saved state, and comes back with it. Taken before the binding below starts a guest.
+  val guestStateSaver = rememberGuestStateSaver(shown = backEnabled)
   // Read through updated state, not a key: a host that builds its tap inline (a new object when its
   // `live` lambda recomposes at the swap) must not unbind and rebind the content, which would restart the guest.
   val currentTap by rememberUpdatedState(frameTap)
   val treehouseView = remember(widgetSystem, frameTap != null) {
     object : TreehouseView<@Composable (Modifier) -> Unit> {
       override val frameTap: FrameTap? get() = currentTap
+
+      override val guestState: GuestStateKeeper get() = guestStateSaver
 
       override val children: ComposeWidgetChildren = ComposeWidgetChildren()
 
@@ -303,6 +319,7 @@ private fun <A : AppService> GatedTreehouseContent(
     Box(
       modifier = (if (frameObserver != null) modifier.observeFrameInput(frameObserver) else modifier)
         .observeHostInput(hostInput)
+        .cancelledByBackSwipe(platformBackDispatcher)
         .onSizeChanged { size ->
           // A measure with no width or no height (the guest has drawn nothing yet) is not the content's size.
           if (size.width > 0 && size.height > 0) {
@@ -312,7 +329,10 @@ private fun <A : AppService> GatedTreehouseContent(
           }
         },
     ) {
-      CompositionLocalProvider(LocalFrameListening provides listening) {
+      // The host's widgets put nothing of their own into the platform's saved state. It never came back (each widget is composed under
+      // its own identity, `ComposeWidgetChildren`), so it only grew with every rotation and held what a person typed, whoever came next.
+      // What a screen keeps, its guest saves.
+      CompositionLocalProvider(LocalFrameListening provides listening, LocalSaveableStateRegistry provides null) {
         treehouseView.value(Modifier)
       }
     }

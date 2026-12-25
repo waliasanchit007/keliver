@@ -35,7 +35,7 @@ class SameSourceFilesTest {
         it.startsWith("@file:OptIn(dev.keliver.compose.animation.core.KeliverGuestClockedAnimation") // MS4-21: guest-only
     }
     val scrollAxisDir = File("src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/scrollaxis")
-    for (entry in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "AnimatedPanel.kt", "FoundationPanel.kt", "SlotSamples.kt", "M3Panel.kt", "M3InputsPanel.kt", "M3InputsMore.kt", "M3ValueFields.kt", "OverlaysPanel.kt", "NavigationPanel.kt", "ContainersPanel.kt", "ExposedDropdownPanel.kt").map { dir to it } + (familyDir to "AnimationFamily.kt") + (familyDir to "SharedTransitionPanels.kt") + (familyDir to "SlidePanels.kt") + (scrollAxisDir to "ScrollAxisPanel.kt") + (File(dir.parentFile, "gestures") to "GestureSamples.kt") + (File(dir.parentFile, "gestures") to "PanSamples.kt") + (File(dir.parentFile, "gestures") to "ScrollBehaviorSamples.kt") + (File(dir.parentFile, "gestures") to "AnchoredSamples.kt") + (File(dir.parentFile, "windows") to "WindowsAndDates.kt")) {
+    for (entry in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "GradientBorders.kt", "AnimatedPanel.kt", "FoundationPanel.kt", "SlotSamples.kt", "M3Panel.kt", "M3InputsPanel.kt", "M3InputsMore.kt", "M3ValueFields.kt", "OverlaysPanel.kt", "NavigationPanel.kt", "ContainersPanel.kt", "ExposedDropdownPanel.kt").map { dir to it } + (familyDir to "AnimationFamily.kt") + (familyDir to "SharedTransitionPanels.kt") + (familyDir to "SlidePanels.kt") + (scrollAxisDir to "ScrollAxisPanel.kt") + (File(dir.parentFile, "gestures") to "GestureSamples.kt") + (File(dir.parentFile, "gestures") to "PanSamples.kt") + (File(dir.parentFile, "gestures") to "ScrollBehaviorSamples.kt") + (File(dir.parentFile, "gestures") to "AnchoredSamples.kt") + (File(dir.parentFile, "windows") to "WindowsAndDates.kt")) {
       val (base, sample) = entry
       assertEquals(body(File(base, "native/$sample")), body(File(base, "guest/$sample")), sample)
       val guestImports = File(base, "guest/$sample").readLines().filter { it.startsWith("import ") }
@@ -47,11 +47,11 @@ class SameSourceFilesTest {
 
   /**
    * The iOS simulator app's copy of the sample data (GateBSampleData) is the tests' data, in the same
-   * order. The app draws the core group (MS4-40 S3); its module keeps the prototype's name until S5 renames it.
+   * order. The app draws the core group (MS4-40 S3).
    * The file is a declared input of this task (build.gradle).
    */
   @Test fun simulatorAppDataIsTheTestData() {
-    val copy = File("../keliver-compose-gatea-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gatea/sample/GateBSamples.kt")
+    val copy = File("../keliver-compose-gateb-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gateb/sample/GateBSamples.kt")
       .readText().substringAfter("object GateBSampleData")
     // Its string literals in declaration order: orders, then the card's title, quantity and tags.
     val expected = SameSourceTest.orders.flatMap { listOf(it.first, it.second) } +

@@ -17,10 +17,12 @@
 #                           [--public-key-file PATH] [--channel NAME]
 #                           [--pickers] [--overlays]
 #   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
-#   --overlays         Material 3 pickers group or the overlays group (sheets, tooltips).
+#   --overlays         Material 3 pickers group (date and time pickers) or the overlays
+#                      group (AlertDialog, DropdownMenu, sheets, search bars, tooltips).
 #                      A 0.5 host ships core, values, icons-core and coil by default and
 #                      these only on request; a bundle that needs a group the host lacks
-#                      is refused (compose-missing). Refused on the 0.4 line. The set is
+#                      is refused (compose-missing) until you ship a new build.
+#                      Refused on the 0.4 line. The set is
 #                      also the editor's (MS4-53): written to keliver.portal.json's
 #                      composeGroups when it names none; refused when it names a group
 #                      this host would not ship (scaffold every host of an app with one set).
@@ -102,7 +104,7 @@ while [ $# -gt 0 ]; do
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,76p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,81p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -448,6 +450,10 @@ subst "$LINE_SRC/KeliverLine.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverLin
 if [ -f "$LINE_SRC/KeliverReveal.kt" ]; then
   subst "$LINE_SRC/KeliverReveal.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverReveal.kt"
 fi
+# Key-value storage (keliver.hostStorage@1), bound by the line's edits to MainViewController.kt. The 0.4 line has none.
+if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
+  subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/SqlHostStorage.kt"
+fi
 # MS4-14b: the 0.5 line's iOS platform file (its Material 3 theme has no dynamic colour here). The 0.4 line has no ios/
 # directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../ios" ]; then
@@ -472,6 +478,12 @@ for set in commonMain jvmTest iosTest; do
     subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
   done
 done
+# The line's own simulator tests (the 0.5 line's HostHttp and storage). The 0.4 line has no test-ios/.
+if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
+  for f in "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin"/*.kt; do
+    subst "$f" "$STAGE/src/iosTest/kotlin/$PKG_PATH/$(basename "$f")"
+  done
+fi
 # NF5 H0: the line's host features (pure Kotlin) and their test (checked above).
 subst "$LINE_SRC/HostFeatures.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/HostFeatures.kt"
 # MS4-32 slice 2: a line with its own HostFeaturesTest (the 0.5 line's: it accepts a generated level's name) uses it.
@@ -564,7 +576,7 @@ if $EMBED; then
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
   ac_report
-  [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
+  [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
   echo "next, in YOUR Xcode project (nothing of it was changed): $MODULE/EMBED.md"
   echo "  a Run Script phase before Compile Sources: cd \"\$SRCROOT/$REL\" && ./gradlew --console=plain embedAndSignAppleFrameworkForXcode"
   echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
@@ -584,7 +596,7 @@ echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-ios/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
 ac_report
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (the Debug configuration only)"
-[ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
+[ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
 echo "next:"
 echo "  xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \\"
 echo "    -configuration Debug CODE_SIGNING_ALLOWED=NO build      (or open it in Xcode)"

@@ -640,6 +640,9 @@ on iOS), so most of the host side is common code.
 - **Back, iOS.** The iOS Treehouse back dispatcher is a no-op (`TreehouseContent.ios.kt:25`): a
   guest never receives back on iOS. Back is the scene's own (an edge swipe in the app's navigation
   controller), as on the loading screen. The I3 test checks this on the simulator.
+  *Changed 2026-12-24 (#598):* a guest does receive back on iOS now, by a swipe from the leading edge
+  while one of its callbacks is enabled. Hidden content (`backEnabled = false`) still gets none, as on
+  Android. The later lines of this document that say iOS guests never receive back predate this.
 
 ### 2.7 Hand-off and time limits
 
@@ -892,11 +895,13 @@ uses `apply()`, while the crash ledger uses `commit()`). This change is part of 
 - The route and its launch arguments are part of the key. A deep link to another order never shows
   the last order's frame.
 - Apps that change data on native screens (D12) call `KeliverHost.clearCachedFrames(route)`.
-- **No frame when the guest's state is restored.** Today no guest state is restored across process
-  death: `TreehouseContent` binds with `StateSnapshot.Id(null)` (`TreehouseContent.kt:96`). If a
-  host ever binds with a non-null snapshot id, the guest may restore a screen other than the one
-  first drawn (another tab, a scrolled list), so `CachedFrameContent` draws nothing when the
-  binding's `stateSnapshotId` is not null. Host test (I1).
+- **No frame when the guest's state is restored.** Since 2026-12-24 a guest's saved state comes back
+  after a rotation and a process death (docs/DEVICE_HOST.md, "What a screen saves"), so the guest may
+  restore a screen other than the one first drawn (another screen of the stack, a scrolled list). The
+  host templates ask `rememberBroughtBack()`: a screen the platform brought back draws no cached frame,
+  and records none (its first screen is not the one a launch shows). A host that keeps state by a
+  snapshot id has the same from `readCachedFrameResult`: null when the binding's `stateSnapshotId` is
+  not null. Host tests (I1).
 
 ### 2.11 Remote off switch
 
@@ -1181,7 +1186,8 @@ shows, with no frame of the shell after its removal.
   for it. (The earlier text here had the states live with `TreehouseAppContent` and survive the view;
   that premise was false.) The one case a user can notice: a back pressed during a reveal, then a
   rotation before the guest's ack, may show the detail again, because the new guest content restores a
-  stack that still holds it. Host test (B4d): after a recreation in each state there is no inert shell,
+  stack that still holds it (the stack is saved with the activity: `rememberKeliverNavController`,
+  `SavedNavTest`). Host test (B4d): after a recreation in each state there is no inert shell,
   no held back and no callback left behind.
 - **After a decline** the shell goes in the same frame as what replaces it appears: for
   `noNavigation` and `cancelled`, the list, in the frame the decline is applied; for `otherKind`
@@ -1641,10 +1647,13 @@ show; a held HTTP call from a prepared entry reaches a fake host only after the 
 - **Remembered state** must be independent of the arguments or keyed by them. Per-visit helpers
   make the safe way the easy one.
 - **Scroll position.** The host puts a kept entry's lists back at the top at the park (no helper; S1_USAGE, "Lists in a prepared entry").
-- **Saved state across process death.** Moot today: no guest state is restored across process
-  death (`TreehouseContent.kt:96` binds with `StateSnapshot.Id(null)`). If that changes: a shown
-  entry is saved with its route; a prepared or parked entry is not saved, and is rebuilt when idle
-  after a restore; and (A) draws no frame for a restored binding (2.10).
+- **Saved state across process death** (and a rotation; `SavedNavTest`). A shown entry is saved with its
+  route, and so are the covered ones, each with its screen's `rememberSaveable` state. A prepared or
+  parked entry is not saved: it is prepared again as a new one would be, once the screen that calls
+  `KeliverNavPrepare` is composed (when idle, under `KeliverNavIdle`). An entry that was bound to a
+  prepared kind comes back composed inline, as an ordinary entry, with its state (`KindScreen` finds it
+  under the keys of the kind's own composition). Not so what an app's own `rememberSaveableStateHolder`
+  in such a screen holds: a known gap, logged once per guest (`HolderLosses`). (A) draws no frame for a restored binding (2.10).
 - **What cannot be rebound is composed fresh.** A kind is rebindable only if the app declares it.
   Destinations with a text field, a web view or a media player should not be declared.
 - **Results and back.** `popWithResult` and `LaunchedOnResult` are unchanged.
@@ -2722,7 +2731,7 @@ compiled in R0's build, before this PR merges). None rejected.
 | Low: I5 "never transmitted", and in the D1 clarification | Fixed: I5 (telemetry, crash and bug reports, logs; a sentinel-string test) and point 2 of section 10 |
 | Low: no iOS arm for (A) | Fixed: gate A-8 (simulator, then the iPhone when signed) |
 | Low: the reveal needs its own host feature | Fixed: `keliver.nav.reveal@1` (3.2, 3.5, I8), with a test that a B0-only host gets no reveal output |
-| Low: I7's process death is moot; guard it | Fixed: I7 says it is moot (`TreehouseContent.kt:96`); 2.10 and I1: no frame for a binding with a non-null `StateSnapshot.Id`, tested |
+| Low: I7's process death is moot; guard it | Fixed: I7 said it was moot; 2.10 and I1: no frame for a binding with a non-null `StateSnapshot.Id`, tested. Since 2026-12-24 it is not moot (the saved state comes back) and the guard is `rememberBroughtBack()`: I7 |
 | Low: A3 too big | Fixed: A3a (fold), A3b (store, format, key, session), A3c (recorder rules); A4 split the same way (A4a hooks, A4b replay and hand-off) |
 | Low: `variedDetail` in the sample's `Main.kt` never compiled; does CI build `sample/`? | **Not fixable here.** No workflow builds `sample/` (`.github/workflows` has no reference to it), so CI cannot catch it. The line has the same shape as the `heavyDetail` override above it, against the interface member the guest profile compiled. R0's build (appendix D, step 1) compiles it on 2026-11-25; this PR should not merge before that build passes |
 | Unasked: blank or skeleton placeholders | Now decision 13 (recommend bars for four text widgets) |
