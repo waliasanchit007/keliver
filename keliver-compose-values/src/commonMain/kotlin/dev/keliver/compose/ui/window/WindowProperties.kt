@@ -97,7 +97,7 @@ public val HostDefaultPopupProperties: PopupProperties =
   PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true, clippingEnabled = true, hostDefault = true)
 
 @KeliverGeneratedApi
-public object DialogPropertiesCodec: JsonCodec<DialogProperties>("dev.keliver.compose.DialogProperties") {
+public object DialogPropertiesCodec : JsonCodec<DialogProperties>("dev.keliver.compose.DialogProperties") {
   override fun harmless(): DialogProperties = DialogProperties()
 
   override fun toJson(value: DialogProperties): JsonElement = flags(
@@ -113,7 +113,7 @@ public object DialogPropertiesCodec: JsonCodec<DialogProperties>("dev.keliver.co
 }
 
 @KeliverGeneratedApi
-public object PopupPropertiesCodec: JsonCodec<PopupProperties>("dev.keliver.compose.PopupProperties") {
+public object PopupPropertiesCodec : JsonCodec<PopupProperties>("dev.keliver.compose.PopupProperties") {
   override fun harmless(): PopupProperties = PopupProperties()
 
   override fun toJson(value: PopupProperties): JsonElement = flags(
