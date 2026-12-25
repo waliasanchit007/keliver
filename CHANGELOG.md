@@ -85,44 +85,60 @@ Nothing forces a move. An app on 0.4 keeps building and publishing on the 0.4 li
 (hosts installed from tools 0.3.18 do not know its `compose` constraint; hosts scaffolded after #404 also refuse it at
 load). So an installed app with a 0.4 host keeps showing its last 0.4 bundle and never loads a 0.5 one. Users get 0.5
 screens only after they install a store update that carries a 0.5 host. Move the app, its hosts and its channels
-together, and keep 0.4 hosts for the channels that still hold 0.4 bundles. The steps:
+together, and keep 0.4 hosts for the channels that still hold 0.4 bundles.
 
-1. **Wait for the tools release that follows 0.5.0 (not yet published).** `bin/keliver-migrate` and the 0.5
-   scaffolders ship in it. Tools 0.3.18, the published release, does not know the 0.5 line (CHANGELOG, "Tools bundle"; docs/PORTAL_TOOLS_RELEASE.md).
-2. **Convert the screens.** Run `keliver-migrate --write` on your screens and components. It rewrites the 0.4
+Wait for the tools release that follows 0.5.0 (not yet published): `bin/keliver-migrate` and the 0.5 scaffolders ship in
+it. Tools 0.3.18, the published release, does not know the 0.5 line (CHANGELOG, "Tools bundle";
+docs/PORTAL_TOOLS_RELEASE.md). Then, in this order (docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app", has the same ten steps with
+the detail):
+
+1. **Convert the screens.** Run `keliver-migrate --write` on your screens and components. It rewrites the 0.4
    widgets to Compose's API; it is not for screens already written in Jetpack Compose
-   (docs/MOVING_A_COMPOSE_SCREEN.md is). It covers all 98 members of the three legacy schemas: 87 become Compose calls, 9 become
-   named recipes you copy into your app, and 2 are dropped. A call it cannot convert exactly is reported and left as
-   written; the exit status is 2 then. It touches only the files you name (docs/MIGRATION_TOOL.md).
-3. **Read what the tool left.** It does not convert pagers, bottom sheets, dropdown menus, password fields, an icon
-   outside the core icons, `Stretch` alignment or `onScroll`, and it reports each with a reason. A drawn comparison of
-   83 legacy and converted pairs found 64 equal and 19 with a named difference. Examples: in a parent that wraps, a
-   `ListItem` row that was as wide as its content now fills its parent, and a headline wider than the screen now wraps (docs/MIGRATION_TOOL.md,
-   "The picture comparison"). Look at each screen.
-4. **Change the build files by hand.** Raise `appRuntime.keliverVersion`; take the 0.5 line's plugin versions; replace
+   (docs/MOVING_A_COMPOSE_SCREEN.md is). It covers all 98 members of the three legacy schemas: 87 become Compose calls, 9
+   become named recipes, and 2 are dropped. A recipe is an app component you copy from `migration-recipes` in the
+   repository, with the `dev.keliver.app-components` plugin (docs/USAGE.md, "App components"; the one guest recipe,
+   `RefreshableLazyColumn`, is copied into your screens' sources). The tool does not convert pagers, bottom sheets,
+   dropdown menus, password fields, an icon outside the core icons, `Stretch` alignment, `onScroll`, a determinate
+   progress indicator, the `align` modifiers or a text field's `align`, a refreshable list (unless you pass
+   `--accept-rawcode`, and then only a `LazyColumn`), or `RichText` spans that are not literals; it reports each with a
+   reason and leaves it as written, and the exit status is 2 then. `Shrink` it drops, with a note. It touches only the
+   files you name. A drawn comparison of 83 legacy and converted pairs found 64 equal and 19 with a named difference.
+   Examples: in a parent that wraps, a `ListItem` row that was as wide as its content now fills its parent, and a headline
+   wider than the screen now wraps (docs/MIGRATION_TOOL.md, "The picture comparison"). Look at each screen.
+2. **Change the build files by hand.** Raise `appRuntime.keliverVersion`; take the 0.5 line's plugin versions; replace
    the two widget libraries with the generated groups; apply `dev.keliver.compose-manifest`; use the fork's Zipline.
-   The quickest check is a fresh `keliver-init` on the 0.5 line, diffed against your app
-   (docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app", steps 2 and 3).
-5. **Change `device/Main.kt`** to the generated root's protocol factory and drop `StyledText`.
-6. **Re-run the host scaffolders** for the new version, with `--overlays --pickers`, publish to a new channel, and move
-   users over host by host. **A phone that takes the store update while it is offline has no 0.5 bundle yet** and shows
-   the "unavailable" screen until it is online (#598).
-7. **If your app has accounts, call `session(id)`** before every `start()`, and at each sign-in, sign-out and change of
-   user (`null`: signed out). It replaces `discardPrefetched()`, which is deprecated but still works. Without it, one
-   person's saved state could come back for another (docs/DEVICE_HOST.md, "What a screen saves").
-8. **Check your network code.** A failed request throws `HostHttpFailed`, with a `kind`, where it threw
+   Remove `keliver-material-protocol-guest-web`, which has no 0.5.0 release, and raise every other `dev.keliver:*`
+   version to 0.5.0. The quickest check is a fresh `keliver-init` on the 0.5 line plus `keliver-new-device-target.sh`,
+   diffed against your app.
+3. **Change `device/Main.kt`** from the legacy protocol factory to the generated root's
+   (`KeliverComposeProtocolWidgetSystemFactory`). If your app has components of its own, or step 1 added recipes, use
+   your own root's `<Root>ProtocolWidgetSystemFactory` instead (docs/USAGE.md, "App components").
+4. **Check your network code.** A failed request throws `HostHttpFailed`, with a `kind`, where it threw
    `ZiplineException`. A request ends after 60 s unless it runs in `withRequestTimeout`. Header names in an answer are
    lower case, and a GET with a body is refused (docs/DEVICE_HOST.md, "What HostHttp carries"; #599).
-9. **Check back and saved state.** `KeliverNavHost` now pops on back by itself: delete your own
+5. **Check back.** `KeliverNavHost` now pops on back by itself: delete your own
    `BackHandler(enabled = nav.canPop) { nav.pop() }`, or keep it, one press pops once. A `BackHandler` that does something
-   else must be inside a screen or after the host. Mark your routes `@Serializable`, or the stack starts again after a
-   rotation (#604, #596).
-10. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
+   else must be inside a screen or after the host (#604).
+6. **Check saved state.** Mark your routes `@Serializable`, or the stack starts again after a rotation, and give each
+   enum in `rememberSaveable` a `Saver` (#596).
+7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
    is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
    `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a screen
    with a keyboard), or keep the padded root with `keliver.padRoot=true`
    (`host-android/gradle.properties`) and `PAD_ROOT` (the iOS host's `HostConfig.kt`). The migration tool says so
    when it rewrites a file (docs/DEVICE_HOST.md, "Edge to edge").
+8. **Scaffold the hosts again.** The scaffolders refuse to write over a host that is there, so move the old `host-android/`
+   and `host-ios/` away first. Scaffold with the same `--application-id` / `--bundle-id` if you gave one, the same
+   servers and key, `--overlays --pickers` and the new channel of step 10 (`--channel`), then carry your changes over,
+   and set `versionCode` (iOS `CURRENT_PROJECT_VERSION`) above what you shipped.
+9. **If your app has accounts, call `session(id)`** before every `start()`, and at each sign-in, sign-out and change of
+   user (`null`: signed out). Without it, one person's saved state could come back for another (docs/DEVICE_HOST.md,
+   "What a screen saves"). Only if your host was scaffolded from a checkout after tools 0.3.18: it replaces
+   `discardPrefetched()`, which is deprecated but still works.
+10. **Publish to a new channel** and move users over host by host. Run `keliver-new-publish-target.sh` again, then
+   `keliver-publish --out <dir> --channel <new>`, where `<dir>` holds your live `bundles/index.json` (the editor's
+   Publish button takes no channel). Publish before you release the store update. **A phone that takes the update while it
+   is offline has no 0.5 bundle yet** and shows the "unavailable" screen until it is online (#598).
 
 The reference app's port, `reference/inventory/app-0.5`, is the worked example.
 
@@ -251,7 +267,7 @@ From docs/KNOWN_BUGS.md unless another source is named.
   arm64 app by 2.76 MB against 2.5 MB (docs/DELIVERY_PLAN.md, 2026-12-05). A link map on 2026-12-04 gave +11.78 MB
   for iOS (docs/size/LINKMAP_2026-12-04.md). The pickers and overlays became optional groups after that (#385). The
   release has not been measured since.
-- **No iPhone run of the 0.5 line is recorded.** iOS is checked on the simulator in CI (docs/MS4_PLAN.md). Not checked
+- **No iPhone run of the 0.5 line is recorded.** iOS is checked on the simulator in CI. Not checked
   anywhere yet: whether the iOS keyboard moves a screen that also has `imePadding()` twice (docs/DEVICE_HOST.md, "Edge to
   edge").
 - **No limit on a bundle's size, and no lowest version for a store build.** Both are in a pull request that was open on
@@ -264,7 +280,7 @@ Version 0.4.1 stays on Maven Central, and an app on 0.4 keeps working on its 0.4
 (decided 2026-12-12): its root has no legacy group, and a 0.5 host skips or refuses a bundle without a
 `keliver.compose` level, so legacy screens do not run on a 0.5 host. The migration tool above is the way across. The
 legacy modules stay in the repository, unpublished unless built with `-PkeliverLegacy`. When they are deleted is not
-decided (docs/MS4_PLAN.md, section 0; CLAUDE.md, "Releases").
+decided.
 
 ## 0.5.0: the running log (unreleased)
 
@@ -275,7 +291,7 @@ still open on 2026-12-25 come after them. Docs-only pull requests (#524, #525, #
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
-`LocalDensity.current` are readable in a guest; 0.5 hosts are edge to edge (step 10 above), and `keliver-init` and
+`LocalDensity.current` are readable in a guest; 0.5 hosts are edge to edge (step 7 above), and `keliver-init` and
 `keliver-new-screen.sh` write screens that keep clear of the bars. No value decoder throws in a host: a newer guest's form
 is reported once and a harmless value drawn (docs/COMPOSE_GENERATOR_DESIGN.md §46).
 

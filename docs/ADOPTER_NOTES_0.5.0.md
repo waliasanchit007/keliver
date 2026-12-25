@@ -105,8 +105,9 @@ that the key exists, and commit the **public** key file the scaffolder copies.
    activity, and at each sign-in, sign-out (`null`) and change of user. Without it, what one person typed could come back
    for another. A screen already open at a change of user is yours to clear.
 5. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
-   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 4). Your app must build with the versions of section 1. The scaffolder
-   accepts the Android Gradle Plugin from 9.1.0, but compileSdk 37 needs 9.1.1.
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 4). Your app must build with the versions of section 1. The scaffolder's
+   message names Android Gradle Plugin 9.1.0, which is what the AndroidX libraries declare; use 9.1.1 or later, which is
+   the lowest that Android supports for compileSdk 37.
 
 No iPhone run of the 0.5 line is recorded; iOS is checked on the simulator.
 
@@ -143,9 +144,18 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
 
 1. **Screens and components:** `keliver-migrate --write src/jsMain/kotlin/screens` (and the components directory). It
    rewrites `StyledText`, `Column`, `ListItem` and the rest to Compose's own API. A call it cannot convert exactly is
-   reported and stays as written, for you to convert; the recipes it names go into the app. Look at each screen
-   afterwards: some layouts differ, and [`MIGRATION_TOOL.md`](MIGRATION_TOOL.md) says which. It writes **only the files you
-   name**: it does not touch the build files or `device/Main.kt`.
+   reported and stays as written, for you to convert. Look at each screen afterwards: some layouts differ, and
+   [`MIGRATION_TOOL.md`](MIGRATION_TOOL.md) says which. It writes **only the files you name**: it does not touch the build
+   files or `device/Main.kt`.
+
+   Where Compose has nothing like a 0.4 widget, the converted code calls a **recipe** (`StyledText`, `StyledBox`, …) that
+   your app must have. Recipes are app components: copy the ones it names from
+   [`migration-recipes`](../migration-recipes/src/commonMain/kotlin/legacy/recipes) in the repository into your shared
+   (`commonMain`) code and set up the `dev.keliver.app-components` Gradle plugin ([`USAGE.md`](USAGE.md), "App
+   components"). If you put them in another package than `legacy.recipes`, pass `--recipes-package <pkg>`. The one
+   exception is `RefreshableLazyColumn`, which is guest code: copy it from
+   [`migration-recipes-group`](../migration-recipes-group/compose/src/commonMain/kotlin/dev/keliver/legacy/recipes/RefreshableLazyColumn.kt)
+   into your screens' sources.
 2. **Build files, by hand:**
    - raise `appRuntime.keliverVersion` in `keliver.portal.json`;
    - in `settings.gradle` take the 0.5 line's Kotlin, Compose and serialization plugin versions, the fork's Zipline plugin
@@ -154,13 +164,18 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
      (`dev.keliver:keliver-compose-core-compose`, `keliver-compose-values`, `keliver-compose-icons-core-compose`,
      `keliver-compose-coil-compose`), apply `dev.keliver.compose-manifest`, add `-Xes-long-as-bigint` and the fork's
      Zipline artifact;
+   - remove `keliver-material-protocol-guest-web` too (it has no 0.5.0 release), raise every other `dev.keliver:*`
+     version in `build.gradle` to 0.5.0, and take the compose runtime, coroutines and serialization versions from the
+     fresh app below;
    - point the Gradle wrapper at the line's Gradle.
 
    The quickest check of the list is a fresh `keliver-init` on the 0.5 line plus `keliver-new-device-target.sh`, diffed
    against the app. The fork's Zipline plugin and `-Xes-long-as-bigint` come from the device target, the rest from init.
-3. **`device/Main.kt`:** replace the legacy protocol factory with the generated root's
-   (`dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory`, from
-   `keliver-compose-root-protocol-guest`) and drop `StyledText`. The fresh app of step 2 has the file to copy from.
+3. **`device/Main.kt`:** replace the legacy protocol factory (`KeliverMaterialProtocolWidgetSystemFactory`). If your app
+   has components of its own, or step 1 added recipes, use your own root's `<Root>ProtocolWidgetSystemFactory`, from your
+   root's protocol-guest module ([`USAGE.md`](USAGE.md), "App components"). Otherwise use
+   `dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory`, from
+   `keliver-compose-root-protocol-guest`, as in the fresh app. The fresh app of step 2 has the file to copy from.
 4. **Network code:** a failed request now throws `HostHttpFailed` where it threw `ZiplineException`. Header names in an
    answer are lower case, a GET with a body is refused, and a request ends after 60 s unless it runs in
    `withRequestTimeout`.
@@ -171,11 +186,19 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
    padded root: `keliver.padRoot=true` in `host-android/gradle.properties`, and `const val PAD_ROOT: Boolean = true` in the
    iOS host's `HostConfig.kt`. With neither, content sits under the status and navigation bars. An embedded module
    follows its app's activity.
-8. **Hosts:** run the host scaffolders again for the new version, with `--overlays --pickers` (section 4), and carry your
-   own changes over.
-9. **Accounts:** call `session(id)` (section 4). It replaces `discardPrefetched()`, which is deprecated but still works.
-10. **Publish to a new channel** and move users over host by host. A phone that takes the store update while it is offline
-    has no 0.5 bundle yet: it shows the "unavailable" screen until it is online.
+8. **Hosts:** the host scaffolders refuse to write over a host that is there. Move the old `host-android/` and `host-ios/`
+   (an embedded host: its module) away. Scaffold again with the same `--application-id` / `--bundle-id` if you gave one,
+   the same servers and key, `--overlays --pickers` (section 4) and the new channel of step 10 (`--channel`). Then carry
+   your own changes over, signing included, and set `versionCode` (iOS `CURRENT_PROJECT_VERSION`) above what you shipped:
+   a new scaffold starts at 1. With another application id, the store update does not update the installed app.
+9. **Accounts:** call `session(id)` (section 4). Only if your host was scaffolded from a checkout after tools 0.3.18:
+   `session(id)` replaces its `discardPrefetched()`, which is deprecated but still works.
+10. **Publish to a new channel** and move users over host by host. Run `keliver-new-publish-target.sh` again (it replaces
+    the signing block that tools 0.3.18 or earlier wrote, and refuses one you edited; "publishing is already wired" means
+    there is nothing to do). Then `keliver-publish --out <dir> --channel <new>`, where `<dir>` holds your live
+    `bundles/index.json`. The editor's Publish button takes no channel: it publishes to `stable`. Publish before you
+    release the store update. A phone that takes the update while it is offline has no 0.5 bundle yet: it shows the
+    "unavailable" screen until it is online.
 
 The 0.4 widget libraries (`keliver-material-*`, `keliver-layout-*`) are not published at 0.5.0; 0.4.1 stays on Maven
 Central.
