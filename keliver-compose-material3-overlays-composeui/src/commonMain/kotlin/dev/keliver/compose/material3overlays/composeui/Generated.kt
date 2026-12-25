@@ -471,6 +471,8 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
   private var p_windowInsets: Any? = null
   override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -490,7 +492,7 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         windowInsets = windowInsets,
-        content = { this@ComposeUiGenSearchBar1.content.RenderPlace(this, window = false) },
+        content = { ContentBack(p_windowBack) { this@ComposeUiGenSearchBar1.content.RenderPlace(this, window = false) } },
       )
     }
   }
@@ -515,6 +517,8 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
   private var p_shadowElevation: Any? = null
   override fun shadowElevation(shadowElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_shadowElevation != shadowElevation) { p_shadowElevation = shadowElevation; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -532,7 +536,7 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
         shape = shape,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
-        content = { this@ComposeUiGenDockedSearchBar1.content.RenderPlace(this, window = false) },
+        content = { ContentBack(p_windowBack) { this@ComposeUiGenDockedSearchBar1.content.RenderPlace(this, window = false) } },
       )
     }
   }

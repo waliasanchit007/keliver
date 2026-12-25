@@ -30,6 +30,24 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.remote.RemoteCommand
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import androidx.compose.foundation.ScrollState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.compose.foundation.gestures.animateScrollBy
+import dev.keliver.compose.foundation.layout.Column as GuestColumn
+import dev.keliver.compose.foundation.layout.Row as GuestRow
+import dev.keliver.compose.foundation.layout.height as guestHeight
+import dev.keliver.compose.foundation.layout.size as guestSize
+import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.remote.ScrollByMembers
+import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.unit.dp as guestDp
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.test.assertTrue
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
 import kotlin.test.Test
@@ -151,6 +169,72 @@ class SharedRemoteStateTest {
     waitForIdle()
     assertSame(states["b"], states["a"])
     assertEquals(7, states["a"]!!.value.intValue)
+  }
+
+  /** Run again by the next widget it would go the whole way from where it was cut. */
+  @Test fun aRelativeScrollCutByATakeoverIsCancelled() = runComposeUiTest {
+    var first by mutableStateOf(true)
+    val by = RemoteCommand(1, ScrollByMembers.ANIMATE_SCROLL_BY, JsonObject(mapOf("value" to JsonPrimitive(100f))))
+    val wire = RemoteObjectWire("r1", 1, JsonObject(emptyMap()), emptyList(), listOf(by))
+    val scroll = ScrollState(0)
+    val scrolls: @Composable (String) -> Unit = { name -> hostedRemoteState(wire, ScrollStateRemote, { reports += name to it }) { scroll } }
+    mainClock.autoAdvance = false
+    root {
+      if (first) scrolls("a")
+      scrolls("b")
+    }
+    mainClock.advanceTimeBy(100)
+    val cut = scroll.value
+    assertTrue(cut in 1..99, "on its way: $cut")
+    first = false
+    mainClock.advanceTimeBy(3000)
+    assertTrue(scroll.value in cut..99, "from $cut to ${scroll.value}")
+    assertEquals(listOf("b" to listOf(1)), reports.filter { it.second.cancelled.isNotEmpty() }.map { it.first to it.second.cancelled })
+  }
+
+  /** The same through the report of a `verticalScroll`, which is a modifier's. */
+  @Test fun aColumnsRelativeScrollCutByATakeoverIsCancelled() = runComposeUiTest {
+    var first by mutableStateOf(true)
+    var result = "none"
+    var at = 0
+    val host = guestOnHost {
+      val scroll = rememberScrollState()
+      at = scroll.value
+      LaunchedEffect(Unit) {
+        result = try {
+          "by ${scroll.animateScrollBy(100f)}"
+        } catch (_: CancellationException) {
+          "cancelled"
+        }
+      }
+      GuestRow {
+        for (name in if (first) listOf("a", "b") else listOf("b")) {
+          key(name) {
+            GuestColumn(GuestModifier.guestSize(100.guestDp, 200.guestDp).verticalScroll(scroll)) {
+              repeat(10) { GuestText("$name $it", GuestModifier.guestHeight(60.guestDp)) }
+            }
+          }
+        }
+      }
+    }
+    try {
+      mainClock.autoAdvance = false
+      setContent { MaterialTheme { host.root.Render(null) } }
+      fun frames(count: Int) = repeat(count) {
+        Snapshot.sendApplyNotifications()
+        host.pump(mainClock.currentTime * 1_000_000)
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
+      }
+      frames(10)
+      assertEquals("none", result, "on its way")
+      first = false
+      frames(150)
+      assertEquals("cancelled", result)
+      assertTrue(at in 1..99, "at $at")
+    } finally {
+      host.close()
+    }
   }
 
   /** Every guest's first state is `r1`. */

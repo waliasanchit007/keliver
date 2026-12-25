@@ -22,13 +22,16 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.compose.LocalOnBackPressedDispatcher
+import dev.keliver.compose.material3.DrawerState
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
+import kotlinx.coroutines.launch
 
 /**
  * U86: back inside a window (a dialog, a sheet, a menu, a popup). A window is a root of its own: on the host its back never reaches the
@@ -36,9 +39,12 @@ import dev.keliver.ui.OnBackPressedDispatcher
  * the `BackHandler`s of a window's content (a `KeliverNavHost`'s too) register here, not with the screen, and the window's widget carries
  * one hidden event ([onBack], its `windowBack` property) while any of them is enabled: the host then takes back in the window's own
  * content and sends it here. Sent as null (nothing) while there is none: the platform's window handles back, with no trip to the guest.
+ *
+ * U90: the content of a widget that takes back itself without being a window (a drawer's sheet, an expanded search bar) has one too
+ * ([rememberContentBack]).
  */
 @KeliverGeneratedApi
-public class WindowBack internal constructor() : OnBackPressedDispatcher {
+public class WindowBack internal constructor(private val isWindow: Boolean) : OnBackPressedDispatcher {
   private val callbacks = ArrayList<OnBackPressedCallback>()
   private var anyEnabled by mutableStateOf(false)
   internal var onDismiss: (() -> Unit)? = null
@@ -55,7 +61,12 @@ public class WindowBack internal constructor() : OnBackPressedDispatcher {
   /** One slot of the window. */
   @Composable
   public fun Content(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalOnBackPressedDispatcher provides this, LocalGuestWindow provides this, content = content)
+    // Only a window has a focus and a keyboard of its own: a sheet's or a search bar's content uses the ones around it.
+    CompositionLocalProvider(
+      LocalOnBackPressedDispatcher provides this,
+      LocalGuestWindow provides if (isWindow) this else LocalGuestWindow.current,
+      content = content,
+    )
   }
 
   override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
@@ -86,10 +97,27 @@ public class WindowBack internal constructor() : OnBackPressedDispatcher {
 @KeliverGeneratedApi
 @Composable
 public fun rememberWindowBack(onDismiss: (() -> Unit)?): WindowBack {
-  val back = remember { WindowBack().also { ChannelHolder.windowEntered() } }
+  val back = remember { WindowBack(isWindow = true).also { ChannelHolder.windowEntered() } }
   SideEffect { back.onDismiss = onDismiss }
   DisposableEffect(back) { onDispose { ChannelHolder.windowLeft(back) } }
   return back
+}
+
+/** The [WindowBack] of the content of a widget that is no window but takes back itself, which [onDismiss] then does as the widget would. */
+@KeliverGeneratedApi
+@Composable
+public fun rememberContentBack(onDismiss: () -> Unit): WindowBack {
+  val back = remember { WindowBack(isWindow = false) }
+  SideEffect { back.onDismiss = onDismiss }
+  return back
+}
+
+/** [rememberContentBack] of a drawer's sheet: back closes the drawer. */
+@KeliverGeneratedApi
+@Composable
+public fun rememberDrawerContentBack(state: DrawerState): WindowBack {
+  val scope = rememberCoroutineScope()
+  return rememberContentBack { scope.launch { state.close() } }
 }
 
 /** The window whose content this is, null on the screen itself: a window has a focus and a keyboard controller of its own ([ChannelScope]). */

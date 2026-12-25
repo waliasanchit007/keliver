@@ -153,7 +153,7 @@ private object Known7 : Modifier.UnscopedElement {
   override fun toString() = "Known7"
 }
 
-private class FakeProtocol(
+internal class FakeProtocol(
   override val mismatchHandler: ProtocolMismatchHandler,
 ) : GeneratedHostProtocol {
   override val json: Json = Json.Default
@@ -193,7 +193,7 @@ private class FakeNode(id: Id) :
   override fun detach() = Unit
 }
 
-private class FakeChildren : Widget.Children<String> {
+internal class FakeChildren :Widget.Children<String> {
   override val widgets = mutableListOf<Widget<String>>()
   override fun insert(index: Int, widget: Widget<String>) {
     widgets.add(index, widget)

@@ -123,6 +123,19 @@ internal fun WindowSlot(content: @Composable () -> Unit) {
 }
 
 /**
+ * The content of a widget that is no window but takes back itself (a drawer's sheet, an expanded search bar), called INSIDE its slot. As in
+ * [WindowSlot]: the guest's handlers in there ([onBack], its `windowBack` event, null while none is enabled) are newer than the widget's
+ * own, so they are asked first, and every back of the content goes to the guest (KNOWN_BUGS U90).
+ */
+@Composable
+@RedwoodCodegenApi
+public fun ContentBack(onBack: (() -> Unit)?, content: @Composable () -> Unit) {
+  val newest by rememberUpdatedState(onBack)
+  WindowBackHandler(enabled = onBack != null, onBack = remember { { newest?.invoke() } })
+  CompositionLocalProvider(LocalHostBackDispatcher provides null, LocalRevealBackDispatcher provides null, content = content)
+}
+
+/**
  * The state a generated `TooltipBox` is called with: [state] itself (the guest's commands run on it), which reads as not visible while no
  * window may open. A tooltip box is not a window (it draws its anchor, which stays), its tooltip is: Compose opens it by `isVisible`.
  */

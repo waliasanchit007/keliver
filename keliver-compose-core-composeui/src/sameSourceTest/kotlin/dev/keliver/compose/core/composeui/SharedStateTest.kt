@@ -34,6 +34,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -53,7 +54,15 @@ import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.composeui.sharedstate.guest.ColumnAndScrollable as GuestColumnAndScrollable
 import dev.keliver.compose.core.composeui.sharedstate.guest.DatePickerThatMoves as GuestDatePickerThatMoves
+import dev.keliver.compose.core.composeui.sharedstate.guest.DatePickerWhoseRuleChanges as GuestDatePickerWhoseRuleChanges
+import dev.keliver.compose.core.composeui.sharedstate.guest.DateRangePickerWhoseRuleChanges as GuestDateRangePickerWhoseRuleChanges
 import dev.keliver.compose.core.composeui.sharedstate.guest.DismissibleDrawerAndSheet as GuestDismissibleDrawerAndSheet
+import dev.keliver.compose.core.composeui.sharedstate.guest.DrawerInCrossfade as GuestDrawerInCrossfade
+import dev.keliver.compose.core.composeui.sharedstate.guest.PagerInAnimatedContent as GuestPagerInAnimatedContent
+import dev.keliver.compose.core.composeui.sharedstate.native.DatePickerWhoseRuleChanges as NativeDatePickerWhoseRuleChanges
+import dev.keliver.compose.core.composeui.sharedstate.native.DateRangePickerWhoseRuleChanges as NativeDateRangePickerWhoseRuleChanges
+import dev.keliver.compose.core.composeui.sharedstate.native.DrawerInCrossfade as NativeDrawerInCrossfade
+import dev.keliver.compose.core.composeui.sharedstate.native.PagerInAnimatedContent as NativePagerInAnimatedContent
 import dev.keliver.compose.core.composeui.sharedstate.guest.DrawerAndSheet as GuestDrawerAndSheet
 import dev.keliver.compose.core.composeui.sharedstate.guest.ListThatMoves as GuestListThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.guest.SheetThatChanges as GuestSheetThatChanges
@@ -215,6 +224,109 @@ class SharedStateTest {
     Step("1681862400000", to = 1),
     Step("1682467200000") { onNode(day(26, "April")).performClick() },
     Step("1682467200000", to = 2),
+  )
+
+  /**
+   * The state is the one that was made in the first place: the chosen day, the month shown and the input mode stay when the picker moves,
+   * and a rule that changes after that is followed.
+   */
+  @Test fun aDatePickerThatMovesFollowsItsNewestRule() = compare(
+    { step, read -> NativeDatePickerWhoseRuleChanges(step, read) },
+    { step, read -> GuestDatePickerWhoseRuleChanges(step, read) },
+    "1681257600000 in 1680307200000, Picker",
+    Step("1681862400000 in 1680307200000, Picker") { onNode(day(19, "April")).performClick() },
+    Step("1681862400000 in 1680307200000, Picker", to = 1),
+    Step("1681862400000 in 1680307200000, Picker", to = 2),
+    // Refused by the rule of step 2.
+    Step("1681862400000 in 1680307200000, Picker") { onNode(day(13, "April")).performClick() },
+    Step("1682467200000 in 1680307200000, Picker") { onNode(day(26, "April")).performClick() },
+    Step("1682467200000 in 1682899200000, Picker") { onNodeWithContentDescription("next month", substring = true, ignoreCase = true).performClick() },
+    // Compose shows the chosen day's month again when the mode changes.
+    Step("1682467200000 in 1680307200000, Input", to = 3),
+    Step("1682467200000 in 1680307200000, Input", to = 4),
+  )
+
+  @Test fun aDateRangePickerThatMovesFollowsItsNewestRule() = compare(
+    { step, read -> NativeDateRangePickerWhoseRuleChanges(step, read) },
+    { step, read -> GuestDateRangePickerWhoseRuleChanges(step, read) },
+    "null to null, Picker",
+    Step("1681862400000 to null, Picker") { onNode(day(19, "April")).performClick() },
+    Step("1681862400000 to null, Picker", to = 1),
+    Step("1681862400000 to null, Picker", to = 2),
+    Step("1681862400000 to null, Picker") { onNode(day(13, "April")).performClick() },
+    Step("1681862400000 to 1682467200000, Picker") { onNode(day(26, "April")).performClick() },
+  )
+
+  /**
+   * What the screen reads and draws after each step's [Step.millis] of frames, while an animation still runs: a guest frame for each of the
+   * host's. The clock is the test's.
+   */
+  private class Timed(val reads: String, val to: Int? = null, val millis: Int = 500, val act: ComposeUiTest.() -> Unit = {})
+
+  private fun compareWhileRunning(
+    native: @Composable (step: Int, read: (String) -> Unit) -> Unit,
+    guest: @Composable (step: Int, read: (String) -> Unit) -> Unit,
+    vararg steps: Timed,
+    drawn: (text: String) -> Boolean = { true },
+  ) {
+    fun seen(onHost: Boolean): List<Pair<String, List<String>>> {
+      val seen = mutableListOf<Pair<String, List<String>>>()
+      runComposeUiTest {
+        var step by mutableIntStateOf(0)
+        var read = ""
+        val content: @Composable () -> Unit = {
+          if (onHost) {
+            CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.ANIMATED_CONTENT_1)) { guest(step) { read = it } }
+          } else {
+            native(step) { read = it }
+          }
+        }
+        val host = if (onHost) guestOnHost(content = content).also { hosts += it } else null
+        mainClock.autoAdvance = false
+        setContent {
+          MaterialTheme { Box(Modifier.size(400.dp, 700.dp)) { if (host != null) host.root.Render(null) else content() } }
+        }
+        fun frames(millis: Int) = repeat(millis / 16) {
+          Snapshot.sendApplyNotifications()
+          host?.pump(mainClock.currentTime * 1_000_000)
+          mainClock.advanceTimeByFrame()
+          waitForIdle()
+        }
+        frames(SETTLE_MILLIS.toInt() + 200)
+        for (s in steps) {
+          s.to?.let { step = it }
+          s.act(this)
+          frames(s.millis)
+          seen += read to texts().map { it.substringBefore(" at") }.filter(drawn)
+        }
+      }
+      return seen
+    }
+    val expected = seen(false)
+    assertEquals(steps.map { it.reads }, expected.map { it.first }, "native Compose, the control: $expected")
+    val actual = seen(true)
+    for (i in expected.indices) assertEquals(expected[i], actual[i], "after step $i")
+  }
+
+  /**
+   * Two contents take the state while the old one fades out: the new one runs the commands and says where the state is. Only the new
+   * content's page is compared: in Compose the old pager stays at its page while it fades, here it goes along (design §32.1), to a page
+   * the guest no longer has content for.
+   */
+  @Test fun aPagerInTheOldAndTheNewContentOfAnAnimatedContent() = compareWhileRunning(
+    { step, read -> NativePagerInAnimatedContent(step, read) },
+    { step, read -> GuestPagerInAnimatedContent(step, read) },
+    Timed("page 0", to = 1),
+    Timed("page 3", to = 2),
+    Timed("page 4", millis = 1200) { onNodeWithTag("new").performTouchInput { swipeLeft() } },
+    drawn = { it.startsWith("new") },
+  )
+
+  @Test fun aDrawerInTheOldAndTheNewContentOfACrossfade() = compareWhileRunning(
+    { step, read -> NativeDrawerInCrossfade(step, read) },
+    { step, read -> GuestDrawerInCrossfade(step, read) },
+    Timed("closed: true", to = 1),
+    Timed("closed: false", to = 2, millis = 1000),
   )
 
   /** A day of the calendar, in whatever order the machine's locale says it. */

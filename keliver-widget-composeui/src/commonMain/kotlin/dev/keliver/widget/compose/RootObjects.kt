@@ -48,11 +48,17 @@ public class RootObjects {
 public val LocalRootObjects: androidx.compose.runtime.ProvidableCompositionLocal<RootObjects?> = compositionLocalOf { null }
 
 /** Gives [content] the root's [RootObjects]: the nearest root's if one is provided, else a new one (this is the root). */
-@OptIn(RedwoodCodegenApi::class)
 @Composable
 public fun ProvideRootObjects(content: @Composable () -> Unit) {
-  if (LocalRootObjects.current == null) {
-    val root = remember { RootObjects() }
+  ProvideRootObjects(guest = 0, content)
+}
+
+/** [ProvideRootObjects] of a container that shows its [guest]th guest (0: none is known): new ones for each, inside another root too. */
+@OptIn(RedwoodCodegenApi::class)
+@Composable
+internal fun ProvideRootObjects(guest: Int, content: @Composable () -> Unit) {
+  if (guest > 0 || LocalRootObjects.current == null) {
+    val root = remember(guest) { RootObjects() }
     root.locals = currentComposer.currentCompositionLocalMap
     CompositionLocalProvider(LocalRootObjects provides root, content)
   } else {

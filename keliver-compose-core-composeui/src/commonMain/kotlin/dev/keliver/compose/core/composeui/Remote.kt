@@ -140,12 +140,12 @@ internal class HostRemoteObjects {
 
   private val entries = mutableStateMapOf<String, Entry>()
 
-  /** Design §32.1: the one real state per guest state, by class tag and guest id ([RemotePlace]). */
-  internal val sharedStates = HashMap<String, SharedRemoteState>()
+  /** Design §32.1: the one real state per guest state, by class (its dispatcher) and guest id ([RemotePlace]). */
+  internal val sharedStates = HashMap<Any, SharedRemoteState>()
 
   /** §45.9: the one real `ScrollState` per guest state id, and the places (tokens) that carry its report element. */
   internal val scrollStates = mutableStateMapOf<Int, SharedScrollState>()
-  internal val scrollReporters = mutableStateMapOf<Int, SnapshotStateList<Any>>()
+  internal val scrollReporters = mutableStateMapOf<Int, SnapshotStateList<ScrollReporter>>()
 
   /**
    * Registers [state] for guest id [id] (class tag [cls]); returns its removal, which removes only this entry, and only once every
@@ -284,6 +284,9 @@ internal fun <S> RemoteHostReporting(
           var commandFailure: String? = null
           // §45.9: `scrollBy` is the host's own, on any state that scrolls.
           val result = if (command.member == ScrollByMembers.SCROLL_BY || command.member == ScrollByMembers.ANIMATE_SCROLL_BY) {
+            // By a distance, not to a place: run again by the widget that takes over, it would go too far. So until it is done, what
+            // that widget has to say of it is that it was cancelled.
+            outcomes?.put(command.seq, RemoteReport(cancelled = listOf(command.seq)))
             scrollByCommand(state, command.member, command.args)
           } else {
             dispatcher.invoke(state, command.member, command.args) { commandFailure = it }

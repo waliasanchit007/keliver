@@ -351,6 +351,7 @@ public fun SearchBar(
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val windowBack = dev.keliver.compose.internal.rememberContentBack { onExpandedChange(false) }
   val here = androidx.compose.runtime.currentComposer
   GenSearchBar1(
     inputField = dev.keliver.compose.wire.placeSlot("SearchBar.inputField", inputField) { f -> f() },
@@ -360,7 +361,8 @@ public fun SearchBar(
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = dev.keliver.compose.wire.placeSlotIn("SearchBar.content", content) { f -> f(ColumnScopeInstanceOverlays) },
+    content = dev.keliver.compose.wire.placeSlotIn("SearchBar.content", content) { f -> windowBack.Content { f(ColumnScopeInstanceOverlays) } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -397,6 +399,7 @@ public fun DockedSearchBar(
   val default_shape = SearchBarDefaults.dockedShape
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
+  val windowBack = dev.keliver.compose.internal.rememberContentBack { onExpandedChange(false) }
   val here = androidx.compose.runtime.currentComposer
   GenDockedSearchBar1(
     inputField = dev.keliver.compose.wire.placeSlot("DockedSearchBar.inputField", inputField) { f -> f() },
@@ -405,7 +408,8 @@ public fun DockedSearchBar(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
-    content = dev.keliver.compose.wire.placeSlotIn("DockedSearchBar.content", content) { f -> f(ColumnScopeInstanceOverlays) },
+    content = dev.keliver.compose.wire.placeSlotIn("DockedSearchBar.content", content) { f -> windowBack.Content { f(ColumnScopeInstanceOverlays) } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )

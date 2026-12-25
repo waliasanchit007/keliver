@@ -305,7 +305,7 @@ class Emitter(
             }
           }
         }
-        if (isWindow(w)) append("  @Property($WINDOW_BACK_TAG) val windowBack: (() -> Unit)? = null,\n")
+        if (isWindow(w) || hasContentBack(w)) append("  @Property($WINDOW_BACK_TAG) val windowBack: (() -> Unit)? = null,\n")
         append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n)\n\n")
       }
       for (m in modifiers) {
@@ -731,6 +731,12 @@ class Emitter(
       generatedApiPkgs += d.mirrorPkg
       append("  val windowBack = dev.keliver.compose.internal.rememberWindowBack(${windowDismissal(p)})\n")
     }
+    // U90: the same for the content of a sheet or a search bar, which take back themselves without being a window.
+    val contentBack = hasContentBack(p)
+    if (contentBack) {
+      generatedApiPkgs += d.mirrorPkg
+      append("  val windowBack = dev.keliver.compose.internal.${contentBackOf(p)}\n")
+    }
     val widgetCall = length
     append("  ${sent(p)}(\n")
     for (c in p.wire) {
@@ -779,7 +785,7 @@ class Emitter(
           }
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val measured = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
-          val body = if (window) "windowBack.Content { $measured }" else measured
+          val body = if (window || (contentBack && n == "content")) "windowBack.Content { $measured }" else measured
           // Design §51: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
           // key (`…Values`, `…Measurement`, `windowBack`).
           val placeSlot = "dev.keliver.compose.wire.placeSlot${if (childScope(c.param.type) != null) "In" else ""}"
@@ -867,7 +873,7 @@ class Emitter(
       }
       if (acknowledges && c.kind == ParamKind.VALUE && n == "value") append("    valueAnswered = valueAnswered.intValue,\n")
     }
-    if (window) append("    windowBack = windowBack.onBack,\n")
+    if (window || contentBack) append("    windowBack = windowBack.onBack,\n")
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
     declareHere(widgetCall)
@@ -1229,7 +1235,7 @@ class Emitter(
           }
         }
       }
-      if (isWindow(w)) {
+      if (isWindow(w) || hasContentBack(w)) {
         body.append("  private var p_windowBack: (() -> Unit)? = null\n")
         body.append("  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }\n")
       }
@@ -1728,7 +1734,12 @@ class Emitter(
     val scope = if (c.param.type.receiver != null) "this" else "null"
     val plain = slotRender(p, c, cls, scope, isWindow(p))
     // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
-    val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $plain }" else plain
+    val render = when {
+      revealsClicks && n == "navigationIcon" && topBarClass.matches(cls) -> "RevealNavigationIcon { $plain }"
+      // Inside the slot, so newer than the widget's own back handler, as the content's handlers are in Compose (U90).
+      n == "content" && hasContentBack(p) -> "ContentBack(p_windowBack) { $plain }"
+      else -> plain
+    }
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
@@ -1948,6 +1959,16 @@ class Emitter(
   fun isWindow(p: Plan.Generated): Boolean =
     p.decl.spec in config.windows ||
       (p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT })
+
+  /** Whether [p] takes back itself around its `content`, without being a window ([Config.contentBack]). */
+  private fun hasContentBack(p: Plan.Generated): Boolean = p.decl.spec in config.contentBack
+
+  /** The guest's `WindowBack` of such a widget, told what the widget's own back does: close the drawer, or collapse the search bar. */
+  private fun contentBackOf(p: Plan.Generated): String = when {
+    p.called.any { it.param.name == "drawerState" && it.kind == ParamKind.VALUE } -> "rememberDrawerContentBack(drawerState)"
+    p.called.any { it.param.name == "onExpandedChange" && it.kind == ParamKind.EVENT } -> "rememberContentBack { onExpandedChange(false) }"
+    else -> error("contentBack: ${p.decl.spec} has no drawerState and no onExpandedChange: say here what its own back does")
+  }
 
   /**
    * What back does in the window [p] when no `BackHandler` inside it is enabled, as the guest writes it: its `onDismissRequest`, or null

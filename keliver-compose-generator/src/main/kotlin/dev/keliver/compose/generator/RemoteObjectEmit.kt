@@ -928,7 +928,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     // Design §32.1: the runtime makes the state for the first widget that takes the guest's, and gives that one to every other.
     val hosted = hostedCall(fq, sn, jsonTags)
     if (ctor) return head + "$hosted {\n      androidx.compose.runtime.remember { $fq() }\n    }\n  }\n\n"
-    if (byHand) return head + "$hosted {\n      rememberHost$sn(wire)\n    }\n  }\n\n"
+    // `init` reads the guest's newest arguments, whichever widget brought them: what a state follows later (`selectableDates`).
+    if (byHand) return head + "$hosted { init ->\n      rememberHost$sn(wire, init)\n    }\n  }\n\n"
     // A range slider state's end is not before its start.
     val rangeStart = ps.sent.firstOrNull { it.name == "activeRangeStart" }
       ?.let { inRange(it.name, decodeInit(it.type, "wire.init[\"${it.name}\"]", ps.defaults[it.name])) }

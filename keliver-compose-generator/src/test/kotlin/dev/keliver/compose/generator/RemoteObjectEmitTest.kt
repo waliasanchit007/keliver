@@ -244,7 +244,7 @@ class RemoteObjectEmitTest {
     for (field in listOf("selectedStartDateMillis", "selectedEndDateMillis", "displayedMonthMillis", "displayMode", "yearRange")) {
       assertTrue("const val $field: Int = ${entry.params.getValue(field)}\n" in tags + "\n", tags)
     }
-    assertTrue("rememberHostDateRangePickerState(wire)" in host, host)
+    assertTrue("{ init ->\n      rememberHostDateRangePickerState(wire, init)\n" in host, host)
     assertTrue("androidx.compose.material3.rememberDateRangePickerState(" !in host, host)
   }
 

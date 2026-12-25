@@ -6145,6 +6145,8 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
   private var p_windowInsets: Any? = null
   override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -6164,7 +6166,7 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
         windowInsets = windowInsets,
-        content = { this@ComposeUiGenModalDrawerSheet2.content.RenderPlace(this, window = false) },
+        content = { ContentBack(p_windowBack) { this@ComposeUiGenModalDrawerSheet2.content.RenderPlace(this, window = false) } },
       )
     }
   }
@@ -6236,6 +6238,8 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
   private var p_windowInsets: Any? = null
   override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -6255,7 +6259,7 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
         windowInsets = windowInsets,
-        content = { this@ComposeUiGenDismissibleDrawerSheet2.content.RenderPlace(this, window = false) },
+        content = { ContentBack(p_windowBack) { this@ComposeUiGenDismissibleDrawerSheet2.content.RenderPlace(this, window = false) } },
       )
     }
   }

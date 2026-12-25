@@ -133,8 +133,8 @@ public object GeneratedRemoteObjects {
   @Composable
   public fun hostDatePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DatePickerState? {
     if (wire.type != 1) return null
-    return hostedRemoteState(wire, DatePickerStateRemote, report) {
-      rememberHostDatePickerState(wire)
+    return hostedRemoteState(wire, DatePickerStateRemote, report) { init ->
+      rememberHostDatePickerState(wire, init)
     }
   }
 
@@ -142,8 +142,8 @@ public object GeneratedRemoteObjects {
   @Composable
   public fun hostDateRangePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DateRangePickerState? {
     if (wire.type != 2) return null
-    return hostedRemoteState(wire, DateRangePickerStateRemote, report) {
-      rememberHostDateRangePickerState(wire)
+    return hostedRemoteState(wire, DateRangePickerStateRemote, report) { init ->
+      rememberHostDateRangePickerState(wire, init)
     }
   }
 

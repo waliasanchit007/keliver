@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -136,8 +137,8 @@ class WindowBackTest {
   private fun NativeBack(enabled: Boolean = true, onBack: () -> Unit) =
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = enabled, onBackCompleted = onBack)
 
-  /** [count] presses on [content], and [after] each of them. */
-  private fun press(count: Int, after: ComposeUiTest.() -> Unit, content: @Composable () -> Unit) = runComposeUiTest {
+  /** [count] presses on [content], and [after] each of them. [shown] runs before them, once the content is on screen. */
+  private fun press(count: Int, after: ComposeUiTest.() -> Unit, shown: (() -> Unit)? = null, content: @Composable () -> Unit) = runComposeUiTest {
     val back = DirectNavigationEventInput()
     setContent {
       val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
@@ -149,6 +150,11 @@ class WindowBackTest {
     }
     waitForIdle()
     after()
+    if (shown != null) {
+      runOnIdle(shown)
+      waitForIdle()
+      after()
+    }
     onNodeWithText("inside").assertExists()
     repeat(count) {
       runOnIdle { back.backCompleted() }
@@ -175,9 +181,9 @@ class WindowBackTest {
     }
   }
 
-  private fun nativeLog(count: Int, screen: @Composable (MutableList<String>) -> Unit): List<String> {
+  private fun nativeLog(count: Int, shown: (() -> Unit)? = null, screen: @Composable (MutableList<String>) -> Unit): List<String> {
     val log = mutableListOf<String>()
-    press(count, {}) {
+    press(count, {}, shown) {
       NativeBack { log += "screen" }
       screen(log)
     }
@@ -185,7 +191,13 @@ class WindowBackTest {
   }
 
   /** [late]: what the guest composes after a press does not reach the host before the next one. */
-  private fun guestLog(count: Int, late: Boolean = false, hostBack: HostBackDispatcher? = null, screen: @Composable (MutableList<String>) -> Unit): List<String> {
+  private fun guestLog(
+    count: Int,
+    late: Boolean = false,
+    hostBack: HostBackDispatcher? = null,
+    shown: (() -> Unit)? = null,
+    screen: @Composable (MutableList<String>) -> Unit,
+  ): List<String> {
     val log = mutableListOf<String>()
     val screenBack = ScreenBack()
     val host = guestOnHost(backDispatcher = screenBack) {
@@ -211,6 +223,7 @@ class WindowBackTest {
         }
         first = false
       },
+      shown,
     ) {
       NativeBack { screenBack.press() }
       CompositionLocalProvider(LocalHostBackDispatcher provides hostBack, LocalRevealBackDispatcher provides hostBack) { host.root.Render(null) }
@@ -433,47 +446,202 @@ class WindowBackTest {
     },
   )
 
-  /**
-   * KNOWN DIFFERENCE (KNOWN_BUGS U90): a `BackHandler` the app puts INSIDE a drawer's sheet is newer than the sheet's own, so in Compose it
-   * goes first. The guest's handlers are all behind the screen's one handler on the host, which is older than the sheet's.
-   */
-  @Test fun aHandlerInsideADrawerSheetComesAfterTheSheets() {
-    val native = nativeLog(3) { log ->
-      val drawer = rememberDrawerState(DrawerValue.Open)
-      LaunchedEffect(drawer.isClosed) { if (drawer.isClosed) log += "closed" }
-      ModalNavigationDrawer(
-        drawerState = drawer,
-        drawerContent = {
-          ModalDrawerSheet(drawer) {
-            var on by remember { mutableStateOf(true) }
-            NativeBack(on) {
-              log += "inner"
-              on = false
-            }
-            Text("inside")
-          }
-        },
-      ) { Text("page") }
+  // -- a `BackHandler` of the app's in the content of such a widget is newer than the widget's own, so it goes first (KNOWN_BUGS U90) --
+
+  /** Four presses with the two handlers of [NativeInside] in the widget's content; the widget says when its own back has closed it. */
+  private fun handlersInside(
+    name: String,
+    open: Boolean,
+    expected: List<String>,
+    native: @Composable (open: Boolean, log: (String) -> Unit, content: @Composable () -> Unit) -> Unit,
+    guest: @Composable (open: Boolean, log: (String) -> Unit, content: @Composable () -> Unit) -> Unit,
+    openLater: Boolean = false,
+  ) {
+    fun run(presses: (shown: (() -> Unit)?, opened: State<Boolean>) -> List<String>): List<String> {
+      val opened = mutableStateOf(open)
+      return presses(if (openLater) ({ opened.value = true }) else null, opened)
     }
-    assertEquals(listOf("inner", "closed", "screen"), native, "native Compose, the control")
-    val guest = guestLog(3) { log ->
+    val control = run { shown, opened -> nativeLog(4, shown) { log -> native(opened.value, { log += it }) { NativeInside(log) } } }
+    assertEquals(expected, control, "$name: native Compose, the control")
+    assertEquals(control, run { shown, opened -> guestLog(4, shown = shown) { log -> guest(opened.value, { log += it }) { GuestInside(log) } } }, name)
+  }
+
+  @Composable
+  private fun NativeModalDrawer(open: Boolean, log: (String) -> Unit, content: @Composable () -> Unit) {
+    val drawer = rememberDrawerState(if (open) DrawerValue.Open else DrawerValue.Closed)
+    var was by remember { mutableStateOf(false) }
+    LaunchedEffect(drawer.isOpen) {
+      if (was && !drawer.isOpen) log("closed")
+      was = drawer.isOpen
+    }
+    ModalNavigationDrawer(drawerState = drawer, drawerContent = { ModalDrawerSheet(drawer) { content() } }) { Text("page") }
+  }
+
+  @Composable
+  private fun GuestModalDrawer(open: Boolean, log: (String) -> Unit, content: @Composable () -> Unit) {
+    val drawer = guestRememberDrawerState(if (open) GuestDrawerValue.Open else GuestDrawerValue.Closed)
+    // Not `open`: the guest reads `isOpen` as false until the host's first report.
+    var was by remember { mutableStateOf(false) }
+    LaunchedEffect(drawer.isOpen) {
+      if (was && !drawer.isOpen) log("closed")
+      was = drawer.isOpen
+    }
+    GuestModalNavigationDrawer(drawerState = drawer, drawerContent = { GuestModalDrawerSheet(drawer) { content() } }) { GuestText("page") }
+  }
+
+  @Test fun handlersInsideAModalDrawersSheet() = handlersInside(
+    "ModalDrawerSheet",
+    open = true,
+    listOf("inner", "outer", "closed", "screen"),
+    { open, log, content -> NativeModalDrawer(open, log, content) },
+    { open, log, content -> GuestModalDrawer(open, log, content) },
+  )
+
+  /** A closed drawer's sheet is composed all the same, so in Compose its handlers take back from the screen. */
+  @Test fun handlersInsideAClosedDrawersSheet() = handlersInside(
+    "ModalDrawerSheet, closed",
+    open = false,
+    listOf("inner", "outer", "screen", "screen"),
+    { open, log, content -> NativeModalDrawer(open, log, content) },
+    { open, log, content -> GuestModalDrawer(open, log, content) },
+  )
+
+  @Test fun handlersInsideADismissibleDrawersSheet() = handlersInside(
+    "DismissibleDrawerSheet",
+    open = true,
+    listOf("inner", "outer", "closed", "screen"),
+    { _, log, content ->
+      val drawer = rememberDrawerState(DrawerValue.Open)
+      LaunchedEffect(drawer.isClosed) { if (drawer.isClosed) log("closed") }
+      DismissibleNavigationDrawer(drawerState = drawer, drawerContent = { DismissibleDrawerSheet(drawer) { content() } }) { Text("page") }
+    },
+    { _, log, content ->
       val drawer = guestRememberDrawerState(GuestDrawerValue.Open)
-      LaunchedEffect(drawer.isClosed) { if (drawer.isClosed) log += "closed" }
+      LaunchedEffect(drawer.isClosed) { if (drawer.isClosed) log("closed") }
+      GuestDismissibleNavigationDrawer(drawerState = drawer, drawerContent = { GuestDismissibleDrawerSheet(drawer) { content() } }) { GuestText("page") }
+    },
+  )
+
+  @Test fun handlersInsideASearchBar() {
+    handlersInsideASearchBar("SearchBar", open = true, listOf("inner", "outer", "collapsed", "screen"))
+    handlersInsideASearchBar("SearchBar, opened by the screen", open = false, listOf("inner", "outer", "collapsed", "screen"))
+  }
+
+  /** [open]: from the start; otherwise the screen opens it once it is there, as a tap in the field does. */
+  private fun handlersInsideASearchBar(name: String, open: Boolean, expected: List<String>) = handlersInside(
+    name,
+    open,
+    expected,
+    { open, log, content ->
+      var expanded by remember { mutableStateOf(open) }
+      LaunchedEffect(open) { if (open) expanded = true }
+      SearchBar(
+        inputField = { Text("query") },
+        expanded = expanded,
+        onExpandedChange = {
+          log("collapsed")
+          expanded = it
+        },
+      ) { content() }
+    },
+    { open, log, content ->
+      var expanded by remember { mutableStateOf(open) }
+      LaunchedEffect(open) { if (open) expanded = true }
+      GuestSearchBar(
+        inputField = { GuestText("query") },
+        expanded = expanded,
+        onExpandedChange = {
+          log("collapsed")
+          expanded = it
+        },
+      ) { content() }
+    },
+    openLater = !open,
+  )
+
+  /**
+   * A docked bar's own handler comes after its content in Material's source. So a handler in the content is newer only if the bar was there,
+   * collapsed, before it was opened; in one that is expanded from its first composition the bar's own is.
+   */
+  @Test fun handlersInsideADockedSearchBar() {
+    handlersInsideADockedSearchBar("DockedSearchBar", open = true, listOf("collapsed", "screen", "screen", "screen"))
+    handlersInsideADockedSearchBar("DockedSearchBar, opened by the screen", open = false, listOf("inner", "outer", "collapsed", "screen"))
+  }
+
+  private fun handlersInsideADockedSearchBar(name: String, open: Boolean, expected: List<String>) = handlersInside(
+    name,
+    open,
+    expected,
+    { open, log, content ->
+      var expanded by remember { mutableStateOf(open) }
+      LaunchedEffect(open) { if (open) expanded = true }
+      DockedSearchBar(
+        inputField = { Text("query") },
+        expanded = expanded,
+        onExpandedChange = {
+          log("collapsed")
+          expanded = it
+        },
+      ) { content() }
+    },
+    { open, log, content ->
+      var expanded by remember { mutableStateOf(open) }
+      LaunchedEffect(open) { if (open) expanded = true }
+      GuestDockedSearchBar(
+        inputField = { GuestText("query") },
+        expanded = expanded,
+        onExpandedChange = {
+          log("collapsed")
+          expanded = it
+        },
+      ) { content() }
+    },
+    openLater = !open,
+  )
+
+  /** Compose does not compose a collapsed search bar's content; the guest does, and its handlers take nothing from the screen. */
+  @Test fun aCollapsedSearchBarsHandlersTakeNothing() {
+    val log = guestLog(1) { log ->
+      GuestText("inside")
+      GuestSearchBar(inputField = { GuestText("query") }, expanded = false, onExpandedChange = {}) { GuestBackHandler { log += "in the bar" } }
+      GuestDockedSearchBar(inputField = { GuestText("query") }, expanded = false, onExpandedChange = {}) { GuestBackHandler { log += "in the bar" } }
+    }
+    assertEquals(listOf("screen"), log)
+  }
+
+  /** The second of two quick presses finds the handler gone: it is the widget's own, as natively. */
+  @Test fun theSecondOfTwoQuickPressesClosesTheDrawerOrTheSearchBar() {
+    val bar = guestLog(2, late = true) { log ->
+      var on by remember { mutableStateOf(true) }
+      GuestSearchBar(inputField = { GuestText("query") }, expanded = true, onExpandedChange = { log += "expanded $it" }) {
+        GuestText("inside")
+        GuestBackHandler(on) {
+          log += "inner"
+          on = false
+        }
+      }
+    }
+    assertEquals(listOf("inner", "expanded false"), bar)
+    var commands = 0
+    val drawer = guestLog(2, late = true) { log ->
+      val state = guestRememberDrawerState(GuestDrawerValue.Open)
+      var on by remember { mutableStateOf(true) }
       GuestModalNavigationDrawer(
-        drawerState = drawer,
+        drawerState = state,
         drawerContent = {
-          GuestModalDrawerSheet(drawer) {
-            var on by remember { mutableStateOf(true) }
+          GuestModalDrawerSheet(state) {
+            commands = state.wire.commands.size
+            GuestText("inside")
             GuestBackHandler(on) {
               log += "inner"
               on = false
             }
-            GuestText("inside")
           }
         },
       ) { GuestText("page") }
     }
-    assertEquals(listOf("closed", "inner", "screen"), guest, "when this is Compose's order, take it out of KNOWN_BUGS U90")
+    assertEquals(listOf("inner"), drawer)
+    assertEquals(1, commands, "the drawer is told to close")
   }
 
   @Test fun backClosesASheetAndItsStateSaysSo() = closesOnce(

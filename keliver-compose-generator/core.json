@@ -837,6 +837,10 @@
       {"param": "clip", "rule": "NotData", "why": "whether a shadow clips its content: style"}
     ]
   },
+  "contentBack": [
+    "androidx.compose.material3.ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)"
+  ],
   "scrollContainers": [
     "androidx.compose.foundation.horizontalScroll(state,enabled,flingBehavior,reverseScrolling)",
     "androidx.compose.foundation.horizontalScroll(state,overscrollEffect,enabled,flingBehavior,reverseScrolling)",

@@ -24,6 +24,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.animation.AnimatedContent
+import dev.keliver.compose.animation.Crossfade
+import dev.keliver.compose.animation.core.tween
+import dev.keliver.compose.animation.fadeIn
+import dev.keliver.compose.animation.fadeOut
+import dev.keliver.compose.animation.togetherWith
 import dev.keliver.compose.foundation.gestures.Orientation
 import dev.keliver.compose.foundation.gestures.scrollable
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
@@ -47,14 +53,17 @@ import dev.keliver.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.DatePicker
+import dev.keliver.compose.material3.DateRangePicker
 import dev.keliver.compose.material3.DismissibleDrawerSheet
 import dev.keliver.compose.material3.DismissibleNavigationDrawer
+import dev.keliver.compose.material3.DisplayMode
 import dev.keliver.compose.material3.DrawerValue
 import dev.keliver.compose.material3.ExperimentalMaterial3Api
 import dev.keliver.compose.material3.ModalBottomSheet
 import dev.keliver.compose.material3.ModalDrawerSheet
 import dev.keliver.compose.material3.ModalNavigationDrawer
 import dev.keliver.compose.material3.PlainTooltip
+import dev.keliver.compose.material3.SelectableDates
 import dev.keliver.compose.material3.SnackbarDuration
 import dev.keliver.compose.material3.SnackbarHost
 import dev.keliver.compose.material3.SnackbarHostState
@@ -68,6 +77,7 @@ import dev.keliver.compose.material3.TooltipDefaults
 import dev.keliver.compose.material3.TopAppBar
 import dev.keliver.compose.material3.TopAppBarDefaults
 import dev.keliver.compose.material3.rememberDatePickerState
+import dev.keliver.compose.material3.rememberDateRangePickerState
 import dev.keliver.compose.material3.rememberDrawerState
 import dev.keliver.compose.material3.rememberModalBottomSheetState
 import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
@@ -83,6 +93,7 @@ import kotlinx.coroutines.launch
 
 /** 12 April 2023, in milliseconds since 1970 (UTC). */
 private const val APRIL_12_2023 = 1_681_257_600_000L
+private const val APRIL_20_2023 = APRIL_12_2023 + 8 * 86_400_000L
 
 /*
  * Design §32.1: one state that two widgets take, nested, side by side or one after the other. `SharedStatesTest` runs each screen on
@@ -337,5 +348,81 @@ fun SourceOfTwoButtons(step: Int, read: (String) -> Unit) {
     Button(onClick = {}, interactionSource = source) { Text("a") }
     Button(onClick = {}, interactionSource = source) { Text("b") }
     Text(if (pressed) "down" else "up")
+  }
+}
+
+/** The rule refuses more days from step 2 on; the picker moves at step 1, changes to its text field at step 3 and moves back at step 4. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatePickerWhoseRuleChanges(step: Int, read: (String) -> Unit) {
+  val from = if (step >= 2) APRIL_20_2023 else 0L
+  val rule = remember(from) {
+    object : SelectableDates {
+      override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= from
+    }
+  }
+  val date = rememberDatePickerState(initialSelectedDateMillis = APRIL_12_2023, selectableDates = rule)
+  LaunchedEffect(step) { if (step == 3) date.displayMode = DisplayMode.Input }
+  read("${date.selectedDateMillis} in ${date.displayedMonthMillis}, ${date.displayMode}")
+  if (step == 0 || step == 4) {
+    DatePicker(date)
+  } else {
+    Column {
+      Text("moved")
+      DatePicker(date)
+    }
+  }
+}
+
+/** As [DatePickerWhoseRuleChanges], for a range; it moves at step 1. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateRangePickerWhoseRuleChanges(step: Int, read: (String) -> Unit) {
+  val from = if (step >= 2) APRIL_20_2023 else 0L
+  val rule = remember(from) {
+    object : SelectableDates {
+      override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= from
+    }
+  }
+  val dates = rememberDateRangePickerState(initialDisplayedMonthMillis = APRIL_12_2023, selectableDates = rule)
+  read("${dates.selectedStartDateMillis} to ${dates.selectedEndDateMillis}, ${dates.displayMode}")
+  if (step == 0) {
+    DateRangePicker(dates)
+  } else {
+    Column {
+      Text("moved")
+      DateRangePicker(dates)
+    }
+  }
+}
+
+/** The page is chosen at step 2, while the old content still fades out. */
+@Composable
+fun PagerInAnimatedContent(step: Int, read: (String) -> Unit) {
+  val pager = rememberPagerState { 6 }
+  LaunchedEffect(step) { if (step == 2) pager.scrollToPage(3) }
+  read("page ${pager.currentPage}")
+  AnimatedContent(
+    targetState = step >= 1,
+    modifier = Modifier.size(200.dp, 200.dp),
+    transitionSpec = { fadeIn(tween(4000)) togetherWith fadeOut(tween(4000)) },
+  ) { late ->
+    val name = if (late) "new" else "old"
+    HorizontalPager(pager, Modifier.fillMaxSize().testTag(name)) { Text("$name $it", Modifier.fillMaxSize()) }
+  }
+}
+
+/** The drawer opens at step 2, while the old content still fades out. */
+@Composable
+fun DrawerInCrossfade(step: Int, read: (String) -> Unit) {
+  val drawer = rememberDrawerState(DrawerValue.Closed)
+  LaunchedEffect(step) { if (step == 2) drawer.open() }
+  read("closed: ${drawer.isClosed}")
+  Crossfade(targetState = step >= 1, animationSpec = tween(4000)) { late ->
+    val name = if (late) "new" else "old"
+    ModalNavigationDrawer(
+      drawerContent = { ModalDrawerSheet(drawer, Modifier.width(200.dp)) { Text("$name item") } },
+      drawerState = drawer,
+    ) { Text("$name page", Modifier.fillMaxSize().testTag(name)) }
   }
 }
