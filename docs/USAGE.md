@@ -1411,32 +1411,47 @@ Ktor's `onUpload` and `onDownload`, around the call instead of in a request
 builder, so the repository that makes the request need not change:
 
 ```kotlin
-var sending by remember { mutableStateOf(false) }
-var part by remember { mutableStateOf<Float?>(null) }
+class Photos(private val http: KeliverHttp) {
+    suspend fun send(png: ByteArray): Photo = http.postBytes("/photos", png, contentType = "image/png")
+}
 
-Button(enabled = !sending, onClick = {
-    scope.launch {
-        sending = true
-        part = null
-        try {
-            withRequestProgress( // dev.keliver.capabilities
-                onUpload = { sent, total -> part = total?.let { sent.toFloat() / it } },
-            ) {
-                photos.send(png) // http.postBytes<Photo>("/photos", png, contentType = "image/png")
+@Composable
+fun SendPhoto(photos: Photos, png: ByteArray) {
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var part by remember { mutableStateOf<Float?>(null) }
+
+    Column {
+        Button(enabled = !sending, onClick = {
+            scope.launch {
+                sending = true
+                failed = false
+                part = null
+                try {
+                    withRequestProgress( // dev.keliver.capabilities
+                        onUpload = { sent, total -> part = total?.let { sent.toFloat() / it } },
+                    ) {
+                        photos.send(png)
+                    }
+                } catch (e: HostHttpFailed) { // no answer: dev.keliver.capabilities
+                    failed = true
+                } catch (e: KeliverHttpException) { // an answer that is not 2xx, a 413 say: dev.keliver.http
+                    failed = true
+                } finally {
+                    sending = false
+                }
             }
-        } catch (e: HostHttpFailed) {
-            failed = true
-        } finally {
-            sending = false
-        }
-    }
-}) { Text("Send") }
+        }) { Text("Send") }
 
-val sent = part
-if (sending && sent != null && sent < 1f) {
-    LinearProgressIndicator(progress = { sent })
-} else if (sending) {
-    LinearProgressIndicator() // no number yet, or all is sent and the server is at work
+        val sent = part
+        if (sending && sent != null && sent < 1f) {
+            LinearProgressIndicator(progress = { sent })
+        } else if (sending) {
+            LinearProgressIndicator() // no number yet, or all is sent and the server is at work
+        }
+        if (failed) Text("Not sent. Try again.")
+    }
 }
 ```
 
@@ -1450,8 +1465,11 @@ if (sending && sent != null && sent < 1f) {
 - **Sent is not received.** The upload counts what the phone's system has taken,
   up to a few MiB ahead of the network, so a small body is at 100 % at once. Only
   the answer says that the server has it.
-- **A count can go down:** when the body has to be sent again (a retry, new
-  credentials), it starts again at 0.
+- **On Android a count can go down:** when the body has to be sent again (a
+  retry, new credentials), it starts again at 0. iOS does not tell the host about
+  a second try, and the count stays at or below the total.
+- **Of nested blocks only the innermost counts.** It replaces the outer one whole:
+  a block with only `onUpload` silences the `onDownload` of the block around it.
 - A request outside `withRequestProgress` is the same as before in every byte.
 
 #### Error handling

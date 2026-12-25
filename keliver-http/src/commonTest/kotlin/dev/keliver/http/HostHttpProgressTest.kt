@@ -30,6 +30,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -98,6 +99,7 @@ class HostHttpProgressTest {
   @AfterTest fun noHost() {
     GuestHostFeatures.source = null
     saidNoProgress = false
+    saidNotStarted = false
   }
 
   @Test fun theAppHearsBothWaysAndTheAnswerComes() = runTest {
@@ -146,6 +148,12 @@ class HostHttpProgressTest {
     val host = Counting()
     listening { KeliverHttp(host).get<Int>("/n") }
     assertEquals(1 to 0, host.plain to host.withProgress)
+    assertTrue(saidNotStarted)
+    assertFalse(saidNoProgress, "the line about an older host is not used up")
+    // The host has started, and it is an older one: now that is said.
+    hostHas(HOST_HTTP_FEATURE_2)
+    listening { KeliverHttp(host).get<Int>("/n") }
+    assertTrue(saidNoProgress)
   }
 
   /** A provider with no word on progress, as an app's own host or a test's fake: the call's own body does the request. */

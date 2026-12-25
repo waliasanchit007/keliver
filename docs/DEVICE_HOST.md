@@ -1729,6 +1729,8 @@ What the 0.5 line's hosts do, the same on Android (`OkHttpHostHttp`) and iOS (`N
 
 If you replace `HostHttp` with your own, count in `executeWithProgress` through `listener.reporting { counter -> … }` (`keliver-http`), which
 keeps the pace and closes the guest's listener however the request ends, or remove `keliver.hostHttp@3` from `HostFeatures.kt`.
+A wrapper around Keliver's class (`HostHttpProvider by delegate`, to sign, check or log each request) must override both `execute` and
+`executeWithProgress`: a request that asks for progress goes only through the second, straight to the delegate if you leave it out.
 
 Your host may pass a lower `maxBodyBytes` or `timeout` to either class, never a higher one. The 0.4 line's hosts have neither limit, and
 none of the rest of this table. A guest that calls the Zipline service itself, without `keliver-http`, has only the host's limits.

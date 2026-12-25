@@ -43,15 +43,16 @@ import kotlinx.coroutines.withContext
  *   ones are skipped), and once more at the end; never after the request has returned, failed or been cancelled.
  * - The bytes sent are the ones the phone's system has taken, up to a few MiB ahead of what the network has carried: a
  *   small body is "sent" at once, and only the answer says that the server has it.
- * - When the host has to send the body again, on a new connection or with new credentials, [onUpload] starts again at 0.
- *   So a count can go down.
+ * - When the body has to be sent again, on a new connection or with new credentials, [onUpload] starts again at 0 on
+ *   Android, so a count can go down. iOS does not tell the host about it: there the count stays at or below the total.
  * - The listeners do not suspend, where Ktor's may: they set a state or call `trySend`. One that throws is logged and the
  *   request goes on.
  * - An answer that the host fetched before the guest asked for it comes with no [onDownload].
  *
  * A host built before 0.5.0 cannot count: the request is made as ever, no listener is called, and the guest logs one line.
  * So draw a bar without a value until the first number comes. Several requests inside [block] each call the same listeners
- * with a count of their own; inside nested blocks the innermost one counts.
+ * with a count of their own. Of nested blocks the innermost replaces the outer one whole: a block with only [onUpload]
+ * silences the [onDownload] of the block around it.
  */
 public suspend fun <T> withRequestProgress(
   onUpload: ((sent: Long, total: Long?) -> Unit)? = null,

@@ -7,6 +7,7 @@ import dev.keliver.http.HttpProgress
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
 import java.io.DataInputStream
+import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -23,7 +24,9 @@ import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
 import okio.Buffer
+import okio.BufferedSink
 import okio.GzipSink
 import okio.buffer
 import org.junit.After
@@ -109,7 +112,8 @@ class OkHttpHostHttpProgressTest {
     assertEquals(200, send(HttpRequest.of("POST", "/photos", body = body), guest, OkHttpHostHttp(client().build(), url)).status)
     assertArrayEquals(body, arrived)
     val sent = guest.told.map { it.sent }
-    assertEquals(0L, sent.first())
+    // Not always 0: the newest count wins from the first report on.
+    assertTrue("$sent", sent.first() < SIZE)
     assertEquals(SIZE.toLong(), sent.last())
     assertEquals("$sent", sent.sorted(), sent)
     assertEquals(setOf<Long?>(SIZE.toLong()), guest.told.map { it.sentTotal }.toSet())
@@ -243,6 +247,77 @@ class OkHttpHostHttpProgressTest {
         assertEquals(sent[0].requestLine, sent[1].requestLine)
         assertEquals(sent[0].headers, sent[1].headers)
         assertEquals(sent[0].body, sent[1].body)
+      }
+    }
+  }
+
+  /** An app's interceptor that makes every body the one [write] writes, of a length nobody knows. */
+  private fun rewriting(write: (body: RequestBody, sink: BufferedSink) -> Unit) = OkHttpClient.Builder().addInterceptor { chain ->
+    val body = chain.request().body!!
+    val rewritten = object : RequestBody() {
+      override fun contentType() = body.contentType()
+      override fun writeTo(sink: BufferedSink) = write(body, sink)
+    }
+    chain.proceed(chain.request().newBuilder().method(chain.request().method, rewritten).build())
+  }.build()
+
+  /** OkHttp's own gzip example does so: closing the gzip sink closes the one it was given. */
+  @Test fun aBodyThatClosesItsSinkIsSentAndCountedToTheEnd() {
+    val body = ByteArray(100_000) { (it * it / 7).toByte() }
+    val clients = mapOf(
+      "gzip" to rewriting { plain, sink -> GzipSink(sink).buffer().use(plain::writeTo) },
+      "close" to rewriting { plain, sink -> sink.use(plain::writeTo) },
+    )
+    MockWebServer().use { server ->
+      server.start()
+      for ((name, client) in clients) {
+        val sent = List(2) { with ->
+          server.enqueue(MockResponse.Builder().code(200).build())
+          val http = OkHttpHostHttp(client, server.url("/api/"))
+          val request = HttpRequest.of("POST", "/photos", body = body)
+          val guest = Guest()
+          assertEquals(name, 200, runBlocking { if (with == 0) http.execute(request) else http.executeWithProgress(request, guest) }.status)
+          val taken = server.takeRequest(5, TimeUnit.SECONDS)!!
+          if (with == 1) {
+            assertEquals(name, HttpProgress(sent = taken.bodySize), guest.told.last())
+            assertEquals(name, 1, guest.closed)
+          }
+          taken
+        }
+        assertTrue(name, sent[0].bodySize > 0)
+        assertEquals(name, sent[0].body, sent[1].body)
+      }
+    }
+  }
+
+  /** The app hears what its own interceptor threw, whether or not the sink was closed on the way, as without progress. */
+  @Test fun aBodyThatThrowsPartWayFailsAsItDoesWithoutProgress() {
+    val clients = listOf(
+      rewriting { _, sink ->
+        sink.write(ByteArray(1000))
+        throw IOException("the file is gone")
+      },
+      rewriting { _, sink ->
+        GzipSink(sink).buffer().use {
+          it.write(ByteArray(1000))
+          throw IOException("the file is gone")
+        }
+      },
+    )
+    MockWebServer().use { server ->
+      server.start()
+      for (client in clients) {
+        val http = OkHttpHostHttp(client, server.url("/api/"))
+        val request = HttpRequest.of("POST", "/photos", body = ByteArray(10))
+        val guest = Guest()
+        val failures = List(2) { with ->
+          runCatching { runBlocking { if (with == 0) http.execute(request) else http.executeWithProgress(request, guest) } }
+            .exceptionOrNull() as HostHttpFailed
+        }
+        assertEquals(HostHttpFailureKind.Other, failures[0].kind)
+        assertEquals(failures[0].message, failures[1].message)
+        assertEquals(failures[0].kind, failures[1].kind)
+        assertEquals(1, guest.closed)
       }
     }
   }

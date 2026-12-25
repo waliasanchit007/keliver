@@ -320,7 +320,8 @@ private class CountedBody(private val body: RequestBody, private val counter: Ht
       }
     }.buffer()
     body.writeTo(counted)
-    counted.emit()
+    // A body may close the sink it is given, as OkHttp's own gzip example does: that wrote, and counted, all there was.
+    if (counted.isOpen) counted.emit()
   }
 }
 

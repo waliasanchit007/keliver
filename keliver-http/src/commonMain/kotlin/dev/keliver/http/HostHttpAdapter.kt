@@ -152,6 +152,9 @@ private class GuestProgressListener(asked: RequestProgress) : HostHttpProgressLi
 /** Whether this guest has said that its host tells no progress; `internal` for the tests. */
 internal var saidNoProgress: Boolean = false
 
+/** Whether it has said that a request came before the host had started the app; `internal` for the tests. */
+internal var saidNotStarted: Boolean = false
+
 /**
  * Whether the host has [HostHttpProvider.executeWithProgress]. When it does not, the request is still worth making, so the
  * guest says it once and goes on. Without a [features] source (a unit test's fake service) the call is made: a fake that
@@ -161,13 +164,19 @@ private fun hostTellsProgress(features: (() -> Set<String>?)?): Boolean {
   if (features == null) return true
   val declared = features()
   if (declared != null && HOST_HTTP_FEATURE_2 in declared && HOST_HTTP_FEATURE_3 in declared) return true
-  if (!saidNoProgress) {
+  // A request made too early says so in a line of its own: the one about an older host is still to come.
+  if (declared == null) {
+    if (!saidNotStarted) sayNoProgress("the host has not started the app yet")
+    saidNotStarted = true
+  } else {
+    if (!saidNoProgress) sayNoProgress("this app's host does not declare $HOST_HTTP_FEATURE_3 (Keliver's hosts do from 0.5.0)")
     saidNoProgress = true
-    val why = if (declared == null) "the host has not started the app yet" else "this app's host does not declare $HOST_HTTP_FEATURE_3 (Keliver's hosts do from 0.5.0)"
-    println("keliver-http: withRequestProgress hears nothing, and the request is made without it: $why")
   }
   return false
 }
+
+private fun sayNoProgress(why: String) =
+  println("keliver-http: withRequestProgress hears nothing, and the request is made without it: $why")
 
 /** A failure of a host that throws no [HostHttpFailed] (the 0.4 line's, or an app's own): only the thrown class is told. */
 private fun unnamed(e: ZiplineException): HostHttpFailed {

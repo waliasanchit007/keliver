@@ -59,7 +59,7 @@ class UrlSessionHostHttpProgressTest {
     assertEquals("ok", send(HttpRequest("POST", "/notes", headers = mapOf("Content-Type" to "text/plain"), body = body), guest).body)
     assertEquals(SIZE, server.requests.single().substringAfter("\r\n\r\n").length)
     val sent = guest.told.map { it.sent }
-    assertEquals(0L, sent.first())
+    // The first count told need not be 0: the newest one wins from the first report on.
     assertEquals(SIZE.toLong(), sent.last())
     assertEquals(sent.sorted(), sent)
     assertEquals(setOf<Long?>(SIZE.toLong()), guest.told.map { it.sentTotal }.toSet())
