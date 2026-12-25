@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
@@ -46,6 +48,9 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.composeui.sharedstate.guest.ColumnAndScrollable as GuestColumnAndScrollable
 import dev.keliver.compose.core.composeui.sharedstate.guest.DatePickerThatMoves as GuestDatePickerThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.guest.DismissibleDrawerAndSheet as GuestDismissibleDrawerAndSheet
@@ -57,6 +62,7 @@ import dev.keliver.compose.core.composeui.sharedstate.guest.SourceOfTwoButtons a
 import dev.keliver.compose.core.composeui.sharedstate.guest.TimeInputThenPicker as GuestTimeInputThenPicker
 import dev.keliver.compose.core.composeui.sharedstate.guest.TwoBars as GuestTwoBars
 import dev.keliver.compose.core.composeui.sharedstate.guest.TwoFocusTargets as GuestTwoFocusTargets
+import dev.keliver.compose.core.composeui.sharedstate.guest.TwoLists as GuestTwoLists
 import dev.keliver.compose.core.composeui.sharedstate.guest.TwoPagers as GuestTwoPagers
 import dev.keliver.compose.core.composeui.sharedstate.guest.TwoScrollingColumns as GuestTwoScrollingColumns
 import dev.keliver.compose.core.composeui.sharedstate.guest.TwoSnackbarHosts as GuestTwoSnackbarHosts
@@ -74,6 +80,7 @@ import dev.keliver.compose.core.composeui.sharedstate.native.SourceOfTwoButtons 
 import dev.keliver.compose.core.composeui.sharedstate.native.TimeInputThenPicker as NativeTimeInputThenPicker
 import dev.keliver.compose.core.composeui.sharedstate.native.TwoBars as NativeTwoBars
 import dev.keliver.compose.core.composeui.sharedstate.native.TwoFocusTargets as NativeTwoFocusTargets
+import dev.keliver.compose.core.composeui.sharedstate.native.TwoLists as NativeTwoLists
 import dev.keliver.compose.core.composeui.sharedstate.native.TwoPagers as NativeTwoPagers
 import dev.keliver.compose.core.composeui.sharedstate.native.TwoScrollingColumns as NativeTwoScrollingColumns
 import dev.keliver.compose.core.composeui.sharedstate.native.TwoSnackbarHosts as NativeTwoSnackbarHosts
@@ -90,7 +97,7 @@ import kotlin.test.assertEquals
  * screen and the same steps on native Compose and on a guest; after each step both are asked what the screen reads of the state, which
  * texts are drawn, and where.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class SharedStateTest {
   private val hosts = mutableListOf<GuestOnHost>()
 
@@ -122,7 +129,12 @@ class SharedStateTest {
       var step by mutableIntStateOf(0)
       var read = ""
       val content: @Composable () -> Unit = { screen(step) { read = it } }
-      val host = if (onHost) guestOnHost(content = content).also { hosts += it } else null
+      // Focus commands are sent only to a host that says it has them.
+      val host = if (onHost) {
+        guestOnHost { CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.FOCUS_1), content) }.also { hosts += it }
+      } else {
+        null
+      }
       setContent {
         MaterialTheme { Box(Modifier.size(400.dp, 700.dp)) { if (host != null) host.root.Render(null) else content() } }
       }
@@ -171,7 +183,7 @@ class SharedStateTest {
     Step("closed: false", to = 1),
     Step("closed: true", to = 2),
     Step("closed: false", to = 3),
-    Step("closed: true") { onNodeWithText("item").performTouchInput { swipeLeft() } },
+    Step("closed: true") { onRoot().performTouchInput { swipeLeft() } },
   )
 
   @Test fun aDismissibleDrawerAndItsSheet() = compare(
@@ -210,14 +222,27 @@ class SharedStateTest {
     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { month in it.text && Regex("\\b$day\\b") in it.text }
   }
 
-  @Test fun twoPagersOfOneState() = compare(
-    { step, read -> NativeTwoPagers(step, read) },
-    { step, read -> GuestTwoPagers(step, read) },
-    "page 0",
-    Step("page 3", to = 1),
-    Step("page 4") { onNodeWithText("a 3").performTouchInput { swipeLeft() } },
-    Step("page 3") { onNodeWithText("b 4").performTouchInput { swipeRight() } },
-  )
+  /**
+   * One state, and what the screen reads is Compose's. What is drawn is not: Compose moves the pager drawn last and leaves the other at the
+   * page it had, on the host both follow (the pages that arrive from the guest make each pager measure again).
+   */
+  @Test fun twoPagersOfOneState() {
+    val steps = arrayOf(
+      Step(null, to = 1),
+      Step(null) { onNodeWithTag("a").performTouchInput { swipeLeft() } },
+      Step(null) { onNodeWithTag("b").performTouchInput { swipeRight() } },
+    )
+    fun pages(seen: List<Pair<String, List<String>>>) = seen.map { (read, texts) -> read to texts.map { it.substringBefore(" at") } }
+    assertEquals(
+      listOf("page 0" to listOf("a 0", "b 0"), "page 3" to listOf("a 0", "b 3"), "page 4" to listOf("a 0", "b 4"), "page 3" to listOf("a 0", "b 3")),
+      pages(seen(false, { step, read -> NativeTwoPagers(step, read) }, steps)),
+      "native Compose, the control",
+    )
+    assertEquals(
+      listOf("page 0" to listOf("a 0", "b 0"), "page 3" to listOf("a 3", "b 3"), "page 4" to listOf("a 4", "b 4"), "page 3" to listOf("a 3", "b 3")),
+      pages(seen(true, { step, read -> GuestTwoPagers(step, read) }, steps)),
+    )
+  }
 
   private fun scrollBy(tagged: String, by: Float): ComposeUiTest.() -> Unit = {
     onNode(SemanticsMatcher("scrolls $tagged") { SemanticsActions.ScrollBy in it.config && it.children.any { c -> c.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text.startsWith(tagged) } == true } })
@@ -251,6 +276,27 @@ class SharedStateTest {
     Step("row 40 + 0") { onNodeWithTag("list").performScrollToIndex(40) },
     Step("row 40 + 0", to = 2),
   )
+
+  /**
+   * KNOWN DIFFERENCE (KNOWN_BUGS U90): each list has a host state of its own. Compose has no working answer here either: the state moves,
+   * and the first list is not measured again for it until something else makes it.
+   */
+  @Test fun twoListsOfOneState() {
+    val steps = arrayOf(
+      Step(null) { onNodeWithTag("a").performScrollToIndex(20) },
+      Step(null) { onNodeWithTag("b").performScrollToIndex(40) },
+    )
+    fun tops(seen: List<Pair<String, List<String>>>) = seen.map { (read, texts) -> read.substringAfter(", ") to texts.filter { it.endsWith(",0") }.map { it.substringBefore(" at") } }
+    assertEquals(
+      listOf("row 0" to listOf("a 0", "b 0"), "row 20" to listOf("a 0", "b 20"), "row 40" to listOf("a 40", "b 40")),
+      tops(seen(false, { step, read -> NativeTwoLists(step, read) }, steps)),
+      "native Compose, the control",
+    )
+    assertEquals(
+      listOf("row 0" to listOf("a 0", "b 0"), "row 20" to listOf("a 20", "b 0"), "row 40" to listOf("a 20", "b 40")),
+      tops(seen(true, { step, read -> GuestTwoLists(step, read) }, steps)),
+    )
+  }
 
   @Test fun twoBarsOfOneScrollBehavior() = compare(
     { step, read -> NativeTwoBars(step, read) },

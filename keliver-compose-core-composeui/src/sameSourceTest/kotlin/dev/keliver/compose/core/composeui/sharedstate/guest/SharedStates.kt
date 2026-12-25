@@ -150,8 +150,8 @@ fun TwoPagers(step: Int, read: (String) -> Unit) {
   LaunchedEffect(step) { if (step == 1) pager.scrollToPage(3) }
   read("page ${pager.currentPage}")
   Column(Modifier.size(200.dp, 200.dp)) {
-    HorizontalPager(pager, Modifier.height(100.dp)) { Text("a $it", Modifier.fillMaxSize()) }
-    HorizontalPager(pager, Modifier.height(100.dp)) { Text("b $it", Modifier.fillMaxSize()) }
+    HorizontalPager(pager, Modifier.height(100.dp).testTag("a")) { Text("a $it", Modifier.fillMaxSize()) }
+    HorizontalPager(pager, Modifier.height(100.dp).testTag("b")) { Text("b $it", Modifier.fillMaxSize()) }
   }
 }
 
@@ -174,6 +174,17 @@ fun ColumnAndScrollable(step: Int, read: (String) -> Unit) {
   Row {
     Column(Modifier.size(100.dp, 200.dp).verticalScroll(scroll)) { repeat(10) { Text("a $it", Modifier.height(60.dp)) } }
     Box(Modifier.size(100.dp, 200.dp).testTag("handle").scrollable(scroll, Orientation.Vertical, reverseDirection = true)) { Text("handle") }
+  }
+}
+
+@Composable
+fun TwoLists(step: Int, read: (String) -> Unit) {
+  val list = rememberLazyListState()
+  read("step $step, row ${list.firstVisibleItemIndex}")
+  Row {
+    for (name in listOf("a", "b")) {
+      LazyColumn(Modifier.size(100.dp, 200.dp).testTag(name), state = list) { items(100) { Text("$name $it", Modifier.height(50.dp)) } }
+    }
   }
 }
 

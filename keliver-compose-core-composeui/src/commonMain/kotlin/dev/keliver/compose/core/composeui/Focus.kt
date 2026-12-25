@@ -169,8 +169,8 @@ private fun word(s: FocusState): Int = (if (s.isFocused) 1 else 0) or (if (s.has
 @Composable
 internal fun Modifier.applyExtraFocusRequester(e: ExtraFocusRequester, owner: GeneratedWidget?): Modifier {
   val requester = rememberHostRequester(e.requester.id) ?: return this
-  key(e.requester.id) { RemoteHost(e.requester, requester, FocusRequesterRemote, acknowledge(e.onReport, owner)) }
-  return focusRequester(requester)
+  // On two elements a request runs once and reaches both, as Compose's: the last of them has the focus.
+  return focusRequester(hostedRemoteState(e.requester, FocusRequesterRemote, acknowledge(e.onReport, owner)) { requester })
 }
 
 internal fun Modifier.applyExtraOnFocusChanged(e: ExtraOnFocusChanged, owner: GeneratedWidget?): Modifier = onFocusChanged { s ->

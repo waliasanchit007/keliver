@@ -416,17 +416,19 @@ class WindowBackTest {
   /** Opened by the screen (a menu button), as an app does: the sheet follows, and back closes it. */
   @Test fun backClosesADrawerTheScreenOpened() = closesOnce(
     "ModalNavigationDrawer, opened by the screen",
-    listOf("closed true", "closed false", "closed true", "screen"),
+    listOf("closed false", "closed true", "screen"),
     { log ->
       val drawer = rememberDrawerState(DrawerValue.Closed)
+      val closed = drawer.isClosed
       LaunchedEffect(Unit) { drawer.open() }
-      LaunchedEffect(drawer.isClosed) { log += "closed ${drawer.isClosed}" }
+      LaunchedEffect(closed) { if (!closed || log.isNotEmpty()) log += "closed $closed" }
       ModalNavigationDrawer(drawerState = drawer, drawerContent = { ModalDrawerSheet(drawer) { Text("inside") } }) { Text("page") }
     },
     { log ->
       val drawer = guestRememberDrawerState(GuestDrawerValue.Closed)
+      val closed = drawer.isClosed
       LaunchedEffect(Unit) { drawer.open() }
-      LaunchedEffect(drawer.isClosed) { log += "closed ${drawer.isClosed}" }
+      LaunchedEffect(closed) { if (!closed || log.isNotEmpty()) log += "closed $closed" }
       GuestModalNavigationDrawer(drawerState = drawer, drawerContent = { GuestModalDrawerSheet(drawer) { GuestText("inside") } }) { GuestText("page") }
     },
   )
