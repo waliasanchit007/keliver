@@ -4833,7 +4833,7 @@ type that has a class in the calls module (a call record: the host replays it) A
 stub), or a class in two guest modules. A call record behind a typealias in the guest's package is ONE class (the alias is how a screen names it) and is not a duplicate. The test FAILS on a
 type that is not in `keliver-compose-generator/guest-type-duplicates.txt` (today's list, one line per type with the family of the other class), and on a line whose type stopped being a
 duplicate; its input is declared in build.gradle, so a cached pass cannot outlive a source change. Done from the sources, not from the API dumps: the stubs are `@KeliverErrorStub` and are outside
-the dumps. The sweep found **193** Compose types with two or more guest classes; **16 are one class now (`AnnotatedString` and 15 aliases), 177 are listed** (81 stub, 85 values, 10 core-compose, 1 overlays; since §51 `DisplayMode` is a values class, not a stub: 80 and 86). (`fun interface` counts as an interface: it added `Easing`.)
+the dumps. The sweep found **193** Compose types with two or more guest classes; **16 are one class now (`AnnotatedString` and 15 aliases), 177 are listed** (81 stub, 85 values, 10 core-compose, 1 overlays; since §51 `DisplayMode` is a values class, not a stub: 80 and 86). (`fun interface` counts as an interface: it added `Easing`.) Since §52 `AlignmentLine` and `HorizontalAlignmentLine` are aliases too, so two stubs fewer are listed.
 A second pass in the same test reads top-level and extension FUNCTIONS: `guest-function-gaps.txt` lists the 38 lower-case functions declared in `dev.keliver.calls.compose.…` that the guest's own package has no working function of the same name for
 (none, or only an ERROR stub): `drawText`, `inset`, `translate`, `rotate`, `rotateRad`, `scale`, `clipRect`, `clipPath`, `withTransform`, `draw`, `drawIntoCanvas`, `addSvg`, `addOutline`, `reverse`, `copy`, `lerp`, `ripple`, … The test fails on a function not in the file and on a listed one that now resolves, so U77's import half is guarded.
 
@@ -4956,11 +4956,12 @@ Built before the freeze because a host must know a call to replay it: what is on
 | `drawWithCache {}` (`CacheDrawScope`) | uncommon (custom drawing) | **yes**: a recorded scope whose block returns a `DrawResult` | about 1 day (a scope that returns a value) |
 | `onVisibilityChanged`/`onFirstVisible` (viewport-bounds overloads) | uncommon | yes (a bounds holder) | not before the freeze |
 | `focusable(interactionSource = …)` | rare | yes, the report a click has | built in §46b |
-| `layout {}`, `layoutId`, `paddingFrom`, `paddingFromBaseline`, `layoutBounds` | rare in app code (custom layout) | `paddingFromBaseline(top, bottom)`: yes, a new layout modifier with `Dp` fields; the rest run per frame on the host | `paddingFromBaseline`: 0.5 day; the rest: no |
+| `layout {}`, `layoutId`, `layoutBounds` | rare in app code (custom layout) | they run per frame on the host | no |
+| `paddingFrom`, `paddingFromBaseline`, `alignBy`, `alignByBaseline` | ordinary (a price and its unit) | **built: §52** | none |
 | `scrollableArea`, `scrollable2D`, `animateContentSize(finishedListener)` | rare | yes (per-frame or an event) | no |
 | `Modifier.Node` family (24 stubs: custom modifier nodes) | rare in app code | not possible in a guest | none |
 
-**What the table decides.** Of the stubs, only the `clickable`/`selectable`/`toggleable` family's **`role`, `onClickLabel` and `indication = null`** is both common in an ordinary app and a pure wire addition (about 2 days in all, including `combinedClickable`'s long press and double tap as a new modifier). They belong before the freeze for the reason this item gave (a host must know a call to replay it), and are the recommended next item; `paddingFromBaseline` and `drawWithCache` are the next, optional, after them. Nothing in the table is opt-in per screen or an addition to what a screen writes: each is a compile error today that names the reason.
+**What the table decides.** Of the stubs, only the `clickable`/`selectable`/`toggleable` family's **`role`, `onClickLabel` and `indication = null`** is both common in an ordinary app and a pure wire addition (about 2 days in all, including `combinedClickable`'s long press and double tap as a new modifier). They belong before the freeze for the reason this item gave (a host must know a call to replay it), and are the recommended next item; `drawWithCache` is the next, optional, after them (`paddingFromBaseline` is built: §52). Nothing in the table is opt-in per screen or an addition to what a screen writes: each is a compile error today that names the reason.
 
 ### 45.8 The platform locals, the snackbar's duration and `Modifier.zIndex` (`feat/platform-locals`)
 
@@ -5301,3 +5302,29 @@ The four callbacks of Coil's `AsyncImage` are real. **A state crosses only when 
 - **In the generator:** `eventValues` in a group's config maps a type that an event carries and no guest can make to its wire class; the host's renderer hands the state to the group's `rememberReports`, which sends it as its wire class; the guest's stub calls `toEventValue<T>(request)`. The number is the synthetic field `model.request` of the lock, and it alone may join an existing entry late, because it has a default (`null`).
 - **Late by a message**, as every event: the picture shows first, the guest's own error content a guest frame after it. A placeholder that must be there from the first frame is `placeholder`/`error` (painters, drawn by the host).
 - **Not built: `rememberAsyncImagePainter` and `SubcomposeAsyncImage`**, each a compile error that names `AsyncImage` and its callbacks. The painter is a host object a guest cannot hold, and its `state` flow would cross for every image that makes one; the subcomposed slots are composed inside the host's measurement. `transform` and `fallback` do not cross, as before.
+
+## 52. Text on one baseline (`feat/baselines`)
+
+Built before the freeze: the host lays out, so a host must know the modifiers.
+
+**What a screen writes is Compose 1.12's:** `RowScope`'s `alignByBaseline()` and `alignBy(alignmentLine)` (a `FlowRow`'s scope is a
+`RowScope`, so it has them), `paddingFromBaseline(top, bottom)` and `paddingFrom(alignmentLine, before, after)` in `Dp` and in `TextUnit`,
+with `FirstBaseline` and `LastBaseline` imported from `androidx.compose.ui.layout`. Nothing extra to write.
+
+**All generated.** Core's lock goes up one level; every new modifier is `since` that level, so a host below it refuses a bundle that
+uses one. The values lock does not change: the two lines were already call records of it (tags 469 and 472), and `values.json`'s
+`widgetAliases` now give `AlignmentLine` and `HorizontalAlignmentLine` Compose's names. New in the generator: a modifier outside a scope
+may take a **required** call record (scoped ones could since §40). A nullable or defaulted one is still not generated.
+
+**Harmless on the host.** A line the host cannot make leaves that modifier off, reported once. A negative `Dp` distance, which Compose's
+factory refuses, leaves the modifier off too. Two values throw in Compose only while it lays out, where nothing can catch them, so
+`asBaselineDistance()` keeps them out: an `em` distance is unspecified, and a distance is at most 100 000 dp or sp.
+
+**Compile errors that say what to use:** `alignBy { measured -> … }`, a `Column`'s `alignBy(verticalAlignmentLine)` (Compose has no
+vertical line of its own, so it only takes a custom one), `HorizontalAlignmentLine(…)`, `VerticalAlignmentLine(…)` and `Modifier.layout`.
+
+**The editor.** The portal's canvas has no reader for a call record, so it does not draw `alignBy` and `paddingFrom`; it draws
+`alignByBaseline` and `paddingFromBaseline`.
+
+**Proof.** `BaselinesTest`: 0 pixels differ from native Compose at density 1 and 2, left to right and right to left, for a price and
+its unit, three font sizes, two lines of text, a card, a lazy row, a `FlowRow` and the four padding overloads.

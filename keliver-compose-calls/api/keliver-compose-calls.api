@@ -3490,6 +3490,11 @@ public final class dev/keliver/compose/ui/graphics/drawscope/GeneratedRecordingK
 	public static final fun withTransform (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 }
 
+public final class dev/keliver/compose/ui/layout/GeneratedCallAliasesKt {
+	public static final fun getFirstBaseline ()Ldev/keliver/calls/compose/ui/layout/HorizontalAlignmentLine;
+	public static final fun getLastBaseline ()Ldev/keliver/calls/compose/ui/layout/HorizontalAlignmentLine;
+}
+
 public final class dev/keliver/compose/ui/semantics/GeneratedCallAliasesKt {
 	public static final fun CollectionInfo (II)Ldev/keliver/calls/compose/ui/semantics/CollectionInfo;
 	public static final fun CollectionItemInfo (IIII)Ldev/keliver/calls/compose/ui/semantics/CollectionItemInfo;

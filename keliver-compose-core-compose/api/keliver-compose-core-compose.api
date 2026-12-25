@@ -568,6 +568,8 @@ public final class dev/keliver/compose/core/compose/GenRow1Kt {
 
 public abstract interface class dev/keliver/compose/core/compose/GenRowScope {
 	public fun genRowScopeAlign1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment$Vertical;)Ldev/keliver/Modifier;
+	public fun genRowScopeAlignBy1 (Ldev/keliver/Modifier;Ldev/keliver/compose/wire/CallRecordWire;)Ldev/keliver/Modifier;
+	public fun genRowScopeAlignByBaseline1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public fun genRowScopeWeight1 (Ldev/keliver/Modifier;FZ)Ldev/keliver/Modifier;
 	public static synthetic fun genRowScopeWeight1$default (Ldev/keliver/compose/core/compose/GenRowScope;Ldev/keliver/Modifier;FZILjava/lang/Object;)Ldev/keliver/Modifier;
 }
@@ -806,6 +808,10 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genPadding2-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genPadding3-7ZStQlM (Ldev/keliver/Modifier;FFFF)Ldev/keliver/Modifier;
 	public static final fun genPadding4 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;)Ldev/keliver/Modifier;
+	public static final fun genPaddingFrom1-BTW473U (Ldev/keliver/Modifier;Ldev/keliver/compose/wire/CallRecordWire;FF)Ldev/keliver/Modifier;
+	public static final fun genPaddingFrom2-pz4RRr0 (Ldev/keliver/Modifier;Ldev/keliver/compose/wire/CallRecordWire;JJ)Ldev/keliver/Modifier;
+	public static final fun genPaddingFromBaseline1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
+	public static final fun genPaddingFromBaseline2-wkCbtsw (Ldev/keliver/Modifier;JJ)Ldev/keliver/Modifier;
 	public static final fun genRequiredHeight1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genRequiredHeight2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Ldev/keliver/Modifier;
 	public static final fun genRequiredHeightIn1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
@@ -1179,6 +1185,14 @@ public final class dev/keliver/compose/foundation/layout/GeneratedKt {
 	public static final fun padding-7ZStQlM (Ldev/keliver/Modifier;FFFF)Ldev/keliver/Modifier;
 	public static synthetic fun padding-7ZStQlM$default (Ldev/keliver/Modifier;FFFFILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun padding-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
+	public static final fun paddingFrom-BTW473U (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/ui/layout/AlignmentLine;FF)Ldev/keliver/Modifier;
+	public static synthetic fun paddingFrom-BTW473U$default (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/ui/layout/AlignmentLine;FFILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun paddingFrom-pz4RRr0 (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/ui/layout/AlignmentLine;JJ)Ldev/keliver/Modifier;
+	public static synthetic fun paddingFrom-pz4RRr0$default (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/ui/layout/AlignmentLine;JJILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun paddingFromBaseline-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
+	public static synthetic fun paddingFromBaseline-0deQnt4$default (Ldev/keliver/Modifier;FFILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun paddingFromBaseline-wkCbtsw (Ldev/keliver/Modifier;JJ)Ldev/keliver/Modifier;
+	public static synthetic fun paddingFromBaseline-wkCbtsw$default (Ldev/keliver/Modifier;JJILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun requiredHeight (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Ldev/keliver/Modifier;
 	public static final fun requiredHeight-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun requiredHeightIn-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
@@ -1224,6 +1238,8 @@ public abstract interface annotation class dev/keliver/compose/foundation/layout
 
 public abstract interface class dev/keliver/compose/foundation/layout/RowScope {
 	public fun align (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment$Vertical;)Ldev/keliver/Modifier;
+	public fun alignBy (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/ui/layout/HorizontalAlignmentLine;)Ldev/keliver/Modifier;
+	public fun alignByBaseline (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public fun weight (Ldev/keliver/Modifier;FZ)Ldev/keliver/Modifier;
 	public static synthetic fun weight$default (Ldev/keliver/compose/foundation/layout/RowScope;Ldev/keliver/Modifier;FZILjava/lang/Object;)Ldev/keliver/Modifier;
 }

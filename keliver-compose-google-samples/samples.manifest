@@ -92,21 +92,21 @@ foundation-layout/BoxSample.kt/SimpleBox	compiles
 foundation-layout/BoxWithConstraintsSample.kt/BoxWithConstraintsSample	compiles
 foundation-layout/ColumnSample.kt/SimpleAlignInColumn	compiles
 foundation-layout/ColumnSample.kt/SimpleColumn	compiles
-foundation-layout/ColumnSample.kt/SimpleRelativeToSiblings	ms4	stub: `alignBy` (modifier in `androidx.compose.foundation.layout`) is not in [alignBy]
-foundation-layout/ColumnSample.kt/SimpleRelativeToSiblingsInColumn	never	custom layout (measure in guest) [custom, layout]
+foundation-layout/ColumnSample.kt/SimpleRelativeToSiblings	never	custom layout (measure in guest) [alignBy]
+foundation-layout/ColumnSample.kt/SimpleRelativeToSiblingsInColumn	never	custom layout (measure in guest) [alignBy, an, custom, layout]
 foundation-layout/ContextualFlowColumnSample.kt/ContextualFlowColMaxLineDynamicSeeMore	ms4	stub: `ExperimentalLayoutApi` (class in `androidx.compose.foundation.layout` [ExperimentalLayoutApi]; stub: `ContextualFlowColumnOverflowScope` (class in `androidx.compose.founda [ContextualFlowColumnOverflowScope]; stub: 'content': `@Composable androidx.compose.foundation.layout.ContextualF ['content']; stub: `ContextualFlowColumnOverflow` (class in `androidx.compose.foundation. [ContextualFlowColumnOverflow]
 foundation-layout/ContextualFlowColumnSample.kt/ContextualFlowColumn_ItemPosition	ms4	stub: `ExperimentalLayoutApi` (class in `androidx.compose.foundation.layout` [ExperimentalLayoutApi]; stub: 'content': `@Composable androidx.compose.foundation.layout.ContextualF ['content']
 foundation-layout/ContextualFlowRowSample.kt/ContextualFlowRowMaxLineDynamicSeeMore	ms4	stub: `ExperimentalLayoutApi` (class in `androidx.compose.foundation.layout` [ExperimentalLayoutApi]; stub: `ContextualFlowRowOverflowScope` (class in `androidx.compose.foundatio [ContextualFlowRowOverflowScope]; stub: 'content': `@Composable androidx.compose.foundation.layout.ContextualF ['content']; stub: `ContextualFlowRowOverflow` (class in `androidx.compose.foundation.lay [ContextualFlowRowOverflow]
 foundation-layout/ContextualFlowRowSample.kt/ContextualFlowRow_ItemPosition	ms4	stub: `ExperimentalLayoutApi` (class in `androidx.compose.foundation.layout` [ExperimentalLayoutApi]; stub: 'content': `@Composable androidx.compose.foundation.layout.ContextualF ['content']
-foundation-layout/FlexBoxSample.kt/FlexAlignSelfBaselineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]; stub: `LastBaseline` (property in `androidx.compose.ui.layout`) is not in th [LastBaseline]
-foundation-layout/FlexBoxSample.kt/FlexAlignSelfCustomBaselineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]; stub: `FirstBaseline` (property in `androidx.compose.ui.layout`) is not in t [FirstBaseline]; stub: `AlignmentLine` (class in `androidx.compose.ui.layout`) is not in the  [AlignmentLine]
+foundation-layout/FlexBoxSample.kt/FlexAlignSelfBaselineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
+foundation-layout/FlexBoxSample.kt/FlexAlignSelfCustomBaselineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
 foundation-layout/FlexBoxSample.kt/FlexAlignSelfSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
 foundation-layout/FlexBoxSample.kt/FlexBasisDpSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]; MS4-13 [Dp]
 foundation-layout/FlexBoxSample.kt/FlexBasisPercentSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
 foundation-layout/FlexBoxSample.kt/FlexBasisSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]; MS4-13 [Dp]
 foundation-layout/FlexBoxSample.kt/FlexBoxAlignContentSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
-foundation-layout/FlexBoxSample.kt/FlexBoxAlignItemsBaselineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]; stub: `FirstBaseline` (property in `androidx.compose.ui.layout`) is not in t [FirstBaseline]
-foundation-layout/FlexBoxSample.kt/FlexBoxAlignItemsCustomBaselineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]; stub: `FirstBaseline` (property in `androidx.compose.ui.layout`) is not in t [FirstBaseline]; stub: `AlignmentLine` (class in `androidx.compose.ui.layout`) is not in the  [AlignmentLine]
+foundation-layout/FlexBoxSample.kt/FlexBoxAlignItemsBaselineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
+foundation-layout/FlexBoxSample.kt/FlexBoxAlignItemsCustomBaselineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
 foundation-layout/FlexBoxSample.kt/FlexBoxAlignItemsSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
 foundation-layout/FlexBoxSample.kt/FlexBoxColumnGapSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
 foundation-layout/FlexBoxSample.kt/FlexBoxConfigCombineSample	ms4	stub: `ExperimentalFlexBoxApi` (class in `androidx.compose.foundation.layout [ExperimentalFlexBoxApi]; stub: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver [not]
@@ -159,10 +159,10 @@ foundation-layout/LayoutPaddingSample.kt/PaddingAllModifier	compiles
 foundation-layout/LayoutPaddingSample.kt/PaddingModifier	compiles
 foundation-layout/LayoutPaddingSample.kt/PaddingValuesModifier	compiles
 foundation-layout/LayoutPaddingSample.kt/SymmetricPaddingModifier	compiles
-foundation-layout/RelativePaddingFromSamples.kt/PaddingFromBaselineSampleDp	ms4	stub: `paddingFromBaseline` (modifier in `androidx.compose.foundation.layout [paddingFromBaseline]
-foundation-layout/RelativePaddingFromSamples.kt/PaddingFromBaselineSampleTextUnit	ms4	stub: `paddingFromBaseline` (modifier in `androidx.compose.foundation.layout [paddingFromBaseline]
-foundation-layout/RelativePaddingFromSamples.kt/PaddingFromSample	ms4	stub: the `sp` conversions (`TextUnit.toPx()`, `TextUnit.roundToPx()`, `Text [the]; stub: `paddingFrom` (modifier in `androidx.compose.foundation.layout`) is no [paddingFrom]; stub: `FirstBaseline` (property in `androidx.compose.ui.layout`) is not in t [FirstBaseline]
-foundation-layout/RowSample.kt/SimpleAlignByInRow	ms4	stub: `alignBy` (modifier in `androidx.compose.foundation.layout`) is not in [alignBy]; stub: `alignByBaseline` (modifier in `androidx.compose.foundation.layout`) i [alignByBaseline]
+foundation-layout/RelativePaddingFromSamples.kt/PaddingFromBaselineSampleDp	compiles
+foundation-layout/RelativePaddingFromSamples.kt/PaddingFromBaselineSampleTextUnit	compiles
+foundation-layout/RelativePaddingFromSamples.kt/PaddingFromSample	ms4	stub: the `sp` conversions (`TextUnit.toPx()`, `TextUnit.roundToPx()`, `Text [the]
+foundation-layout/RowSample.kt/SimpleAlignByInRow	never	custom layout (measure in guest) [alignBy]
 foundation-layout/RowSample.kt/SimpleAlignInRow	compiles
 foundation-layout/RowSample.kt/SimpleRow	compiles
 foundation-layout/SizeModifierSample.kt/DefaultMinSizeSample	compiles
@@ -555,7 +555,7 @@ material3/TooltipSamples.kt/RichTooltipSample	compiles
 material3/TooltipSamples.kt/RichTooltipWithCaretSample	ms4	overloads/parameters: unresolved reference 'caretShape'.
 material3/TooltipSamples.kt/RichTooltipWithCustomCaretSample	ms4	stub: `DpSize` (function in `androidx.compose.ui.unit`) is not in the genera [DpSize]
 material3/TooltipSamples.kt/RichTooltipWithManualInvocationSample	compiles
-ui/AlignmentLineSample.kt/AlignmentLineSample	never	custom layout (measure in guest) [custom, layout, place]
+ui/AlignmentLineSample.kt/AlignmentLineSample	never	custom layout (measure in guest) [an, custom, layout, place]
 ui/AlphaSample.kt/AlphaSample	compiles
 ui/AndroidViewSample.kt/AndroidDrawableInDrawScopeSample	android-only	unresolved reference 'LocalContext'.
 ui/AndroidViewSample.kt/AndroidViewSample	android-only	unresolved reference 'android'.

@@ -1288,6 +1288,23 @@ M captionBarPadding#91 .captionBarPadding
 M waterfallPadding#92 .waterfallPadding
 M systemGesturesPadding#93 .systemGesturesPadding
 M mandatorySystemGesturesPadding#94 .mandatorySystemGesturesPadding
+M alignByBaseline#102 .alignByBaseline scopes=dev.keliver.compose.foundation.layout.Row#3,dev.keliver.compose.material3.Button#18,dev.keliver.compose.material3.TextButton#19,dev.keliver.compose.material3.OutlinedButton#20,dev.keliver.compose.material3.TopAppBar#23/slot:actions,dev.keliver.compose.material3.ElevatedButton#47,dev.keliver.compose.material3.FilledTonalButton#48,dev.keliver.compose.material3.Badge#64/slot:content,dev.keliver.compose.material3.ExtendedFloatingActionButton#70,dev.keliver.compose.material3.CenterAlignedTopAppBar#82/slot:actions,dev.keliver.compose.material3.MediumTopAppBar#83/slot:actions,dev.keliver.compose.material3.LargeTopAppBar#84/slot:actions,dev.keliver.compose.material3.BottomAppBar#85/slot:actions,dev.keliver.compose.material3.BottomAppBar#86,dev.keliver.compose.material3.NavigationBar#87,dev.keliver.compose.material3.SwipeToDismissBox#111/slot:backgroundContent,dev.keliver.compose.material3.SwipeToDismissBox#111/slot:content
+M alignBy#103 .alignBy scopes=dev.keliver.compose.foundation.layout.Row#3,dev.keliver.compose.material3.Button#18,dev.keliver.compose.material3.TextButton#19,dev.keliver.compose.material3.OutlinedButton#20,dev.keliver.compose.material3.TopAppBar#23/slot:actions,dev.keliver.compose.material3.ElevatedButton#47,dev.keliver.compose.material3.FilledTonalButton#48,dev.keliver.compose.material3.Badge#64/slot:content,dev.keliver.compose.material3.ExtendedFloatingActionButton#70,dev.keliver.compose.material3.CenterAlignedTopAppBar#82/slot:actions,dev.keliver.compose.material3.MediumTopAppBar#83/slot:actions,dev.keliver.compose.material3.LargeTopAppBar#84/slot:actions,dev.keliver.compose.material3.BottomAppBar#85/slot:actions,dev.keliver.compose.material3.BottomAppBar#86,dev.keliver.compose.material3.NavigationBar#87,dev.keliver.compose.material3.SwipeToDismissBox#111/slot:backgroundContent,dev.keliver.compose.material3.SwipeToDismissBox#111/slot:content
+  alignmentLine: Code (HorizontalAlignmentLine)
+M paddingFromBaseline#104 .paddingFromBaseline
+  top: Dp (Dp)
+  bottom: Dp (Dp)
+M paddingFromBaseline#105 .paddingFromBaseline
+  top: TextUnit (TextUnit)
+  bottom: TextUnit (TextUnit)
+M paddingFrom#106 .paddingFrom
+  alignmentLine: Code (AlignmentLine)
+  before: Dp (Dp)
+  after: Dp (Dp)
+M paddingFrom#107 .paddingFrom
+  alignmentLine: Code (AlignmentLine)
+  before: TextUnit (TextUnit)
+  after: TextUnit (TextUnit)
 M menuAnchor#1 .menuAnchor scopes=dev.keliver.compose.material3.ExposedDropdownMenuBox#12
   type: Code (ExposedDropdownMenuAnchorType)
   enabled: Bool (Boolean)

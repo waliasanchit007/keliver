@@ -1981,6 +1981,28 @@
     <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
     <property name="roleIsDefault" type="kotlin.Boolean" />
   </modifier>
+  <modifier tag="102" type="dev.keliver.compose.core.GenRowScopeAlignByBaseline1" />
+  <modifier tag="103" type="dev.keliver.compose.core.GenRowScopeAlignBy1">
+    <property name="alignmentLine" type="dev.keliver.compose.wire.CallRecordWire" />
+  </modifier>
+  <modifier tag="104" type="dev.keliver.compose.core.GenPaddingFromBaseline1">
+    <property name="bottom" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="top" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="105" type="dev.keliver.compose.core.GenPaddingFromBaseline2">
+    <property name="bottom" type="dev.keliver.compose.ui.unit.TextUnit" />
+    <property name="top" type="dev.keliver.compose.ui.unit.TextUnit" />
+  </modifier>
+  <modifier tag="106" type="dev.keliver.compose.core.GenPaddingFrom1">
+    <property name="after" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="alignmentLine" type="dev.keliver.compose.wire.CallRecordWire" />
+    <property name="before" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="107" type="dev.keliver.compose.core.GenPaddingFrom2">
+    <property name="after" type="dev.keliver.compose.ui.unit.TextUnit" />
+    <property name="alignmentLine" type="dev.keliver.compose.wire.CallRecordWire" />
+    <property name="before" type="dev.keliver.compose.ui.unit.TextUnit" />
+  </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="label" type="kotlin.String" />
     <property name="param" type="kotlin.String" />

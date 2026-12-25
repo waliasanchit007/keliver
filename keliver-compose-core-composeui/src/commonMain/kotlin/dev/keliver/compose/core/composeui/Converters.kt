@@ -166,6 +166,24 @@ private fun Widget<*>.drawsOneTab(): Boolean = this is ComposeUiGenTab1 || this 
 @RedwoodCodegenApi
 public fun TextUnit.asLineHeight(): TextUnit = if (this != TextUnit.Unspecified && value < 0f) TextUnit.Unspecified else this
 
+/** Further than any screen reaches; Compose throws while it lays out on a size it cannot represent (inside a scroll nothing else limits it). */
+private const val MAX_BASELINE_DISTANCE = 100_000f
+
+/** A distance of `paddingFrom`/`paddingFromBaseline` a layout can hold. `Unspecified` (NaN) stays, and Compose refuses a negative one itself. */
+@RedwoodCodegenApi
+public fun Dp.asBaselineDistance(): Dp = if (value > MAX_BASELINE_DISTANCE) Dp(MAX_BASELINE_DISTANCE) else this
+
+/** The same in text units. Compose throws while it lays out on an `em`, which has no size outside a text: left out, and reported once. */
+@RedwoodCodegenApi
+public fun TextUnit.asBaselineDistance(): TextUnit = when {
+  isEm -> {
+    reportMismatchOnce("paddingFrom: a distance in em has no size outside a text; use sp or dp. Left out")
+    TextUnit.Unspecified
+  }
+  isSp && value > MAX_BASELINE_DISTANCE -> MAX_BASELINE_DISTANCE.sp
+  else -> this
+}
+
 @Composable
 @RedwoodCodegenApi
 public fun K_Color.toCompose(): Color {

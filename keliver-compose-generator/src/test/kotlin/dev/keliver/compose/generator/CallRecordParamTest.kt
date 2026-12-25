@@ -150,7 +150,7 @@ class CallRecordParamTest {
     assertTrue("cannot cross to the host in this version of the generated API" !in Regex("""'(in|out)putTransformation': [^.]*\.""").findAll(guest).joinToString { it.value })
   }
 
-  /** A modifier's or a nullable call-record parameter is not generated: dropped, with its own message. */
+  /** A modifier's defaulted or a nullable call-record parameter is not generated: dropped, with its own message. */
   @Test fun onlyAWidgetsNonNullParameterCrosses() {
     TypeMap.callRecord += "androidx.compose.foundation.text.KeyboardOptions"
     val record = TypeRef("androidx.compose.foundation.text.KeyboardOptions")
@@ -169,6 +169,9 @@ class CallRecordParamTest {
     assertEquals(DefaultCase.EXPRESSION, widget.defaultCase)
     assertEquals("dev.keliver.compose.wire.CallRecordWire?", TypeMap.wireType(record, nullable = true))
     assertEquals("dev.keliver.compose.internal.callRecordWire(a)", TypeMap.sendExpr(record, "a"))
+    // §52: a modifier's REQUIRED one crosses (`paddingFrom(alignmentLine)`); the host leaves the modifier off when it cannot make it.
+    val required = decl(MODIFIER, record).copy(params = listOf(ParamInfo("a", record, hasDefault = false, defaultText = null)))
+    assertEquals(ParamKind.VALUE, classify(required).single().kind)
     for (c in listOf(classify(decl(MODIFIER, record)).single(), classify(decl("kotlin.Unit", record.copy(nullable = true))).single())) {
       assertEquals(ParamKind.DROP, c.kind)
       assertEquals(CALL_RECORD_ELSEWHERE, c.reason)

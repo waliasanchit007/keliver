@@ -157,7 +157,8 @@ class CorpusEmitTest {
       // U76 (core level 36): the three TextFieldValue fields join, exempt (hand samples): 28 none.
       // Dialog and the two Popups (core level 37, §51) join, full (3); a Popup takes a position provider, so the four
       // TooltipDefaults.remember*PositionProvider factories are sampled in core now and no longer exempt: 313 full, 24 none.
-      listOf(313, 16, 0, 24),
+      // Baselines (core level 39, §52): alignByBaseline, alignBy, two paddingFromBaseline and two paddingFrom join (full): 319.
+      listOf(319, 16, 0, 24),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

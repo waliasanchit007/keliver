@@ -242,7 +242,13 @@
     "androidx.compose.foundation.layout.mandatorySystemGesturesPadding()",
     "androidx.compose.ui.window.Dialog(onDismissRequest,properties,content)",
     "androidx.compose.ui.window.Popup(alignment,offset,onDismissRequest,properties,content)",
-    "androidx.compose.ui.window.Popup(popupPositionProvider,onDismissRequest,properties,content)"
+    "androidx.compose.ui.window.Popup(popupPositionProvider,onDismissRequest,properties,content)",
+    "androidx.compose.foundation.layout.RowScope#alignByBaseline()",
+    "androidx.compose.foundation.layout.RowScope#alignBy(alignmentLine)",
+    "androidx.compose.foundation.layout.paddingFromBaseline(top:Dp,bottom)",
+    "androidx.compose.foundation.layout.paddingFromBaseline(top:TextUnit,bottom)",
+    "androidx.compose.foundation.layout.paddingFrom(alignmentLine,before:Dp,after)",
+    "androidx.compose.foundation.layout.paddingFrom(alignmentLine,before:TextUnit,after)"
   ],
   "animated": [
     "androidx.compose.ui.draw.alpha(alpha)",
@@ -303,7 +309,11 @@
     {"match": ["androidx.compose.ui.layout.Layout", "androidx.compose.ui.layout.SubcomposeLayout"], "kind": "never",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
     {"match": ["androidx.compose.ui.layout.layout", "androidx.compose.ui.layout.layoutId"], "kind": "never",
-     "message": "Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component."},
+     "message": "Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, paddingFromBaseline, size or offset, Row/Column/Box with weight and align, or an app component."},
+    {"match": ["androidx.compose.foundation.layout.alignBy"], "kind": "never",
+     "message": "alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. Use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline) in a Row or FlowRow; in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component."},
+    {"match": ["androidx.compose.ui.layout.VerticalAlignmentLine"], "types": ["androidx.compose.ui.layout.VerticalAlignmentLine"], "kind": "never",
+     "message": "Compose has no vertical alignment line of its own, and one of yours is measured on the host. Use align(Alignment.Start), CenterHorizontally or End in a Column; otherwise an app component."},
     {"match": ["androidx.compose.ui.input.pointer.pointerInput"], "kind": "never",
      "message": "raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."},
     {"match": ["androidx.compose.foundation.gestures.detect*Gestures", "androidx.compose.foundation.gestures.detect*Gesture", "androidx.compose.foundation.gestures.awaitEachGesture", "androidx.compose.foundation.gestures.awaitFirstDown"], "kind": "never",
@@ -337,6 +347,8 @@
      "message": "a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window."}
   ],
   "extraStubs": [
+    {"name": "androidx.compose.ui.layout.HorizontalAlignmentLine", "kind": "fun", "params": ["merger"], "message": "an alignment line of your own is measured on the host, by a layout of your own. Use FirstBaseline or LastBaseline, or an app component."},
+    {"name": "androidx.compose.ui.layout.VerticalAlignmentLine", "kind": "fun", "params": ["merger"], "message": "an alignment line of your own is measured on the host, by a layout of your own. In a Column use align(Alignment.Start), CenterHorizontally or End; otherwise an app component."},
     {"name": "androidx.compose.ui.platform.LocalContext", "kind": "val", "message": "LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
     {"name": "androidx.compose.ui.platform.LocalView", "kind": "val", "message": "LocalView is an Android View, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
     {"name": "androidx.compose.ui.platform.LocalConfiguration", "kind": "val", "message": "LocalConfiguration is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
@@ -522,6 +534,8 @@
     "androidx.compose.foundation.text.KeyboardOptions",
     "androidx.compose.foundation.text.input.TextObfuscationMode",
     "androidx.compose.ui.text.input.VisualTransformation",
+    "androidx.compose.ui.layout.AlignmentLine",
+    "androidx.compose.ui.layout.HorizontalAlignmentLine",
     "androidx.compose.material3.FabPosition",
     "androidx.compose.material3.NavigationItemIconPosition",
     "androidx.compose.material3.TooltipAnchorPosition"

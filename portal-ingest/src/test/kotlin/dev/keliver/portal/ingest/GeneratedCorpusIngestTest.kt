@@ -149,7 +149,8 @@ class GeneratedCorpusIngestTest {
       // Dialog and Popup join (design §51): + 10 functions and 28 widgets. Four explicit samples stay RawCode on known causes: a Dialog's
       // `onDismissRequest = { }` is not an action (151 -> 153), and a Popup that passes everything matches neither overload (52 -> 54: its
       // `offset`, an IntOffset, is not in the value table, or the same `{ }`).
-      functions = 492,
+      // Baselines (§52): + the ten samples of alignByBaseline, alignBy, paddingFromBaseline and paddingFrom: 30 widgets, no new RawCode.
+      functions = 502,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
@@ -165,7 +166,7 @@ class GeneratedCorpusIngestTest {
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
       // MS4-29 (slot parameter): Scaffold's two samples (S286, S287) read their `{ padding -> Column(Modifier.padding(padding)) { … } }`
       // content: widgets 1093 -> 1101, "is outside the Compose ingest subset" 2 -> 0.
-      widgets = 1235,
+      widgets = 1265,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not an action" to 153,

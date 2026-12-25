@@ -128,10 +128,8 @@ compose.ui.graphics.TileMode values
 compose.ui.graphics.Vertices stub
 compose.ui.graphics.drawscope.DrawStyle values
 compose.ui.graphics.drawscope.Stroke values
-compose.ui.layout.AlignmentLine stub
 compose.ui.layout.ContentScale values
 compose.ui.layout.FixedScale stub
-compose.ui.layout.HorizontalAlignmentLine stub
 compose.ui.layout.ScaleFactor stub
 compose.ui.layout.SubcomposeSlotReusePolicy stub
 compose.ui.layout.WindowInsetsRulers stub

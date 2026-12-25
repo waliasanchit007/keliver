@@ -1601,6 +1601,17 @@ class Emitter(
   }
 
   /**
+   * `paddingFrom` and `paddingFromBaseline` (§52) read their distances while the host lays out, where [modifierCall]'s
+   * `harmlessModifier` cannot catch what Compose refuses: an `em`, and a size no layout can have. The suffix keeps both out.
+   */
+  private fun baselineRange(d: DeclInfo, t: TypeRef, imports: MutableSet<String>): String {
+    val distance = t.fq == "androidx.compose.ui.unit.Dp" || t.fq == "androidx.compose.ui.unit.TextUnit"
+    if (!distance || d.pkg != "androidx.compose.foundation.layout" || !d.name.startsWith("paddingFrom")) return ""
+    imports += "dev.keliver.compose.core.composeui.asBaselineDistance"
+    return ".asBaselineDistance()"
+  }
+
+  /**
    * The range a count must be in, as a suffix of its local: Compose refuses the others while it composes (a `require`), and a
    * released host cannot be patched, so the host clamps what a bundle sent. `minLines` follows `maxLines` in every declaration.
    */
@@ -1839,10 +1850,10 @@ class Emitter(
               "val $n: ${t.fq}<${t.args.joinToString(", ") { it.fq }}>? = " +
                 "if (e.${n}IsDefault) ${c.param.defaultText} else if (e.$n.isExplicitNull()) null else e.$n$conv"
             } else {
-              "val $n = (if (e.${n}IsDefault) ${c.param.defaultText} else e.$n$conv)$anim"
+              "val $n = (if (e.${n}IsDefault) ${c.param.defaultText} else e.$n$conv${baselineRange(d, t, imports)})$anim"
             }
           } else {
-            locals += "val $n = e.$n$conv$anim"
+            locals += "val $n = e.$n$conv${baselineRange(d, t, imports)}$anim"
           }
           args += "$n = $n"
         }

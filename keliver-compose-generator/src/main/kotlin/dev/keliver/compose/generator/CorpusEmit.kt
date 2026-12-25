@@ -321,6 +321,9 @@ class CorpusEmitter(
       "kotlin.Char" -> arg("'*'")
       // MS4-18 slice 2: Scaffold's floating action button position (a call record of the values lock).
       "androidx.compose.material3.FabPosition" -> arg("FabPosition.Center", "androidx.compose.material3.FabPosition")
+      // §52: the lines `alignBy` and `paddingFrom` take (call records of the values lock).
+      "androidx.compose.ui.layout.AlignmentLine", "androidx.compose.ui.layout.HorizontalAlignmentLine" ->
+        arg("FirstBaseline", "androidx.compose.ui.layout.FirstBaseline")
       // MS4-17h (§40): call records a `*Defaults` factory's and a scoped modifier's argument take.
       "androidx.compose.material3.TooltipAnchorPosition" -> arg("TooltipAnchorPosition.Above", "androidx.compose.material3.TooltipAnchorPosition")
       "androidx.compose.material3.ExposedDropdownMenuAnchorType" ->
@@ -458,6 +461,11 @@ class CorpusEmitter(
   private fun label(decl: DeclInfo): String = decl.spec.substringAfterLast('.').let { s -> ((decl.owner ?: decl.widgetReceiver?.simpleName)?.let { "$it." } ?: "") + decl.name + s.substringAfter('(', "").let { "($it" } }
     .replace("androidx.compose.", "")
 
+  /** Whether a call without the optional parameters fits [other] as well: the same name and parameters, optional ones of other types. */
+  private fun DeclInfo.twinOf(other: DeclInfo): Boolean = pkg == other.pkg && name == other.name && owner == other.owner && receiver == other.receiver &&
+    params.any { it.hasDefault } && params.size == other.params.size &&
+    params.zip(other.params).all { (a, b) -> a.name == b.name && a.hasDefault == b.hasDefault && (a.hasDefault || a.type == b.type) }
+
   /** The sample of [decl] with [params] as arguments; null with the reason when it cannot be written. */
   private fun write(decl: DeclInfo, mode: String, wanted: List<Classified>, extraImports: Set<String> = emptySet(), override: Map<String, Arg> = emptyMap()): Pair<Sample?, String> {
     val args = mutableListOf<Pair<String, Arg>>()
@@ -510,7 +518,10 @@ class CorpusEmitter(
       // Design §46: a widget's `interactionSource` has no value a sample could write (InteractionSourceTest covers it).
       val crossing = p.params.filter { it.kind != ParamKind.DROP && !(it.kind == ParamKind.CONST && p.decl.kind == DeclKind.WIDGET) }
       val required = crossing.filter { !it.param.hasDefault }
-      val (defaults, why) = write(decl, "defaults", required)
+      // Two overloads that differ in the type of their optional parameters only (`paddingFrom` in Dp and in TextUnit, §52): a call with
+      // the required ones alone fits both, in Compose too, so the defaults sample gives the first optional one.
+      val needed = if (generated.any { it.decl !== decl && it.decl.twinOf(decl) }) required + crossing.first { it.param.hasDefault } else required
+      val (defaults, why) = write(decl, "defaults", needed)
       if (defaults == null) {
         rows += Row(api, kind, Support.NONE, emptyList(), why)
         continue

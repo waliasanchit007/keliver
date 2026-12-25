@@ -230,6 +230,7 @@ class CorpusTest {
         "and compares them pixel by pixel (MS4-17b)"
       val window = "`usePlatformDefaultWidth = false` changes nothing for content narrower than the platform's width; WindowsAndDatesTest compares a " +
         "full-width dialog pixel by pixel (design section 51)"
+      val baseline = "the sample's box holds no text, so it has no baseline to pad from; BaselinesTest draws all four overloads on text and compares them pixel by pixel (§52)"
       mapOf(
         "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "$window; and a padding with no background moves nothing in a dialog that " +
           "centres its content",
@@ -252,6 +253,10 @@ class CorpusTest {
         "horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit" to scroll,
         "onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit" to semantic,
         "onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit" to semantic,
+        "paddingFrom(alignmentLine,before:Dp,after)#explicit" to baseline,
+        "paddingFrom(alignmentLine,before:TextUnit,after)#explicit" to baseline,
+        "paddingFromBaseline(top:Dp,bottom)#explicit" to baseline,
+        "paddingFromBaseline(top:TextUnit,bottom)#explicit" to baseline,
         "selectable(selected,enabled,role,interactionSource,onClick)#explicit" to semantic,
         "toggleable(value,enabled,role,interactionSource,onValueChange)#explicit" to semantic,
         "triStateToggleable(state,enabled,role,interactionSource,onClick)#explicit" to semantic,
