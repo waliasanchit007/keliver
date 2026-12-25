@@ -83,7 +83,8 @@ class ScreenNeedsNoOptInTest {
       path.lineTo(10f, 0f)
       path.cubicTo(1f, 2f, 3f, 4f, 5f, 6f)
       path.addOval(Rect(0f, 0f, 4f, 4f))
-      path.addRoundRect(RoundRect(0f, 0f, 8f, 8f, CornerRadius(2f, 2f)))
+      path.addRoundRect(RoundRect(0f, 0f, 8f, 8f, CornerRadius.Zero.copy(x = 2f)))
+      path.addRoundRect(RoundRect(0f, 0f, 8f, 8f, 2f, 2f))
       path.transform(Matrix())
       path.addPath(path, Offset(1f, 1f))
       path.close()
@@ -176,8 +177,8 @@ class ScreenNeedsNoOptInTest {
     import dev.keliver.compose.ui.semantics.semantics
     import dev.keliver.compose.ui.semantics.stateDescription
 
-    fun SemanticsPropertyReceiver.half() {
-      progressBarRangeInfo = ProgressBarRangeInfo(0.5f, 0f..1f)
+    fun SemanticsPropertyReceiver.busy() {
+      progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
     }
 
     fun described(): Modifier = Modifier.semantics(mergeDescendants = true) {
@@ -188,7 +189,7 @@ class ScreenNeedsNoOptInTest {
       liveRegion = LiveRegionMode.Polite
       collectionInfo = CollectionInfo(1, 2)
       heading()
-      half()
+      busy()
       onClick("open") { true }
     }
     """,
@@ -221,7 +222,8 @@ class ScreenNeedsNoOptInTest {
     )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     for (line in 5..8) {
-      assertTrue(Regex("""Screen\.kt:$line:.*Keliver's generated API uses this to talk to the host""").containsMatchIn(text), "line $line: $text")
+      // The compiler writes a message's first letter small.
+      assertTrue(Regex("""Screen\.kt:$line:.*[Kk]eliver's generated API uses this to talk to the host""").containsMatchIn(text), "line $line: $text")
     }
   }
 }
