@@ -129,7 +129,7 @@ public fun Snackbar(
   )
 }
 
-/** What the host said of a message that is not one of the app's own objects (`showSnackbar("Saved")`). */
+/** A message given as text (`showSnackbar("Saved")`), or what the host said of one this guest did not send. */
 private data class PlainSnackbarVisuals(
   override val message: String,
   override val actionLabel: String?,
@@ -153,7 +153,7 @@ private class ShownSnackbarData(
 }
 
 /**
- * The guest's half of a `SnackbarHostState`'s `currentSnackbarData`, and of `showSnackbar(visuals)`. An app's own [SnackbarVisuals] stays
+ * The guest's half of a `SnackbarHostState`'s `currentSnackbarData`, and of both `showSnackbar`s. A message's [SnackbarVisuals] stays
  * here under a number, which crosses with its four values; the host names the message on show, and by that number the app's object is
  * found again. [field], [performAction] and [dismiss] are the lock's tags.
  */
@@ -189,6 +189,10 @@ internal class ShownSnackbars(
     remote.send(member, buildJsonObject { put("k", JsonPrimitive(key)) })
   }
 
+  /** A message given as text: it has a name of its own too, so that two that say the same are two. */
+  suspend fun show(member: Int, message: String, actionLabel: String?, withDismissAction: Boolean, duration: SnackbarDuration): SnackbarResult =
+    show(member, PlainSnackbarVisuals(message, actionLabel, withDismissAction, duration))
+
   suspend fun show(member: Int, visuals: SnackbarVisuals): SnackbarResult {
     // The last message may still be read while it leaves: its object goes when the next one comes.
     val shown = ((remote.peek(field) as? JsonObject)?.get("k") as? JsonPrimitive)?.contentOrNull
@@ -216,5 +220,5 @@ internal class ShownSnackbars(
   }
 }
 
-/** The start of the name of a message that is an app's own object; the host's name of any other message starts otherwise. */
+/** The start of the name of a message this guest sent; the host's name of any other message starts otherwise. */
 private const val OWN = "g:"

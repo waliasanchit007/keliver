@@ -401,9 +401,12 @@ class Config(
  * See [Config.handWrittenMembers]: member [key] of the remote object [owner] (a field's name, a command's `name(p:Type,…)`, or the member
  * of a field's value, `currentSnackbarData.dismiss()`), recorded in the lock as [type]. [guest] is its text in the guest's class (null:
  * another member's text uses it); [read] is the host's expression for a field, [invoke] the one for a command, over `state` and `args`.
- * `{tag}` in a text is the member's lock tag, `{tag:<key>}` another's.
+ * `{tag}` in a text is the member's lock tag, `{tag:<key>}` another's. With neither, [guest] takes the place of the guest's text of a
+ * command that crosses, and the host keeps the generated one.
  */
-data class HandWrittenMember(val owner: String, val key: String, val type: String, val guest: String?, val read: String?, val invoke: String?)
+data class HandWrittenMember(val owner: String, val key: String, val type: String, val guest: String?, val read: String?, val invoke: String?) {
+  val guestOnly: Boolean get() = read == null && invoke == null
+}
 
 /** See [Config.corpusCoveredBy]: [spec]'s samples are [samples] (ids, `#defaults` and `#explicit`) in the test [by]. */
 data class CorpusCoveredBy(val spec: String, val by: String, val samples: List<String>)
