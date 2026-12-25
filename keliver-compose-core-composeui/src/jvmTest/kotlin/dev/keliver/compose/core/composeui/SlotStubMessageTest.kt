@@ -180,7 +180,6 @@ class SlotStubMessageTest {
     val (code, text) = compile(
       """
       import androidx.compose.runtime.Composable
-      import androidx.compose.runtime.remember
       import dev.keliver.compose.material3.TextField
       import dev.keliver.compose.ui.text.AnnotatedString
       import dev.keliver.compose.ui.text.input.OffsetMapping
@@ -201,7 +200,7 @@ class SlotStubMessageTest {
         )
       }
       @Composable fun Screen() {
-        val quoted = remember { VisualTransformation { TransformedText(it, OffsetMapping.Identity) } }
+        val quoted = VisualTransformation { TransformedText(it, OffsetMapping.Identity) }
         TextField(value = "", onValueChange = { }, visualTransformation = Shout())
         TextField(value = "", onValueChange = { }, visualTransformation = Phone)
         TextField(value = "", onValueChange = { }, visualTransformation = quoted)

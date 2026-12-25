@@ -62,7 +62,15 @@ object DateDigits : VisualTransformation {
 
   override fun filter(text: AnnotatedString): TransformedText {
     val digits = text.text
-    val separators = { offset: Int -> if (offset < 2) 0 else if (offset < 4) 1 else 2 }
+    val separators = { offset: Int ->
+      if (offset < 2) {
+        0
+      } else if (offset < 4) {
+        1
+      } else {
+        2
+      }
+    }
     val typed = buildString {
       digits.forEachIndexed { index, c ->
         if (index == 2 || index == 4) append('/')
@@ -78,7 +86,13 @@ object DateDigits : VisualTransformation {
       object : OffsetMapping {
         override fun originalToTransformed(offset: Int): Int = (offset + separators(offset)).coerceAtMost(shown.length)
         override fun transformedToOriginal(offset: Int): Int {
-          val before = if (offset < 3) 0 else if (offset < 6) 1 else 2
+          val before = if (offset < 3) {
+            0
+          } else if (offset < 6) {
+            1
+          } else {
+            2
+          }
           return (offset - before).coerceIn(0, digits.length)
         }
       },
@@ -89,6 +103,7 @@ object DateDigits : VisualTransformation {
 /** `1234567.5` as `$1,234,567.5`: every digit typed moves the separators. */
 private fun amount() = VisualTransformation { text ->
   val whole = text.text.substringBefore('.').length
+
   // The separators before the original offset.
   fun separators(offset: Int) = (0 until minOf(offset, whole)).count { it > 0 && (whole - it) % 3 == 0 }
   val shown = buildString {
