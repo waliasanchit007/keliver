@@ -5033,6 +5033,5 @@ form, so it waits for a screen that needs it.
 composed by the app) is a compile error with the reason. So is `rememberAnimatedVectorPainter`; `AnimatedImageVector` is not declared,
 so its import does not resolve. Reading `root` of an icon of the host's (`Icons.Filled.Home.root`) throws with the reason:
 its paths are in the host. The editor's canvas does not draw an own icon, since Kotlin code of the app's makes it: the element stays
-as code with that reason, and the device and the compiled preview draw it. The gatea profile (the Gate A prototype) draws the placeholder.
-
+as code with that reason, and the device and the compiled preview draw it.
 **What an app author must write that Compose does not have: nothing.**
