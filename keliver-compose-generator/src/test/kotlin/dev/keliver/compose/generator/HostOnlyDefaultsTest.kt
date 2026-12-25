@@ -88,7 +88,7 @@ class HostOnlyDefaultsTest {
   @Test fun coilsFallbackCrossesWithItsExplicitNull() {
     val guest = File("../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/coil3/compose/Generated.kt").readText()
     assertTrue("fallback: dev.keliver.compose.ui.graphics.painter.Painter? = error," in guest)
-    assertTrue("(fallback ?: dev.keliver.compose.ui.graphics.painter.Painter.ExplicitNull)" in guest)
+    assertTrue("(fallback?.atThisPlace(here) ?: dev.keliver.compose.ui.graphics.painter.Painter.ExplicitNull)" in guest)
   }
 
   /**
