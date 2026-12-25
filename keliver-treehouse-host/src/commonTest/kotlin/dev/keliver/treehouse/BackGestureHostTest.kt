@@ -49,7 +49,6 @@ import kotlinx.coroutines.test.runTest
  */
 class BackGestureHostTest {
   private val log = mutableListOf<String>()
-  private val platform = FakeOnBackPressedDispatcher(EventLog())
 
   private fun event(progress: Float) = BackGestureEvent(progress, BackGestureEvent.EDGE_LEFT)
 
@@ -117,31 +116,7 @@ class BackGestureHostTest {
     asksForGestures: Boolean,
     test: TestScope.(callback: OnBackPressedCallback, registration: CancellableService) -> Unit,
   ) = runTest {
-    val dispatchers = FakeDispatchers(ui = StandardTestDispatcher(testScheduler), zipline = StandardTestDispatcher(testScheduler))
-    val appScope = CoroutineScope(dispatchers.ui)
-    val updates = MutableSharedFlow<CodeSession<GuestService>>()
-    val codeHost = object : CodeHost<GuestService>(dispatchers, appScope, EventListener.NONE, MemoryStateStore()) {
-      override fun codeUpdatesFlow(eventListenerFactory: EventListener.Factory): Flow<CodeSession<GuestService>> = updates
-    }
-    val service = GuestService(asksForGestures)
-    val content = TreehouseAppContent(codeHost, dispatchers, { it.ui }, LeakDetector.none())
-    codeHost.start()
-    runCurrent()
-    content.preload(platform, MutableStateFlow(UiConfiguration()))
-    updates.emit(Session(dispatchers, appScope, service))
-    runCurrent()
-
-    test(platform.callbacks.single(), service.registration)
-
-    codeHost.stop()
-    runCurrent()
-    appScope.cancel()
-  }
-
-  private inner class GuestService(asksForGestures: Boolean) : AppService {
-    override val appLifecycle: AppLifecycle get() = error("unused")
     lateinit var registration: CancellableService
-
     val ui = object : ZiplineTreehouseUi {
       override fun start(host: ZiplineTreehouseUi.Host) {
         registration = if (asksForGestures) host.addOnBackGestureCallback(callback) else host.addOnBackPressedCallback(callback)
@@ -149,6 +124,7 @@ class BackGestureHostTest {
 
       override fun sendEvent(event: Event) = Unit
     }
+    onAHost(ui) { test(it, registration) }
   }
 
   private val callback = object : OnBackGestureCallbackService {
@@ -171,35 +147,63 @@ class BackGestureHostTest {
     }
   }
 
-  private class Session(
-    dispatchers: TreehouseDispatchers,
-    appScope: CoroutineScope,
-    service: GuestService,
-  ) : CodeSession<GuestService>(dispatchers, Publisher(), appScope, service) {
-    override val hostProtocol: HostProtocol get() = error("the guest sends no changes")
-    override val guestProtocolVersion: RedwoodVersion get() = hostRedwoodVersion
+}
 
-    override fun ziplineStart() = Unit
-
-    override fun ziplineStop() = Unit
-
-    override fun newServiceScope() = object : ServiceScope<GuestService> {
-      override fun apply(appService: GuestService) = appService
-
-      override fun close() = Unit
-    }
+/** Shows [ui] in a real [TreehouseAppContent] and runs [test] with the one back callback it registered with the platform. */
+internal suspend fun TestScope.onAHost(ui: ZiplineTreehouseUi, test: suspend (callback: OnBackPressedCallback) -> Unit) {
+  val platform = FakeOnBackPressedDispatcher(EventLog())
+  val dispatchers = FakeDispatchers(ui = StandardTestDispatcher(testScheduler), zipline = StandardTestDispatcher(testScheduler))
+  val appScope = CoroutineScope(dispatchers.ui)
+  val updates = MutableSharedFlow<CodeSession<UiService>>()
+  val codeHost = object : CodeHost<UiService>(dispatchers, appScope, EventListener.NONE, MemoryStateStore()) {
+    override fun codeUpdatesFlow(eventListenerFactory: EventListener.Factory): Flow<CodeSession<UiService>> = updates
   }
+  val content = TreehouseAppContent(codeHost, dispatchers, { it.ui }, LeakDetector.none())
+  codeHost.start()
+  runCurrent()
+  content.preload(platform, MutableStateFlow(UiConfiguration()))
+  updates.emit(Session(dispatchers, appScope, UiService(ui)))
+  runCurrent()
 
-  private class Publisher : EventPublisher {
-    override val ziplineEventListener = ZiplineEventListener.NONE
-    override val widgetProtocolMismatchHandler = ProtocolMismatchHandler.Throwing
+  test(platform.callbacks.single())
 
-    override fun onUnknownEvent(widgetTag: WidgetTag, tag: EventTag) = Unit
+  codeHost.stop()
+  runCurrent()
+  appScope.cancel()
+}
 
-    override fun onUnknownEventNode(id: Id, tag: EventTag) = Unit
+private class UiService(val ui: ZiplineTreehouseUi) : AppService {
+  override val appLifecycle: AppLifecycle get() = error("unused")
+}
 
-    override fun onUncaughtException(exception: Throwable) = throw exception
+private class Session(
+  dispatchers: TreehouseDispatchers,
+  appScope: CoroutineScope,
+  service: UiService,
+) : CodeSession<UiService>(dispatchers, Publisher(), appScope, service) {
+  override val hostProtocol: HostProtocol get() = error("the guest sends no changes")
+  override val guestProtocolVersion: RedwoodVersion get() = hostRedwoodVersion
+
+  override fun ziplineStart() = Unit
+
+  override fun ziplineStop() = Unit
+
+  override fun newServiceScope() = object : ServiceScope<UiService> {
+    override fun apply(appService: UiService) = appService
 
     override fun close() = Unit
   }
+}
+
+private class Publisher : EventPublisher {
+  override val ziplineEventListener = ZiplineEventListener.NONE
+  override val widgetProtocolMismatchHandler = ProtocolMismatchHandler.Throwing
+
+  override fun onUnknownEvent(widgetTag: WidgetTag, tag: EventTag) = Unit
+
+  override fun onUnknownEventNode(id: Id, tag: EventTag) = Unit
+
+  override fun onUncaughtException(exception: Throwable) = throw exception
+
+  override fun close() = Unit
 }

@@ -132,6 +132,15 @@ android {
   }
 }
 
+// BackGestureZiplineTest loads the fixture guest's development build into a real Zipline, as
+// keliver-bridge-fixture's RoundTripTest does (its build.gradle).
+def fixtureGuestDir = project(':keliver-bridge-fixture-guest').layout.buildDirectory.dir('zipline/Development')
+tasks.named('jvmTest') {
+  dependsOn(':keliver-bridge-fixture-guest:compileDevelopmentExecutableKotlinJsZipline')
+  inputs.dir(fixtureGuestDir).withPropertyName('fixtureGuest').withPathSensitivity(PathSensitivity.RELATIVE)
+  doFirst { systemProperty('keliver.fixtureGuestDir', fixtureGuestDir.get().asFile.absolutePath) }
+}
+
 // The host's baseline profile (src/androidMain/baseline-prof.txt, see HostBaselineProfileTest) only
 // helps if the published AAR carries it: AGP merges an AAR's root `baseline-prof.txt` into the app's
 // profile. This fails `check` if the release AAR stops carrying it or drops a rule (for example
