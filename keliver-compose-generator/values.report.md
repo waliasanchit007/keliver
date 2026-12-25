@@ -2,10 +2,10 @@
 
 Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).
 
-- 226 mirrored types, 718 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
-- 322 readable constructor-backed properties; 189 property error stubs (computed by Compose on the host)
+- 226 mirrored types, 719 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
+- 325 readable constructor-backed properties; 186 property error stubs (computed by Compose on the host)
 
-## What a screen names (33)
+## What a screen names (31)
 
 The mirrored types without `@KeliverGeneratedApi`. Every other one has the marker, as its top-level producers have: a screen uses `dev.keliver.compose`'s own type of that name.
 
@@ -17,18 +17,16 @@ The mirrored types without `@KeliverGeneratedApi`. Every other one has the marke
 - `androidx.compose.material3.TooltipAnchorPosition`: a parameter of the widget API
 - `androidx.compose.ui.autofill.ContentDataType`: a parameter of the widget API
 - `androidx.compose.ui.autofill.ContentType`: a parameter of the widget API
-- `androidx.compose.ui.geometry.CornerRadius`: `RoundRect` makes it
-- `androidx.compose.ui.geometry.RoundRect`: `Path.addRoundRect` takes it
-- `androidx.compose.ui.graphics.BlurEffect`: a `RenderEffect`
+- `androidx.compose.ui.graphics.BlurEffect`: a parameter of the widget API
 - `androidx.compose.ui.graphics.ClipOp`: a parameter of the widget API
 - `androidx.compose.ui.graphics.CompositingStrategy`: a parameter of the widget API
 - `androidx.compose.ui.graphics.LayerOutsets`: a parameter of the widget API
-- `androidx.compose.ui.graphics.Matrix`: `Path.transform` and `DrawTransform.transform` take it
-- `androidx.compose.ui.graphics.OffsetEffect`: a `RenderEffect`
+- `androidx.compose.ui.graphics.Matrix`: a parameter of the widget API
+- `androidx.compose.ui.graphics.OffsetEffect`: a parameter of the widget API
 - `androidx.compose.ui.graphics.PaintingStyle`: a parameter of the widget API
 - `androidx.compose.ui.graphics.PathOperation`: a parameter of the widget API
 - `androidx.compose.ui.graphics.PointMode`: a parameter of the widget API
-- `androidx.compose.ui.graphics.RenderEffect`: `graphicsLayer { renderEffect = … }` takes it
+- `androidx.compose.ui.graphics.RenderEffect`: a parameter of the widget API
 - `androidx.compose.ui.graphics.TileMode`: `BlurEffect` takes it
 - `androidx.compose.ui.graphics.TransformOrigin`: a parameter of the widget API
 - `androidx.compose.ui.graphics.VertexMode`: a parameter of the widget API
@@ -50,7 +48,7 @@ The mirrored types without `@KeliverGeneratedApi`. Every other one has the marke
 - `androidx.compose.ui.text.AnnotatedString#flatMapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,List<AnnotatedString.Range<AnnotatedString.Annotation>>>)`
 - `androidx.compose.ui.text.AnnotatedString#mapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,AnnotatedString.Range<AnnotatedString.Annotation>>)`
 
-### a required parameter's type has no producer (70)
+### a required parameter's type has no producer (69)
 
 - `androidx.compose.animation.SplineBasedFloatDecayAnimationSpec#<init>(density:Density)`
 - `androidx.compose.animation.core.PathEasing#<init>(path:Path)`
@@ -94,7 +92,6 @@ The mirrored types without `@KeliverGeneratedApi`. Every other one has the marke
 - `androidx.compose.ui.layout.VerticalAlignmentLine#<init>(merger:Function2<Int,Int,Int>)`
 - `androidx.compose.ui.layout.onVisibilityChangedNode(minDurationMs:Long,minFractionVisible:Float,viewportBounds:LayoutBoundsHolder?,callback:Function1<Boolean,Unit>)`
 - `androidx.compose.ui.semantics.CustomAccessibilityAction#<init>(label:String,action:Function0<Boolean>)`
-- `androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,constraints:Constraints,density:Density,fontFamilyResolver:FontFamily.Resolver,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,overflow:TextOverflow)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,ellipsis:Boolean,width:Float,density:Density,resourceLoader:Font.ResourceLoader)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,width:Float,density:Density,fontFamilyResolver:FontFamily.Resolver,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,ellipsis:Boolean)`

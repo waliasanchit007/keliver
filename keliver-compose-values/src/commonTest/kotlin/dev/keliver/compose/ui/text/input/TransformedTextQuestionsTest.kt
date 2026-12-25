@@ -35,7 +35,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** What the guest asks an author's `filter`, how often, and what of the answers it sends (design §58). */
+/** What the guest asks an author's `filter`, how often, and what of the answers it sends (design §59). */
 class TransformedTextQuestionsTest {
   /** Groups of [size] with a space between them. */
   private class Groups(val size: Int) : VisualTransformation {
@@ -96,10 +96,86 @@ class TransformedTextQuestionsTest {
   /** Nothing typed yet: a digit, a letter and a sign; at the end of letters, letters. */
   @Test fun theKindAskedIsTheOneBeforeTheCaret() {
     assertEquals(listOf("0-0+5: 5 [0,0,0]", "0-0+a: a [0,0,0]", "0-0+.: . [0,0,0]"), TransformedTextQuestions().ask("", Groups(4)).ahead())
-    val upper = VisualTransformation { TransformedText(AnnotatedString(it.text.uppercase()), OffsetMapping.Identity) }
-    assertEquals(listOf("1-0+a: XA [1,0,1]", "1-0+ab: XAB [1,0,1,2,1,1]", "0-1+:  for this text"), TransformedTextQuestions().ask("x", upper).ahead())
-    val stars = VisualTransformation { TransformedText(AnnotatedString("*".repeat(it.length)), OffsetMapping.Identity) }
+    val upper = drawn { it.uppercase() }
+    assertEquals(listOf("1-0+a: XA [1,0,1]", "1-0+aB: XAB [1,0,1,2,1,1]", "0-1+:  for this text"), TransformedTextQuestions().ask("x", upper).ahead())
+    val stars = drawn { "*".repeat(it.length) }
     assertEquals(listOf("1-0+5: ** []", "1-0+56: *** []", "0-1+:  for this text"), TransformedTextQuestions().ask("7", stars).ahead())
+    // Hidden or not by its case, and the one sign of a word: the samples show it, so nothing is sent.
+    val capitals = drawn { it.replace(Regex("[A-Z]"), "*") }
+    assertEquals(listOf("0-1+:  for this text"), TransformedTextQuestions().ask("x", capitals).ahead())
+    val words = drawn { it.replace(Regex("\\w"), "*") }
+    assertEquals(listOf("0-1+:  for this text"), TransformedTextQuestions().ask(".", words).ahead())
+  }
+
+  /** A filter that gives a character for each. */
+  private fun drawn(filter: (String) -> String) = VisualTransformation { TransformedText(AnnotatedString(filter(it.text)), OffsetMapping.Identity) }
+
+  /** What is said to be visible, `[kinds, length, drawn, form]`, for [text]. */
+  private fun visible(text: String, transformation: VisualTransformation): String =
+    TransformedTextQuestions().ask(text, transformation).json.jsonObject[TransformedTextWire.VISIBLE]?.toString() ?: "hidden"
+
+  /** The host draws an unforeseen character as typed only where this says so: for a filter that hides nothing, everywhere. */
+  @Test fun aFilterThatHidesNothingIsSaidToShowAllItIsGiven() {
+    for (text in listOf("", "4", "4242", "John, 12/25", "4".repeat(200))) assertEquals("[[7,-1,-1,0]]", visible(text, Groups(4)), text)
+    assertEquals("[[7,-1,-1,1]]", visible("Name", drawn { it.uppercase() }))
+    // Google's card number takes sixteen characters, a phone number ten: the ones after them are not shown.
+    val first = { count: Int ->
+      VisualTransformation { text ->
+        TransformedText(
+          AnnotatedString(text.text.take(count)),
+          object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = minOf(offset, count)
+            override fun transformedToOriginal(offset: Int) = offset
+          },
+        )
+      }
+    }
+    assertEquals("[[7,-1,16,0]]", visible("424", first(16)))
+    assertEquals("[[7,-1,10,0]]", visible("", first(10)))
+  }
+
+  /** A filter that reads a number throws for the mixed text, or leaves half of it out: what it does with numbers is asked instead. */
+  @Test fun aFilterForNumbersIsSaidToShowNumbers() {
+    fun amount(read: (String) -> Unit) = drawn { it.also { text -> if (text != "") read(text) } }
+    assertEquals("[[5,16,-1,0]]", visible("12", amount { it.toDouble() }))
+    assertEquals("[[1,16,-1,0]]", visible("12", amount { it.toLong() }))
+    assertEquals("[[1,8,-1,0]]", visible("12", amount { it.toInt() }))
+    assertEquals("hidden", visible("12", amount { require(it.length < 5) }))
+    val digitsOnly = VisualTransformation { text ->
+      val places = text.text.runningFold(0) { kept, c -> if (c.isDigit()) kept + 1 else kept }
+      TransformedText(
+        AnnotatedString(text.text.filter { it.isDigit() }),
+        object : OffsetMapping {
+          override fun originalToTransformed(offset: Int) = places[offset]
+          override fun transformedToOriginal(offset: Int) = places.indexOf(offset)
+        },
+      )
+    }
+    assertEquals("[[1,16,-1,0]]", visible("12", digitsOnly))
+  }
+
+  /** One hidden character, in the field's text, a text near it or a probe, and nothing is said to be visible. */
+  @Test fun aFilterThatHidesACharacterIsSaidToShowNothing() {
+    val digits = Regex("\\d")
+    val masks = mapOf<String, (String) -> String>(
+      "stars" to { "*".repeat(it.length) },
+      "digits" to { it.replace(digits, "•") },
+      "the last four visible" to { "•".repeat(maxOf(it.length - 4, 0)) + it.takeLast(4) },
+      "the first three visible" to { it.take(3) + "•".repeat(maxOf(it.length - 3, 0)) },
+      "the last one visible" to { "•".repeat(maxOf(it.length - 1, 0)) + it.takeLast(1) },
+      "a complete card number" to { if (it.length == 16) "•".repeat(16) else it },
+      "digits alone" to { if (it.all(Char::isDigit)) it.replace(digits, "0") else it },
+    )
+    for ((name, mask) in masks) {
+      for (text in listOf("", "1", "12-", "ab", "1234")) assertEquals("hidden", visible(text, drawn(mask)), "$name, '$text'")
+    }
+    // Only for five characters and more: no probe is that short, the texts near the field's are.
+    val five = drawn { if (it.length == 5) "•".repeat(5) else it }
+    assertEquals(listOf("[[7,-1,-1,0]]", "hidden", "hidden", "hidden", "[[7,-1,-1,0]]"), listOf("12", "123", "1234", "12345", "12345678").map { visible(it, five) })
+    // An address hides behind its sign; digits alone it shows.
+    val address = drawn { text -> text.mapIndexed { i, c -> if (i in 1 until text.indexOf('@')) '•' else c }.joinToString("") }
+    assertEquals("[[1,16,-1,0]]", visible("j", address))
+    assertEquals("hidden", visible("jane@x.com", address))
   }
 
   /** A `String` field's guest is not told the caret: it is where the last two texts differ. */
@@ -170,28 +246,61 @@ class TransformedTextQuestionsTest {
     assertNull(wire.json.jsonObject[TransformedTextWire.AHEAD])
   }
 
-  /** How often the author's `filter` runs: once to open, seven times per keystroke, never for an unchanged field. */
+  private fun TransformedTextQuestions.cost(ask: TransformedTextQuestions.() -> Unit): Int {
+    val before = asked
+    ask()
+    return asked - before
+  }
+
+  /** How often the author's `filter` runs: once to open, seven times per keystroke and twice more for a new one, never for an unchanged field. */
   @Test fun theFilterRunsAFewTimesPerKeystroke() {
     val questions = TransformedTextQuestions()
     val groups = Groups(4)
-    questions.ask("4242", groups, ahead = false)
-    assertEquals(1, questions.asked)
-    val opened = questions.ask("4242", groups)
-    assertEquals(7, questions.asked)
-    assertSame(opened, questions.ask("4242", groups), "nothing changed")
-    assertEquals(7, questions.asked)
-    questions.ask("42424", groups)
-    assertEquals(14, questions.asked)
-    assertNotSame(opened, questions.ask("4242", Groups(4)), "a new object may do otherwise, as in Compose")
-    assertEquals(21, questions.asked)
-    questions.ask("4".repeat(101), groups)
-    assertEquals(22, questions.asked, "a long text is not guessed: each guess holds all of it")
+    assertEquals(1, questions.cost { ask("4242", groups, ahead = false) }, "opened")
+    assertEquals(6 + 2, questions.cost { ask("4242", groups) }, "the next texts, and what it hides")
+    assertEquals(0, questions.cost { ask("4242", groups) }, "nothing changed")
+    assertEquals(7, questions.cost { ask("42424", groups) }, "a keystroke")
+    assertEquals(7 + 2, questions.cost { ask("4242", Groups(4)) }, "a keystroke, and a new object that may do otherwise")
+    assertEquals(1 + 2, questions.cost { ask("4".repeat(101), groups) }, "a long text is not guessed: each guess holds all of it")
+    assertEquals(1, questions.cost { ask("4".repeat(102), groups) }, "typed on")
+    val number = drawn { text -> text.also { it.toInt() } }
+    assertEquals(7 + 4, questions.cost { ask("4242", number) }, "the most: one that takes short numbers only")
+  }
+
+  /** `visualTransformation = VisualTransformation { … }` without `remember`: a new object at every recomposition, also when nothing changed. */
+  @Test fun aNewLambdaThatDoesTheSameIsAskedThreeTimesAndSendsNothing() {
+    val questions = TransformedTextQuestions()
+    val sent = questions.ask("4242", Groups(4))
+    assertEquals(3, questions.cost { assertSame(sent, ask("4242", Groups(4))) })
+    assertEquals(3, questions.cost { assertSame(sent, ask("4242", Groups(4))) })
+    assertNotSame(sent, questions.ask("4242", Groups(2)), "it shows this text otherwise")
+    // The text is shown as before (there is none), and what is typed next is not: the button "hide" of a password.
+    val shown = questions.ask("", drawn { it })
+    val hidden = questions.ask("", drawn { "•".repeat(it.length) })
+    assertNotSame(shown, hidden)
+    assertEquals("0-0+5: • []", hidden.ahead().first())
+    assertNull(hidden.json.jsonObject[TransformedTextWire.VISIBLE])
+    // One that throws for every probe says nothing: asked anew.
+    fun strict(mask: String?) = drawn { text -> text.also { require(it.length < 4) }.map { mask ?: it }.joinToString("") }
+    questions.ask("", strict(null))
+    assertEquals("0-0+5: • []", questions.ask("", strict("•")).ahead().first())
+  }
+
+  /** `OffsetMapping.Identity` is not asked for each offset; an app's own mapping is. */
+  @Test fun theIdentityMappingIsNotAsked() {
+    val wire = TransformedTextQuestions().ask("ab", drawn { it })
+    assertNull(wire.json.jsonObject[TransformedTextWire.TO_TRANSFORMED])
+    assertNull(wire.json.jsonObject[TransformedTextWire.TO_ORIGINAL])
+    // For a result of another length it is a wrong mapping, and told, as in Compose.
+    val told = mutableListOf<String>()
+    TransformedTextQuestions().wire(AnnotatedString("ab"), -1, -1, drawn { "a" }, ahead = false, place = null) { told += it }
+    assertEquals(listOf("OffsetMapping.originalToTransformed returned invalid mapping: 2 -> 2 is not in range of transformed text [0, 1]"), told)
   }
 
   /** The size of what a keystroke sends for a full card number. */
   @Test fun theWireOfACardNumberIsSmall() {
     val size = TransformedTextQuestions().ask("424242424242424", Groups(4)).json.toString().length
-    println("§58 the wire of a card number of 15 digits: $size characters")
+    println("§59 the wire of a card number of 15 digits: $size characters")
     assertTrue(size in 200..600, "$size")
   }
 }

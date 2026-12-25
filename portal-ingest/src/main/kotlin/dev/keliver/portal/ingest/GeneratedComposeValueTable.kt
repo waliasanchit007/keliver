@@ -497,14 +497,18 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.material3.TooltipAnchorPosition" to "androidx.compose.material3.TooltipAnchorPosition",
     "dev.keliver.compose.ui.autofill.ContentDataType" to "androidx.compose.ui.autofill.ContentDataType",
     "dev.keliver.compose.ui.autofill.ContentType" to "androidx.compose.ui.autofill.ContentType",
+    "dev.keliver.compose.ui.graphics.BlurEffect" to "androidx.compose.ui.graphics.BlurEffect",
     "dev.keliver.compose.ui.graphics.ClipOp" to "androidx.compose.ui.graphics.ClipOp",
     "dev.keliver.compose.ui.graphics.CompositingStrategy" to "androidx.compose.ui.graphics.CompositingStrategy",
-    "dev.keliver.compose.ui.graphics.LayerOutsets" to "androidx.compose.ui.graphics.LayerOutsets",
   )
   private fun aliases19(): Map<String, String> = mapOf(
+    "dev.keliver.compose.ui.graphics.LayerOutsets" to "androidx.compose.ui.graphics.LayerOutsets",
+    "dev.keliver.compose.ui.graphics.Matrix" to "androidx.compose.ui.graphics.Matrix",
+    "dev.keliver.compose.ui.graphics.OffsetEffect" to "androidx.compose.ui.graphics.OffsetEffect",
     "dev.keliver.compose.ui.graphics.PaintingStyle" to "androidx.compose.ui.graphics.PaintingStyle",
     "dev.keliver.compose.ui.graphics.PathOperation" to "androidx.compose.ui.graphics.PathOperation",
     "dev.keliver.compose.ui.graphics.PointMode" to "androidx.compose.ui.graphics.PointMode",
+    "dev.keliver.compose.ui.graphics.RenderEffect" to "androidx.compose.ui.graphics.RenderEffect",
     "dev.keliver.compose.ui.graphics.TransformOrigin" to "androidx.compose.ui.graphics.TransformOrigin",
     "dev.keliver.compose.ui.graphics.VertexMode" to "androidx.compose.ui.graphics.VertexMode",
     "dev.keliver.compose.ui.layout.AlignmentLine" to "androidx.compose.ui.layout.AlignmentLine",
@@ -522,10 +526,12 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.ui.text.input.OffsetMapping" to "androidx.compose.ui.text.input.OffsetMapping",
     "dev.keliver.compose.ui.text.input.PasswordVisualTransformation" to "androidx.compose.ui.text.input.PasswordVisualTransformation",
     "dev.keliver.compose.ui.text.input.TextFieldValue" to "androidx.compose.ui.text.input.TextFieldValue",
+  )
+  private fun aliases20(): Map<String, String> = mapOf(
     "dev.keliver.compose.ui.text.input.TransformedText" to "androidx.compose.ui.text.input.TransformedText",
     "dev.keliver.compose.ui.text.input.VisualTransformation" to "androidx.compose.ui.text.input.VisualTransformation",
   )
-  private val typeAliases: Map<String, String> = listOf(aliases0(), aliases1(), aliases2(), aliases3(), aliases4(), aliases5(), aliases6(), aliases7(), aliases8(), aliases9(), aliases10(), aliases11(), aliases12(), aliases13(), aliases14(), aliases15(), aliases16(), aliases17(), aliases18(), aliases19()).flatMap { it.entries }.associate { it.key to it.value }
+  private val typeAliases: Map<String, String> = listOf(aliases0(), aliases1(), aliases2(), aliases3(), aliases4(), aliases5(), aliases6(), aliases7(), aliases8(), aliases9(), aliases10(), aliases11(), aliases12(), aliases13(), aliases14(), aliases15(), aliases16(), aliases17(), aliases18(), aliases19(), aliases20()).flatMap { it.entries }.associate { it.key to it.value }
 
   private fun producers0(): List<Producer> = listOf(
     Producer(1, "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)", "ctor", "androidx.compose.animation.ContentTransform", "ContentTransform", "androidx.compose.animation.ContentTransform", setOf("androidx.compose.animation.ContentTransform"), listOf(Parameter("targetContentEnter", "androidx.compose.animation.EnterTransition", false, false), Parameter("initialContentExit", "androidx.compose.animation.ExitTransition", false, false), Parameter("targetContentZIndex", "kotlin.Float", true, false), Parameter("sizeTransform", "androidx.compose.animation.SizeTransform?", true, false))),
@@ -1571,6 +1577,7 @@ internal object GeneratedComposeValueTable {
     Producer(958, "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#System", "static_prop", "androidx.compose.foundation.text.input.TextObfuscationMode", "System", "androidx.compose.foundation.text.input.TextObfuscationMode", setOf("androidx.compose.foundation.text.input.TextObfuscationMode"), listOf()),
     Producer(959, "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Visible", "static_prop", "androidx.compose.foundation.text.input.TextObfuscationMode", "Visible", "androidx.compose.foundation.text.input.TextObfuscationMode", setOf("androidx.compose.foundation.text.input.TextObfuscationMode"), listOf()),
     Producer(960, "androidx.compose.ui.graphics.PathEffect.Companion#dashPathEffect(intervals:FloatArray,phase:Float)", "static", "androidx.compose.ui.graphics.PathEffect", "dashPathEffect", "androidx.compose.ui.graphics.PathEffect", setOf("androidx.compose.ui.graphics.PathEffect"), listOf(Parameter("intervals", "kotlin.Float", false, false), Parameter("phase", "kotlin.Float", true, false))),
+    Producer(961, "androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)", "ctor", "androidx.compose.ui.semantics.ProgressBarRangeInfo", "ProgressBarRangeInfo", "androidx.compose.ui.semantics.ProgressBarRangeInfo", setOf("androidx.compose.ui.semantics.ProgressBarRangeInfo"), listOf(Parameter("current", "kotlin.Float", false, false), Parameter("range", "kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>", false, false), Parameter("steps", "kotlin.Int", true, false))),
   )
   internal val producers: List<Producer> = listOf(producers0(), producers1(), producers2(), producers3(), producers4(), producers5(), producers6(), producers7(), producers8(), producers9(), producers10(), producers11(), producers12(), producers13(), producers14(), producers15(), producers16(), producers17(), producers18(), producers19(), producers20(), producers21(), producers22(), producers23(), producers24(), producers25(), producers26(), producers27(), producers28(), producers29(), producers30(), producers31(), producers32(), producers33(), producers34(), producers35(), producers36(), producers37(), producers38(), producers39(), producers40(), producers41(), producers42(), producers43(), producers44(), producers45(), producers46(), producers47(), producers48(), producers49(), producers50(), producers51(), producers52(), producers53(), producers54(), producers55(), producers56(), producers57(), producers58(), producers59(), producers60(), producers61(), producers62(), producers63(), producers64(), producers65(), producers66(), producers67(), producers68(), producers69(), producers70(), producers71(), producers72(), producers73(), producers74(), producers75(), producers76(), producers77(), producers78(), producers79(), producers80(), producers81(), producers82(), producers83(), producers84(), producers85(), producers86(), producers87(), producers88(), producers89(), producers90(), producers91(), producers92(), producers93(), producers94(), producers95(), producers96(), producers97(), producers98(), producers99(), producers100(), producers101(), producers102(), producers103(), producers104()).flatten()
   private val byTag = producers.associateBy(Producer::tag)

@@ -27,9 +27,9 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * What an app's own `VisualTransformation` gave for a text field's text, and for the texts likely to come next
- * (docs/COMPOSE_GENERATOR_DESIGN.md §58): the guest runs the author's `filter`, the host draws these results.
+ * (docs/COMPOSE_GENERATOR_DESIGN.md §59): the guest runs the author's `filter`, the host draws these results.
  *
- * `{"t": text, "o": breaks, "i": breaks, "f": text, "a": [entry, …]}`
+ * `{"t": text, "o": breaks, "i": breaks, "f": text, "v": [visible, …], "a": [entry, …]}`
  *
  * - `t`: the transformed text: a string, or `[text, [annotation, …]]` (form `annotated-string`) when it has annotations.
  * - `o`: the transformed offset of each original one; `i`: the original offset of each transformed one. Flat breaks
@@ -40,9 +40,14 @@ import kotlinx.serialization.json.jsonPrimitive
  *   replaced by `insert`. Without `holes`: for that text only. With `holes`: for any inserted characters of the same kinds ([kindOf])
  *   as those of `insert`; `holes` is flat triples `[k, j, form]`: the transformed character `k` is the `j`-th inserted one, as typed
  *   (0), in upper case (1) or in lower case (2). An empty `holes` is a mask: no inserted character is shown.
+ * - `v`: where a character no result was sent for may be drawn. Each `[kinds, length, drawn, form]` says of the texts that have
+ *   characters of these kinds only (a sum of `1 shl `[kindOf]) and no more than `length` of them (-1: any number) that nothing is hidden
+ *   in them: their first `drawn` characters (-1: all) are shown in `form`, a hole's, and the others are left out. **Without one for its
+ *   text a host never draws such a character as typed**: it shows the mask of the character before it, or nothing.
  *
- * Append-only: a host leaves out keys and elements it does not know, does not use an entry with a hole form it does not know, and
- * never throws. Offsets outside the text are clamped and falling ones made to rise ([offsets]).
+ * A host reads the first [MOST] elements of `v` and of `a`. Append-only: a host leaves out keys and elements it does not know, does not
+ * use an entry with a hole form it does not know, nor an element of `v` with anything it does not know (which may narrow it), and never
+ * throws. Offsets outside the text are clamped and falling ones made to rise ([offsets]).
  *
  * It holds what the user typed: the property is never stored in a cached first frame (`@NeverCached`), and no report quotes it.
  *
@@ -71,11 +76,25 @@ public class TransformedTextWire(public val json: JsonElement) {
     public const val TO_ORIGINAL: String = "i"
     public const val SOURCE: String = "f"
     public const val AHEAD: String = "a"
+    public const val VISIBLE: String = "v"
+
+    /** How many elements of [AHEAD] and of [VISIBLE] a host reads: each costs it a text, and a field needs a handful. */
+    public const val MOST: Int = 64
 
     /** A hole's forms: the inserted character as typed, in upper case, in lower case. */
     public const val AS_TYPED: Int = 0
     public const val UPPER: Int = 1
     public const val LOWER: Int = 2
+
+    /** The forms known here. */
+    public val FORMS: IntRange get() = AS_TYPED..LOWER
+
+    /** [c] in [form], one of [FORMS]. */
+    public fun drawnIn(c: Char, form: Int): Char = when (form) {
+      UPPER -> c.uppercaseChar()
+      LOWER -> c.lowercaseChar()
+      else -> c
+    }
 
     public const val DIGIT: Int = 0
     public const val LETTER: Int = 1
@@ -88,16 +107,26 @@ public class TransformedTextWire(public val json: JsonElement) {
       else -> OTHER
     }
 
-    /** The wire of [result] for [source] (null: for the widget's `value`), with the [ahead] entries. */
-    public fun of(result: JsonObject, ahead: List<JsonElement>, source: String? = null): TransformedTextWire = TransformedTextWire(
+    /** The wire of [result] for [source] (null: for the widget's `value`), with the [ahead] entries and what is [visible]. */
+    public fun of(
+      result: JsonObject,
+      ahead: List<JsonElement>,
+      visible: List<JsonElement> = emptyList(),
+      source: String? = null,
+    ): TransformedTextWire = TransformedTextWire(
       JsonObject(
         buildMap {
           putAll(result)
           source?.let { put(SOURCE, JsonPrimitive(it)) }
+          if (visible.isNotEmpty()) put(VISIBLE, JsonArray(visible))
           if (ahead.isNotEmpty()) put(AHEAD, JsonArray(ahead))
         },
       ),
     )
+
+    /** An element of [VISIBLE]. */
+    public fun visible(kinds: Int, length: Int, drawn: Int, form: Int): JsonArray =
+      JsonArray(listOf(kinds, length, drawn, form).map { JsonPrimitive(it) })
 
     /** One result: [text] (a string, or an annotated string's wire) and its two mappings, a value per offset. */
     public fun result(text: JsonElement, toTransformed: IntArray, toOriginal: IntArray): JsonObject = JsonObject(

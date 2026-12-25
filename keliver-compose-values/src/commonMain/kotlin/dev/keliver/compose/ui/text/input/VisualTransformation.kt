@@ -22,11 +22,12 @@ import dev.keliver.compose.ui.text.AnnotatedString
 /**
  * Compose's `VisualTransformation`: what a text field shows for the text it holds. An app writes its own as in Compose (a card number in
  * groups of four, an amount with separators); [filter] runs in the guest and its result crosses, with the offset mapping as numbers
- * (docs/COMPOSE_GENERATOR_DESIGN.md §58). Between a keystroke and the guest's answer the host draws the result the guest sent ahead for
- * that text or, for a text it did not foresee, the last one carried over the edit.
+ * (docs/COMPOSE_GENERATOR_DESIGN.md §59). Between a keystroke and the guest's answer the host draws the result the guest sent ahead for
+ * that text or, for a text it did not foresee, the last one carried over the edit. In that one a new character is drawn as typed only when
+ * [filter] was found to hide none; otherwise it is drawn as the mask beside it, or not until the answer.
  *
- * [filter] is asked about more texts than the field ever holds: the likely next ones too. So it only computes, as Compose asks of it;
- * what it throws for a text nobody typed is ignored.
+ * [filter] is asked about more texts than the field ever holds: the likely next ones, and a few that show whether it hides characters. So
+ * it only computes, as Compose asks of it; what it throws for a text nobody typed is ignored.
  */
 @Immutable
 public fun interface VisualTransformation {

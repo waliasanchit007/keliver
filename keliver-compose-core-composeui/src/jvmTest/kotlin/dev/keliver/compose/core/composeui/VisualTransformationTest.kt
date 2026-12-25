@@ -13,7 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, KeliverGeneratedApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(
+  ExperimentalTestApi::class,
+  ExperimentalComposeUiApi::class,
+  KeliverGeneratedApi::class,
+  ExperimentalKeliverHostFeaturesApi::class,
+)
 
 package dev.keliver.compose.core.composeui
 
@@ -26,8 +31,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -43,7 +51,10 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.CommitTextCommand
+import androidx.compose.ui.text.input.EditCommand
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.SetComposingTextCommand
 import androidx.compose.ui.unit.dp
 import dev.keliver.calls.composeui.GeneratedReplay
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -52,6 +63,8 @@ import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.composeui.formatted.guest.FormattedFields as GuestFormattedFields
 import dev.keliver.compose.core.composeui.formatted.native.FormattedFields as NativeFormattedFields
+import dev.keliver.compose.core.composeui.googlesamples.guestGoogleSamples
+import dev.keliver.compose.core.composeui.googlesamples.nativeGoogleSamples
 import dev.keliver.compose.foundation.text.BasicTextField as GuestBasicTextField
 import dev.keliver.compose.internal.visualTransformationWire
 import dev.keliver.compose.ui.text.AnnotatedString as GuestAnnotatedString
@@ -66,10 +79,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.json.Json
 
 /**
- * An app's own `VisualTransformation` (design §58) against real Compose, from one source ([NativeFormattedFields], [GuestFormattedFields]): a card
+ * An app's own `VisualTransformation` (design §59) against real Compose, from one source ([NativeFormattedFields], [GuestFormattedFields]): a card
  * number, an amount and a date are typed, deleted from, pasted into and stepped through on both, and after every step what the field draws (text with
  * its styles) and its selection are compared: before the guest has answered the step (what a person sees for one trip) and after.
  */
@@ -114,10 +128,38 @@ class VisualTransformationTest {
     waitForIdle()
   }
 
-  private fun native(index: Int, steps: List<Step>): List<Drawn> {
+  /** The two copies of a screen. */
+  private class Source(val native: @Composable () -> Unit, val guest: @Composable () -> Unit)
+
+  private val formatted = Source({ NativeFormattedFields() }, { GuestFormattedFields() })
+
+  /** Google's sample for `VisualTransformation`, as Google wrote it: its lambda is a new object at every recomposition. */
+  private val creditCard = Source(
+    nativeGoogleSamples.single { it.id.endsWith("/CreditCardSample") }.content,
+    guestGoogleSamples.single { it.id.endsWith("/CreditCardSample") }.content,
+  )
+
+  /** What the focused field gave the platform's keyboard. */
+  private var keyboard: PlatformTextInputMethodRequest? = null
+
+  private fun ime(name: String, command: EditCommand) = listOf(Step(name) { runOnIdle { keyboard!!.onEditCommand(listOf(command)) } })
+  private fun composing(text: String) = ime("composing $text", SetComposingTextCommand(text, 1))
+  private fun commit(text: String) = ime("commit $text", CommitTextCommand(text, 1))
+
+  @Composable
+  private fun Screen(content: @Composable () -> Unit) = MaterialTheme {
+    InterceptPlatformTextInput(
+      { request, _ ->
+        keyboard = request
+        awaitCancellation()
+      },
+    ) { Box(Modifier.size(400.dp, 400.dp)) { content() } }
+  }
+
+  private fun native(source: Source, index: Int, steps: List<Step>): List<Drawn> {
     val states = mutableListOf<Drawn>()
     runComposeUiTest {
-      setContent { MaterialTheme { Box(Modifier.size(400.dp, 400.dp)) { NativeFormattedFields() } } }
+      setContent { Screen(source.native) }
       val field = onAllNodes(hasSetTextAction())[index]
       field.requestFocus()
       for (step in steps) {
@@ -132,12 +174,12 @@ class VisualTransformationTest {
   /** [held]: after each step, before the guest has answered it. [settled]: after the guest answered, every [every] steps, by the step's index. */
   private class Run(val held: List<Drawn>, val settled: Map<Int, Drawn>)
 
-  private fun guest(index: Int, steps: List<Step>, every: Int = 1): Run {
+  private fun guest(source: Source, index: Int, steps: List<Step>, every: Int): Run {
     val held = mutableListOf<Drawn>()
     val settled = mutableMapOf<Int, Drawn>()
     runComposeUiTest {
-      val host = guestOnHost { GuestFormattedFields() }.also { hosts += it }
-      setContent { MaterialTheme { Box(Modifier.size(400.dp, 400.dp)) { host.root.Render(null) } } }
+      val host = guestOnHost { source.guest() }.also { hosts += it }
+      setContent { Screen { host.root.Render(null) } }
       pump(host, 5)
       val field = onAllNodes(hasSetTextAction())[index]
       field.requestFocus()
@@ -156,13 +198,13 @@ class VisualTransformationTest {
   }
 
   /** The steps whose drawing differs from native's before the guest's answer, as `name: native | here`; after the answer none may. */
-  private fun compare(name: String, index: Int, steps: List<Step>, every: Int = 1): List<String> {
-    val native = native(index, steps)
-    val run = guest(index, steps, every)
+  private fun compare(name: String, index: Int, steps: List<Step>, every: Int = 1, source: Source = formatted): List<String> {
+    val native = native(source, index, steps)
+    val run = guest(source, index, steps, every)
     for ((i, drawn) in run.settled) assertEquals(native[i], drawn, "$name, step $i (${steps[i].name}), after the guest's answer")
     val differ = steps.indices.filter { native[it].text.text != run.held[it].text.text || native[it].selection != run.held[it].selection }
     val styles = steps.indices.filter { it !in differ && native[it] != run.held[it] }
-    println("§58 $name, the guest answers every $every: ${steps.size} steps, ${differ.size} drawn otherwise until the answer, ${styles.size} in style only")
+    println("§59 $name, the guest answers every $every: ${steps.size} steps, ${differ.size} drawn otherwise until the answer, ${styles.size} in style only")
     return (differ + styles).sorted().map { "${steps[it].name}: ${native[it].text.text} | ${run.held[it].text.text}" }.onEach { println("  $it") }
   }
 
@@ -196,6 +238,32 @@ class VisualTransformationTest {
     assertEquals(listOf(listOf(5, 2, 4), listOf(13, 7, 13)), differ)
   }
 
+  /** Google's own sample, typed into: every keystroke at the end is as Compose draws it, a paste is grouped by the answer. */
+  @Test fun googlesCreditCardSample() {
+    val steps = type("4242424242424242") + backspace(3) + select(4) + backspace() + type("98") + select(0, 14) + paste("5555444433332222")
+    assertEquals(
+      listOf(
+        "backspace: 4244-2424-2424- | 4244242-4242-4",
+        "paste 5555444433332222: 5555-4444-3333-2222 | 5555444433332222",
+      ),
+      compare("Google's card", 0, steps, source = creditCard),
+    )
+  }
+
+  /** A keyboard that composes: the underlined range is Compose's, through the mapping, on the text and across the separators. */
+  @Test fun aComposedWordIsUnderlinedAsInCompose() {
+    val steps = composing("2") + composing("25") + composing("251") + commit("2512") + composing("20") + composing("2026") + commit("2026") + select(1) + composing("4")
+    assertEquals(emptyList(), compare("composed", 2, steps))
+  }
+
+  /** Characters of two halves, and text that runs from right to left: the offsets are the text's, whatever it holds. */
+  @Test fun anEmojiAndRightToLeftText() {
+    val emoji = type("1") + paste("\uD83D\uDE42") + type("2") + backspace(2) + paste("\uD83D\uDE42\uD83D\uDE80") + press("left", Key.DirectionLeft, 2) + type("3")
+    assertEquals(emptyList(), compare("emoji", 2, emoji))
+    val hebrew = type("\u05E9\u05DC\u05D5\u05DD") + press("left", Key.DirectionLeft, 2) + type("\u05D0") + backspace(2) + select(0, 2) + type("\u0645\u0631")
+    assertEquals(emptyList(), compare("Hebrew and Arabic", 2, hebrew))
+  }
+
   /** `PasswordVisualTransformation` still runs in the host's Compose, as its call; `None` sends nothing, an app's own no call. */
   @Test fun composesOwnTransformationsCrossAsTheirCall() {
     fun replay(value: GuestVisualTransformation): Any = GeneratedReplay.replay(Json.parseToJsonElement(visualTransformationWire(value)!!.json.toString()))
@@ -225,6 +293,65 @@ class VisualTransformationTest {
       assertEquals("*".repeat(length), drawn(field).text.text, "after '$text', before the answer")
       if (length % 2 == 0) pump(host, 4)
     }
+  }
+
+  /**
+   * What a field holding [text] draws under [filter], which gives a character for each: after each of [edits], none of them answered (a guest that
+   * is behind, or never answers again), and last after the answer. [drawn] checks that the accessibility text is the drawn one each time.
+   */
+  private fun held(text: String, edits: List<Step>, filter: (String) -> String): List<String> {
+    val shown = mutableListOf<String>()
+    val hiding = GuestVisualTransformation { GuestTransformedText(GuestAnnotatedString(filter(it.text)), GuestOffsetMapping.Identity) }
+    runComposeUiTest {
+      val host = guestOnHost {
+        var value by remember { mutableStateOf(text) }
+        GuestBasicTextField(value = value, onValueChange = { value = it }, visualTransformation = hiding)
+      }.also { hosts += it }
+      setContent { Box(Modifier.size(400.dp, 400.dp)) { host.root.Render(null) } }
+      pump(host, 5)
+      val field = onAllNodes(hasSetTextAction())[0]
+      field.requestFocus()
+      field.performTextInputSelection(TextRange(text.length))
+      pump(host, 3)
+      for (edit in edits) {
+        edit.act(this, field)
+        waitForIdle()
+        shown += drawn(field).text.text
+      }
+      pump(host, 4)
+      shown += drawn(field).text.text
+    }
+    return shown
+  }
+
+  /** Digits are hidden and signs are not: a digit typed after a sign looked like its neighbour, and was shown. */
+  @Test fun aDigitAfterAVisibleSignIsNotShown() {
+    val digits = Regex("\\d")
+    assertEquals(listOf("•••-", "•••-", "•••-", "•••-•••"), held("123-", type("456")) { it.replace(digits, "•") })
+    assertEquals(listOf("•••-", "•••-•••"), held("123-", paste("456")) { it.replace(digits, "•") })
+  }
+
+  /** The last four are visible, so a single digit is, and a whole pasted (or autofilled) card number was. */
+  @Test fun aPasteIsNotShownWhereOnlyTheLastFourAre() {
+    val lastFour = { text: String -> "•".repeat(maxOf(text.length - 4, 0)) + text.takeLast(4) }
+    assertEquals(listOf("", "", "•••••••••••••4241"), held("", paste("4242424242424242") + type("1"), lastFour))
+    assertEquals(listOf("4242", "••••••••4242"), held("4242", paste("42424242"), lastFour))
+    // One digit more is foreseen, and drawn as Compose draws it.
+    assertEquals(listOf("•••••2421", "•••••2421"), held("42424242", type("1"), lastFour))
+  }
+
+  /** `j•••@x.com`: the first character is visible, the ones after it are not. */
+  @Test fun aPasteAfterTheOneVisibleCharacterIsNotShown() {
+    val address = { text: String -> text.mapIndexed { i, c -> if (i > 0 && (text.indexOf('@') !in 0..i)) '•' else c }.joinToString("") }
+    assertEquals(listOf("j", "j•••@x.com"), held("j", paste("ane@x.com"), address))
+  }
+
+  /** Filters that hide by place: from the fourth character on, and all but the last typed one. */
+  @Test fun whatIsHiddenAtSomePlacesOnlyIsNotShownAhead() {
+    assertEquals(listOf("ab", "abc•••"), held("ab", paste("cdef")) { it.take(3) + "•".repeat(maxOf(it.length - 3, 0)) })
+    val last = { text: String -> "•".repeat(maxOf(text.length - 1, 0)) + text.takeLast(1) }
+    assertEquals(listOf("p", "", "", "••s"), held("", type("pas"), last))
+    assertEquals(listOf("", "•••••t"), held("", paste("secret"), last))
   }
 
   @Composable

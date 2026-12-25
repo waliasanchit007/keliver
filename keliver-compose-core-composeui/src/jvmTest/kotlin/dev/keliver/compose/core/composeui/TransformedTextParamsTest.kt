@@ -154,7 +154,8 @@ class TransformedTextParamsTest {
             if (random.nextBoolean()) listOf(numbers(7)) else emptyList(),
         )
       }
-      TransformedTextWire.of(garbageResult(), entries) to word(6)
+      val visible = List(random.nextInt(3)) { TransformedTextWire.visible(random.nextInt(8), random.nextInt(-1, 9), random.nextInt(-2, 9), random.nextInt(4)) }
+      TransformedTextWire.of(garbageResult(), entries, visible) to word(6)
     }
     for ((transformation, wire) in host(wires).zip(wires)) {
       assertUsable(transformation, wire.second)
@@ -225,11 +226,76 @@ class TransformedTextParamsTest {
         for (at in 0..text.length) {
           val now = text.replaceRange(at, at, "s3cR")
           assertHidden(asked[index].filter(AnnotatedString(now)).text.text, with, now)
-          // Before the answers for the next texts are there, a text of the mask's character alone says nothing of a mask.
-          if (text.any { it !in "*xX" }) assertHidden(alone[index].filter(AnnotatedString(now)).text.text, with, now)
+          // The guest has not sent the results for the next texts yet, and may never.
+          assertHidden(alone[index].filter(AnnotatedString(now)).text.text, with, now)
         }
       }
     }
+  }
+
+  private fun drawn(filter: (String) -> String) = GuestVisualTransformation { GuestTransformedText(GuestAnnotatedString(filter(it.text)), GuestOffsetMapping.Identity) }
+
+  /**
+   * Filters that hide some characters only, by kind, by place or by length: whatever is typed or pasted, and wherever, the host shows no new
+   * character that Compose would not. (The inserted characters are in none of the texts.)
+   */
+  @Test fun whatComposeWouldHideIsNotShownBeforeTheAnswer() {
+    val masks = mapOf<String, (String) -> String>(
+      "digits" to { it.replace(Regex("\\d"), "•") },
+      "letters" to { it.replace(Regex("[a-zA-Z]"), "*") },
+      "signs" to { it.replace(Regex("[^a-zA-Z0-9]"), "?") },
+      "capitals" to { it.replace(Regex("[A-Z]"), "*") },
+      "the last four visible" to { "•".repeat(maxOf(it.length - 4, 0)) + it.takeLast(4) },
+      "the first three visible" to { it.take(3) + "•".repeat(maxOf(it.length - 3, 0)) },
+      "the last one visible" to { "•".repeat(maxOf(it.length - 1, 0)) + it.takeLast(1) },
+      "an address" to { text -> text.mapIndexed { i, c -> if (i in 1 until text.indexOf('@')) '•' else c }.joinToString("") },
+    )
+    val texts = listOf("", "1", "123-", "ab", "1234", "j", "j@x.com", "a1-b2", "4242424242424242")
+    val inserts = listOf("9", "98", "Z", "Zq", "#", "9#Z", "98765", "Zq#98", "9876598765987659")
+    for ((name, mask) in masks) {
+      val asked = host(texts.map { asked(drawn(mask), it) to it })
+      val alone = host(texts.map { TransformedTextQuestions().wire(GuestAnnotatedString(it), it.length, it.length, drawn(mask), ahead = false, place = null) { error(it) } to it })
+      for ((index, text) in texts.withIndex()) {
+        for (at in 0..text.length) {
+          for (insert in inserts) {
+            val now = text.replaceRange(at, at, insert)
+            val native = mask(now)
+            for (here in listOf(asked, alone)) {
+              val shown = here[index].filter(AnnotatedString(now)).text.text
+              assertTrue(insert.none { it in shown && it !in native }, "$name: '$text', then '$now' is drawn as '$shown', in Compose as '$native'")
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /** What the guest says is visible holds for the kinds, the length and the number of characters it names, and nothing else is shown as typed. */
+  @Test fun aNewCharacterIsShownOnlyWhereTheGuestSaysNothingIsHidden() {
+    fun shown(visible: String, now: String) = host("""{"t":"ab","v":$visible}""", "ab").filter(AnnotatedString(now)).text.text
+    assertEquals("ab1-c", shown("[[7,-1,-1,0]]", "ab1-c"))
+    assertEquals("abC", shown("[[7,-1,-1,1]]", "abc"))
+    assertEquals("abcd", shown("[[7,-1,4,0]]", "abcdef"))
+    assertEquals("abc", shown("[[2,4,-1,0]]", "abc"))
+    assertEquals("ab", shown("[[2,4,-1,0]]", "abcde"), "too long")
+    assertEquals("ab", shown("[[2,4,-1,0]]", "ab1"), "a digit")
+    assertEquals("ab1", shown("[[2,4,-1,0],[3,4,-1,0]]", "ab1"))
+    // Left out, or not to be read whole (a newer guest may have narrowed it).
+    for (visible in listOf("null", "3", "[]", "[7]", "[[7]]", "[[7,-1,-1]]", "[[7,-1,-1,0,2]]", "[[7,-1,-1,3]]", """[[7,-1,-1,"x"]]""", """[{"k":7}]""")) {
+      assertEquals("ab", shown(visible, "abc"), visible)
+    }
+    assertEquals(emptyList(), reports)
+  }
+
+  /** The host reads 64 results sent ahead, and as many statements of what is visible: a wire cannot make a keystroke cost more. */
+  @Test fun aHostReadsNoMoreThanTheDocumentedNumber() {
+    val entries = (0 until 100).joinToString(",") { """[1,0,"$it",{"t":"shown $it"}]""" }
+    val here = host("""{"t":"a","a":[$entries]}""", "a")
+    assertEquals("shown 63", here.filter(AnnotatedString("a63")).text.text)
+    assertEquals("a", here.filter(AnnotatedString("a64")).text.text)
+    val visible = List(64) { "[1,0,-1,0]" } + "[7,-1,-1,0]"
+    assertEquals("a", host("""{"t":"a","v":$visible}""", "a").filter(AnnotatedString("ab")).text.text)
+    assertEquals("ab", host("""{"t":"a","v":${visible.drop(1)}}""", "a").filter(AnnotatedString("ab")).text.text)
   }
 
   private fun assertHidden(shown: String, mask: String, now: String) =
