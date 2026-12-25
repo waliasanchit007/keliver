@@ -25,6 +25,7 @@ import platform.CoreFoundation.CFStringConvertIANACharSetNameToEncoding
 import platform.CoreFoundation.CFStringCreateWithCString
 import platform.CoreFoundation.kCFStringEncodingInvalidId
 import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.Foundation.HTTPBody
 import platform.Foundation.HTTPMethod
 import platform.Foundation.NSData
 import platform.Foundation.NSError
