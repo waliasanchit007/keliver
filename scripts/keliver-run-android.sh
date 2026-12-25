@@ -23,6 +23,8 @@
 # Needs: adb (on PATH, or in $ANDROID_HOME/platform-tools), the Android SDK for the
 # build, python3, curl. It never publishes, and it touches no device but the one chosen.
 set -euo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NAME=keliver-run-android
 fail() { echo "$NAME: $*" >&2; exit 1; }
@@ -113,7 +115,7 @@ adbs install -r "$APK" > "$APP_DIR/build/$NAME.install.log" 2>&1 \
   || fail "the install failed: $(tail -2 "$APP_DIR/build/$NAME.install.log" | tr '\n' ' ')"
 # Only this start's lines: from the device's clock now (and the buffer cleared, where allowed).
 SINCE="$(adbs shell date "'+%m-%d %H:%M:%S.000'" 2>/dev/null | tr -d '\r' || true)"
-printf '%s' "$SINCE" | grep -Eq '^[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.000$' || SINCE=""
+printf '%s' "$SINCE" | grepq -Eq '^[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.000$' || SINCE=""
 adbs logcat -c > /dev/null 2>&1 || true
 hostlog() {
   if [ -n "$SINCE" ]; then adbs logcat -d -T "$SINCE" -s KeliverHost:D 2>/dev/null || true

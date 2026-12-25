@@ -6,6 +6,8 @@
 #
 # Writes only under a mktemp directory, which it removes. The markers are built at run time so this file carries none.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 CHECK="$HERE/docs-check.sh"
@@ -39,7 +41,7 @@ echo "=== conflict markers"
 printf '# Plan\n%s\nours\n%s\ntheirs\n%s\n' "$OPEN" "$MID" "$CLOSE" > plan.md
 git add plan.md
 expect "a full marker block in Markdown fails" 1
-echo "$OUT" | grep -q 'conflict marker' && ok "the finding names the conflict marker" || bad "no 'conflict marker' line: $OUT"
+echo "$OUT" | grepq -q 'conflict marker' && ok "the finding names the conflict marker" || bad "no 'conflict marker' line: $OUT"
 
 reset
 printf 'Heading\n%s\nbody\n' "$MID" > setext.md

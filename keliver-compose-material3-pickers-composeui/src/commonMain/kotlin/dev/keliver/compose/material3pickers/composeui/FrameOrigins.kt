@@ -41,10 +41,15 @@ private fun RemoteObjectWire?.hasNoPreset(vararg initKeys: String, noPreset: Str
       value == null || value is JsonNull || (value is JsonPrimitive && value.content == noPreset)
     }
 
-/** A date picker with no date selected, in its picker mode. */
+/**
+ * A date picker with no date selected, in its picker mode. A month to show and the answers of the guest's `SelectableDates` (which days
+ * are taken) are the guest's data too, and a range of years of its own is left out with them.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun DatePickerState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
-  selectedDateMillis == null && displayMode == DisplayMode.Picker && wire.hasNoPreset("initialSelectedDateMillis")
+  selectedDateMillis == null && displayMode == DisplayMode.Picker && wire.hasNoPreset("initialSelectedDateMillis", *DATES)
+
+private val DATES = arrayOf("initialDisplayedMonthMillis", "yearRange", "initialDisplayMode", "selectableDates")
 
 /** A range picker with neither end selected, in its picker mode. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,7 +57,7 @@ internal fun DateRangePickerState.atFrameOrigin(wire: RemoteObjectWire?): Boolea
   selectedStartDateMillis == null &&
     selectedEndDateMillis == null &&
     displayMode == DisplayMode.Picker &&
-    wire.hasNoPreset("initialSelectedStartDateMillis", "initialSelectedEndDateMillis")
+    wire.hasNoPreset("initialSelectedStartDateMillis", "initialSelectedEndDateMillis", *DATES)
 
 /** A time picker at 00:00 (its defaults), that the guest did not preset to another time. */
 @OptIn(ExperimentalMaterial3Api::class)

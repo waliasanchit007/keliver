@@ -21,6 +21,8 @@
 #   4. build with no key at all          -> APK contains NO key
 #
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PARENT="${1:?usage: $0 <parent-dir>}"
 
@@ -44,7 +46,7 @@ printf 'bbbbbbbb%s\n' "$(printf 'b%.0s' $(seq 1 56))" > "$DISP/storeB/keys/ed255
 
 # Which key, if any, is inside the APK right now.
 embedded_key() {
-  if ! unzip -l "$APK" 2>/dev/null | grep -q 'assets/portal_ed25519.pub'; then
+  if ! unzip -l "$APK" 2>/dev/null | grepq -q 'assets/portal_ed25519.pub'; then
     echo "NONE"; return
   fi
   unzip -p "$APK" 'assets/portal_ed25519.pub' 2>/dev/null | tr -d '\r\n' | cut -c1-8

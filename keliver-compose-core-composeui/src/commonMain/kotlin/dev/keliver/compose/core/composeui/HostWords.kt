@@ -27,26 +27,32 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.IntSize
+import dev.keliver.widget.EventReportMerge
 
 /*
  * MS4-46 (K11): the host's half of the size and position callbacks (`onSizeChanged`, `onGloballyPositioned`,
  * `onPlaced`, `onVisibilityChanged`). The real Compose modifier runs on the host; its value goes to the guest
  * as payload words on the widget's modifier-event channel, then the handle, as G3's size reports do
  * (RecordedDraw.kt), so no widget carries another property. The guest's `HostWords` reads the words back.
+ * They cross as one event (§57), and a position or a size the guest has not taken yet is replaced by the newer one.
  */
+
+/** A host value's [words], and what it does to an older one the guest has not taken yet ([merge]; null: nothing, both arrive). */
+internal class HostValue(val words: IntArray, val merge: EventReportMerge?)
 
 /** The words of a host value, in the layouts the guest's `dev.keliver.compose.internal.HostWords` reads. */
 internal object HostWords {
-  fun of(value: Boolean): IntArray = intArrayOf(if (value) 1 else 0)
+  /** A change (`onVisibilityChanged`): the guest gets each one, so an element that came and went was seen (§57). */
+  fun of(value: Boolean): HostValue = HostValue(intArrayOf(if (value) 1 else 0), merge = null)
 
-  fun of(size: IntSize): IntArray = intArrayOf(size.width, size.height)
+  fun of(size: IntSize): HostValue = HostValue(intArrayOf(size.width, size.height), EventReportMerge.Newest)
 
   /**
    * A snapshot of [coordinates]: the size, the position in the root, the window and the parent, and the
    * bounds in the root, the window and the parent. Taken here, in the callback, because Compose's
    * coordinates are read synchronously and the guest is a message away.
    */
-  fun of(coordinates: LayoutCoordinates): IntArray {
+  fun of(coordinates: LayoutCoordinates): HostValue {
     val words = IntArray(20)
     words[0] = coordinates.size.width
     words[1] = coordinates.size.height
@@ -56,7 +62,7 @@ internal object HostWords {
     words.put(8, coordinates.boundsInRoot())
     words.put(12, coordinates.boundsInWindow())
     words.put(16, coordinates.boundsInParent())
-    return words
+    return HostValue(words, EventReportMerge.Newest)
   }
 
   /** A float as a non-negative word: its bits shifted right by one (the lowest mantissa bit is dropped). */
@@ -95,7 +101,9 @@ internal class HostWordsReport {
     lastSink = null
   }
 
-  fun send(handle: Int, words: IntArray) {
+  fun send(handle: Int, value: HostValue) = send(handle, value.words, value.merge)
+
+  fun send(handle: Int, words: IntArray, merge: EventReportMerge? = null) {
     val sink = owner?.modifierEventSink ?: return
     // A rebound sink (the guest reconnected) is a new receiver: it has seen nothing yet.
     if (sink !== lastSink) reset()
@@ -103,8 +111,7 @@ internal class HostWordsReport {
     lastSink = sink
     lastHandle = handle
     last = words
-    for (w in words) sink(-1 - w)
-    sink(handle)
+    sink.report(words, handle, merge)
   }
 }
 

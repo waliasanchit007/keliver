@@ -1,6 +1,6 @@
 {
   "group": "coil",
-  "level": 1,
+  "level": 3,
   "nextWidgetTag": 3,
   "nextModifierTag": 1,
   "widgets": {
@@ -22,7 +22,8 @@
         "alpha": 12,
         "colorFilter": 13,
         "filterQuality": 14,
-        "clipToBounds": 15
+        "clipToBounds": 15,
+        "model.request": 16
       },
       "since": 1,
       "wire": {
@@ -35,7 +36,17 @@
         "alpha": 1,
         "colorFilter": 1,
         "filterQuality": 1,
-        "clipToBounds": 1
+        "clipToBounds": 1,
+        "onLoading": 2,
+        "onSuccess": 2,
+        "onError": 2,
+        "model.request": 2,
+        "fallback": 3
+      },
+      "defaults": {
+        "alpha": "DefaultAlpha",
+        "fallback": "error",
+        "filterQuality": "DefaultFilterQuality"
       }
     },
     "coil3.compose/AsyncImage(model:kotlin.Any?,contentDescription:kotlin.String?,modifier:androidx.compose.ui.Modifier,transform:(coil3.compose.AsyncImagePainter.State)->coil3.compose.AsyncImagePainter.State,onState:((coil3.compose.AsyncImagePainter.State)->kotlin.Unit)?,alignment:androidx.compose.ui.Alignment,contentScale:androidx.compose.ui.layout.ContentScale,alpha:kotlin.Float,colorFilter:androidx.compose.ui.graphics.ColorFilter?,filterQuality:androidx.compose.ui.graphics.FilterQuality,clipToBounds:kotlin.Boolean)": {
@@ -52,7 +63,8 @@
         "alpha": 8,
         "colorFilter": 9,
         "filterQuality": 10,
-        "clipToBounds": 11
+        "clipToBounds": 11,
+        "model.request": 12
       },
       "since": 1,
       "wire": {
@@ -63,7 +75,13 @@
         "alpha": 1,
         "colorFilter": 1,
         "filterQuality": 1,
-        "clipToBounds": 1
+        "clipToBounds": 1,
+        "onState": 2,
+        "model.request": 2
+      },
+      "defaults": {
+        "alpha": "DefaultAlpha",
+        "filterQuality": "DefaultFilterQuality"
       }
     }
   },

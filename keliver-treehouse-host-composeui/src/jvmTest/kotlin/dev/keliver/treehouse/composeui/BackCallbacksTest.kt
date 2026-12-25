@@ -19,6 +19,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import dev.keliver.ui.BackGestureEvent
 import kotlin.concurrent.thread
 import kotlin.test.Test
 
@@ -75,6 +76,30 @@ class BackCallbacksTest {
     assertThat(gesture).containsExactly(true, false)
     assertThat(received).containsExactly("form")
   }
+
+  @Test fun theSwipeIsTheNewestEnabledCallbacksUntilItEnds() {
+    val list = GuestBackHandler("list", true, received, gestures = true)
+    val form = GuestBackHandler("form", true, received, gestures = true)
+    callbacks.addCallback(list)
+    callbacks.addCallback(form)
+    callbacks.started(event(0f))
+    callbacks.progressed(event(0.5f))
+    callbacks.back()
+    callbacks.started(event(0f))
+    callbacks.cancelled()
+    callbacks.cancelled()
+    callbacks.progressed(event(0.5f))
+    assertThat(received).containsExactly("form started", "form at 0.5", "form", "form started", "form cancelled")
+
+    // The one that followed the finger is disabled before it lifts: the back is the next one's, as without a gesture.
+    received.clear()
+    callbacks.started(event(0f))
+    form.isEnabled = false
+    assertThat(callbacks.back()).isEqualTo(true)
+    assertThat(received).containsExactly("form started", "form cancelled", "list")
+  }
+
+  private fun event(progress: Float) = BackGestureEvent(progress, BackGestureEvent.EDGE_LEFT)
 
   @Test fun changesFromSeveralThreadsEndInAgreementWithTheCallbacks() {
     val handlers = List(4) { handler("$it", enabled = false) }

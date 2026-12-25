@@ -84,8 +84,10 @@ class CorpusGoldenAndroidTest {
   @Test fun everySampleDrawsTheSameInPlaceAsNativeCompose() {
     assertEquals("the two generated copies list the same samples in the same order", native.map { it.id }, guest.map { it.id })
     val only = InstrumentationRegistry.getArguments().getString("corpusFilter")
-    // The overlays' samples, and the pickers' two dialogs (DatePickerDialog, TimePickerDialog: a Dialog window, so the slot is blank).
+    // The overlays' samples, core's Dialog and Popups, and the pickers' two dialogs (DatePickerDialog, TimePickerDialog): windows, so the
+    // slot is blank.
     val overlayIds = nativeCorpusOverlays.map { it.id }.toSet() +
+      nativeCorpus.map { it.id }.filter { it.startsWith("Dialog(") || it.startsWith("Popup(") } +
       nativeCorpusPickers.map { it.id }.filter { it.startsWith("DatePickerDialog(") || it.startsWith("TimePickerDialog(") }
     val rows = mutableListOf<String>()
     val failed = mutableListOf<String>()
@@ -364,6 +366,10 @@ class CorpusGoldenAndroidTest {
       "horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit",
       "onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit",
       "onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit",
+      "paddingFrom(alignmentLine,before:Dp,after)#explicit",
+      "paddingFrom(alignmentLine,before:TextUnit,after)#explicit",
+      "paddingFromBaseline(top:Dp,bottom)#explicit",
+      "paddingFromBaseline(top:TextUnit,bottom)#explicit",
       "selectable(selected,enabled,role,interactionSource,onClick)#explicit",
       "toggleable(value,enabled,role,interactionSource,onValueChange)#explicit",
       "triStateToggleable(state,enabled,role,interactionSource,onClick)#explicit",

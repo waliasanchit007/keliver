@@ -34,19 +34,27 @@ internal object DatePickerStateRemote : RemoteDispatcher<androidx.compose.materi
   override fun read(state: androidx.compose.material3.DatePickerState, member: Int): JsonElement? = when (member) {
     1 -> state.selectedDateMillis?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull
     3 -> kotlinx.serialization.json.JsonPrimitive(state.displayedMonthMillis)
+    5 -> kotlinx.serialization.json.JsonPrimitive(state.displayMode.toString())
+    7 -> dev.keliver.compose.remote.RemoteValues.encode(state.yearRange)
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.DatePickerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
-    2 -> {
-      state.selectedDateMillis = args.getValue("value").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.longOrNull
-      JsonNull
+  override suspend fun invoke(state: androidx.compose.material3.DatePickerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    return when (member) {
+      2 -> {
+        state.selectedDateMillis = args.getValue("value").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.longOrNull
+        JsonNull
+      }
+      4 -> {
+        state.displayedMonthMillis = args.getValue("value").jsonPrimitive.long
+        JsonNull
+      }
+      6 -> {
+        state.displayMode = listOf(androidx.compose.material3.DisplayMode.Picker, androidx.compose.material3.DisplayMode.Input).firstOrNull { m -> m.toString() == (args.getValue("value") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull } ?: run { reportFailure("unknown DisplayMode ${args.getValue("value")}"); return null }
+        JsonNull
+      }
+      else -> null
     }
-    4 -> {
-      state.displayedMonthMillis = args.getValue("value").jsonPrimitive.long
-      JsonNull
-    }
-    else -> null
   }
 }
 
@@ -56,19 +64,27 @@ internal object DateRangePickerStateRemote : RemoteDispatcher<androidx.compose.m
     1 -> state.selectedStartDateMillis?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull
     2 -> state.selectedEndDateMillis?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull
     3 -> kotlinx.serialization.json.JsonPrimitive(state.displayedMonthMillis)
+    6 -> kotlinx.serialization.json.JsonPrimitive(state.displayMode.toString())
+    8 -> dev.keliver.compose.remote.RemoteValues.encode(state.yearRange)
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.DateRangePickerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
-    4 -> {
-      state.displayedMonthMillis = args.getValue("value").jsonPrimitive.long
-      JsonNull
+  override suspend fun invoke(state: androidx.compose.material3.DateRangePickerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    return when (member) {
+      4 -> {
+        state.displayedMonthMillis = args.getValue("value").jsonPrimitive.long
+        JsonNull
+      }
+      7 -> {
+        state.displayMode = listOf(androidx.compose.material3.DisplayMode.Picker, androidx.compose.material3.DisplayMode.Input).firstOrNull { m -> m.toString() == (args.getValue("value") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull } ?: run { reportFailure("unknown DisplayMode ${args.getValue("value")}"); return null }
+        JsonNull
+      }
+      5 -> {
+        state.setSelection(startDateMillis = args.getValue("startDateMillis").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.longOrNull, endDateMillis = args.getValue("endDateMillis").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.longOrNull)
+        JsonNull
+      }
+      else -> null
     }
-    5 -> {
-      state.setSelection(startDateMillis = args.getValue("startDateMillis").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.longOrNull, endDateMillis = args.getValue("endDateMillis").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.longOrNull)
-      JsonNull
-    }
-    else -> null
   }
 }
 
@@ -121,10 +137,7 @@ public object GeneratedRemoteObjects {
   public fun hostDatePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DatePickerState? {
     if (wire.type != 1) return null
     return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberDatePickerState(
-            initialSelectedDateMillis = ((wire.init["initialSelectedDateMillis"] as? JsonPrimitive)?.longOrNull)?.takeIf { it in -2208988800000L..4133980799999L }
-      )
+      val state = rememberHostDatePickerState(wire)
       RemoteHost(wire, state, DatePickerStateRemote, report)
       state
     }
@@ -135,11 +148,7 @@ public object GeneratedRemoteObjects {
   public fun hostDateRangePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DateRangePickerState? {
     if (wire.type != 2) return null
     return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberDateRangePickerState(
-            initialSelectedStartDateMillis = ((wire.init["initialSelectedStartDateMillis"] as? JsonPrimitive)?.longOrNull)?.takeIf { it in -2208988800000L..4133980799999L },
-            initialSelectedEndDateMillis = ((wire.init["initialSelectedEndDateMillis"] as? JsonPrimitive)?.longOrNull)?.takeIf { it in -2208988800000L..4133980799999L }
-      )
+      val state = rememberHostDateRangePickerState(wire)
       RemoteHost(wire, state, DateRangePickerStateRemote, report)
       state
     }

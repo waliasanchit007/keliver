@@ -23,3 +23,7 @@ public fun PasswordVisualTransformation(
 
 /** Compose's `androidx.compose.ui.text.input.VisualTransformation` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias VisualTransformation = dev.keliver.calls.compose.ui.text.input.VisualTransformation
+
+@Deprecated("Keliver: a guest cannot implement VisualTransformation: the host calls filter while it lays the text out, and the guest is a message away. Format the text in onValueChange instead (keep the digits, add the spaces, and set the result as the field's value), or use PasswordVisualTransformation().", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun VisualTransformation(filter: (dev.keliver.compose.ui.text.AnnotatedString) -> Any?): Nothing = throw UnsupportedOperationException()

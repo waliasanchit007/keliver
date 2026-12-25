@@ -354,15 +354,34 @@ class FrameRecorderTest {
   private fun withHostReportModifier() = screen(ready = false) +
     modifier(2, ModifierElement(ModifierTag(7), JsonObject(mapOf("w" to JsonPrimitive(41)))))
 
-  /** MS4-36 slice 2: a `@HostReport` modifier's payload words and its handle are the host reporting, not input. */
+  /** MS4-36 slice 2: a `@HostReport` modifier's handle is the host reporting, not input. */
   @Test fun condition4AHostReportOfAModifierIsNotInput() {
     val recorder = recorder(rules = hostReportRules)
     val sink = recorder.eventSink(UiEventSink { })
     recorder.feed(withHostReportModifier())
-    sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(-1 - 640)))) // a payload word (-1 - w)
-    sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(41)))) // the handle
+    sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(41))))
     recorder.feed(ready(true))
     assertThat(recorder.recording is FrameRecording.Written).isTrue()
+  }
+
+  /** §57: the same report as one event (the tag negated, the handle last), as every host report crosses. */
+  @Test fun condition4AHostReportThatCrossesAsOneEventIsNotInput() {
+    val recorder = recorder(rules = hostReportRules)
+    val sink = recorder.eventSink(UiEventSink { })
+    recorder.feed(withHostReportModifier())
+    sink.sendEvent(FakeEvent(2, -1000, listOf(JsonPrimitive(-1 - 640), JsonPrimitive(-1 - 480), JsonPrimitive(41))))
+    recorder.feed(ready(true))
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+  }
+
+  /** §57: a drag or an accessibility action is one event with words too, and is input: its handle is not a report's. */
+  @Test fun condition4AnotherModifiersWordsAsOneEventAreInput() {
+    val recorder = recorder(rules = hostReportRules)
+    val sink = recorder.eventSink(UiEventSink { })
+    recorder.feed(withHostReportModifier())
+    sink.sendEvent(FakeEvent(2, -1000, listOf(JsonPrimitive(-1), JsonPrimitive(42))))
+    recorder.feed(ready(true))
+    assertThat(recorder.skippedFor()).isEqualTo("input")
   }
 
   @Test fun condition4TheHandleOfAnotherModifierOnTheNodeIsInput() {

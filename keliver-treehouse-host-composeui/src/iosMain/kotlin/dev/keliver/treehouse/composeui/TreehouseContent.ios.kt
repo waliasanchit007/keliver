@@ -23,6 +23,15 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.LayoutDirection
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.ui.Size
+import dev.keliver.ui.dp
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
+import platform.UIKit.UIScreen
+
+// Points are dp.
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun platformScreenSize(): Size? = UIScreen.mainScreen.bounds.useContents { Size(size.width.dp, size.height.dp) }
 
 /** iOS has no back button: a swipe from the leading edge is the guest's back while the guest has one ([BackGesture]). */
 @Composable

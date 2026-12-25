@@ -92,7 +92,7 @@ object Emit {
   }
 
   /** The stand-ins every copy needs (resources under `standins/`), by relative output path. */
-  fun standIns(): Map<String, String> = listOf("common/Sampled.kt", "guest/Preview.kt").associate { path ->
+  fun standIns(): Map<String, String> = listOf("common/Sampled.kt").associate { path ->
     "standins/$path" to Emit::class.java.getResource("/standins/$path")!!.readText()
   }
 

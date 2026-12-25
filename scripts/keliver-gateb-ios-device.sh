@@ -52,6 +52,8 @@
 # Needs: macOS with Xcode 16+ (devicectl, xcodebuild, codesign, security, plutil), a phone with
 # Developer Mode on, paired with this Mac, and an Xcode account for the team; python3; JDK 17.
 set -euo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 NAME=keliver-gateb-ios-device
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 fail() { echo "$NAME: $*" >&2; exit 1; }
@@ -127,7 +129,7 @@ apps() { # json-out: the installed (user) apps' bundle ids, one per line
 }
 BEFORE="$(apps "$OUT/logs/apps-before.json")" || fail "could not list the device's apps (is it unlocked and connected?)"
 say "the device has $(printf '%s\n' "$BEFORE" | grep -c .) apps installed before this run"
-if printf '%s\n' "$BEFORE" | grep -qxF "$BID"; then
+if printf '%s\n' "$BEFORE" | grepq -qxF "$BID"; then
   fail "$BID is already installed on the device: it is not this run's to replace or remove. Choose another --bundle-id or remove it yourself."
 fi
 [ "$PREFLIGHT" = 1 ] && { say "preflight only: nothing built, installed or launched"; exit 0; }
@@ -158,7 +160,7 @@ if [ "$SKIP_BUILD" = 0 ]; then
     || { grep -E '^e: |What went wrong' -A4 "$OUT/logs/gradle.log" | head -30 >&2; fail "the build failed; see $OUT/logs/gradle.log"; }
 fi
 [ -x "$GRADLE_APP/GateB" ] || fail "no app at $GRADLE_APP"
-lipo -archs "$GRADLE_APP/GateB" 2>/dev/null | grep -qw arm64 || fail "$GRADLE_APP/GateB is not an arm64 binary"
+lipo -archs "$GRADLE_APP/GateB" 2>/dev/null | grepq -qw arm64 || fail "$GRADLE_APP/GateB is not an arm64 binary"
 BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-gateb-sample-guest/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
 [ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-gateb-sample-guest/build/zipline"
 grep -q '"gateb-ed25519"' "$BUNDLE/manifest.zipline.json" || fail "the manifest is not signed with the scratch key"
@@ -287,7 +289,7 @@ cp "$OUT/sign/profile.mobileprovision" "$APP/embedded.mobileprovision"
 codesign --force --sign "$IDENTITY" --entitlements "$ENTITLEMENTS" --generate-entitlement-der "$APP" > "$OUT/logs/codesign.log" 2>&1 \
   || { cat "$OUT/logs/codesign.log" >&2; fail "signing the app failed"; }
 codesign --verify --strict "$APP" 2>> "$OUT/logs/codesign.log" || fail "the signed app does not verify"
-codesign -dvv "$APP" 2>&1 | grep -qx "TeamIdentifier=$TEAM" || fail "the app is not signed by the team"
+codesign -dvv "$APP" 2>&1 | grepq -qx "TeamIdentifier=$TEAM" || fail "the app is not signed by the team"
 say "signed the $TYPE app for $BID with the team's development profile"
 
 # 3. Serve the bundle on the Wi-Fi address.
@@ -305,7 +307,7 @@ say "serving $BUNDLE_BYTES bytes of modules on the Wi-Fi address, port $PORT"
 # again: $BID must still be absent. INSTALLED is set before the install, so an install that lands on
 # the phone but still exits non-zero (a dropped network tunnel, a timeout) is uninstalled as well.
 NOW="$(apps "$OUT/logs/apps-before-install.json")" || fail "could not list the device's apps again before installing"
-if printf '%s\n' "$NOW" | grep -qxF "$BID"; then
+if printf '%s\n' "$NOW" | grepq -qxF "$BID"; then
   fail "$BID was installed on the device during this run, not by it: it is not this run's to replace or remove"
 fi
 BEFORE="$NOW"
@@ -406,14 +408,14 @@ judge_launch() { # mode console-log app-log want
       [ -n "$ms" ] && { LAUNCH_MS="$ms"; return 0; }
       return 1
     fi
-  elif printf '%s\n' "$lines" | grep -q "$4"; then
+  elif printf '%s\n' "$lines" | grepq -q "$4"; then
     return 0
   fi
   if grep -qi 'explicitly trusted\|profile has not been\|untrusted developer\|invalid code signature' "$2"; then return 2; fi
   # Owner gate 2 only from the app's own code-load failure: devicectl's errors when the phone drops
   # off the network also say "offline", and say nothing about the app's Local Network permission.
-  if printf '%s\n' "$lines" | grep 'GATEB codeLoadFailed' | grep -qi 'offline\|Code=-1009\|local network'; then return 3; fi
-  printf '%s\n' "$lines" | grep -q 'codeLoadFailed\|uncaughtException\|manifestParseFailed\|unknownWidget\|capture failed' && return 1
+  if printf '%s\n' "$lines" | grep 'GATEB codeLoadFailed' | grepq -qi 'offline\|Code=-1009\|local network'; then return 3; fi
+  printf '%s\n' "$lines" | grepq -q 'codeLoadFailed\|uncaughtException\|manifestParseFailed\|unknownWidget\|capture failed' && return 1
   return 4
 }
 

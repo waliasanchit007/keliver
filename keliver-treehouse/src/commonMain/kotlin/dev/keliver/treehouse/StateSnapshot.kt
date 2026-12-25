@@ -25,8 +25,8 @@ import kotlinx.serialization.Serializable
  * the guest may save new kinds of values, or write them in another way, without a new host: a bundle's text is only ever read by
  * that bundle.
  *
- * [notSaved] names, in words, the types of the values the guest could not save (an enum, a class of the app's own without a
- * `Saver`), for the host to report to a developer. Never a value.
+ * [notSaved] names, in words, the types of the values the guest could not save (a class of the app's own without a `Saver`, or an
+ * enum that its build did not register), for the host to report to a developer. Never a value.
  */
 @Serializable
 public class StateSnapshot(

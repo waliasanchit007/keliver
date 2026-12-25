@@ -1,0 +1,450 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, ExperimentalKeliverNavApi::class)
+
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.keliver.compose.BackHandler as GuestBackHandler
+import dev.keliver.compose.core.compose.ExtraRetained
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
+import dev.keliver.compose.material3.AlertDialog as GuestAlertDialog
+import dev.keliver.compose.material3.BasicAlertDialog as GuestBasicAlertDialog
+import dev.keliver.compose.material3.DatePickerDialog as GuestDatePickerDialog
+import dev.keliver.compose.material3.DropdownMenu as GuestDropdownMenu
+import dev.keliver.compose.material3.ExposedDropdownMenuBox as GuestExposedDropdownMenuBox
+import dev.keliver.compose.material3.ModalBottomSheet as GuestModalBottomSheet
+import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.TimePickerDialog as GuestTimePickerDialog
+import dev.keliver.compose.ui.window.Dialog as GuestDialog
+import dev.keliver.compose.ui.window.DialogProperties as GuestDialogProperties
+import dev.keliver.compose.ui.window.Popup as GuestPopup
+import dev.keliver.compose.ui.window.PopupProperties as GuestPopupProperties
+import dev.keliver.nav.ExperimentalKeliverNavApi
+import dev.keliver.nav.KeliverNavHost
+import dev.keliver.nav.KeliverNavHostFrame
+import dev.keliver.nav.KeliverNavRetention
+import dev.keliver.nav.rememberKeliverNavController
+import dev.keliver.ui.Cancellable
+import dev.keliver.ui.OnBackPressedCallback
+import dev.keliver.ui.OnBackPressedDispatcher
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * U86: back inside a window, against native Compose: the newest enabled `BackHandler` inside the window has it first, then the window's own
+ * `onDismissRequest`, and never the screen below while the window is open. The presses go to the scene's navigation event dispatcher, where
+ * Compose's own windows listen off Android; on Android a dialog has a dispatcher of its own, which only a device shows.
+ */
+class WindowBackTest {
+  /** One window on both sides; the content is in the slot the guest's and the native function share. */
+  private class Case(
+    val name: String,
+    val native: @Composable (onDismiss: () -> Unit, content: @Composable () -> Unit) -> Unit,
+    val guest: @Composable (onDismiss: () -> Unit, content: @Composable () -> Unit) -> Unit,
+    val expected: List<String> = listOf("inner", "outer", "dismiss", "screen"),
+  )
+
+  private val cases = listOf(
+    Case("Dialog", { d, c -> Dialog(d, DialogProperties()) { c() } }, { d, c -> GuestDialog(d) { c() } }),
+    Case(
+      "Popup",
+      { d, c -> Popup(onDismissRequest = d, properties = PopupProperties(focusable = true)) { c() } },
+      { d, c -> GuestPopup(onDismissRequest = d, properties = GuestPopupProperties(focusable = true)) { c() } },
+    ),
+    Case("AlertDialog", { d, c -> AlertDialog(d, confirmButton = {}, text = c) }, { d, c -> GuestAlertDialog(d, confirmButton = {}, text = c) }),
+    Case("BasicAlertDialog", { d, c -> BasicAlertDialog(d) { c() } }, { d, c -> GuestBasicAlertDialog(d) { c() } }),
+    Case("ModalBottomSheet", { d, c -> ModalBottomSheet(d) { c() } }, { d, c -> GuestModalBottomSheet(d) { c() } }),
+    Case("DropdownMenu", { d, c -> DropdownMenu(true, d) { c() } }, { d, c -> GuestDropdownMenu(true, d) { c() } }),
+    // The box around the menu has a `BackHandler(enabled = expanded) { onExpandedChange(false) }` of its own, newer than everything in the
+    // menu: in Compose back closes the menu first, whatever is in it. The box is the real one on the host, so the guest's is the same.
+    Case(
+      "ExposedDropdownMenu",
+      { d, c -> ExposedDropdownMenuBox(true, { d() }) { ExposedDropdownMenu(true, d, matchAnchorWidth = false) { c() } } },
+      { d, c -> GuestExposedDropdownMenuBox(true, { d() }) { ExposedDropdownMenu(true, d, matchAnchorWidth = false) { c() } } },
+      expected = listOf("dismiss", "screen", "screen", "screen"),
+    ),
+    Case("DatePickerDialog", { d, c -> DatePickerDialog(d, {}) { c() } }, { d, c -> GuestDatePickerDialog(d, {}) { c() } }),
+    Case("TimePickerDialog", { d, c -> TimePickerDialog(d, {}, {}) { c() } }, { d, c -> GuestTimePickerDialog(d, {}, {}) { c() } }),
+  )
+
+  @Composable
+  private fun NativeBack(enabled: Boolean = true, onBack: () -> Unit) =
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = enabled, onBackCompleted = onBack)
+
+  /** [count] presses on [content], and [after] each of them. */
+  private fun press(count: Int, after: ComposeUiTest.() -> Unit, content: @Composable () -> Unit) = runComposeUiTest {
+    val back = DirectNavigationEventInput()
+    setContent {
+      val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
+      DisposableEffect(dispatcher) {
+        dispatcher.addInput(back)
+        onDispose { dispatcher.removeInput(back) }
+      }
+      CorpusTheme { Box(Modifier.fillMaxSize()) { content() } }
+    }
+    waitForIdle()
+    after()
+    onNodeWithText("inside").assertExists()
+    repeat(count) {
+      runOnIdle { back.backCompleted() }
+      waitForIdle()
+      after()
+    }
+  }
+
+  /** The screen's dispatcher: the guest's handlers outside a window, behind ONE handler of the host's, as Treehouse's bridge has them. */
+  private class ScreenBack : OnBackPressedDispatcher {
+    val callbacks = mutableListOf<OnBackPressedCallback>()
+
+    override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
+      callbacks += onBackPressedCallback
+      return object : Cancellable {
+        override fun cancel() {
+          callbacks -= onBackPressedCallback
+        }
+      }
+    }
+
+    fun press() {
+      callbacks.lastOrNull { it.isEnabled }?.handleOnBackPressed()
+    }
+  }
+
+  private fun nativeLog(count: Int, screen: @Composable (MutableList<String>) -> Unit): List<String> {
+    val log = mutableListOf<String>()
+    press(count, {}) {
+      NativeBack { log += "screen" }
+      screen(log)
+    }
+    return log
+  }
+
+  /** [late]: what the guest composes after a press does not reach the host before the next one. */
+  private fun guestLog(count: Int, late: Boolean = false, hostBack: HostBackDispatcher? = null, screen: @Composable (MutableList<String>) -> Unit): List<String> {
+    val log = mutableListOf<String>()
+    val screenBack = ScreenBack()
+    val host = guestOnHost(backDispatcher = screenBack) {
+      GuestBackHandler { log += "screen" }
+      screen(log)
+    }
+    fun sync() = repeat(4) {
+      Snapshot.sendApplyNotifications()
+      host.pump()
+    }
+    var first = true
+    press(
+      count,
+      {
+        if (first || !late) {
+          repeat(2) {
+            sync()
+            waitForIdle()
+          }
+        } else {
+          Snapshot.sendApplyNotifications()
+          host.takeBatch() // composed by the guest, never applied by the host
+        }
+        first = false
+      },
+    ) {
+      NativeBack { screenBack.press() }
+      CompositionLocalProvider(LocalHostBackDispatcher provides hostBack, LocalRevealBackDispatcher provides hostBack) { host.root.Render(null) }
+    }
+    host.close()
+    return log
+  }
+
+  @Suppress("ktlint:compose:mutable-params-check")
+  @Composable
+  private fun NativeInside(log: MutableList<String>) {
+    var outer by remember { mutableStateOf(true) }
+    var inner by remember { mutableStateOf(true) }
+    NativeBack(outer) {
+      log += "outer"
+      outer = false
+    }
+    Text("inside")
+    NativeBack(inner) {
+      log += "inner"
+      inner = false
+    }
+  }
+
+  @Suppress("ktlint:compose:mutable-params-check")
+  @Composable
+  private fun GuestInside(log: MutableList<String>) {
+    var outer by remember { mutableStateOf(true) }
+    var inner by remember { mutableStateOf(true) }
+    GuestBackHandler(outer) {
+      log += "outer"
+      outer = false
+    }
+    GuestText("inside")
+    GuestBackHandler(inner) {
+      log += "inner"
+      inner = false
+    }
+  }
+
+  private fun native(case: Case, count: Int = 4) = nativeLog(count) { log ->
+    var open by remember { mutableStateOf(true) }
+    if (open) {
+      case.native({
+        log += "dismiss"
+        open = false
+      }) { NativeInside(log) }
+    }
+  }
+
+  private fun guest(case: Case, count: Int = 4) = guestLog(count) { log ->
+    var open by remember { mutableStateOf(true) }
+    if (open) {
+      case.guest({
+        log += "dismiss"
+        open = false
+      }) { GuestInside(log) }
+    }
+  }
+
+  @Test fun theHandlersInsideThenTheWindowThenTheScreen() {
+    for (case in cases) {
+      val native = native(case)
+      assertEquals(case.expected, native, "${case.name}: native Compose, the control")
+      assertEquals(native, guest(case), case.name)
+    }
+  }
+
+  /** A window back does not dismiss: its handlers have it, and then nobody does (the screen is behind the window). */
+  @Test fun aWindowBackDoesNotDismissStillHasItsHandlers() {
+    val stays = listOf(
+      Case(
+        "Dialog",
+        { d, c -> Dialog(d, DialogProperties(dismissOnBackPress = false)) { c() } },
+        { d, c -> GuestDialog(d, GuestDialogProperties(dismissOnBackPress = false)) { c() } },
+      ),
+      // Not focusable, as a Popup is by default: it takes no back of its own.
+      Case("Popup", { d, c -> Popup(onDismissRequest = d) { c() } }, { d, c -> GuestPopup(onDismissRequest = d) { c() } }),
+    )
+    for (case in stays) {
+      val native = native(case)
+      assertEquals(listOf("inner", "outer"), native.take(2), "${case.name}: native Compose, the control")
+      assertEquals(false, "dismiss" in native, "${case.name}: native Compose, the control")
+      assertEquals(native, guest(case), case.name)
+    }
+  }
+
+  /** Nested dialogs: back is the top one's alone, its handlers and its dismissal, before the one under it. */
+  @Test fun aDialogInADialog() {
+    val native = nativeLog(5) { log ->
+      var first by remember { mutableStateOf(true) }
+      var second by remember { mutableStateOf(true) }
+      if (first) {
+        Dialog(
+          {
+            log += "first dismissed"
+            first = false
+          },
+          DialogProperties(),
+        ) {
+          var on by remember { mutableStateOf(true) }
+          NativeBack(on) {
+            log += "in the first"
+            on = false
+          }
+          Text("inside")
+          if (second) {
+            Dialog(
+              {
+                log += "second dismissed"
+                second = false
+              },
+              DialogProperties(),
+            ) {
+              var top by remember { mutableStateOf(true) }
+              NativeBack(top) {
+                log += "in the second"
+                top = false
+              }
+              Text("on top")
+            }
+          }
+        }
+      }
+    }
+    assertEquals(listOf("in the second", "second dismissed", "in the first", "first dismissed", "screen"), native, "native Compose, the control")
+    val guest = guestLog(5) { log ->
+      var first by remember { mutableStateOf(true) }
+      var second by remember { mutableStateOf(true) }
+      if (first) {
+        GuestDialog({
+          log += "first dismissed"
+          first = false
+        }) {
+          var on by remember { mutableStateOf(true) }
+          GuestBackHandler(on) {
+            log += "in the first"
+            on = false
+          }
+          GuestText("inside")
+          if (second) {
+            GuestDialog({
+              log += "second dismissed"
+              second = false
+            }) {
+              var top by remember { mutableStateOf(true) }
+              GuestBackHandler(top) {
+                log += "in the second"
+                top = false
+              }
+              GuestText("on top")
+            }
+          }
+        }
+      }
+    }
+    assertEquals(native, guest)
+  }
+
+  /** A closed menu's content is composed by the guest, not by the host: its handlers take nothing from the screen. */
+  @Test fun aClosedMenusHandlerTakesNothing() {
+    val log = guestLog(1) { log ->
+      GuestText("inside")
+      GuestDropdownMenu(expanded = false, onDismissRequest = { log += "dismiss" }) { GuestBackHandler { log += "in the menu" } }
+    }
+    assertEquals(listOf("screen"), log)
+  }
+
+  /** The second of two quick presses finds the handler gone: it is the window's own, as natively, and nobody's if back does not dismiss. */
+  @Test fun theSecondOfTwoQuickPressesIsTheWindowsOwn() {
+    fun quick(properties: GuestDialogProperties) = guestLog(2, late = true) { log ->
+      var on by remember { mutableStateOf(true) }
+      GuestDialog({ log += "dismiss" }, properties) {
+        GuestText("inside")
+        GuestBackHandler(on) {
+          log += "inner"
+          on = false
+        }
+      }
+    }
+    assertEquals(listOf("inner", "dismiss"), quick(GuestDialogProperties()))
+    assertEquals(listOf("inner"), quick(GuestDialogProperties(dismissOnBackPress = false)))
+  }
+
+  /** A `Popup` that is not focusable (the default) takes no back of its own, so the second of two quick presses does not dismiss it either. */
+  @Test fun theSecondOfTwoQuickPressesDismissesOnlyAFocusablePopup() {
+    fun quick(popup: @Composable (onDismiss: () -> Unit, content: @Composable () -> Unit) -> Unit) = guestLog(2, late = true) { log ->
+      var on by remember { mutableStateOf(true) }
+      popup({ log += "dismiss" }) {
+        GuestText("inside")
+        GuestBackHandler(on) {
+          log += "inner"
+          on = false
+        }
+      }
+    }
+    assertEquals(listOf("inner"), quick { d, c -> GuestPopup(onDismissRequest = d) { c() } }, "the default")
+    assertEquals(listOf("inner", "dismiss"), quick { d, c -> GuestPopup(onDismissRequest = d, properties = GuestPopupProperties(focusable = true)) { c() } })
+    // A menu's own default is focusable.
+    assertEquals(listOf("inner", "dismiss"), quick { d, c -> GuestDropdownMenu(true, d) { c() } })
+  }
+
+  // -- keliver-nav inside a window -------------------------------------------------------------------------------------------
+
+  private object HostFrame : KeliverNavHostFrame {
+    @Composable
+    override fun HostStack(backHandled: Int, onBack: (entryId: String) -> Unit, content: @Composable () -> Unit) {
+      ExtraRetained(backHandled = backHandled, onBack = onBack) { content() }
+    }
+
+    @Composable
+    override fun HostEntry(entryId: String, hostBack: Boolean, content: @Composable () -> Unit) {
+      ExtraRetainedEntry(key = entryId, hostBack = hostBack) { content() }
+    }
+
+    @Composable
+    override fun Stack(content: @Composable () -> Unit) = HostStack(0, {}, content)
+
+    @Composable
+    override fun Entry(visible: Boolean, content: @Composable () -> Unit) = HostEntry("", false, content)
+  }
+
+  /**
+   * A flow inside a dialog, as an app writes it: back leaves its steps one by one, then the dialog, then the screen. With a host that goes
+   * back on its own on the SCREEN's dispatcher too ([LocalHostBackDispatcher]): the stack in the window never registers there.
+   */
+  @Test fun aNavHostInsideADialogGoesBackFirst() {
+    for (retention in listOf(null, KeliverNavRetention(HostFrame))) {
+      val screens = DrawBack()
+      val log = guestLog(4, hostBack = screens) { log ->
+        var open by remember { mutableStateOf(true) }
+        if (open) {
+          GuestDialog({
+            log += "dismiss"
+            open = false
+          }) {
+            GuestText("inside")
+            val nav = rememberKeliverNavController("one")
+            remember {
+              nav.navigate("two")
+              nav.navigate("three")
+            }
+            KeliverNavHost(nav, retention) { GuestText(it) }
+            // The host pops on its own; written after it, the app's handler is asked first.
+            GuestBackHandler(nav.canPop) {
+              log += "leaves ${nav.current}"
+              nav.pop()
+            }
+          }
+        }
+      }
+      assertEquals(listOf("leaves three", "leaves two", "dismiss", "screen"), log, "retention: ${retention != null}")
+      assertEquals(0, screens.adds, "nothing in the window listens on the screen's dispatcher")
+    }
+  }
+}

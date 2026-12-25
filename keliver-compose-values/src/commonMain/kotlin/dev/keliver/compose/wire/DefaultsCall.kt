@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.wire
 
 import androidx.compose.runtime.Immutable
@@ -31,20 +33,38 @@ import kotlinx.serialization.json.put
  * [args] are the arguments by parameter tag, each in its type's wire form.
  *
  * Wire: `{"f":3,"a":{"1":4279983648}}`. Factory 0 is reserved: an explicit `null` for a nullable
- * parameter whose default is not null (`Button(elevation = null)`, design §5).
+ * parameter whose default is not null (`Button(elevation = null)`, design §5). `"up":1` when a factory that reads the theme or the
+ * content colour was called further out than the widget its value is given to ([up], §51 "Places").
  *
  * @form defaults-call v1
  */
 @Immutable
-public class DefaultsCall(public val factory: Int, public val args: Map<Int, JsonElement> = emptyMap()) {
+public class DefaultsCall internal constructor(
+  public val factory: Int,
+  public val args: Map<Int, JsonElement>,
+  /** Where it was called, for a factory whose value depends on that; null for the others. */
+  private val place: Place?,
+  /** As `Color.up`: how many places further out than the widget that carries it this call was made. For the host's converters. */
+  @property:KeliverGeneratedApi public val up: Int = 0,
+) {
+  public constructor(factory: Int, args: Map<Int, JsonElement> = emptyMap()) : this(factory, args, null)
+
   public val isExplicitNull: Boolean get() = factory == 0
 
-  override fun equals(other: Any?): Boolean = other is DefaultsCall && other.factory == factory && other.args == args
+  /** Whether this call makes something else in another place. */
+  internal val placed: Boolean get() = place != null
+
+  /** This [placed] call as [use] sends it. */
+  internal fun inPlace(use: Place): DefaultsCall = if (use === place) this else DefaultsCall(factory, args, null, use.upTo(place!!))
+
+  override fun equals(other: Any?): Boolean =
+    other is DefaultsCall && other.factory == factory && other.args == args && other.place === place && other.up == up
   override fun hashCode(): Int = factory * 31 + args.hashCode()
   override fun toString(): String = "DefaultsCall($factory, $args)"
 
   public fun toJson(): JsonElement = buildJsonObject {
     put("f", factory)
+    if (up != 0) put("up", up)
     if (args.isNotEmpty()) put("a", JsonObject(args.entries.associate { (k, v) -> k.toString() to v }))
   }
 
@@ -54,7 +74,8 @@ public class DefaultsCall(public val factory: Int, public val args: Map<Int, Jso
     public fun fromJson(json: JsonElement): DefaultsCall {
       val o = json.jsonObject
       val args = o["a"]?.jsonObject?.entries?.associate { (k, v) -> k.toInt() to v }.orEmpty()
-      return DefaultsCall(o.getValue("f").jsonPrimitive.int, args)
+      val up = o["up"]?.jsonPrimitive?.int ?: 0
+      return DefaultsCall(o.getValue("f").jsonPrimitive.int, args, null, if (up >= 0) up else Place.UNKNOWN)
     }
 
     /** Whether [json] is a call record rather than another form of the same type. */
@@ -74,6 +95,7 @@ public abstract class DefaultsValue(public val call: DefaultsCall) {
 }
 
 /** The codec every [DefaultsValue] subclass uses. */
+@KeliverGeneratedApi
 public open class DefaultsValueCodec<T : DefaultsValue>(name: String, private val create: (DefaultsCall) -> T) : JsonCodec<T>(name) {
   override fun toJson(value: T): JsonElement = value.call.toJson()
   override fun fromJson(json: JsonElement): T = create(DefaultsCall.fromJson(json))

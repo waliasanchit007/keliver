@@ -15,18 +15,15 @@
  */
 package dev.keliver.compose.foundation.lazy
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import kotlin.math.abs
 
 /*
- * The lazy lists' guest window (LazyDsl.kt): which items the guest composes. Copied from the legacy
- * keliver-lazylayout-compose (LoadingStrategy, ScrollOptimizedLoadingStrategy and the window half
- * of its LazyListState) so the product depends on no legacy module (docs/MS4_PLAN.md, MS4-03). The
- * window's behaviour is the legacy one, line for line. Left out is only what the legacy LazyColumn
- * sent the host (`programmaticScrollIndex`, with its `animated` flag): the generated lists send their
- * commands in their own state's wire. Fixes go here.
+ * The lazy lists' guest window (LazyDsl.kt): which items the guest composes. It began as a copy of the legacy
+ * keliver-lazylayout-compose (LoadingStrategy, ScrollOptimizedLoadingStrategy and the window half of its LazyListState), so that the
+ * product depends on no legacy module (docs/MS4_PLAN.md, MS4-03). It keeps the legacy preload sizes; how the window moves is its own
+ * (0.5.0): the legacy one keeps its history in snapshot state that it writes while the list composes, so one row of scrolling composed
+ * the list four times and built and dropped 11 rows. Nothing here is snapshot state: [LazyWindow] recomposes the list when the host
+ * reports, and `loadRange` is then called once.
  */
 
 /** Decides which items of a lazy list the guest composes. */
@@ -66,32 +63,37 @@ internal interface LoadingStrategy {
 private const val DEFAULT_PRELOAD_ITEM_COUNT = 15
 private const val SCROLL_IN_PROGRESS_PRELOAD_ITEM_COUNT = 5
 private const val PRIMARY_PRELOAD_ITEM_COUNT = 20
-private const val SECONDARY_PRELOAD_ITEM_COUNT = 10
-
-private const val DEFAULT_SCROLL_INDEX = -1
 
 /**
- * Preloads more items in the direction of the scroll, and keeps what is contiguous with the previous
- * window rather than dropping it at once.
+ * The window follows the viewport.
+ *
+ * - **At first** (and at the host's first report) it is the viewport and [defaultPreloadItemCount] items past it.
+ * - **A slow scroll**, a row or a small part of the viewport at a time, moves it by as many items: what comes in at one end is new, what
+ *   leaves at the other is dropped, and at most [defaultPreloadItemCount] items stay behind the viewport.
+ * - **A fast scroll or a jump** loads [primaryPreloadItemCount] items ahead and [scrollInProgressPreloadItemCount] behind in one step, and
+ *   keeps the items it already has next to those.
+ * - **A viewport that did not move** changes nothing, however often the list recomposes.
  */
 internal class ScrollOptimizedLoadingStrategy(
   private val defaultPreloadItemCount: Int = DEFAULT_PRELOAD_ITEM_COUNT,
   private val scrollInProgressPreloadItemCount: Int = SCROLL_IN_PROGRESS_PRELOAD_ITEM_COUNT,
   private val primaryPreloadItemCount: Int = PRIMARY_PRELOAD_ITEM_COUNT,
-  private val secondaryPreloadItemCount: Int = SECONDARY_PRELOAD_ITEM_COUNT,
+  /** The fewest items a viewport may move by and still count as a slow scroll; 0 for a pager, where one page is a whole viewport. */
+  private val slowStepItemCount: Int = 1,
 ) : LoadingStrategy {
   /** Bounds of what the user is looking at. Everything else is placeholders! */
-  override var firstVisibleIndex: Int by mutableIntStateOf(0)
+  override var firstVisibleIndex: Int = 0
     private set
-  override var lastVisibleIndex: Int by mutableIntStateOf(0)
+  override var lastVisibleIndex: Int = 0
     private set
 
-  private var firstIndexFromPrevious1: Int by mutableIntStateOf(DEFAULT_SCROLL_INDEX)
-  private var firstIndexFromPrevious2: Int by mutableIntStateOf(DEFAULT_SCROLL_INDEX)
-  private var lastIndexFromPrevious1: Int by mutableIntStateOf(DEFAULT_SCROLL_INDEX)
+  /** Whether [firstVisibleIndex] and [lastVisibleIndex] are the host's: until then they are the guest's guess. */
+  private var reported = false
 
-  private var beginFromPrevious1: Int by mutableIntStateOf(DEFAULT_SCROLL_INDEX)
-  private var endFromPrevious1: Int by mutableStateOf(DEFAULT_SCROLL_INDEX)
+  /** The window, `begin until end`, not clamped to the items there are (more may come); null before the first load. */
+  private var window: Window? = null
+
+  private class Window(val begin: Int, val end: Int, val first: Int, val last: Int, val reported: Boolean)
 
   override fun scrollTo(firstVisibleIndex: Int) {
     require(firstVisibleIndex >= 0)
@@ -104,85 +106,72 @@ internal class ScrollOptimizedLoadingStrategy(
   override fun onUserScroll(firstVisibleIndex: Int, lastVisibleIndex: Int) {
     this.firstVisibleIndex = firstVisibleIndex
     this.lastVisibleIndex = lastVisibleIndex
+    reported = true
   }
 
   override fun loadRange(itemCount: Int): IntRange {
-    // Ensure that the range includes `firstIndex` through `lastIndex`.
-    var begin = firstVisibleIndex
-    var end = lastVisibleIndex
+    val next = next(window)
+    window = next
+    return next.begin.coerceIn(0, itemCount) until next.end.coerceIn(0, itemCount)
+  }
 
-    val isScrollingDown = firstIndexFromPrevious1 != DEFAULT_SCROLL_INDEX && firstIndexFromPrevious1 < firstVisibleIndex
-    val isScrollingUp = firstIndexFromPrevious1 != DEFAULT_SCROLL_INDEX && firstIndexFromPrevious1 > firstVisibleIndex
-    val hasStoppedScrolling = firstIndexFromPrevious2 != DEFAULT_SCROLL_INDEX && firstVisibleIndex == firstIndexFromPrevious1
-    val wasScrollingDown = firstIndexFromPrevious1 > firstIndexFromPrevious2
-    val wasScrollingUp = firstIndexFromPrevious1 < firstIndexFromPrevious2
+  private fun next(now: Window?): Window {
+    val first = firstVisibleIndex
+    val last = lastVisibleIndex
+    if (now == null) {
+      val end = last + defaultPreloadItemCount
+      // Nothing says how many items a viewport holds yet: assume the preload, so that a programmatic scroll loads as many there.
+      if (last == 0) lastVisibleIndex = end
+      return Window(first, end, first, lastVisibleIndex, reported)
+    }
 
-    // Expand the range depending on scroll direction.
-    when {
-      isScrollingDown -> {
-        begin -= scrollInProgressPreloadItemCount
-        end += primaryPreloadItemCount
-      }
+    val byFirst = first - now.first
+    val byLast = last - now.last
+    if (byFirst == 0 && byLast == 0 && now.reported == reported) return now
 
-      isScrollingUp -> {
-        begin -= primaryPreloadItemCount
-        end += scrollInProgressPreloadItemCount
-      }
-
-      hasStoppedScrolling && wasScrollingDown -> {
-        begin -= secondaryPreloadItemCount
-        end += primaryPreloadItemCount
-      }
-
-      hasStoppedScrolling && wasScrollingUp -> {
-        begin -= primaryPreloadItemCount
-        end += secondaryPreloadItemCount
-      }
-
-      // New.
-      else -> {
-        end += defaultPreloadItemCount
+    // The rows already there are next to the viewport: do not rush to remove them.
+    val contiguous = first <= now.end && last >= now.begin
+    if (!contiguous) {
+      return when {
+        !now.reported && reported -> window(first, last + defaultPreloadItemCount)
+        byFirst < 0 -> window(first - primaryPreloadItemCount, last + scrollInProgressPreloadItemCount)
+        else -> window(first - scrollInProgressPreloadItemCount, last + primaryPreloadItemCount)
       }
     }
 
-    // On initial load, set lastIndex to the end of the loaded window.
-    if (lastVisibleIndex == 0) {
-      lastVisibleIndex = end
+    // What stays on either side of the viewport, of what is there.
+    val begin = now.begin.coerceIn(first - defaultPreloadItemCount, first)
+    val end = now.end.coerceIn(last + 1, last + defaultPreloadItemCount)
+    if (!now.reported && reported) return window(begin, last + defaultPreloadItemCount)
+
+    val slowStep = maxOf(slowStepItemCount, (last - first + 1) / SLOW_VIEWPORT_FRACTION)
+    if (maxOf(abs(byFirst), abs(byLast)) <= slowStep) {
+      return window(
+        begin = if (byFirst < 0) minOf(now.begin + byFirst, first - scrollInProgressPreloadItemCount) else begin,
+        end = if (byLast > 0) {
+          (now.end + byLast).coerceIn(last + scrollInProgressPreloadItemCount, maxOf(now.end, last + defaultPreloadItemCount))
+        } else {
+          end
+        },
+      )
     }
-
-    // If we're contiguous with the previous visible window,
-    // don't rush to remove things from the previous range.
-    if (beginFromPrevious1 != DEFAULT_SCROLL_INDEX &&
-      endFromPrevious1 != DEFAULT_SCROLL_INDEX
-    ) {
-      // Case one: Contiguous scroll down
-      if (begin in firstIndexFromPrevious1..lastIndexFromPrevious1) {
-        begin = beginFromPrevious1
-      }
-
-      // Case two: Contiguous scroll up
-      if (end in firstIndexFromPrevious1..lastIndexFromPrevious1) {
-        end = endFromPrevious1
-      }
+    return when {
+      byFirst > 0 -> window(minOf(begin, first - scrollInProgressPreloadItemCount), last + primaryPreloadItemCount)
+      byFirst < 0 -> window(first - primaryPreloadItemCount, maxOf(end, last + scrollInProgressPreloadItemCount))
+      else -> window(begin, last + defaultPreloadItemCount)
     }
+  }
 
-    begin = begin.coerceIn(0, itemCount)
-    end = end.coerceIn(0, itemCount)
+  private fun window(begin: Int, end: Int) = Window(begin, end, firstVisibleIndex, lastVisibleIndex, reported)
 
-    this.firstIndexFromPrevious2 = firstIndexFromPrevious1
-    this.firstIndexFromPrevious1 = firstVisibleIndex
-    this.lastIndexFromPrevious1 = lastVisibleIndex
-
-    this.beginFromPrevious1 = begin
-    this.endFromPrevious1 = end
-
-    return begin until end
+  private companion object {
+    /** A viewport that moved by up to a quarter of what it shows (2 rows of 10) is a slow scroll. */
+    const val SLOW_VIEWPORT_FRACTION = 4
   }
 }
 
 /**
- * The window half of the legacy `LazyListState`: programmatic scrolls (the guest's commands) and the
- * host's reported viewport, through [strategy], give the range of items to compose.
+ * Programmatic scrolls (the guest's commands) and the host's reported viewport, through [strategy], give the range of items to compose.
  */
 internal class LazyWindowState(
   private val strategy: LoadingStrategy,

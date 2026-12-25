@@ -1,10 +1,14 @@
 public abstract interface class dev/keliver/compose/material3pickers/widget/GenDatePicker1 : dev/keliver/widget/Widget {
 	public abstract fun colors (Ldev/keliver/compose/material3/DatePickerColors;)V
 	public abstract fun dateFormatter (Ldev/keliver/compose/material3/DatePickerFormatter;)V
+	public abstract fun getHeadline ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun headlinePresent (Ljava/lang/Boolean;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun showModeToggle (Z)V
 	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
 	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun titlePresent (Ljava/lang/Boolean;)V
 }
 
 public abstract interface class dev/keliver/compose/material3pickers/widget/GenDatePickerDialog1 : dev/keliver/widget/Widget {
@@ -15,17 +19,23 @@ public abstract interface class dev/keliver/compose/material3pickers/widget/GenD
 	public abstract fun getDismissButton ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun properties (Ldev/keliver/compose/ui/window/DialogProperties;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/compose/material3pickers/widget/GenDateRangePicker1 : dev/keliver/widget/Widget {
 	public abstract fun colors (Ldev/keliver/compose/material3/DatePickerColors;)V
 	public abstract fun dateFormatter (Ldev/keliver/compose/material3/DatePickerFormatter;)V
+	public abstract fun getHeadline ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun headlinePresent (Ljava/lang/Boolean;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun showModeToggle (Z)V
 	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
 	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun titlePresent (Ljava/lang/Boolean;)V
 }
 
 public abstract interface class dev/keliver/compose/material3pickers/widget/GenTimeInput1 : dev/keliver/widget/Widget {
@@ -54,7 +64,9 @@ public abstract interface class dev/keliver/compose/material3pickers/widget/GenT
 	public abstract fun modeToggleButtonPresent (Z)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun properties (Ldev/keliver/compose/ui/window/DialogProperties;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactory {

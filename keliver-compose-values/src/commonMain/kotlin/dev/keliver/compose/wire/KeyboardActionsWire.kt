@@ -54,6 +54,7 @@ public class KeyboardActionsWire(
   override fun hashCode(): Int = 31 * (31 * handled + defaultRequests) + defaultAction
   override fun toString(): String = "KeyboardActionsWire($handled, $defaultRequests, $defaultAction)"
 
+  @KeliverGeneratedApi
   public object Codec : JsonCodec<KeyboardActionsWire>("dev.keliver.compose.wire.KeyboardActionsWire") {
     override fun harmless(): KeyboardActionsWire = KeyboardActionsWire()
     override fun toJson(value: KeyboardActionsWire): JsonElement =

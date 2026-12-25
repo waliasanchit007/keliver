@@ -48,27 +48,32 @@ class BasedGroupTest {
   /** The base's `<Scope>Instance` is internal to core: the group implements the base's scope in a file-private object of its own. */
   @Test fun aSlotsScopeIsAFilePrivateObjectNamedWithTheGroupsSuffix() {
     assertTrue("private object ColumnScopeInstancePickers : dev.keliver.compose.foundation.layout.ColumnScope" in pickers, pickers)
-    assertTrue("ColumnScopeInstancePickers.content()" in pickers)
+    // A date picker dialog is a window: its slot is a place (design §51) whose content is the window's (§55).
+    assertTrue("{ f -> windowBack.Content { f(ColumnScopeInstancePickers) } }" in pickers)
     assertFalse("import dev.keliver.compose.foundation.layout.ColumnScopeInstance" in pickers)
   }
 
-  /** An error stub's parameter of a type the base declares keeps it (`FocusRequester`); one the base lacks is `Any?` (`DialogProperties`). */
-  @Test fun anErrorStubTypesAParameterByWhatTheBaseDeclares() {
+  /**
+   * A parameter of a type the base declares keeps it: `FocusRequester`, and `DialogProperties` since the values module has it (design §55;
+   * it was `Any?`, "a type the base lacks", which the next test still covers).
+   */
+  @Test fun aParameterIsTypedByWhatTheBaseDeclares() {
     assertTrue("focusRequester: dev.keliver.compose.ui.focus.FocusRequester? = null," in pickers)
-    assertTrue("properties: Any? = null," in pickers)
-    assertFalse("dev.keliver.compose.ui.window.DialogProperties" in pickers)
+    assertTrue(Regex("""properties: [\w.]*\bDialogProperties\b""").containsMatchIn(pickers))
+    assertFalse("properties: Any? = null," in pickers)
   }
 
   /**
    * A type the base declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR level: `ModalBottomSheetProperties`,
-   * `BottomSheetScaffoldState`, `DpOffset`) cannot be named in a signature, so the group's parameter is `Any?` as for a type the base lacks.
+   * `BottomSheetScaffoldState`) cannot be named in a signature, so the group's parameter is `Any?` as for a type the base lacks.
+   * `DpOffset` is a class of the guest since §53, so a menu's `offset` (still an error stub) names it.
    */
   @Test fun aTypeTheBaseDeclaresOnlyAsAnErrorStubIsAnyInTheGroup() {
     val overlays = File("../keliver-compose-material3-overlays-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedOverlays.kt").readText()
-    for (stub in listOf("ModalBottomSheetProperties", "BottomSheetScaffoldState", "DpOffset")) {
+    for (stub in listOf("ModalBottomSheetProperties", "BottomSheetScaffoldState")) {
       assertFalse(Regex("""^\s+\w+: [\w.]*\b$stub\b""", RegexOption.MULTILINE).containsMatchIn(overlays), "$stub is not a parameter type")
     }
-    assertTrue("scaffoldState: Any? = null," in overlays && "offset: Any? = null," in overlays)
+    assertTrue("scaffoldState: Any? = null," in overlays && "offset: dev.keliver.compose.ui.unit.DpOffset = " in overlays)
     val stubs = baseErrorStubClasses(BASE_GUEST.split(File.pathSeparator).map(::File))
     assertTrue("ModalBottomSheetProperties" in stubs["dev.keliver.compose.material3"].orEmpty(), stubs.keys.toString())
     assertFalse("Text" in stubs["dev.keliver.compose.material3"].orEmpty(), "a generated widget is not an error stub")
@@ -93,10 +98,25 @@ class BasedGroupTest {
     assertTrue("public fun SearchBar(\n  inputField:" in overlays || "fun SearchBar(\n  inputField" in overlays, "the generated overload stays")
   }
 
-  /** Coil's own library types are not in Compose's mirror space, so coil keeps its placeholders. */
-  @Test fun coilKeepsThePlaceholdersOfItsOwnPackage() {
+  /** §50: a library's value that an event carries (`eventValues`) crosses as its wire class, both ways only when the screen passes a handler. */
+  @Test fun coilsStatesCrossAsTheirWireAndHaveNoPlaceholder() {
     val coil = File("../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/coil3/compose/Generated.kt").readText()
-    assertTrue("public class AsyncImagePainter private constructor()" in coil)
+    assertFalse("class AsyncImagePainter" in coil, "the guest's own AsyncImagePainter is written by hand")
+    val success = "if (onSuccess == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Success>(request_model)?.let(onSuccess) })"
+    assertTrue("    onSuccess = $success,\n" in coil, coil)
+    assertTrue("    onState = if (onState == null) null else (" in coil, coil)
+    val schema = File("../keliver-compose-coil-schema/src/main/kotlin/dev/keliver/compose/coil/Generated.kt").readText()
+    assertTrue("val onSuccess: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?" in schema, schema)
+    val host = File("../keliver-compose-coil-composeui/src/commonMain/kotlin/dev/keliver/compose/coil/composeui/Generated.kt").readText()
+    assertTrue("{ a: coil3.compose.AsyncImagePainter.State.Success -> modelReports.send(a, send) }" in host, host)
+    // The number of the model's request: sent only for a handler, never stored in a frame, and null from a bundle built before it.
+    assertTrue("    modelRequest = if (onState == null) null else request_model,\n" in coil, coil)
+    assertTrue("    modelRequest = if (onLoading == null && onSuccess == null && onError == null) null else request_model,\n" in coil, coil)
+    assertEquals(2, Regex("@Property\\(\\d+\\) @NeverCached val modelRequest: kotlin.Int\\? = null,").findAll(schema).count(), schema)
+    assertTrue("val modelReports = rememberReports(model, p_modelRequest)" in host, host)
+    // The canvas has no state to give them, and still draws the image.
+    val canvas = File("../portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render/GeneratedEditorRender_Coil.kt").readText()
+    assertTrue("\"dev.keliver.coil3.compose.AsyncImage#2\" -> {" in canvas && "onSuccess" !in canvas && "K11 event" !in canvas, canvas)
   }
 
   /** A `*Defaults` function that returns Unit draws (DatePicker's default `title`): it is an error stub, not a factory of `kotlin.Unit`. */
@@ -123,13 +143,15 @@ class BasedGroupTest {
 
   /**
    * A slot whose default names a `*Defaults` member the guest has not got (`DatePicker`'s `title`: `{ DatePickerDefaults.DatePickerTitle(…) }`)
-   * is left to Compose's default: the generated function has no such parameter, and passing one is the error stub with the reason.
-   * (A guest's own title needs MS4-08's presence split.)
+   * is left to Compose's default when the screen leaves it out, which the stand-in says (MS4-08's presence split, [HostOnlyDefaultsTest]);
+   * a screen's own title, or null, crosses.
    */
   @Test fun aSlotWhoseDefaultTheGuestCannotWriteIsLeftToTheHost() {
-    val generated = pickers.substringAfter("public fun DatePicker(\n").substringBefore(") {")
-    assertFalse("title" in generated || "headline" in generated, generated)
-    assertTrue("'title': its default: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value" in pickers)
+    val generated = pickers.substringAfter("public fun DatePicker(\n").substringBefore("\n) {")
+    for (slot in listOf("title", "headline")) {
+      assertTrue(Regex("""$slot: \(?@androidx\.compose\.runtime\.Composable .*\? = dev\.keliver\.compose\.wire\.HostDefaultSlot,""").containsMatchIn(generated), generated)
+    }
+    assertFalse("'title': its default:" in pickers, "no error stub for it")
   }
 
   /** The base's factory-made types are read from its values (so the group's plan of `DatePickerDefaults.colors(…, dateTextFieldColors)` is the owner's). */

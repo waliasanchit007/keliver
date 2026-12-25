@@ -23,9 +23,12 @@ import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorFilter
 import dev.keliver.compose.ui.graphics.Shape
+import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.graphics.painter.Painter
 import dev.keliver.compose.ui.graphics.painter.VectorPainter
 import dev.keliver.compose.ui.graphics.vector.ImageVector
+import dev.keliver.compose.ui.graphics.vector.group
+import dev.keliver.compose.ui.graphics.vector.path
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 import kotlin.test.Test
@@ -56,5 +59,15 @@ class DynamicCodecTest {
     same(BorderStroke.serializer(), BorderStroke.ofCall(DefaultsCall(7, mapOf(1 to defaultsArg(true), 2 to defaultsArg(2.dp)))))
     same(Painter.serializer(), VectorPainter.of(ImageVector("Filled.Info")))
     same(ColorFilter.serializer(), ColorFilter.tint(Color.White))
+  }
+
+  @Test fun anAppsOwnIconDynamicEqualsText() {
+    val icon = ImageVector.Builder("Bell", 24.dp, 20.dp, 48f, 40f, autoMirror = true).apply {
+      group(rotate = 12.5f) {
+        path(fill = SolidColor(Color.White), fillAlpha = 0.5f) { moveTo(1f, 2f).lineToRelative(-3.5f, 0.25f).close() }
+      }
+    }.build()
+    same(ImageVector.serializer(), icon)
+    same(Painter.serializer(), VectorPainter.of(icon))
   }
 }

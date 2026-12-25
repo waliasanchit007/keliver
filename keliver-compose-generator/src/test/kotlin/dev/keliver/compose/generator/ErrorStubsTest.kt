@@ -63,11 +63,17 @@ class ErrorStubsTest {
    * [fixtures] of the test (`package → text`; a name they declare is not faked). Returns the compiler's errors, one line each, and
    * the files' directory's snippet file `snippets.kt` is [snippetText]; the caller deletes nothing (the directory is removed here).
    */
-  private fun <T> withStubsCompiled(snippetText: String, fixtures: Map<String, String> = emptyMap(), reserved: Set<String> = emptySet(), then: (errors: List<String>, snippetFile: File) -> T): T {
+  private fun <T> withStubsCompiled(
+    snippetText: String,
+    fixtures: Map<String, String> = emptyMap(),
+    reserved: Set<String> = emptySet(),
+    extraStubs: List<ErrorStubs.Stub> = emptyList(),
+    then: (errors: List<String>, snippetFile: File) -> T,
+  ): T {
     val dir = Files.createTempDirectory("keliver-stubs").toFile()
     try {
       val files = mutableListOf<File>()
-      val stubs = core.errorStubs.filter { !it.member }
+      val stubs = core.errorStubs.filter { !it.member } + extraStubs
       for ((pkg, group) in stubs.groupBy { it.pkg }) {
         val f = File(dir, "stubs_${pkg.replace('.', '_')}.kt")
         f.writeText("@file:Suppress(\"UNUSED_PARAMETER\")\npackage $pkg\n\n" + group.joinToString("") { it.text })
@@ -98,13 +104,13 @@ class ErrorStubsTest {
   }
 
   /** Each snippet's compiler errors (one line each), after checking that the generated stubs compile on their own. */
-  private fun compileFail(snippets: List<Snippet>): Map<Snippet, List<String>> {
+  private fun compileFail(snippets: List<Snippet>, fixtures: Map<String, String> = emptyMap()): Map<Snippet, List<String>> {
     val imports = snippets.flatMap { it.imports }.toSortedSet()
     // `ptr` stands for the pointer scope an extension like `detectTapGestures` reads from.
     val text = "@file:Suppress(\"UNUSED_VARIABLE\", \"UNUSED_PARAMETER\")\npackage snippets\n\n" +
       imports.joinToString("\n") { "import $it" } + "\nimport dev.keliver.compose.ui.Modifier\nimport dev.keliver.compose.ui.input.pointer.PointerInputScope\n\n" +
       snippets.joinToString("\n") { "fun s${snippets.indexOf(it)}(m: Modifier, ptr: PointerInputScope) { ${it.code} }" } + "\n"
-    return withStubsCompiled(text) { lines, snippetFile ->
+    return withStubsCompiled(text, fixtures) { lines, snippetFile ->
       // No error may come from the stubs themselves: they must compile.
       assertEquals(emptyList(), lines.filter { "snippets.kt" !in it }.take(10), "the generated stubs must compile")
       val headerLines = snippetFile.readText().lines().indexOfFirst { it.startsWith("fun s0(") } + 1
@@ -119,8 +125,8 @@ class ErrorStubsTest {
   }
 
   private val layout = "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."
-  private val pointer = "raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."
-  private val gestures = "gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."
+  private val pointer = "raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch."
+  private val gestures = "gesture detectors read raw pointer events on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch."
   private val android = "and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."
   private val resources = "and a guest has none."
 
@@ -136,26 +142,39 @@ class ErrorStubsTest {
       Snippet("ptr.detectTransformGestures(onGesture = 1)", listOf("dev.keliver.compose.foundation.gestures.detectTransformGestures"), gestures),
       Snippet("val c = LocalContext", listOf("$ui.platform.LocalContext"), "LocalContext is an Android Context, $android"),
       Snippet("val c = LocalView", listOf("$ui.platform.LocalView"), "LocalView is an Android View, $android"),
-      Snippet("val c = LocalConfiguration", listOf("$ui.platform.LocalConfiguration"), "LocalConfiguration is Android's, $android"),
       Snippet("val c = LocalActivity", listOf("dev.keliver.activity.compose.LocalActivity"), "LocalActivity is Android's, $android"),
       Snippet("stringResource(id = 1)", listOf("$ui.res.stringResource"), "stringResource reads Android resources, $resources"),
       Snippet("painterResource(id = 1)", listOf("$ui.res.painterResource"), "painterResource reads Android resources, $resources"),
       Snippet("vectorResource(id = 1)", listOf("$ui.res.vectorResource"), "vectorResource reads Android resources, $resources"),
       Snippet("AndroidView(factory = 1)", listOf("$ui.viewinterop.AndroidView"), "AndroidView embeds a native View, and a guest has no Android. Use an app component"),
-      Snippet("BackHandler(true, 1)", listOf("dev.keliver.activity.compose.BackHandler"), "use dev.keliver.compose.BackHandler, which the host routes"),
       Snippet("FlexBox(config = null, content = 1)", listOf("dev.keliver.compose.foundation.layout.FlexBox"), "not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x"),
       Snippet("Grid(config = 1, content = 1)", listOf("dev.keliver.compose.foundation.layout.Grid"), "not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x"),
       Snippet("val s = Style(1, 2)", listOf("dev.keliver.compose.foundation.style.Style"), "not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x"),
       Snippet("SelectionContainer(content = 1)", listOf("dev.keliver.compose.foundation.text.selection.SelectionContainer"), "text selection is not available in the guest"),
       // L1: the Android-only calls keep their message with no arguments, a trailing lambda, or Compose's vararg.
-      Snippet("BackHandler { }", listOf("dev.keliver.activity.compose.BackHandler"), "use dev.keliver.compose.BackHandler, which the host routes"),
-      Snippet("BackHandler()", listOf("dev.keliver.activity.compose.BackHandler"), "use dev.keliver.compose.BackHandler, which the host routes"),
       Snippet("stringResource(1, 2, 3)", listOf("$ui.res.stringResource"), "stringResource reads Android resources, $resources"),
       Snippet("pluralStringResource(1, 2, 3, 4)", listOf("$ui.res.pluralStringResource"), "pluralStringResource reads Android resources, $resources"),
       Snippet("AndroidView()", listOf("$ui.viewinterop.AndroidView"), "AndroidView embeds a native View"),
       Snippet("val i: IndicationNodeFactory? = null", listOf("dev.keliver.compose.foundation.IndicationNodeFactory"), "a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies."),
     )
     assertFailsWith(compileFail(snippets))
+  }
+
+  /** The parts of an Android app's theme file a guest cannot have (review of #605): the message says what to write instead. */
+  @Test fun anAppsThemeFileIsToldWhatToWriteInstead() {
+    val m3 = "dev.keliver.compose.material3"
+    val font = "dev.keliver.compose.ui.text.font"
+    val named = "HostResources.registerFontFamily(\"Brand\", ...) in the host, FontFamily.named(\"Brand\") here."
+    val wallpaper = "Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on"
+    val snippets = listOf(
+      Snippet("val s = dynamicLightColorScheme(1)", listOf("$m3.dynamicLightColorScheme"), wallpaper),
+      Snippet("val s = dynamicDarkColorScheme(context = 1)", listOf("$m3.dynamicDarkColorScheme"), wallpaper),
+      Snippet("val f = FontFamily(1, 2)", listOf("$font.FontFamily"), named),
+      Snippet("val f = Font(resId = 1, weight = 2)", listOf("$font.Font"), named),
+      Snippet("val f = dev.keliver.org.jetbrains.compose.resources.Font(1)", emptyList(), named),
+    )
+    // The guest's own class, whose constructor is private: the function that carries the message has its name.
+    assertFailsWith(compileFail(snippets, fixtures = mapOf(font to "class FontFamily private constructor(val name: String)")))
   }
 
   @Test fun theNeverByDesignAndExperimentalSamplesFailWithACuratedMessage() {
@@ -168,6 +187,9 @@ class ErrorStubsTest {
       Snippet("SubcomposeLayout(modifier = null, measurePolicy = 1)", listOf("$ui.layout.SubcomposeLayout"), layout),
       Snippet("m.layout(measure = 1)", listOf("$ui.layout.layout"), "belong to custom layouts"),
       Snippet("m.layoutId(layoutId = 1)", listOf("$ui.layout.layoutId"), "belong to custom layouts"),
+      Snippet("val l = HorizontalAlignmentLine(1)", listOf("$ui.layout.HorizontalAlignmentLine"), "Use FirstBaseline or LastBaseline, or an app component"),
+      Snippet("val l = VerticalAlignmentLine(1)", listOf("$ui.layout.VerticalAlignmentLine"), "In a Column use align(Alignment.Start), CenterHorizontally or End"),
+      Snippet("val l: VerticalAlignmentLine? = null", listOf("$ui.layout.VerticalAlignmentLine"), "Compose has no vertical alignment line of its own"),
       Snippet("m.layoutBounds(holder = 1)", listOf("$ui.layout.layoutBounds"), "LayoutBoundsHolder is a host object"),
       Snippet("m.pointerInput(Unit, Unit) { }", listOf("$ui.input.pointer.pointerInput"), pointer),
       Snippet("m.pointerInput(Unit, Unit, Unit) { }", listOf("$ui.input.pointer.pointerInput"), pointer),
@@ -202,15 +224,32 @@ class ErrorStubsTest {
     assertFailsWith(compileFail(never + experimental))
   }
 
+  /** §52: `alignBy` with a block (Row and Column) and a Column's `alignBy(line)` say which modifier to use; the generated ones are no stubs. */
+  @Test fun alignByWithALineOfYourOwnSaysWhatToUse() {
+    val stubs = core.errorStubs.filter { it.name == "alignBy" }
+    assertTrue(stubs.size >= 2 && stubs.all { it.member }, stubs.joinToString { it.text })
+    for (s in stubs) assertTrue("Use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline) in a Row or FlowRow" in s.message, s.message)
+    val generated = setOf("alignByBaseline", "paddingFrom", "paddingFromBaseline")
+    assertEquals(emptyList(), core.errorStubs.filter { it.name in generated }.map { it.text })
+  }
+
   @Test fun everyStubMessageNamesItsAlternativeOrItsCategory() {
     for (s in core.errorStubs) {
       assertTrue(s.message.startsWith("Keliver: "), "${s.name}: ${s.message}")
       when (s.kind) {
-        "never" -> assertTrue(Regex("Use |use an app|Compose the generated|a generated bridge|host-owned|come in MS4-").containsMatchIn(s.message), "a never-by-design stub names the alternative: ${s.name}: ${s.message}")
+        "never" -> assertTrue(Regex("Use |use an app|Compose the generated|a generated bridge|host-owned").containsMatchIn(s.message), "a never-by-design stub names the alternative: ${s.name}: ${s.message}")
         "notYet" -> assertTrue("not yet" in s.message && "0.5.x" in s.message, "${s.name}: ${s.message}")
         "generic" -> assertTrue("is not in the generated API" in s.message, "${s.name}: ${s.message}")
       }
     }
+  }
+
+  /** A screen's author cannot look a plan's row up: a message says what to write today. Hand-written guest files count too. */
+  @Test fun noMessageNamesARowOfThePlan() {
+    val written = listOf(guestRoot, valuesRoot, callsRoot).flatMap { it.walkTopDown().filter { f -> f.extension == "kt" && !f.name.startsWith("Generated") }.map { f -> f.name to f.readText() } }
+    val row = Regex("""^(?!\s*(?://|/?\*)).*"[^"\n]*\bMS4-\d+[^"\n]*"""", RegexOption.MULTILINE)
+    val hits = (core.guest.toList() + written).flatMap { (file, text) -> row.findAll(text).map { "$file: ${it.value.trim().take(200)}" }.toList() }
+    assertEquals(emptyList(), hits.take(10), "messages that name a row of the plan (${hits.size})")
   }
 
   @Test fun noPublicNameOfAnIncludedPackageIsUnresolved() {
@@ -333,9 +372,17 @@ class ErrorStubsTest {
    * arguments cannot pick it: the stub of Compose's `absoluteOffset(x = 0.dp, y = 0.dp)` keeps its defaults and
    * `Modifier.absoluteOffset()` reaches Keliver's message instead of "no value passed for parameter 'x'". A name whose generated
    * declaration is callable with no arguments, or one the guest hand-writes (`fadeIn`), still has its first parameter required.
+   * The product writes `absoluteOffset(x, y)` by hand since §53, so the rule is run on the group as it is without that function.
    */
   @Test fun absoluteOffsetWithNoArgumentsReachesTheStubsMessage() {
-    val stub = core.errorStubs.single { !it.member && it.name == "absoluteOffset" }
+    val listed = "\"androidx.compose.foundation.layout.absoluteOffset\", "
+    val text = File("core.json").readText()
+    assertTrue(listed in text, "core.json lists absoluteOffset as hand-written")
+    val without = File.createTempFile("core", ".json").apply { writeText(text.replace(listed, "")) }
+    val lock = lockJson.decodeFromString(Lock.serializer(), File("core.lock.json").readText())
+    val output = generate(loadConfig(without), lock, classpath, sources, guestRoots = emptyList(), valuesRoots = listOf(valuesRoot), callsRoots = listOf(callsRoot))
+    without.delete()
+    val stub = output.errorStubs.single { !it.member && it.name == "absoluteOffset" }
     assertTrue(Regex("""fun dev\.keliver\.compose\.ui\.Modifier\.absoluteOffset\(x: Any\? = null, y: Any\? = null\)""").containsMatchIn(stub.text), stub.text)
     withStubsCompiled(
       """
@@ -344,6 +391,7 @@ class ErrorStubsTest {
       fun f() = Modifier.absoluteOffset()
       """.trimIndent() + "\n",
       mapOf("dev.keliver.compose.foundation.layout" to "fun dev.keliver.compose.ui.Modifier.absoluteOffset(offset: Any.() -> Any): dev.keliver.compose.ui.Modifier = this"),
+      extraStubs = listOf(stub),
     ) { errors, _ ->
       assertEquals(1, errors.size, errors.toString())
       assertTrue("is deprecated" in errors.single() || "Deprecated" in errors.single() || "Keliver" in errors.single(), errors.single())

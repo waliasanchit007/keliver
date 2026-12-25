@@ -188,6 +188,8 @@ class Probe(private val samples: Samples, private val work: File, private val pl
       "-Xplugin=$plugin",
     )
     val text = out.toString()
+    // The compiler's own words, for whoever asks why a sample does not compile (the manifest keeps the root cause only).
+    File(work, "${copy.name.lowercase()}-$round.txt").writeText(text)
     val errors = text.lineSequence().mapNotNull { diagnosticLine.find(it) }.mapNotNull { m ->
       val file = byPath[File(m.groupValues[1]).canonicalPath] ?: return@mapNotNull null
       val owner = file.ownerOf(m.groupValues[2].toInt())

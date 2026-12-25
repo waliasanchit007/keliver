@@ -32,6 +32,8 @@
 # keliver_require_isolated_store. --build generates a disposable Ed25519 key
 # pair there; the private key is never printed.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 # KELIVER_PUBLISH_TARGET_SCAFFOLD runs a PACKAGED copy instead (bin/ of an
 # unpacked tools bundle), which finds its template at bin/../templates.
@@ -66,7 +68,7 @@ refuses() { # <label> <expected message fragment> <app dir>
   before="$(snapshot "$app")"
   out="$( cd "$app" && "$SCAFFOLD" 2>&1 )"; rc=$?
   after="$(snapshot "$app")"
-  if [ "$rc" != 0 ] && printf '%s' "$out" | grep -qF -- "$want" && [ "$before" = "$after" ] \
+  if [ "$rc" != 0 ] && printf '%s' "$out" | grepq -qF -- "$want" && [ "$before" = "$after" ] \
      && ! ls -d "$app"/.keliver-publish-target.* >/dev/null 2>&1; then
     ok "refuses $label, and the app is byte-identical"
   else
@@ -107,7 +109,7 @@ out="$( cd "$DISP/forkline" && "$SCAFFOLD" 2>&1 )"; rc=$?
 grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/forkline/build.gradle" \
   && grep -q "id 'dev.keliver.compose-manifest' version '0.5.0'" "$DISP/forkline/settings.gradle" \
   && ! grep -q 'requiredKeys' "$DISP/forkline/build.gradle" \
-  && printf '%s' "$out" | grep -q 'dev.keliver.compose-manifest applied to the guest' \
+  && printf '%s' "$out" | grepq -q 'dev.keliver.compose-manifest applied to the guest' \
   && ok "MS4-32 R1: an app on 0.5.0 without components applies dev.keliver.compose-manifest and names no key" \
   || bad "MS4-32 R1: an app on 0.5.0 without components: plugin not applied, or a key written"
 # Only an id line declares the plugin in settings.gradle: a repository filter that names its group (the local-maven
@@ -190,7 +192,7 @@ assert after.pop('publishTask') == ':compileProductionExecutableKotlinJsZipline'
 assert after.pop('publishOutput') == 'build/zipline/Production'
 assert after == before, (after, before)
 PY
-printf '%s' "$out" | grep -q 'publishTask :compileProductionExecutableKotlinJsZipline, publishOutput build/zipline/Production' \
+printf '%s' "$out" | grepq -q 'publishTask :compileProductionExecutableKotlinJsZipline, publishOutput build/zipline/Production' \
   && ok "the Production bundle is the default, and the output says so" || bad "the output does not name the Production pair"
 
 echo "=== --development writes the Development pair"
@@ -251,7 +253,7 @@ PY
 cp "$DISP/keepdev/keliver.portal.json" "$DISP/keepdev.json.before"
 out="$( cd "$DISP/keepdev" && "$SCAFFOLD" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && cmp -s "$DISP/keepdev.json.before" "$DISP/keepdev/keliver.portal.json" \
-  && printf '%s' "$out" | grep -q 'publishTask :compileDevelopmentExecutableKotlinJsZipline' \
+  && printf '%s' "$out" | grepq -q 'publishTask :compileDevelopmentExecutableKotlinJsZipline' \
   && ok "without a flag, an app's existing Development pair is kept and named" || bad "the Development pair was not kept: rc=$rc"
 make_app switchdev device
 cp "$DISP/keepdev.json.before" "$DISP/switchdev/keliver.portal.json"
@@ -267,7 +269,7 @@ make_app explicit device
 cp "$DISP/switchdev/keliver.portal.json" "$DISP/explicit/keliver.portal.json"
 before="$(snapshot "$DISP/explicit")"
 out="$( cd "$DISP/explicit" && "$SCAFFOLD" --development 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q 'To switch, edit its publishTask' && [ "$before" = "$(snapshot "$DISP/explicit")" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q 'To switch, edit its publishTask' && [ "$before" = "$(snapshot "$DISP/explicit")" ] \
   && ok "refuses --development on an app that publishes Production, and the app is byte-identical" || bad "an explicit switch was not refused: rc=$rc"
 
 echo "=== an app wired by tools 0.3.6 is upgraded in place (U31)"
@@ -283,8 +285,8 @@ open(p, 'w').write(s[:i] + legacy + '\n// a line the adopter added after the blo
 PY
 cp "$DISP/legacy/build.gradle" "$DISP/legacy.before"
 out="$( cd "$DISP/legacy" && "$SCAFFOLD" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'was replaced by the current one (U31)' \
-  && printf '%s' "$out" | grep -q 'keep .*keliver-store-path' \
+[ "$rc" = 0 ] && printf '%s' "$out" | grepq -q 'was replaced by the current one (U31)' \
+  && printf '%s' "$out" | grepq -q 'keep .*keliver-store-path' \
   && ok "the 0.3.6 signing block is recognised and replaced, with the U31 advice (keep the store pointer)" \
   || bad "upgrade: rc=$rc $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
 python3 - "$DISP/legacy.before" "$DISP/legacy/build.gradle" "$LEGACY" "$ROOT/scripts/templates/publish/signing.gradle" <<'PY' \
@@ -319,8 +321,8 @@ open(p, 'w').write(s[:i] + legacy)
 PY
 cp "$DISP/wired37/build.gradle" "$DISP/wired37.before"
 out="$( cd "$DISP/wired37" && "$SCAFFOLD" 2>&1 )"; rc=$?
-if [ "$rc" = 0 ] && printf '%s' "$out" | grep -q '(signing-0.3.7) was replaced by the current one' \
-   && ! printf '%s' "$out" | grep -q 'U31' \
+if [ "$rc" = 0 ] && printf '%s' "$out" | grepq -q '(signing-0.3.7) was replaced by the current one' \
+   && ! printf '%s' "$out" | grepq -q 'U31' \
    && python3 - "$DISP/wired37.before" "$DISP/wired37/build.gradle" "$LEGACY37" "$ROOT/scripts/templates/publish/signing.gradle" <<'PY'
 import sys
 before, after, legacy, new = (open(p).read() for p in sys.argv[1:5])
@@ -342,8 +344,8 @@ open(p, 'w').write(s[:i] + legacy)
 PY
 cp "$DISP/wired38/build.gradle" "$DISP/wired38.before"
 out="$( cd "$DISP/wired38" && "$SCAFFOLD" 2>&1 )"; rc=$?
-if [ "$rc" = 0 ] && printf '%s' "$out" | grep -q '(signing-0.3.8) was replaced by the current one' \
-   && ! printf '%s' "$out" | grep -q 'U31' \
+if [ "$rc" = 0 ] && printf '%s' "$out" | grepq -q '(signing-0.3.8) was replaced by the current one' \
+   && ! printf '%s' "$out" | grepq -q 'U31' \
    && python3 - "$DISP/wired38.before" "$DISP/wired38/build.gradle" "$LEGACY38" "$ROOT/scripts/templates/publish/signing.gradle" <<'PY'
 import sys
 before, after, legacy, new = (open(p).read() for p in sys.argv[1:5])
@@ -365,8 +367,8 @@ open(p, 'w').write(s[:i] + legacy)
 PY
 cp "$DISP/wired318/build.gradle" "$DISP/wired318.before"
 out="$( cd "$DISP/wired318" && "$SCAFFOLD" 2>&1 )"; rc=$?
-if [ "$rc" = 0 ] && printf '%s' "$out" | grep -q '(signing-0.3.18) was replaced by the current one' \
-   && ! printf '%s' "$out" | grep -q 'U31' \
+if [ "$rc" = 0 ] && printf '%s' "$out" | grepq -q '(signing-0.3.18) was replaced by the current one' \
+   && ! printf '%s' "$out" | grepq -q 'U31' \
    && python3 - "$DISP/wired318.before" "$DISP/wired318/build.gradle" "$LEGACY318" "$ROOT/scripts/templates/publish/signing.gradle" <<'PY'
 import sys
 before, after, legacy, new = (open(p).read() for p in sys.argv[1:5])
@@ -694,7 +696,7 @@ PY
   # one is that keliverResign declares no inputs at all: checked on the block itself.
   resign_block="$(sed -n "/^tasks.register('keliverResign')/,/^}/p" "$APP/build.gradle")"
   if [ "$rc" = 0 ] && [ "$got" = signed:true ] && [ "$same" = same ] && [ "$keyhits" = absent ] \
-     && [ -n "$resign_block" ] && ! printf '%s' "$resign_block" | grep -q 'inputs\.' \
+     && [ -n "$resign_block" ] && ! printf '%s' "$resign_block" | grepq -q 'inputs\.' \
      && ! grep -q 'Task :compile' "$DISP/build-resign.log"; then
     ok "keliverResign: the copy is signed for sequence 12 and verifies; only the sequence and signature changed; nothing compiled; the key is not in the --info log, and the task declares no inputs"
   else

@@ -20,6 +20,8 @@ import platform.Foundation.NSTimeZone
 import platform.Foundation.currentLocale
 import platform.Foundation.localTimeZone
 import platform.Foundation.localeIdentifier
+import platform.Foundation.preferredLanguages
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
 import platform.UIKit.UIScreen
 import platform.UIKit.UIUserInterfaceLayoutDirection
@@ -37,9 +39,10 @@ internal fun platformLoadingLabel(): String = NSBundle.mainBundle.localizedStrin
 internal fun platformFrameStore(): FrameStore? = runCatching { iosFrameStore() }.getOrNull()
 
 /**
- * The device's configuration as the key's one string (5.1): the screen in points, its scale, the text size, layout direction, locale,
- * **the appearance (dark mode: the host's theme follows it, MS4-14b)**, how the hour is written (the 12/24-hour setting) and the time
- * zone. A frame for another configuration is another file, never a wrong one. Main thread, once a screen is up.
+ * The device's configuration as the key's one string (5.1): the screen in points, its scale, the text size, layout direction, locale and
+ * languages, Reduce Motion, **the appearance (dark mode: the host's theme follows it, MS4-14b)**, how the hour is written (the
+ * 12/24-hour setting) and the time zone. A frame for another configuration is another file, never a wrong one. Main thread, once a
+ * screen is up.
  */
 internal fun platformFrameConfiguration(): String {
   val screen = UIScreen.mainScreen
@@ -57,6 +60,8 @@ internal fun platformFrameConfiguration(): String {
     "text" to app.preferredContentSizeCategory.toString(),
     "dir" to if (rightToLeft) "rtl" else "ltr",
     "locale" to NSLocale.currentLocale.localeIdentifier,
+    "languages" to NSLocale.preferredLanguages.joinToString(","),
+    "reduceMotion" to UIAccessibilityIsReduceMotionEnabled().toString(),
     "night" to if (style == UIUserInterfaceStyle.UIUserInterfaceStyleDark) "yes" else "no",
     // The pattern the phone writes an hour with: "HH", or "h a" on a 12-hour phone, whatever the locale's own habit.
     "hour" to NSDateFormatter.dateFormatFromTemplate("j", options = 0u, locale = NSLocale.currentLocale).orEmpty(),

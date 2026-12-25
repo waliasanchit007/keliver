@@ -101,6 +101,22 @@ private fun buildThemeSnapshot(
   color("colorScheme.surfaceContainerLow", s.surfaceContainerLow)
   color("colorScheme.surfaceContainerLowest", s.surfaceContainerLowest)
   color("colorScheme.surfaceDim", s.surfaceDim)
+  // A guest reads the baseline for a name it is not sent, so the twelve fixed roles, which few themes set, cost nothing until one differs.
+  fun fixed(name: String, c: Color) {
+    if (ThemeSnapshot.Baseline.colors["colorScheme.$name"] != c.toArgb()) color("colorScheme.$name", c)
+  }
+  fixed("primaryFixed", s.primaryFixed)
+  fixed("primaryFixedDim", s.primaryFixedDim)
+  fixed("onPrimaryFixed", s.onPrimaryFixed)
+  fixed("onPrimaryFixedVariant", s.onPrimaryFixedVariant)
+  fixed("secondaryFixed", s.secondaryFixed)
+  fixed("secondaryFixedDim", s.secondaryFixedDim)
+  fixed("onSecondaryFixed", s.onSecondaryFixed)
+  fixed("onSecondaryFixedVariant", s.onSecondaryFixedVariant)
+  fixed("tertiaryFixed", s.tertiaryFixed)
+  fixed("tertiaryFixedDim", s.tertiaryFixedDim)
+  fixed("onTertiaryFixed", s.onTertiaryFixed)
+  fixed("onTertiaryFixedVariant", s.onTertiaryFixedVariant)
   if (contentColor != Color.Unspecified) color("LocalContentColor", contentColor)
   return ThemeSnapshot(
     colors = colors,

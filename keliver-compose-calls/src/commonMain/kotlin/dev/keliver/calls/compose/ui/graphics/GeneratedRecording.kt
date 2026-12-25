@@ -6,7 +6,7 @@ package dev.keliver.calls.compose.ui.graphics
 /** Guest mirror of `androidx.compose.ui.graphics.Path` (MS4-22, G3): its calls are recorded, and the host replays them on its real `Path`. */
 public interface Path : dev.keliver.calls.runtime.ScopeRecording {
   @get:Deprecated("Keliver: `Path.fillType` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
-  public var fillType: dev.keliver.calls.compose.ui.graphics.PathFillType
+  public var fillType: dev.keliver.compose.ui.graphics.PathFillType
   @Deprecated("Keliver: `Path.isConvex` is the host's, read at draw time; it does not reach the guest's recording.", level = DeprecationLevel.ERROR)
   public val isConvex: kotlin.Nothing get() = error("not recorded")
   @Deprecated("Keliver: `Path.isEmpty` is the host's, read at draw time; it does not reach the guest's recording.", level = DeprecationLevel.ERROR)
@@ -88,10 +88,10 @@ public interface Path : dev.keliver.calls.runtime.ScopeRecording {
 
 /** Records every call on the shared [stack]; the host replays them onto its real `Path`. Every view of one recording shares one stack. */
 public class RecordingPath(override val stack: dev.keliver.calls.runtime.CommandStack = dev.keliver.calls.runtime.CommandStack()) : Path {
-  override var fillType: dev.keliver.calls.compose.ui.graphics.PathFillType
+  override var fillType: dev.keliver.compose.ui.graphics.PathFillType
     get() = error("not readable")
     set(value) {
-      recordConverted(783, { kotlinx.serialization.json.buildJsonObject { put("fillType", value.call.toJson()) } }, null)
+      recordConverted(783, { kotlinx.serialization.json.buildJsonObject { put("fillType", dev.keliver.calls.runtime.pathFillTypeWire(value)) } }, null)
     }
   override fun moveTo(x: kotlin.Float, y: kotlin.Float) {
     recordConverted(784, { kotlinx.serialization.json.buildJsonObject {

@@ -19,8 +19,10 @@ package dev.keliver.compose.internal
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.RecomposeScope
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentComposer
+import androidx.compose.runtime.currentRecomposeScope
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,8 +47,10 @@ import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
-import dev.keliver.compose.ui.focus.FocusManagerProxy
-import dev.keliver.compose.ui.platform.PlatformCommandsProxy
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.RecordingPlace
+import dev.keliver.compose.wire.placeIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -171,9 +175,12 @@ public class RecordedBlock(
   private var version by mutableIntStateOf(0)
   private var width by mutableIntStateOf(0)
   private var height by mutableIntStateOf(0)
-  private val recorded = derivedStateOf {
+  private var usedIn: Place? = null
+  private var recorded = derivedStateOf { recordNow() }
+
+  private fun recordNow(): String {
     version // a new block from the caller's recomposition
-    if (!recordAtZero && (width <= 0 || height <= 0)) {
+    return if (!recordAtZero && (width <= 0 || height <= 0)) {
       // No size yet (M6): record at zero. A block that never read `size` does not depend on it, so that
       // recording is sent at once; one that did waits for the host's report, so it never draws at a wrong size.
       val first = record(0f, 0f)
@@ -196,6 +203,18 @@ public class RecordedBlock(
 
   /** The recording, read by the stub that sends it. */
   public val json: String get() = recorded.value
+
+  /**
+   * [json], for a widget in [place]: a colour of the block that was read further out says so (design §51, "Places"). A modifier used by
+   * widgets in two places is recorded for each.
+   */
+  public fun jsonIn(place: Place): String {
+    if (usedIn !== place) {
+      usedIn = place
+      recorded = derivedStateOf { RecordingPlace.recordIn(place) { recordNow() } }
+    }
+    return recorded.value
+  }
 
   /** The caller recomposed with [record] (not read in composition: only the stub's read subscribes). */
   public fun update(record: (widthPx: Float, heightPx: Float) -> BlockRecording) {
@@ -244,6 +263,11 @@ public interface ModifierNeedsFeature {
   public val what: String
 }
 
+/** A report of [what] whose [kind] (its first word) only a newer host knows: said once, and left out (§57). */
+internal fun reportUnknownKind(what: String, kind: Int) {
+  AnimationMismatches.report("$what: a report of kind $kind, from a newer host, that this app does not know; it is left out")
+}
+
 /**
  * A lambda modifier whose host event carries values (MS4-44: `onFocusChanged`'s `FocusState`; MS4-46, K11:
  * `onSizeChanged`'s size, `onGloballyPositioned`'s coordinates, `onVisibilityChanged`'s visibility): the host
@@ -284,7 +308,8 @@ public class ModifierWordsEventElement(
  * sends the chain binds [remote] ([rememberModifierEvents]), sends its wire through [factory] with the
  * handle of its acknowledgements, and re-sends it whenever the wire changes (a new command). The host
  * acknowledges a command by sending a payload word, then the handle: the word is the command's sequence
- * number times 4, plus 0 when it ran, 1 when it failed and 2 when it was cancelled. Equal when it is the same object: a new command is the stub's own read, not a new chain.
+ * number times 4, plus 0 when it ran, 1 when it failed and 2 when it was cancelled (3 is not used: a guest that gets it says
+ * so and takes the command as cancelled). Equal when it is the same object: a new command is the stub's own read, not a new chain.
  */
 public class ModifierRemoteElement(
   /** The host feature the element needs; null (MS4-47 slice 3: `anchoredDraggable`): every host, as [ModifierWordsEventElement]. */
@@ -356,6 +381,12 @@ internal class ChainGenerations {
   private var gens: ArrayList<Int>? = null
   private var counter = 0
 
+  /** The widget itself: `ChannelHolder.rerunWidgets` finds this object in the slot table and runs the widget once more. */
+  var widget: RecomposeScope? = null
+
+  /** The window the widget is in, as `ChannelHolder.watches` found it when the widget last ran; null on the screen. */
+  var window: WindowBack? = null
+
   private fun nextGeneration(): Int {
     counter = (counter + 1) and MAX_GENERATION
     return counter
@@ -412,9 +443,18 @@ internal object StaleModifierEvents {
  * many words as its type needs.
  *
  * Outside composition (a hand-written stub that has not moved to [rememberModifierEvents]) a remote
- * element's object is sent unbound, and an element that needs a host feature is sent as if the host had it.
+ * element's object is sent unbound, an element that needs a host feature is sent as if the host had it, and a value
+ * read in another place ([ModifierPlacedElement]) as if it had been read by this widget.
  */
-public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifier, features = null, append = emptyList())
+public fun splitModifierEvents(modifier: Modifier): SplitModifier {
+  val held = chainContents(modifier)
+  var chain = modifier
+  if (held and HOLDS_PLACED != 0) {
+    chain = Modifier
+    modifier.forEach { chain = chain then (if (it is ModifierPlacedElement) it.element else it) }
+  }
+  return split(chain, hasEvents = held and NOT_EVENTS.inv() != 0, features = null, append = emptyList())
+}
 
 /**
  * The generated stubs' split (MS4-44), in the stub's composition: as [splitModifierEvents], and also
@@ -422,12 +462,120 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  *   commands can be sent while this widget is composed, and reads its wire here, so a new command
  *   recomposes this stub alone;
  * - leaves out the elements a host feature they need is missing for ([ModifierNeedsFeature]), and says so once;
- * - takes part in the guest composition's choice of the widget that carries its `FocusManager`
- *   (`ChannelScope.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
+ * - when this widget is the one that watches its composition's channels (`ChannelHolder.watches`), puts the wires of the
+ *   composition's `FocusManager` and platform commands at the end of its chain.
  */
 @Composable
-public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier =
-  rememberResolvedModifierEvents(resolveSharedElements(modifier))
+public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier {
+  // EVERY widget with a modifier runs this, and most chains hold nothing for it: such a widget pays for this function's group,
+  // the generations, one walk and one lookup, and leaves before anything that takes a group or reads state
+  // (ModifierEventsCostTest holds the counts).
+  //
+  // U64 (6): the generations of this widget's event slots, kept while the widget is composed (only a chain with events has one).
+  // Taken by every stub, a chain with no events included: the removal of the last event element must reach it (one small
+  // object per widget that takes a modifier; its tables are allocated on the first claim).
+  val generations = remember { ChainGenerations() }
+  // How this widget runs again when the one that watches the channels is gone (ChannelHolder.rerunWidgets): no group, no read.
+  generations.widget = currentRecomposeScope
+  val held = chainContents(modifier)
+  val composer = currentComposer
+  val watched = ChannelHolder.watches(composer, generations)
+  // Design §51: where this widget is, for a value read in another place (almost no chain has one). No group either.
+  val place = if (held and NEEDS_PLACE != 0) placeIn(composer) else null
+  val chain = if (place != null && held and HOLDS_PLACED != 0) resolvePlaced(modifier, place) else modifier
+  if (watched == 0 && held and NEEDS_COMPOSITION == 0 && !dev.keliver.compose.perframe.perFrameRefusalsPending()) {
+    return split(chain, held and NOT_EVENTS.inv() != 0, features = null, append = emptyList(), generations = generations, place = place)
+  }
+  return rememberComposedModifierEvents(held, watched, generations, place, chain)
+}
+
+/**
+ * A modifier with a value that means something else in another place (design §51, "Places": `background(LocalContentColor.current)`)
+ * before it reaches the protocol. A modifier is made outside a composition and may be passed down into another widget's slot, so
+ * [resolve] is called where the widget that carries it is emitted ([rememberModifierEvents]). Never sent. [element] is the same modifier
+ * with the value as it was read: two are equal when those are.
+ */
+public class ModifierPlacedElement(
+  public val element: Modifier.Element,
+  public val resolve: (Place) -> Modifier.Element,
+) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean = other is ModifierPlacedElement && other.element == element
+  override fun hashCode(): Int = element.hashCode()
+}
+
+// What a chain holds, one bit each: see chainContents.
+
+/** Lambdas or payload words that the split alone serves, with no composition. */
+private const val HOLDS_EVENTS = 1
+
+/** An element only a host with a feature renders ([ModifierNeedsFeature]). */
+private const val HOLDS_FEATURE = 1 shl 1
+
+/** A [ModifierRemoteElement]: its object is bound in the widget's composition. */
+private const val HOLDS_REMOTE = 1 shl 2
+
+/** A [ModifierWordsEventElement.scopedLambda]: it is given a scope of the widget's composition. */
+private const val HOLDS_SCOPED = 1 shl 3
+
+/** A [ModifierInteractionElement], whether or not anything reads its source now: a reader may come. */
+private const val HOLDS_INTERACTION = 1 shl 4
+
+/** A [ModifierGuestConnectionElement]: refused in the widget's composition. */
+private const val HOLDS_GUEST_CONNECTION = 1 shl 5
+
+/** A [ModifierSharedElement]: its distances are measured from the widget's place in the composition. */
+private const val HOLDS_SHARED = 1 shl 6
+
+/** A [ModifierPlacedElement]: made for the widget's place. What it makes has its own bits besides. */
+private const val HOLDS_PLACED = 1 shl 7
+
+/** A [ModifierRecordedElement]: a colour of its block that was read further out says so, from the widget's place. */
+private const val HOLDS_RECORDED = 1 shl 8
+
+/** What a widget cannot serve on the short path of [rememberModifierEvents]. */
+private const val NEEDS_COMPOSITION =
+  HOLDS_FEATURE or HOLDS_REMOTE or HOLDS_SCOPED or HOLDS_INTERACTION or HOLDS_GUEST_CONNECTION or HOLDS_SHARED
+
+private const val NEEDS_PLACE = HOLDS_PLACED or HOLDS_RECORDED
+
+/** What is gone once the chain is resolved, so that the split has nothing to do for it. */
+private const val NOT_EVENTS = HOLDS_SHARED or HOLDS_PLACED
+
+/**
+ * What [modifier] holds for the split, in ONE walk: the `HOLDS_` bits, 0 for a chain of wire elements only. Decided by each
+ * element's TYPE (and what it was built with), never by state: this is not a snapshot read, so nothing would run the widget
+ * again when the answer changed. A new kind of guest-side element gets its case in [contentsOf].
+ */
+private fun chainContents(modifier: Modifier): Int {
+  var held = 0
+  modifier.forEach { held = held or contentsOf(it) }
+  return held
+}
+
+private fun contentsOf(e: Modifier.Element): Int = when (e) {
+  is ModifierEventElement, is ModifierEventPairElement, is ModifierEventListElement -> HOLDS_EVENTS
+
+  is ModifierRecordedElement -> HOLDS_EVENTS or HOLDS_RECORDED
+
+  is ModifierWordsEventElement -> HOLDS_EVENTS or featureBit(e) or (if (e.scopedLambda != null) HOLDS_SCOPED else 0)
+
+  is ModifierRemoteElement -> HOLDS_REMOTE or featureBit(e)
+
+  is ModifierInteractionElement -> HOLDS_INTERACTION
+
+  is ModifierGuestConnectionElement -> HOLDS_GUEST_CONNECTION
+
+  is ModifierSharedElement -> HOLDS_SHARED
+
+  // The value's place changes nothing else of the element, so [ModifierPlacedElement.element] says what the resolved one holds.
+  is ModifierPlacedElement -> HOLDS_PLACED or contentsOf(e.element)
+
+  is ModifierNeedsFeature -> HOLDS_EVENTS or featureBit(e)
+
+  else -> 0
+}
+
+private fun featureBit(e: ModifierNeedsFeature): Int = if (e.feature != null) HOLDS_FEATURE else 0
 
 /**
  * A shared-element modifier before it reaches the protocol (MS4-48, design §42.2): it names the guest scopes it needs as OBJECTS
@@ -454,15 +602,29 @@ private const val SHARED_NOT_AN_ANCESTOR =
     "(docs/COMPOSE_GENERATOR_DESIGN.md §42.2)"
 
 /**
+ * A generated modifier with a colour, a shape or the like: [make]'s element, given the place of the widget that carries it only when one of
+ * the values [isPlaced]. Inlined: an ordinary modifier makes its element and nothing else.
+ */
+@KeliverGeneratedApi
+public inline fun placedElement(isPlaced: Boolean, crossinline make: (Place?) -> Modifier.Element): Modifier.Element {
+  val element = make(null)
+  return if (isPlaced) ModifierPlacedElement(element) { place -> make(place) } else element
+}
+
+/** Replaces each [ModifierPlacedElement] of [modifier] by its element for a widget in [place]. */
+private fun resolvePlaced(modifier: Modifier, place: Place): Modifier {
+  var out: Modifier = Modifier
+  modifier.forEach { out = out then (if (it is ModifierPlacedElement) it.resolve(place) else it) }
+  return out
+}
+
+/**
  * Replaces each [ModifierSharedElement] of [modifier] by its wire element, the distances measured from this composition's place
  * in the chains of enclosing scopes. A scope that is not an ancestor fails here (design §37): a debug host (one that declares
  * `keliver.animationAudit@1`) throws, any other reports the message once and leaves the modifier out.
  */
 @Composable
 private fun resolveSharedElements(modifier: Modifier = Modifier): Modifier {
-  var has = false
-  modifier.forEach { if (it is ModifierSharedElement) has = true }
-  if (!has) return modifier
   val layouts = dev.keliver.compose.animation.LocalSharedTransitionScopes.current
   val visibilities = dev.keliver.compose.animation.LocalVisibilityScopes.current
   val debug = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
@@ -484,29 +646,38 @@ private fun resolveSharedElements(modifier: Modifier = Modifier): Modifier {
   return out
 }
 
+/**
+ * [rememberModifierEvents] for a widget that needs the composition: its chain holds something of [NEEDS_COMPOSITION], or it is
+ * the one that watches its composition's channels, or its window's ([watched]: see [ChannelHolder.watches]). [held]: [chainContents]
+ * of [modifier], whose values from another place are resolved for [place].
+ */
 @Composable
-private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): SplitModifier {
+private fun rememberComposedModifierEvents(held: Int, watched: Int, generations: ChainGenerations, place: Place?, modifier: Modifier = Modifier): SplitModifier {
+  // The channels (design §45.8): `LocalFocusManager` and the platform locals, one scope and one widget for a composition, and one of
+  // each for a window in it (its focus and its keyboard). First, so that the widget that took the watch gives it back when it leaves,
+  // or when this composition fails below.
+  val ofScreen = if (watched and ChannelHolder.SCREEN != 0) rememberWatchedChannels(window = null, generations) else null
+  val ofWindow = if (watched and ChannelHolder.WINDOW != 0) rememberWatchedChannels(generations.window, generations) else null
+  val carried = if (ofScreen == null && ofWindow == null) null else listOfNotNull(ofScreen, ofWindow)
+  // The elements it leaves are wire elements, so [held] is right for what follows, but for HOLDS_SHARED.
+  val chain = if (held and HOLDS_SHARED != 0) resolveSharedElements(modifier) else modifier
   // MS4-51b: a per-frame modifier's refusal (`Modifier.offset { … }`, made outside a composable call) waits for this, the
   // widget stub it is passed to: a debug host throws it here, a release host reports it (verify review of #422).
   if (dev.keliver.compose.perframe.perFrameRefusalsPending()) {
     dev.keliver.compose.perframe.settlePerFrameRefusals(KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current)
   }
-  // U64 (6): the generations of this widget's event slots, kept while the widget is composed (only a chain with events has one).
-  // Taken by every stub, a chain with no events included: the removal of the last event element must reach it (one small
-  // object per widget that takes a modifier; its tables are allocated on the first claim).
-  val generations = remember { ChainGenerations() }
-  var needsFeature = false
+  val hasEvents = held and NOT_EVENTS.inv() != 0
   // MS4-47 slice 3: a remote element that needs no feature (`anchoredDraggable`) still has its object bound here.
-  var hasRemote = false
+  val hasRemote = held and HOLDS_REMOTE != 0
   // Design §46: the chain's interaction elements (almost no chain has one, so the list is made only for those that do).
   var interactions: ArrayList<ModifierInteractionElement>? = null
-  modifier.forEach {
-    if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true
-    if (it is ModifierRemoteElement) hasRemote = true
-    if (it is ModifierInteractionElement) (interactions ?: ArrayList<ModifierInteractionElement>(1).also { l -> interactions = l }) += it
+  if (held and HOLDS_INTERACTION != 0) {
+    val found = ArrayList<ModifierInteractionElement>(1)
+    chain.forEach { if (it is ModifierInteractionElement) found += it }
+    interactions = found
   }
   var guestConnection: ModifierGuestConnectionElement? = null
-  modifier.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
+  if (held and HOLDS_GUEST_CONNECTION != 0) chain.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
   guestConnection?.let { e ->
     // K13: debug builds fail where the connection is passed; release builds say so once (MS4-04's channel, as the
     // per-frame refusals) and go on without it.
@@ -515,30 +686,11 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   }
   // MS4-47: the scope of the callbacks that launch the user's suspend lambdas (`draggable`); only while the chain has one,
   // so it is cancelled when the last such modifier leaves.
-  var hasScoped = false
-  modifier.forEach { if (it is ModifierWordsEventElement && it.scopedLambda != null) hasScoped = true }
-  val gestureScope = if (hasScoped) rememberCoroutineScope() else null
-  // The composition's channels (design §45.8): `LocalFocusManager` and the platform locals, one scope, one carrier. The one
-  // state read every stub makes: null until a screen asks for one. The scope is this composition's (its composer is the key).
-  val scope = ChannelHolder.published[currentComposer]
-  var manager: FocusManagerProxy? = null
-  // The platform commands need no host feature (the extras level gates them).
-  var platform: PlatformCommandsProxy? = null
-  if (scope != null) {
-    scope.epoch // a carrier left, or a channel came or went
-    val claim = remember(scope) { ChannelScope.Claim(scope) }
-    if (scope.carrier == null) scope.carrier = claim
-    if (scope.carrier === claim) {
-      manager = scope.focus
-      platform = scope.platform
-      // A held command's screen may be gone by now (the wire's read of its gate recomposes this widget).
-      SideEffect { scope.release() }
-    }
-  }
-  val plain = !needsFeature && !hasRemote && manager == null && platform == null
+  val gestureScope = if (held and HOLDS_SCOPED != 0) rememberCoroutineScope() else null
+  val plain = held and HOLDS_FEATURE == 0 && !hasRemote && carried == null
   // A chain with no source leaves here, before the block below, which costs a slot-table group.
   if (plain && interactions == null) {
-    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations)
+    return split(chain, hasEvents, features = null, append = emptyList(), scope = gestureScope, generations = generations, place = place)
   }
   // Design §46b: each interaction element's slot. What a slot reported is released when the element leaves the chain (another
   // source, the widget gone) or nobody reads the source any more.
@@ -554,23 +706,28 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     }
   }
   if (plain) {
-    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations, slots = slots)
+    return split(chain, hasEvents, features = null, append = emptyList(), scope = gestureScope, generations = generations, slots = slots, place = place)
   }
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
   // The objects whose commands the focus feature carries (a host without it never acknowledges them).
   val focusRemotes = ArrayList<RemoteObject>()
-  modifier.forEach { e ->
+  chain.forEach { e ->
     if (e is ModifierRemoteElement) {
       remotes += e.remote
       if (e.feature != null) focusRemotes += e.remote
     }
   }
-  if (manager != null) {
-    remotes += manager.remote
-    focusRemotes += manager.remote
+  val channels = ArrayList<RemoteObject>()
+  carried?.forEach { scope ->
+    scope.focus?.let {
+      channels += it.remote
+      focusRemotes += it.remote
+    }
+    // The platform commands need no host feature (the extras level gates them).
+    scope.platform?.let { channels += it.remote }
   }
-  if (platform != null) remotes += platform.remote
+  remotes += channels
   // A requester on a screen that is not seen holds its commands until it is (design §45.8).
   val presence = if (focusRemotes.isNotEmpty()) LocalKeliverScreenPresence.current else null
   for (remote in remotes) {
@@ -581,7 +738,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
       remote.bind()
       // The channels (the focus manager's and the platform commands') have no target: a command waits for the next widget
       // that carries them, and the host runs each once (design §45.8).
-      if (remote !== manager?.remote && remote !== platform?.remote) {
+      if (remote !in channels) {
         // A command waiting for a target that left composition must not run when the object is bound again.
         // Only when the LAST widget the object is bound to leaves: one requester may be on several targets.
         DisposableEffect(remote) {
@@ -592,26 +749,45 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     }
   }
   if (!focus) {
-    ReportMissingFeature(modifier)
-    if (manager != null && scope != null && !scope.missingFeatureSaid) {
-      scope.missingFeatureSaid = true
-      println("keliver: `LocalFocusManager` needs the host feature ${KeliverHostFeatures.FOCUS_1}, which this host has not declared; its commands are not sent, so they have no effect.")
+    ReportMissingFeature(chain)
+    carried?.forEach { scope ->
+      if (scope.focus != null && !scope.missingFeatureSaid) {
+        scope.missingFeatureSaid = true
+        println("keliver: `LocalFocusManager` needs the host feature ${KeliverHostFeatures.FOCUS_1}, which this host has not declared; its commands are not sent, so they have no effect.")
+      }
     }
     for (remote in focusRemotes) DropCommandsOnce(remote)
   }
   val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
   val append = ArrayList<ModifierRemoteElement>(2)
-  if (manager != null && focus) {
-    append += ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
-      ExtraFocusManagerImpl(manager = wire, onReport = handle)
-    }, onFailed = manager.reports::say)
+  carried?.forEach { scope ->
+    scope.focus?.takeIf { focus }?.let { manager ->
+      append += ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
+        ExtraFocusManagerImpl(manager = wire, onReport = handle)
+      }, onFailed = manager.reports::say)
+    }
+    scope.platform?.let { platform ->
+      append += ModifierRemoteElement(null, "PlatformCommands", platform.remote, factory = { wire, handle ->
+        ExtraPlatformCommandsImpl(commands = wire, onReport = handle)
+      }, onFailed = platform.reports::say)
+    }
   }
-  if (platform != null) {
-    append += ModifierRemoteElement(null, "PlatformCommands", platform.remote, factory = { wire, handle ->
-      ExtraPlatformCommandsImpl(commands = wire, onReport = handle)
-    }, onFailed = platform.reports::say)
-  }
-  return split(modifier, features, append, gestureScope, generations, slots)
+  return split(chain, hasEvents, features, append, gestureScope, generations, slots, place)
+}
+
+/**
+ * The channels of this composition, or of a [window] in it, when some screen has asked for one (the widget that calls this carries
+ * them); else null. The one state read a widget makes for its chain, made by the watcher alone ([ChannelHolder.watches]).
+ */
+@Composable
+private fun rememberWatchedChannels(window: WindowBack?, widget: ChainGenerations): ChannelScope? {
+  val composer = currentComposer
+  remember(composer, window) { ChannelHolder.watch(composer, window, widget) }
+  val scope = ChannelHolder.published[window ?: composer] ?: return null
+  scope.epoch // a channel came or went
+  // A held command's screen may be gone by now (the wire's read of its gate recomposes this widget).
+  SideEffect { scope.release() }
+  return scope.takeIf { it.focus != null || it.platform != null }
 }
 
 /** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
@@ -643,25 +819,10 @@ private fun DropCommandsOnce(remote: RemoteObject) {
  * The split itself. [features]: the host features the stub's host declares, or null to send every
  * element as if declared. [append]: an element for the end of the chain (the composition's FocusManager).
  */
-private fun chainHasEvents(modifier: Modifier, append: Boolean): Boolean {
-  var hasEvents = append
-  modifier.forEach {
-    if (it is ModifierEventElement ||
-      it is ModifierEventPairElement ||
-      it is ModifierEventListElement ||
-      it is ModifierInteractionElement ||
-      it is ModifierRecordedElement ||
-      it is ModifierNeedsFeature ||
-      it is ModifierGuestConnectionElement
-    ) {
-      hasEvents = true
-    }
-  }
-  return hasEvents
-}
-
 private fun split(
   modifier: Modifier,
+  /** Whether the chain holds an element the split replaces or leaves out ([chainContents], but for shared elements). */
+  hasEvents: Boolean,
   features: Set<String>?,
   append: List<ModifierRemoteElement>,
   scope: CoroutineScope? = null,
@@ -669,8 +830,10 @@ private fun split(
   generations: ChainGenerations? = null,
   // Design §46: the slot of each interaction element, in chain order; null outside composition.
   slots: List<InteractionSlot>? = null,
+  // Design §51: where the widget is, for what a recorded block says of its colours; null outside composition.
+  place: Place? = null,
 ): SplitModifier {
-  if (!chainHasEvents(modifier, append.isNotEmpty())) {
+  if (!hasEvents && append.isEmpty()) {
     generations?.finish(0) // every slot it had is vacated: an event still in flight for one is dropped
     return SplitModifier(modifier, null)
   }
@@ -733,6 +896,13 @@ private fun split(
           for (a in acks) {
             val seq = a shr 2
             when (a and 3) {
+              // Not used by any host yet. The command is over, the outcome unknown: cancelled, so no caller waits for ever.
+              3 -> {
+                AnimationMismatches.report(
+                  "${e.what}: an acknowledgement of status 3, from a newer host, that this app does not know; the command is taken as cancelled",
+                )
+                cancelled += seq
+              }
               1 -> {
                 val name = e.remote.memberOf(seq)?.let { m -> e.remote.memberNames?.invoke(m) }
                 failed[seq] = "the host could not run the command" + (if (name == null) "" else " `$name`") +
@@ -799,11 +969,11 @@ private fun split(
           Modifier
         } else {
           // Outside composition nothing keeps a slot: the element gets one of its own.
-          val place = slots?.get(ordinal) ?: InteractionSlot(source)
-          val report = words { w -> place.report(w.getOrElse(0) { 0 }) }
+          val kept = slots?.get(ordinal) ?: InteractionSlot(source)
+          val report = words { w -> kept.report(w.getOrElse(0) { 0 }) }
           val index = lambdas.size
           val provisional = gens.handleAt(index)
-          val ack = place.reportCount
+          val ack = kept.reportCount
           var element = ExtraInteractionImpl(onState = provisional, mask = mask, ack = ack, target = INTERACTION_SELF)
           val handle = slot(source to "interaction", report)
           if (handle != provisional) element = ExtraInteractionImpl(onState = handle, mask = mask, ack = ack, target = INTERACTION_SELF)
@@ -811,15 +981,9 @@ private fun split(
         }
       }
       is ModifierRecordedElement -> {
-        val recorded: () -> Unit = {
-          if (payload.size >= 2) {
-            val height = payload.removeAt(payload.size - 1)
-            val width = payload.removeAt(payload.size - 1)
-            e.block.onSize(width, height)
-          }
-          payload.clear()
-        }
-        val json = e.block.json
+        // Words 0 and 1, never the last two: a later host may append words, and this reader is in released bundles.
+        val recorded = words { w -> if (w.size >= 2) e.block.onSize(w[0], w[1]) }
+        val json = if (place == null) e.block.json else e.block.jsonIn(place)
         elementSlot(recorded) { handle -> e.factory(json, handle) }
       }
       is ModifierWordsEventElement -> {

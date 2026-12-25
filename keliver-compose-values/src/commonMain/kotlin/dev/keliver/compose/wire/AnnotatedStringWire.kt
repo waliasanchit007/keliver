@@ -56,6 +56,7 @@ public class AnnotatedStringWire(public val json: JsonElement) {
   override fun hashCode(): Int = json.hashCode()
   override fun toString(): String = "AnnotatedStringWire($json)"
 
+  @KeliverGeneratedApi
   public object Codec : JsonCodec<AnnotatedStringWire>("dev.keliver.compose.wire.AnnotatedStringWire") {
     override fun toJson(value: AnnotatedStringWire): JsonElement = value.json
     override fun fromJson(json: JsonElement): AnnotatedStringWire = AnnotatedStringWire(json)

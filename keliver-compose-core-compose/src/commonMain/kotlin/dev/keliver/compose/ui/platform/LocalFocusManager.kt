@@ -30,8 +30,8 @@ import dev.keliver.compose.ui.focus.FocusManagerProxy
 
 /**
  * `LocalFocusManager.current` (MS4-44): the guest's focus manager, whose `clearFocus` and `moveFocus` run
- * on the host's. One per composition (the composer is the key); its wire rides on one widget of that
- * composition (see `rememberModifierEvents`).
+ * on the host's. One per composition (the composer is the key), and one per window (a dialog, a sheet, a menu, a popup), whose
+ * focus is its own; its wire rides on one widget of that composition or window (see `rememberModifierEvents`).
  */
 public object LocalFocusManager {
   public val current: FocusManager

@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.internal
 
 import androidx.compose.runtime.Composable
@@ -21,6 +23,9 @@ import androidx.compose.runtime.remember
 import dev.keliver.compose.ui.text.AnnotatedString
 import dev.keliver.compose.ui.text.LinkAnnotation
 import dev.keliver.compose.wire.AnnotatedStringWire
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.currentPlace
 
 /**
  * MS4-49 (docs/COMPOSE_GENERATOR_DESIGN.md §38): an `AnnotatedString` bound to its widget. The generated stub sends
@@ -36,9 +41,9 @@ public class AnnotatedStringBinding internal constructor() {
   public var wire: AnnotatedStringWire = AnnotatedStringWire.of("", emptyList())
     private set
 
-  internal fun update(text: AnnotatedString) {
+  internal fun update(text: AnnotatedString, place: Place) {
     val table = mutableListOf<LinkAnnotation>()
-    wire = text.toWire(table)
+    wire = text.toWire(table, place)
     links = table
   }
 
@@ -51,5 +56,7 @@ public class AnnotatedStringBinding internal constructor() {
 
 /** The binding of a `Text(AnnotatedString)` (the generated stubs call this). */
 @Composable
-public fun rememberAnnotatedStringBinding(text: AnnotatedString): AnnotatedStringBinding =
-  remember { AnnotatedStringBinding() }.also { it.update(text) }
+public fun rememberAnnotatedStringBinding(text: AnnotatedString): AnnotatedStringBinding {
+  val place = currentPlace()
+  return remember { AnnotatedStringBinding() }.also { it.update(text, place) }
+}

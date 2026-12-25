@@ -24,6 +24,7 @@ import dev.keliver.compose.foundation.MutatePriority
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.internal.ModifierWordsEventElement
 import dev.keliver.compose.internal.interactionReport
+import dev.keliver.compose.internal.reportUnknownKind
 import dev.keliver.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -35,9 +36,6 @@ import kotlinx.coroutines.launch
  * (payload words, then the handle: ExtraDraggable) and call the guest's lambdas. Hand-written, as the semantics actions
  * are: the lambdas are the guest's own, the wire element carries only the gesture's settings.
  */
-
-/** Compose's `Orientation`: the axis of a drag (the guest's own copy: the same-source rewrite maps the import here). */
-public enum class Orientation { Vertical, Horizontal }
 
 /**
  * Compose's `DraggableState`: where a drag's deltas go. The guest's has only [dispatchRawDelta]: Compose's `drag { }`
@@ -125,6 +123,7 @@ public fun Modifier.draggable(
             val velocity = words.float(1)
             scope.launch(start = CoroutineStart.UNDISPATCHED) { onDragStopped(velocity) }
           }
+          else -> reportUnknownKind("Modifier.draggable", words[0])
         }
       }
     },

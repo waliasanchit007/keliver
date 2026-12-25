@@ -10,6 +10,7 @@ import dev.keliver.compose.core.compose.GenBasicText1
 import dev.keliver.compose.core.compose.GenBasicText2
 import dev.keliver.compose.core.compose.GenBasicTextField1
 import dev.keliver.compose.core.compose.GenBasicTextField2
+import dev.keliver.compose.core.compose.GenBasicTextField3
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
 import dev.keliver.compose.ui.graphics.Color
@@ -17,6 +18,7 @@ import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.input.VisualTransformation
 import dev.keliver.compose.ui.text.style.TextOverflow
+import dev.keliver.compose.wire.atThisPlace
 
 /** Basic element that displays text and provides semantics / accessibility information. */
 @androidx.compose.runtime.Composable
@@ -31,9 +33,10 @@ public fun BasicText(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_style = TextStyle.Default
+  val here = androidx.compose.runtime.currentComposer
   GenBasicText1(
     text = text,
-    style = if (style == default_style) null else style,
+    style = if (style == default_style) null else style.atThisPlace(here),
     overflow = overflow,
     softWrap = softWrap,
     maxLines = maxLines,
@@ -73,10 +76,11 @@ public fun BasicText(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_style = TextStyle.Default
   val textBinding = dev.keliver.compose.internal.rememberAnnotatedStringBinding(text)
+  val here = androidx.compose.runtime.currentComposer
   GenBasicText2(
     text = textBinding.wire,
     textEvent = textBinding::onEvent,
-    style = if (style == default_style) null else style,
+    style = if (style == default_style) null else style.atThisPlace(here),
     overflow = overflow,
     softWrap = softWrap,
     maxLines = maxLines,
@@ -117,18 +121,19 @@ public fun BasicTextField(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)).then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_textStyle = TextStyle.Default
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
+  val here = androidx.compose.runtime.currentComposer
   GenBasicTextField2(
     state = stateWire,
     stateReport = state::onHostReport,
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
+    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
     onKeyboardAction = onKeyboardActionBinding.wire,
     onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
@@ -162,6 +167,76 @@ public fun BasicTextField(
 /** Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
 @androidx.compose.runtime.Composable
 public fun BasicTextField(
+  value: dev.keliver.compose.ui.text.input.TextFieldValue,
+  onValueChange: (dev.keliver.compose.ui.text.input.TextFieldValue) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  readOnly: kotlin.Boolean = false,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = TextStyle.Default,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = KeyboardActions.Default,
+  singleLine: kotlin.Boolean = false,
+  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  cursorBrush: dev.keliver.compose.ui.graphics.Brush = SolidColor(Color.Black),
+  decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val default_textStyle = TextStyle.Default
+  val default_keyboardOptions = KeyboardOptions.Default
+  val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
+  val default_visualTransformation = VisualTransformation.None
+  val default_cursorBrush = SolidColor(Color.Black)
+  val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
+  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+  val here = androidx.compose.runtime.currentComposer
+  GenBasicTextField3(
+    value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
+    valueAnswered = valueAnswered.intValue,
+    onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
+    keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
+    keyboardActions = keyboardActionsBinding.wire,
+    keyboardActionsEvent = keyboardActionsBinding::onEvent,
+    singleLine = singleLine,
+    maxLines = if (maxLines == default_maxLines) null else maxLines,
+    minLines = minLines,
+    visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
+    cursorBrush = if (cursorBrush == default_cursorBrush) null else cursorBrush.atThisPlace(here),
+    decorationBox = { decorationBox { dev.keliver.compose.extras.SlotPlaceholder("decorationBox") } },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun BasicTextField(
+  value: dev.keliver.compose.ui.text.input.TextFieldValue,
+  onValueChange: (dev.keliver.compose.ui.text.input.TextFieldValue) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  readOnly: kotlin.Boolean = false,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = TextStyle.Default,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = KeyboardActions.Default,
+  singleLine: kotlin.Boolean = false,
+  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
+  onTextLayout: (dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit = TODO("unreachable"),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  cursorBrush: dev.keliver.compose.ui.graphics.Brush = SolidColor(Color.Black),
+  decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
+): Unit = throw UnsupportedOperationException("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
+
+/** Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
+@androidx.compose.runtime.Composable
+public fun BasicTextField(
   value: kotlin.String,
   onValueChange: (kotlin.String) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -186,13 +261,14 @@ public fun BasicTextField(
   val default_cursorBrush = SolidColor(Color.Black)
   val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
   val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+  val here = androidx.compose.runtime.currentComposer
   GenBasicTextField1(
     value = value,
     valueAnswered = valueAnswered.intValue,
     onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
+    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
     keyboardActions = keyboardActionsBinding.wire,
     keyboardActionsEvent = keyboardActionsBinding::onEvent,
@@ -200,7 +276,7 @@ public fun BasicTextField(
     maxLines = if (maxLines == default_maxLines) null else maxLines,
     minLines = minLines,
     visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
-    cursorBrush = if (cursorBrush == default_cursorBrush) null else cursorBrush,
+    cursorBrush = if (cursorBrush == default_cursorBrush) null else cursorBrush.atThisPlace(here),
     decorationBox = { decorationBox { dev.keliver.compose.extras.SlotPlaceholder("decorationBox") } },
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -243,7 +319,7 @@ public fun BasicTextField(value: Any?, onValueChange: Any?, modifier: Any? = nul
 @dev.keliver.compose.KeliverErrorStub
 public fun ClickableText(text: Any?, modifier: Any? = null, style: Any? = null, softWrap: Any? = null, overflow: Any? = null, maxLines: Any? = null, onTextLayout: Any? = null, onClick: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'onAny': `androidx.compose.foundation.text.KeyboardActionScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onAny': `androidx.compose.foundation.text.KeyboardActionScope.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Use the named actions (`KeyboardActions(onDone = { … })`) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun KeyboardActions(onAny: Any?): Nothing = throw UnsupportedOperationException()
 

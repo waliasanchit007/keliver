@@ -214,7 +214,7 @@ class RecordedDrawTest {
     }
     val host = stage.host
     assertEquals(listOf(""), host.lastBlocks(), "the first batch carries no recording")
-    assertEquals(3, tap.sent.size, "the host reported its size: two payload words and the handle")
+    assertEquals(1, tap.sent.size, "the host reported its size, in one event")
     val blank = onNodeWithTag("stage").captureToImage().toPixelMap()
     val background = blank[0, 0]
     assertTrue((0 until blank.width).all { x -> (0 until blank.height).all { y -> blank[x, y] == background } }, "nothing is drawn yet")
@@ -252,7 +252,7 @@ class RecordedDrawTest {
     assertTrue(bytes.all { it < 1000 }, "$bytes")
   }
 
-  /** The host's box is resized: one report (three events), and the guest re-records with the new `size`. */
+  /** The host's box is resized: one report (one event), and the guest re-records with the new `size`. */
   @Test
   fun aHostResizeReRecordsWithTheNewSize() = runComposeUiTest {
     val stage = start(native = { Box(Modifier.fillMaxSize().drawBehind { nativeGauge(180f) }) }) {
@@ -267,13 +267,13 @@ class RecordedDrawTest {
     stage.side = 160
     waitForIdle()
     sync(host)
-    assertEquals(reports + 3, tap.sent.size, "one report for one layout change: two payload words and the handle")
+    assertEquals(reports + 1, tap.sent.size, "one report for one layout change")
     assertEquals(batches + 1, host.wire.size, "the guest re-recorded and sent once")
     assertNotEquals(small, host.lastBlocks().single(), "the new recording has the new size in it")
 
     // Nothing changes: nothing is sent.
     sync(host)
-    assertEquals(reports + 3, tap.sent.size)
+    assertEquals(reports + 1, tap.sent.size)
     assertEquals(batches + 1, host.wire.size)
     assertEquals(0, differing(stage), "differing pixels at 160")
   }

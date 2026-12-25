@@ -96,8 +96,8 @@ public interface HostBackDispatcher : OnBackPressedDispatcher {
  * - Host back is ahead of an enabled guest `BackHandler` registered earlier OUTSIDE the stack (a
  *   root-level sheet's, say): the guest refuses a press only for a handler in the entry it leaves.
  *   Until that is fixed, overlays that take back must live inside an entry.
- * - No predictive back: [OnBackPressedCallback] has no started/progressed/cancelled hooks, so on
- *   Android 14+ the switch happens on commit, with no swipe preview. iOS's back swipe goes to
+ * - No predictive back: this container does not use [OnBackPressedCallback]'s started, progressed
+ *   and cancelled hooks, so on Android 14+ the switch happens on commit, with no swipe preview. iOS's back swipe goes to
  *   the guest's handlers (TreehouseContent; nothing provides this there), so iOS stays on the guest
  *   round trip.
  * - Registration order at start-up: the guest's root `BackHandler` registers asynchronously; if it
@@ -124,7 +124,9 @@ public val LocalRevealBackDispatcher: ProvidableCompositionLocal<HostBackDispatc
 
 /**
  * Whether the content is in a hidden entry of a retained stack ([ExtraRetained]). Host renderers
- * that animate on their own (the shimmer) stop while it is true, so a hidden entry costs no frames.
+ * that animate on their own (the shimmer) stop while it is true, so a hidden entry costs no frames, and
+ * the generated windows (a dialog, a sheet, a menu, a tooltip) are closed: they open when the entry is
+ * shown ([GeneratedWindow]).
  */
 public val LocalRetainedHidden: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
@@ -874,7 +876,9 @@ private fun RetainedSlot(
     CompositionLocalProvider(
       LocalHostBackDispatcher provides if (unreachable) null else LocalHostBackDispatcher.current,
       LocalRevealBackDispatcher provides if (unreachable) null else LocalRevealBackDispatcher.current,
-      LocalRetainedHidden provides hidden,
+      // A stack nested in a hidden entry is hidden with it, also its shown entry; the same for an inert shell.
+      LocalRetainedHidden provides (hidden || LocalRetainedHidden.current),
+      LocalRetainedInert provides (inert || LocalRetainedInert.current),
       content = content,
     )
   }
@@ -961,7 +965,12 @@ internal class ComposeUiExtraRetainedEntry :
   override val content: ScopedChildren = ScopedChildren()
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
-    CompositionLocalProvider(LocalEntrySections provides sections) {
+    // Derived: a bind or a park, which declares another state, does not recompose this.
+    val declares by remember { derivedStateOf { state != ENTRY_STATE_UNDECLARED } }
+    CompositionLocalProvider(
+      LocalEntrySections provides sections,
+      LocalEntryDeclaresState provides (declares || LocalEntryDeclaresState.current),
+    ) {
       Box(incoming.applyGenerated(modifier, this)) { content.Render(this) }
     }
   }

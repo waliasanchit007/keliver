@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.BorderStroke
@@ -29,14 +31,12 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,9 +62,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.PopupProperties
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
 import dev.keliver.compose.foundation.ScrollStateWire as K_ScrollStateWire
@@ -99,8 +102,11 @@ import dev.keliver.compose.ui.text.style.TextAlign as K_TextAlign
 import dev.keliver.compose.ui.text.style.TextDecoration as K_TextDecoration
 import dev.keliver.compose.ui.text.style.TextOverflow as K_TextOverflow
 import dev.keliver.compose.ui.unit.Dp as K_Dp
+import dev.keliver.compose.ui.unit.IntOffset as K_IntOffset
 import dev.keliver.compose.ui.unit.TextUnit as K_TextUnit
 import dev.keliver.compose.ui.unit.TextUnitType as K_TextUnitType
+import dev.keliver.compose.ui.window.DialogProperties as K_DialogProperties
+import dev.keliver.compose.ui.window.PopupProperties as K_PopupProperties
 import dev.keliver.compose.wire.DefaultsValue
 import dev.keliver.widget.Widget
 
@@ -159,19 +165,43 @@ private fun Widget<*>.drawsOneTab(): Boolean = this is ComposeUiGenTab1 || this 
 @RedwoodCodegenApi
 public fun TextUnit.asLineHeight(): TextUnit = if (this != TextUnit.Unspecified && value < 0f) TextUnit.Unspecified else this
 
+/** Further than any screen reaches; Compose throws while it lays out on a size it cannot represent (inside a scroll nothing else limits it). */
+private const val MAX_BASELINE_DISTANCE = 100_000f
+
+/** A distance of `paddingFrom`/`paddingFromBaseline` a layout can hold. `Unspecified` (NaN) stays, and Compose refuses a negative one itself. */
+@RedwoodCodegenApi
+public fun Dp.asBaselineDistance(): Dp = if (value > MAX_BASELINE_DISTANCE) Dp(MAX_BASELINE_DISTANCE) else this
+
+/**
+ * The same in text units, and in both directions: Compose refuses no negative one, and a huge negative one overflows into a huge
+ * padding. Compose throws while it lays out on an `em`, which has no size outside a text: left out, and reported once.
+ */
+@RedwoodCodegenApi
+public fun TextUnit.asBaselineDistance(): TextUnit = when {
+  isEm -> {
+    reportMismatchOnce("paddingFrom: a distance in em has no size outside a text; use sp or dp. Left out")
+    TextUnit.Unspecified
+  }
+  isSp && value > MAX_BASELINE_DISTANCE -> MAX_BASELINE_DISTANCE.sp
+  isSp && value < -MAX_BASELINE_DISTANCE -> (-MAX_BASELINE_DISTANCE).sp
+  else -> this
+}
+
 @Composable
 @RedwoodCodegenApi
 public fun K_Color.toCompose(): Color {
   val ref = referenceName ?: return if (this == K_Color.Unspecified) Color.Unspecified else Color(argb)
-  val base = resolveColor(ref)
+  val base = resolveColor(ref, up)
   return if (alpha == 1f) base else base.copy(alpha = alpha)
 }
 
 @Composable
-private fun resolveColor(name: String): Color {
-  if (name == "LocalContentColor") return LocalContentColor.current
-  if (!name.startsWith("colorScheme.")) return defaultsColor(name) ?: Color.Unspecified
-  val s = MaterialTheme.colorScheme
+private fun resolveColor(name: String, up: Int): Color {
+  if (name == "LocalContentColor") return contentColorAt(up)
+  if (!name.startsWith("colorScheme.")) {
+    return (if (up == 0) defaultsColor(name) else atPlace(up, "the colour $name") { defaultsColor(name) }) ?: unknownName("colour $name", Color.Unspecified)
+  }
+  val s = hostColorScheme() // the host's own, inside a guest's theme scope too (ThemeScope.kt)
   return when (name.removePrefix("colorScheme.")) {
     "primary" -> s.primary
     "onPrimary" -> s.onPrimary
@@ -209,7 +239,20 @@ private fun resolveColor(name: String): Color {
     "surfaceContainerLow" -> s.surfaceContainerLow
     "surfaceContainerLowest" -> s.surfaceContainerLowest
     "surfaceDim" -> s.surfaceDim
-    else -> Color.Unspecified
+    "primaryFixed" -> s.primaryFixed
+    "primaryFixedDim" -> s.primaryFixedDim
+    "onPrimaryFixed" -> s.onPrimaryFixed
+    "onPrimaryFixedVariant" -> s.onPrimaryFixedVariant
+    "secondaryFixed" -> s.secondaryFixed
+    "secondaryFixedDim" -> s.secondaryFixedDim
+    "onSecondaryFixed" -> s.onSecondaryFixed
+    "onSecondaryFixedVariant" -> s.onSecondaryFixedVariant
+    "tertiaryFixed" -> s.tertiaryFixed
+    "tertiaryFixedDim" -> s.tertiaryFixedDim
+    "onTertiaryFixed" -> s.onTertiaryFixed
+    "onTertiaryFixedVariant" -> s.onTertiaryFixedVariant
+    // Not reached from the wire: ColorCodec reports a name ColorRefs does not have.
+    else -> unknownName("colour $name", Color.Unspecified)
   }
 }
 
@@ -226,16 +269,17 @@ public fun K_Shape.toCompose(): Shape = when (this) {
   is K_CutCornerShape -> CutCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
   // A reference is a CornerBasedShape too (MS4-14d), so it comes first: its own corners are the guest's READ of the theme, not a shape to build.
   is K_ShapeReference -> if (!name.startsWith("shapes.")) {
-    defaultsShape(name) ?: RectangleShape // a generated `*Defaults` shape (`ButtonDefaults.shape`)
+    // A generated `*Defaults` shape (`ButtonDefaults.shape`).
+    (if (up == 0) defaultsShape(name) else atPlace(up, "the shape $name") { defaultsShape(name) }) ?: unknownName("shape $name", RectangleShape)
   } else {
-    MaterialTheme.shapes.let { s ->
+    hostShapes().let { s ->
       when (name.removePrefix("shapes.")) {
         "extraSmall" -> s.extraSmall
         "small" -> s.small
         "medium" -> s.medium
         "large" -> s.large
         "extraLarge" -> s.extraLarge
-        else -> RectangleShape
+        else -> unknownName("shape $name", RectangleShape)
       }
     }
   }
@@ -248,9 +292,10 @@ public fun K_Shape.toCompose(): Shape = when (this) {
 public fun K_TextStyle.toCompose(): TextStyle {
   val base = when (val r = reference) {
     null -> TextStyle.Default
-    "LocalTextStyle" -> LocalTextStyle.current
-    else -> MaterialTheme.typography.let { t ->
-      when (r.removePrefix("typography.")) {
+    "LocalTextStyle" -> textStyleAt(up)
+    // `baselineTypography.` is Material 3's own style, a default of the guest's `Typography()`; `typography.` the host's.
+    else -> (if (r.startsWith("baselineTypography.")) BaselineTypography else hostTypography()).let { t ->
+      when (r.removePrefix("baselineTypography.").removePrefix("typography.")) {
         "displayLarge" -> t.displayLarge
         "displayMedium" -> t.displayMedium
         "displaySmall" -> t.displaySmall
@@ -266,7 +311,7 @@ public fun K_TextStyle.toCompose(): TextStyle {
         "labelLarge" -> t.labelLarge
         "labelMedium" -> t.labelMedium
         "labelSmall" -> t.labelSmall
-        else -> TextStyle.Default
+        else -> unknownName("text style $r", TextStyle.Default)
       }
     }
   }
@@ -372,7 +417,6 @@ public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code
 }
 
 @Composable
-@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
 @RedwoodCodegenApi
 public fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.HostPaddingValues) {
   // MS4-09: Scaffold's innerPadding, resolved in the slot that was passed it (Slots.kt); none in scope: reported, zero padding.
@@ -429,6 +473,24 @@ internal fun dev.keliver.compose.foundation.text.input.TextFieldLineLimits.toCom
     androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(minHeightInLines, maxHeightInLines)
 }
 
+/** A popup's offset from where its alignment puts it. */
+internal fun K_IntOffset.toCompose(): IntOffset = IntOffset(x, y)
+
+@RedwoodCodegenApi
+public fun K_DialogProperties.toCompose(): DialogProperties = DialogProperties(
+  dismissOnBackPress = dismissOnBackPress,
+  dismissOnClickOutside = dismissOnClickOutside,
+  usePlatformDefaultWidth = usePlatformDefaultWidth,
+)
+
+@RedwoodCodegenApi
+public fun K_PopupProperties.toCompose(): PopupProperties = PopupProperties(
+  focusable = focusable,
+  dismissOnBackPress = dismissOnBackPress,
+  dismissOnClickOutside = dismissOnClickOutside,
+  clippingEnabled = clippingEnabled,
+)
+
 @RedwoodCodegenApi
 public fun K_ToggleableState.toCompose(): ToggleableState = when (this) {
   K_ToggleableState.On -> ToggleableState.On
@@ -467,8 +529,9 @@ internal object GeneratedMismatches {
   var sink: (String) -> Unit = { println("keliver-compose: $it") }
   private val seen = mutableSetOf<String>()
 
-  fun report(message: String) {
-    if (seen.add(message)) sink(message)
+  /** [onceAs]: what makes a later report the same one, for a message with a part that changes (a place in a list). */
+  fun report(message: String, onceAs: String = message) {
+    if (seen.add(onceAs)) sink(message)
   }
 
   /** For tests: forget what was reported. */
@@ -479,7 +542,6 @@ internal object GeneratedMismatches {
  * The values library's reports (a name or form inside a value that this host does not know, [dev.keliver.compose.wire.WireMismatches])
  * go to this host's channel. The core widget factory calls it when the host is built, before any value is decoded.
  */
-@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
 internal fun connectWireMismatches() {
   dev.keliver.compose.wire.WireMismatches.sink = { reportMismatchOnce(it) }
 }
@@ -487,9 +549,25 @@ internal fun connectWireMismatches() {
 @PublishedApi // MS4-17h: the public inline `replayAs` reports through it
 internal fun reportMismatchOnce(message: String): Unit = GeneratedMismatches.report(message)
 
+/** An icon of the host's groups by its name, or an app's own icon as Compose builds it (§54). A placeholder, never a crash. */
+@OptIn(RedwoodCodegenApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@Composable
+internal fun K_ImageVector.toCompose(): ImageVector {
+  if (!isOwn) return namedIcon(name)
+  val paints = remember(this) { OwnIcons.brushes(this) }.map { it.toCompose() }
+  val tint = tintColor.toCompose()
+  return remember(this, paints, tint) { OwnIcons.get(this, paints, tint) }
+}
+
 /** An icon outside the host's icon groups renders a neutral placeholder, never a crash. */
-internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
-  ?: Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+internal fun namedIcon(name: String): ImageVector = IconRegistry.resolve(name)
+  ?: Icons.Filled.Info.also {
+    // An icon that could not be read has been reported by the decoder, with the reason.
+    if (name != dev.keliver.compose.ui.graphics.vector.ImageVectorCodec.UNREADABLE) {
+      reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead")
+    }
+  }
 
 /**
  * Host-owned state (§10): the real ScrollState lives where the scroll modifier renders (Compose's own
@@ -503,7 +581,10 @@ internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
 @Composable
 @RedwoodCodegenApi
 public fun K_ScrollStateWire.toCompose(): ScrollState {
-  val state = rememberScrollState(initial)
+  // Keyed: two guest states that take turns in this place are two real states, each with its own position.
+  val own = key(stateId) { rememberScrollState(initial) }
+  // §45.9: every place that takes the guest's state shares one real state, as in Compose.
+  val state = if (stateId == 0) own else sharedScrollState(stateId, own)
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(stateId, command?.id) {
@@ -531,8 +612,18 @@ public fun K_ScrollStateWire.toCompose(): ScrollState {
 internal fun K_LazyListStateWire.toCompose(): LazyListState {
   // A kept (prepared) kind entry's list starts again at the wire's initial position at each visit: the entry is parked, not
   // disposed, so a state that outlived the park would open the next item where the last one was left. Null outside a kind's entry.
-  // A negative index or offset throws in Compose's list state.
-  val state = key(LocalEntryVisit.current) { rememberLazyListState(initialIndex.coerceAtLeast(0), initialOffset.coerceAtLeast(0)) }
+  // §45.9: another turn is another guest state on this list, and starts where that one was (its start position counts for the visit
+  // it came in; the next visit starts at the initial one).
+  val visit = LocalEntryVisit.current
+  val state = key(turn) {
+    val shownIn = remember { visit }
+    key(visit) {
+      val index = if (visit == shownIn) startIndex else initialIndex
+      val offset = if (visit == shownIn) startOffset else initialOffset
+      // A negative index or offset throws in Compose's list state.
+      rememberLazyListState(index.coerceAtLeast(0), offset.coerceAtLeast(0))
+    }
+  }
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(stateId, command?.id) {
@@ -553,7 +644,7 @@ internal fun K_LazyListStateWire.toCompose(): LazyListState {
 @Composable
 @RedwoodCodegenApi
 public fun K_BorderStroke.toCompose(): BorderStroke =
-  call?.let { defaultsBorderStroke(it) }
+  call?.let { c -> if (c.up == 0) defaultsBorderStroke(c) else atPlace(c.up, "a border") { defaultsBorderStroke(c) } }
     ?: brush.let { b -> if (b is dev.keliver.compose.ui.graphics.SolidColor) BorderStroke(width.toCompose(), color.toCompose()) else BorderStroke(width.toCompose(), b.toCompose()) }
 
 /** An icon's vector painter or a colour painter (the painters a guest can describe, §6). */
@@ -609,3 +700,8 @@ internal fun Any.isExplicitNull(): Boolean = when (this) {
   is K_BorderStroke -> call?.isExplicitNull == true
   else -> false
 }
+
+/** MS4-08: the same for a painter (`AsyncImage(fallback = null)`); public for the renderers of the groups based on core (coil). */
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@RedwoodCodegenApi
+public fun K_Painter.isExplicitNull(): Boolean = this == K_Painter.ExplicitNull

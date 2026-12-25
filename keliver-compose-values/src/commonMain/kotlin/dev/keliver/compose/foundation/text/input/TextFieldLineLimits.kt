@@ -65,6 +65,7 @@ public sealed interface TextFieldLineLimits {
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object TextFieldLineLimitsCodec : JsonCodec<TextFieldLineLimits>("dev.keliver.compose.TextFieldLineLimits") {
   override fun harmless(): TextFieldLineLimits = TextFieldLineLimits.Default
 

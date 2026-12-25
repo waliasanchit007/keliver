@@ -307,12 +307,13 @@ object Recognizer {
   ): RecognizedComponent? {
     val file = PsiEnv.parse(fileName, LineEndings.toLf(source))
     val pkg = file.packageFqName.asString().takeIf { it.isNotEmpty() }
-    val fn = file.declarations.filterIsInstance<KtNamedFunction>()
-      .firstOrNull { f ->
-        (functionName == null || f.name == functionName) &&
-          f.annotationEntries.any { it.shortName?.asString() == "Composable" }
+    val fn = with(KindSyntax) {
+      if (functionName == null) {
+        file.composables().firstOrNull()
+      } else {
+        file.declarations.filterIsInstance<KtNamedFunction>().firstOrNull { it.name == functionName && it.isComposable() }
       }
-      ?: return null
+    } ?: return null
     val lookup = tokens.lookupFor(file, fileName, TokenTable.shadowedNames(fn))
     val name = fn.name ?: return null
     // U83: an `@KeliverAppComponent` belongs to the generated line, whose catalog has no legacy widget by this name (a 0.5
@@ -1265,17 +1266,25 @@ object Recognizer {
       }
       if (t in itemScope) {
         val actualType = itemValueTypes[t]
-        return if (actualType == null || actualType == p.type) {
+        // U76: as a binding, an item of a type not known to be a TextFieldValue is not one.
+        return if (if (p.kind == "textFieldValue") actualType == p.type else (actualType == null || actualType == p.type)) {
           PropValue.Bind(t)
         } else {
-          no("`$t` is a ${actualType.substringAfterLast('.')} binding, not a ${p.type?.substringAfterLast('.')}")
+          no("`$t` is a ${actualType?.substringAfterLast('.') ?: "binding of an unknown type"} binding, not a ${p.type?.substringAfterLast('.')}")
         }
       }
       when (val v = parseValue(ve, ctx, itemScope, componentNames)) {
         is PropValue.Bind -> {
           // MS4-30: a `Color`/`Dp`/`TextUnit`/`Shape` component parameter feeds only an argument of that type.
+          // U76: a screen's Bindings field declared `TextFieldValue` is one too.
           val declared = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.let(::composeParamType)
+            ?: (ctx as? NameCtx.Screen)?.fieldTypes?.get(v.field)?.let(::composeParamType)?.takeIf { it == AppComponentEntry.TEXT_FIELD_VALUE }
           val plain = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.takeIf { declared == null }
+          // U76: a binding of a type the recognizer cannot read is a `String` (the common field); it fits a `TextFieldValue` parameter only
+          // as a component parameter declared with that type, so `TextField(value = b.name, …)` stays the `String` overload.
+          if (p.kind == "textFieldValue" && declared != p.type) {
+            return no("`${v.field}` is not known to be a TextFieldValue (a binding fits one as a component parameter or a Bindings field of that type)")
+          }
           return if (plain != null && p.type in setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)) {
             no("`${v.field}` is a ${plain.trim()} parameter, not a ${p.type?.substringAfterLast('.')}")
           } else if (declared == null || declared == p.type) {

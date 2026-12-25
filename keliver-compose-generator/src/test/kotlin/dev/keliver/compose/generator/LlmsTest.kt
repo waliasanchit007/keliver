@@ -172,7 +172,7 @@ class LlmsTest {
 
       ## Start here
 
-      - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules
+      - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (compiled examples), data over HTTP, what replaces a ViewModel and what state survives, tests, and the rules
       - [0.5 quick start](docs/QUICKSTART_0.5.md): a new app, a second screen, your API, your hosts
       - [Moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md): imports, `viewModel()` and Hilt, navigation and back, icons
       - [Notes for a new adopter (0.5.0)](docs/ADOPTER_NOTES_0.5.0.md): what this release is, what a first app needs, Google's samples as examples
@@ -318,23 +318,30 @@ class LlmsTest {
     val values = obj(
       """
       {"types": {
-        "androidx.compose.animation.ContentTransform": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.ContentTransform", "interface": false,
+        "androidx.compose.animation.ContentTransform": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.ContentTransform", "import": "dev.keliver.calls.compose.animation.ContentTransform", "interface": false,
           "producers": [{"tag": 1, "key": "androidx.compose.animation.ContentTransform#<init>(a:Float)", "call": "ctor", "params": [{"name": "a", "type": "Float", "optional": false, "vararg": false}]}]},
-        "androidx.compose.animation.EnterTransition": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.EnterTransition", "interface": true,
+        "androidx.compose.animation.EnterTransition": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.EnterTransition", "import": "dev.keliver.calls.compose.animation.EnterTransition", "interface": true,
           "producers": [
             {"tag": 2, "key": "androidx.compose.animation.slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>)", "call": "package_fn", "params": []},
             {"tag": 5, "key": "androidx.compose.animation.unveilIn(animationSpec:FiniteAnimationSpec<Color>,initialColor:Color)", "call": "package_fn",
              "params": [{"name": "initialColor", "type": "Color", "optional": true, "vararg": false}]},
             {"tag": 3, "key": "androidx.compose.animation.EnterTransition.Companion#None", "call": "static", "params": []},
             {"tag": 4, "key": "androidx.compose.animation.EnterTransition#plus(enter:EnterTransition)", "call": "member", "params": [{"name": "enter", "type": "EnterTransition", "optional": false, "vararg": false}]}]},
-        "androidx.compose.foundation.Indication": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.Indication", "interface": true, "producers": []},
-        "androidx.compose.foundation.layout.FlexBoxConfig": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "interface": false, "producers": []}}}
+        "androidx.compose.ui.layout.HorizontalAlignmentLine": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine", "import": "dev.keliver.compose.ui.layout.HorizontalAlignmentLine", "interface": false,
+          "producers": [{"tag": 6, "key": "androidx.compose.ui.layout.FirstBaseline", "call": "package_prop", "params": []}]},
+        "androidx.compose.ui.text.font.Font": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.text.font.Font", "import": "dev.keliver.calls.compose.ui.text.font.Font", "interface": true,
+          "producers": [{"tag": 7, "key": "androidx.compose.ui.text.font.Font(resId:Int)", "call": "package_fn", "params": []}]},
+        "androidx.compose.ui.text.TextStyle": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.text.TextStyle", "interface": false, "producers": []},
+        "androidx.compose.foundation.Indication": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.Indication", "import": "dev.keliver.calls.compose.foundation.Indication", "interface": true, "producers": []},
+        "androidx.compose.foundation.layout.FlexBoxConfig": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "import": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "interface": false, "producers": []}}}
       """.trimIndent(),
     )
     val config = obj(
       """{"stubMessages": [
         {"match": ["androidx.compose.foundation.Indication"], "kind": "curated", "message": "no."},
-        {"match": ["androidx.compose.foundation.layout.Flex*"], "kind": "notYet", "message": "not yet."}]}""",
+        {"match": ["androidx.compose.foundation.layout.Flex*"], "kind": "notYet", "message": "not yet."}],
+        "extraStubs": [{"name": "androidx.compose.ui.layout.HorizontalAlignmentLine", "kind": "fun", "params": ["merger"], "message": "no."},
+          {"name": "androidx.compose.ui.text.font.Font", "kind": "fun", "params": ["resId"], "message": "no."}]}""",
     )
     val groups = listOf(
       LlmsGroup("core", "Core", "c", "widgets", false, emptyList(), obj("""{"widgets": [], "modifiers": []}"""), config, emptyList()),
@@ -342,8 +349,13 @@ class LlmsTest {
     )
     val page = llmsFiles(LlmsInput("D", "d", groups, screen, setOf("dev.keliver.compose.ui.Modifier"))).getValue("docs/agent/values.md")
     assertTrue("ContentTransform" in page, page)
-    assertFalse("Indication" in page || "FlexBoxConfig" in page, page)
-    assertTrue("2 more exist" in page, page)
+    // The import is the one a screen writes, and a record that has none (it has Keliver's marker) is not offered.
+    assertTrue("`import dev.keliver.compose.ui.layout.HorizontalAlignmentLine`" in page, page)
+    assertFalse("### `TextStyle`" in page, page)
+    // A stubbed FUNCTION with a type's name (making a line of one's own) says nothing about the type's values; a property has no `()`.
+    assertTrue("### `HorizontalAlignmentLine`" in page && "- `FirstBaseline`\n" in page, page)
+    assertFalse("Indication" in page || "FlexBoxConfig" in page || "`Font" in page, page)
+    assertTrue("3 more exist" in page, page)
     // A producer with no owner in its key is a top-level function: its name and parameters, no junk after them.
     // (Only the parameters that cross are listed: a spec and a lambda are not producers' arguments.)
     assertTrue("- `slideInHorizontally()`" in page && "- `unveilIn(initialColor: Color = …)`" in page, page)
@@ -547,9 +559,68 @@ class LlmsTest {
     for (plumbing in listOf("FocusRemoteMembers", "ShapeReference")) assertFalse(plumbing in mirrors, "$plumbing is plumbing")
     assertTrue("- `Box(modifier: Modifier)`" in core && "- `Spacer(modifier: Modifier)`" in core, "the modifier-only overloads have a required modifier")
     assertFalse(".androidx" in values, "no producer line carries its key")
+    assertFalse("calls.compose.ui.graphics.PathFillType" in values, "Path.fillType takes the value class, so the record is not offered")
+    assertTrue("`PathBuilder`" in mirrors && "PathFillType" in mirrors, "the class it takes is on the mirrors page")
+    assertTrue("`androidx.compose.ui.geometry.Offset`" in files.getValue("docs/agent/icons-core.md"), "what an icon file keeps")
     val txt = files.getValue("llms.txt")
     assertFalse("SCREEN_ARCHITECTURE" in txt, "llms.txt does not send an agent to the legacy examples")
     assertFalse("## Optional" in txt)
+  }
+
+  /** `Modifier.draggable` and its like are not in the editor metadata, so the page reads them from the sources. */
+  @Test fun handWrittenModifiersAreListedAndErrorsAreNot() {
+    val root = Files.createTempDirectory("hand-written").toFile()
+    File(root, "Drag.kt").writeText(
+      """
+      package dev.keliver.compose.demo
+
+      /** Compose's. */
+      public fun <T> Modifier.slide(
+        state: SlideState<T>,
+        onStop: suspend (Float) -> Unit = NoStop,
+        enabled: Boolean = (1 > 0),
+      ): Modifier = this
+
+      @Deprecated(REASON, level = DeprecationLevel.ERROR)
+      public fun Modifier.slide(state: Any?): Modifier = this
+
+      @Composable
+      public fun rememberSlideState(onDelta: (Float) -> Unit): SlideState = TODO()
+
+      @Composable
+      @KeliverGeneratedApi
+      public fun rememberSlideBinding(): Any = TODO()
+
+      public fun notComposable(): Int = 1
+      """.trimIndent(),
+    )
+    File(root, "GeneratedDrag.kt").writeText("package dev.keliver.compose.demo\n\npublic fun Modifier.generated(): Modifier = this\n")
+    File(root, "Plumbing.kt").writeText("package dev.keliver.compose.internal\n\npublic fun Modifier.wire(): Modifier = this\n")
+    assertEquals(
+      listOf(
+        "Modifier.slide(state: SlideState<T>, onStop: suspend (Float) -> Unit = …, enabled: Boolean = (1 > 0))",
+        "rememberSlideState(onDelta: (Float) -> Unit)",
+      ),
+      scanHandWritten(root).map { it.signature },
+    )
+    val core = llmsFiles(loadLlmsInput(File("llms.json"))).getValue("docs/agent/core.md")
+    for (listed in listOf("Modifier.draggable(state: DraggableState, orientation: Orientation", "rememberDraggableState(onDelta", "Modifier.anchoredDraggable(", "Modifier.drawBehind(", "LazyListScope.items(")) {
+      assertTrue("- `$listed" in core, "$listed is on the core page")
+    }
+  }
+
+  @Test fun theGuideCarriesTheExampleAppAndItsTest() {
+    val guide = llmsFiles(loadLlmsInput(File("llms.json"))).getValue("docs/AGENT_GUIDE.md")
+    for (heading in listOf("Data over HTTP", "Instead of a ViewModel", "Not a JVM", "Your own icons", "An example app of plain screens", "Test a screen")) {
+      assertTrue("### $heading\n" in guide, "the guide has: $heading")
+    }
+    assertTrue("fun ShopApp(state: ProductsState, onSignOut: () -> Unit)" in guide && "import kotlin.test.Test\n" in guide, "both files are embedded, the test with its imports")
+    assertTrue("fun KeepCoveredScreens(" in guide && "import dev.keliver.nav.core.CoreKeliverNavFrame\n" in guide, "and the retention opt-in, with its imports")
+    assertFalse("### An example app" in llmsFiles(input()).getValue("docs/AGENT_GUIDE.md"), "without an example the section is left out")
+    val e = assertFailsWith<IllegalArgumentException> {
+      llmsFiles(LlmsInput("D", "d", emptyList(), "", appExample = "import dev.keliver.compose.material3.Gone"))
+    }
+    assertTrue("dev.keliver.compose.material3.Gone" in e.message.orEmpty(), e.message)
   }
 
   @Test fun everyCoreWidgetAndModifierIsOnItsPage() {

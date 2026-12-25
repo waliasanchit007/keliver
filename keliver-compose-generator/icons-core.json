@@ -3,6 +3,7 @@
   "resolver": "IconsCore",
   "hostPackage": "dev.keliver.compose.icons.core.composeui",
   "artifact": "material-icons-core",
+  "stubs": true,
   "icons": [
     "Filled.AccountBox", "Filled.AccountCircle", "Filled.Add", "Filled.AddCircle", "AutoMirrored.Filled.ArrowBack",
     "Filled.ArrowDropDown", "AutoMirrored.Filled.ArrowForward", "Filled.Build", "Filled.Call", "Filled.Check",

@@ -26,8 +26,12 @@
   },
   "corpus": {},
   "remoteObjects": [
-    "androidx.compose.material3.DatePickerState|initialSelectedDateMillis=selectedDateMillis",
-    "androidx.compose.material3.DateRangePickerState|initialSelectedStartDateMillis=selectedStartDateMillis,initialSelectedEndDateMillis=selectedEndDateMillis",
+    "androidx.compose.material3.DatePickerState",
+    "androidx.compose.material3.DateRangePickerState",
     "androidx.compose.material3.TimePickerState|initialHour=hour,initialMinute=minute"
+  ],
+  "handWrittenFactories": [
+    "androidx.compose.material3.DatePickerState",
+    "androidx.compose.material3.DateRangePickerState"
   ]
 }

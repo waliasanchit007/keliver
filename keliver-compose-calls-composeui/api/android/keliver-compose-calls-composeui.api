@@ -19,14 +19,20 @@ public final class dev/keliver/calls/composeui/GeneratedScopeReplayKt {
 	public static synthetic fun replaySemanticsPropertyReceiver$default (Landroidx/compose/ui/semantics/SemanticsPropertyReceiver;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
 }
 
+public abstract interface class dev/keliver/calls/composeui/OuterContentColor {
+	public abstract fun contentColor-ijrfgN4 (I)Landroidx/compose/ui/graphics/Color;
+}
+
 public final class dev/keliver/calls/composeui/ReplayContentColor {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/calls/composeui/ReplayContentColor;
 	public final fun getActive ()Z
 	public final fun getColor-0d7_KjU ()J
-	public final fun provide-DxMtmZc (JLkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public final fun getFurther ()Ldev/keliver/calls/composeui/OuterContentColor;
+	public final fun provide-ek8zF_U (JLdev/keliver/calls/composeui/OuterContentColor;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 	public final fun setActive (Z)V
 	public final fun setColor-8_81llA (J)V
+	public final fun setFurther (Ldev/keliver/calls/composeui/OuterContentColor;)V
 }
 
 public final class dev/keliver/calls/composeui/ScopeReplayMismatches {

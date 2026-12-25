@@ -239,6 +239,7 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
           )
         },
         signals = signals,
+        returnedToFront = controller::forgetSlowPreparations,
       )
       try {
         snapshotFlow { controller.reprepareCandidate() }.collect { kind ->

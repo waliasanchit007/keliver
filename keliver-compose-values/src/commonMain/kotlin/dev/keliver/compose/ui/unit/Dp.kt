@@ -74,6 +74,22 @@ public value class Dp(public val value: Float) : Comparable<Dp> {
 
 @Stable public fun min(a: Dp, b: Dp): Dp = if (a <= b) a else b
 
+@Stable public val Dp.isFinite: Boolean get() = value != Float.POSITIVE_INFINITY
+
+public inline fun Dp.takeOrElse(block: () -> Dp): Dp = if (isSpecified) this else block()
+
+@Stable public fun Dp.coerceIn(minimumValue: Dp, maximumValue: Dp): Dp = Dp(value.coerceIn(minimumValue.value, maximumValue.value))
+
+@Stable public fun Dp.coerceAtLeast(minimumValue: Dp): Dp = Dp(value.coerceAtLeast(minimumValue.value))
+
+@Stable public fun Dp.coerceAtMost(maximumValue: Dp): Dp = Dp(value.coerceAtMost(maximumValue.value))
+
+@Stable public fun lerp(start: Dp, stop: Dp, fraction: Float): Dp = Dp(lerp(start.value, stop.value, fraction))
+
+/** Compose's float interpolation (`androidx.compose.ui.util.lerp`): exact at both ends. */
+internal fun lerp(start: Float, stop: Float, fraction: Float): Float = (1 - fraction) * start + fraction * stop
+
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object DpCodec : JsonCodec<Dp>("dev.keliver.compose.Dp") {
   override fun harmless(): Dp = Dp(0f)
   override fun toJson(value: Dp): JsonElement = floatOrUnspecified(value.value)

@@ -1,6 +1,6 @@
 {
   "group": "material3-pickers",
-  "level": 2,
+  "level": 4,
   "nextWidgetTag": 7,
   "nextModifierTag": 1,
   "widgets": {
@@ -18,7 +18,9 @@
         "focusRequester": 8,
         "state.report": 9,
         "title.present": 10,
-        "headline.present": 11
+        "headline.present": 11,
+        "title.passed": 12,
+        "headline.passed": 13
       },
       "since": 2,
       "wire": {
@@ -30,7 +32,13 @@
         "showModeToggle": 2,
         "state.report": 2,
         "title.present": 2,
-        "headline.present": 2
+        "headline.present": 2,
+        "title.passed": 4,
+        "headline.passed": 4
+      },
+      "defaults": {
+        "colors": "DatePickerDefaults.colors()",
+        "dateFormatter": "remember { DatePickerDefaults.dateFormatter() }"
       }
     },
     "androidx.compose.material3/DatePickerDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,dismissButton:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,tonalElevation:androidx.compose.ui.unit.Dp,colors:androidx.compose.material3.DatePickerColors,properties:androidx.compose.ui.window.DialogProperties,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -57,7 +65,14 @@
         "tonalElevation": 2,
         "colors": 2,
         "content": 2,
-        "dismissButton.present": 2
+        "dismissButton.present": 2,
+        "properties": 3
+      },
+      "defaults": {
+        "colors": "DatePickerDefaults.colors()",
+        "properties": "DialogProperties(usePlatformDefaultWidth = false)",
+        "shape": "DatePickerDefaults.shape",
+        "tonalElevation": "DatePickerDefaults.TonalElevation"
       }
     },
     "androidx.compose.material3/DateRangePicker(state:androidx.compose.material3.DateRangePickerState,modifier:androidx.compose.ui.Modifier,dateFormatter:androidx.compose.material3.DatePickerFormatter,colors:androidx.compose.material3.DatePickerColors,title:(@Composable ()->kotlin.Unit)?,headline:(@Composable ()->kotlin.Unit)?,showModeToggle:kotlin.Boolean,focusRequester:androidx.compose.ui.focus.FocusRequester?)": {
@@ -74,7 +89,9 @@
         "focusRequester": 8,
         "state.report": 9,
         "title.present": 10,
-        "headline.present": 11
+        "headline.present": 11,
+        "title.passed": 12,
+        "headline.passed": 13
       },
       "since": 2,
       "wire": {
@@ -86,7 +103,13 @@
         "showModeToggle": 2,
         "state.report": 2,
         "title.present": 2,
-        "headline.present": 2
+        "headline.present": 2,
+        "title.passed": 4,
+        "headline.passed": 4
+      },
+      "defaults": {
+        "colors": "DatePickerDefaults.colors()",
+        "dateFormatter": "remember { DatePickerDefaults.dateFormatter() }"
       }
     },
     "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {
@@ -103,6 +126,9 @@
         "state": 1,
         "colors": 1,
         "state.report": 1
+      },
+      "defaults": {
+        "colors": "TimePickerDefaults.colors()"
       }
     },
     "androidx.compose.material3/TimePicker(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors,layoutType:androidx.compose.material3.TimePickerLayoutType)": {
@@ -121,6 +147,10 @@
         "colors": 2,
         "layoutType": 2,
         "state.report": 2
+      },
+      "defaults": {
+        "colors": "TimePickerDefaults.colors()",
+        "layoutType": "TimePickerDefaults.layoutType()"
       }
     },
     "androidx.compose.material3/TimePickerDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,properties:androidx.compose.ui.window.DialogProperties,modeToggleButton:(@Composable ()->kotlin.Unit)?,dismissButton:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -151,7 +181,13 @@
         "containerColor": 2,
         "content": 2,
         "modeToggleButton.present": 2,
-        "dismissButton.present": 2
+        "dismissButton.present": 2,
+        "properties": 3
+      },
+      "defaults": {
+        "containerColor": "TimePickerDialogDefaults.containerColor",
+        "properties": "DialogProperties(usePlatformDefaultWidth = false)",
+        "shape": "TimePickerDialogDefaults.shape"
       }
     }
   },
@@ -167,21 +203,34 @@
         "selectedDateMillis": 1,
         "selectedDateMillis=": 2,
         "displayedMonthMillis": 3,
-        "displayedMonthMillis=": 4
+        "displayedMonthMillis=": 4,
+        "displayMode": 5,
+        "displayMode=": 6,
+        "yearRange": 7
       },
       "since": 1,
       "wire": {
         "selectedDateMillis": 1,
         "selectedDateMillis=": 1,
         "displayedMonthMillis": 1,
-        "displayedMonthMillis=": 1
+        "displayedMonthMillis=": 1,
+        "displayMode": 3,
+        "displayMode=": 3,
+        "yearRange": 3
       },
       "types": {
         "selectedDateMillis": "kotlin.Long?",
         "selectedDateMillis=": "kotlin.Long?",
         "displayedMonthMillis": "kotlin.Long",
         "displayedMonthMillis=": "kotlin.Long",
-        "@init.initialSelectedDateMillis": "kotlin.Long?"
+        "displayMode": "androidx.compose.material3.DisplayMode",
+        "displayMode=": "androidx.compose.material3.DisplayMode",
+        "yearRange": "kotlin.ranges.IntRange",
+        "@init.initialSelectedDateMillis": "kotlin.Long?",
+        "@init.initialDisplayedMonthMillis": "kotlin.Long?",
+        "@init.yearRange": "kotlin.ranges.IntRange",
+        "@init.initialDisplayMode": "androidx.compose.material3.DisplayMode",
+        "@init.selectableDates": "androidx.compose.material3.SelectableDates"
       }
     },
     "androidx.compose.material3.DateRangePickerState": {
@@ -192,7 +241,10 @@
         "selectedEndDateMillis": 2,
         "displayedMonthMillis": 3,
         "displayedMonthMillis=": 4,
-        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 5
+        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 5,
+        "displayMode": 6,
+        "displayMode=": 7,
+        "yearRange": 8
       },
       "since": 1,
       "wire": {
@@ -200,6 +252,9 @@
         "selectedEndDateMillis": 1,
         "displayedMonthMillis": 1,
         "displayedMonthMillis=": 1,
+        "displayMode": 3,
+        "displayMode=": 3,
+        "yearRange": 3,
         "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 1
       },
       "types": {
@@ -207,9 +262,16 @@
         "selectedEndDateMillis": "kotlin.Long?",
         "displayedMonthMillis": "kotlin.Long",
         "displayedMonthMillis=": "kotlin.Long",
+        "displayMode": "androidx.compose.material3.DisplayMode",
+        "displayMode=": "androidx.compose.material3.DisplayMode",
+        "yearRange": "kotlin.ranges.IntRange",
         "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": "kotlin.Unit",
         "@init.initialSelectedStartDateMillis": "kotlin.Long?",
-        "@init.initialSelectedEndDateMillis": "kotlin.Long?"
+        "@init.initialSelectedEndDateMillis": "kotlin.Long?",
+        "@init.initialDisplayedMonthMillis": "kotlin.Long?",
+        "@init.yearRange": "kotlin.ranges.IntRange",
+        "@init.initialDisplayMode": "androidx.compose.material3.DisplayMode",
+        "@init.selectableDates": "androidx.compose.material3.SelectableDates"
       }
     },
     "androidx.compose.material3.TimePickerState": {

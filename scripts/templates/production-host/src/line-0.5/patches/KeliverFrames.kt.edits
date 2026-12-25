@@ -1,0 +1,110 @@
+The 0.5 line's edits to KeliverFrames.kt (C16; docs/DEVICE_HOST.md, "The guest frame profile"): the guest's own time split into composition
+and encoding, for a guest that says where its composition ends (library 0.5.0). Applied by scripts/keliver-line-edits.py to both hosts' file
+(they carry the same one); the 0.4 line has no such file, so its profile is unchanged.
+
+@@@FIND
+ * A change list sent outside a frame (a screen's first, from its start) has no lead.
+ */
+@@@WITH
+ * A change list sent outside a frame (a screen's first, from its start) has no lead.
+ *
+ * A guest built on library 0.5.0 says when its composition is done (KeliverTrace.composed), and the
+ * line then goes on with the guest's time in two parts. An older guest does not, and its line ends
+ * with queue=.
+ *
+ *   compose=       the frame's start to the end of its composition, also when it sent nothing
+ *   encode=        from there to its change list reaching the host: the guest encoding the list,
+ *                  its crossing, and the host decoding it; compose + encode is that list's lead
+ *   open-compose=  the same two for a screen's first change list, from the screen's start
+ *   open-encode=
+ */
+@@@END
+
+@@@FIND
+internal class FrameWindow(private val size: Int = 60) {
+@@@WITH
+/** One composition of the guest's: a frame's, or a screen's first. Times in nanoseconds. */
+internal class Composition(private val start: Long) {
+  private var composed: Long? = null
+
+  /** The guest said its composition is done. */
+  fun composed(at: Long) {
+    if (composed == null) composed = at
+  }
+
+  /** How long the guest composed; null when it did not say (a guest from before library 0.5.0). */
+  val compose: Long? get() = composed?.let { it - start }
+
+  /** From the composition's end to a change list [received] by the host; null as [compose]. */
+  fun encode(received: Long): Long? = composed?.let { received - it }
+}
+
+internal class FrameWindow(private val size: Int = 60) {
+@@@END
+
+@@@FIND
+  private val queue = Span(2 * size)
+@@@WITH
+  private val queue = Span(2 * size)
+  private val compose = Span(2 * size)
+  private val encode = Span(2 * size)
+  private val openCompose = Span(2 * size)
+  private val openEncode = Span(2 * size)
+@@@END
+
+@@@FIND
+  /** A guest frame: its sendFrame call took [guestNanos] and sent [changeLists] change lists. */
+  fun frame(guestNanos: Long, changeLists: Int) {
+    frames++
+    if (changeLists == 0) empty++
+    guest.add(guestNanos)
+  }
+
+  /** A change list of [count] changes, [leadNanos] after its frame started (null outside a frame). */
+  fun changeList(leadNanos: Long?, sinkNanos: Long, count: Int) {
+    lists++
+    changes += count
+    if (leadNanos != null) lead.add(leadNanos)
+    sink.add(sinkNanos)
+  }
+@@@WITH
+  /**
+   * A guest frame: its sendFrame call took [guestNanos] and sent [changeLists] change lists; its
+   * composition took [composeNanos] (null when the guest did not say).
+   */
+  fun frame(guestNanos: Long, changeLists: Int, composeNanos: Long? = null) {
+    frames++
+    if (changeLists == 0) empty++
+    guest.add(guestNanos)
+    if (composeNanos != null) compose.add(composeNanos)
+  }
+
+  /**
+   * A change list of [count] changes, [leadNanos] after its frame started (null outside a frame)
+   * and [encodeNanos] after that frame's composition ended (null when the guest did not say).
+   */
+  fun changeList(leadNanos: Long?, sinkNanos: Long, count: Int, encodeNanos: Long? = null) {
+    lists++
+    changes += count
+    if (leadNanos != null) lead.add(leadNanos)
+    if (encodeNanos != null) encode.add(encodeNanos)
+    sink.add(sinkNanos)
+  }
+
+  /** The change list just added was a screen's first: its composition and its encoding. */
+  fun opened(composeNanos: Long, encodeNanos: Long) {
+    openCompose.add(composeNanos)
+    openEncode.add(encodeNanos)
+  }
+@@@END
+
+@@@FIND
+    val line = "n=$frames empty=$empty lists=$lists changes=$changes " +
+      "guest=${guest.take()} lead=${lead.take()} sink=${sink.take()} apply=${apply.take()} queue=${queue.take()}"
+@@@WITH
+    val split = compose.count > 0 || openCompose.count > 0
+    val line = "n=$frames empty=$empty lists=$lists changes=$changes " +
+      "guest=${guest.take()} lead=${lead.take()} sink=${sink.take()} apply=${apply.take()} queue=${queue.take()}" +
+      if (!split) "" else " compose=${compose.take()} encode=${encode.take()} " +
+        "open-compose=${openCompose.take()} open-encode=${openEncode.take()}"
+@@@END

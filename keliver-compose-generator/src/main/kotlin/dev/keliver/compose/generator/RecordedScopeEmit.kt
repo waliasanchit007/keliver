@@ -104,6 +104,8 @@ val SCOPE_VALUE_TYPES: Map<String, ScopeValueType> = mapOf(
   "androidx.compose.ui.geometry.CornerRadius" to ScopeValueType("androidx.compose.ui.geometry.CornerRadius", "cornerRadiusWire"),
   // One class in keliver-compose-values (design §45.6): corner and chain cross as calls 419 and 418; a dash has no call yet and is refused.
   "androidx.compose.ui.graphics.PathEffect" to ScopeValueType("dev.keliver.compose.ui.graphics.PathEffect", "pathEffectWire"),
+  // One class for a recorded Path and for an own icon's paths (design §54).
+  "androidx.compose.ui.graphics.PathFillType" to ScopeValueType("dev.keliver.compose.ui.graphics.PathFillType", "pathFillTypeWire"),
   "androidx.compose.ui.graphics.StrokeCap" to ScopeValueType("dev.keliver.compose.ui.graphics.StrokeCap", "strokeCapWire"),
   "androidx.compose.ui.graphics.StrokeJoin" to ScopeValueType("dev.keliver.compose.ui.graphics.StrokeJoin", "strokeJoinWire"),
   "androidx.compose.ui.graphics.drawscope.DrawStyle" to
@@ -211,10 +213,13 @@ class RecordedScopeEmitter(
       fq in hand -> hand.getValue(fq).guest
       fq in ADOPTED_GUEST_TYPES -> ADOPTED_GUEST_TYPES.getValue(fq)
       fq in SCOPE_VALUE_TYPES -> SCOPE_VALUE_TYPES.getValue(fq).guest
-      else -> guestFq(fq)
+      else -> guestFq(fq).also { if (fq !in builders && fq !in calls.report.screenTypes) marked += fq }
     }
     return if (t.isNullable || forceNullable) "$base?" else base
   }
+
+  /** The types the scopes' members take or return that have Keliver's marker: a screen that calls one would need an opt-in. */
+  private val marked = sortedSetOf<String>()
 
   private fun hostType(t: KmType): String {
     val fq = fqOf(t)!!
@@ -336,7 +341,7 @@ class RecordedScopeEmitter(
 
   private val lateProblems = mutableListOf<String>()
 
-  private fun lockEntry(key: String, wire: List<String>, required: Set<String> = emptySet()): ValuesEntry {
+  private fun lockEntry(key: String, wire: List<String>, required: Set<String> = emptySet(), defaults: Map<String, String> = emptyMap()): ValuesEntry {
     val existing = oldLock.scopes[key]
     val entry = if (existing == null) {
       appended = true
@@ -345,7 +350,7 @@ class RecordedScopeEmitter(
       lateRequiredFields("scope member", key, existing, wire, required)?.let { lateProblems += it }
       if (wire.any { it !in existing.wire }) appended = true
       existing.copy(wire = wire.associateWith { existing.wire[it] ?: newLevel })
-    }
+    }.let { it.copy(defaults = cfg.defaultsRecord.merge(key, existing?.defaults, defaults)) }
     lockScopes[key] = entry
     return entry
   }
@@ -515,14 +520,18 @@ class RecordedScopeEmitter(
     val plan = plan(f.valueParameters, id) ?: return stub("a parameter's type does not cross (${f.valueParameters.filter { !supported(it.type) && blockScope(it.type) == null && !it.declaresDefaultValue }.joinToString { typeText(it.type) }})")
     val found = src.defaultsOf(pkg, if (isExt) null else simpleOf(s.type), name, f.valueParameters.map { it.name }, f.valueParameters.map { it.valueType.toRef() })
       ?: return stub("its default expressions were not found in the sources")
-    val (defaults, imports) = found
+    val key = "${s.type}#$name" + f.valueParameters.joinToString(",", "(", ")") { it.name + ":" + typeText(it.valueType) }
+    val imports = found.second
+    val defaults = cfg.withOverrides(key, found.first)
     if (plan.carried.any { nullableWithDefault(it, defaults) }) return stub("a nullable parameter has a default other than null")
     val usedPlan = plan
-    val key = "${s.type}#$name" + f.valueParameters.joinToString(",", "(", ")") { it.name + ":" + typeText(it.valueType) }
+    val sent = usedPlan.carried + usedPlan.blocks.map { it.first }
+    val (defaulted, required) = sent.partition { it.declaresDefaultValue }
     val tag = lockEntry(
       key,
-      usedPlan.carried.map { it.name } + usedPlan.blocks.map { it.first.name },
-      (usedPlan.carried + usedPlan.blocks.map { it.first }).filter { !it.declaresDefaultValue }.map { it.name }.toSet(),
+      sent.map { it.name },
+      required.map { it.name }.toSet(),
+      defaulted.associate { it.name to (defaults[it.name] ?: error("$key: no default text for ${it.name}")) },
     ).tag
     val gp = guestParams(f.valueParameters, usedPlan, true)
     val gpNoDefaults = guestParams(f.valueParameters, usedPlan, false)
@@ -812,6 +821,7 @@ class RecordedScopeEmitter(
     hostFile.append(host)
     val hostPath = cfg.hostPackage.replace('.', '/') + "/$GENERATED_SCOPE_REPLAY"
 
+    require(marked.isEmpty()) { "screens name these types in a recorded scope's calls: list them in values.json's screenTypes, with the reason: $marked" }
     val scopesLock = lockScopes.toSortedMap()
     val lock = calls.lock.copy(
       level = if (appended) maxOf(calls.lock.level, newLevel) else calls.lock.level,

@@ -16,10 +16,13 @@
 package dev.keliver.compose.animation.core
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.hostMotionDurationScale
 import dev.keliver.compose.ui.unit.Dp
 import kotlin.math.cos
 import kotlin.math.exp
@@ -33,8 +36,9 @@ import kotlinx.coroutines.coroutineScope
  * B-e): `Animatable.animateTo` in a `LaunchedEffect` runs in the guest, on the frame clock the host
  * drives (`withFrameNanos`), and each frame's value is a new property or modifier value: one
  * change crosses the bridge per frame while it runs. Written by hand: tween (with the mirrored
- * easings), spring (the same closed form as Compose's SpringSimulation) and snap. Not mirrored:
- * decay, bounds, `animateDecay`, `MotionDurationScale`.
+ * easings), spring (the same closed form as Compose's SpringSimulation) and snap. It runs at the
+ * host's `MotionDurationScale` (design §47), as Compose's: 0 (the user turned animations off) ends it
+ * at its first frame. Not mirrored: decay, bounds, `animateDecay`.
  */
 
 /** The guest mirror of `androidx.compose.animation.core.AnimationVector`. */
@@ -93,9 +97,31 @@ private val DpConverter = TwoWayConverter<Dp, AnimationVector1D>({ AnimationVect
 /** As Compose's: why an animation ended. */
 public enum class AnimationEndReason { BoundReached, Finished }
 
-/** As Compose's `AnimationResult`, without the end state's vectors. */
-public class AnimationResult<T, V : AnimationVector>(public val endValue: T, public val endReason: AnimationEndReason) {
-  override fun toString(): String = "AnimationResult(endReason=$endReason, endValue=$endValue)"
+/**
+ * The guest mirror of `androidx.compose.animation.core.AnimationState`: the last frame of an animation that has ended
+ * ([AnimationResult.endState]). It is not made by a screen: Compose's suspend functions on it (`animateTo`, `animateDecay`) are
+ * not mirrored.
+ */
+public class AnimationState<T, V : AnimationVector> internal constructor(
+  public val typeConverter: TwoWayConverter<T, V>,
+  override val value: T,
+  /** The velocity at the last frame. */
+  public val velocityVector: V,
+  public val lastFrameTimeNanos: Long,
+  public val finishedTimeNanos: Long,
+) : State<T> {
+  public val velocity: T get() = typeConverter.convertFromVector(velocityVector)
+
+  /** False: the animation has ended. */
+  public val isRunning: Boolean get() = false
+
+  override fun toString(): String =
+    "AnimationState(value=$value, velocity=$velocity, isRunning=$isRunning, lastFrameTimeNanos=$lastFrameTimeNanos, finishedTimeNanos=$finishedTimeNanos)"
+}
+
+/** As Compose's `AnimationResult`: where the animation ended, and why. */
+public class AnimationResult<T, V : AnimationVector>(public val endState: AnimationState<T, V>, public val endReason: AnimationEndReason) {
+  override fun toString(): String = "AnimationResult(endReason=$endReason, endState=$endState)"
 }
 
 /** As `androidx.compose.animation.core.Animatable(Float)`. */
@@ -147,6 +173,7 @@ public class Animatable<T, V : AnimationVector>(
     running?.cancel()
   }
 
+  @OptIn(RedwoodCodegenApi::class)
   public suspend fun animateTo(
     targetValue: T,
     animationSpec: AnimationSpec<T> = defaultSpringSpec,
@@ -165,11 +192,18 @@ public class Animatable<T, V : AnimationVector>(
     isRunning = true
     try {
       var start = Long.MIN_VALUE
+      var last = Long.MIN_VALUE
       while (true) {
         val done = withFrameNanos { now ->
           if (start == Long.MIN_VALUE) start = now
-          val play = now - start
-          val (values, velocities, finished) = curve(play)
+          last = now
+          // Compose's `doAnimationFrameWithScale`: the scale is read at every frame, and at 0 the first frame is the last.
+          val scale = hostMotionDurationScale
+          val (values, velocities, finished) = when (scale) {
+            1f -> curve(now - start)
+            0f -> Triple(FloatArray(to.size) { to[it] }, FloatArray(to.size), true)
+            else -> curve(((now - start) / scale).toLong())
+          }
           @Suppress("UNCHECKED_CAST")
           value = typeConverter.convertFromVector(from.newVector(values) as V)
           velocityVector = velocities
@@ -178,7 +212,9 @@ public class Animatable<T, V : AnimationVector>(
         }
         if (done) break
       }
-      AnimationResult(value, AnimationEndReason.Finished)
+      @Suppress("UNCHECKED_CAST")
+      val endState = AnimationState(typeConverter, value, to.newVector(velocityVector) as V, lastFrameTimeNanos = last, finishedTimeNanos = last)
+      AnimationResult(endState, AnimationEndReason.Finished)
     } finally {
       isRunning = false
       if (running === job) running = null
@@ -192,19 +228,22 @@ private typealias Curve = (Long) -> Triple<FloatArray, FloatArray, Boolean>
 private fun curveOf(spec: AnimationSpec<*>, from: AnimationVector, to: AnimationVector, v0: AnimationVector, threshold: Float): Curve {
   val n = from.size
   return when (spec) {
+    // In nanoseconds, as Compose's tween and snap; its spring's position is in whole milliseconds.
     is TweenSpec<*> -> { play ->
-      val t = (play / 1_000_000L - spec.delay).coerceAtLeast(0L)
-      val fraction = if (spec.durationMillis == 0) 1f else (t.toFloat() / spec.durationMillis).coerceIn(0f, 1f)
+      val delayNanos = spec.delay * 1_000_000L
+      val durationNanos = spec.durationMillis * 1_000_000L
+      val t = (play - delayNanos).coerceIn(0L, durationNanos)
+      val fraction = if (durationNanos == 0L) 1f else t / durationNanos.toFloat()
       val eased = spec.easing.transform(fraction)
       val values = FloatArray(n) { from[it] + (to[it] - from[it]) * eased }
-      Triple(values, FloatArray(n), play / 1_000_000L >= spec.delay + spec.durationMillis)
+      Triple(values, FloatArray(n), play >= delayNanos + durationNanos)
     }
     is SnapSpec<*> -> { play ->
-      val done = play / 1_000_000L >= spec.delay
+      val done = play >= spec.delay * 1_000_000L
       Triple(FloatArray(n) { if (done) to[it] else from[it] }, FloatArray(n), done)
     }
     is SpringSpec<*> -> { play ->
-      val seconds = play / 1_000_000_000.0
+      val seconds = (play / 1_000_000L) / 1_000.0
       val values = FloatArray(n)
       val velocities = FloatArray(n)
       var settled = true

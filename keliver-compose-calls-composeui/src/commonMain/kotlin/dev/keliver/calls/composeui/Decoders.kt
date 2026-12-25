@@ -39,11 +39,12 @@ import kotlinx.serialization.json.jsonPrimitive
 // Rect argument (the last three are Compose's own types in the guest too: MS4-13's C1-lite).
 
 /** A literal colour, or `LocalContentColor.current` inside a replay ([ReplayContentColor]). Another theme reference is the guest's to resolve. */
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
 internal fun decodeColor(j: JsonElement): Color {
   val k = ColorCodec.fromJson(j)
   // `LocalContentColor.current`: the content colour where the widget is, from the modifier that replays (alpha, when given, replaces its own).
   if (k.referenceName == "LocalContentColor" && ReplayContentColor.active) {
-    val base = ReplayContentColor.color
+    val base = ReplayContentColor.at(k.up)
     return if (k.alpha != 1f && base != Color.Unspecified) base.copy(alpha = k.alpha) else base
   }
   require(k.referenceName == null) { "a theme colour inside a call record needs the theme snapshot (MS4-14): ${k.referenceName}" }

@@ -14,9 +14,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { launch, sleep } from './lib/browser.mjs';
+import { launch, sleep, until } from './lib/browser.mjs';
 import { Editor, Relay } from './lib/editor.mjs';
-import { snapshot, changedSources } from './lib/fixture.mjs';
+import { snapshot, changedSources, setSettle } from './lib/fixture.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const need = (k) => { const v = process.env[k]; if (!v) { console.error(`run.mjs: ${k} is not set (use run.sh)`); process.exit(2); } return v; };
@@ -69,10 +69,11 @@ for (const t of selected) {
   const logLines = [];
   const log = (msg) => { logLines.push(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${msg}`); };
   const t0 = Date.now();
-  let page = null, error = null, running = null;
+  let page = null, editor = null, error = null, running = null;
   try {
     page = await launch({ profileDir: path.join(out, 'profiles', slug(t)), artifacts: dir });
-    const editor = new Editor(page, { url: editorUrl, relay });
+    editor = new Editor(page, { url: editorUrl, relay });
+    setSettle(() => editor.settle());
     const ctx = { page, editor, relay, fixtureDir, artifacts: dir, log };
     let timer;
     running = t.run(ctx);
@@ -84,6 +85,11 @@ for (const t of selected) {
     running = null;
   } catch (e) {
     error = e;
+  }
+  // A test ends with its edits finished, so a late write is blamed on it and not on the next one.
+  // (A timed-out test may have left the page unable to say: the checks below still run.)
+  if (editor) {
+    try { await editor.settle(); } catch (e) { error = error ?? e; }
   }
   // Evidence on failure: what the page looked like, said and selected.
   if (error && page) {
@@ -108,20 +114,26 @@ for (const t of selected) {
   // A test that timed out is still running: with its page closed its browser calls fail, and it
   // is given a moment to stop before the next test, so it cannot act on that test's state.
   if (running) await Promise.race([running.catch(() => {}), sleep(10_000)]);
-  // The relay writes an edit ~400 ms after it: let a last write land before the fixture is checked,
-  // so it is blamed on the test that made it.
-  await sleep(900);
+  // With the page closed nothing more is sent; what it had sent may still be waiting to be written.
+  for (const query of editor?.docs ?? []) {
+    try { await until(async () => !(await relay.unwritten(query)), `the relay never wrote ${query}`); } catch (e) { error = error ?? e; }
+  }
+  setSettle(null);
   // Every test must leave the fixture's sources as it found them (an edit is undone).
   const dirty = changedSources(pristine, snapshot(fixtureDir));
   if (dirty.length) {
     const msg = `the test left the fixture changed: ${dirty.map((d) => d.file).join(', ')}`;
     error = error ?? new Error(msg);
     log(msg);
+    // The relay is to have read what is restored before the next test starts.
+    const versions = () => Promise.all([...(editor?.docs ?? [])].map(async (q) => JSON.parse(await relay.get(`/source?${q}`)).version));
+    const left = await versions().catch(() => []);
     for (const d of dirty) {
       const p = path.join(fixtureDir, d.file);
       if (pristine[d.file] == null) fs.rmSync(p, { force: true }); else fs.writeFileSync(p, pristine[d.file]);
     }
-    await sleep(1500); // let the relay re-ingest the restored files
+    await until(async () => (await versions()).some((v, i) => v !== left[i]), 'not re-read', { timeout: 5000 })
+      .catch(() => log('the relay did not re-read the restored files within 5 s'));
   }
   const ms = Date.now() - t0;
   if (error) log(`FAILED: ${error.stack ?? error}`);

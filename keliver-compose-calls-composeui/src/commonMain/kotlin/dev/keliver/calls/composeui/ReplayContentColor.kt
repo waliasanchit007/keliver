@@ -17,6 +17,12 @@ package dev.keliver.calls.composeui
 
 import androidx.compose.ui.graphics.Color
 
+/** The content colour further out than the widget whose block is replayed (docs/COMPOSE_GENERATOR_DESIGN.md §51, "Places"). */
+public interface OuterContentColor {
+  /** The one [up] places further out; null when there is no such place. */
+  public fun contentColor(up: Int): Color?
+}
+
 /**
  * The content colour a replay resolves `LocalContentColor.current` to (review of #576): a recorded draw, layer or semantics call that names
  * it crosses as a reference, because the colour is the one where the widget is (a Button's `onPrimary`, a Surface's `onSurface`, a value a
@@ -30,17 +36,33 @@ public object ReplayContentColor {
 
   @PublishedApi internal var color: Color = Color.Unspecified
 
-  /** Runs [block] with [content] as the colour `LocalContentColor.current` resolves to, then restores the outer one. */
-  public inline fun <R> provide(content: Color, block: () -> R): R {
+  @PublishedApi internal var further: OuterContentColor? = null
+
+  /**
+   * Runs [block] with [content] as the colour `LocalContentColor.current` resolves to, then restores the outer one. [outer] answers for a
+   * colour the block's author read further out than the widget.
+   */
+  public inline fun <R> provide(content: Color, outer: OuterContentColor?, block: () -> R): R {
     val wasActive = active
     val was = color
+    val wasFurther = further
     active = true
     color = content
+    further = outer
     try {
       return block()
     } finally {
       active = wasActive
       color = was
+      further = wasFurther
+    }
+  }
+
+  /** [color], or the one [up] places further out; an unknown place is reported once and is the widget's own. */
+  internal fun at(up: Int): Color {
+    if (up == 0) return color
+    return further?.contentColor(up) ?: color.also {
+      ScopeReplayMismatches.report("a LocalContentColor.current in a draw, layer or semantics block was read in a place that is not around the widget; the widget's own is used")
     }
   }
 }

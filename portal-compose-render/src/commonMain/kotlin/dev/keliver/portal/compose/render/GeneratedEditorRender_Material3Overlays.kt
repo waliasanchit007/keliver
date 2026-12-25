@@ -19,6 +19,8 @@ import dev.keliver.compose.material3.contentColorFor
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.window.DialogProperties
+import dev.keliver.compose.ui.window.HostDefaultPopupProperties
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
 @Composable
@@ -45,6 +47,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         sheetContentColor = sheetContentColor,
         sheetTonalElevation = sheetTonalElevation,
         sheetShadowElevation = sheetShadowElevation,
+        sheetDragHandle = if (slots.has("sheetDragHandle")) ({ slots.Render("sheetDragHandle", null) }) else dev.keliver.compose.wire.HostDefaultSlot,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else null,
         containerColor = containerColor,
@@ -59,6 +62,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
       val titleContentColor = a.value("titleContentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (AlertDialogDefaults.titleContentColor)
       val textContentColor = a.value("textContentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (AlertDialogDefaults.textContentColor)
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (AlertDialogDefaults.TonalElevation)
+      val properties = a.value("properties", dev.keliver.compose.ui.window.DialogPropertiesCodec) ?: (DialogProperties())
       dev.keliver.compose.material3.AlertDialog(
         onDismissRequest = a.action0("onDismissRequest"),
         confirmButton = { slots.Render("confirmButton", null) },
@@ -73,18 +77,22 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,
         tonalElevation = tonalElevation,
+        properties = properties,
       )
     }
     "dev.keliver.compose.material3.BasicAlertDialog#4" -> {
+      val properties = a.value("properties", dev.keliver.compose.ui.window.DialogPropertiesCodec) ?: (DialogProperties())
       dev.keliver.compose.material3.BasicAlertDialog(
         onDismissRequest = a.action0("onDismissRequest"),
         modifier = modifier,
+        properties = properties,
         content = { slots.Render("content", null) },
       )
     }
     "dev.keliver.compose.material3.DropdownMenu#5" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
       val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
+      val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (HostDefaultPopupProperties)
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (MenuDefaults.shape)
       val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (MenuDefaults.containerColor)
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (MenuDefaults.TonalElevation)
@@ -95,6 +103,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         onDismissRequest = a.action0("onDismissRequest"),
         modifier = modifier,
         scrollState = scrollState,
+        properties = properties,
         shape = shape,
         containerColor = containerColor,
         tonalElevation = tonalElevation,

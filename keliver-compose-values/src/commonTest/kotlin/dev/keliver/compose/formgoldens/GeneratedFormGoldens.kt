@@ -13,10 +13,14 @@ internal object FormGoldens {
   const val CALL_RECORD: String = "{\"call\":40,\"on\":{\"call\":530,\"args\":{\"1\":3}},\"args\":{\"1\":\"a\\\"b\",\"2\":true}}"
   const val DEFAULTS_CALL_VERSION: Int = 1
   const val DEFAULTS_CALL: String = "{\"f\":3,\"a\":{\"1\":4279983648,\"2\":2}}"
-  const val ENTER_EXIT_TRANSITION_VERSION: Int = 1
-  const val ENTER_EXIT_TRANSITION: String = "{\"enter\":[{\"fadeIn\":{\"spec\":{\"tween\":[100,0,\"linear\"]},\"alpha\":0}}],\"exit\":[{\"fadeOut\":{\"spec\":{\"tween\":[50,0,\"linear\"]},\"alpha\":0}}],\"z\":0,\"size\":null}"
+  const val ENTER_EXIT_TRANSITION_VERSION: Int = 2
+  const val ENTER_EXIT_TRANSITION: String = "{\"enter\":[{\"fadeIn\":{\"spec\":{\"tween\":[100,0,\"linear\"]},\"alpha\":0}}],\"exit\":[{\"fadeOut\":{\"spec\":{\"tween\":[50,0,\"linear\"]},\"alpha\":0}}],\"z\":0,\"size\":null}\n{\"enter\":[{\"slideIn\":{\"spec\":{\"tween\":[100,0,\"linear\"]},\"x\":[-0.5,0],\"y\":[0,40]}}],\"exit\":[{\"slideOutOfContainerBy\":{\"spec\":{\"tween\":[50,0,\"linear\"]},\"towards\":0,\"by\":[0.25,0]}}],\"z\":0,\"size\":null}"
+  const val IMAGE_VECTOR_VERSION: Int = 2
+  const val IMAGE_VECTOR: String = "\"Filled.Info\"\n{\"s\":[24,20,48,40],\"n\":\"Bell\",\"t\":4294901760,\"b\":9,\"m\":1,\"p\":[\"M1 2l-3.5 .25z\",{\"g\":[{\"d\":\"M1 1a2 2 0 1 0 3 4\",\"n\":\"ring\",\"s\":4294967295,\"sa\":0.5,\"w\":2,\"c\":1,\"j\":2,\"mi\":1}],\"n\":\"turned\",\"r\":45,\"px\":1,\"py\":2,\"sx\":0.5,\"sy\":2,\"tx\":-3,\"ty\":4.25,\"clip\":\"M0 0H8v8z\"},{\"d\":\"M0 0L9 9\",\"e\":1,\"f\":[\"w\",[4294901760,4278190335],null,null],\"fa\":0.5,\"t0\":0.25,\"t1\":0.75,\"to\":0.125}]}"
   const val KEYBOARD_ACTIONS_VERSION: Int = 1
   const val KEYBOARD_ACTIONS: String = "[3,1,2]"
+  const val LAZY_RUNS_VERSION: Int = 1
+  const val LAZY_RUNS: String = "3,10*2,7\n0,1*2,2"
   const val PER_FRAME_VERSION: Int = 2
   const val PER_FRAME: String = "{\"v\":1,\"out\":[{\"k\":0.5}],\"fb\":[0.5]}\n{\"v\":2,\"in\":{\"anim\":{\"id\":1},\"t\":\"f\",\"to\":0.5},\"in2\":{\"anim\":{\"id\":2},\"t\":\"dp\",\"to\":2},\"out\":[{\"pass\":true}],\"fb\":[0.5]}"
   const val PER_FRAME_LAYER_VERSION: Int = 2
@@ -25,6 +29,8 @@ internal object FormGoldens {
   const val REVEAL_ACK: String = "{\"t\":4,\"e\":{\"12\":3,\"13\":2}}"
   const val REVEAL_ANSWERS_VERSION: Int = 1
   const val REVEAL_ANSWERS: String = "[{\"t\":1,\"o\":\"bind\",\"k\":\"12\"},{\"t\":2,\"o\":\"noNavigation\"}]"
+  const val SELECTABLE_DATES_VERSION: Int = 1
+  const val SELECTABLE_DATES: String = "{\"y\":[2025,2026],\"m\":24311,\"d\":[5,0],\"s\":\"010\"}"
   const val SEMANTICS_ACTIONS_VERSION: Int = 1
   const val SEMANTICS_ACTIONS: String = "[{\"k\":\"onClick\",\"l\":\"Open\"},{\"k\":\"customActions\",\"l\":\"Share \\\"it\\\"\",\"n\":true},{\"k\":\"fillableData\",\"t\":\"a\\u000ab\"}]"
   const val STYLE_WIRE_VERSION: Int = 1

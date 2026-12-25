@@ -15,3 +15,18 @@ public val dev.keliver.compose.material.icons.Icons.AutoMirrored.Filled.List: de
 
 public val dev.keliver.compose.material.icons.Icons.AutoMirrored.Filled.Send: dev.keliver.compose.ui.graphics.vector.ImageVector
   get() = dev.keliver.compose.ui.graphics.vector.ImageVector("AutoMirrored.Filled.Send")
+
+@Deprecated("Keliver: `Icons.AutoMirrored.Filled.ExitToApp` is not in the guest: the host draws an icon by its name, from its own list, and this one is not on it. Use an icon of docs/agent/icons-core.md, or AsyncImage.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.material.icons.Icons.AutoMirrored.Filled.ExitToApp: dev.keliver.compose.ui.graphics.vector.ImageVector
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Icons.AutoMirrored.Filled.KeyboardArrowLeft` is not in the guest: the host draws an icon by its name, from its own list, which has this one filled only. Use `Icons.Filled.KeyboardArrowLeft`.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowLeft: dev.keliver.compose.ui.graphics.vector.ImageVector
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Icons.AutoMirrored.Filled.KeyboardArrowRight` is not in the guest: the host draws an icon by its name, from its own list, which has this one filled only. Use `Icons.Filled.KeyboardArrowRight`.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight: dev.keliver.compose.ui.graphics.vector.ImageVector
+  get() = throw UnsupportedOperationException()

@@ -69,6 +69,8 @@
 # process, so the next contender takes the lock over.
 #
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # The resolver sits next to this script in a bundle (bin/) and one level up in
@@ -246,7 +248,7 @@ fingerprint() {
 }
 has_content() { # a store that would be abandoned rather than an empty directory
   [ -f "$1/keys/ed25519.pub" ] && return 0
-  find "$1" -mindepth 2 -maxdepth 2 -name '*.json' -print -quit 2>/dev/null | grep -q .
+  find "$1" -mindepth 2 -maxdepth 2 -name '*.json' -print -quit 2>/dev/null | grepq -q .
 }
 
 # --- 1. the app-side destination, before anything is mutated -----------------
@@ -501,7 +503,7 @@ if [ "$EFF_RC" != 0 ]; then
       # Matched against the FULL, symlink-resolved paths the resolver lists —
       # $STORE is canonicalised above — so a store elsewhere that happens to
       # share a basename with a split candidate cannot pass for one.
-      if printf '%s\n' "$EFF_MSG" | grep -qxF -- "  - $STORE"; then
+      if printf '%s\n' "$EFF_MSG" | grepq -qxF -- "  - $STORE"; then
         say "note: this app is split across several stores; $(basename "$STORE") is the one being kept."
       else
         die "this app is split across stores and $STORE is not one of them:

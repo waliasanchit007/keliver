@@ -20,6 +20,8 @@
 #
 # Exit status is 0 whenever the report was produced (it is a report, not a gate).
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 
 BASE="v0.4.1"; HEAD_REF="HEAD"; REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"; OUT=""
 while [ $# -gt 0 ]; do
@@ -54,13 +56,13 @@ published() { # <ref> <guarded|unguarded>
   g ls-tree --name-only "$ref" | while IFS= read -r dir; do
     f="$(g show "$ref:$dir/build.gradle" 2>/dev/null)" || continue
     if [ "$mode" = unguarded ]; then
-      printf '%s\n' "$f" | grep -Eq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' && echo "$dir"
+      printf '%s\n' "$f" | grepq -Eq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' && echo "$dir"
     elif [ "$mode" = legacy ]; then
       # MS4-53 slice 3 (Q17): `if (rootProject.hasProperty('keliverLegacy')) publishing()`: publishes only with -PkeliverLegacy.
-      printf '%s\n' "$f" | grep -E "hasProperty\(['\"]keliverLegacy['\"]\).*publishing\(\)" | grep -Evq '^[[:space:]]*//' && echo "$dir"
+      printf '%s\n' "$f" | grep -E "hasProperty\(['\"]keliverLegacy['\"]\).*publishing\(\)" | grepq -Evq '^[[:space:]]*//' && echo "$dir"
     else
-      printf '%s\n' "$f" | grep -E 'publishing\(\)' | grep -Ev 'keliverLegacy' | grep -Evq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' \
-        && ! printf '%s\n' "$f" | grep -Eq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' && echo "$dir"
+      printf '%s\n' "$f" | grep -E 'publishing\(\)' | grep -Ev 'keliverLegacy' | grepq -Evq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' \
+        && ! printf '%s\n' "$f" | grepq -Eq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' && echo "$dir"
     fi
   done | LC_ALL=C sort -u
 }
@@ -132,7 +134,7 @@ keys() { tkeys "$@" | cut -f1 | LC_ALL=C sort -u; }
 
 # <ref> <path> -> the header's `// Targets:` list, one target per line, sorted (empty for a JVM dump).
 header_targets() {
-  g show "$1:$2" 2>/dev/null | grep -m1 '^// Targets: \[' | sed 's/^\/\/ Targets: \[//; s/\].*$//' \
+  g show "$1:$2" 2>/dev/null | grepq -m1 '^// Targets: \[' | sed 's/^\/\/ Targets: \[//; s/\].*$//' \
     | tr ',' '\n' | sed 's/^ *//' | grep -v '^$' | LC_ALL=C sort -u
 }
 
@@ -152,7 +154,7 @@ while IFS= read -r m; do
   [ -n "$m" ] || continue
   while IFS= read -r d; do
     [ -n "$d" ] || continue
-    if printf '%s\n' "$d" | grep -Eq "$LEGACY_RE" || grep -qx "$d" "$TMP/head.legacygated"; then
+    if printf '%s\n' "$d" | grepq -Eq "$LEGACY_RE" || grep -qx "$d" "$TMP/head.legacygated"; then
       echo "- \`$m\` names the legacy module \`$d\`" >> "$TMP/pomwarn"
     elif ! grep -qx "$d" "$TMP/head.pub"; then
       echo "- \`$m\` names \`$d\`, which is not published" >> "$TMP/pomwarn"
@@ -229,7 +231,7 @@ while IFS= read -r m; do
           done < <(LC_ALL=C sort -k2 "$TMP/tg.decl")
         fi ;;
     esac
-    if g show "$HEAD_REF:$m/api/$f" 2>/dev/null | grep -qi gatea; then
+    if g show "$HEAD_REF:$m/api/$f" 2>/dev/null | grepq -qi gatea; then
       g show "$HEAD_REF:$m/api/$f" | grep -oiE '[A-Za-z0-9_./]*gatea[A-Za-z0-9_]*' | LC_ALL=C sort -u | sed "s|^|$m \`$f\`: |" >> "$TMP/gatea"
     fi
   done <<< "$files"

@@ -26,6 +26,8 @@
 # reason said below. Switches the corpus on (KELIVER_IOS_CORPUS=1: the test is behind it) and the test task is re-run (--rerun):
 # the artifacts are files the task does not declare as outputs, so a cached pass would leave none.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd "$HERE/.." && pwd -P)"
 EV="$(mkdir -p "${1:?usage: $0 <evidence-dir> <compare|record> [golden-dir] [simulator-udid | create:<iOS major.minor>]}" && cd "$1" && pwd -P)"
@@ -62,7 +64,7 @@ case "$SIM" in
   create:*)
     version="${SIM#create:}"
     runtime="com.apple.CoreSimulator.SimRuntime.iOS-${version//./-}"
-    if ! xcrun simctl list runtimes available | grep -qE -- " - ${runtime}( |\$)"; then
+    if ! xcrun simctl list runtimes available | grepq -qE -- " - ${runtime}( |\$)"; then
       echo "reference-golden-ios: the iOS $version simulator runtime ($runtime) is not on this machine. The runtimes that exist:" >&2
       xcrun simctl list runtimes available >&2
       exit 2

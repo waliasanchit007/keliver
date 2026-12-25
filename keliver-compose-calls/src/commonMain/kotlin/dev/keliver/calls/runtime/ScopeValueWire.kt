@@ -27,6 +27,7 @@ import dev.keliver.calls.compose.ui.graphics.BlendMode as BlendModeRecord
 import dev.keliver.calls.compose.ui.graphics.Brush as BrushRecord
 import dev.keliver.calls.compose.ui.graphics.ColorFilter as ColorFilterRecord
 import dev.keliver.calls.compose.ui.graphics.PathEffect as PathEffectRecord
+import dev.keliver.calls.compose.ui.graphics.PathFillType as PathFillTypeRecord
 import dev.keliver.calls.compose.ui.graphics.RectangleShape as RectangleShapeRecord
 import dev.keliver.calls.compose.ui.graphics.Shape as ShapeRecord
 import dev.keliver.calls.compose.ui.graphics.SolidColor as SolidColorRecord
@@ -49,6 +50,7 @@ import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.graphics.ColorFilter
 import dev.keliver.compose.ui.graphics.PathEffect
 import dev.keliver.compose.ui.graphics.PathEffectCodec
+import dev.keliver.compose.ui.graphics.PathFillType
 import dev.keliver.compose.ui.graphics.Shape
 import dev.keliver.compose.ui.graphics.ShapeCodec
 import dev.keliver.compose.ui.graphics.ShapeReference
@@ -65,6 +67,8 @@ import dev.keliver.compose.ui.text.style.TextDecoration
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.TextUnit
+import dev.keliver.compose.wire.RecordingPlace
+import dev.keliver.compose.wire.at
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -134,6 +138,12 @@ private fun strokeJoinRecord(v: StrokeJoin): StrokeJoinRecord = when (v) {
   else -> refuse("a StrokeJoin of value ${v.value}", "it is not Miter, Round or Bevel")
 }
 
+internal fun pathFillTypeWire(v: PathFillType): JsonElement = when (v) {
+  PathFillType.NonZero -> PathFillTypeRecord.NonZero
+  PathFillType.EvenOdd -> PathFillTypeRecord.EvenOdd
+  else -> refuse("a PathFillType of value ${v.value}", "it is not NonZero or EvenOdd")
+}.call.toJson()
+
 private fun tileModeRecord(v: TileMode): TileModeRecord = when (v) {
   TileMode.Clamp -> TileModeRecord.Clamp
   TileMode.Repeated -> TileModeRecord.Repeated
@@ -180,8 +190,9 @@ internal fun resolved(c: Color): Color {
   val name = c.referenceName ?: return c
   // `LocalContentColor.current` is the colour where the widget is (a Button's onPrimary, a Surface's onSurface, a provided one), which the
   // snapshot, taken at the root, does not know. It crosses as the reference and the host resolves it from the content colour its draw,
-  // layer or semantics modifier reads in composition (`ReplayContentColor`), as Compose reads it there.
-  if (name == "LocalContentColor") return c
+  // layer or semantics modifier reads in composition (`ReplayContentColor`), as Compose reads it there. One read further out than the
+  // widget says how far (design §51, "Places").
+  if (name == "LocalContentColor") return RecordingPlace.current?.let { c.at(it) } ?: c
   val argb = c.themeArgbOrNull()
     ?: refuse("the theme colour `$name`", "the host's theme snapshot has no value for it (a `*Defaults` colour, or a host older than the name); use a literal colour or a colorScheme colour")
   val a = if (c.alpha == 1f) ((argb ushr 24) and 0xFF) / 255f else c.alpha

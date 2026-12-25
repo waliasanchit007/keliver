@@ -135,9 +135,10 @@ class RevealClickTest {
     else -> "event${tag.value}"
   }
 
-  /** The tasks that hold a reveal or a row's click, in words (the lazy list's own viewport reports are not the tests' business). */
+  /** The tasks that hold a reveal or a row's click, in words (the lazy list's own viewport and field reports are not the tests' business). */
   private fun RevealRig.tasks(): List<List<String>> =
-    host.tasks.map { task -> task.map { it.name() } }.filter { task -> task.any { it == "reveal" || it == "click" || it.startsWith("event") && it != "event13" } }
+    host.tasks.map { task -> task.map { it.name() } }
+      .filter { task -> task.any { it == "reveal" || it == "click" || it.startsWith("event") && it != "event13" && it != "event14" } }
 
   private fun ComposeUiTest.tap(text: String) = onNodeWithText(text).performClick()
 

@@ -22,6 +22,8 @@
 # See scripts/m4-isolation-preflight-selftest.sh.
 #
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ISOLATION_ONLY=0
 ARGS=()
 while [ $# -gt 0 ]; do
@@ -88,9 +90,9 @@ trap cleanup EXIT
 deny_read() { # label, profile, path
   local out
   out="$(sandbox-exec -f "$2" /bin/cat "$3" 2>&1)"
-  if printf '%s' "$out" | grep -q "SENTINEL-"; then
+  if printf '%s' "$out" | grepq -q "SENTINEL-"; then
     bad "$1 — READ SUCCEEDED (leak)"
-  elif printf '%s' "$out" | grep -qi "not permitted\|Operation not permitted"; then
+  elif printf '%s' "$out" | grepq -qi "not permitted\|Operation not permitted"; then
     ok "$1 — denied"
   else
     bad "$1 — unexpected: $(printf '%s' "$out" | head -c 80)"
@@ -104,7 +106,7 @@ deny_path() { # label, profile, path — for a REAL file we must not read and
   out="$(sandbox-exec -f "$2" /bin/cat "$3" 2>&1 >/dev/null)"
   if [ -z "$out" ]; then
     bad "$1 — READ SUCCEEDED (leak)"
-  elif printf '%s' "$out" | grep -qi "not permitted\|Operation not permitted"; then
+  elif printf '%s' "$out" | grepq -qi "not permitted\|Operation not permitted"; then
     ok "$1 — denied"
   else
     bad "$1 — unexpected: $(printf '%s' "$out" | head -c 80)"

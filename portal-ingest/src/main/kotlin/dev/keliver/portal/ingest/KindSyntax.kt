@@ -168,6 +168,12 @@ internal object KindSyntax {
 
   fun KtNamedFunction.isComposable(): Boolean = annotationEntries.any { it.shortName?.asString() == "Composable" }
 
+  /** The top-level `@Composable` functions a file is read for: without its previews (`@Preview`, `@PreviewLightDark`, …), unless it has nothing else. */
+  fun KtFile.composables(): List<KtNamedFunction> {
+    val all = declarations.filterIsInstance<KtNamedFunction>().filter { it.isComposable() }
+    return all.filter { f -> f.annotationEntries.none { it.shortName?.asString().orEmpty().startsWith("Preview") } }.ifEmpty { all }
+  }
+
   /**
    * Null when [after] declares the kinds [before] declared, each as written and in the same order; else why not. A
    * write-back that lost, reordered or rewrote a declaration is refused: its other arguments are the author's.

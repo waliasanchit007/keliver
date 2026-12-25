@@ -29,6 +29,8 @@ dependencies {
   implementation libs.kotlinx.serialization.json
   testImplementation projects.keliverComposeCoreCompose
   testImplementation projects.keliverComposeIconsCoreCompose
+  // SavedListTest: what a guest saves goes through the text it hands to the host.
+  testImplementation projects.keliverTreehouseGuest
 }
 
 // NF5 B2 S10: the reference app's REAL 0.5 port files (its logic and its two screens) are compiled into this module's tests, so

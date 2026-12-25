@@ -1,6 +1,6 @@
 {
   "group": "material3-overlays",
-  "level": 6,
+  "level": 8,
   "nextWidgetTag": 14,
   "nextModifierTag": 3,
   "widgets": {
@@ -44,7 +44,17 @@
         "dismissButton.present": 2,
         "icon.present": 2,
         "title.present": 2,
-        "text.present": 2
+        "text.present": 2,
+        "properties": 7
+      },
+      "defaults": {
+        "containerColor": "AlertDialogDefaults.containerColor",
+        "iconContentColor": "AlertDialogDefaults.iconContentColor",
+        "properties": "DialogProperties()",
+        "shape": "AlertDialogDefaults.shape",
+        "textContentColor": "AlertDialogDefaults.textContentColor",
+        "titleContentColor": "AlertDialogDefaults.titleContentColor",
+        "tonalElevation": "AlertDialogDefaults.TonalElevation"
       }
     },
     "androidx.compose.material3/BasicAlertDialog(onDismissRequest:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,properties:androidx.compose.ui.window.DialogProperties,content:@Composable ()->kotlin.Unit)": {
@@ -59,7 +69,11 @@
       "since": 2,
       "wire": {
         "onDismissRequest": 2,
-        "content": 2
+        "content": 2,
+        "properties": 7
+      },
+      "defaults": {
+        "properties": "DialogProperties()"
       }
     },
     "androidx.compose.material3/BottomSheetScaffold(sheetContent:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,scaffoldState:androidx.compose.material3.BottomSheetScaffoldState,sheetPeekHeight:androidx.compose.ui.unit.Dp,sheetMaxWidth:androidx.compose.ui.unit.Dp,sheetShape:androidx.compose.ui.graphics.Shape,sheetContainerColor:androidx.compose.ui.graphics.Color,sheetContentColor:androidx.compose.ui.graphics.Color,sheetTonalElevation:androidx.compose.ui.unit.Dp,sheetShadowElevation:androidx.compose.ui.unit.Dp,sheetDragHandle:(@Composable ()->kotlin.Unit)?,sheetSwipeEnabled:kotlin.Boolean,topBar:(@Composable ()->kotlin.Unit)?,snackbarHost:@Composable (androidx.compose.material3.SnackbarHostState)->kotlin.Unit,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,content:@Composable (androidx.compose.foundation.layout.PaddingValues)->kotlin.Unit)": {
@@ -85,7 +99,8 @@
         "content": 17,
         "topBar.present": 18,
         "content.padding": 19,
-        "content.paddingReport": 20
+        "content.paddingReport": 20,
+        "sheetDragHandle.passed": 21
       },
       "since": 2,
       "wire": {
@@ -104,7 +119,19 @@
         "content": 2,
         "topBar.present": 2,
         "content.padding": 2,
-        "content.paddingReport": 2
+        "content.paddingReport": 2,
+        "sheetDragHandle": 8,
+        "sheetDragHandle.passed": 8
+      },
+      "defaults": {
+        "containerColor": "MaterialTheme.colorScheme.surface",
+        "contentColor": "contentColorFor(containerColor)",
+        "sheetContainerColor": "BottomSheetDefaults.ContainerColor",
+        "sheetContentColor": "contentColorFor(sheetContainerColor)",
+        "sheetMaxWidth": "BottomSheetDefaults.SheetMaxWidth",
+        "sheetPeekHeight": "BottomSheetDefaults.SheetPeekHeight",
+        "sheetShadowElevation": "BottomSheetDefaults.Elevation",
+        "sheetShape": "BottomSheetDefaults.ExpandedShape"
       }
     },
     "androidx.compose.material3/DockedSearchBar(inputField:@Composable ()->kotlin.Unit,expanded:kotlin.Boolean,onExpandedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.SearchBarColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -130,6 +157,11 @@
         "tonalElevation": 2,
         "shadowElevation": 2,
         "content": 2
+      },
+      "defaults": {
+        "shadowElevation": "SearchBarDefaults.ShadowElevation",
+        "shape": "SearchBarDefaults.dockedShape",
+        "tonalElevation": "SearchBarDefaults.TonalElevation"
       }
     },
     "androidx.compose.material3/DropdownMenu(expanded:kotlin.Boolean,onDismissRequest:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,offset:androidx.compose.ui.unit.DpOffset,scrollState:androidx.compose.foundation.ScrollState,properties:androidx.compose.ui.window.PopupProperties,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -159,7 +191,15 @@
         "tonalElevation": 2,
         "shadowElevation": 2,
         "border": 2,
-        "content": 2
+        "content": 2,
+        "properties": 7
+      },
+      "defaults": {
+        "containerColor": "MenuDefaults.containerColor",
+        "properties": "HostDefaultPopupProperties;host:omit",
+        "shadowElevation": "MenuDefaults.ShadowElevation",
+        "shape": "MenuDefaults.shape",
+        "tonalElevation": "MenuDefaults.TonalElevation"
       }
     },
     "androidx.compose.material3/DropdownMenuItem(text:@Composable ()->kotlin.Unit,onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,enabled:kotlin.Boolean,colors:androidx.compose.material3.MenuItemColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -189,6 +229,10 @@
         "contentPadding": 2,
         "leadingIcon.present": 2,
         "trailingIcon.present": 2
+      },
+      "defaults": {
+        "colors": "MenuDefaults.itemColors()",
+        "contentPadding": "MenuDefaults.DropdownMenuItemContentPadding"
       }
     },
     "androidx.compose.material3/ExposedDropdownMenuBox(expanded:kotlin.Boolean,onExpandedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,content:@Composable androidx.compose.material3.ExposedDropdownMenuBoxScope.()->kotlin.Unit)": {
@@ -205,7 +249,8 @@
         "expanded": 4,
         "onExpandedChange": 4,
         "content": 4
-      }
+      },
+      "defaults": {}
     },
     "androidx.compose.material3/ExposedDropdownMenuBoxScope.ExposedDropdownMenu(expanded:kotlin.Boolean,onDismissRequest:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,scrollState:androidx.compose.foundation.ScrollState,matchAnchorWidth:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
       "tag": 13,
@@ -235,6 +280,12 @@
         "shadowElevation": 4,
         "border": 4,
         "content": 4
+      },
+      "defaults": {
+        "containerColor": "MenuDefaults.containerColor",
+        "shadowElevation": "MenuDefaults.ShadowElevation",
+        "shape": "MenuDefaults.shape",
+        "tonalElevation": "MenuDefaults.TonalElevation"
       }
     },
     "androidx.compose.material3/ModalBottomSheet(onDismissRequest:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,sheetState:androidx.compose.material3.SheetState,sheetMaxWidth:androidx.compose.ui.unit.Dp,sheetGesturesEnabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,scrimColor:androidx.compose.ui.graphics.Color,dragHandle:(@Composable ()->kotlin.Unit)?,contentWindowInsets:@Composable ()->androidx.compose.foundation.layout.WindowInsets,properties:androidx.compose.material3.ModalBottomSheetProperties,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -255,7 +306,8 @@
         "contentWindowInsets": 12,
         "properties": 13,
         "content": 14,
-        "sheetState.report": 15
+        "sheetState.report": 15,
+        "dragHandle.passed": 16
       },
       "since": 2,
       "wire": {
@@ -270,7 +322,17 @@
         "scrimColor": 2,
         "content": 2,
         "sheetState.report": 2,
-        "contentWindowInsets": 6
+        "contentWindowInsets": 6,
+        "dragHandle": 8,
+        "dragHandle.passed": 8
+      },
+      "defaults": {
+        "containerColor": "BottomSheetDefaults.ContainerColor",
+        "contentColor": "contentColorFor(containerColor)",
+        "contentWindowInsets": "dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda;host:dev.keliver.compose.core.composeui.insetsDefault({ BottomSheetDefaults.windowInsets })",
+        "scrimColor": "BottomSheetDefaults.ScrimColor",
+        "shape": "BottomSheetDefaults.ExpandedShape",
+        "sheetMaxWidth": "BottomSheetDefaults.SheetMaxWidth"
       }
     },
     "androidx.compose.material3/SearchBar(inputField:@Composable ()->kotlin.Unit,expanded:kotlin.Boolean,onExpandedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.SearchBarColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -298,6 +360,12 @@
         "shadowElevation": 2,
         "content": 2,
         "windowInsets": 6
+      },
+      "defaults": {
+        "shadowElevation": "SearchBarDefaults.ShadowElevation",
+        "shape": "SearchBarDefaults.inputFieldShape",
+        "tonalElevation": "SearchBarDefaults.TonalElevation",
+        "windowInsets": "dev.keliver.compose.foundation.layout.HostDefaultWindowInsets;host:SearchBarDefaults.windowInsets"
       }
     },
     "androidx.compose.material3/TooltipBox(positionProvider:androidx.compose.ui.window.PopupPositionProvider,tooltip:@Composable androidx.compose.material3.TooltipScope.()->kotlin.Unit,state:androidx.compose.material3.TooltipState,modifier:androidx.compose.ui.Modifier,onDismissRequest:(()->kotlin.Unit)?,focusable:kotlin.Boolean,enableUserInput:kotlin.Boolean,hasAction:kotlin.Boolean,content:@Composable ()->kotlin.Unit)": {
@@ -326,7 +394,8 @@
         "hasAction": 3,
         "content": 3,
         "state.report": 3
-      }
+      },
+      "defaults": {}
     },
     "androidx.compose.material3/TooltipScope.PlainTooltip(modifier:androidx.compose.ui.Modifier,caretShape:androidx.compose.ui.graphics.Shape?,maxWidth:androidx.compose.ui.unit.Dp,shape:androidx.compose.ui.graphics.Shape,contentColor:androidx.compose.ui.graphics.Color,containerColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,content:@Composable ()->kotlin.Unit)": {
       "tag": 10,
@@ -352,6 +421,12 @@
         "tonalElevation": 3,
         "shadowElevation": 3,
         "content": 3
+      },
+      "defaults": {
+        "containerColor": "TooltipDefaults.plainTooltipContainerColor",
+        "contentColor": "TooltipDefaults.plainTooltipContentColor",
+        "maxWidth": "TooltipDefaults.plainTooltipMaxWidth",
+        "shape": "TooltipDefaults.plainTooltipContainerShape"
       }
     },
     "androidx.compose.material3/TooltipScope.RichTooltip(modifier:androidx.compose.ui.Modifier,title:(@Composable ()->kotlin.Unit)?,action:(@Composable ()->kotlin.Unit)?,caretShape:androidx.compose.ui.graphics.Shape?,maxWidth:androidx.compose.ui.unit.Dp,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.RichTooltipColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,text:@Composable ()->kotlin.Unit)": {
@@ -382,6 +457,11 @@
         "text": 3,
         "title.present": 3,
         "action.present": 3
+      },
+      "defaults": {
+        "colors": "TooltipDefaults.richTooltipColors()",
+        "maxWidth": "TooltipDefaults.richTooltipMaxWidth",
+        "shape": "TooltipDefaults.richTooltipContainerShape"
       }
     }
   },
@@ -395,6 +475,9 @@
       "since": 5,
       "wire": {
         "matchAnchorWidth": 5
+      },
+      "defaults": {
+        "matchAnchorWidth": "true"
       }
     },
     "androidx.compose.material3/ExposedDropdownMenuBoxScope#menuAnchor(type:androidx.compose.material3.ExposedDropdownMenuAnchorType,enabled:kotlin.Boolean)": {
@@ -408,6 +491,9 @@
       "wire": {
         "type": 4,
         "enabled": 4
+      },
+      "defaults": {
+        "enabled": "true"
       }
     }
   },

@@ -6,5 +6,18 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-composeui>
+final class dev.keliver.composeui/DeviceSettings { // dev.keliver.composeui/DeviceSettings|null[0]
+    final val is24Hour // dev.keliver.composeui/DeviceSettings.is24Hour|{}is24Hour[0]
+        final fun <get-is24Hour>(): kotlin/Boolean? // dev.keliver.composeui/DeviceSettings.is24Hour.<get-is24Hour>|<get-is24Hour>(){}[0]
+    final val languageTags // dev.keliver.composeui/DeviceSettings.languageTags|{}languageTags[0]
+        final fun <get-languageTags>(): kotlin.collections/List<kotlin/String> // dev.keliver.composeui/DeviceSettings.languageTags.<get-languageTags>|<get-languageTags>(){}[0]
+    final val motionDurationScale // dev.keliver.composeui/DeviceSettings.motionDurationScale|{}motionDurationScale[0]
+        final fun <get-motionDurationScale>(): kotlin/Double // dev.keliver.composeui/DeviceSettings.motionDurationScale.<get-motionDurationScale>|<get-motionDurationScale>(){}[0]
+}
+
+final val dev.keliver.composeui/dev_keliver_composeui_DeviceSettings$stableprop // dev.keliver.composeui/dev_keliver_composeui_DeviceSettings$stableprop|#static{}dev_keliver_composeui_DeviceSettings$stableprop[0]
+
 final fun dev.keliver.composeui/RedwoodContent(dev.keliver.widget/WidgetSystem<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>>, androidx.compose.ui/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.composeui/RedwoodContent|RedwoodContent(dev.keliver.widget.WidgetSystem<kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>>;androidx.compose.ui.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.keliver.composeui/dev_keliver_composeui_DeviceSettings$stableprop_getter(): kotlin/Int // dev.keliver.composeui/dev_keliver_composeui_DeviceSettings$stableprop_getter|dev_keliver_composeui_DeviceSettings$stableprop_getter(){}[0]
+final fun dev.keliver.composeui/deviceSettings(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.composeui/DeviceSettings // dev.keliver.composeui/deviceSettings|deviceSettings(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.composeui/safeAreaInsets(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.ui/Margin // dev.keliver.composeui/safeAreaInsets|safeAreaInsets(androidx.compose.runtime.Composer?;kotlin.Int){}[0]

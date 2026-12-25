@@ -13,11 +13,11 @@ public fun stringResource(id: Any? = null, vararg formatArgs: Any?): Nothing = t
 @dev.keliver.compose.KeliverErrorStub
 public fun pluralStringResource(id: Any? = null, count: Any? = null, vararg formatArgs: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun painterResource(id: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: vectorResource reads Android resources, and a guest has none. Use an icon from the icon group, or an image the host registers.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: vectorResource reads Android resources, and a guest has none. Use an icon from the icon group, an icon of your own (ImageVector.Builder; Android Studio and the SVG converters write one), or an image the host registers.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun vectorResource(id: Any? = null): Nothing = throw UnsupportedOperationException()
 

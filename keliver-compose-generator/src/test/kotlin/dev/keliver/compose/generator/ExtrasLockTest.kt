@@ -33,8 +33,8 @@ class ExtrasLockTest {
   /** U67: defaults come from the schema sources, not the XML. */
   private val sourceDefaults = readExtraDefaults(File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core"))
 
-  /** What a schema change would add to the sources: [extra] with a member, with or without a default (a modifier's, by default). */
-  private fun withSourceMember(extra: String, member: String, default: Boolean) =
+  /** What a schema change would add to the sources: [extra] with a member and its default's text (null: none). */
+  private fun withSourceMember(extra: String, member: String, default: String?) =
     sourceDefaults + (extra to (sourceDefaults.getValue(extra) + (member to default)))
 
   private fun update(
@@ -42,7 +42,7 @@ class ExtrasLockTest {
     api: ApiExtras = this.api,
     widgets: List<String> = core.extras,
     modifiers: List<String> = core.extraModifiers,
-    defaults: Map<String, Map<String, Boolean>> = sourceDefaults,
+    defaults: Map<String, Map<String, String?>> = sourceDefaults,
     shapes: Map<String, Map<String, String>> = sourceShapes,
   ) = updateExtrasLock(old, api, widgets, modifiers, defaults, shapes)
 
@@ -61,7 +61,7 @@ class ExtrasLockTest {
     // ExtraSharedTransitionLayout, #473; 509: NF5 B0's ExtraContentEpoch) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..510).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..511).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)
@@ -238,6 +238,60 @@ class ExtrasLockTest {
     assertEquals(9, checkedIn.modifiers.getValue("522").since)
   }
 
+  /** `transformable(canPan = …)` (design §49): one late member of 515 at extras level 11, with a default an older bundle leaves it at. */
+  @Test fun canPanIsLockedAtLevelElevenWithADefault() {
+    historyUpTo(11)
+    assertTrue(checkedIn.level >= 11)
+    val m = checkedIn.modifiers.getValue("515")
+    assertEquals("ExtraTransformable", m.name)
+    assertEquals(1, m.since)
+    val canPan = m.members.getValue("property:canPan")
+    assertEquals("canPan", canPan.name)
+    assertEquals("kotlin.Int", canPan.type)
+    assertEquals(11, canPan.since)
+    assertTrue(canPan.default, "an older bundle sends no canPan")
+    assertEquals(listOf("property:canPan"), m.members.filterValues { it.since != 1 }.keys.toList())
+    assertEquals(10, checkedIn.modifiers.getValue("523").since)
+  }
+
+  /** A `ScrollState`'s remote object on the element that scrolls (design §45.9): one new modifier (524) at extras level 12. */
+  @Test fun theScrollStateReportIsLockedAtLevelTwelve() {
+    historyUpTo(12)
+    assertTrue(checkedIn.level >= 12)
+    val m = checkedIn.modifiers.getValue("524")
+    assertEquals("ExtraScrollStateReport", m.name)
+    assertEquals(12, m.since)
+    assertEquals(setOf("property:state", "property:stateId", "property:onReport"), m.members.keys)
+    assertEquals(10, checkedIn.modifiers.getValue("523").since)
+  }
+
+  /**
+   * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51) is the extras level 13 addition: one new widget (511), so nothing level 12
+   * locked moved. Its values are typed, so a changed type is refused; their own forms are the codecs' (`ThemeScopeCodecTest`).
+   */
+  @Test fun theThemeScopeIsLockedAtLevelThirteen() {
+    historyUpTo(13)
+    assertTrue(checkedIn.level >= 13)
+    val w = checkedIn.widgets.getValue("511")
+    assertEquals("ExtraThemeScope", w.name)
+    assertEquals(13, w.since)
+    assertEquals(
+      mapOf(
+        "property:1" to "kotlin.Boolean",
+        "property:2" to "dev.keliver.compose.material3.ColorScheme?",
+        "property:3" to "dev.keliver.compose.material3.Typography?",
+        "property:4" to "dev.keliver.compose.material3.Shapes?",
+        "property:5" to "dev.keliver.compose.ui.graphics.Color?",
+        "property:6" to "dev.keliver.compose.ui.text.TextStyle?",
+        "property:7" to "kotlin.Boolean",
+        "property:8" to "dev.keliver.compose.ui.unit.Dp?",
+      ),
+      w.members.filterKeys { it.startsWith("property:") }.mapValues { it.value.type },
+    )
+    assertTrue(w.members.filterKeys { it.startsWith("property:") }.values.all { it.default }, "every value is optional")
+    assertEquals(12, checkedIn.modifiers.getValue("524").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)
@@ -257,7 +311,7 @@ class ExtrasLockTest {
       checkedIn,
       withModifier(599, "ExtraNew", mapOf("property:a" to ("a" to "kotlin.Int"))),
       modifiers = core.extraModifiers + "New",
-      defaults = sourceDefaults + ("ExtraNew" to mapOf("a" to false)),
+      defaults = sourceDefaults + ("ExtraNew" to mapOf("a" to null)),
     )
     assertEquals(emptyList(), problems)
     assertEquals(checkedIn.level + 1, next.level)
@@ -271,7 +325,7 @@ class ExtrasLockTest {
   @Test fun aNewMemberOfAnExtraMovesTheLevelToo() {
     val semantics = api.modifiers.getValue(511)
     val grown = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")))
-    val withNew = withSourceMember("ExtraSemantics", "zNew", default = true)
+    val withNew = withSourceMember("ExtraSemantics", "zNew", default = "0")
     val (next, problems) = update(checkedIn, grown, defaults = withNew)
     assertEquals(emptyList(), problems)
     assertEquals(checkedIn.level + 1, next.level)
@@ -281,7 +335,7 @@ class ExtrasLockTest {
     assertTrue(entry.members.getValue("property:zNew").default)
     // Two additions in one run move it by one.
     val twice = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")) + ("property:zOther" to ("zOther" to "kotlin.Int")))
-    val twiceDefaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("zNew" to true) + ("zOther" to true)))
+    val twiceDefaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("zNew" to "0") + ("zOther" to "0")))
     assertEquals(checkedIn.level + 1, update(checkedIn, twice, defaults = twiceDefaults).first.level)
   }
 
@@ -289,13 +343,13 @@ class ExtrasLockTest {
   @Test fun aNewMemberWithoutADefaultIsRefusedByName() {
     val semantics = api.modifiers.getValue(511)
     val grown = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")))
-    val problems = update(checkedIn, grown, defaults = withSourceMember("ExtraSemantics", "zNew", default = false)).second
+    val problems = update(checkedIn, grown, defaults = withSourceMember("ExtraSemantics", "zNew", default = null)).second
     assertEquals(1, problems.size, "$problems")
     assertTrue("ExtraSemantics" in problems.single() && "property:zNew" in problems.single() && "without a default" in problems.single(), problems.single())
     // The same member of a widget: a property is refused too.
     val shimmer = api.widgets.getValue(500)
     val widgetGrown = ApiExtras(api.widgets + (500 to ApiExtra(shimmer.name, shimmer.members + ("property:2" to ("tint" to "kotlin.Int")))), api.modifiers)
-    val widgetProblems = update(checkedIn, widgetGrown, defaults = withSourceMember("ExtraShimmer", "tint", default = false)).second
+    val widgetProblems = update(checkedIn, widgetGrown, defaults = withSourceMember("ExtraShimmer", "tint", default = null)).second
     assertEquals(1, widgetProblems.size, "$widgetProblems")
     assertTrue("ExtraShimmer" in widgetProblems.single() && "property:2" in widgetProblems.single(), widgetProblems.single())
     // A member the sources do not declare at all is refused as well (the XML and the sources disagree).
@@ -316,7 +370,7 @@ class ExtrasLockTest {
     val member = fling.members.getValue("property:fling")
     assertTrue(member.since > fling.since && member.default, "$member")
     assertEquals(emptyList(), update(lock).second)
-    val noDefault = withSourceMember("ExtraAnchoredDraggable", "fling", default = false)
+    val noDefault = withSourceMember("ExtraAnchoredDraggable", "fling", default = null)
     val problems = update(lock, defaults = noDefault).second
     assertTrue(problems.any { "ExtraAnchoredDraggable" in it && "property:fling" in it && "has no default" in it }, "$problems")
   }
@@ -327,8 +381,68 @@ class ExtrasLockTest {
     assertEquals(true, checkedIn.modifiers.getValue("511").members.getValue("property:actions").default)
     assertEquals(true, checkedIn.modifiers.getValue("500").members.getValue("property:label").default)
     assertEquals(true, checkedIn.widgets.getValue("500").members.getValue("event:1000").default)
-    val lost = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "actions", default = false)).second
+    val lost = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "actions", default = null)).second
     assertEquals(listOf("extra modifier 511 (ExtraSemantics) member property:actions (actions) lost its default: add a new member instead"), lost)
+  }
+
+  /** A modifier's serializer leaves out a member that equals its default: another default is another meaning of the same bundle. */
+  @Test fun aModifierExtrasChangedDefaultIsRefused() {
+    val actions = checkedIn.modifiers.getValue("511").members.getValue("property:actions")
+    assertEquals("\"[]\"", actions.value)
+    val changed = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "actions", default = "\"\"")).second
+    assertTrue(changed.single().startsWith("extra modifier 511 (ExtraSemantics) changed the default of member property:actions (actions) from `\"[]\"` to `\"\"`"), "$changed")
+    // One a member gains after it was on the wire is left out by newer bundles, and a released host has none for it.
+    val gained = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "block", default = "\"\"")).second
+    assertTrue("member property:block (block) gained a default" in gained.single(), "$gained")
+    // The same default written differently: the lock keeps its text. (`enabled` of the back marker is `true`.)
+    assertEquals("true", checkedIn.modifiers.getValue("521").members.getValue("property:enabled").value)
+    val (same, none) = update(checkedIn, defaults = withSourceMember("ExtraRevealBack", "enabled", default = "( true ) // on"))
+    assertEquals(emptyList(), none)
+    assertEquals(checkedIn, same)
+  }
+
+  /** A widget sends every property whatever its default is, so its default may change, and is not recorded. */
+  @Test fun aWidgetExtrasDefaultMayChange() {
+    assertTrue(checkedIn.widgets.values.flatMap { it.members.values }.all { it.value == null })
+    val (same, none) = update(checkedIn, defaults = withSourceMember("ExtraRetainedEntry", "epoch", default = "-7"))
+    assertEquals(emptyList(), none)
+    assertEquals(checkedIn, same)
+  }
+
+  /** The lock as it was before defaults were recorded: the next generation adds them and raises no level. */
+  @Test fun recordingTheDefaultsRaisesNoLevel() {
+    val before = checkedIn.copy(
+      modifiers = checkedIn.modifiers.mapValues { (_, e) -> e.copy(members = e.members.mapValues { (_, m) -> m.copy(value = null) }) },
+    )
+    val (filled, none) = update(before)
+    assertEquals(emptyList(), none)
+    assertEquals(checkedIn, filled)
+    assertEquals(before.level, filled.level)
+  }
+
+  /**
+   * The hidden events a widget has beside its own members: 1000 is every widget's modifier channel, 1001 is kept for back
+   * inside a window. The group locks do not record them, and `redwoodApiGenerate` writes any change into the XML, so they are
+   * pinned here. Add a line for a new one; never change one (docs/COMPATIBILITY_RULES.md).
+   */
+  @Test fun theHiddenEventTagsAreReserved() {
+    val reserved = mapOf(
+      "1000" to """name="modifierEvent" params="kotlin.Int"""",
+      "1001" to """name="windowBack"""",
+    )
+    assertEquals(1000, MODIFIER_EVENT_TAG)
+    val member = Regex("""<(?:event|property|children) tag="(\d{4,})" ([^>]*)""")
+    for (group in listOf("core", "coil", "material3-pickers", "material3-overlays")) {
+      val xml = File("../keliver-compose-$group-schema/keliver-api.xml").readText()
+      for (widget in xml.split("<widget ").drop(1)) {
+        val name = widget.substringBefore('>')
+        val hidden = member.findAll(widget).associate { it.groupValues[1] to it.groupValues[2] }
+        assertTrue(".Extra" in name || "1000" in hidden, "$group: $name has no modifierEvent")
+        for ((tag, text) in hidden) assertTrue(reserved[tag]?.let { text.startsWith(it) } == true, "$group: $name: tag $tag is not reserved for $text")
+      }
+      val lock = lockJson.decodeFromString(Lock.serializer(), File("$group.lock.json").readText())
+      assertEquals(emptyList(), lock.widgets.filterValues { e -> e.params.values.any { it >= 1000 } }.keys.toList())
+    }
   }
 
   /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
@@ -340,6 +454,8 @@ class ExtrasLockTest {
         "modifier:518:property:boundsTransform",
         // The platform commands' members, arguments and haptic codes (design §45.8).
         "modifier:522:property:commands",
+        // A ScrollState's remote object, as JSON text (design §45.9, extras level 12).
+        "modifier:524:property:state",
         // NF5 B4a: the reveal's answers and ack on the retained container (extras level 6).
         "widget:502:property:3",
         "widget:502:property:4",
@@ -364,7 +480,7 @@ class ExtrasLockTest {
     // The same shape with a NEW member is how the change is made: the level moves and the old line stays.
     val semantics = api.modifiers.getValue(511)
     val grown = withModifier(511, semantics.name, semantics.members + ("property:actions2" to ("actions2" to "kotlin.String")))
-    val defaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("actions2" to true)))
+    val defaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("actions2" to "\"\"")))
     val shapes = sourceShapes + ("ExtraSemantics" to (sourceShapes.getValue("ExtraSemantics") + ("actions2" to """[{"k":kind,"x":extra}]""")))
     val (next, none) = update(checkedIn, grown, defaults = defaults, shapes = shapes)
     assertEquals(emptyList(), none)
@@ -410,7 +526,7 @@ class ExtrasLockTest {
       """.trimIndent(),
     )
     assertEquals(
-      mapOf("ExtraFixture" to mapOf("plain" to false, "withText" to true, "lambda" to true, "lambdaNoDefault" to false, "generic" to false, "num" to true)),
+      mapOf("ExtraFixture" to mapOf("plain" to null, "withText" to "\"a = (b), c\"", "lambda" to "null", "lambdaNoDefault" to null, "generic" to null, "num" to "3")),
       parsed,
     )
   }
@@ -447,7 +563,24 @@ class ExtrasLockTest {
       return
     }
     // The freeze rehearsal (scripts/keliver-freeze-rehearsal.sh) reads this line to show the guard compared something.
-    println("extras lock compared with its frozen copy (level ${lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText()).level})")
-    assertEquals(emptyList(), checkExtrasAppendOnly(lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText()), checkedIn))
+    val frozen = lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText())
+    println("extras lock compared with its frozen copy (level ${frozen.level})")
+    assertEquals(emptyList(), checkExtrasAppendOnly(frozen, checkedIn))
+    assertEquals(emptyList(), modifierDefaultsGained(frozen, checkedIn))
+  }
+
+  /**
+   * Modifier members with a default that [frozen] required. A guest leaves out a member that equals its default, so a host built
+   * from [frozen] cannot decode the modifier, and no level moves.
+   */
+  private fun modifierDefaultsGained(frozen: ExtrasLock, now: ExtrasLock): List<String> = frozen.modifiers.flatMap { (tag, e) ->
+    e.members.filter { (k, m) -> !m.default && now.modifiers[tag]?.members?.get(k)?.default == true }.keys.map { "$tag $it" }
+  }
+
+  @Test fun aDefaultAddedAfterTheFreezeIsFound() {
+    val semantics = checkedIn.modifiers.getValue("511")
+    val block = semantics.members.getValue("property:block").copy(default = true)
+    val now = checkedIn.copy(modifiers = checkedIn.modifiers + ("511" to semantics.copy(members = semantics.members + ("property:block" to block))))
+    assertEquals(listOf("511 property:block"), modifierDefaultsGained(checkedIn, now))
   }
 }

@@ -44,6 +44,8 @@ import dev.keliver.compose.foundation.layout.mandatorySystemGesturesPadding
 import dev.keliver.compose.foundation.layout.navigationBarsPadding
 import dev.keliver.compose.foundation.layout.offset
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.paddingFrom
+import dev.keliver.compose.foundation.layout.paddingFromBaseline
 import dev.keliver.compose.foundation.layout.requiredHeight
 import dev.keliver.compose.foundation.layout.requiredHeightIn
 import dev.keliver.compose.foundation.layout.requiredSize
@@ -146,6 +148,8 @@ import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.window.DialogProperties
+import dev.keliver.compose.ui.window.PopupProperties
 import dev.keliver.compose.ui.zIndex
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
@@ -815,6 +819,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val enabled = a.bool("enabled") ?: (true)
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (IconButtonDefaults.outlinedShape)
       val colors = a.value("colors", dev.keliver.compose.material3.IconToggleButtonColors.Codec) ?: (IconButtonDefaults.outlinedIconToggleButtonColors())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.OutlinedIconToggleButton(
         checked = checked,
         onCheckedChange = a.action1("onCheckedChange"),
@@ -822,6 +827,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         enabled = enabled,
         shape = shape,
         colors = colors,
+        border = border,
         content = { slots.Render("content", null) },
       )
     }
@@ -830,6 +836,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (AssistChipDefaults.shape)
       val colors = a.value("colors", dev.keliver.compose.material3.ChipColors.Codec) ?: (AssistChipDefaults.assistChipColors())
       val elevation = if (a.has("elevation")) a.value("elevation", dev.keliver.compose.material3.ChipElevation.Codec) else (AssistChipDefaults.assistChipElevation())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.AssistChip(
         onClick = a.action0("onClick"),
         label = { slots.Render("label", null) },
@@ -840,6 +847,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
       )
     }
     "dev.keliver.compose.material3.ElevatedAssistChip#57" -> {
@@ -867,6 +875,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (FilterChipDefaults.shape)
       val colors = a.value("colors", dev.keliver.compose.material3.SelectableChipColors.Codec) ?: (FilterChipDefaults.filterChipColors())
       val elevation = if (a.has("elevation")) a.value("elevation", dev.keliver.compose.material3.SelectableChipElevation.Codec) else (FilterChipDefaults.filterChipElevation())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.FilterChip(
         selected = selected,
         onClick = a.action0("onClick"),
@@ -878,6 +887,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
       )
     }
     "dev.keliver.compose.material3.ElevatedFilterChip#59" -> {
@@ -907,6 +917,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (InputChipDefaults.shape)
       val colors = a.value("colors", dev.keliver.compose.material3.SelectableChipColors.Codec) ?: (InputChipDefaults.inputChipColors())
       val elevation = if (a.has("elevation")) a.value("elevation", dev.keliver.compose.material3.SelectableChipElevation.Codec) else (InputChipDefaults.inputChipElevation())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.InputChip(
         selected = selected,
         onClick = a.action0("onClick"),
@@ -919,6 +930,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
       )
     }
     "dev.keliver.compose.material3.SuggestionChip#61" -> {
@@ -926,6 +938,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (SuggestionChipDefaults.shape)
       val colors = a.value("colors", dev.keliver.compose.material3.ChipColors.Codec) ?: (SuggestionChipDefaults.suggestionChipColors())
       val elevation = if (a.has("elevation")) a.value("elevation", dev.keliver.compose.material3.ChipElevation.Codec) else (SuggestionChipDefaults.suggestionChipElevation())
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (dev.keliver.compose.foundation.HostDefaultBorderStroke)
       dev.keliver.compose.material3.SuggestionChip(
         onClick = a.action0("onClick"),
         label = { slots.Render("label", null) },
@@ -935,6 +948,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         shape = shape,
         colors = colors,
         elevation = elevation,
+        border = border,
       )
     }
     "dev.keliver.compose.material3.ElevatedSuggestionChip#62" -> {
@@ -1095,7 +1109,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         enabled = enabled,
         valueRange = valueRange,
         steps = steps,
-        onValueChangeFinished = a.action0("onValueChangeFinished"),
+        onValueChangeFinished = if (a.has("onValueChangeFinished")) a.action0("onValueChangeFinished") else null,
         colors = colors,
       )
     }
@@ -1784,6 +1798,36 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         )
       }
     }
+    "dev.keliver.compose.ui.window.Dialog#134" -> {
+      val properties = a.value("properties", dev.keliver.compose.ui.window.DialogPropertiesCodec) ?: (DialogProperties())
+      dev.keliver.compose.ui.window.Dialog(
+        onDismissRequest = a.action0("onDismissRequest"),
+        properties = properties,
+        content = { slots.Render("content", null) },
+      )
+    }
+    "dev.keliver.compose.ui.window.Popup#135" -> {
+      val alignment = a.value("alignment", dev.keliver.compose.ui.AlignmentCodec) ?: (Alignment.TopStart)
+      val offset = a.value("offset", dev.keliver.compose.ui.unit.IntOffsetSerializer) ?: (IntOffset(0, 0))
+      val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (PopupProperties())
+      dev.keliver.compose.ui.window.Popup(
+        alignment = alignment,
+        offset = offset,
+        onDismissRequest = if (a.has("onDismissRequest")) a.action0("onDismissRequest") else null,
+        properties = properties,
+        content = { slots.Render("content", null) },
+      )
+    }
+    "dev.keliver.compose.ui.window.Popup#136" -> {
+      val popupPositionProvider = a.value("popupPositionProvider", dev.keliver.compose.ui.window.PopupPositionProvider.Codec) ?: return a.missing("popupPositionProvider")
+      val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (PopupProperties())
+      dev.keliver.compose.ui.window.Popup(
+        popupPositionProvider = popupPositionProvider,
+        onDismissRequest = if (a.has("onDismissRequest")) a.action0("onDismissRequest") else null,
+        properties = properties,
+        content = { slots.Render("content", null) },
+      )
+    }
     else -> return false
   }
   return true
@@ -1804,7 +1848,10 @@ internal fun skippedGeneratedCore(type: String): String? = when (type) {
   "dev.keliver.compose.material3.OutlinedTextField#78" -> "remote state"
   "dev.keliver.compose.material3.SecureTextField#125" -> "remote state"
   "dev.keliver.compose.material3.OutlinedSecureTextField#126" -> "remote state"
+  "dev.keliver.compose.material3.TextField#131" -> "K11 event"
+  "dev.keliver.compose.material3.OutlinedTextField#132" -> "K11 event"
   "dev.keliver.compose.foundation.text.BasicTextField#81" -> "remote state"
+  "dev.keliver.compose.foundation.text.BasicTextField#133" -> "K11 event"
   "dev.keliver.compose.material3.WideNavigationRail#114" -> "remote state"
   "dev.keliver.compose.material3.carousel.HorizontalMultiBrowseCarousel#117" -> "lazy grid, pager or carousel"
   "dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel#118" -> "lazy grid, pager or carousel"
@@ -1925,6 +1972,12 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "waterfallPadding#92" -> m.waterfallPadding()
     "systemGesturesPadding#93" -> m.systemGesturesPadding()
     "mandatorySystemGesturesPadding#94" -> m.mandatorySystemGesturesPadding()
+    "alignByBaseline#102" -> scopes.find<dev.keliver.compose.foundation.layout.RowScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.alignByBaseline() }
+    "alignBy#103" -> run { val alignmentLine = return null; scopes.find<dev.keliver.compose.foundation.layout.RowScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.alignBy(alignmentLine = alignmentLine) } }
+    "paddingFromBaseline#104" -> run { val top = a.value("top", dev.keliver.compose.ui.unit.DpCodec) ?: (Dp.Unspecified); val bottom = a.value("bottom", dev.keliver.compose.ui.unit.DpCodec) ?: (Dp.Unspecified); m.paddingFromBaseline(top = top, bottom = bottom) }
+    "paddingFromBaseline#105" -> run { val top = a.value("top", dev.keliver.compose.ui.unit.TextUnitCodec) ?: (TextUnit.Unspecified); val bottom = a.value("bottom", dev.keliver.compose.ui.unit.TextUnitCodec) ?: (TextUnit.Unspecified); m.paddingFromBaseline(top = top, bottom = bottom) }
+    "paddingFrom#106" -> run { val alignmentLine = return null; val before = a.value("before", dev.keliver.compose.ui.unit.DpCodec) ?: (Dp.Unspecified); val after = a.value("after", dev.keliver.compose.ui.unit.DpCodec) ?: (Dp.Unspecified); m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) }
+    "paddingFrom#107" -> run { val alignmentLine = return null; val before = a.value("before", dev.keliver.compose.ui.unit.TextUnitCodec) ?: (TextUnit.Unspecified); val after = a.value("after", dev.keliver.compose.ui.unit.TextUnitCodec) ?: (TextUnit.Unspecified); m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) }
     else -> null
   }
 }

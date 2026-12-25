@@ -154,7 +154,11 @@ class CorpusEmitTest {
       // §46b (core level 35): the five overloads with `indication` have a required `interactionSource` no generated sample can pass:
       // exempt, none (the click panels are the same-source sample); the overloads with `role` and `onClickLabel` stay partial, and
       // `focusable` is partial now that its `interactionSource` crosses: 306 full, 16 partial.
-      listOf(306, 16, 0, 25),
+      // U76 (core level 36): the three TextFieldValue fields join, exempt (hand samples): 28 none.
+      // Dialog and the two Popups (core level 37, §55) join, full (3); a Popup takes a position provider, so the four
+      // TooltipDefaults.remember*PositionProvider factories are sampled in core now and no longer exempt: 313 full, 24 none.
+      // Baselines (core level 39, §52): alignByBaseline, alignBy, two paddingFromBaseline and two paddingFrom join (full): 319.
+      listOf(319, 16, 0, 24),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -162,7 +166,7 @@ class CorpusEmitTest {
     // two TimePickerDefaults.colors whose only consumer, TimeInput, moved to material3-pickers (SIZE_OPTIONS step 3).
     val none = rows.filter { it[2] == "none" }
     val snackbar = none.single { it[0] == "SnackbarHostState" }
-    assertTrue("rememberSnackbarHostState()" in snackbar[4], snackbar[4])
+    assertTrue("remember { SnackbarHostState() }" in snackbar[4] && "ContainersTest" in snackbar[4], snackbar[4])
     val colors = none.filter { it[0].startsWith("TimePickerDefaults.colors(") }
     assertEquals(2, colors.size, none.toString())
     assertTrue(colors.all { "material3-pickers" in it[4] }, colors.toString())
@@ -225,7 +229,7 @@ class CorpusEmitTest {
     // MS4-05b: no longer exempt; keliver-compose-coil-composeui's CoilSameSourceTest has a defaults and an explicit sample of each.
     val rows = rows(coil.report("coil"))
     assertEquals(listOf("full", "full"), rows.map { it[2] })
-    assertEquals(listOf("3", "2"), rows.map { it[3] }, "the painter-slots overload also has a failing-model sample (the error painter)")
+    assertEquals(listOf("6", "2"), rows.map { it[3] }, "the painter-slots overload also has a failing-model sample (the error painter) and three without a model (fallback)")
     assertTrue(rows.all { "CoilSameSourceTest" in it[4] }, "both rows name the test that holds their samples")
   }
 
@@ -394,13 +398,13 @@ class CorpusEmitTest {
     assertTrue("SwipeToDismissBoxValue.Settled" in swipe && "entries.first()" !in swipe.substringAfter("currentValue").substringBefore("\n\n"), swipe)
   }
 
-  /** Item 7: `SnackbarHostState()` in a guest is a compile error that names `rememberSnackbarHostState()`. */
+  /** Item 7: `DrawerState()` in a guest is a compile error that names `rememberDrawerState()`. */
   @Test fun constructingAProxyInAGuestIsAnErrorThatNamesItsFactory() {
     val remote = generatedText(core, "guest", "GeneratedRemote.kt")
-    val snackbar = remote.substringAfter("class SnackbarHostState(").substringBefore("\n}\n")
-    assertTrue("level = DeprecationLevel.ERROR" in snackbar.substringBefore("public constructor()"), snackbar)
-    assertTrue("Use `rememberSnackbarHostState()`" in snackbar, snackbar)
-    assertTrue("public constructor() : this(" in snackbar, snackbar)
+    val drawer = remote.substringAfter("class DrawerState(").substringBefore("\n}\n")
+    assertTrue("level = DeprecationLevel.ERROR" in drawer.substringBefore("public constructor()"), drawer)
+    assertTrue("Use `rememberDrawerState()`" in drawer, drawer)
+    assertTrue("public constructor() : this(" in drawer, drawer)
   }
 
   /** Each constructor stub names the factory that really returns that proxy, and the factory builds it through the primary constructor. */
@@ -413,12 +417,17 @@ class CorpusEmitTest {
       val remote = file.readText()
       val messages = Regex("Keliver: `(\\w+)\\(\\)` cannot be constructed in a guest.*?Use `(\\w+)\\(\\)`").findAll(remote).map { it.groupValues[1] to it.groupValues[2] }.toList()
       total += messages.size
+      // A factory the config lists in `handWrittenFactories` is in a hand-written file of the same package (DatePickers.kt).
+      val byHand = file.parentFile.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && !it.name.startsWith("Generated") }.map { it.readText() }
       for ((cls, factory) in messages) {
-        assertTrue(Regex("public fun $factory\\(.*\\): $cls \\{").containsMatchIn(remote), "$cls: `$factory` is not its factory (${file.name})")
-        assertTrue("return remember(remote) { $cls(remote) }" in remote, "$cls: the factory constructs through the primary constructor")
+        val declaration = Regex("public fun $factory\\([^{]*\\): $cls \\{")
+        val source = (listOf(remote) + byHand).firstOrNull { declaration.containsMatchIn(it) }
+        assertTrue(source != null, "$cls: `$factory` is not its factory (${file.name})")
+        assertTrue("return remember(remote) { $cls(remote) }" in source, "$cls: the factory constructs through the primary constructor")
       }
     }
-    assertEquals(17, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
+    // Not SnackbarHostState: its constructor is public in Compose, and the guest's works (§53).
+    assertEquals(16, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
   }
 
   /** Item 11: a factory argument that was not sent and has no default (a Boolean `enabled`) still runs Compose's factory. */

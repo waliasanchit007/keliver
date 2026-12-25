@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
 import dev.keliver.compose.RedwoodComposition
 import dev.keliver.ui.Density
@@ -50,9 +51,11 @@ public fun RedwoodContent(
   content: @Composable () -> Unit,
 ) {
   // If the provider or content change, reset any assumption about the rendered size.
-  var viewportSize: Size? by remember(widgetSystem, content) { mutableStateOf(null) }
+  var measuredSize: Size? by remember(widgetSystem, content) { mutableStateOf(null) }
 
   val density = LocalDensity.current
+  val settings = deviceSettings()
+  val viewportSize = measuredSize ?: unmeasuredViewportSize()
   val uiConfiguration = UiConfiguration(
     darkMode = isSystemInDarkTheme(),
     safeAreaInsets = safeAreaInsets(),
@@ -63,6 +66,9 @@ public fun RedwoodContent(
       LayoutDirection.Rtl -> RedwoodLayoutDirection.Rtl
     },
     fontScale = density.fontScale.toDouble(),
+    languageTags = settings.languageTags,
+    is24Hour = settings.is24Hour,
+    motionDurationScale = settings.motionDurationScale,
   )
   val uiConfigurations = remember { MutableStateFlow(uiConfiguration) }
   LaunchedEffect(uiConfiguration) {
@@ -93,8 +99,11 @@ public fun RedwoodContent(
 
   Box(
     modifier = modifier.onSizeChanged { size ->
-      viewportSize = with(Density(density.density.toDouble())) {
-        Size(size.width.toDp().value.redwoodDp, size.height.toDp().value.redwoodDp)
+      // A measure with no width or no height (nothing is drawn yet) is not the content's size.
+      if (size.width > 0 && size.height > 0) {
+        measuredSize = with(Density(density.density.toDouble())) {
+          Size(size.width.toDp().value.redwoodDp, size.height.toDp().value.redwoodDp)
+        }
       }
     },
   ) {
@@ -104,3 +113,20 @@ public fun RedwoodContent(
 
 @Composable
 internal expect fun platformOnBackPressedDispatcher(): OnBackPressedDispatcher
+
+/**
+ * The viewport until the content has been measured: the window's size, so that a composition never reads a size of 0 first.
+ * Null only where the platform does not know a size yet.
+ */
+@Composable
+private fun unmeasuredViewportSize(): Size? {
+  val container = LocalWindowInfo.current.containerSize
+  if (container.width <= 0 || container.height <= 0) return platformScreenSize()
+  val density = LocalDensity.current
+  return with(Density(density.density.toDouble())) {
+    Size(container.width.toDp().value.redwoodDp, container.height.toDp().value.redwoodDp)
+  }
+}
+
+/** The screen's size where the window has none yet (iOS, before its first layout); null elsewhere. */
+internal expect fun platformScreenSize(): Size?

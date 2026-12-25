@@ -34,6 +34,8 @@ class GeneratedCorpusIngestTest {
     // mutate local state), every row a known limit of the grammar: see the PR body.
     "M3HiddenField.kt" to listOf("M3HiddenField"),
     "M3InputsMore.kt" to listOf("M3StringFields", "M3NoopField"),
+    // U76: the text fields that hold a TextFieldValue (stateful, like M3InputsMore: every row a known limit of the grammar).
+    "M3ValueFields.kt" to listOf("M3ValueFields", "M3PhoneField", "M3MentionField", "M3SelectAllOnFocus"),
     "M3InputsPanel.kt" to listOf("M3InputsPanel"),
     "SampleCard.kt" to listOf("SampleCard"),
     "SampleOrders.kt" to listOf("SampleOrders"),
@@ -66,7 +68,7 @@ class GeneratedCorpusIngestTest {
     // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
     // MS4-18 remainder: onDismiss, initialValue, the styled drawer items, the guest indicator (colours; a branching one).
     "ContainersPanel.kt" to listOf(
-      "M3DrawerCommands", "M3SnackbarCommands", "M3SnackbarDismissed", "M3SwipeToDismiss", "M3SwipeToDismissCallback", "M3SwipeToDismissInitial",
+      "M3DrawerCommands", "M3SnackbarCommands", "M3SnackbarBeforeItsHost", "M3SnackbarDismissed", "M3SwipeToDismiss", "M3SwipeToDismissCallback", "M3SwipeToDismissInitial",
       "M3DrawerItemStyled", "M3DrawerItemIcons", "M3DrawerItemPlain", "M3PullToRefresh", "M3PullToRefreshIndicator", "M3PullToRefreshBranching", "M3ScaffoldComplete",
     ),
     // MS4-17b: scope-receiving widgets (segmented buttons, a navigation bar's items) and the tooltips.
@@ -145,8 +147,12 @@ class GeneratedCorpusIngestTest {
       // Window insets (design §46): the 18 inset modifiers join (+18 functions) and every widget's explicit `windowInsets` / `contentWindowInsets`
       // argument is kept as written (`keptInsets`, like a brush), so the samples that carry one still bind: +54 widgets, no new raw row.
       // consumeWindowInsets(PaddingValues) joins: +1 function, its samples +3 widgets.
-      // §46b: + the two `combinedClickable` samples; their `{ }` and `Role` causes are those of the other click samples.
-      functions = 482,
+      // §46b: + the two `combinedClickable` samples; their `{ }` and `Role` causes are those of the other click samples (50 -> 52).
+      // Dialog and Popup join (design §55): + 10 functions and 28 widgets. Four explicit samples stay RawCode on known causes: a Dialog's
+      // `onDismissRequest = { }` is not an action (151 -> 153), and a Popup that passes everything matches neither overload (52 -> 54: its
+      // `offset`, an IntOffset, is not in the value table, or the same `{ }`).
+      // Baselines (§52): + the ten samples of alignByBaseline, alignBy, paddingFromBaseline and paddingFrom: 30 widgets, no new RawCode.
+      functions = 502,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
@@ -162,12 +168,12 @@ class GeneratedCorpusIngestTest {
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
       // MS4-29 (slot parameter): Scaffold's two samples (S286, S287) read their `{ padding -> Column(Modifier.padding(padding)) { … } }`
       // content: widgets 1093 -> 1101, "is outside the Compose ingest subset" 2 -> 0.
-      widgets = 1207,
+      widgets = 1265,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
-        "is not an action" to 151,
+        "is not an action" to 153,
         "is not in the ED0 value table" to 2,
-        "matches no generated overload" to 52,
+        "matches no generated overload" to 54,
         "other: `AnimatedContent(…)` is `dev.keliver.compose.animation.AnimatedContent`, which the generated catalog does not include" to 2,
         "other: `Crossfade(…)` is `dev.keliver.compose.animation.Crossfade`, which the generated catalog does not include" to 2,
       ),
@@ -177,7 +183,8 @@ class GeneratedCorpusIngestTest {
     "GeneratedCorpusPickers.kt" to Totals(
       // MS4-29c: the picker states (`rememberTimePickerState()` …) are `remember<X>State` code references: 14 fewer rows.
       functions = 18,
-      widgets = 18,
+      // MS4-08: the two explicit date picker samples pass their `title` and `headline` (a slot and its Text each): 18 -> 26.
+      widgets = 26,
       raws = mapOf(
         "is not an action" to 4,
       ),
@@ -195,7 +202,8 @@ class GeneratedCorpusIngestTest {
       // MS4-17h2 on top: + `exposedDropdownSize`'s two samples (an `onExpandedChange = { }` is not an action).
       functions = 38,
       // MS4-29 (slot parameter): BottomSheetScaffold's two samples (S005, S006) read their `{ padding -> … }` content: 118 -> 126.
-      widgets = 126,
+      // MS4-08: the explicit one passes its `sheetDragHandle` (a slot and its Text): 128.
+      widgets = 128,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
         "is not an action" to 25,

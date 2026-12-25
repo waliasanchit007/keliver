@@ -21,6 +21,20 @@ export class Relay {
     if (!r.ok) throw new Error(`relay POST /active: ${r.status}`);
   }
 
+  /**
+   * Why the document of [query] (`project=…&screen=…` or `&component=…`) is not in its file yet,
+   * or null. The relay writes ~400 ms after an edit, and its `writeBack` names the version it wrote
+   * (or refused).
+   */
+  async unwritten(query) {
+    const r = await fetch(`${this.base}/source?${query}`);
+    if (r.status === 404) return null; // the document is gone
+    if (!r.ok) throw new Error(`relay GET /source?${query}: ${r.status}`);
+    const { version, writeBack } = await r.json();
+    if (version === 0 || writeBack?.version >= version) return null;
+    return `the relay has not written version ${version} of ${query} (written: ${writeBack?.version ?? 'none'})`;
+  }
+
   /** The screen's document as a plain tree: { handle, type, props: {name: literal|{bind}}, children }. */
   async doc(screen, project = 'default') {
     return this.tree(`/doc?project=${project}&screen=${screen}`);
@@ -64,7 +78,43 @@ export function nodes(tree) {
 }
 
 export class Editor {
-  constructor(page, { url, relay }) { this.page = page; this.url = url; this.relay = relay; }
+  constructor(page, { url, relay }) {
+    this.page = page; this.url = url; this.relay = relay;
+    this.docs = new Set(); // the documents this test's page edited, as relay queries (kept across reloads)
+  }
+
+  /**
+   * Waits until the editor's edits are finished: the page has no request in flight (an edit is
+   * sent as it is committed, so none is then on its way) and the relay has written each document
+   * the page edited to its file. Those two states end a write-back; no fixed sleep does.
+   */
+  async settle({ timeout = 15000 } = {}) {
+    const end = Date.now() + timeout;
+    for (;;) {
+      const why = await this.busy();
+      if (!why) return;
+      if (Date.now() > end) throw new Error(`the editor's edit never settled: ${why}`);
+      await sleep(50);
+    }
+  }
+
+  /** Why the edits are not finished yet, or null. */
+  async busy() {
+    const page = await this.page.eval('window.__e2e ? { inFlight: window.__e2e.inFlight, docs: [...window.__e2e.docs] } : null');
+    page?.docs.forEach((d) => this.docs.add(d));
+    if (page?.inFlight) return `${page.inFlight} request(s) of the page in flight`;
+    for (const query of this.docs) {
+      const why = await this.relay.unwritten(query);
+      if (why) return why;
+    }
+    return null;
+  }
+
+  /** Clicks Undo until it is disabled (at most [max] times), each step finished before the next. */
+  async undoAll(max = 6) {
+    await this.settle(); // until an edit's reply arrives, Undo is still disabled
+    for (let i = 0; i < max && !(await this.undoRedo()).undo.disabled; i++) await this.clickUndo();
+  }
 
   /** Opens the editor on [screen] and waits until the outline lists it and the canvas has drawn [readyColor]. */
   async open(screen, { readyColor } = {}) {
@@ -216,8 +266,8 @@ export class Editor {
     })()`);
   }
 
-  async clickUndo() { await this.clickOn('.topbar button', 'Undo'); }
-  async clickRedo() { await this.clickOn('.topbar button', 'Redo'); }
+  async clickUndo() { await this.clickOn('.topbar button', 'Undo'); await this.settle(); }
+  async clickRedo() { await this.clickOn('.topbar button', 'Redo'); await this.settle(); }
 
   /** The save pill's text ("Saved", "Change refused", …). */
   async pill() {

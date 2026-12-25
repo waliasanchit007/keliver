@@ -18,6 +18,7 @@
 package dev.keliver.calls.runtime
 
 import androidx.compose.runtime.Immutable
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,6 +40,7 @@ public annotation class InternalCallApi
  *
  * Wire: `{"call":12,"args":{"size":8}}`, and `{"call":40,"on":{"call":7},"args":{…}}` with a receiver.
  */
+@KeliverGeneratedApi
 @Immutable
 public class CallRecord(
   public val tag: Int,
@@ -82,6 +84,7 @@ public fun doubleWire(d: Double): JsonElement = when {
 }
 
 /** A guest value that is a recorded call. */
+@KeliverGeneratedApi
 public interface CallRecorded {
   @InternalCallApi public val call: CallRecord
 
@@ -103,6 +106,7 @@ public fun CallRecorded.readValues(what: String): Map<String, Any?> = fieldValue
  * same arguments. `TextStyle()` and `TextStyle(color = Color.Unspecified)` are not equal here, though
  * they are in Compose (an explicit default is sent); see docs/COMPOSE_GENERIC_MECHANISMS.md §1.1.
  */
+@KeliverGeneratedApi
 @Immutable
 public abstract class CallValue @InternalCallApi constructor(
   call: CallRecord,

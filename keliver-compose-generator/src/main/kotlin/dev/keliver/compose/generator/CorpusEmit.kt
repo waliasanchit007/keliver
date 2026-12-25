@@ -65,8 +65,8 @@ class CorpusEmitter(
       "PagerState" -> arg("rememberPagerState { 3 }", "$pkg.rememberPagerState")
       "CarouselState" -> arg("rememberCarouselState { 5 }", "$pkg.rememberCarouselState")
       "DrawerState" -> arg("rememberDrawerState(DrawerValue.Closed)", "$pkg.rememberDrawerState", "androidx.compose.material3.DrawerValue")
-      // Compose has no remember function for it (`remember { SnackbarHostState() }`); the guest's proxy has one of its own.
-      "SnackbarHostState" -> null
+      // Compose has no remember function for it: a screen remembers the public constructor, in the guest as in Compose.
+      "SnackbarHostState" -> arg("remember { SnackbarHostState() }", "$pkg.SnackbarHostState", "androidx.compose.runtime.remember")
       "SheetState" -> arg("rememberModalBottomSheetState()", "$pkg.rememberModalBottomSheetState")
       else -> arg("remember$name()", "$pkg.remember$name")
     }
@@ -321,6 +321,9 @@ class CorpusEmitter(
       "kotlin.Char" -> arg("'*'")
       // MS4-18 slice 2: Scaffold's floating action button position (a call record of the values lock).
       "androidx.compose.material3.FabPosition" -> arg("FabPosition.Center", "androidx.compose.material3.FabPosition")
+      // §52: the lines `alignBy` and `paddingFrom` take (call records of the values lock).
+      "androidx.compose.ui.layout.AlignmentLine", "androidx.compose.ui.layout.HorizontalAlignmentLine" ->
+        arg("FirstBaseline", "androidx.compose.ui.layout.FirstBaseline")
       // MS4-17h (§40): call records a `*Defaults` factory's and a scoped modifier's argument take.
       "androidx.compose.material3.TooltipAnchorPosition" -> arg("TooltipAnchorPosition.Above", "androidx.compose.material3.TooltipAnchorPosition")
       "androidx.compose.material3.ExposedDropdownMenuAnchorType" ->
@@ -328,6 +331,18 @@ class CorpusEmitter(
       "androidx.compose.ui.text.input.VisualTransformation" -> arg("PasswordVisualTransformation()", "androidx.compose.ui.text.input.PasswordVisualTransformation")
       "androidx.compose.foundation.text.input.TextFieldLineLimits" ->
         arg("TextFieldLineLimits.SingleLine", "androidx.compose.foundation.text.input.TextFieldLineLimits")
+      // A dialog wider than the platform's own, a menu or popup that takes the focus, a popup moved from its alignment.
+      "androidx.compose.ui.window.DialogProperties" ->
+        arg(
+          if (p.defaultText == "DialogProperties()") "DialogProperties(usePlatformDefaultWidth = false)" else "DialogProperties()",
+          "androidx.compose.ui.window.DialogProperties",
+        )
+      "androidx.compose.ui.window.PopupProperties" ->
+        arg(
+          if (p.defaultText == "PopupProperties()") "PopupProperties(focusable = true)" else "PopupProperties(focusable = false)",
+          "androidx.compose.ui.window.PopupProperties",
+        )
+      "androidx.compose.ui.unit.IntOffset" -> arg("IntOffset(8, 4)", "androidx.compose.ui.unit.IntOffset")
       // MS4-17d: IME-action handlers, bound to the widget.
       "androidx.compose.foundation.text.KeyboardActions" -> arg("KeyboardActions(onDone = { })", "androidx.compose.foundation.text.KeyboardActions")
       "androidx.compose.foundation.text.input.KeyboardActionHandler" ->
@@ -446,6 +461,11 @@ class CorpusEmitter(
   private fun label(decl: DeclInfo): String = decl.spec.substringAfterLast('.').let { s -> ((decl.owner ?: decl.widgetReceiver?.simpleName)?.let { "$it." } ?: "") + decl.name + s.substringAfter('(', "").let { "($it" } }
     .replace("androidx.compose.", "")
 
+  /** Whether a call without the optional parameters fits [other] as well: the same name and parameters, optional ones of other types. */
+  private fun DeclInfo.twinOf(other: DeclInfo): Boolean = pkg == other.pkg && name == other.name && owner == other.owner && receiver == other.receiver &&
+    params.any { it.hasDefault } && params.size == other.params.size &&
+    params.zip(other.params).all { (a, b) -> a.name == b.name && a.hasDefault == b.hasDefault && (a.hasDefault || a.type == b.type) }
+
   /** The sample of [decl] with [params] as arguments; null with the reason when it cannot be written. */
   private fun write(decl: DeclInfo, mode: String, wanted: List<Classified>, extraImports: Set<String> = emptySet(), override: Map<String, Arg> = emptyMap()): Pair<Sample?, String> {
     val args = mutableListOf<Pair<String, Arg>>()
@@ -498,7 +518,10 @@ class CorpusEmitter(
       // Design §46: a widget's `interactionSource` has no value a sample could write (InteractionSourceTest covers it).
       val crossing = p.params.filter { it.kind != ParamKind.DROP && !(it.kind == ParamKind.CONST && p.decl.kind == DeclKind.WIDGET) }
       val required = crossing.filter { !it.param.hasDefault }
-      val (defaults, why) = write(decl, "defaults", required)
+      // Two overloads that differ in the type of their optional parameters only (`paddingFrom` in Dp and in TextUnit, §52): a call with
+      // the required ones alone fits both, in Compose too, so the defaults sample gives the first optional one.
+      val needed = if (generated.any { it.decl !== decl && it.decl.twinOf(decl) }) required + crossing.first { it.param.hasDefault } else required
+      val (defaults, why) = write(decl, "defaults", needed)
       if (defaults == null) {
         rows += Row(api, kind, Support.NONE, emptyList(), why)
         continue

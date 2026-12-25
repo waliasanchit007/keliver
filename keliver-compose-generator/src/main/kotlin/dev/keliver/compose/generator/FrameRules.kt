@@ -179,8 +179,8 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       val c = generated.firstOrNull { it.decl.spec == o.spec && it.decl.kind == DeclKind.WIDGET }
         ?.params?.firstOrNull { it.kind == ParamKind.VALUE && it.param.name == o.param }
       require(c != null) { "${config.group}.json frameRules: a replayEmpty entry names no generated widget parameter: ${o.spec}#${o.param}" }
-      require((c.param.type.fq == "kotlin.String" || c.param.type.fq == TEXT_FIELD_STATE) && !c.param.type.nullable) {
-        "${config.group}.json frameRules: a replayEmpty entry names a non-null String or TextFieldState: ${o.spec}#${o.param}"
+      require((c.param.type.fq == "kotlin.String" || c.param.type.fq == TEXT_FIELD_STATE || TypeMap.isTextFieldValue(c.param.type)) && !c.param.type.nullable) {
+        "${config.group}.json frameRules: a replayEmpty entry names a non-null String, TextFieldValue or TextFieldState: ${o.spec}#${o.param}"
       }
       require(rules.exceptions.none { it.spec == o.spec && it.notReplayable }) {
         "${config.group}.json frameRules: ${o.spec} has a replayEmpty entry and is also off @Replayable"
@@ -226,6 +226,9 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
   /** The annotation of wire bookkeeping (`…IsDefault`, an event handle, a window count), or "". */
   fun bookkeepingAnnotation(): String = if (rules == null) "" else "${use("NotData")} "
 
+  /** The annotation of layout numbers written as a text (a list's `LazyRuns`): `@StyleToken`, since a String cannot be `@NotData`; or "". */
+  fun layoutCodeAnnotation(): String = if (rules == null) "" else "${use("StyleToken")} "
+
   /** `@NeverCached` with a trailing space, or "" without frame rules (a field the config replays empty: its answered count). */
   fun neverCachedAnnotation(): String = if (rules == null) "" else "${use("NeverCached")} "
 
@@ -258,6 +261,7 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
           (p.decl.kind != DeclKind.WIDGET && (it.kind == ParamKind.EVENT || it.defaultCase == DefaultCase.EXPRESSION))
       }
       if (bookkeeping) bookkeepingAnnotation()
+      if (p.decl.kind == DeclKind.WIDGET && requestParam(p.params) != null) neverCachedAnnotation()
       val reports = p.decl.kind == DeclKind.WIDGET &&
         p.wire.any { c ->
           c.kind == ParamKind.LAZY ||
@@ -285,9 +289,14 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     return when {
       t.fq == TypeMap.IMAGE_MODEL -> "Url" // a nullable String in the schema
       t.fq == "kotlin.String" -> ""
+      // U76: a text field's value (text, selection, composition) is as typed text: the config's replayEmpty row for the field decides.
+      TypeMap.isTextFieldValue(t) -> ""
       // MS4-17e: a `Char` is a string to the recorder's Shell (it replaces a String-bearing property's text and asks the widget for its
       // lines), and the only one is the secure fields' mask glyph: a style (`textObfuscationCharacter`), never typed text, so kept.
       t.fq == "kotlin.Char" -> "StyleToken"
+      // §45.9: a list's state wire also carries the fields the screen reads (a remote object's wire: the guest's generated id, the tags
+      // read, never text), so it holds strings and is `@StyleToken`, kept by `Shell`, as the grids' `state` is.
+      t.fq == LAZY_LIST_STATE -> "StyleToken"
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
       // MS4-36: a call record names a Compose call by its class and arguments (a position, an anchor type):
       // style, kept by Shell. A per-frame binding (a `() -> Float` the host evaluates) travels as one JSON form
@@ -350,6 +359,10 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.foundation.text.input.TextFieldLineLimits",
       "androidx.compose.foundation.text.KeyboardActions",
       "androidx.compose.foundation.text.input.KeyboardActionHandler",
+      // A window's rules (booleans) and a popup's offset (two numbers). The windows themselves are never replayed.
+      "androidx.compose.ui.window.DialogProperties",
+      "androidx.compose.ui.window.PopupProperties",
+      "androidx.compose.ui.unit.IntOffset",
     )
 
     const val TOGGLEABLE_STATE = "androidx.compose.ui.state.ToggleableState"

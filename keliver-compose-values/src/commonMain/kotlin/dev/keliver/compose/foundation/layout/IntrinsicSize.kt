@@ -29,6 +29,7 @@ import kotlinx.serialization.json.jsonPrimitive
 @Serializable(with = IntrinsicSizeCodec::class)
 public enum class IntrinsicSize { Min, Max }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object IntrinsicSizeCodec : JsonCodec<IntrinsicSize>("dev.keliver.compose.IntrinsicSize") {
   override fun harmless(): IntrinsicSize = IntrinsicSize.Min
   override fun toJson(value: IntrinsicSize): JsonElement = JsonPrimitive(value.name)

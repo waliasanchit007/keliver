@@ -76,10 +76,43 @@ class ValuesConfig(
    * `AnnotatedString` is the hand-written one, which this producer cannot take).
    */
   val widgetAliasSkip: Set<String> = emptySet(),
-)
+  /**
+   * Mirrored interfaces a screen may only take from Compose's own producers, each with what to do instead. Implementing one
+   * is a compile error with that message (`@SubclassOptInRequired`, as `NestedScrollConnection` has), and so is the
+   * lambda form of a `fun interface` that is a widget alias (`VisualTransformation { text -> … }`).
+   */
+  val notImplementable: Map<String, String> = emptyMap(),
+  /**
+   * `<lock key>#<parameter>` to the default the generator uses instead of Compose's text: the one the lock records, where Compose
+   * changed the value (DefaultsLock.kt: a default never changes).
+   */
+  val defaultOverrides: Map<String, String> = emptyMap(),
+  /** `<lock key>#<parameter>` to Compose's new text, where that is the recorded default written differently ([Config.sameDefaults]). */
+  val sameDefaults: Map<String, String> = emptyMap(),
+  /**
+   * Mirrored types a screen names though no widget alias has them (`Matrix`, which `Path.transform` takes), each with the reason: with
+   * [widgetAliases], the types that do not get Keliver's marker ([CallRecordEmitter.screenTypes]).
+   */
+  val screenTypes: Map<String, String> = emptyMap(),
+) {
+  internal val defaultsRecord = DefaultsRecord(sameDefaults)
+  private val appliedOverrides = mutableSetOf<String>()
+
+  /** [defaults] of the declaration [key] with its [defaultOverrides]. */
+  fun withOverrides(key: String, defaults: Map<String, String?>): Map<String, String?> = defaults.mapValues { (p, text) ->
+    defaultOverrides["$key#$p"]?.also { appliedOverrides += "$key#$p" } ?: text
+  }
+
+  /** The [defaultOverrides] and [sameDefaults] the generation from this config did not need. */
+  fun defaultsProblems(): List<String> =
+    (defaultOverrides.keys - appliedOverrides).sorted().map { "defaultOverrides: no parameter matches $it" } + defaultsRecord.problems()
+}
 
 /** The values' file of widget-API aliases (MS4-17d), in each `dev.keliver.compose.…` package that has one. */
 const val GENERATED_CALL_ALIASES = "GeneratedCallAliases.kt"
+
+/** The marker of what only generated code and Keliver's runtime name (keliver-compose-values): an error in a screen. */
+const val GENERATED_API = "@dev.keliver.compose.wire.KeliverGeneratedApi"
 
 /** What one generation produced and what it left out, for the PR body and the tests. */
 class ValuesReport(
@@ -92,6 +125,8 @@ class ValuesReport(
   val rejected: Map<String, List<String>>,
   /** Lock entries Compose hid whose replay goes through the visible successor. */
   val aliases: Int = 0,
+  /** The mirrored types without Keliver's marker, each with why a screen reaches it ([CallRecordEmitter.screenTypes]). */
+  val screenTypes: Map<String, String> = emptyMap(),
 ) {
   /** The report as a checked-in file (values.report.md): what crosses, and why the rest does not. */
   fun text(): String = buildString {
@@ -101,6 +136,12 @@ class ValuesReport(
     appendLine()
     appendLine("- $types mirrored types, $producers producers (constructors, factories, constants), $members receiver members, $aliases hidden overloads kept through their successors")
     appendLine("- $readableProperties readable constructor-backed properties; $propertyStubs property error stubs (computed by Compose on the host)")
+    appendLine()
+    appendLine("## What a screen names (${screenTypes.size})")
+    appendLine()
+    appendLine("The mirrored types without `@KeliverGeneratedApi`. Every other one has the marker, as its top-level producers have: a screen uses `dev.keliver.compose`'s own type of that name.")
+    appendLine()
+    for ((type, why) in screenTypes.toSortedMap()) appendLine("- `$type`: $why")
     appendLine()
     appendLine("## Does not cross")
     for ((reason, what) in rejected.toSortedMap()) {
@@ -246,6 +287,9 @@ class CallRecordEmitter(
   private fun guestFq(fq: String) = guestPkg(packageOf(fq)) + "." + fq.removePrefix(packageOf(fq) + ".")
 
   private fun simpleOf(fq: String) = fq.removePrefix(packageOf(fq) + ".")
+
+  /** The opt-in marker of a type in [ValuesConfig.notImplementable], beside its mirror. */
+  private fun guestImplementationMarker(fq: String) = guestPkg(packageOf(fq)) + ".KeliverGuest" + simpleOf(fq)
 
   private fun guestType(t: KmType, forceNullable: Boolean = false): String {
     val fq = fqOf(t)!!
@@ -430,9 +474,14 @@ class CallRecordEmitter(
     // A data class's synthesized `copy` has no source: its defaults are "keep the receiver's value".
     if (found == null && c.params.filter { it.declaresDefaultValue }.all { copyRead(c, it) != null }) return true
     val (d, imp) = found ?: return false.also { reject("default expressions not found in the sources", c.key) }
-    c.defaults = d
+    c.defaults = cfg.withOverrides(c.key, d)
     c.imports = imp
     return true
+  }
+
+  /** The defaults the lock records of [c]'s parameters that travel; `copy`'s keep the receiver's value ([copyRead]). */
+  private fun lockedDefaults(c: Cand): Map<String, String> = c.params.filter { it.declaresDefaultValue && supported(it.valueType) }.associate { p ->
+    p.name to if (copyRead(c, p) != null) "this.${p.name}" else c.defaults[p.name] ?: error("${c.key}: no default text for ${p.name}")
   }
 
   /** The defaulted, carried parameters whose default text cannot be evaluated at the host's call site (design §5's presence split). */
@@ -445,14 +494,18 @@ class CallRecordEmitter(
    * `copy`'s defaults are "keep the receiver's value" (`color: Color = this.spanStyle.color`, which
    * names a member the host's call site cannot see). A public property of the receiver with the
    * parameter's name and type says the same thing, so the host reads that instead of splitting on
-   * 24 parameters. CallRecordsTest compares such a copy with Compose's own.
+   * 24 parameters. CallRecordsTest compares such a copy with Compose's own. Not for a parameter
+   * `copy` does not keep ([defaultsToNull]).
    */
   private fun copyRead(c: Cand, p: KmValueParameter): String? {
-    if (c.kind != Kind.MEMBER || c.name != "copy" || !p.declaresDefaultValue) return null
+    if (c.kind != Kind.MEMBER || c.name != "copy" || !p.declaresDefaultValue || defaultsToNull(c, p)) return null
     val owner = index.classes[c.typeFq ?: return null] ?: return null
     val prop = owner.properties.firstOrNull { it.name == p.name && it.visibility == Visibility.PUBLIC && it.receiverParameterType == null } ?: return null
     return if (typeText(prop.returnType) == typeText(p.type)) "(on as ${c.typeFq}).${p.name}" else null
   }
+
+  /** Compose's default is a literal `null`: `KeyboardOptions.copy(showKeyboardOnFocus: Boolean? = null)` clears what the receiver had. */
+  private fun defaultsToNull(c: Cand, p: KmValueParameter): Boolean = p.declaresDefaultValue && c.defaults[p.name]?.trim() == "null"
 
   /** The guest's signature, for telling apart two Compose overloads that coincide once unsupported parameters are dropped. */
   private fun guestSig(c: Cand): String =
@@ -578,7 +631,7 @@ class CallRecordEmitter(
       supported(p.type) &&
       (copyRead(c, p) != null || (c.defaults[p.name]?.trim() ?: "?") != "null")
 
-  /** The guest's sentinel expression for [p], or null when [p] has no explicit-null/not-passed ambiguity (or its type has no sentinel, see [unreachableNull]). */
+  /** The guest's sentinel expression for [p], or null when [p] has no explicit-null/not-passed ambiguity (or its type has no sentinel, see [nullByOverload]). */
   private fun sentinelOf(c: Cand, p: KmValueParameter): String? {
     if (!nullableWithDefault(c, p)) return null
     val fq = fqOf(p.type) ?: return null
@@ -596,8 +649,19 @@ class CallRecordEmitter(
   /** "p is passed" in the guest. */
   private fun passed(c: Cand, p: KmValueParameter): String = sentinelOf(c, p)?.let { "${p.name} ${if (fqOf(p.type) == "kotlin.String") "!=" else "!=="} $it" } ?: "${p.name} != null"
 
-  /** The guest's parameters (supported types only) and the statements that record them. */
-  private fun guestParams(c: Cand): Guest {
+  /**
+   * MS4-08: the parameters of a member whose explicit `null` no guest value can say (`KeyboardOptions.copy(autoCorrectEnabled: Boolean?)`:
+   * a `Boolean` has no sentinel). [memberFun] writes one overload per combination of them that is passed, each of which requires the
+   * ones it names, so the call itself says "not passed" and an argument that is null is recorded as JSON null. At most two (2^n overloads).
+   */
+  private fun nullByOverload(c: Cand): List<KmValueParameter> =
+    c.params.filter { supported(it.valueType) && nullableWithDefault(c, it) && sentinelOf(c, it) == null }.takeIf { it.size <= 2 }.orEmpty()
+
+  /**
+   * The guest's parameters (supported types only) and the statements that record them. [byOverload]: the parameters each overload either
+   * has or has not ([nullByOverload]); [required]: those this one has.
+   */
+  private fun guestParams(c: Cand, byOverload: List<KmValueParameter> = emptyList(), required: List<KmValueParameter> = emptyList()): Guest {
     val params = c.params
     val decl = mutableListOf<String>()
     val body = mutableListOf<String>()
@@ -605,6 +669,13 @@ class CallRecordEmitter(
     for (p in params) {
       val t = p.valueType
       if (!supported(t)) continue
+      if (p in byOverload) {
+        if (p !in required) continue
+        carried += p
+        decl += "${p.name}: ${guestType(t)}"
+        body += "put(\"${p.name}\", ${p.name}?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull)"
+        continue
+      }
       carried += p
       val sentinel = sentinelOf(c, p)
       if (nullableWithDefault(c, p) && sentinel == null) unreachableNull += "${c.key} · ${p.name}: ${typeText(p.type)}"
@@ -726,15 +797,51 @@ class CallRecordEmitter(
     }
   }
 
+  /**
+   * The mirrored types a screen reaches, each with why. They, and what makes them, go without [GENERATED_API]: the compiler asks for a
+   * marker's opt-in where a call's receiver, result or parameter TYPE has it, so one marked type in reach would be an opt-in in a screen.
+   *
+   * The roots are the types the widget API has an alias of and [ValuesConfig.screenTypes] (which the recorded scopes' members are checked
+   * against, [RecordedScopeEmitter]). From a type a screen reaches its subtypes (they are passed for it), and what its producers, companion
+   * and members (its supertypes' too) take and return. A supertype is named by none of these, only its members are called.
+   */
+  private fun screenTypes(types: Set<String>, order: List<Cand>): Map<String, String> {
+    val unknown = cfg.screenTypes.keys.filter { it !in types || it in cfg.widgetAliases }
+    require(unknown.isEmpty()) { "screenTypes: not mirrored, or a widget alias already: ${unknown.sorted()}" }
+    val reached = linkedMapOf<String, String>()
+    val todo = ArrayDeque<String>()
+    fun reach(fq: String, why: String) {
+      if (fq in types && fq !in ADOPTED_GUEST_TYPES && reached.putIfAbsent(fq, why) == null) todo += fq
+    }
+    fun reach(t: KmType, why: String) {
+      fqOf(t)?.let { reach(it, why) }
+      for (a in t.arguments) a.type?.let { reach(it, why) }
+    }
+    for (fq in cfg.widgetAliases) reach(fq, "a parameter of the widget API")
+    for ((fq, why) in cfg.screenTypes) reach(fq, why)
+    while (todo.isNotEmpty()) {
+      val fq = todo.removeFirst()
+      val supers = index.allSupertypes(fq)
+      for (t in types) if (fq in index.allSupertypes(t)) reach(t, "a `${simpleOf(fq)}`")
+      for (c in order) {
+        if (c.returns != fq && c.typeFq != fq && !(c.kind == Kind.MEMBER && c.typeFq in supers)) continue
+        reach(c.returns, "`${simpleOf(fq)}` makes it")
+        for (p in c.params) if (supported(p.valueType)) reach(p.valueType, "`${simpleOf(fq)}` takes it")
+      }
+    }
+    for (fq in reached.keys.toList()) for (s in index.allSupertypes(fq)) if (s in types && s !in reached) reached[s] = "a supertype of `${simpleOf(fq)}`"
+    return reached
+  }
+
   private fun emit(admitted: List<Cand>, types: Set<String>, aliases: Map<String, Cand>): ValuesOutput {
-    val lockBuilder = ValuesLockBuilder(oldLock)
+    val lockBuilder = ValuesLockBuilder(oldLock, cfg.defaultsRecord)
     // Sorted so a regeneration with the same inputs is byte-identical.
     val order = admitted.sortedBy { it.key }
     val entries = order.associateWith { c ->
       // The wire of a call: the carried parameters (the lock records when each started to travel).
-      lockBuilder.producer(c.key, c.params.filter { supported(it.valueType) }.map { it.name }, c.params.filter { !it.declaresDefaultValue }.map { it.name }.toSet())
+      lockBuilder.producer(c.key, c.params.filter { supported(it.valueType) }.map { it.name }, c.params.filter { !it.declaresDefaultValue }.map { it.name }.toSet(), lockedDefaults(c))
     }
-    val aliasTags = aliases.mapValues { (key, _) -> lockBuilder.keep(key)!!.tag }
+    val aliasTags = aliases.mapValues { (key, successor) -> lockBuilder.keep(key, lockedDefaults(successor))!!.tag }
     mirroredCompanionConstants = order.filter { it.kind == Kind.STATIC_PROP }.groupBy { it.typeFq!! }.mapValues { (_, v) -> v.map { it.name }.toSet() }
 
     // A type is an interface in the guest when it is abstract, open, or a supertype of another
@@ -780,6 +887,8 @@ class CallRecordEmitter(
     val guest = linkedMapOf<String, StringBuilder>()
     fun file(pkg: String) = guest.getOrPut(pkg) { StringBuilder() }
     val byType = order.groupBy { it.typeFq }
+    val screenTypes = screenTypes(types, order)
+    fun marker(fq: String) = if (fq in screenTypes) "" else "$GENERATED_API\n"
 
     for (fq in types.sorted()) {
       if (fq in ADOPTED_GUEST_TYPES) {
@@ -791,9 +900,20 @@ class CallRecordEmitter(
       val supers = index.allSupertypes(fq).filter { it in types && abstractMirror(it) }
       val name = simpleOf(fq)
       val out = file(packageOf(fq))
+      cfg.notImplementable[fq]?.let { message ->
+        require(abstract) { "notImplementable: $fq is not an interface in the guest" }
+        out.appendLine("/** Carries the message a screen gets when it implements `$name`; never opt in to it. */")
+        out.appendLine("@RequiresOptIn(level = RequiresOptIn.Level.ERROR, message = ${kotlinString("Keliver: $message")})")
+        out.appendLine("@Retention(AnnotationRetention.BINARY)")
+        out.appendLine("@Target(AnnotationTarget.CLASS)")
+        out.appendLine("public annotation class ${simpleOf(guestImplementationMarker(fq))}")
+        out.appendLine()
+      }
       val superList = (if (abstract) listOf("dev.keliver.calls.runtime.CallRecorded") else listOf("dev.keliver.calls.runtime.CallValue(call, fieldValues)")) + supers.map(::guestFq)
       out.appendLine("/** Guest mirror of `$fq`: a recorded call the host replays (MS4-42, call records). */")
+      out.append(marker(fq))
       if (abstract) {
+        if (fq in cfg.notImplementable) out.appendLine("@SubclassOptInRequired(${guestImplementationMarker(fq)}::class)")
         out.appendLine("public interface $name : ${superList.joinToString()} {")
       } else {
         out.appendLine("public class $name @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : ${superList.joinToString()} {")
@@ -847,11 +967,15 @@ class CallRecordEmitter(
     // Constructors and top-level producers: top-level functions named as Compose names them.
     for (c in order.filter { (it.kind == Kind.CTOR || it.kind == Kind.PACKAGE_FN || it.kind == Kind.PACKAGE_PROP) && it.returns !in ADOPTED_GUEST_TYPES }) {
       val pkg = if (c.kind == Kind.CTOR) packageOf(c.returns) else c.pkg
-      file(pkg).append(producerFun(c, entries.getValue(c).tag, "", readable, ::abstractMirror)).appendLine()
+      file(pkg).append(producerFun(c, entries.getValue(c).tag, "", readable, ::abstractMirror, marker(c.returns))).appendLine()
     }
 
+    // The mirrors of a type a guest cannot implement implement it themselves, in their own files.
+    fun optIns(guestPackage: String) = cfg.notImplementable.keys
+      .filter { m -> types.any { guestPkg(packageOf(it)) == guestPackage && (it == m || m in index.allSupertypes(it)) } }
+      .sorted().joinToString("") { ", ${guestImplementationMarker(it)}::class" }
     val guestFiles = guest.mapKeys { (pkg, _) -> guestPkg(pkg).replace('.', '/') + "/GeneratedCalls.kt" }.mapValues { (path, body) ->
-      header() + "@file:OptIn(dev.keliver.calls.runtime.InternalCallApi::class)\n\npackage ${path.substringBeforeLast('/').replace('/', '.')}\n\nimport dev.keliver.calls.runtime.readValues\n\n" + body.toString().trimEnd() + "\n"
+      header() + "@file:OptIn(dev.keliver.calls.runtime.InternalCallApi::class${optIns(path.substringBeforeLast('/').replace('/', '.'))})\n\npackage ${path.substringBeforeLast('/').replace('/', '.')}\n\nimport dev.keliver.calls.runtime.readValues\n\n" + body.toString().trimEnd() + "\n"
     } + widgetAliases(order, types, entries.mapValues { it.value.tag })
 
     // Host: one private function per producer (a JVM method is limited to 64 KB), one `when` over their tags.
@@ -898,6 +1022,7 @@ class CallRecordEmitter(
       propertyStubs = stubCount,
       rejected = rejected + (if (unreachableNull.isEmpty()) emptyMap() else mapOf("crosses, but an explicit null cannot be told from not passed (no per-type sentinel)" to unreachableNull.toList())),
       aliases = aliases.size,
+      screenTypes = screenTypes,
     )
     val hostPath = cfg.hostPackage.replace('.', '/') + "/GeneratedReplay.kt"
     val editorModel = EditorValuesModel(
@@ -907,6 +1032,7 @@ class CallRecordEmitter(
           fqName = fq,
           guestName = ADOPTED_GUEST_TYPES[fq] ?: guestFq(fq),
           isInterface = abstractMirror(fq),
+          screenImport = if (fq in cfg.widgetAliases) "dev.keliver.compose." + fq.removePrefix("androidx.compose.") else guestFq(fq).takeIf { fq in screenTypes },
           producers = order.filter { it.returns == fq }.map { c ->
             EditorValueProducer(
               tag = entries.getValue(c).tag,
@@ -968,6 +1094,15 @@ class CallRecordEmitter(
       out.appendLine("/** Compose's `$fq` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */")
       out.appendLine("public typealias $name = ${guestFq(fq)}")
       out.appendLine()
+      cfg.notImplementable[fq]?.let { message ->
+        // Compose's `fun interface` constructor: its one abstract member's parameters, so the lambda's own body resolves.
+        val filter = order.singleOrNull { it.kind == Kind.MEMBER && it.typeFq == fq }
+        requireNotNull(filter) { "notImplementable: $fq has no single member to write the lambda form for" }
+        out.appendLine("@Deprecated(${kotlinString("Keliver: $message")}, level = DeprecationLevel.ERROR)")
+        out.appendLine("@$STUB_MARKER")
+        out.appendLine("public fun $name(${filter.name}: (${filter.params.joinToString { guestType(it.type) }}) -> Any?): Nothing = throw UnsupportedOperationException()")
+        out.appendLine()
+      }
       for (c in producers) {
         val tag = tags.getValue(c)
         if (c.isProperty) {
@@ -992,12 +1127,12 @@ class CallRecordEmitter(
     }
   }
 
-  /** A top-level or companion producer in the guest. */
-  private fun producerFun(c: Cand, tag: Int, indent: String, readable: Map<String, Map<String, String>>, abstractMirror: (String) -> Boolean): String {
+  /** A top-level or companion producer in the guest; [marker] is the line before a top-level one's declaration. */
+  private fun producerFun(c: Cand, tag: Int, indent: String, readable: Map<String, Map<String, String>>, abstractMirror: (String) -> Boolean, marker: String = ""): String {
     val type = guestFq(c.returns)
     val simpleReturn = simpleOf(c.returns)
     val carrier = if (abstractMirror(c.returns)) "${guestPkg(packageOf(c.returns))}.${simpleReturn}Call" else type
-    val kdoc = "$indent/** `${c.key}`, recorded: the host makes the same call (lock tag $tag). */\n"
+    val kdoc = "$indent/** `${c.key}`, recorded: the host makes the same call (lock tag $tag). */\n$marker"
     if (c.isProperty) return kdoc + "${indent}public val ${c.name}: $type get() = $carrier(dev.keliver.calls.runtime.CallRecord($tag))\n"
     val name = if (c.kind == Kind.CTOR) simpleReturn else c.name
     val g = guestParams(c)
@@ -1027,8 +1162,22 @@ class CallRecordEmitter(
 
   /** A receiver call record: a member of a mirrored type that returns a mirrored value. */
   private fun memberFun(c: Cand, readableProps: Map<String, String>, tag: Int, abstractMirror: (String) -> Boolean): String {
+    val byOverload = nullByOverload(c)
+    return (0 until (1 shl byOverload.size)).joinToString("") { mask ->
+      memberFun(c, readableProps, tag, abstractMirror, byOverload, byOverload.filterIndexed { i, _ -> mask shr i and 1 == 1 })
+    }
+  }
+
+  private fun memberFun(
+    c: Cand,
+    readableProps: Map<String, String>,
+    tag: Int,
+    abstractMirror: (String) -> Boolean,
+    byOverload: List<KmValueParameter>,
+    required: List<KmValueParameter>,
+  ): String {
     val type = guestFq(c.returns)
-    val g = guestParams(c)
+    val g = guestParams(c, byOverload, required)
     val carrier = if (abstractMirror(c.returns)) "${guestPkg(packageOf(c.returns))}.${simpleOf(c.returns)}Call" else type
     // `copy` of a type whose fields are readable keeps them readable: the new value is the old one's fields plus the passed.
     // Every parameter is a property of the type (a `brush`/`alpha` overload that is not is unknown): the
@@ -1036,7 +1185,7 @@ class CallRecordEmitter(
     val propNames = index.classes.getValue(c.returns).properties.filter { it.visibility == Visibility.PUBLIC }.map { it.name }.toSet()
     val keepValues = c.name == "copy" && c.returns == c.typeFq && readableProps.isNotEmpty() && c.params.all { it.name in propNames }
     val values = if (keepValues) {
-      "fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { " + g.carried.filter { it.name in readableProps }.joinToString("; ") { p -> if (p.declaresDefaultValue) "if (${passed(c, p)}) put(\"${p.name}\", ${p.name})" else "put(\"${p.name}\", ${p.name})" } + " } }"
+      "fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { " + g.carried.filter { it.name in readableProps }.joinToString("; ") { p -> if (p.declaresDefaultValue && p !in required && !defaultsToNull(c, p)) "if (${passed(c, p)}) put(\"${p.name}\", ${p.name})" else "put(\"${p.name}\", ${p.name})" } + " } }"
     } else {
       null
     }
@@ -1151,9 +1300,8 @@ class CallRecordEmitter(
   private fun editor(model: EditorValuesModel): String {
     val typeObjects = model.types.associate { type ->
       JsonObject(
-        mapOf(
-          "kind" to JsonPrimitive("call-record"),
-          "guest" to JsonPrimitive(type.guestName),
+        // `import`: what a screen writes to name the type; a type only generated code names has none.
+        mapOf("kind" to JsonPrimitive("call-record"), "guest" to JsonPrimitive(type.guestName)) + (type.screenImport?.let { mapOf("import" to JsonPrimitive(it)) }.orEmpty()) + mapOf(
           "interface" to JsonPrimitive(type.isInterface),
           "producers" to JsonArray(
             type.producers.map { producer ->

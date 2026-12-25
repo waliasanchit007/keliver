@@ -32,6 +32,10 @@ kotlin {
         implementation libs.kotlinx.coroutines.test
       }
     }
+    // The hand-written guest runtime talks to the host with the wire plumbing (@KeliverGeneratedApi).
+    configureEach {
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
+    }
   }
 }
 

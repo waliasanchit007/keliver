@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.foundation.layout
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.foundation.layout.ContextualFlowColumnOverflow`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ContextualFlowColumnOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow {
   public companion object {
     /** `androidx.compose.foundation.layout.ContextualFlowColumnOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 90). */
@@ -17,6 +18,7 @@ public class ContextualFlowColumnOverflow @dev.keliver.calls.runtime.InternalCal
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.ContextualFlowRowOverflow`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ContextualFlowRowOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow {
   public companion object {
     /** `androidx.compose.foundation.layout.ContextualFlowRowOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 92). */
@@ -27,6 +29,7 @@ public class ContextualFlowRowOverflow @dev.keliver.calls.runtime.InternalCallAp
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexAlignContent`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlexAlignContent @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#Center`, recorded: the host makes the same call (lock tag 94). */
@@ -45,6 +48,7 @@ public class FlexAlignContent @dev.keliver.calls.runtime.InternalCallApi constru
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexAlignItems`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlexAlignItems @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Baseline`, recorded: the host makes the same call (lock tag 100). */
@@ -61,6 +65,7 @@ public class FlexAlignItems @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexAlignSelf`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlexAlignSelf @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Auto`, recorded: the host makes the same call (lock tag 105). */
@@ -79,6 +84,7 @@ public class FlexAlignSelf @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexBasis`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlexBasis @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.FlexBasis.Companion#Auto`, recorded: the host makes the same call (lock tag 111). */
@@ -109,6 +115,7 @@ public class FlexBasis @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexDirection`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlexDirection @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.FlexDirection.Companion#Column`, recorded: the host makes the same call (lock tag 114). */
@@ -123,6 +130,7 @@ public class FlexDirection @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexJustifyContent`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlexJustifyContent @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#Center`, recorded: the host makes the same call (lock tag 118). */
@@ -141,6 +149,7 @@ public class FlexJustifyContent @dev.keliver.calls.runtime.InternalCallApi const
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexWrap`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlexWrap @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.FlexWrap.Companion#NoWrap`, recorded: the host makes the same call (lock tag 124). */
@@ -153,6 +162,7 @@ public class FlexWrap @dev.keliver.calls.runtime.InternalCallApi constructor(cal
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlowColumnOverflow`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlowColumnOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow {
   public companion object {
     /** `androidx.compose.foundation.layout.FlowColumnOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 127). */
@@ -163,10 +173,12 @@ public class FlowColumnOverflow @dev.keliver.calls.runtime.InternalCallApi const
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlowLayoutOverflow`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface FlowLayoutOverflow : dev.keliver.calls.runtime.CallRecorded {
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlowRowOverflow`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FlowRowOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow {
   public companion object {
     /** `androidx.compose.foundation.layout.FlowRowOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 129). */
@@ -177,12 +189,14 @@ public class FlowRowOverflow @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.Fr`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Fr @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val value: kotlin.Float get() = (readValues("Fr.value")["value"] as kotlin.Float)
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.GridFlow`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class GridFlow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.GridFlow.Companion#Column`, recorded: the host makes the same call (lock tag 132). */
@@ -193,6 +207,7 @@ public class GridFlow @dev.keliver.calls.runtime.InternalCallApi constructor(cal
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.GridTrackSize`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class GridTrackSize @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.GridTrackSpec {
   public companion object {
     /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Auto`, recorded: the host makes the same call (lock tag 134). */
@@ -251,10 +266,12 @@ public class GridTrackSize @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.GridTrackSpec`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface GridTrackSpec : dev.keliver.calls.runtime.CallRecorded {
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.IntrinsicSize`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class IntrinsicSize @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.foundation.layout.IntrinsicSize#Max`, recorded: the host makes the same call (lock tag 141). */
@@ -265,6 +282,7 @@ public class IntrinsicSize @dev.keliver.calls.runtime.InternalCallApi constructo
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.PaddingValues`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface PaddingValues : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
     /** `androidx.compose.foundation.layout.PaddingValues.Companion#Zero`, recorded: the host makes the same call (lock tag 146). */
@@ -275,12 +293,14 @@ public interface PaddingValues : dev.keliver.calls.runtime.CallRecorded {
 internal class PaddingValuesCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), PaddingValues
 
 /** Guest mirror of `androidx.compose.foundation.layout.WindowInsets`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface WindowInsets : dev.keliver.calls.runtime.CallRecorded {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class WindowInsetsCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), WindowInsets
 
 /** Guest mirror of `androidx.compose.foundation.layout.WindowInsetsSides`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class WindowInsetsSides @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** `androidx.compose.foundation.layout.WindowInsetsSides#plus(sides:WindowInsetsSides)` on a recorded value: the call carries the receiver (lock tag 150). */
   public operator fun plus(
@@ -315,6 +335,7 @@ public class WindowInsetsSides @dev.keliver.calls.runtime.InternalCallApi constr
 }
 
 /** `androidx.compose.foundation.layout.Fr#<init>(value:Float)`, recorded: the host makes the same call (lock tag 131). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Fr(
   value: kotlin.Float,
 ): dev.keliver.calls.compose.foundation.layout.Fr = dev.keliver.calls.compose.foundation.layout.Fr(
@@ -328,6 +349,7 @@ public fun Fr(
 )
 
 /** `androidx.compose.foundation.layout.PaddingValues(all:Dp)`, recorded: the host makes the same call (lock tag 143). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun PaddingValues(
   all: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.foundation.layout.PaddingValues = dev.keliver.calls.compose.foundation.layout.PaddingValuesCall(
@@ -340,6 +362,7 @@ public fun PaddingValues(
 )
 
 /** `androidx.compose.foundation.layout.PaddingValues(horizontal:Dp,vertical:Dp)`, recorded: the host makes the same call (lock tag 144). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun PaddingValues(
   horizontal: dev.keliver.compose.ui.unit.Dp? = null,
   vertical: dev.keliver.compose.ui.unit.Dp? = null,
@@ -354,6 +377,7 @@ public fun PaddingValues(
 )
 
 /** `androidx.compose.foundation.layout.PaddingValues(start:Dp,top:Dp,end:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 145). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun PaddingValues(
   start: dev.keliver.compose.ui.unit.Dp? = null,
   top: dev.keliver.compose.ui.unit.Dp? = null,
@@ -372,6 +396,7 @@ public fun PaddingValues(
 )
 
 /** `androidx.compose.foundation.layout.WindowInsets()`, recorded: the host makes the same call (lock tag 147). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun WindowInsets(
 ): dev.keliver.calls.compose.foundation.layout.WindowInsets = dev.keliver.calls.compose.foundation.layout.WindowInsetsCall(
   dev.keliver.calls.runtime.CallRecord(
@@ -382,6 +407,7 @@ public fun WindowInsets(
 )
 
 /** `androidx.compose.foundation.layout.WindowInsets(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 148). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun WindowInsets(
   left: dev.keliver.compose.ui.unit.Dp? = null,
   top: dev.keliver.compose.ui.unit.Dp? = null,
@@ -400,6 +426,7 @@ public fun WindowInsets(
 )
 
 /** `androidx.compose.foundation.layout.WindowInsets(left:Int,top:Int,right:Int,bottom:Int)`, recorded: the host makes the same call (lock tag 149). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun WindowInsets(
   left: kotlin.Int? = null,
   top: kotlin.Int? = null,

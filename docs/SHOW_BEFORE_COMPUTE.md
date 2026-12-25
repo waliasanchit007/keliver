@@ -1877,7 +1877,7 @@ effective `Prepared` state. **Tested:**
 | variant | the app's guest-held theme or language (`FrameScope.variantChanged`) | all frames of the old variant deleted |
 | display | width and height in dp (rounded to 8), density, orientation | not drawn; kept |
 | insets | system bar and cutout insets (rounded to 4 dp), navigation mode (gestures or buttons) | not drawn; kept |
-| text and contrast | locale, layout direction, font scale (rounded to 0.05; iOS the Dynamic Type category), bold text, high-contrast text | not drawn; kept |
+| text, contrast and motion | locale (the whole list), layout direction, font scale (rounded to 0.05; iOS the Dynamic Type category), bold text, high-contrast text, the animation duration scale (iOS Reduce Motion) | not drawn; kept |
 | appearance | dark mode | not drawn; kept |
 | time | time zone id, 24-hour setting; the local date with `dayBound` | not drawn; kept |
 | age | `createdAt` (wall clock and boot-relative) against `maxAge`, capped | not drawn; deleted |
@@ -2138,6 +2138,7 @@ What slice 2's first PR does, in the plan row's numbering:
   generated `reportModifierHandles` (a new `RecordingRules` parameter) names each one's `Int` handle property. An event
   on a node's modifier channel (tag 1000) is not input when it carries that handle, or is one of the payload words sent
   before it (negative: `-1 - w`) on a node with such a modifier. A click's handle on the same node still is input.
+  A report crosses as one event since COMPOSE_GENERATOR_DESIGN.md §57 (tag -1000): its last argument, the handle, decides.
   **A gap to know:** a screen that lays itself out from the reported size has the guest's answer one message later
   than the recorded edge, so its frame can show the pre-report layout. The corpus samples draw the modifier only; the
   gate cannot see that. A screen that does this should be checked on a device before C14 counts it.

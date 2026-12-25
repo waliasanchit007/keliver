@@ -85,7 +85,7 @@ private class PaddingValuesImpl(
 public fun PaddingValues(start: Dp = 0.dp, top: Dp = 0.dp, end: Dp = 0.dp, bottom: Dp = 0.dp): PaddingValues =
   PaddingValuesImpl(start, top, end, bottom)
 
-@OptIn(KeliverGeneratedApi::class)
+@KeliverGeneratedApi
 public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose.PaddingValues") {
   override fun harmless(): PaddingValues = PaddingValuesImpl(0.dp, 0.dp, 0.dp, 0.dp)
 

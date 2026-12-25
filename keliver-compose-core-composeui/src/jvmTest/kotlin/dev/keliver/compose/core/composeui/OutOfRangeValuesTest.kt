@@ -50,6 +50,8 @@ import dev.keliver.compose.foundation.layout.aspectRatio
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.paddingFrom
+import dev.keliver.compose.foundation.layout.paddingFromBaseline
 import dev.keliver.compose.foundation.layout.requiredSize
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.width
@@ -64,8 +66,6 @@ import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.foundation.verticalScroll
-import dev.keliver.compose.material3.DatePicker
-import dev.keliver.compose.material3.DateRangePicker
 import dev.keliver.compose.material3.PrimaryTabRow
 import dev.keliver.compose.material3.RangeSlider
 import dev.keliver.compose.material3.SecondaryTabRow
@@ -74,15 +74,15 @@ import dev.keliver.compose.material3.Surface
 import dev.keliver.compose.material3.Tab
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TimePicker
-import dev.keliver.compose.material3.rememberDatePickerState
-import dev.keliver.compose.material3.rememberDateRangePickerState
 import dev.keliver.compose.material3.rememberTimePickerState
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.layout.FirstBaseline
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.unit.em
 import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -101,6 +101,21 @@ class OutOfRangeValuesTest {
     "a negative corner size" to { Box(Modifier.size(40.dp).background(Color.Red, RoundedCornerShape((-4).dp))) },
     "a negative padding" to { Box(Modifier.padding((-4).dp).size(40.dp)) },
     "a NaN padding" to { Box(Modifier.padding(Float.NaN.dp).size(40.dp)) },
+    "a negative distance from a baseline" to { Text("a", Modifier.paddingFromBaseline(top = (-4).dp)) },
+    "a negative sp distance from a baseline" to { Text("a", Modifier.paddingFromBaseline(top = (-4).sp)) },
+    "an em distance from a baseline" to { Text("a", Modifier.paddingFrom(FirstBaseline, before = 2.em, after = 1.em)) },
+    "a NaN sp distance from a baseline" to { Text("a", Modifier.paddingFromBaseline(top = Float.NaN.sp)) },
+    "a huge distance from a baseline in a scroll" to {
+      Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("a", Modifier.paddingFromBaseline(top = 1e30f.dp, bottom = 1e30f.dp))
+        Text("a", Modifier.paddingFromBaseline(top = 1e30f.sp, bottom = 1e30f.sp))
+      }
+    },
+    "a huge negative sp distance from a baseline in a scroll" to {
+      Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("a", Modifier.paddingFromBaseline(top = (-1e30f).sp, bottom = (-1e30f).sp))
+      }
+    },
     "a negative content padding" to { LazyColumn(contentPadding = PaddingValues((-4).dp)) { item { Text("a") } } },
     "no items in a flow row" to { FlowRow(maxItemsInEachRow = 0) { Text("a") } },
     "a zero weight" to { Row { Box(Modifier.weight(0f).size(4.dp)) } },
@@ -122,14 +137,9 @@ class OutOfRangeValuesTest {
     "a reversed range slider" to { RangeSlider(value = 0.8f..0.2f, onValueChange = {}) },
     "a range slider above its range" to { RangeSlider(value = 5f..6f, onValueChange = {}) },
     "a range slider below its range" to { RangeSlider(value = -6f..-5f, onValueChange = {}) },
-    "a date range with an end and no start" to {
-      DateRangePicker(state = rememberDateRangePickerState(initialSelectedStartDateMillis = Long.MIN_VALUE, initialSelectedEndDateMillis = DAY))
-    },
-    "a date range that ends before it starts" to {
-      DateRangePicker(state = rememberDateRangePickerState(initialSelectedStartDateMillis = DAY * 10, initialSelectedEndDateMillis = DAY))
-    },
+    // A date out of range and a range that ends before it starts are refused by the guest's factories, as by Compose's
+    // (`WindowsAndDatesTest`); what another guest could send is in [aDateRangeWireWithABadEndIsMade] and in that test.
     "a time out of range" to { TimePicker(state = rememberTimePickerState(initialHour = 99, initialMinute = -1)) },
-    "a date out of range" to { DatePicker(state = rememberDatePickerState(initialSelectedDateMillis = Long.MAX_VALUE)) },
     "a huge required size" to { Box(Modifier.requiredSize(1e30f.dp)) },
     "a huge height in a scroll" to { Column(Modifier.verticalScroll(rememberScrollState())) { Box(Modifier.height(1e30f.dp).width(4.dp)) } },
     "a negative tab index" to { PrimaryTabRow(selectedTabIndex = -1) { twoTabs() } },

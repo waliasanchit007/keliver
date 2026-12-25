@@ -38,6 +38,19 @@ async function frameBackTo(page, editor, before, name, timeout = 10000) {
   }
 }
 
+/**
+ * Polls the frame until it differs from [before] by more than [min], for up to [timeout] ms (a slow runner redraws late).
+ * Returns the last shot's diff; the caller asserts it.
+ */
+async function frameChangedFrom(page, editor, before, min, name, timeout = 10000) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const diff = diffFraction(before, await page.capture(await editor.frameRect(), name));
+    if (diff > min || Date.now() > end) return diff;
+    await sleep(300);
+  }
+}
+
 /** The action picker's state, or null when it is not open. */
 const pickerState = (page) => page.eval(`(() => {
   const p = document.querySelector('[data-action-picker]');
@@ -120,9 +133,7 @@ export default [
       await page.screenshot('E12n-after');
 
       // ONE undo takes both the field and the binding back.
-      await sleep(500);
-      const bound = await page.capture(await editor.frameRect(), 'E12n-bound');
-      ok(diffFraction(selected, bound) > 0.0003, 'the canvas redrew the bound text (the selection is the same in both shots)');
+      ok(await frameChangedFrom(page, editor, selected, 0.0003, 'E12n-bound') > 0.0003, 'the canvas redrew the bound text (the selection is the same in both shots)');
       await editor.clickUndo();
       await expectBytes(file, original, 'one Undo did not give overview.kt back byte for byte (field and binding)');
       await editor.clearSelection();
@@ -168,9 +179,7 @@ export default [
       const i = rows.findIndex((r) => r.selected);
       equal(rows[i]?.type, 'StatusChip', 'the selected outline row is the new instance');
       equal(rows[i - 1]?.type, 'SummaryCard', 'the row above it is the SummaryCard');
-      await sleep(600);
-      const shifted = await frameShot(page, editor);
-      ok(diffFraction(before, shifted) > 0.01, 'the canvas redrew: everything below the new chip moved');
+      ok(await frameChangedFrom(page, editor, before, 0.01, 'E15d-shifted') > 0.01, 'the canvas redrew: everything below the new chip moved');
       await page.screenshot('E15d-after-drop');
       await page.click(1, 1);
       await editor.clickUndo();
@@ -290,9 +299,7 @@ export default [
       ok(/text = "Cedar marsh",\n {8}fontSize = 14\.sp,\n {8}color = Color\(0xFFFFFFFF\),\n {6}\)\n {6}Card \{\n {6}\}\n {4}\}\n {4}Spacer\(/.test(text), 'an empty Card block follows "Cedar marsh"\'s Text, inside that Box (a drop on a container\'s lower edge lands inside, as in E15)');
       ok(text.includes('import dev.keliver.compose.material3.Card\n'), 'its import was added');
       await page.waitFor(`/^Card/.test(document.querySelector('.pane.right .card')?.firstElementChild?.textContent ?? '')`, { timeout: 5000, message: 'the new Card was not selected' });
-      await sleep(600);
-      const dropped = await page.capture(await editor.frameRect(), 'E15f-after-drop');
-      ok(diffFraction(before, dropped) > 0.0003, 'the canvas redrew with the new Card (selection outline and the "Card is empty" hint)');
+      ok(await frameChangedFrom(page, editor, before, 0.0003, 'E15f-after-drop') > 0.0003, 'the canvas redrew with the new Card (selection outline and the "Card is empty" hint)');
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not give overview.kt back byte for byte');
       await editor.clearSelection();

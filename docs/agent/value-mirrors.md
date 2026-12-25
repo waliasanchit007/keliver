@@ -33,7 +33,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `shrinkHorizontally` — function
 - `shrinkOut` — function
 - `shrinkVertically` — function
+- `slideIn` — function
+- `slideInHorizontally` — function
 - `slideInVertically` — function
+- `slideOut` — function
+- `slideOutHorizontally` — function
 - `slideOutVertically` — function
 - `togetherWith` — extension function on `EnterTransition`
 
@@ -46,6 +50,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `AnimationResult` — class
 - `AnimationSpec` — interface; property
 - `AnimationSpecWire` — class
+- `AnimationState` — class
 - `AnimationVector` — class
 - `AnimationVector1D` — class
 - `AnimationVector2D` — class
@@ -102,6 +107,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.gestures.*`
 
 - `AnchoredDraggableDefaults` — object
+- `Orientation` — class
 - `ScrollableDefaults` — object
 
 ### `import dev.keliver.compose.foundation.interaction.*`
@@ -141,9 +147,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.lazy.*`
 
+- `LazyListItemInfo` — interface
+- `LazyListLayoutInfo` — interface
 - `LazyListState` — class
 - `LazyListStateWire` — class
-- `ScrollCommand` — class
+- `layoutInfoToJson` — function
 - `rememberLazyListState` — function
 
 ### `import dev.keliver.compose.foundation.lazy.grid.*`
@@ -193,6 +201,8 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.material.icons.*`
 
 - `Icons` — object
+- `materialIcon` — function
+- `materialPath` — extension function on `ImageVector.Builder`
 
 ### `import dev.keliver.compose.material3.*`
 
@@ -211,11 +221,12 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `CheckboxDefaults` — object
 - `ChipColors` — class
 - `ChipElevation` — class
-- `ColorScheme` — object
+- `ColorScheme` — class
 - `DatePickerColors` — class
 - `DatePickerDefaults` — object
 - `DatePickerFormatter` — class
 - `DateRangePickerDefaults` — object
+- `DisplayMode` — class
 - `DividerDefaults` — object
 - `DrawerDefaults` — object
 - `ExperimentalMaterial3Api` — class
@@ -223,6 +234,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `FilterChipDefaults` — object
 - `FloatingActionButtonDefaults` — object
 - `FloatingActionButtonElevation` — class
+- `HostProvidedValue` — class
 - `IconButtonColors` — class
 - `IconButtonDefaults` — object
 - `IconToggleButtonColors` — class
@@ -230,6 +242,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ListItemColors` — class
 - `ListItemDefaults` — object
 - `LocalContentColor` — object
+- `LocalMinimumInteractiveComponentSize` — object
 - `LocalTextStyle` — object
 - `MaterialTheme` — object
 - `MenuDefaults` — object
@@ -255,7 +268,8 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `SegmentedButtonDefaults` — object
 - `SelectableChipColors` — class
 - `SelectableChipElevation` — class
-- `Shapes` — object
+- `SelectableDates` — interface
+- `Shapes` — class
 - `SliderColors` — class
 - `SliderDefaults` — object
 - `SnackbarDefaults` — object
@@ -272,11 +286,13 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TooltipDefaults` — object
 - `TopAppBarColors` — class
 - `TopAppBarDefaults` — object
-- `Typography` — object
+- `Typography` — class
 - `WideNavigationRailColors` — class
 - `WideNavigationRailDefaults` — object
 - `WideNavigationRailItemDefaults` — object
 - `contentColorFor` — extension function on `ColorScheme`; function
+- `darkColorScheme` — function
+- `lightColorScheme` — function
 
 ### `import dev.keliver.compose.material3.carousel.*`
 
@@ -302,6 +318,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DefaultShadowColor` — property
 - `FilterQuality` — class
 - `PathEffect` — class
+- `PathFillType` — class
 - `RectangleShape` — property
 - `Shadow` — class
 - `Shape` — class
@@ -329,7 +346,37 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.graphics.vector.*`
 
+- `DefaultFillType` — property
+- `DefaultGroupName` — property
+- `DefaultPathName` — property
+- `DefaultPivotX` — property
+- `DefaultPivotY` — property
+- `DefaultRotation` — property
+- `DefaultScaleX` — property
+- `DefaultScaleY` — property
+- `DefaultStrokeLineCap` — property
+- `DefaultStrokeLineJoin` — property
+- `DefaultStrokeLineMiter` — property
+- `DefaultStrokeLineWidth` — property
+- `DefaultTintBlendMode` — property
+- `DefaultTintColor` — property
+- `DefaultTranslationX` — property
+- `DefaultTranslationY` — property
+- `DefaultTrimPathEnd` — property
+- `DefaultTrimPathOffset` — property
+- `DefaultTrimPathStart` — property
+- `EmptyPath` — property
 - `ImageVector` — class
+- `PathBuilder` — class
+- `PathData` — function
+- `PathNode` — class
+- `PathParser` — class
+- `VectorGroup` — class
+- `VectorNode` — class
+- `VectorPath` — class
+- `addPathNodes` — function
+- `group` — extension function on `ImageVector.Builder`
+- `path` — extension function on `ImageVector.Builder`
 - `rememberVectorPainter` — function
 
 ### `import dev.keliver.compose.ui.layout.*`
@@ -402,20 +449,38 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `Density` — interface
 - `Dp` — class
+- `DpOffset` — class
+- `DpSize` — class
 - `IntOffset` — class
 - `IntSize` — class
 - `LayoutDirection` — class
 - `TextUnit` — class; function
 - `TextUnitType` — class
+- `center` — extension property on `DpSize`; extension property on `IntSize`
+- `coerceAtLeast` — extension function on `Dp`
+- `coerceAtMost` — extension function on `Dp`
+- `coerceIn` — extension function on `Dp`
 - `dp` — extension property on `Double`; extension property on `Float`; extension property on `Int`
 - `em` — extension property on `Double`; extension property on `Float`; extension property on `Int`
-- `isSpecified` — extension property on `Dp`; extension property on `TextUnit`
-- `isUnspecified` — extension property on `Dp`; extension property on `TextUnit`
+- `isFinite` — extension property on `Dp`
+- `isSpecified` — extension property on `DpOffset`; extension property on `DpSize`; extension property on `Dp`; extension property on `TextUnit`
+- `isUnspecified` — extension property on `DpOffset`; extension property on `DpSize`; extension property on `Dp`; extension property on `TextUnit`
+- `lerp` — function
 - `max` — function
 - `min` — function
+- `minus` — extension function on `IntOffset`; extension function on `Offset`
+- `plus` — extension function on `IntOffset`; extension function on `Offset`
+- `round` — extension function on `Offset`
+- `roundToIntSize` — extension function on `Size`
 - `sp` — extension property on `Double`; extension property on `Float`; extension property on `Int`
+- `takeOrElse` — extension function on `DpOffset`; extension function on `DpSize`; extension function on `Dp`; extension function on `TextUnit`
 - `times` — extension function on `Float`; extension function on `Int`
+- `toIntSize` — extension function on `Size`
+- `toOffset` — extension function on `IntOffset`
+- `toSize` — extension function on `IntSize`
 
 ### `import dev.keliver.compose.ui.window.*`
 
+- `DialogProperties` — class
 - `PopupPositionProvider` — class
+- `PopupProperties` — class

@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.animation.core
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.animation.core.AnimationEndReason`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class AnimationEndReason @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.animation.core.AnimationEndReason#BoundReached`, recorded: the host makes the same call (lock tag 12). */
@@ -17,6 +18,7 @@ public class AnimationEndReason @dev.keliver.calls.runtime.InternalCallApi const
 }
 
 /** Guest mirror of `androidx.compose.animation.core.ArcMode`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ArcMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.animation.core.ArcMode.Companion#ArcAbove`, recorded: the host makes the same call (lock tag 14). */
@@ -29,20 +31,24 @@ public class ArcMode @dev.keliver.calls.runtime.InternalCallApi constructor(call
 }
 
 /** Guest mirror of `androidx.compose.animation.core.CubicBezierEasing`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class CubicBezierEasing @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.animation.core.Easing {
 }
 
 /** Guest mirror of `androidx.compose.animation.core.Easing`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface Easing : dev.keliver.calls.runtime.CallRecorded {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class EasingCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), Easing
 
 /** Guest mirror of `androidx.compose.animation.core.FloatAnimationSpec`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface FloatAnimationSpec : dev.keliver.calls.runtime.CallRecorded {
 }
 
 /** Guest mirror of `androidx.compose.animation.core.FloatDecayAnimationSpec`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface FloatDecayAnimationSpec : dev.keliver.calls.runtime.CallRecorded {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FloatDecayAnimationSpec.absVelocityThreshold` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -50,10 +56,12 @@ public interface FloatDecayAnimationSpec : dev.keliver.calls.runtime.CallRecorde
 }
 
 /** Guest mirror of `androidx.compose.animation.core.FloatExponentialDecaySpec`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FloatExponentialDecaySpec @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.animation.core.FloatDecayAnimationSpec {
 }
 
 /** Guest mirror of `androidx.compose.animation.core.FloatSpringSpec`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FloatSpringSpec @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.animation.core.FloatAnimationSpec {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FloatSpringSpec.dampingRatio` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -64,6 +72,7 @@ public class FloatSpringSpec @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.animation.core.FloatTweenSpec`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FloatTweenSpec @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.animation.core.FloatAnimationSpec {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FloatTweenSpec.duration` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -73,6 +82,7 @@ public class FloatTweenSpec @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.animation.core.RepeatMode`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class RepeatMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.animation.core.RepeatMode#Restart`, recorded: the host makes the same call (lock tag 59). */
@@ -83,6 +93,7 @@ public class RepeatMode @dev.keliver.calls.runtime.InternalCallApi constructor(c
 }
 
 /** Guest mirror of `androidx.compose.animation.core.StartOffset`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class StartOffset @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val offsetMillis: kotlin.Int get() = (readValues("StartOffset.offsetMillis")["offsetMillis"] as kotlin.Int)
@@ -91,6 +102,7 @@ public class StartOffset @dev.keliver.calls.runtime.InternalCallApi constructor(
 }
 
 /** Guest mirror of `androidx.compose.animation.core.StartOffsetType`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class StartOffsetType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.animation.core.StartOffsetType.Companion#Delay`, recorded: the host makes the same call (lock tag 62). */
@@ -101,6 +113,7 @@ public class StartOffsetType @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** `androidx.compose.animation.core.CubicBezierEasing#<init>(a:Float,b:Float,c:Float,d:Float)`, recorded: the host makes the same call (lock tag 17). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CubicBezierEasing(
   a: kotlin.Float,
   b: kotlin.Float,
@@ -119,114 +132,151 @@ public fun CubicBezierEasing(
 )
 
 /** `androidx.compose.animation.core.Ease`, recorded: the host makes the same call (lock tag 18). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val Ease: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(18))
 
 /** `androidx.compose.animation.core.EaseIn`, recorded: the host makes the same call (lock tag 19). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseIn: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(19))
 
 /** `androidx.compose.animation.core.EaseInBack`, recorded: the host makes the same call (lock tag 20). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInBack: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(20))
 
 /** `androidx.compose.animation.core.EaseInBounce`, recorded: the host makes the same call (lock tag 21). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInBounce: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(21))
 
 /** `androidx.compose.animation.core.EaseInCirc`, recorded: the host makes the same call (lock tag 22). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInCirc: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(22))
 
 /** `androidx.compose.animation.core.EaseInCubic`, recorded: the host makes the same call (lock tag 23). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInCubic: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(23))
 
 /** `androidx.compose.animation.core.EaseInElastic`, recorded: the host makes the same call (lock tag 24). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInElastic: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(24))
 
 /** `androidx.compose.animation.core.EaseInExpo`, recorded: the host makes the same call (lock tag 25). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInExpo: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(25))
 
 /** `androidx.compose.animation.core.EaseInOut`, recorded: the host makes the same call (lock tag 26). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOut: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(26))
 
 /** `androidx.compose.animation.core.EaseInOutBack`, recorded: the host makes the same call (lock tag 27). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutBack: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(27))
 
 /** `androidx.compose.animation.core.EaseInOutBounce`, recorded: the host makes the same call (lock tag 28). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutBounce: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(28))
 
 /** `androidx.compose.animation.core.EaseInOutCirc`, recorded: the host makes the same call (lock tag 29). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutCirc: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(29))
 
 /** `androidx.compose.animation.core.EaseInOutCubic`, recorded: the host makes the same call (lock tag 30). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutCubic: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(30))
 
 /** `androidx.compose.animation.core.EaseInOutElastic`, recorded: the host makes the same call (lock tag 31). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutElastic: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(31))
 
 /** `androidx.compose.animation.core.EaseInOutExpo`, recorded: the host makes the same call (lock tag 32). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutExpo: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(32))
 
 /** `androidx.compose.animation.core.EaseInOutQuad`, recorded: the host makes the same call (lock tag 33). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutQuad: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(33))
 
 /** `androidx.compose.animation.core.EaseInOutQuart`, recorded: the host makes the same call (lock tag 34). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutQuart: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(34))
 
 /** `androidx.compose.animation.core.EaseInOutQuint`, recorded: the host makes the same call (lock tag 35). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutQuint: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(35))
 
 /** `androidx.compose.animation.core.EaseInOutSine`, recorded: the host makes the same call (lock tag 36). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInOutSine: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(36))
 
 /** `androidx.compose.animation.core.EaseInQuad`, recorded: the host makes the same call (lock tag 37). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInQuad: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(37))
 
 /** `androidx.compose.animation.core.EaseInQuart`, recorded: the host makes the same call (lock tag 38). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInQuart: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(38))
 
 /** `androidx.compose.animation.core.EaseInQuint`, recorded: the host makes the same call (lock tag 39). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInQuint: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(39))
 
 /** `androidx.compose.animation.core.EaseInSine`, recorded: the host makes the same call (lock tag 40). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseInSine: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(40))
 
 /** `androidx.compose.animation.core.EaseOut`, recorded: the host makes the same call (lock tag 41). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOut: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(41))
 
 /** `androidx.compose.animation.core.EaseOutBack`, recorded: the host makes the same call (lock tag 42). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutBack: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(42))
 
 /** `androidx.compose.animation.core.EaseOutBounce`, recorded: the host makes the same call (lock tag 43). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutBounce: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(43))
 
 /** `androidx.compose.animation.core.EaseOutCirc`, recorded: the host makes the same call (lock tag 44). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutCirc: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(44))
 
 /** `androidx.compose.animation.core.EaseOutCubic`, recorded: the host makes the same call (lock tag 45). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutCubic: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(45))
 
 /** `androidx.compose.animation.core.EaseOutElastic`, recorded: the host makes the same call (lock tag 46). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutElastic: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(46))
 
 /** `androidx.compose.animation.core.EaseOutExpo`, recorded: the host makes the same call (lock tag 47). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutExpo: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(47))
 
 /** `androidx.compose.animation.core.EaseOutQuad`, recorded: the host makes the same call (lock tag 48). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutQuad: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(48))
 
 /** `androidx.compose.animation.core.EaseOutQuart`, recorded: the host makes the same call (lock tag 49). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutQuart: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(49))
 
 /** `androidx.compose.animation.core.EaseOutQuint`, recorded: the host makes the same call (lock tag 50). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutQuint: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(50))
 
 /** `androidx.compose.animation.core.EaseOutSine`, recorded: the host makes the same call (lock tag 51). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val EaseOutSine: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(51))
 
 /** `androidx.compose.animation.core.FastOutLinearInEasing`, recorded: the host makes the same call (lock tag 52). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val FastOutLinearInEasing: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(52))
 
 /** `androidx.compose.animation.core.FastOutSlowInEasing`, recorded: the host makes the same call (lock tag 53). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val FastOutSlowInEasing: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(53))
 
 /** `androidx.compose.animation.core.FloatExponentialDecaySpec#<init>(frictionMultiplier:Float,absVelocityThreshold:Float)`, recorded: the host makes the same call (lock tag 54). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FloatExponentialDecaySpec(
   frictionMultiplier: kotlin.Float? = null,
   absVelocityThreshold: kotlin.Float? = null,
@@ -242,6 +292,7 @@ public fun FloatExponentialDecaySpec(
 )
 
 /** `androidx.compose.animation.core.FloatSpringSpec#<init>(dampingRatio:Float,stiffness:Float,visibilityThreshold:Float)`, recorded: the host makes the same call (lock tag 55). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FloatSpringSpec(
   dampingRatio: kotlin.Float? = null,
   stiffness: kotlin.Float? = null,
@@ -258,6 +309,7 @@ public fun FloatSpringSpec(
 )
 
 /** `androidx.compose.animation.core.FloatTweenSpec#<init>(duration:Int,delay:Int,easing:Easing)`, recorded: the host makes the same call (lock tag 56). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FloatTweenSpec(
   duration: kotlin.Int? = null,
   delay: kotlin.Int? = null,
@@ -275,12 +327,15 @@ public fun FloatTweenSpec(
 )
 
 /** `androidx.compose.animation.core.LinearEasing`, recorded: the host makes the same call (lock tag 57). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val LinearEasing: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(57))
 
 /** `androidx.compose.animation.core.LinearOutSlowInEasing`, recorded: the host makes the same call (lock tag 58). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public val LinearOutSlowInEasing: dev.keliver.calls.compose.animation.core.Easing get() = dev.keliver.calls.compose.animation.core.EasingCall(dev.keliver.calls.runtime.CallRecord(58))
 
 /** `androidx.compose.animation.core.StartOffset#<init>(offsetMillis:Int,offsetType:StartOffsetType)`, recorded: the host makes the same call (lock tag 61). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun StartOffset(
   offsetMillis: kotlin.Int,
   offsetType: dev.keliver.calls.compose.animation.core.StartOffsetType? = null,

@@ -35,6 +35,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.snapshots.SnapshotStateSet
 import androidx.compose.runtime.structuralEqualityPolicy
+import dev.keliver.ui.LayoutDirection
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
@@ -42,11 +43,30 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** What a guest saves comes back as it was, on the engine a guest runs on too (Kotlin/JS): the types Compose's own autoSaver takes. */
 class SavedValuesTest {
   private enum class Tab { Home, Cart }
+
+  /** One of another screen, with the same simple name. */
+  private object Settings {
+    enum class Tab { Home, Cart }
+  }
+
+  private enum class Sort(val ascending: Boolean) {
+    Newest(false) {
+      override fun label() = "Newest first"
+    },
+    Name(true),
+    ;
+
+    open fun label() = name
+  }
+
+  /** What only the app knows how to save. */
+  private class Basket(val size: Int)
 
   private fun encode(value: Any?) = SavedValues.encode(mapOf("key" to listOf(value)))
 
@@ -129,11 +149,47 @@ class SavedValuesTest {
     assertEquals(mapOf<Any?, Any?>("a" to 1), assertIs<SnapshotStateMap<*, *>>(back(mutableStateMapOf("a" to 1))).toMap())
   }
 
+  /** As on Android, with no `Saver`: the constant itself comes back, so `tab == Tab.Cart` and a `when` hold. */
+  @Test
+  fun enums() {
+    assertSame(Tab.Cart, assertIs<SnapshotMutableState<*>>(back(mutableStateOf(Tab.Cart))).value)
+    assertSame(Tab.Home, assertIs<SnapshotMutableState<*>>(back(mutableStateOf<Tab?>(Tab.Home))).value)
+    assertNull(assertIs<SnapshotMutableState<*>>(back(mutableStateOf<Tab?>(null))).value)
+    val values = listOf(
+      Tab.Cart,
+      listOf(Tab.Cart, Tab.Home),
+      setOf(Tab.Home, Tab.Cart),
+      mapOf(Tab.Home to 1, Tab.Cart to 2),
+      mapOf("a" to listOf(Tab.Cart)),
+      1 to Tab.Cart,
+      Triple(Tab.Home, null, Sort.Name),
+    )
+    for (value in values) {
+      assertNull(SavedValues.unsavable(value))
+      assertEquals(value, back(value))
+    }
+    assertEquals(listOf<Any?>(Tab.Cart), assertIs<SnapshotStateList<*>>(back(mutableStateListOf(Tab.Cart))).toList())
+    // A constant with a body is of a class of its own.
+    assertSame(Sort.Newest, back(Sort.Newest))
+    assertSame(Settings.Tab.Cart, back(Settings.Tab.Cart))
+    // A library's.
+    assertSame(LayoutDirection.Rtl, back(LayoutDirection.Rtl))
+  }
+
+  /** Only the same bundle reads the text, so this does not happen; if it did, that value starts fresh and is never another constant. */
+  @Test
+  fun aConstantThatIsNoLongerThereStartsFresh() {
+    val text = SavedValues.encode(mapOf("tab" to listOf(mutableStateOf(Tab.Cart), "kept"), "tabs" to listOf(listOf(Tab.Home, Tab.Cart)))).text
+    val expected = mapOf("tab" to listOf(null, "kept"), "tabs" to listOf(null))
+    assertEquals<Map<String, List<Any?>>>(expected, SavedValues.decode(text.replace("Cart", "Basket")))
+    assertEquals<Map<String, List<Any?>>>(expected, SavedValues.decode(text.replace("Tab\"", "Page\"")))
+  }
+
   @Test
   fun aValueThatCannotBeSavedIsNamedAndTheOthersAreSaved() {
-    val saved = mapOf("tab" to listOf(mutableStateOf(Tab.Cart)), "name" to listOf("Ada"), "two" to listOf(Tab.Home, "kept"))
+    val saved = mapOf("tab" to listOf(mutableStateOf(Basket(1))), "name" to listOf("Ada"), "two" to listOf(Basket(2), "kept"))
     val encoded = SavedValues.encode(saved)
-    assertEquals(listOf("Tab"), encoded.notSaved)
+    assertEquals(listOf("Basket"), encoded.notSaved)
     // Null is what a rememberSaveable that saved nothing reads: the screen starts it from its `init`.
     val expected = mapOf("tab" to listOf(null), "name" to listOf("Ada"), "two" to listOf(null, "kept"))
     assertEquals<Map<String, List<Any?>>>(expected, SavedValues.decode(encoded.text))
@@ -147,16 +203,16 @@ class SavedValuesTest {
     assertEquals(1, encode(mutableStateOf(1, own)).notSaved.size)
   }
 
-  /** A back stack's screens (a SaveableStateHolder's value): one enum on one screen must not take the other screens' state with it. */
+  /** A back stack's screens (a SaveableStateHolder's value): one unsaved value on one screen must not take the other screens' state with it. */
   @Test
   fun oneUnsavedValueInAScreenLeavesTheOtherScreens() {
     val second = mapOf("keliver.nav" to listOf("stack"))
     val holder = mapOf(
-      0L to mapOf("1k2j3h4" to listOf(mutableStateOf(Tab.Cart)), "-9zx81a" to listOf("typed")),
+      0L to mapOf("1k2j3h4" to listOf(mutableStateOf(Basket(1))), "-9zx81a" to listOf("typed")),
       1L to second,
     )
     val encoded = encode(holder)
-    assertEquals(listOf("Tab"), encoded.notSaved)
+    assertEquals(listOf("Basket"), encoded.notSaved)
     val expected = mapOf(0L to mapOf("1k2j3h4" to listOf(null), "-9zx81a" to listOf("typed")), 1L to second)
     assertEquals<Any?>(expected, SavedValues.decode(encoded.text).getValue("key").single())
   }
@@ -164,14 +220,13 @@ class SavedValuesTest {
   /** What a developer reads as the screen first composes: the type, and Compose's own way to save it. */
   @Test
   fun aTypeThatCannotBeSavedIsNamedWithWhatToWrite() {
-    class Filter(val from: Int)
-    val enum = assertNotNull(SavedValues.unsavable(mutableStateOf(Tab.Home)))
-    assertEquals("Tab", enum.type)
-    assertContains(enum.advice, "rememberSaveable(stateSaver = Saver({ it.name }, { Tab.valueOf(it) })) { mutableStateOf(…) }")
-    assertContains(SavedValues.unsavable(Tab.Home)!!.advice, "rememberSaveable(saver = Saver(")
-    assertContains(SavedValues.unsavable(mutableStateOf<Filter?>(Filter(1)))!!.advice, "stateSaver = listSaver({ listOf(…) }, { Filter(…) })")
-    for (holding in listOf(listOf(Tab.Home), setOf(Tab.Home), mapOf("a" to Tab.Home), 1 to Tab.Home, arrayOf(Tab.Home), mutableStateListOf(Tab.Home))) {
-      assertEquals("Tab", SavedValues.unsavable(holding)?.type)
+    val basket = Basket(1)
+    val unsavable = assertNotNull(SavedValues.unsavable(mutableStateOf<Basket?>(basket)))
+    assertEquals("Basket", unsavable.type)
+    assertContains(unsavable.advice, "rememberSaveable(stateSaver = listSaver({ listOf(…) }, { Basket(…) })) { mutableStateOf(…) }")
+    assertContains(SavedValues.unsavable(basket)!!.advice, "rememberSaveable(saver = listSaver(")
+    for (holding in listOf(listOf(basket), setOf(basket), mapOf("a" to basket), 1 to basket, arrayOf(basket), mutableStateListOf(basket))) {
+      assertEquals("Basket", SavedValues.unsavable(holding)?.type)
     }
   }
 
@@ -187,13 +242,13 @@ class SavedValuesTest {
       mutableStateOf("a"), mutableStateOf(null), mutableIntStateOf(1), mutableLongStateOf(1), mutableStateListOf(1), mutableStateMapOf("a" to 1),
     )
     for (value in saved) assertNull(SavedValues.unsavable(value))
-    for (value in listOf(mutableStateOf(1, own), Tab.Cart)) assertEquals(encode(value).notSaved.single(), SavedValues.unsavable(value)?.type)
+    for (value in listOf(mutableStateOf(1, own), Basket(1))) assertEquals(encode(value).notSaved.single(), SavedValues.unsavable(value)?.type)
   }
 
   /** The app's own collection is not a holder: a null among its values would crash the screen that reads it. */
   @Test
   fun theAppsOwnCollectionsAreSavedWholeOrNotAtAll() {
-    assertNull(SavedValues.decode(encode(listOf("a", Tab.Cart)).text).getValue("key").single())
-    assertNull(SavedValues.decode(encode(mapOf("filters" to listOf(Tab.Cart))).text).getValue("key").single())
+    assertNull(SavedValues.decode(encode(listOf("a", Basket(1))).text).getValue("key").single())
+    assertNull(SavedValues.decode(encode(mapOf("filters" to listOf(Basket(1)))).text).getValue("key").single())
   }
 }

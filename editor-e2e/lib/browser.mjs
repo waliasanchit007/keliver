@@ -11,6 +11,37 @@ import { decodePng } from './png.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export { sleep };
 
+/** Polls the async [check] until it is true; throws [message] after [timeout] ms. */
+export async function until(check, message, { timeout = 15000, interval = 100 } = {}) {
+  const end = Date.now() + timeout;
+  while (!(await check())) {
+    if (Date.now() > end) throw new Error(message);
+    await sleep(interval);
+  }
+}
+
+// Runs in the page before its scripts: counts the requests in flight and notes the documents
+// edited, for Editor.settle. It only watches.
+const TRACK_REQUESTS = `(() => {
+  const state = window.__e2e = { inFlight: 0, docs: new Set() };
+  const { open, send } = XMLHttpRequest.prototype;
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    this.__e2eUrl = String(url);
+    return open.call(this, method, url, ...rest);
+  };
+  XMLHttpRequest.prototype.send = function (...args) {
+    const url = this.__e2eUrl || '';
+    const query = url.indexOf('?');
+    if (query >= 0 && ['/ops', '/undo', '/redo'].some((p) => url.slice(0, query).endsWith(p))) {
+      state.docs.add(url.slice(query + 1));
+    }
+    state.inFlight++;
+    // loadend follows load, error and timeout, so what their handlers send is counted before this one ends.
+    this.addEventListener('loadend', () => { state.inFlight--; }, { once: true });
+    return send.apply(this, args);
+  };
+})()`;
+
 /** The Chrome/Chromium binary: $CHROME, else the usual macOS and Linux locations, else PATH. */
 export function findChrome() {
   if (process.env.CHROME) return process.env.CHROME;
@@ -169,6 +200,7 @@ export class Page {
     };
     await this.send('Runtime.enable');
     await this.send('Page.enable');
+    await this.send('Page.addScriptToEvaluateOnNewDocument', { source: TRACK_REQUESTS });
     await this.send('Log.enable');
     await this.send('Emulation.setDeviceMetricsOverride', { width: this.width, height: this.height, deviceScaleFactor: 1, mobile: false });
   }

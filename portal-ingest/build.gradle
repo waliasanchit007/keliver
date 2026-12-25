@@ -5,6 +5,13 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 apply plugin: 'org.jetbrains.kotlin.jvm'
 
+// The ingest reads and writes a document's values with the guest's codecs (@KeliverGeneratedApi).
+kotlin {
+  sourceSets.configureEach {
+    languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
+  }
+}
+
 // MS4-30: InsertWriteBackTest compiles the Kotlin an editor insert writes against the product groups' guest API (the same
 // classpath and compiler flags as keliver-compose-google-samples' probe), so "it reads back" is also "it compiles".
 configurations {

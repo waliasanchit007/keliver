@@ -112,6 +112,10 @@ kotlin {
         implementation libs.kotlinx.coroutines.test
       }
     }
+    // The canvas builds the guest's values from a document's (BrushSource.kt, ComposeCanvas.kt): the codecs and reference tables.
+    configureEach {
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
+    }
   }
 }
 

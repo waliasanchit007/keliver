@@ -745,7 +745,9 @@ internal fun modifierTagAndSerializationStrategy(
     .returns(returnType)
     .addCode("return when·(element)·{⇥\n")
     .apply {
-      for ((modifierSchema, modifier) in allModifiers) {
+      // In tag order, not in declaration order: a guest walks these checks for every element it sends, and the first tags a schema gave
+      // out are its common modifiers (padding, size, …). The types are disjoint, so the order changes nothing else.
+      for ((modifierSchema, modifier) in allModifiers.sortedBy { (_, modifier) -> modifier.tag }) {
         val modifierType = modifierSchema.modifierType(modifier)
         addStatement(
           "is %T -> %M",
