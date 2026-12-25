@@ -121,6 +121,11 @@ class Config(
   /** MS4-07: declarations the desktop jars lack (Android-only) that still fail with a message. */
   val extraStubs: List<ExtraStub> = emptyList(),
   /**
+   * Design §58: classes (fully qualified, `*` as in [stubMessages]) a screen makes with a `*Defaults` factory and not with Compose's
+   * constructor (`androidx.compose.material3.*Colors`): the constructor is an error stub that names this group's factories.
+   */
+  val factoryOnly: List<String> = emptyList(),
+  /**
    * MS4-43 (G2): host-owned state classes the group exposes as remote objects, each `fq` or
    * `fq#<remember function>` (the factory defaults to `remember<Name>`). RemoteObjectEmit.kt.
    */
@@ -192,6 +197,8 @@ class Config(
    * [defaultOverrides]: a default never changes (DefaultsLock.kt).
    */
   val sameDefaults: Map<String, String> = emptyMap(),
+  /** `<lock entry name>#<parameter>` to a default that is another value on purpose, with the reason (DefaultsLock.kt). */
+  val changedDefaults: Map<String, ChangedDefault> = emptyMap(),
   /**
    * MS4-17f (design §30.3): `<pkg>.<Owner>.<factory>#<parameter>` of a `Color` parameter whose default Compose computes from the theme
    * with arithmetic a guest cannot do (`SwitchDefaults.colors(disabledCheckedThumbColor = onSurface.copy(0.38f).compositeOver(surface))`:
@@ -472,7 +479,7 @@ fun requestParam(params: List<Classified>): Classified? =
   params.firstOrNull { it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.IMAGE_MODEL }?.takeIf { params.any(::isEventValue) }
 
 /**
- * §58: a text field's `visualTransformation`, or null. An app's own one runs in the guest: what it gave for the field's `value` crosses
+ * §59: a text field's `visualTransformation`, or null. An app's own one runs in the guest: what it gave for the field's `value` crosses
  * beside the record of Compose's own ones, as `<name>Result` (`TransformedTextWire`).
  */
 fun transformationParam(params: List<Classified>): Classified? = params.firstOrNull {

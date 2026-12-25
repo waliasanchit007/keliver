@@ -82,6 +82,10 @@ public class PointerButtons private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class PointerEvent private constructor()
 
+@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun PointerEvent(changes: Any?): Nothing = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `PointerEventPass` (class in `androidx.compose.ui.input.pointer`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PointerEventPass private constructor()
@@ -105,6 +109,14 @@ public class PointerId private constructor()
 @Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PointerInputChange private constructor()
+
+@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun PointerInputChange(id: Any?, uptimeMillis: Any?, position: Any?, pressed: Any?, pressure: Any?, previousUptimeMillis: Any?, previousPosition: Any?, previousPressed: Any?, isInitiallyConsumed: Any?, type: Any? = null, scrollDelta: Any? = null, scaleFactor: Any? = null, panOffset: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun PointerInputChange(id: Any?, uptimeMillis: Any?, position: Any?, pressed: Any?, previousUptimeMillis: Any?, previousPosition: Any?, previousPressed: Any?, isInitiallyConsumed: Any?, type: Any? = null, scrollDelta: Any? = null, scaleFactor: Any? = null, panOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

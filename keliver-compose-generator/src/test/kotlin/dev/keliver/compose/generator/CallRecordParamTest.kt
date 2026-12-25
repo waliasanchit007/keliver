@@ -49,7 +49,7 @@ class CallRecordParamTest {
     }
     // Both KeyboardOptions constructors the mirror has forward, with the mirror's parameters.
     assertEquals(2, Regex("""public fun KeyboardOptions\(""").findAll(text).count())
-    // §58: an app writes its own VisualTransformation, so these four are classes by hand and have no recorded mirror.
+    // §59: an app writes its own VisualTransformation, so these four are classes by hand and have no recorded mirror.
     assertTrue("VisualTransformation" !in text)
     assertTrue("VisualTransformation" !in File("../keliver-compose-calls/src/commonMain/kotlin/dev/keliver/calls/compose/ui/text/input/GeneratedCalls.kt").readText())
     // The placeholders they replace are gone from the guest module.
@@ -69,7 +69,7 @@ class CallRecordParamTest {
       Regex("""val keyboardOptions = \(p_keyboardOptions as dev\.keliver\.compose\.wire\.CallRecordWire\?\)\?\.replayAs<androidx\.compose\.foundation\.text\.KeyboardOptions>\(\) \?: KeyboardOptions\.Default""").findAll(host).count(),
     )
     assertEquals(6, Regex("""replayAs<androidx\.compose\.ui\.text\.input\.VisualTransformation>\(\) \?: VisualTransformation\.None""").findAll(host).count())
-    // §58: an app's own transformation crosses as what it gave: a late property, null by default, never in a stored frame.
+    // §59: an app's own transformation crosses as what it gave: a late property, null by default, never in a stored frame.
     assertEquals(6, Regex("""@NeverCached val visualTransformationResult: dev\.keliver\.compose\.wire\.TransformedTextWire\? = null,""").findAll(schema).count())
     assertEquals(6, Regex("""visualTransformation = dev\.keliver\.compose\.internal\.visualTransformationWire\(visualTransformation\),\n +visualTransformationResult = dev\.keliver\.compose\.internal\.rememberTransformedText\(value, visualTransformation\),""").findAll(guest).count())
     assertEquals(3, Regex("""val visualTransformation = p_visualTransformationResult\?\.let \{ rememberHostVisualTransformation\(it, value\) } \?: """).findAll(host).count())

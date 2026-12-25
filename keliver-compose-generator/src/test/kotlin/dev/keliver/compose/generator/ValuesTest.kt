@@ -101,9 +101,11 @@ class ValuesTest {
     val open = first.report.screenTypes
     assertEquals(emptyList(), (config.widgetAliases + config.screenTypes.keys).filter { it !in open }, "the types a screen names")
     // Reached from them: what a producer takes, a subtype, what a member returns.
-    for (fq in listOf("androidx.compose.ui.graphics.TileMode", "androidx.compose.ui.graphics.BlurEffect", "androidx.compose.ui.geometry.CornerRadius")) {
+    for (fq in listOf("androidx.compose.ui.graphics.TileMode", "androidx.compose.ui.graphics.BlurEffect")) {
       assertTrue(fq in open, fq)
     }
+    // A screen has Compose's own of these two, so no screen reaches the recorded ones.
+    for (fq in listOf("androidx.compose.ui.geometry.CornerRadius", "androidx.compose.ui.geometry.RoundRect")) assertFalse(fq in open, fq)
     for (fq in open.keys) {
       val name = fq.substringAfterLast('.')
       val text = first.guest.getValue("dev/keliver/calls/" + fq.removePrefix("androidx.").substringBeforeLast('.').replace('.', '/') + "/GeneratedCalls.kt")
@@ -118,7 +120,7 @@ class ValuesTest {
   /** The agent page offers what has an `import`: the widget API's name where it has one. */
   @Test fun theEditorDataGivesTheImportOfWhatAScreenNames() {
     assertTrue("\"import\": \"dev.keliver.compose.ui.text.input.ImeAction\"" in first.editor)
-    assertTrue("\"import\": \"dev.keliver.calls.compose.ui.graphics.Matrix\"" in first.editor)
+    assertTrue("\"import\": \"dev.keliver.compose.ui.graphics.Matrix\"" in first.editor)
     assertFalse("\"import\": \"dev.keliver.calls.compose.ui.text.TextStyle\"" in first.editor)
   }
 

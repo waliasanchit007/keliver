@@ -45,7 +45,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The host's side of an app's own `VisualTransformation` (design §58): what [rememberHostVisualTransformation] answers for any text and any wire. */
+/** The host's side of an app's own `VisualTransformation` (design §59): what [rememberHostVisualTransformation] answers for any text and any wire. */
 class TransformedTextParamsTest {
   private val reports = mutableListOf<String>()
   private val sink = GeneratedMismatches.sink

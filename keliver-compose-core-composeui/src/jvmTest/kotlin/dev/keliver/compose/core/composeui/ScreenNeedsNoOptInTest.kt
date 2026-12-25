@@ -57,11 +57,10 @@ class ScreenNeedsNoOptInTest {
   @Test fun drawing() = compiles(
     """
     import androidx.compose.runtime.Composable
+    import androidx.compose.ui.geometry.CornerRadius
     import androidx.compose.ui.geometry.Offset
     import androidx.compose.ui.geometry.Rect
-    import dev.keliver.calls.compose.ui.geometry.CornerRadius
-    import dev.keliver.calls.compose.ui.geometry.RoundRect
-    import dev.keliver.calls.compose.ui.graphics.Matrix
+    import androidx.compose.ui.geometry.RoundRect
     import dev.keliver.compose.foundation.Canvas
     import dev.keliver.compose.ui.Modifier
     import dev.keliver.compose.ui.draw.drawBehind
@@ -69,6 +68,7 @@ class ScreenNeedsNoOptInTest {
     import dev.keliver.compose.ui.graphics.Brush
     import dev.keliver.compose.ui.graphics.ClipOp
     import dev.keliver.compose.ui.graphics.Color
+    import dev.keliver.compose.ui.graphics.Matrix
     import dev.keliver.compose.ui.graphics.Path
     import dev.keliver.compose.ui.graphics.PointMode
     import dev.keliver.compose.ui.graphics.StrokeCap
@@ -108,10 +108,40 @@ class ScreenNeedsNoOptInTest {
     """,
   )
 
+  /** `CornerRadius` and `RoundRect` are Compose's own, as all of `androidx.compose.ui.geometry` is in a screen. */
+  @Test fun roundCorners() = compiles(
+    """
+    import androidx.compose.runtime.Composable
+    import androidx.compose.ui.geometry.CornerRadius
+    import androidx.compose.ui.geometry.Rect
+    import androidx.compose.ui.geometry.RoundRect
+    import androidx.compose.ui.geometry.Size
+    import dev.keliver.compose.foundation.Canvas
+    import dev.keliver.compose.ui.Modifier
+    import dev.keliver.compose.ui.graphics.Color
+    import dev.keliver.compose.ui.graphics.Path
+
+    fun card(rect: Rect): Path = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(8f))) }
+
+    fun sheet(rect: Rect): Path = Path().apply {
+      addRoundRect(RoundRect(rect, topLeft = CornerRadius(8f, 8f), topRight = CornerRadius(8f, 8f)))
+      addRoundRect(RoundRect(0f, 0f, 8f, 8f, CornerRadius(4f)))
+      addRoundRect(RoundRect(left = 0f, top = 0f, right = 8f, bottom = 8f, bottomLeftCornerRadius = CornerRadius(4f)))
+    }
+
+    @Composable fun Corners() {
+      Canvas(Modifier) {
+        drawRoundRect(Color.Red, size = Size(20f, 20f), cornerRadius = CornerRadius(8f, 8f))
+        drawPath(card(Rect(0f, 0f, 20f, 20f)), Color.Blue)
+        drawPath(sheet(Rect(0f, 0f, 20f, 20f)), Color.Blue)
+      }
+    }
+    """,
+  )
+
   @Test fun shapesLayersAndText() = compiles(
     """
     import androidx.compose.runtime.Composable
-    import dev.keliver.calls.compose.ui.graphics.BlurEffect
     import dev.keliver.compose.foundation.background
     import dev.keliver.compose.foundation.shape.CircleShape
     import dev.keliver.compose.foundation.shape.RoundedCornerShape
@@ -120,9 +150,12 @@ class ScreenNeedsNoOptInTest {
     import dev.keliver.compose.material3.Text
     import dev.keliver.compose.ui.Modifier
     import dev.keliver.compose.ui.draw.clip
+    import dev.keliver.compose.ui.graphics.BlurEffect
     import dev.keliver.compose.ui.graphics.Color
     import dev.keliver.compose.ui.graphics.CompositingStrategy
+    import dev.keliver.compose.ui.graphics.RenderEffect
     import dev.keliver.compose.ui.graphics.Shape
+    import dev.keliver.compose.ui.graphics.TileMode
     import dev.keliver.compose.ui.graphics.TransformOrigin
     import dev.keliver.compose.ui.graphics.graphicsLayer
     import dev.keliver.compose.ui.text.TextStyle
@@ -139,6 +172,8 @@ class ScreenNeedsNoOptInTest {
 
     fun transformation(hidden: Boolean): VisualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None
 
+    fun blur(on: Boolean): RenderEffect? = if (on) BlurEffect(4f, 4f, TileMode.Decal) else null
+
     @Composable fun Texts(text: String, onText: (String) -> Unit) {
       Text(
         "Title",
@@ -148,11 +183,72 @@ class ScreenNeedsNoOptInTest {
           transformOrigin = TransformOrigin.Center
           compositingStrategy = CompositingStrategy.Offscreen
           renderEffect = BlurEffect(4f, 4f)
+          renderEffect = blur(true)
         },
         style = title.copy(fontSize = 24.sp),
       )
       val options = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
       OutlinedTextField(text, onText, visualTransformation = transformation(true), keyboardOptions = options.copy(imeAction = ImeAction.Next))
+    }
+    """,
+  )
+
+  /** An app's own theme file, as Android Studio's template writes it, and a screen under it. */
+  @Test fun theme() = compiles(
+    """
+    import androidx.compose.runtime.Composable
+    import dev.keliver.compose.foundation.background
+    import dev.keliver.compose.foundation.isSystemInDarkTheme
+    import dev.keliver.compose.foundation.layout.Column
+    import dev.keliver.compose.foundation.layout.padding
+    import dev.keliver.compose.foundation.shape.CutCornerShape
+    import dev.keliver.compose.foundation.shape.RoundedCornerShape
+    import dev.keliver.compose.material3.Button
+    import dev.keliver.compose.material3.ButtonDefaults
+    import dev.keliver.compose.material3.Card
+    import dev.keliver.compose.material3.LocalTextStyle
+    import dev.keliver.compose.material3.MaterialTheme
+    import dev.keliver.compose.material3.Shapes
+    import dev.keliver.compose.material3.Text
+    import dev.keliver.compose.material3.Typography
+    import dev.keliver.compose.material3.darkColorScheme
+    import dev.keliver.compose.material3.lightColorScheme
+    import dev.keliver.compose.ui.Modifier
+    import dev.keliver.compose.ui.graphics.Color
+    import dev.keliver.compose.ui.text.TextStyle
+    import dev.keliver.compose.ui.text.font.FontFamily
+    import dev.keliver.compose.ui.text.font.FontWeight
+    import dev.keliver.compose.ui.unit.dp
+    import dev.keliver.compose.ui.unit.sp
+
+    private val Light = lightColorScheme(primary = Color(0xFF6650A4), secondary = Color(0xFF625B71))
+    private val Dark = darkColorScheme(primary = Color(0xFFD0BCFF))
+
+    val AppTypography = Typography(
+      bodyLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.5.sp,
+      ),
+      titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp),
+    )
+    val AppShapes = Shapes(small = RoundedCornerShape(4.dp), medium = CutCornerShape(8.dp), large = RoundedCornerShape(topStart = 16.dp))
+
+    @Composable fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
+      MaterialTheme(colorScheme = if (darkTheme) Dark else Light, typography = AppTypography, shapes = AppShapes, content = content)
+
+    @Composable fun Themed() = AppTheme {
+      Column(Modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(8.dp)) {
+        Text("Title", style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.primary))
+        Text("Body", style = LocalTextStyle.current.merge(TextStyle(fontWeight = FontWeight.Medium)))
+        Card(shape = MaterialTheme.shapes.medium) { Text("Card") }
+        Button({}, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) { Text("Go") }
+      }
+      MaterialTheme(typography = MaterialTheme.typography.copy(bodyLarge = TextStyle(fontSize = 18.sp)), shapes = AppShapes.copy(small = CutCornerShape(2.dp))) {
+        Text("Inner")
+      }
     }
     """,
   )
@@ -181,6 +277,11 @@ class ScreenNeedsNoOptInTest {
       progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
     }
 
+    fun SemanticsPropertyReceiver.loaded(part: Float) {
+      progressBarRangeInfo = ProgressBarRangeInfo(part, 0f..1f)
+      progressBarRangeInfo = ProgressBarRangeInfo(current = 3f, range = 0f..10f, steps = 9)
+    }
+
     fun described(): Modifier = Modifier.semantics(mergeDescendants = true) {
       contentDescription = "half"
       stateDescription = "on"
@@ -206,6 +307,75 @@ class ScreenNeedsNoOptInTest {
     val text = done.toString() + done.hashCode() + KeyboardOptions.Default.toString()
     """,
   )
+
+  /**
+   * Design §58: a value the guest has no form of, written as Compose writes it, fails with a message that says what to write instead (the
+   * second of each pair), never with only an "unresolved reference" or an error about arguments.
+   */
+  @Test fun aValueTheGuestDoesNotHaveSaysWhatToWrite() {
+    val lines = listOf(
+      "GenericShape { size, _ -> lineTo(size.width, 0f) }" to "RoundedCornerShape",
+      "Outline.Rectangle(Rect(0f, 0f, 1f, 1f))" to "RoundedCornerShape",
+      "AbsoluteRoundedCornerShape(8.dp)" to "RoundedCornerShape",
+      "AbsoluteCutCornerShape(8.dp)" to "CutCornerShape",
+      "RoundedCornerShape(8f)" to "RoundedCornerShape(8.dp)",
+      "RoundedCornerShape(topStart = 8f, topEnd = 8f)" to "RoundedCornerShape(topStart = 8.dp)",
+      "CutCornerShape(topStart = 8.dp)" to "CornerSize(8.dp)",
+      "CornerSize(8f)" to "CornerSize(8.dp)",
+      "ShaderBrush(LinearGradientShader(Offset.Zero, Offset.Zero, listOf(Color.Red)))" to "Brush.linearGradient",
+      "RadialGradientShader(Offset.Zero, 1f, listOf(Color.Red))" to "Brush.radialGradient",
+      "SweepGradientShader(Offset.Zero, listOf(Color.Red))" to "Brush.sweepGradient",
+      "ImageShader(null)" to "AsyncImage",
+      "ColorMatrix()" to "ColorFilter.tint",
+      "ColorMatrix(FloatArray(20))" to "ColorFilter.tint",
+      "ColorFilter.colorMatrix(1)" to "ColorFilter.tint",
+      "ColorFilter.lighting(Color.Red, Color.Blue)" to "BlendMode.Modulate",
+      "BrushPainter(Brush.linearGradient(listOf(Color.Red, Color.Blue)))" to "Modifier.background(brush)",
+      "BitmapPainter(null)" to "AsyncImage",
+      "ImageBitmap(8, 8)" to "AsyncImage",
+      "Shadow(radius = 4.dp, spread = 2.dp, color = Color.Red)" to "Modifier.shadow",
+      "Shadow(4.dp, Brush.linearGradient(listOf(Color.Red)))" to "Modifier.shadow",
+      "Modifier.dropShadow(CircleShape, 1)" to "Modifier.shadow",
+      "FixedScale(2f)" to "ContentScale.Crop",
+      "ScaleFactor(1f, 1f)" to "ContentScale.Crop",
+      "BiasAbsoluteAlignment(0f, 1f)" to "BiasAlignment",
+      "AbsoluteAlignment.TopLeft" to "Alignment.TopStart",
+      "Constraints(maxWidth = 8)" to "widthIn",
+      "DpRect(0.dp, 0.dp, 8.dp, 8.dp)" to "geometry.Rect",
+      "IntRect(0, 0, 8, 8)" to "geometry.Rect",
+      "Velocity(1f, 1f)" to "geometry.Offset",
+      "FontFamily(Font(1))" to "FontFamily.named",
+      "InputTransformation.maxLength(4)" to "onValueChange",
+      "InputTransformation { }" to "onValueChange",
+      "OutputTransformation { }" to "VisualTransformation",
+      "TextSelectionColors(Color.Red, Color.Blue)" to "Leave it out",
+      "ButtonColors(containerColor = Color.Red, contentColor = Color.Red, disabledContainerColor = Color.Red, disabledContentColor = Color.Red)" to "ButtonDefaults.buttonColors",
+      "CardColors(Color.Red, Color.Red, Color.Red, Color.Red)" to "CardDefaults.cardColors",
+      "ModalBottomSheetProperties(shouldDismissOnBackPress = false)" to "Leave it out",
+      "RippleConfiguration(color = Color.Red)" to "Leave it out",
+      "PathEasing(1)" to "CubicBezierEasing",
+      "keyframesWithSpline<Float> { durationMillis = 1 }" to "keyframes",
+    )
+    val imports = listOf(
+      "androidx.compose.ui.geometry.Offset",
+      "androidx.compose.ui.geometry.Rect",
+    ) + listOf(
+      "animation.core.*", "foundation.shape.*", "foundation.text.input.*", "foundation.text.selection.*", "material3.*", "ui.*", "ui.draw.*",
+      "ui.graphics.*", "ui.graphics.painter.*", "ui.graphics.shadow.Shadow", "ui.layout.*", "ui.text.AnnotatedString", "ui.text.font.*",
+      "ui.text.input.*", "ui.unit.*",
+    ).map { "dev.keliver.compose.$it" }
+    val head = imports.map { "import $it" }
+    val (code, text) = compile((head + lines.withIndex().map { (i, l) -> "val v$i = ${l.first}" }).joinToString("\n"))
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    val silent = lines.withIndex().filter { (i, l) ->
+      val errors = text.lines().filter { "Screen.kt:${head.size + i + 1}:" in it && " error: " in it }
+      errors.none { "eliver: " in it && l.second in it }
+    }
+    assertTrue(
+      silent.isEmpty(),
+      silent.joinToString("\n") { (i, l) -> "${l.first}: no message naming ${l.second}:\n" + text.lines().filter { "Screen.kt:${head.size + i + 1}:" in it }.joinToString("\n") },
+    )
+  }
 
   @Test fun whatOnlyGeneratedCodeNamesIsRefused() {
     val (code, text) = compile(

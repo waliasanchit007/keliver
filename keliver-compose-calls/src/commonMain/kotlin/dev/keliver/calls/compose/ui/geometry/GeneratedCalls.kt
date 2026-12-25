@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.ui.geometry
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.geometry.CornerRadius`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class CornerRadius @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val packedValue: kotlin.Long get() = (readValues("CornerRadius.packedValue")["packedValue"] as kotlin.Long)
@@ -96,6 +97,7 @@ public class CornerRadius @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** Guest mirror of `androidx.compose.ui.geometry.RoundRect`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class RoundRect @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `RoundRect.left` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -180,6 +182,7 @@ public class RoundRect @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** `androidx.compose.ui.geometry.CornerRadius#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 323). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CornerRadius(
   packedValue: kotlin.Long,
 ): dev.keliver.calls.compose.ui.geometry.CornerRadius = dev.keliver.calls.compose.ui.geometry.CornerRadius(
@@ -193,6 +196,7 @@ public fun CornerRadius(
 )
 
 /** `androidx.compose.ui.geometry.RoundRect(left:Float,top:Float,right:Float,bottom:Float,cornerRadius:CornerRadius)`, recorded: the host makes the same call (lock tag 334). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundRect(
   left: kotlin.Float,
   top: kotlin.Float,
@@ -213,6 +217,7 @@ public fun RoundRect(
 )
 
 /** `androidx.compose.ui.geometry.RoundRect(left:Float,top:Float,right:Float,bottom:Float,radiusX:Float,radiusY:Float)`, recorded: the host makes the same call (lock tag 335). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundRect(
   left: kotlin.Float,
   top: kotlin.Float,
@@ -235,6 +240,7 @@ public fun RoundRect(
 )
 
 /** `androidx.compose.ui.geometry.RoundRect(rect:Rect,cornerRadius:CornerRadius)`, recorded: the host makes the same call (lock tag 336). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundRect(
   rect: androidx.compose.ui.geometry.Rect,
   cornerRadius: dev.keliver.calls.compose.ui.geometry.CornerRadius,
@@ -249,6 +255,7 @@ public fun RoundRect(
 )
 
 /** `androidx.compose.ui.geometry.RoundRect(rect:Rect,radiusX:Float,radiusY:Float)`, recorded: the host makes the same call (lock tag 337). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun RoundRect(
   rect: androidx.compose.ui.geometry.Rect,
   radiusX: kotlin.Float,
@@ -265,6 +272,7 @@ public fun RoundRect(
 )
 
 /** `androidx.compose.ui.geometry.lerp(start:CornerRadius,stop:CornerRadius,fraction:Float)`, recorded: the host makes the same call (lock tag 339). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.geometry.CornerRadius,
   stop: dev.keliver.calls.compose.ui.geometry.CornerRadius,
@@ -281,6 +289,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.geometry.lerp(start:RoundRect,stop:RoundRect,fraction:Float)`, recorded: the host makes the same call (lock tag 340). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.geometry.RoundRect,
   stop: dev.keliver.calls.compose.ui.geometry.RoundRect,

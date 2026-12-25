@@ -75,7 +75,7 @@ What breaks:
   values differs; a lint check can flag it.
 - **A guest subclass** of an open type (a custom `Shape`,
   `PopupPositionProvider` or `Indication`) cannot be recorded, so it is an error stub. That rule
-  exists today. (A custom `VisualTransformation` crosses since `COMPOSE_GENERATOR_DESIGN.md` §58, as its results.)
+  exists today. (A custom `VisualTransformation` crosses since `COMPOSE_GENERATOR_DESIGN.md` §59, as its results.)
 - **Arithmetic value classes stay hand codecs:** `Dp`, `Color`, `TextUnit`, `Offset`, `Size`, `DpSize`
   and `TransformOrigin`, plus theme references (§7).
 - **Not built in the spike:**
@@ -164,7 +164,7 @@ They have 2,078 parameters.
   - "Has a producer" is not "works": some covered types are behaviours a guest would implement,
     such as `VisualTransformation` (×8), `Indication` (×6), `PopupPositionProvider`,
     `NestedScrollConnection` and `FocusRequester`. Factory-made values of these replay, and guest
-    implementations stay error stubs (but for `VisualTransformation`: `COMPOSE_GENERATOR_DESIGN.md` §58).
+    implementations stay error stubs (but for `VisualTransformation`: `COMPOSE_GENERATOR_DESIGN.md` §59).
   - Outside the mechanism:
     - `InputTransformation`, `OutputTransformation` and `KeyboardActionHandler`: guest code per
       keystroke;

@@ -294,7 +294,7 @@ class Emitter(
               if (c.param.name == requestParam(w.params)?.param?.name) {
                 append("  @Property(${w.entry.params.getValue(c.param.name + REQUEST_SUFFIX)}) ${frameRules.neverCachedAnnotation()}val ${c.param.name}Request: kotlin.Int? = null,\n")
               }
-              // §58: what an app's own transformation shows for the typed text, so never in a stored frame.
+              // §59: what an app's own transformation shows for the typed text, so never in a stored frame.
               if (c.param.name == transformationParam(w.params)?.param?.name) {
                 append("  @Property(${w.entry.params.getValue(c.param.name + RESULT_SUFFIX)}) ${frameRules.neverCachedAnnotation()}val ${c.param.name}Result: ${TypeMap.TRANSFORMED_TEXT_WIRE}? = null,\n")
               }
@@ -395,7 +395,11 @@ class Emitter(
       // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
       // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.
       val overloadsOf = if (config.base == null) emptySet() else plans.filter { it.decl.kind == DeclKind.WIDGET }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
-      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories)
+      // §58: what makes a `ButtonColors` in the guest, for the message of its constructor.
+      val factories = defaults?.all.orEmpty().filterIsInstance<DefaultsMirror.Member.Factory>()
+        .flatMap { f -> f.overloads.map { it.returns.fq to "${f.ownerFq.substringAfterLast('.')}.${f.name}" } }
+        .groupBy({ it.first }, { it.second })
+      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories, factories)
     } else {
       null
     }
@@ -831,7 +835,7 @@ class Emitter(
               append("    ${n}Request = ${if (unasked == null) "" else "if ($unasked) null else "}request_$n,\n")
             }
           }
-          // §58: Compose's own transformation crosses as its call, an app's as what it gave for the value.
+          // §59: Compose's own transformation crosses as its call, an app's as what it gave for the value.
           n == transformationParam(p.params)?.param?.name -> append(
             "    $n = dev.keliver.compose.internal.visualTransformationWire($n),\n" +
               "    ${n}Result = dev.keliver.compose.internal.rememberTransformedText(value, $n),\n",
@@ -1276,7 +1280,7 @@ class Emitter(
           val n = c.param.name
           line = "val $n = (" + line.removePrefix("val $n = ") + ").animated(animatedRefs, \"$n\")"
         }
-        // §58: an app's own transformation: the results the guest sent for its value.
+        // §59: an app's own transformation: the results the guest sent for its value.
         if (c.param.name == transformationParam(w.params)?.param?.name) {
           val n = c.param.name
           val text = if (w.called.any { it.param.name == "value" && TypeMap.isTextFieldValue(it.param.type) }) "value.text" else "value"

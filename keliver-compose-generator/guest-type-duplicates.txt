@@ -102,7 +102,6 @@ compose.ui.BiasAlignment values
 compose.ui.FrameRateCategory stub
 compose.ui.graphics.BlendMode values
 compose.ui.graphics.BlendModeColorFilter stub
-compose.ui.graphics.BlurEffect stub
 compose.ui.graphics.Brush values
 compose.ui.graphics.ColorFilter values
 compose.ui.graphics.ColorMatrix stub
@@ -112,12 +111,9 @@ compose.ui.graphics.GraphicsLayerScope stub
 compose.ui.graphics.ImageBitmapConfig stub
 compose.ui.graphics.Interpolatable stub
 compose.ui.graphics.LightingColorFilter stub
-compose.ui.graphics.Matrix stub
-compose.ui.graphics.OffsetEffect stub
 compose.ui.graphics.PathEffect values
 compose.ui.graphics.PathFillType values
 compose.ui.graphics.PathSegment stub
-compose.ui.graphics.RenderEffect stub
 compose.ui.graphics.Shader stub
 compose.ui.graphics.Shadow values
 compose.ui.graphics.Shape values

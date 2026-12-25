@@ -231,6 +231,13 @@
         "@init.yearRange": "kotlin.ranges.IntRange",
         "@init.initialDisplayMode": "androidx.compose.material3.DisplayMode",
         "@init.selectableDates": "androidx.compose.material3.SelectableDates"
+      },
+      "defaults": {
+        "@init.initialDisplayMode": "DisplayMode.Picker",
+        "@init.initialDisplayedMonthMillis": "initialSelectedDateMillis",
+        "@init.initialSelectedDateMillis": "null",
+        "@init.selectableDates": "DatePickerDefaults.AllDates",
+        "@init.yearRange": "DatePickerDefaults.YearRange"
       }
     },
     "androidx.compose.material3.DateRangePickerState": {
@@ -272,6 +279,14 @@
         "@init.yearRange": "kotlin.ranges.IntRange",
         "@init.initialDisplayMode": "androidx.compose.material3.DisplayMode",
         "@init.selectableDates": "androidx.compose.material3.SelectableDates"
+      },
+      "defaults": {
+        "@init.initialDisplayMode": "DisplayMode.Picker",
+        "@init.initialDisplayedMonthMillis": "initialSelectedStartDateMillis",
+        "@init.initialSelectedEndDateMillis": "null",
+        "@init.initialSelectedStartDateMillis": "null",
+        "@init.selectableDates": "DatePickerDefaults.AllDates",
+        "@init.yearRange": "DatePickerDefaults.YearRange"
       }
     },
     "androidx.compose.material3.TimePickerState": {

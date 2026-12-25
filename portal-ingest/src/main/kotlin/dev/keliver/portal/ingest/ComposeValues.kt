@@ -590,6 +590,7 @@ internal object ComposeValues {
     }
     val expression = unparen(e)
     return when (generic) {
+      FLOAT_RANGE -> (floatRange(expression) as? Read.Ok)?.let { Json.parseToJsonElement(it.json) }
       "kotlin.Boolean" -> expression.text.toBooleanStrictOrNull()?.let { JsonPrimitive(it) }
       "kotlin.Int" -> intLit(expression)?.let(::JsonPrimitive)
       "kotlin.Long" -> expression.text.trim().removeSuffix("L").toLongOrNull()?.let(::JsonPrimitive)
@@ -812,6 +813,10 @@ internal object ComposeValues {
       val first = spellArgument(args[0], array[0]) ?: return null
       val second = spellArgument(args[1], array[1]) ?: return null
       return Spelled("Pair(${first.text}, ${second.text})", first.imports + second.imports)
+    }
+    if (generic == FLOAT_RANGE) {
+      val ends = (value as? JsonArray)?.takeIf { it.size == 2 }?.map { spellArgument("kotlin.Float", it) ?: return null } ?: return null
+      return Spelled("${ends[0].text}..${ends[1].text}", emptySet())
     }
     return when (generic) {
       "kotlin.Boolean", "kotlin.Int", "kotlin.Long", "kotlin.Double" -> Spelled(value.jsonPrimitive.content, emptySet())

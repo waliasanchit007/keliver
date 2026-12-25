@@ -1603,7 +1603,7 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   the values level (it matters for `*Defaults` arguments the same way). The MS4-23 row says so.
 - **Not generated.** A call record as a modifier's parameter, as a nullable widget parameter, or as a `*Defaults`
   factory's argument: dropped or an error stub with a message naming this section. (A guest's own
-  `VisualTransformation`, card or phone formatting, was not supported here either; since §58 it is.)
+  `VisualTransformation`, card or phone formatting, was not supported here either; since §59 it is.)
 - **IME-action handlers are bound, not recorded (`keyboardActions`).** A handler is guest code, so it cannot ride in a
   record. `TypeMap.actionBinding` makes the parameter a binding, as a remote object's state is (MS4-43): the guest's
   stub binds the value (`rememberKeyboardActionsBinding`, core-compose's `KeyboardActionBindings.kt`) and sends
@@ -1970,7 +1970,7 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
-  `ProgressBarRangeInfo` whose range is not a call record, so the guest sends the numbers and the host calls Compose's
+  `ProgressBarRangeInfo` whose range was not a call record then (it is since §58), so the guest sends the numbers and the host calls Compose's
   `progressSemantics`. The two overloads are the two Google samples' gate.
 - **No host-feature flag.** Unlike the draw modifiers (`keliver.recordedDraw@1`), an old host that does not know tag 511 or 512
   skips the modifier, reports it as any unknown modifier, and draws the rest: a missing semantics node is not a wrong picture.
@@ -4761,8 +4761,8 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    A held selection that the guest's answer would overwrite wins when the text is the same (it is newer), and when the guest reformatted the text it stays beside its character, if that survived.
    **The caret of a `String` field**, whose guest has none: at the end it stays at the end when the guest's text differs (`123456` formatted to `12345-6`: after the 6. Compose keeps the offset, so its caret is
    before the 6 and the next digit goes there: on purpose not copied), anywhere else it keeps its offset, as Compose's does.
-8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays): `PasswordVisualTransformation()` works. What the user types and the guest answers is always the original text. An app's
-   own `VisualTransformation { … }` did not compile here; since §58 the guest runs it and its result crosses beside the text.
+8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays): `PasswordVisualTransformation()` works. What the user types and the guest answers is always the
+   original text. An app's own `VisualTransformation { … }` did not compile here; since §59 the guest runs it and its result crosses beside the text.
 9. **The code.** `ReconciledText` is one class for both: the `String` fields are the same class with `values = false` (they report text changes only; their tests are unchanged), the
    value fields use `currentValue`; the rules of both are `TextFieldMachine`'s (point 4), `ReconciledText` is its place in a composition. The generator routes by the parameter's type: `TypeMap.isTextFieldValue` (property, event argument, `replayEmpty`).
    The three overloads are lock entries with `value.answered` like the `String` ones (appended tags; core level 35 -> 36). Tests: `ReconciledValueTest` (the class, a manual frame),
@@ -4808,7 +4808,7 @@ started at; there is no `since`: naming a form raises no level, and `keliver-loc
 values', keliver-nav's and core-compose's `commonMain`). Thirteen forms are named: `per-frame` v2 and `per-frame-layer` v2 (`PerFrameForm`, `PerFrameLayerForm`), `animation-spec` v1 (`AnimationSpecWire`),
 `animated-ref` v1 (`AnimatedRefCodec`), `enter-exit-transition` v1 (the codecs), `style-wire` v1 (`StyleWireCheck`: `SpanStyle`, `ParagraphStyle`, brushes), `annotated-string` v1 (`AnnotatedStringWire`),
 `keyboard-actions` v1 (`KeyboardActionsWire`), `call-record` v1 (`CallRecordWire`: `{"call":tag,"on":…,"args":{…}}`), `defaults-call` v1 (`DefaultsCall`: `{"f":n,"a":{…}}`),
-`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`). (Named since, by the change that added it: `lazy-runs` v1, §56.)
+`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`). (Named since, by the change that added it: `lazy-runs` v1, §47.)
 (The first version of this item named seven; the review found the other six, among them one whose module was outside `--forms-source`.)
 
 **The rule for what is a form, and what is left out.** A form is a grammar that a guest's hand-written code writes into a string or JSON property and a host parses, and that no lock lists the parts of. Left out:
@@ -4888,7 +4888,7 @@ A second pass in the same test reads top-level and extension FUNCTIONS: `guest-f
 | Family (the other class) | Types | What a screen written with Compose's imports gets | Where the call record reaches a screen's signature | Compiles? | After the freeze |
 |---|---|---|---|---|---|
 | **ONE class by adoption** (hand-written class, the generator uses it for the calls) | `TextRange`, `TextFieldValue` (45.2), **`AnnotatedString`** (this item) | the one class | none: the record class is gone | yes | done |
-| **ONE class by alias** (the stub is gone, the call record is named by Compose's name) | `ContentDataType`, `CollectionInfo`, `CollectionItemInfo`, `InputTextSuggestionState`, `LiveRegionMode`, `ProgressBarRangeInfo`, `ClipOp`, `CompositingStrategy`, `LayerOutsets`, `PaintingStyle`, `PathOperation`, `PointMode`, `TransformOrigin`, `VertexMode` (+ the 12 aliased before; `PathFillType` was one until §54) | the alias | the semantics, graphicsLayer and draw members take them | yes (`semantics { liveRegion = LiveRegionMode.Polite }`, `transformOrigin = TransformOrigin(0.5f, 0f)` did not) | done |
+| **ONE class by alias** (the stub is gone, the call record is named by Compose's name) | `ContentDataType`, `CollectionInfo`, `CollectionItemInfo`, `InputTextSuggestionState`, `LiveRegionMode`, `ProgressBarRangeInfo`, `ClipOp`, `CompositingStrategy`, `LayerOutsets`, `PaintingStyle`, `PathOperation`, `PointMode`, `TransformOrigin`, `VertexMode` (+ the 12 aliased before; `PathFillType` was one until §54; `Matrix`, `RenderEffect`, `BlurEffect` and `OffsetEffect` since §58) | the alias | the semantics, graphicsLayer and draw members take them | yes (`semantics { liveRegion = LiveRegionMode.Polite }`, `transformOrigin = TransformOrigin(0.5f, 0f)` did not) | done |
 | **stub** (81): an ERROR stub beside the call record | `Path`, `PathEffect`, `RenderEffect`, `BlurEffect`, `OffsetEffect`, `Shader`, `Matrix`, `ColorMatrix`, `GraphicsLayerScope`, the `Flex*`/`Grid*` layout family, `Constraints`, `DpOffset`/`DpSize`/`DpRect`/`IntRect`/`Velocity`, `Float*Spec`, `DragHandle*`, … (the list file has all) | a compile error that says why (a stub is `@Deprecated(ERROR)` with the reason) | `Path`, `PathEffect`, `RenderEffect`, `Matrix`, `GraphicsLayerScope` are in the draw and graphicsLayer members; the rest are only in call-record signatures | **no** for a screen that names one of these | **additive**: an alias replaces the stub (config, as the 15 above); a stub is outside the dumps, so nothing that compiles changes. (Exception: a stub that is a PROPERTY type or a parameter of a defaulted member follows the rule of the values row.) |
 | **values** (84, and `PathFillType` since §54: an icon's paths hold it, and `Path.fillType` takes that class and records its call, as `StrokeCap` does; it costs a record class no screen meets): a real class in keliver-compose-values beside the call record | `Brush`, `ColorFilter`, `BlendMode`, `Shape` (+ `RoundedCornerShape`, `CutCornerShape`, `CornerSize`), `DrawStyle`, `Stroke`, `StrokeCap`, `TextStyle`, `TextOverflow`, `SpanStyle`, `ParagraphStyle`, `Alignment`, `ContentScale`, the 23 `*Colors`/`*Elevation`, `ColorScheme`, `Typography`, `Shapes`, `IntOffset`, `IntSize`, the text `style/` and `font/` families, the animation specs, `DrawScope` (a constants-only placeholder) | the values class, which the widget parameters take | **`DrawScope`'s members** (`drawRect(brush: calls.Brush, style: calls.DrawStyle, colorFilter, blendMode)`, `drawText(style: calls.TextStyle, overflow)`), `graphicsLayer`'s `shape`, `blendMode`, `colorFilter`, and `semantics { shape }`; nothing else (the `*Colors` and the rest are in call-record signatures only) | yes for a widget parameter; **no** for `drawRect(brush = Brush.verticalGradient(…))`, `drawRect(style = Stroke(2f))`, `semantics { shape = RoundedCornerShape(8.dp) }`, and for `fun DrawScope.helper()` called inside a `drawBehind {}` | **a break if the member types change after the freeze, and NOT additive as "added overloads"**: see "Why added overloads are wrong" below. **DECIDED (maintainer, 2026-12-23): the members take the values classes BEFORE the freeze** (branch `feat/drawing-compose-types`, stacked on this one) |
 | **core-compose** (9): a real hand-written class in core-compose (`Indication` is the values module's since §46) | `FlowRowOverflow`, `FlowColumnOverflow`, `WindowInsets`, `KeyboardActions`, `TextAutoSize`, `DrawerValue`, `SnackbarResult`, `SwipeToDismissBoxValue`, `WideNavigationRailValue` | the core class, which the widget parameters take | none | yes | harmless: no signature takes the record; the record class stays public API (see "what to decide") |
@@ -4930,8 +4930,8 @@ What is safe either way: an app that is already built (the bundle carries its ow
 
 **What an app author must write that Compose does not have (this item): nothing.** `AnnotatedString` and the fifteen alias types are Compose's names. **Today's Keliver-only spelling that this sweep found**
 (not opt-in, not new, listed in the table above): the `dev.keliver.calls.…` imports of the draw scope's extension functions (`drawText`, `inset`, `translate`, `rotate`, `scale`, `clipRect`, `clipPath`,
-`withTransform`) and of the call records themselves, and the refusal of annotated text in a semantics property or a recorded `drawText` (a screen builds the annotated string for a `Text` widget instead). (The same
-refusal of a styled `VisualTransformation.filter` result is gone since §58: `TransformedText` is a values class and its text keeps its spans.)
+`withTransform`) and of the call records themselves, and the refusal of annotated text in a semantics property or a recorded `drawText` (a screen builds the annotated string for a `Text` widget instead).
+(The same refusal of a styled `VisualTransformation.filter` result is gone since §59: `TransformedText` is a values class and its text keeps its spans.)
 The first two go away with the `feat/drawing-compose-types` work that is decided (one `DrawScope`, the scope's functions in `dev.keliver.compose.…`, the members taking the values classes); the opt-in marker adds no spelling to a screen
 if its exempt set is right (test above). No item of this section is opt-in per screen; every one is today's gap, not an addition.
 
@@ -5590,7 +5590,41 @@ Built before the freeze because it is a form on the wire. A **host report** is w
 
 **What an app author or a host developer must write that Compose does not have: nothing.** What an author can see: a guest that is behind gets fewer callbacks than native Compose would (the newest position, a sum of deltas, one change of a pinch); one that keeps up gets every one.
 
-## 58. An app's own `VisualTransformation` (`feat/visual-transformation`)
+## 58. Last additions before the freeze: a screen names Compose's names (`feat/freeze-last`)
+
+**What an app author must write that Compose does not have: nothing.** Each item below removes something of that kind, or replaces a bare compiler error with a sentence that says what to write.
+
+1. **`RoundRect` and `CornerRadius` are Compose's own.** A screen imports both from `androidx.compose.ui.geometry`, as it does `Offset`, `Rect` and `Size`: pure Kotlin classes the guest has through Compose's geometry artifact. `RoundRect` was a call record a screen had to import from `dev.keliver.calls`, and it did not take Compose's `CornerRadius`. The recorded scopes now take Compose's class and write the same record as before (`roundRectWire`, `ScopeValueWire.kt`): the call with one radius when the four corners are equal, a `copy` with the corners that differ otherwise. No tag, no host code and no level changed.
+2. **Four more aliases** (`widgetAliases`): `Matrix`, `RenderEffect`, `BlurEffect` and `OffsetEffect` are `dev.keliver.compose.ui.graphics` names, so nothing a screen writes comes from `dev.keliver.calls` (`screenTypes` is empty). `BlurEffect(…)` is written by hand because its `TileMode` is the values module's; the two generated functions of that name are left out (`widgetAliasSkip`).
+3. **`ProgressBarRangeInfo(current, range, steps)`** is a call record (tag 961, values level 7). `ClosedFloatingPointRange<Float>` is a type a record's argument can have; it travels as its two ends.
+4. **A default that changes on purpose** says so in the config: `changedDefaults: {"<entry>#<parameter>": {"text": …, "reason": …}}`. The lock takes the new text and keeps the reason. Before, the only ways past the check were to say that the value was the same or to keep the old one. The level check (`scripts/keliver-lock-levels-check.py`) compares the recorded defaults with the base branch's, so a changed one without a reason fails there too. The hand-written `rememberDatePickerState` and `rememberDateRangePickerState` record their defaults like every generated factory.
+5. **A value the guest does not have says what to write instead.** Three rules, all in the config:
+   - `stubMessages` has a sentence for each value a screen is likely to reach for (the table);
+   - the public constructors of a stubbed class with such a sentence are stubs too. Without them `GenericShape { … }` fails on the class stub's private constructor, and the reader sees an error about arguments;
+   - `factoryOnly` (`androidx.compose.material3.*Colors`): the constructor of a class the guest makes with a `*Defaults` factory is a stub that names this group's factories: "Use ButtonDefaults.buttonColors(…), and name the colours you change."
+
+   `"overloads": true` on a message says that the guest has the name and only some of its overloads are stubs, so the agent pages do not call `RoundedCornerShape` unsupported.
+
+| A screen writes | The message says |
+|---|---|
+| `GenericShape { }`, `Outline.*` | `RoundedCornerShape`, `CutCornerShape`, or a `Path` drawn |
+| `AbsoluteRoundedCornerShape`, `AbsoluteCutCornerShape`, `BiasAbsoluteAlignment`, `AbsoluteAlignment` | the start/end form |
+| `RoundedCornerShape(8f)`, `CornerSize(8f)`, `CutCornerShape(topStart = 8.dp)` | the overloads the guest has |
+| `ShaderBrush` and the `*Shader` functions | `Brush.*Gradient`, `AsyncImage` |
+| `ColorMatrix`, `ColorFilter.colorMatrix`, `ColorFilter.lighting` | `ColorFilter.tint`, a `BlendMode` |
+| `BrushPainter`, `BitmapPainter`, `ImageBitmap` | `Modifier.background(brush)`, `AsyncImage` |
+| `Shadow(radius, …)`, `Modifier.dropShadow`, `Modifier.innerShadow` | `Modifier.shadow` |
+| `FixedScale`, `ScaleFactor` | `ContentScale`'s constants, `Modifier.scale` |
+| `Constraints`, `DpRect`, `IntRect`, `Velocity` | size modifiers; Compose's `Rect` and `Offset` |
+| `FontFamily(Font(…))` | `FontFamily.named` |
+| an `InputTransformation` of one's own | format in `onValueChange` |
+| an `OutputTransformation` of one's own | a field with a value and a `VisualTransformation` (§59) |
+| `TextSelectionColors`, `ModalBottomSheetProperties`, `RippleConfiguration` | leave it out |
+| `ButtonColors(…)`, `CardColors(…)` and the other `*Colors(…)` | the component's `*Defaults` factory |
+| `PathEasing`, `keyframesWithSpline` | `CubicBezierEasing`, `keyframes` |
+
+`ScreenNeedsNoOptInTest.aValueTheGuestDoesNotHaveSaysWhatToWrite` compiles one line for each, as a screen writes it, and fails when a line's errors do not name the replacement. None of these values is built: each can be added after the freeze at a new level.
+## 59. An app's own `VisualTransformation` (`feat/visual-transformation`)
 
 Built before the freeze because a released host has to know the wire, and what to draw while the guest has not answered. **One raise of the core lock** (one late, nullable property on the six text fields that take a `visualTransformation`; no new widget). A screen writes ordinary Compose: `visualTransformation = VisualTransformation { text -> TransformedText(AnnotatedString(…), object : OffsetMapping { … }) }`, a class of its own, or a remembered one. **An app author writes nothing that Compose does not have.**
 
@@ -5604,7 +5638,7 @@ Built before the freeze because a released host has to know the wire, and what t
 
 **Chosen: (c), and (b) for what (c) did not foresee.** (a) is never drawn. The host's rule is one pure function of the guest's text B, its wire, and the text X the field shows. No clock, no state, no memory of earlier frames: when the answer comes, X is B again and the function gives the author's own result.
 
-**58.1 The wire** (`TransformedTextWire`, form `transformed-text` v1, values module; property `visualTransformationResult`, lock name `visualTransformation.result`, null by default):
+**59.1 The wire** (`TransformedTextWire`, form `transformed-text` v1, values module; property `visualTransformationResult`, lock name `visualTransformation.result`, null by default):
 
 - `{"t": text, "o": breaks, "i": breaks, "f": text, "a": [entry, …]}`. `t` is the transformed text: a string, or `[text, [annotation, …]]` (§38) when it has spans. `o` gives a transformed offset for each original one, `i` an original offset for each transformed one, both as flat BREAKS `[at0, value0, at1, value1, …]`: from each `at` on, the value is `value` and goes up by one per offset; before the first break it is the offset itself. A card number costs `"o":[5,6,9,11]` and the like, a left-out one is the identity, and any mapping can be written. `f` is the original text the result is for; left out, it is the widget's own `value`.
 - An entry is `[at, delete, insert, {t, o, i}, holes]`: the result for B with `delete` characters at `at` replaced by `insert`. Without `holes` it is for that text only (a backspace). With `holes` it is for ANY inserted characters of the same kinds (digit, letter, other) as those of `insert`: `holes` is flat triples `[k, j, form]`: transformed character `k` is the `j`-th inserted one as typed (0), in upper case (1), in lower case (2). An empty list is a mask: the inserted characters are not shown.
@@ -5612,7 +5646,7 @@ Built before the freeze because a released host has to know the wire, and what t
 - It is `@NeverCached`: typed text must not reach a stored first frame (NF5).
 - `PasswordVisualTransformation(mask)` and `VisualTransformation.None` cross as before (the call record 641, and nothing): the host's own Compose runs them on every keystroke, with no round trip.
 
-**58.2 The host** (`TransformedTextParams.kt`, core-composeui): a real `VisualTransformation` whose `filter(X)` is:
+**59.2 The host** (`TransformedTextParams.kt`, core-composeui): a real `VisualTransformation` whose `filter(X)` is:
 
 1. X is B: the author's result.
 2. Otherwise the candidates are B and each entry (one with holes takes its characters from X). The one with the fewest characters between the common start and the common end of its text and X wins. None at all is the usual case: the author's own result for X.
@@ -5620,9 +5654,9 @@ Built before the freeze because a released host has to know the wire, and what t
 
 Offsets are clamped into the text and made to rise (Compose's own contract for a mapping) when the wire is read, so a wrong mapping (a guest's bug, a newer form) cannot throw inside Compose's layout or drawing. `TextFieldMachine` (§45.2) did not change: it decides which text is shown and does not know of a transformation.
 
-**58.3 The guest.** `VisualTransformation`, `TransformedText`, `OffsetMapping` (with `Identity`) and `PasswordVisualTransformation` are Compose's names, written once in the values module (`dev.keliver.compose.ui.text.input`). They replace the call-record classes, whose lock tags stay (`ADOPTED_GUEST_TYPES`, as `TextFieldValue`). The stub asks the author's `filter` as Compose does (once per text and transformation) and, once the field is on the screen, about the likely next texts around the caret: one and two more characters of the kind before the caret (each asked twice, with different characters, which shows where they land) and one and two deleted. That is at most seven calls for a keystroke. A `String` field's guest does not know the caret: it is taken from where the last two texts differ. Nothing is asked ahead for texts over 100 characters. An exception for a text nobody has typed is swallowed and that entry left out; one for the text itself is the author's, as in Compose. For a **wrong mapping** (an offset outside the text) Compose throws: on a debug host the guest throws the same message, a release guest reports it once and clamps.
+**59.3 The guest.** `VisualTransformation`, `TransformedText`, `OffsetMapping` (with `Identity`) and `PasswordVisualTransformation` are Compose's names, written once in the values module (`dev.keliver.compose.ui.text.input`). They replace the call-record classes, whose lock tags stay (`ADOPTED_GUEST_TYPES`, as `TextFieldValue`). The stub asks the author's `filter` as Compose does (once per text and transformation) and, once the field is on the screen, about the likely next texts around the caret: one and two more characters of the kind before the caret (each asked twice, with different characters, which shows where they land) and one and two deleted. That is at most seven calls for a keystroke. A `String` field's guest does not know the caret: it is taken from where the last two texts differ. Nothing is asked ahead for texts over 100 characters. An exception for a text nobody has typed is swallowed and that entry left out; one for the text itself is the author's, as in Compose. For a **wrong mapping** (an offset outside the text) Compose throws: on a debug host the guest throws the same message, a release guest reports it once and clamps.
 
-**58.4 Compared with Compose** (`VisualTransformationTest`: one source for both sides but for the imports, `formatted/native` and `formatted/guest`): a card number in a `BasicTextField(String)`, an amount `$1,234,567.5` in a `TextField(String)` (every digit moves all the separators) and a date `25/12/YYYY` with the untyped part in grey in an `OutlinedTextField(TextFieldValue)`. The script types, deletes across a separator, taps into the middle, steps with the arrow keys, selects, types over a selection and pastes. After the guest's answer the drawn text, its styles and the selection are native Compose's after EVERY step. Before it:
+**59.4 Compared with Compose** (`VisualTransformationTest`: one source for both sides but for the imports, `formatted/native` and `formatted/guest`): a card number in a `BasicTextField(String)`, an amount `$1,234,567.5` in a `TextField(String)` (every digit moves all the separators) and a date `25/12/YYYY` with the untyped part in grey in an `OutlinedTextField(TextFieldValue)`. The script types, deletes across a separator, taps into the middle, steps with the arrow keys, selects, types over a selection and pastes. After the guest's answer the drawn text, its styles and the selection are native Compose's after EVERY step. Before it:
 
 | The guest answers | card, 38 steps | amount, 22 steps | date, 21 steps |
 |---|---|---|---|
@@ -5640,15 +5674,15 @@ It lasts one trip to the guest and back, as long as a text formatted in `onValue
 
 The other cases that were thought through:
 
-- **A mask of the author's own** never shows a typed or pasted character (`aMaskOfTheAppsOwnNeverShowsWhatIsTyped`, `aMaskNeverShowsAnUnforeseenEdit`): the carried-over character looks like its neighbour, or is not drawn where that says nothing (58.2). One case is left: a field that opens with a text of nothing but the mask's own character, and a paste before its first entries are there. A mask that leaves the last four digits readable can leave a digit readable for one trip more; it was already.
+- **A mask of the author's own** never shows a typed or pasted character (`aMaskOfTheAppsOwnNeverShowsWhatIsTyped`, `aMaskNeverShowsAnUnforeseenEdit`): the carried-over character looks like its neighbour, or is not drawn where that says nothing (59.2). One case is left: a field that opens with a text of nothing but the mask's own character, and a paste before its first entries are there. A mask that leaves the last four digits readable can leave a digit readable for one trip more; it was already.
 - **IME composition**: Compose underlines the composed range through the mapping, which is defined for every text the field can show. An autocorrected word is a deletion and an insertion at once: carried over.
 - **TalkBack** reads the transformed text, as in Compose: one change for a foreseen keystroke, a second one when the answer moves a separator. With (a) it would be two for every keystroke.
 - **Saved state, a field scrolled out of a lazy list and back, a retained screen**: the value and its result cross in one message, so the first frame is right. **A cached first frame** (NF5) holds neither: the field is empty there, also where the filter shows something for an empty text (`+91 `); that appears with the live screen.
 - **Cost.** At most seven calls of the author's `filter` for a keystroke (Compose: one, and one more in Material's decoration), one when a field is opened. A card number's message with its four entries is about 430 characters (`TransformedTextQuestionsTest` prints it). A filter with side effects (a counter, a log) sees texts that nobody typed.
 - **An annotated `value`** of a `TextFieldValue` field keeps its spans for the author's `filter`, as in Compose, and the result carries what the filter leaves of them.
 
-**58.5 `OutputTransformation` and `InputTransformation` (not built).** The `TextFieldState` fields' `outputTransformation` can use this wire as it is: the guest would run it on a buffer and send the resulting text and mapping, with `f` (the text of a `TextFieldState` is the host's and moves without a message, so a result must name its text), and the host's own `OutputTransformation` would replay the replacements that the mapping describes. The property is new when it is built, so a 0.5.0 host does not draw it: a raise of the core level then. `InputTransformation` is another thing: it changes the TEXT, so it is the answer to an edit and not a way to draw it. `maxLength(n)`, `allCaps(locale)` and chains of them are Compose's own classes and could cross as recorded calls that the host runs, with no trip; an author's own filter there is what `setTextAndPlaceCursorAtEnd` after the edit is today (§30). Neither needs anything of a 0.5.0 host.
+**59.5 `OutputTransformation` and `InputTransformation` (not built).** The `TextFieldState` fields' `outputTransformation` can use this wire as it is: the guest would run it on a buffer and send the resulting text and mapping, with `f` (the text of a `TextFieldState` is the host's and moves without a message, so a result must name its text), and the host's own `OutputTransformation` would replay the replacements that the mapping describes. The property is new when it is built, so a 0.5.0 host does not draw it: a raise of the core level then. `InputTransformation` is another thing: it changes the TEXT, so it is the answer to an edit and not a way to draw it. `maxLength(n)`, `allCaps(locale)` and chains of them are Compose's own classes and could cross as recorded calls that the host runs, with no trip; an author's own filter there is what `setTextAndPlaceCursorAtEnd` after the edit is today (§30). Neither needs anything of a 0.5.0 host.
 
-**58.6 The editor.** The portal keeps a field with a transformation of the app's own as code (its canvas cannot run the author's `filter`); the compiled preview and the device draw it.
+**59.6 The editor.** The portal keeps a field with a transformation of the app's own as code (its canvas cannot run the author's `filter`); the compiled preview and the device draw it.
 
 **What an app author must write that Compose does not have: nothing.**

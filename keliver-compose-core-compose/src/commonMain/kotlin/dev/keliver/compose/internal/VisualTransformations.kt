@@ -41,7 +41,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
 /**
- * A text field's `visualTransformation` that the host's own Compose runs on every keystroke (docs/COMPOSE_GENERATOR_DESIGN.md §58): the call of a
+ * A text field's `visualTransformation` that the host's own Compose runs on every keystroke (docs/COMPOSE_GENERATOR_DESIGN.md §59): the call of a
  * [PasswordVisualTransformation]. Null for `None`, and for an app's own, whose results cross instead ([rememberTransformedText]). The
  * generated stubs call this.
  */

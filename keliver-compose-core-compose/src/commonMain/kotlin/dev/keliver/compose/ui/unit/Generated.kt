@@ -10,7 +10,7 @@ package dev.keliver.compose.ui.unit
 @Retention(AnnotationRetention.BINARY)
 public annotation class ExperimentalUnitApi
 
-@Deprecated("Keliver: `Constraints` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Constraints belong to custom layouts, which measure on the host. Use Modifier.size, widthIn, heightIn, sizeIn, fillMaxWidth or aspectRatio.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Constraints(minWidth: Any? = null, maxWidth: Any? = null, minHeight: Any? = null, maxHeight: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -18,11 +18,11 @@ public fun Constraints(minWidth: Any? = null, maxWidth: Any? = null, minHeight: 
 @dev.keliver.compose.KeliverErrorStub
 public fun Density(density: Any?, fontScale: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `IntRect` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun IntRect(offset: Any?, size: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Velocity` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: nothing in the guest takes one: flings run on the host. Keep a speed in a Float, or in an androidx.compose.ui.geometry.Offset.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Velocity(x: Any?, y: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -34,27 +34,43 @@ public fun dev.keliver.compose.ui.unit.IntSize.toIntRect(): Nothing = throw Unsu
 @dev.keliver.compose.KeliverErrorStub
 public object ComposeUiUnitFlags
 
-@Deprecated("Keliver: `Constraints` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Constraints belong to custom layouts, which measure on the host. Use Modifier.size, widthIn, heightIn, sizeIn, fillMaxWidth or aspectRatio.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class Constraints private constructor()
+
+@Deprecated("Keliver: Constraints belong to custom layouts, which measure on the host. Use Modifier.size, widthIn, heightIn, sizeIn, fillMaxWidth or aspectRatio.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Constraints(value: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `DpInsets` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DpInsets private constructor()
 
-@Deprecated("Keliver: `DpRect` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DpRect private constructor()
+
+@Deprecated("Keliver: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DpRect(left: Any?, top: Any?, right: Any?, bottom: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DpRect(origin: Any?, size: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `FontScalingLinear` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface FontScalingLinear
 
-@Deprecated("Keliver: `IntRect` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class IntRect private constructor()
 
-@Deprecated("Keliver: `Velocity` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun IntRect(left: Any?, top: Any?, right: Any?, bottom: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: nothing in the guest takes one: flings run on the host. Keep a speed in a Float, or in an androidx.compose.ui.geometry.Offset.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class Velocity private constructor()
 

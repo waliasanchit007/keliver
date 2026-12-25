@@ -19,10 +19,12 @@ package dev.keliver.calls.runtime
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import dev.keliver.calls.compose.foundation.shape.CornerSize as CornerSizeRecord
 import dev.keliver.calls.compose.foundation.shape.CutCornerShape as CutCornerShapeRecord
 import dev.keliver.calls.compose.foundation.shape.RoundedCornerShape as RoundedCornerShapeRecord
 import dev.keliver.calls.compose.ui.geometry.CornerRadius as CornerRadiusRecord
+import dev.keliver.calls.compose.ui.geometry.RoundRect as RoundRectRecord
 import dev.keliver.calls.compose.ui.graphics.BlendMode as BlendModeRecord
 import dev.keliver.calls.compose.ui.graphics.Brush as BrushRecord
 import dev.keliver.calls.compose.ui.graphics.ColorFilter as ColorFilterRecord
@@ -144,7 +146,7 @@ internal fun pathFillTypeWire(v: PathFillType): JsonElement = when (v) {
   else -> refuse("a PathFillType of value ${v.value}", "it is not NonZero or EvenOdd")
 }.call.toJson()
 
-private fun tileModeRecord(v: TileMode): TileModeRecord = when (v) {
+internal fun tileModeRecord(v: TileMode): TileModeRecord = when (v) {
   TileMode.Clamp -> TileModeRecord.Clamp
   TileMode.Repeated -> TileModeRecord.Repeated
   TileMode.Mirror -> TileModeRecord.Mirror
@@ -153,8 +155,22 @@ private fun tileModeRecord(v: TileMode): TileModeRecord = when (v) {
 }
 
 /** Compose's `CornerRadius(x, y)` as the record's `CornerRadius(packedValue)`: the two floats' bits, x high, as Compose packs them. */
-internal fun cornerRadiusWire(v: CornerRadius): JsonElement =
-  CornerRadiusRecord((v.x.toRawBits().toLong() shl 32) or (v.y.toRawBits().toLong() and 0xFFFFFFFFL)).call.toJson()
+private fun cornerRadiusRecord(v: CornerRadius): CornerRadiusRecord =
+  CornerRadiusRecord((v.x.toRawBits().toLong() shl 32) or (v.y.toRawBits().toLong() and 0xFFFFFFFFL))
+
+internal fun cornerRadiusWire(v: CornerRadius): JsonElement = cornerRadiusRecord(v).call.toJson()
+
+/** Compose's own `RoundRect`, however a screen made it: the call for one radius, or that call's `copy` with the four corners. */
+internal fun roundRectWire(v: RoundRect): JsonElement {
+  val corner = v.topLeftCornerRadius
+  val one = RoundRectRecord(v.left, v.top, v.right, v.bottom, corner.x, corner.y)
+  if (v.topRightCornerRadius == corner && v.bottomRightCornerRadius == corner && v.bottomLeftCornerRadius == corner) return one.call.toJson()
+  return one.copy(
+    topRightCornerRadius = cornerRadiusRecord(v.topRightCornerRadius),
+    bottomRightCornerRadius = cornerRadiusRecord(v.bottomRightCornerRadius),
+    bottomLeftCornerRadius = cornerRadiusRecord(v.bottomLeftCornerRadius),
+  ).call.toJson()
+}
 
 // The JSON of a blend mode, cap or join is the same for every use of that value: made once (a `graphicsLayer` probe and a chart that is
 // recorded again each frame would otherwise rebuild it per command).

@@ -4066,7 +4066,7 @@ The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowIns
 - **A stored frame (NF5)** draws a list's first rows and does not stick a header: it is replaced by the live list.
 - **The portal's editor** keeps a `stickyHeader { }` block, and an item with `span = …`, as code (the canvas says it does not draw it).
 
-### U89. An app's own `VisualTransformation`: what a person can see before the guest has answered — OPEN, RECORDED (built in `feat/visual-transformation`, 2026-12-25; design §58)
+### U89. An app's own `VisualTransformation`: what a person can see before the guest has answered — OPEN, RECORDED (built in `feat/visual-transformation`, 2026-12-25; design §59)
 
 A card number in groups, an amount with separators, a date with its placeholder are ordinary Compose code in a guest: a lambda, a class or a remembered `VisualTransformation`. The guest runs it and sends its result, with the results for the likely next keystrokes, and the host draws them. After the guest's answer everything is Compose's (text, styles, caret); typing and deleting at the end of the text are right at once. For one trip to the guest and back the rest is the last result carried over the edit:
 - **A paste:** the first two characters are formatted, the others run on (`$7654321`, then `$7,654,321`).
@@ -4077,4 +4077,4 @@ A card number in groups, an amount with separators, a date with its placeholder 
 - **A wrong `OffsetMapping`** (an offset outside the text) throws on a debug host with Compose's message. A release app reports it once and moves the offset to the text's end, where native Compose crashes.
 - **A cached first frame (NF5)** shows the field empty, also where the filter shows something for an empty text (`+91 `).
 - **The portal's editor** keeps such a field as code; the compiled preview draws it.
-- **Not built:** `outputTransformation` and `inputTransformation` of the `TextFieldState` fields are still compile errors (§58.5).
+- **Not built:** `outputTransformation` and `inputTransformation` of the `TextFieldState` fields are still compile errors (§59.5).

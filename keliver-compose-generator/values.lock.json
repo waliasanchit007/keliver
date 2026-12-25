@@ -1,6 +1,6 @@
 {
-  "level": 6,
-  "nextTag": 961,
+  "level": 7,
+  "nextTag": 962,
   "producers": {
     "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)": {
       "tag": 1,
@@ -4900,6 +4900,18 @@
       "since": 2,
       "wire": {},
       "defaults": {}
+    },
+    "androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)": {
+      "tag": 961,
+      "since": 7,
+      "wire": {
+        "current": 7,
+        "range": 7,
+        "steps": 7
+      },
+      "defaults": {
+        "steps": "0"
+      }
     },
     "androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate": {
       "tag": 916,

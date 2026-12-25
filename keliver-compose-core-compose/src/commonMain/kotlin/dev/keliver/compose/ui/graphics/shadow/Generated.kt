@@ -5,23 +5,35 @@
 package dev.keliver.compose.ui.graphics.shadow
 
 
-@Deprecated("Keliver: `lerp` (function in `androidx.compose.ui.graphics.shadow`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(a: Any?, b: Any?, t: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `DropShadowPainter` (class in `androidx.compose.ui.graphics.shadow`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DropShadowPainter private constructor()
 
-@Deprecated("Keliver: `InnerShadowPainter` (class in `androidx.compose.ui.graphics.shadow`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DropShadowPainter(shape: Any?, shadow: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class InnerShadowPainter private constructor()
 
-@Deprecated("Keliver: `Shadow` (class in `androidx.compose.ui.graphics.shadow`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun InnerShadowPainter(shape: Any?, shadow: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class Shadow private constructor()
 
-@Deprecated("Keliver: `ShadowContext` (class in `androidx.compose.ui.graphics.shadow`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Shadow(radius: Any?, brush: Any? = null, spread: Any? = null, offset: Any? = null, alpha: Any? = null, blendMode: Any? = null, color: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a shadow with its own radius, spread and offset is not in the guest. Use Modifier.shadow(elevation, shape), or the shadowElevation of a Surface.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface ShadowContext
 

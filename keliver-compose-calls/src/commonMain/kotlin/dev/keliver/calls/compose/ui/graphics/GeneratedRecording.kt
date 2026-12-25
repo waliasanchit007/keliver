@@ -40,7 +40,7 @@ public interface Path : dev.keliver.calls.runtime.ScopeRecording {
   /** `androidx.compose.ui.graphics.Path#addOval(oval:Rect,direction:Path.Direction)`, recorded (lock tag 797) and replayed on the host's real scope. */
   public fun addOval(oval: androidx.compose.ui.geometry.Rect)
   /** `androidx.compose.ui.graphics.Path#addRoundRect(roundRect:RoundRect,direction:Path.Direction)`, recorded (lock tag 798) and replayed on the host's real scope. */
-  public fun addRoundRect(roundRect: dev.keliver.calls.compose.ui.geometry.RoundRect)
+  public fun addRoundRect(roundRect: androidx.compose.ui.geometry.RoundRect)
   /** `androidx.compose.ui.graphics.Path#addArcRad(oval:Rect,startAngleRadians:Float,sweepAngleRadians:Float)`, recorded (lock tag 799) and replayed on the host's real scope. */
   public fun addArcRad(oval: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float)
   /** `androidx.compose.ui.graphics.Path#addArc(oval:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float)`, recorded (lock tag 800) and replayed on the host's real scope. */
@@ -195,9 +195,9 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
       put("oval", dev.keliver.calls.compose.ui.geometry.rectWire(oval))
     } }, null)
   }
-  override fun addRoundRect(roundRect: dev.keliver.calls.compose.ui.geometry.RoundRect) {
+  override fun addRoundRect(roundRect: androidx.compose.ui.geometry.RoundRect) {
     recordConverted(798, { kotlinx.serialization.json.buildJsonObject {
-      put("roundRect", roundRect.call.toJson())
+      put("roundRect", dev.keliver.calls.runtime.roundRectWire(roundRect))
     } }, null)
   }
   override fun addArcRad(oval: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float) {

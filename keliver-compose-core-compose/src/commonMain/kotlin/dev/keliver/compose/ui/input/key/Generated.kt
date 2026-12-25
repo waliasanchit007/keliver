@@ -35,7 +35,15 @@ public class Key private constructor()
 
 @Deprecated("Keliver: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
+public fun Key(keyCode: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
 public class KeyEvent private constructor()
+
+@Deprecated("Keliver: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun KeyEvent(nativeKeyEvent: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -48,6 +56,10 @@ public interface KeyInputModifierNode
 @Deprecated("Keliver: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class KeyShortcut private constructor()
+
+@Deprecated("Keliver: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun KeyShortcut(key: Any?, ctrl: Any? = null, meta: Any? = null, alt: Any? = null, shift: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

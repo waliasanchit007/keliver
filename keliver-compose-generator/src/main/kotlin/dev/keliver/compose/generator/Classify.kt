@@ -193,7 +193,7 @@ object TypeMap {
   val callRecord: MutableSet<String> = sortedSetOf()
   const val CALL_RECORD_WIRE = "dev.keliver.compose.wire.CallRecordWire"
 
-  /** An app's own one runs in the guest and its results cross ([transformationParam], design §58). */
+  /** An app's own one runs in the guest and its results cross ([transformationParam], design §59). */
   const val VISUAL_TRANSFORMATION = "androidx.compose.ui.text.input.VisualTransformation"
   const val TRANSFORMED_TEXT_WIRE = "dev.keliver.compose.wire.TransformedTextWire"
 

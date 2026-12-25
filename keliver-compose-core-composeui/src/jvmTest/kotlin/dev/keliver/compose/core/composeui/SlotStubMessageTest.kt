@@ -175,7 +175,7 @@ class SlotStubMessageTest {
     assertTrue("Transition.AnimatedContent" in text && "§36" in text, text)
   }
 
-  /** §58: a `VisualTransformation` of the screen's own compiles, as a class, an object and a lambda, with no opt-in. */
+  /** §59: a `VisualTransformation` of the screen's own compiles, as a class, an object and a lambda, with no opt-in. */
   @Test fun aVisualTransformationOfTheScreensOwnCompiles() {
     val (code, text) = compile(
       """
