@@ -286,6 +286,11 @@ strings released-strings.jsonl "$A" "$B"
 rm "$S/released-strings-0.5.0.jsonl"
 expect_refused "a removed copy is refused" "released/released-strings-0.5.0.jsonl: released strings changed or removed"
 
+# 13. A base git cannot read is not an empty base.
+strings released-strings-0.5.0.jsonl "$A" "$B"
+BASE=no-such-ref
+expect_refused "a base git cannot read is refused" "git cannot read the base no-such-ref"
+
 echo "keliver-lock-levels-check-selftest: $pass passed, $fail failed"
 rm -rf "$RUN"
 [[ $fail -eq 0 ]]

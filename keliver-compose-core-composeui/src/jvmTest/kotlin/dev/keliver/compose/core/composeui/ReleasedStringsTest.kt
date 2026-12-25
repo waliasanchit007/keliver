@@ -192,7 +192,8 @@ class ReleasedStringsTest {
 
   private fun decode(form: String, wire: String): String = when (form) {
     "animated-ref" -> AnimatedRefCodec.fromJson(json(wire)).let { ref ->
-      val to = (ref.infiniteTo as? JsonPrimitive)?.let { if (it.isString) "colour bits ${it.content}" else it.content }
+      // A colour's end is its packed bits in a string, as the host reads it.
+      val to = (ref.infiniteTo as? JsonPrimitive)?.let { if (it.isString) androidx.compose.ui.graphics.Color(it.content.toULong()).describe() else it.content }
       "id=${ref.id} spec=${ref.spec?.let(::animation)} threshold=${ref.visibilityThreshold?.r()} to=$to tr=${ref.transition} seg=${ref.segment}"
     }
     "animation-spec" -> animation(AnimationSpecWire(json(wire)))
@@ -280,6 +281,9 @@ class ReleasedStringsTest {
       "initial=${it.initialIndex},${it.initialOffset} id=${it.stateId} command=${it.command?.let { c -> "${c.id},${c.index},${c.offset},${c.animated}" }} " +
         "turn=${it.turn} start=${it.startIndex},${it.startOffset} fields=${it.fields?.let { f -> "${f.id} type=${f.type} observed=${f.observed} restore=${f.restore} commands=${f.commands.map { c -> "${c.seq}:${c.member}" }}" }}"
     }
+    "command-scroll-to" -> scrollCommandRun(wire, by = false)
+    "command-scroll-by" -> scrollCommandRun(wire, by = true)
+    "command-draggable" -> draggableRun(THREE_ANCHORS, wire, 500, 1500)
     else -> error("no reader for the form $form")
   }
 

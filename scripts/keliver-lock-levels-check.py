@@ -230,6 +230,9 @@ def released_problems(base, directory):
     in_head = sorted(n for n in (os.listdir(directory) if os.path.isdir(directory) else []) if is_copy(n))
     live = read(LIVE_STRINGS)
     problems = []
+    if listed.returncode != 0:
+        # No list is not an empty list: a copy the base has would go uncompared.
+        problems.append(f"{directory}: git cannot list it on the base {base}: {listed.stderr.strip()}")
     for name in on_base:
         was = base_text(base, f"{directory}/{name}")
         for where, lines in ((name, read(name)), (LIVE_STRINGS, live)):
@@ -256,6 +259,10 @@ def main():
     if not files:
         print(f"keliver-lock-levels-check: no *.lock.json in {args.dir}", file=sys.stderr)
         return 2
+    # A base git cannot read would make every lock look new (nothing to compare), so it is refused.
+    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{args.base}^{{commit}}"], capture_output=True).returncode != 0:
+        print(f"  REFUSED git cannot read the base {args.base}: nothing was compared")
+        return 1
     failed = False
     for path in files:
         problems, note = check_file(args.base, path, os.path.join(args.dir, FROZEN_COPY_DIR))

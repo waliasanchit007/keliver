@@ -80,7 +80,12 @@ internal fun Any.field(name: String): Any? {
 internal fun Color.describe(): String = if (this == Color.Unspecified) "unspecified" else "#%08x".format(toArgb())
 
 /** A packed `Offset`. */
-private fun point(packed: Any?): String = (packed as Long).let { "${Float.fromBits((it shr 32).toInt()).r()},${Float.fromBits(it.toInt()).r()}" }
+private fun point(packed: Any?): String {
+  val bits = packed as Long
+  val x = Float.fromBits((bits shr 32).toInt())
+  val y = Float.fromBits(bits.toInt())
+  return if (x.isNaN() && y.isNaN()) "unspecified" else "${x.r()},${y.r()}"
+}
 
 internal fun Brush.describe(): String {
   if (this is SolidColor) return "solid ${value.describe()}"

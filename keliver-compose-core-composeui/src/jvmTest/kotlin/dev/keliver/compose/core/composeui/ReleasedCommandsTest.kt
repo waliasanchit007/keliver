@@ -22,6 +22,8 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.FocusInteraction
@@ -36,18 +38,21 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.remote.RemoteObjectWire
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,11 +64,9 @@ import kotlinx.serialization.json.jsonObject
 /**
  * What a released guest SENDS to the hand-written state objects: the member numbers, the argument names of each command and
  * the `init` keys, all literal. Each line here is a 0.5.0 bundle's; a later host still reads it. A new command or key adds a
- * line, an existing one never changes. (A requester's `direction` needs a real `FocusRequester` in a tree and is not here.)
+ * line, an existing one never changes. The commands' animation `spec` is in `released-strings.jsonl` (`command-*`).
  */
 class ReleasedCommandsTest {
-  private val threeAnchors = """"anchors":[[1,0.0],[2,100.0],[3,200.0]],"gen":1"""
-
   private fun args(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
   private fun wire(text: String): RemoteObjectWire = Json.decodeFromString(RemoteObjectWire.serializer(), text)
@@ -132,17 +135,7 @@ class ReleasedCommandsTest {
       }
 
       override fun moveFocus(focusDirection: FocusDirection): Boolean {
-        val name = listOf(
-          FocusDirection.Next to "next",
-          FocusDirection.Previous to "previous",
-          FocusDirection.Left to "left",
-          FocusDirection.Right to "right",
-          FocusDirection.Up to "up",
-          FocusDirection.Down to "down",
-          FocusDirection.Exit to "exit",
-          FocusDirection.Enter to "enter",
-        ).first { it.first == focusDirection }.second
-        calls += name
+        calls += directionName(focusDirection)
         return true
       }
     }
@@ -212,56 +205,50 @@ class ReleasedCommandsTest {
 
   /** `init`'s `initial`, `anchors`, `target` and `gen`: the host starts at 1 and the explicit target moves it. */
   @Test fun anchoredDraggableInit() =
-    assertEquals("current=2 settled=2 target=2 offset=100.0 gen=9", draggable(""""anchors":[[1,0.0],[2,100.0]],"target":2,"gen":9""", ""))
+    assertEquals("current=2 settled=2 target=2 offset=100.0 gen=9", draggableRun(""""anchors":[[1,0.0],[2,100.0]],"target":2,"gen":9""", ""))
 
   @Test fun anchoredDraggableSnapTo() =
-    assertEquals("current=3 settled=3 target=3 offset=200.0 gen=1", draggable(threeAnchors, """{"seq":5,"member":2,"args":{"target":3}}"""))
+    assertEquals("current=3 settled=3 target=3 offset=200.0 gen=1", draggableRun(THREE_ANCHORS, """{"seq":5,"member":2,"args":{"target":3}}"""))
 
   @Test fun anchoredDraggableAnimateTo() =
-    assertEquals("current=3 settled=3 target=3 offset=200.0 gen=1", draggable(threeAnchors, """{"seq":6,"member":1,"args":{"target":3}}"""))
+    assertEquals("current=3 settled=3 target=3 offset=200.0 gen=1", draggableRun(THREE_ANCHORS, """{"seq":6,"member":1,"args":{"target":3}}"""))
 
   @Test fun anchoredDraggableAnimateToWithDecay() = assertEquals(
     "current=3 settled=3 target=3 offset=200.0 gen=1",
-    draggable(threeAnchors, """{"seq":7,"member":3,"args":{"target":3,"velocity":500.0}}"""),
+    draggableRun(THREE_ANCHORS, """{"seq":7,"member":3,"args":{"target":3,"velocity":500.0}}"""),
   )
 
-  /** The newest state the host reports for a draggable made from [init] (beside `initial`: 1) after [command]. */
-  private fun draggable(init: String, command: String): String {
-    val words = ArrayList<Int>()
-    val owner = object : GeneratedWidget {
-      override var modifierEventSink: ((Int) -> Unit)? = { words += it }
+  /** A requester's `direction` reaches the group it is asked of. */
+  @Test fun focusRequesterDirection() = runComposeUiTest {
+    val requester = FocusRequester()
+    var manager: FocusManager? = null
+    val seen = ArrayList<String>()
+    setContent {
+      manager = LocalFocusManager.current
+      Box(
+        Modifier.focusRequester(requester)
+          .focusProperties { onEnter = { seen += directionName(requestedFocusDirection) } }
+          .focusGroup(),
+      ) { Box(Modifier.size(10.dp).focusable()) }
     }
-    val sent = wire("""{"id":"d","type":1005,"init":{"initial":1,$init},"observed":[],"commands":[$command]}""")
-    val element = object : ExtraAnchoredDraggable {
-      override val state: RemoteObjectWire = sent
-      override val orientation: Int = 1
-      override val enabled: Boolean = true
-      override val reverseDirection: Int = 0
-      override val onEvent: Int = 0
-      override val fling: String = ""
+    waitForIdle()
+    for (direction in 1..6) {
+      runOnIdle { FocusRequesterRemote.run(requester, 1, """{"direction":$direction}""") }
+      runOnIdle { checkNotNull(manager).clearFocus(force = true) }
     }
-    runComposeUiTest {
-      setContent { Box(Modifier.size(100.dp).applyExtraAnchoredDraggable(element, owner, null)) }
-      waitForIdle()
-    }
-    return lastSnapshot(words)
+    assertEquals(listOf("next", "previous", "left", "right", "up", "down"), seen)
   }
 
-  /** The newest state snapshot (kind word 1) of a draggable's events: an event is its words, each as `-1 - word`, then the handle. */
-  private fun lastSnapshot(words: List<Int>): String {
-    val events = ArrayList<List<Int>>()
-    var event = ArrayList<Int>()
-    for (w in words) {
-      if (w < 0) {
-        event.add(-1 - w)
-      } else {
-        events += event
-        event = ArrayList()
-      }
-    }
-    val s = events.last { it.first() == 1 }
-    return "current=${s[1]} settled=${s[2]} target=${s[3]} offset=${Float.fromBits((s[4] shl 16) or s[5])} gen=${s[9]}"
-  }
+  private fun directionName(direction: FocusDirection): String = listOf(
+    FocusDirection.Next to "next",
+    FocusDirection.Previous to "previous",
+    FocusDirection.Left to "left",
+    FocusDirection.Right to "right",
+    FocusDirection.Up to "up",
+    FocusDirection.Down to "down",
+    FocusDirection.Exit to "exit",
+    FocusDirection.Enter to "enter",
+  ).first { it.first == direction }.second
 
   /** The interaction bits a host reports: pressed 1, focused 2, hovered 4, dragged 8. */
   @Test fun interactionBits() {
