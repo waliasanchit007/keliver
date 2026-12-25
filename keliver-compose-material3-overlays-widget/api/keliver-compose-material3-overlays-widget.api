@@ -31,10 +31,12 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun contentPaddingReport (Lkotlin/jvm/functions/Function4;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getSheetContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSheetDragHandle ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTopBar ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun sheetContainerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun sheetContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun sheetDragHandlePresent (Ljava/lang/Boolean;)V
 	public abstract fun sheetMaxWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun sheetPeekHeight-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun sheetShadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
@@ -106,7 +108,9 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun contentWindowInsets (Ldev/keliver/compose/foundation/layout/WindowInsets;)V
+	public abstract fun dragHandlePresent (Ljava/lang/Boolean;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getDragHandle ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun scrimColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V

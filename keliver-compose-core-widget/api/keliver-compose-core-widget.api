@@ -76,6 +76,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenAnimatedVisib
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenAssistChip1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/ChipColors;)V
 	public abstract fun elevation (Ldev/keliver/compose/material3/ChipElevation;)V
 	public abstract fun enabled (Z)V
@@ -467,6 +468,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenFilledTonalIc
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenFilterChip1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/SelectableChipColors;)V
 	public abstract fun elevation (Ldev/keliver/compose/material3/SelectableChipElevation;)V
 	public abstract fun enabled (Z)V
@@ -634,6 +636,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenImage2 : dev/
 
 public abstract interface class dev/keliver/compose/core/widget/GenInputChip1 : dev/keliver/widget/Widget {
 	public abstract fun avatarPresent (Z)V
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/SelectableChipColors;)V
 	public abstract fun elevation (Ldev/keliver/compose/material3/SelectableChipElevation;)V
 	public abstract fun enabled (Z)V
@@ -955,6 +958,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedIconB
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenOutlinedIconToggleButton1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun checked (Z)V
 	public abstract fun colors (Ldev/keliver/compose/material3/IconToggleButtonColors;)V
 	public abstract fun enabled (Z)V
@@ -1307,6 +1311,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenSpacer1 : dev
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenSuggestionChip1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/ChipColors;)V
 	public abstract fun elevation (Ldev/keliver/compose/material3/ChipElevation;)V
 	public abstract fun enabled (Z)V

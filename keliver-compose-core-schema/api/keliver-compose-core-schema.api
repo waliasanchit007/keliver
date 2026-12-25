@@ -658,11 +658,12 @@ public final class dev/keliver/compose/core/GenAspectRatio1 {
 }
 
 public final class dev/keliver/compose/core/GenAssistChip1 {
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
 	public final fun component10 ()Ldev/keliver/compose/material3/ChipElevation;
-	public final fun component11 ()Lkotlin/jvm/functions/Function1;
+	public final fun component11 ()Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun component12 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Z
 	public final fun component4 ()Lkotlin/jvm/functions/Function0;
@@ -671,9 +672,10 @@ public final class dev/keliver/compose/core/GenAssistChip1 {
 	public final fun component7 ()Z
 	public final fun component8 ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun component9 ()Ldev/keliver/compose/material3/ChipColors;
-	public final fun copy (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenAssistChip1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenAssistChip1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenAssistChip1;
+	public final fun copy (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenAssistChip1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenAssistChip1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenAssistChip1;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun getColors ()Ldev/keliver/compose/material3/ChipColors;
 	public final fun getElevation ()Ldev/keliver/compose/material3/ChipElevation;
 	public final fun getEnabled ()Z
@@ -1951,12 +1953,13 @@ public final class dev/keliver/compose/core/GenFilledTonalIconToggleButton1 {
 }
 
 public final class dev/keliver/compose/core/GenFilterChip1 {
-	public fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component10 ()Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun component11 ()Ldev/keliver/compose/material3/SelectableChipElevation;
-	public final fun component12 ()Lkotlin/jvm/functions/Function1;
+	public final fun component12 ()Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun component13 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function0;
 	public final fun component4 ()Z
@@ -1965,9 +1968,10 @@ public final class dev/keliver/compose/core/GenFilterChip1 {
 	public final fun component7 ()Lkotlin/jvm/functions/Function0;
 	public final fun component8 ()Z
 	public final fun component9 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun copy (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenFilterChip1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenFilterChip1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenFilterChip1;
+	public final fun copy (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenFilterChip1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenFilterChip1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenFilterChip1;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun getColors ()Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun getElevation ()Ldev/keliver/compose/material3/SelectableChipElevation;
 	public final fun getEnabled ()Z
@@ -2427,14 +2431,15 @@ public final class dev/keliver/compose/core/GenImePadding1 {
 }
 
 public final class dev/keliver/compose/core/GenInputChip1 {
-	public fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component10 ()Z
 	public final fun component11 ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun component12 ()Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun component13 ()Ldev/keliver/compose/material3/SelectableChipElevation;
-	public final fun component14 ()Lkotlin/jvm/functions/Function1;
+	public final fun component14 ()Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun component15 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function0;
 	public final fun component4 ()Z
@@ -2443,11 +2448,12 @@ public final class dev/keliver/compose/core/GenInputChip1 {
 	public final fun component7 ()Lkotlin/jvm/functions/Function0;
 	public final fun component8 ()Z
 	public final fun component9 ()Lkotlin/jvm/functions/Function0;
-	public final fun copy (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenInputChip1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenInputChip1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenInputChip1;
+	public final fun copy (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenInputChip1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenInputChip1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SelectableChipColors;Ldev/keliver/compose/material3/SelectableChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenInputChip1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAvatar ()Lkotlin/jvm/functions/Function0;
 	public final fun getAvatarPresent ()Z
+	public final fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun getColors ()Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun getElevation ()Ldev/keliver/compose/material3/SelectableChipElevation;
 	public final fun getEnabled ()Z
@@ -3386,18 +3392,20 @@ public final class dev/keliver/compose/core/GenOutlinedIconButton1 {
 }
 
 public final class dev/keliver/compose/core/GenOutlinedIconToggleButton1 {
-	public fun <init> (ZLkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/IconToggleButtonColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (ZLkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/IconToggleButtonColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/IconToggleButtonColors;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/IconToggleButtonColors;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Lkotlin/jvm/functions/Function1;
 	public final fun component3 ()Z
 	public final fun component4 ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun component5 ()Ldev/keliver/compose/material3/IconToggleButtonColors;
-	public final fun component6 ()Lkotlin/jvm/functions/Function0;
-	public final fun component7 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (ZLkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/IconToggleButtonColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenOutlinedIconToggleButton1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOutlinedIconToggleButton1;ZLkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/IconToggleButtonColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenOutlinedIconToggleButton1;
+	public final fun component6 ()Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun component7 ()Lkotlin/jvm/functions/Function0;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (ZLkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/IconToggleButtonColors;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenOutlinedIconToggleButton1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOutlinedIconToggleButton1;ZLkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/IconToggleButtonColors;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenOutlinedIconToggleButton1;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun getChecked ()Z
 	public final fun getColors ()Ldev/keliver/compose/material3/IconToggleButtonColors;
 	public final fun getContent ()Lkotlin/jvm/functions/Function0;
@@ -4558,9 +4566,10 @@ public final class dev/keliver/compose/core/GenStatusBarsPadding1 {
 }
 
 public final class dev/keliver/compose/core/GenSuggestionChip1 {
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun component10 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Z
 	public final fun component4 ()Lkotlin/jvm/functions/Function0;
@@ -4568,10 +4577,11 @@ public final class dev/keliver/compose/core/GenSuggestionChip1 {
 	public final fun component6 ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun component7 ()Ldev/keliver/compose/material3/ChipColors;
 	public final fun component8 ()Ldev/keliver/compose/material3/ChipElevation;
-	public final fun component9 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSuggestionChip1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenSuggestionChip1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSuggestionChip1;
+	public final fun component9 ()Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun copy (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSuggestionChip1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenSuggestionChip1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSuggestionChip1;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun getColors ()Ldev/keliver/compose/material3/ChipColors;
 	public final fun getElevation ()Ldev/keliver/compose/material3/ChipElevation;
 	public final fun getEnabled ()Z

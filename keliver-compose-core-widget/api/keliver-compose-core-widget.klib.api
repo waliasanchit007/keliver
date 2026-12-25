@@ -110,6 +110,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenAssistChi
     abstract val trailingIcon // dev.keliver.compose.core.widget/GenAssistChip1.trailingIcon|{}trailingIcon[0]
         abstract fun <get-trailingIcon>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenAssistChip1.trailingIcon.<get-trailingIcon>|<get-trailingIcon>(){}[0]
 
+    abstract fun border(dev.keliver.compose.foundation/BorderStroke?) // dev.keliver.compose.core.widget/GenAssistChip1.border|border(dev.keliver.compose.foundation.BorderStroke?){}[0]
     abstract fun colors(dev.keliver.compose.material3/ChipColors?) // dev.keliver.compose.core.widget/GenAssistChip1.colors|colors(dev.keliver.compose.material3.ChipColors?){}[0]
     abstract fun elevation(dev.keliver.compose.material3/ChipElevation?) // dev.keliver.compose.core.widget/GenAssistChip1.elevation|elevation(dev.keliver.compose.material3.ChipElevation?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenAssistChip1.enabled|enabled(kotlin.Boolean){}[0]
@@ -576,6 +577,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenFilterChi
     abstract val trailingIcon // dev.keliver.compose.core.widget/GenFilterChip1.trailingIcon|{}trailingIcon[0]
         abstract fun <get-trailingIcon>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenFilterChip1.trailingIcon.<get-trailingIcon>|<get-trailingIcon>(){}[0]
 
+    abstract fun border(dev.keliver.compose.foundation/BorderStroke?) // dev.keliver.compose.core.widget/GenFilterChip1.border|border(dev.keliver.compose.foundation.BorderStroke?){}[0]
     abstract fun colors(dev.keliver.compose.material3/SelectableChipColors?) // dev.keliver.compose.core.widget/GenFilterChip1.colors|colors(dev.keliver.compose.material3.SelectableChipColors?){}[0]
     abstract fun elevation(dev.keliver.compose.material3/SelectableChipElevation?) // dev.keliver.compose.core.widget/GenFilterChip1.elevation|elevation(dev.keliver.compose.material3.SelectableChipElevation?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenFilterChip1.enabled|enabled(kotlin.Boolean){}[0]
@@ -767,6 +769,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenInputChip
         abstract fun <get-trailingIcon>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenInputChip1.trailingIcon.<get-trailingIcon>|<get-trailingIcon>(){}[0]
 
     abstract fun avatarPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenInputChip1.avatarPresent|avatarPresent(kotlin.Boolean){}[0]
+    abstract fun border(dev.keliver.compose.foundation/BorderStroke?) // dev.keliver.compose.core.widget/GenInputChip1.border|border(dev.keliver.compose.foundation.BorderStroke?){}[0]
     abstract fun colors(dev.keliver.compose.material3/SelectableChipColors?) // dev.keliver.compose.core.widget/GenInputChip1.colors|colors(dev.keliver.compose.material3.SelectableChipColors?){}[0]
     abstract fun elevation(dev.keliver.compose.material3/SelectableChipElevation?) // dev.keliver.compose.core.widget/GenInputChip1.elevation|elevation(dev.keliver.compose.material3.SelectableChipElevation?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenInputChip1.enabled|enabled(kotlin.Boolean){}[0]
@@ -1149,6 +1152,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedI
     abstract val content // dev.keliver.compose.core.widget/GenOutlinedIconToggleButton1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenOutlinedIconToggleButton1.content.<get-content>|<get-content>(){}[0]
 
+    abstract fun border(dev.keliver.compose.foundation/BorderStroke?) // dev.keliver.compose.core.widget/GenOutlinedIconToggleButton1.border|border(dev.keliver.compose.foundation.BorderStroke?){}[0]
     abstract fun checked(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedIconToggleButton1.checked|checked(kotlin.Boolean){}[0]
     abstract fun colors(dev.keliver.compose.material3/IconToggleButtonColors?) // dev.keliver.compose.core.widget/GenOutlinedIconToggleButton1.colors|colors(dev.keliver.compose.material3.IconToggleButtonColors?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedIconToggleButton1.enabled|enabled(kotlin.Boolean){}[0]
@@ -1583,6 +1587,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSuggestio
     abstract val label // dev.keliver.compose.core.widget/GenSuggestionChip1.label|{}label[0]
         abstract fun <get-label>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSuggestionChip1.label.<get-label>|<get-label>(){}[0]
 
+    abstract fun border(dev.keliver.compose.foundation/BorderStroke?) // dev.keliver.compose.core.widget/GenSuggestionChip1.border|border(dev.keliver.compose.foundation.BorderStroke?){}[0]
     abstract fun colors(dev.keliver.compose.material3/ChipColors?) // dev.keliver.compose.core.widget/GenSuggestionChip1.colors|colors(dev.keliver.compose.material3.ChipColors?){}[0]
     abstract fun elevation(dev.keliver.compose.material3/ChipElevation?) // dev.keliver.compose.core.widget/GenSuggestionChip1.elevation|elevation(dev.keliver.compose.material3.ChipElevation?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSuggestionChip1.enabled|enabled(kotlin.Boolean){}[0]

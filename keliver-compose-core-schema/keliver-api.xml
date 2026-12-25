@@ -537,6 +537,7 @@
     <property tag="4" name="enabled" type="kotlin.Boolean" />
     <property tag="5" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="6" name="colors" type="dev.keliver.compose.material3.IconToggleButtonColors?" />
+    <property tag="7" name="border" type="dev.keliver.compose.foundation.BorderStroke?" />
     <event tag="2" name="onCheckedChange" params="kotlin.Boolean" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="9" name="content" />
@@ -546,6 +547,7 @@
     <property tag="7" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.ChipColors?" />
     <property tag="9" name="elevation" type="dev.keliver.compose.material3.ChipElevation?" />
+    <property tag="10" name="border" type="dev.keliver.compose.foundation.BorderStroke?" />
     <property tag="12" name="leadingIconPresent" type="kotlin.Boolean" />
     <property tag="13" name="trailingIconPresent" type="kotlin.Boolean" />
     <event tag="1" name="onClick" nullable="true" />
@@ -574,6 +576,7 @@
     <property tag="8" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="9" name="colors" type="dev.keliver.compose.material3.SelectableChipColors?" />
     <property tag="10" name="elevation" type="dev.keliver.compose.material3.SelectableChipElevation?" />
+    <property tag="11" name="border" type="dev.keliver.compose.foundation.BorderStroke?" />
     <property tag="13" name="leadingIconPresent" type="kotlin.Boolean" />
     <property tag="14" name="trailingIconPresent" type="kotlin.Boolean" />
     <event tag="2" name="onClick" nullable="true" />
@@ -603,6 +606,7 @@
     <property tag="9" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="10" name="colors" type="dev.keliver.compose.material3.SelectableChipColors?" />
     <property tag="11" name="elevation" type="dev.keliver.compose.material3.SelectableChipElevation?" />
+    <property tag="12" name="border" type="dev.keliver.compose.foundation.BorderStroke?" />
     <property tag="14" name="leadingIconPresent" type="kotlin.Boolean" />
     <property tag="15" name="avatarPresent" type="kotlin.Boolean" />
     <property tag="16" name="trailingIconPresent" type="kotlin.Boolean" />
@@ -618,6 +622,7 @@
     <property tag="6" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="7" name="colors" type="dev.keliver.compose.material3.ChipColors?" />
     <property tag="8" name="elevation" type="dev.keliver.compose.material3.ChipElevation?" />
+    <property tag="9" name="border" type="dev.keliver.compose.foundation.BorderStroke?" />
     <property tag="11" name="iconPresent" type="kotlin.Boolean" />
     <event tag="1" name="onClick" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
