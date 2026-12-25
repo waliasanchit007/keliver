@@ -716,7 +716,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val written = if (m.kind == Member.Kind.HAND) writtenMembers.getValue(fq).getValue(m.key).guest ?: continue else null
       g.append("\n")
       when (m.kind) {
-        Member.Kind.HAND -> g.append(withTags(written!!, m, members, tag).prependIndent("  ")).append("\n")
+        Member.Kind.HAND -> g.append(withTags(written!!, m, members, tag).prependIndent("  ").replace("\n  \n", "\n\n")).append("\n")
         Member.Kind.OBSERVED -> {
           val json = jsonFields["$fq.${m.name}"]
           if (json != null) {

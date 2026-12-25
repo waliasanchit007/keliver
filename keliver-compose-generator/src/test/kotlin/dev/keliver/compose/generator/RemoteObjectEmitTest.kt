@@ -236,8 +236,10 @@ class RemoteObjectEmitTest {
    */
   @Test fun aStateMadeByTwoFunctions() {
     val fq = "androidx.compose.material3.SheetState"
+    // As in the overlays group: the class was on the wire with its first function's arguments, so the second's defaults are recorded.
+    val before = emit(listOf("$fq#rememberModalBottomSheetState")).second
     fun emitBoth(entry: String): Pair<RemoteObjectEmitter.Result, Lock> {
-      val builder = LockBuilder(Lock("t"))
+      val builder = LockBuilder(before)
       val cfg = Config(
         "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
         enumDefaultFactories = listOf("androidx.compose.material3.rememberStandardBottomSheetState"),
@@ -265,6 +267,38 @@ class RemoteObjectEmitTest {
     // A second function the host could not tell from the first is a mistake in the config.
     val same = assertFailsWith<IllegalStateException> { emitBoth("$fq#rememberModalBottomSheetState") }
     assertTrue("no argument of its own" in same.message.orEmpty(), same.message)
+  }
+
+  /** Design §58: members whose two ends are hand-written (config `handWrittenMembers`): the lock tags and types them, the class calls them. */
+  @Test fun handWrittenMembers() {
+    val fq = "androidx.compose.material3.SnackbarHostState"
+    fun emitWritten(vararg members: HandWrittenMember): Pair<RemoteObjectEmitter.Result, Lock> {
+      val builder = LockBuilder(Lock("t"))
+      val cfg = Config(
+        "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+        handWrittenMembers = members.toList(),
+      )
+      return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(fq)) to builder.build()
+    }
+    val field = HandWrittenMember(fq, "currentSnackbarData", "app.Data?", "val data = Shown(remote, {tag}, {tag:data.dismiss()})\n\nval more = 1", "toJson(state)", null)
+    val answer = HandWrittenMember(fq, "data.dismiss()", "kotlin.Unit", null, null, "onDismiss(state, args)")
+    val (result, lock) = emitWritten(field, answer)
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    val entry = lock.remotes.getValue(fq)
+    val read = entry.params.getValue("currentSnackbarData")
+    val invoke = entry.params.getValue("data.dismiss()")
+    assertTrue("  val data = Shown(remote, $read, $invoke)\n\n  val more = 1\n" in guest, guest)
+    assertTrue("$read -> toJson(state)" in host, host)
+    assertTrue("$invoke -> onDismiss(state, args)" in host, host)
+    assertEquals("app.Data?", entry.types["currentSnackbarData"])
+    // The stub it replaces is gone, and the other stub stays.
+    assertTrue("currentSnackbarData: Nothing" !in guest, guest)
+    assertTrue("`SnackbarHostState.showSnackbar` takes an argument type (`visuals`" in guest, guest)
+    // What the generator does write needs no hand.
+    val command = entry.params.keys.first { it.startsWith("showSnackbar(message") && '#' !in it }
+    val crosses = assertFailsWith<IllegalArgumentException> { emitWritten(HandWrittenMember(fq, command, "kotlin.Unit", null, null, "x()")) }
+    assertTrue("crosses without it" in crosses.message.orEmpty(), crosses.message)
   }
 
   @Test fun aStateHolderSaysWhatCrossesForIt() {

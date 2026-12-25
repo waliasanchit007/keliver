@@ -2333,9 +2333,10 @@ public object SliderDefaults {
 
 /** The guest's `androidx.compose.material3.SnackbarDefaults`: the members the generated API names (design §5–§7). */
 public object SnackbarDefaults {
-  @Deprecated("Keliver: `SnackbarDefaults.actionColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  @dev.keliver.compose.KeliverErrorStub
-  public val actionColor: Nothing get() = throw UnsupportedOperationException()
+  /** A reference: the host reads `SnackbarDefaults.actionColor` where the widget renders. */
+  public val actionColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsColorHere("SnackbarDefaults.actionColor")
 
   /** A reference: the host reads `SnackbarDefaults.actionContentColor` where the widget renders. */
   public val actionContentColor: dev.keliver.compose.ui.graphics.Color

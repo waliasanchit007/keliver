@@ -313,6 +313,8 @@ import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.compose.core.widget.ExtraSharedTransitionLayout
 import dev.keliver.compose.core.widget.ExtraShimmer
 import dev.keliver.compose.core.widget.ExtraSlotPlaceholder
+import dev.keliver.compose.core.widget.ExtraSnackbar
+import dev.keliver.compose.core.widget.ExtraSnackbarHost
 import dev.keliver.compose.core.widget.ExtraThemeScope
 import dev.keliver.compose.core.widget.GenAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenAssistChip1
@@ -7144,6 +7146,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraContentEpoch(): ExtraContentEpoch<@Composable (Modifier) -> Unit> = ComposeUiExtraContentEpoch()
   override fun ExtraEntrySection(): ExtraEntrySection<@Composable (Modifier) -> Unit> = ComposeUiExtraEntrySection()
   override fun ExtraThemeScope(): ExtraThemeScope<@Composable (Modifier) -> Unit> = ComposeUiExtraThemeScope()
+  override fun ExtraSnackbarHost(): ExtraSnackbarHost<@Composable (Modifier) -> Unit> = ComposeUiExtraSnackbarHost()
+  override fun ExtraSnackbar(): ExtraSnackbar<@Composable (Modifier) -> Unit> = ComposeUiExtraSnackbar()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}
@@ -7891,6 +7895,7 @@ internal fun defaultsColor(name: String): androidx.compose.ui.graphics.Color? = 
   "MenuDefaults.containerColor" -> androidx.compose.material3.MenuDefaults.containerColor
   "TooltipDefaults.plainTooltipContentColor" -> androidx.compose.material3.TooltipDefaults.plainTooltipContentColor
   "TooltipDefaults.plainTooltipContainerColor" -> androidx.compose.material3.TooltipDefaults.plainTooltipContainerColor
+  "SnackbarDefaults.actionColor" -> androidx.compose.material3.SnackbarDefaults.actionColor
   else -> null
 }
 

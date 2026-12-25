@@ -169,7 +169,7 @@ internal class ShownSnackbars(
   private val finished = HashSet<String>()
   private var last = 0
 
-  val current: SnackbarData? get() = remote.decode(field) { json, _ -> decode(json) }.data
+  val current: SnackbarData? get() = remote.decode(this.field) { json, _ -> decode(json) }.data
 
   private fun decode(json: JsonElement?): Decoded {
     val o = json as? JsonObject ?: return Decoded(null)

@@ -292,6 +292,22 @@ class ExtrasLockTest {
     assertEquals(12, checkedIn.modifiers.getValue("524").since)
   }
 
+  /** An app's own look of a snackbar (§58) is the extras level 14 addition: two new widgets (512, 513), nothing older moved. */
+  @Test fun theSnackbarsAreLockedAtLevelFourteen() {
+    historyUpTo(14)
+    assertTrue(checkedIn.level >= 14)
+    val host = checkedIn.widgets.getValue("512")
+    assertEquals("ExtraSnackbarHost", host.name)
+    assertEquals(14, host.since)
+    assertEquals("kotlin.String?", host.members.getValue("property:3").type)
+    val look = checkedIn.widgets.getValue("513")
+    assertEquals("ExtraSnackbar", look.name)
+    assertEquals(14, look.since)
+    // The shape and the five colours: null, or absent, is Compose's own.
+    assertTrue((5..10).all { look.members.getValue("property:$it").default }, "every look is optional")
+    assertEquals(13, checkedIn.widgets.getValue("511").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)

@@ -8791,15 +8791,27 @@
       "name": "SnackbarHostState",
       "params": {
         "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 1,
-        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)#duration": 2
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)#duration": 2,
+        "currentSnackbarData": 3,
+        "showSnackbar(visuals:androidx.compose.material3.SnackbarVisuals)": 4,
+        "currentSnackbarData.performAction()": 5,
+        "currentSnackbarData.dismiss()": 6
       },
       "since": 8,
       "wire": {
+        "currentSnackbarData": 42,
         "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 8,
+        "showSnackbar(visuals:androidx.compose.material3.SnackbarVisuals)": 42,
+        "currentSnackbarData.performAction()": 42,
+        "currentSnackbarData.dismiss()": 42,
         "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)#duration": 34
       },
       "types": {
+        "currentSnackbarData": "androidx.compose.material3.SnackbarData?",
         "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": "androidx.compose.material3.SnackbarResult",
+        "showSnackbar(visuals:androidx.compose.material3.SnackbarVisuals)": "androidx.compose.material3.SnackbarResult",
+        "currentSnackbarData.performAction()": "kotlin.Unit",
+        "currentSnackbarData.dismiss()": "kotlin.Unit",
         "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)#duration": "androidx.compose.material3.SnackbarDuration"
       }
     },
