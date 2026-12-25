@@ -348,7 +348,7 @@ internal object KeliverTiming {
       writeLine("$name $nanos $detail")
       return
     }
-    runCatching { Keliver.onTrace?.invoke(name, nanos) }.onFailure { consoleLine("KeliverTiming: onTrace threw: ${it.message}") }
+    runCatching { Keliver.onTrace?.invoke(name, nanos) }.onFailure { consoleLine("KeliverTiming: onTrace threw: ${failureForLog(it, kotlin.native.Platform.isDebugBinary)}") }
     writeLine("$name $nanos")
     if (name == "content") {
       contentSeen = true

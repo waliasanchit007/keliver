@@ -110,11 +110,38 @@ class HostFailureLogTest {
     }
   }
 
+  private val templates: File =
+    File(generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "scripts/templates").isDirectory }, "scripts/templates")
+
   /** Each host's source, by path: it compiles only in a scaffolded app. */
-  private fun hosts(): Map<String, List<String>> {
-    val repo = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "scripts/templates").isDirectory }
-    return listOf("production-host/src/main/kotlin/KeliverHost.kt", "ios-host/src/iosMain/kotlin/MainViewController.kt")
-      .associateWith { File(repo, "scripts/templates/$it").readLines() }
+  private fun hosts(): Map<String, List<String>> =
+    listOf("production-host/src/main/kotlin/KeliverHost.kt", "ios-host/src/iosMain/kotlin/MainViewController.kt")
+      .associateWith { File(templates, it).readLines() }
+
+  /**
+   * The same for every other file a host is built from, the 0.5 line's edits and a Benchmark build's timing included: a thrown
+   * exception's own text reaches a log line through [failureForLog] or [loadFailureForLog], or in a debug build only. The one
+   * exception to it is HostHttp's `HostHttpFailed`, whose words are the host's own and name no path, value or server.
+   */
+  @Test
+  fun noTemplateLogsAnExceptionsOwnText() {
+    val sources = listOf("production-host/src", "ios-host/src").flatMap { root -> File(templates, root).walkTopDown().filter { it.isFile } }
+      .filter { file -> (file.extension == "kt" || file.extension == "edits") && !file.name.contains("Test") && file.path.split('/').none { it == "debug" || it == "debuglink" } }
+    assertTrue(sources.size > 40, "${sources.size} sources")
+    val logged = Regex("""\b(Log\.[a-z]+|log|consoleLine|println)\(.*(\.message\b|localizedDescription|onFailure.*\${'$'}it\b|\${'$'}(e|t|exception|failure)\b)|\.onFailure \{.*\b(Log\.[a-z]+|log|consoleLine|println)\(.*\${'$'}it\b""")
+    val cleaned = listOf("ailureForLog(", "if (BuildConfig.DEBUG)", "isDebugBinary")
+    val hostHttpsOwn = mapOf(
+      "OkHttpHostHttp.kt.edits" to listOf("\"\${why.message}\"", "\"\${refused.message}\"", "HostHttpFailed(HostHttpFailureKind."),
+      "IosHttp.kt.edits" to listOf("\"KeliverHost: \${why.message}\"", "HostHttpFailed(HostHttpFailureKind."),
+      "KeliverHostHttpAnswer.kt" to listOf("answer.exceptionOrNull()?.let { log(\"KeliverHost: \${it.message}\") }"),
+      // A debug build's live stream, and the build's own key problem ([noHostLogLineCarriesAGuestExceptionsText]).
+      "KeliverHost.kt" to listOf("live updates:", "refusing to load:"),
+      "MainViewController.kt" to listOf("live updates:", "refusing to load:"),
+    )
+    val bad = sources.flatMap { file ->
+      file.readLines().filter { line -> logged.containsMatchIn(line) && (cleaned + hostHttpsOwn[file.name].orEmpty()).none { it in line } }.map { "${file.name}: $it" }
+    }
+    assertEquals(emptyList(), bad)
   }
 
   /**

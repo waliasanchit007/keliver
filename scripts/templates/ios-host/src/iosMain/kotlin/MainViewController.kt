@@ -801,7 +801,7 @@ public object Keliver {
         loading = KeliverHostState.Loading,
         failure = { state -> (state as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } },
         nextAttempt = { it.copy(attempt = ++unavailableAttempts) },
-        log = { log(it) },
+        onThrown = { log("trying again: ${loadFailureForLog(it, debugBinary)}") },
         loadAgain = { loadAgain(s) },
       )
     }

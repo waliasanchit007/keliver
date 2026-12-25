@@ -301,7 +301,7 @@ internal object KeliverTiming {
     val n = cycle.incrementAndGet()
     // A window that cannot show (its activity went between the check and here) ends nothing.
     running = runCatching { MemoryCycle(n, host, over) }
-      .onFailure { Log.w(LOG_TAG, "memory-cycle $n: could not open a screen: $it") }
+      .onFailure { Log.w(LOG_TAG, "memory-cycle $n: could not open a screen: ${failureForLog(it, BuildConfig.DEBUG)}") }
       .getOrNull()
   }
 

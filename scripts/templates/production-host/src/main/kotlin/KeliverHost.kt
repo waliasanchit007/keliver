@@ -943,7 +943,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       loading = KeliverHostState.Loading,
       failure = { state -> (state as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } },
       nextAttempt = { it.copy(attempt = unavailableAttempts.incrementAndGet()) },
-      log = { Log.w(TAG, it) },
+      onThrown = { Log.w(TAG, "trying again: ${loadFailureForLog(it, BuildConfig.DEBUG)}") },
       loadAgain = { loadAgain(s) },
     )
   }

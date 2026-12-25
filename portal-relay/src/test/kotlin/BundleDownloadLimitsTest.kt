@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 import app.cash.zipline.loader.ZiplineHttpClient
+import dev.keliver.capabilities.HOST_HTTP_MAX_TIMEOUT_SECONDS
+import dev.keliver.http.HttpRequest
+import hosthttptemplate.OkHttpHostHttp
 import hosttemplate.ArrivingBytes
+import hosttemplate.BoundedZiplineHttpClient
 import hosttemplate.KeptBundle
 import hosttemplate.LOAD_BUDGET_MILLIS
 import hosttemplate.MANIFEST_BUDGET_MILLIS
@@ -24,12 +28,16 @@ import hosttemplate.MODULE_BUDGET_MILLIS
 import hosttemplate.ManifestPinningHttpClient
 import hosttemplate.loadTooLarge
 import hosttemplate.reportReason
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -41,6 +49,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
+import kotlinx.coroutines.withContext
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okhttp3.OkHttpClient
 import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
 import okio.IOException
@@ -177,6 +190,47 @@ class BundleDownloadLimitsTest {
     }
     assertEquals(2, cache.size) // side by side for the whole time, not one of the four would arrive
     assertEquals(LOAD_BUDGET_MILLIS, currentTime)
+  }
+
+  /**
+   * Without an app's own client, HostHttp's requests and the bundle's files share the host's OkHttpClient, and a request the app
+   * prefetches is on its way while the release loads. The load ends at its 60 s; the request, which may take ten minutes, goes on
+   * and gets its answer; what the load gave up does not hold up the next download. The load runs on virtual time, the request, a
+   * real one, until the server is told to answer.
+   */
+  @Test
+  fun aLoadsDeadlineEndsTheLoadAndNotALongerRequestBesideIt() = runTest(timeout = 30.seconds) {
+    val answer = CountDownLatch(1)
+    val server = MockWebServer()
+    server.dispatcher = object : mockwebserver3.Dispatcher() {
+      override fun dispatch(request: RecordedRequest): MockResponse {
+        if (request.url.encodedPath != "/bundles/next.zipline") answer.await(20, TimeUnit.SECONDS)
+        return MockResponse.Builder().code(200).body("ok").build()
+      }
+    }
+    server.start()
+    try {
+      val shared = OkHttpClient()
+      val http = OkHttpHostHttp(shared, server.url("/api/"), timeout = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds)
+      val request = async(Dispatchers.IO) { http.execute(HttpRequest("GET", "/report")) }
+      assertEquals("/api/report", server.takeRequest(10, TimeUnit.SECONDS)?.url?.encodedPath)
+
+      val client = client(BoundedZiplineHttpClient(shared)).apply { limitLoad() }
+      val e = assertFailsWith<IOException> {
+        coroutineScope { repeat(4) { launch { client.download("${server.url("/bundles/$it.zipline")}", emptyList()) } } }
+      }
+      assertEquals("network", reportReason("update-failed", e.message!!))
+      assertEquals(LOAD_BUDGET_MILLIS, currentTime)
+      assertTrue(request.isActive, "the load's end ended the request")
+
+      client.loadDone()
+      assertEquals("ok", withContext(Dispatchers.IO) { client.download("${server.url("/bundles/next.zipline")}", emptyList()) }.utf8())
+      answer.countDown()
+      assertEquals("ok", request.await().body)
+    } finally {
+      answer.countDown()
+      server.close()
+    }
   }
 
   /** What follows a load is not held to its time: a later pin, a rollback, or a restart after a crash. */
