@@ -60,7 +60,8 @@ class HostPermanentNamesTest {
     assertEquals("HostHttp" to "storage", HOST_HTTP_SERVICE to HOST_STORAGE_SERVICE, PAGE)
     for ((where, text) in listOf("the Android host" to androidHost, "the iOS host" to iosHost)) {
       holds(
-        where, text,
+        where,
+        text,
         """bind<HostSqlDriver>("HostSqlDriver",""",
         "bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE,",
         "bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE,",
@@ -86,8 +87,14 @@ class HostPermanentNamesTest {
     val perKey = Regex(""""([A-Za-z0-9.]+)-\$(?:cacheName|\{cacheName\()""")
     fun keys(vararg texts: String) = texts.flatMap { text -> perKey.findAll(text).map { it.groupValues[1] } }.toSet()
     val own = setOf(
-      "lastGoodManifestUrl", "lastGoodManifestSha256", "lastGoodEngine", "lastGoodSequence", "lastGoodModuleDigest",
-      "startPolicyOverride", "newestSeenSequence", "checkedChannel",
+      "lastGoodManifestUrl",
+      "lastGoodManifestSha256",
+      "lastGoodEngine",
+      "lastGoodSequence",
+      "lastGoodModuleDigest",
+      "startPolicyOverride",
+      "newestSeenSequence",
+      "checkedChannel",
     )
     val crash = setOf("crashLedger", "crashCandidate", "crashHealthy")
     val floor = "highestSequence"
@@ -97,8 +104,11 @@ class HostPermanentNamesTest {
     assertEquals(crash, keys(host("ios-host/src/commonMain/kotlin/CrashRollback.kt")), "crash rollback's keys on iOS ($PAGE)")
     holds("the Android host", androidHost, """PREFS = "keliver-host"""", """INSTALL_ID = "installId"""")
     holds(
-      "the iOS host", iosHost,
-      """"keliver.highestSequence-keliver-production-$""", """INSTALL_ID = "keliver.installId"""", """stringForKey("keliver.${'$'}key")""",
+      "the iOS host",
+      iosHost,
+      """"keliver.highestSequence-keliver-production-$""",
+      """INSTALL_ID = "keliver.installId"""",
+      """stringForKey("keliver.${'$'}key")""",
       names = own + crash + floor + listOf("installId", "keliver-host"),
     )
   }
@@ -108,7 +118,8 @@ class HostPermanentNamesTest {
   fun theFormatsOfCrashRollbacksRecords() {
     for (path in listOf("$android/CrashRollback.kt", "ios-host/src/commonMain/kotlin/CrashRollback.kt")) {
       holds(
-        path, host(path),
+        path,
+        host(path),
         """"2;${'$'}trial;${'$'}failures;${'$'}{if (running) 1 else 0};${'$'}setAside;${'$'}healthy;${'$'}pid;${'$'}markedAt"""",
         """(p.size == 6 && p[0] == "1") || (p.size == 8 && p[0] == "2")""",
         """"${'$'}sequence\n${'$'}manifestUrl\n${'$'}manifest"""",
@@ -139,8 +150,11 @@ class HostPermanentNamesTest {
     holds("iosFrameStore.kt", library("$host/iosMain/kotlin/dev/keliver/treehouse/iosFrameStore.kt"), """/ "keliver-frames"""")
     holds("FrameFormat.kt", library("$host/commonMain/kotlin/dev/keliver/treehouse/FrameFormat.kt"), """MAGIC = "KLVF"""", "VERSION: Int = 1", names = listOf("keliver-frames", "KLVF"))
     holds(
-      "GuestStateSaver.kt", library("keliver-treehouse-host-composeui/src/commonMain/kotlin/dev/keliver/treehouse/composeui/GuestStateSaver.kt"),
-      """FORMAT = "keliver-state 1"""", """GUEST_STATE_KEY = "dev.keliver.guestState"""", names = listOf("keliver-state 1", "dev.keliver.guestState"),
+      "GuestStateSaver.kt",
+      library("keliver-treehouse-host-composeui/src/commonMain/kotlin/dev/keliver/treehouse/composeui/GuestStateSaver.kt"),
+      """FORMAT = "keliver-state 1"""",
+      """GUEST_STATE_KEY = "dev.keliver.guestState"""",
+      names = listOf("keliver-state 1", "dev.keliver.guestState"),
     )
   }
 
