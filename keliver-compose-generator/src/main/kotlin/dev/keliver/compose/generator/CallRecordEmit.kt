@@ -89,13 +89,15 @@ class ValuesConfig(
   val defaultOverrides: Map<String, String> = emptyMap(),
   /** `<lock key>#<parameter>` to Compose's new text, where that is the recorded default written differently ([Config.sameDefaults]). */
   val sameDefaults: Map<String, String> = emptyMap(),
+  /** `<lock key>#<parameter>` to a default that is another value on purpose, with the reason (DefaultsLock.kt). */
+  val changedDefaults: Map<String, ChangedDefault> = emptyMap(),
   /**
    * Mirrored types a screen names though no widget alias has them (`Matrix`, which `Path.transform` takes), each with the reason: with
    * [widgetAliases], the types that do not get Keliver's marker ([CallRecordEmitter.screenTypes]).
    */
   val screenTypes: Map<String, String> = emptyMap(),
 ) {
-  internal val defaultsRecord = DefaultsRecord(sameDefaults)
+  internal val defaultsRecord = DefaultsRecord(sameDefaults, changedDefaults)
   private val appliedOverrides = mutableSetOf<String>()
 
   /** [defaults] of the declaration [key] with its [defaultOverrides]. */
@@ -103,7 +105,7 @@ class ValuesConfig(
     defaultOverrides["$key#$p"]?.also { appliedOverrides += "$key#$p" } ?: text
   }
 
-  /** The [defaultOverrides] and [sameDefaults] the generation from this config did not need. */
+  /** The [defaultOverrides], [sameDefaults] and [changedDefaults] the generation from this config did not need. */
   fun defaultsProblems(): List<String> =
     (defaultOverrides.keys - appliedOverrides).sorted().map { "defaultOverrides: no parameter matches $it" } + defaultsRecord.problems()
 }

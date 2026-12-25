@@ -16,6 +16,10 @@
 package dev.keliver.compose.generator
 
 import java.math.BigDecimal
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /*
  * Defaults in the locks. A guest leaves out a member that equals its default, and the host then uses the default it was
@@ -28,9 +32,25 @@ import java.math.BigDecimal
  *
  * An equal value written differently: a difference of layout only is no change ([normalDefault]: spaces, comments, a trailing
  * comma, outer parentheses, `1f` for `1.0F`), and the lock keeps the text it has. Any other text is refused, because the
- * generator cannot tell whether it is equal. The config then says so: `sameDefaults` accepts the new text as the same value,
- * `defaultOverrides` keeps the old one.
+ * generator cannot tell whether it is equal. The config then says which it is:
+ *
+ * - `sameDefaults` accepts the new text as the same value; the lock keeps the old text.
+ * - `defaultOverrides` keeps the old value.
+ * - `changedDefaults` says that the value DOES change, with the reason ([ChangedDefault]): the lock takes the new text and keeps the
+ *   reason beside it, so that nobody has to call another value the same one. The same bundle then draws the old value on a released
+ *   host and the new one on a new host; the reason says why that is right.
  */
+
+/** A default that was changed on purpose: its new [text] and the [reason]. In the config (`changedDefaults`) and, once taken, in the lock's entry. */
+@Serializable
+data class ChangedDefault(val text: String, val reason: String)
+
+/** The config's `changedDefaults`: `{"<entry>#<parameter>": {"text": "<the new default>", "reason": "<why>"}}`. */
+internal fun changedDefaultsOf(config: JsonObject): Map<String, ChangedDefault> =
+  config["changedDefaults"]?.jsonObject?.mapValues { (key, it) ->
+    fun part(name: String) = it.jsonObject[name]?.jsonPrimitive?.content?.trim()?.takeIf(String::isNotEmpty) ?: error("changedDefaults: $key has no `$name`")
+    ChangedDefault(part("text"), part("reason"))
+  }.orEmpty()
 
 /** [guest]'s default as the locks record it, with the host's where that is another expression (`<guest>;host:<host>`, as `defaultOverrides` writes it). */
 internal fun defaultRecord(guest: String, host: String?): String =
@@ -60,9 +80,10 @@ internal fun wireDefaults(p: Plan.Generated): Map<String, String> = buildMap {
   if (!isWidget) for ((name, _, default) in modifierProps(p)) if (default != null) put(name, default)
 }
 
-/** Joins the defaults of this run with the lock's, and knows which `sameDefaults` entries were needed. */
-internal class DefaultsRecord(private val sameDefaults: Map<String, String>) {
+/** Joins the defaults of this run with the lock's, and knows which `sameDefaults` and `changedDefaults` entries were needed. */
+internal class DefaultsRecord(private val sameDefaults: Map<String, String>, private val changedDefaults: Map<String, ChangedDefault> = emptyMap()) {
   private val used = mutableSetOf<String>()
+  private val usedChanges = mutableSetOf<String>()
 
   /**
    * [now] for the lock entry [entry] (the name a `sameDefaults` key starts with: `<entry>#<parameter>`), with [old]'s text kept
@@ -79,17 +100,44 @@ internal class DefaultsRecord(private val sameDefaults: Map<String, String>) {
     }
   }
 
-  /** The `sameDefaults` entries that accepted nothing: a typo, or a text Compose no longer writes. */
+  /**
+   * The deliberate changes the entry [entry] records: those the lock has ([recorded]), and each default of [merged] that is another
+   * than [old]'s and that `changedDefaults` names with this text. Null when there is none. A config entry may stay after the lock has it.
+   */
+  fun changes(entry: String, old: Map<String, String>?, recorded: Map<String, ChangedDefault>?, merged: Map<String, String>): Map<String, ChangedDefault>? =
+    merged.mapNotNull { (p, text) ->
+      val key = "$entry#$p"
+      val before = recorded?.get(p)?.takeIf { sameDefault(it.text, text) }
+      val asked = changedDefaults[key]?.takeIf { sameDefault(it.text, text) }
+      val isNew = old?.get(p)?.let { !sameDefault(it, text) } == true
+      if (asked != null && (before != null || isNew)) {
+        usedChanges += key
+        p to ChangedDefault(text, asked.reason)
+      } else {
+        before?.let { p to it }
+      }
+    }.toMap().takeIf { it.isNotEmpty() }
+
+  /** The entries that accepted nothing: a typo, or a text Compose no longer writes. */
   fun problems(): List<String> = (sameDefaults.keys - used).sorted().map {
     "sameDefaults: $it accepts nothing (no recorded default of that name now reads `${sameDefaults.getValue(it)}`)"
+  } + (changedDefaults.keys - usedChanges).sorted().map {
+    "changedDefaults: $it changes nothing (no recorded default of that name now becomes `${changedDefaults.getValue(it).text}`)"
   }
 }
 
 /**
  * Why [now] is not [old]'s defaults with those of new members. [onWire] says whether the old entry already carried a
  * member: a default it gains is one new bundles rely on and released hosts do not have. Nothing for an entry with no record yet.
+ * [changed] is what the new entry says was changed on purpose.
  */
-internal fun defaultProblems(what: String, old: Map<String, String>?, now: Map<String, String>?, onWire: (String) -> Boolean): List<String> {
+internal fun defaultProblems(
+  what: String,
+  old: Map<String, String>?,
+  now: Map<String, String>?,
+  changed: Map<String, ChangedDefault>?,
+  onWire: (String) -> Boolean,
+): List<String> {
   if (old == null) return emptyList()
   if (now == null) return listOf("$what dropped the record of its defaults")
   return buildList {
@@ -97,9 +145,9 @@ internal fun defaultProblems(what: String, old: Map<String, String>?, now: Map<S
       val new = now[p]
       when {
         new == null -> add("$what dropped the default of $p (`$text`): bundles leave $p out when it has that value. $KEEP_DEFAULT")
-        !sameDefault(text, new) -> add(
+        !sameDefault(text, new) && changed?.get(p)?.let { sameDefault(it.text, new) } != true -> add(
           "$what changed the default of $p from `$text` to `$new`: a bundle that leaves $p out now means another value on a host of the other version. " +
-            "$KEEP_DEFAULT If the two are the same value, say so in `sameDefaults`",
+            "$KEEP_DEFAULT If the two are the same value, say so in `sameDefaults`; if they are not and the change is meant, say why in `changedDefaults`",
         )
       }
     }

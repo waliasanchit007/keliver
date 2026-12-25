@@ -432,9 +432,21 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     return out
   }
 
-  /** The defaults the host's creator uses for the factory's arguments a bundle does not have ([wireTypes]' `@init.<name>` keys). */
-  private fun initDefaults(fq: String, factory: KmFunction?): Map<String, String> =
-    if (fq in config.handWrittenFactories) emptyMap() else factoryParams(packageOf(fq), factory).defaults.mapKeys { (name, _) -> "@init.$name" }
+  /**
+   * The defaults the host's creator uses for the factory's arguments a bundle does not have ([wireTypes]' `@init.<name>` keys). A
+   * hand-written factory's are Compose's own, as its source writes them.
+   */
+  private fun initDefaults(fq: String, factory: KmFunction?): Map<String, String> {
+    val defaults = if (fq in config.handWrittenFactories) {
+      val ps = factory!!.valueParameters
+      val found = src.defaultsOf(packageOf(fq), null, factory.name, ps.map { it.name }, ps.map { it.type.toRef() })
+        ?: error("handWrittenFactories: ${factory.name} of $fq is not in Compose's sources, so its defaults cannot be recorded")
+      buildMap { for ((name, text) in found.first) if (text != null) put(name, text) }
+    } else {
+      factoryParams(packageOf(fq), factory).defaults
+    }
+    return defaults.mapKeys { (name, _) -> "@init.$name" }
+  }
 
   /** `<command key>#<argument>` to its type, for each optional argument of a command that crosses. */
   private fun optionalArguments(fq: String, crossing: List<Member>): Map<String, String> {
@@ -495,7 +507,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       // An optional argument of a command (`enumDefaultCommands`) is a new key an older host reads by name and ignores, so it
       // has a lock entry of its own, `<command>#<argument>`, which raises the group's level (design §45.8). No code is made of it.
       val argumentKeys = optionalArguments(fq, crossing)
-      val entry = lock.remote(fq, crossing.map { it.key } + argumentKeys.keys, wireTypes(fq, crossing, factory) + argumentKeys, initDefaults(fq, factory))
+      val types = wireTypes(fq, crossing, factory) + argumentKeys
+      val entry = lock.remote(fq, crossing.map { it.key } + argumentKeys.keys, types, initDefaults(fq, factory), leavesOut = byHand)
       val tag = { m: Member -> entry.params.getValue(m.key) }
       val factoryFunction = factory?.name ?: simple(fq)
       classes += ClassReport(fq, entry.tag, members, factoryFunction)

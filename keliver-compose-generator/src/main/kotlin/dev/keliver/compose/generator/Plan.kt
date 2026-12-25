@@ -192,6 +192,8 @@ class Config(
    * [defaultOverrides]: a default never changes (DefaultsLock.kt).
    */
   val sameDefaults: Map<String, String> = emptyMap(),
+  /** `<lock entry name>#<parameter>` to a default that is another value on purpose, with the reason (DefaultsLock.kt). */
+  val changedDefaults: Map<String, ChangedDefault> = emptyMap(),
   /**
    * MS4-17f (design §30.3): `<pkg>.<Owner>.<factory>#<parameter>` of a `Color` parameter whose default Compose computes from the theme
    * with arithmetic a guest cannot do (`SwitchDefaults.colors(disabledCheckedThumbColor = onSurface.copy(0.38f).compositeOver(surface))`:

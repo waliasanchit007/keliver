@@ -350,7 +350,7 @@ class RecordedScopeEmitter(
       lateRequiredFields("scope member", key, existing, wire, required)?.let { lateProblems += it }
       if (wire.any { it !in existing.wire }) appended = true
       existing.copy(wire = wire.associateWith { existing.wire[it] ?: newLevel })
-    }.let { it.copy(defaults = cfg.defaultsRecord.merge(key, existing?.defaults, defaults)) }
+    }.recording(key, existing, defaults, cfg.defaultsRecord)
     lockScopes[key] = entry
     return entry
   }
