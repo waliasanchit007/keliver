@@ -36,7 +36,7 @@ internal object FormGoldens {
   const val STYLE_WIRE_VERSION: Int = 1
   const val STYLE_WIRE: String = "{\"fontSize\":\"14sp\",\"fontWeight\":700}\n{\"textAlign\":3}"
   const val TRANSFORMED_TEXT_VERSION: Int = 1
-  const val TRANSFORMED_TEXT: String = "{\"t\":\"4242 \",\"o\":[4,5],\"i\":[5,4],\"a\":[[4,0,\"5\",{\"t\":\"4242 5\",\"o\":[4,5],\"i\":[5,4]},[5,0,0]],[4,0,\"56\",{\"t\":\"4242 56\",\"o\":[4,5],\"i\":[5,4]},[5,0,0,6,1,0]],[3,1,\"\",{\"t\":\"424\"}],[2,2,\"\",{\"t\":\"42\"}]]}\n{\"t\":[\"ab\",[[\"s\",0,1,{\"fontSize\":\"14sp\"}]]],\"f\":\"xy\",\"a\":[[2,0,\"a\",{\"t\":\"***\"},[]]]}"
+  const val TRANSFORMED_TEXT: String = "{\"t\":\"4242 \",\"o\":[4,5],\"i\":[5,4],\"v\":[[7,-1,-1,0]],\"a\":[[4,0,\"5\",{\"t\":\"4242 5\",\"o\":[4,5],\"i\":[5,4]},[5,0,0]],[4,0,\"56\",{\"t\":\"4242 56\",\"o\":[4,5],\"i\":[5,4]},[5,0,0,6,1,0]],[3,1,\"\",{\"t\":\"424\"}],[2,2,\"\",{\"t\":\"42\"}]]}\n{\"t\":[\"ab\",[[\"s\",0,1,{\"fontSize\":\"14sp\"}]]],\"f\":\"xy\",\"a\":[[2,0,\"a\",{\"t\":\"***\"},[]]]}"
   const val WINDOW_INSETS_VERSION: Int = 1
   const val WINDOW_INSETS: String = "{\"exclude\":[{\"add\":[{\"union\":[{\"only\":[\"ScaffoldDefaults.contentWindowInsets\",16]},{\"dp\":[1,0,0,0]}]},[1,2,3,4]]},\"ime\"]}\n{\"ins\":\"ime\"}"
 }
