@@ -229,7 +229,8 @@ public class ColorScheme internal constructor(
   }
 }
 
-public object ColorSchemeCodec : JsonCodec<ColorScheme>("dev.keliver.compose.ColorScheme") {
+@KeliverGeneratedApi
+public object ColorSchemeCodec: JsonCodec<ColorScheme>("dev.keliver.compose.ColorScheme") {
   /** The host's own scheme. */
   override fun harmless(): ColorScheme = ColorScheme.Host
 
