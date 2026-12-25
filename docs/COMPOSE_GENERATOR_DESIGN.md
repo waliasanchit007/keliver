@@ -5023,14 +5023,14 @@ Built before the freeze because a host must know a call to replay it: what is on
 {"ref":"DividerDefaults.color","up":1}            {"f":3,"up":1,"a":{…}}          (a *Defaults call)
 ```
 
-- **A place** is one slot of a library's widget (`PlaceSlot("Button.content")` in the generated stub, `RenderPlace` in the generated renderer) or one theme scope of the guest's. Compose's own layouts, windows and animations are none: they give their content no colour. One rule decides for both sides (`slotPlace` in `Emit.kt`; `PlacesEmitTest` compares the checked-in files).
+- **A place** is one slot of a library's widget (`placeSlot("Button.content", …)` in the generated stub, `RenderPlace` in the generated renderer) or one theme scope of the guest's. Compose's own layouts, windows and animations are none: they give their content no colour. One rule decides for both sides (`slotPlace` in `Emit.kt`; `PlacesEmitTest` compares the checked-in files).
 - **Nothing is sent when it is 0**, the widget's own place, so an ordinary screen's bytes are what they were (`PlacesTest`). `colorScheme.*`, `typography.*` and `shapes.*` have no place: they are the host's own theme everywhere.
 - **The host** keeps, per place, the map of locals Compose has there, and walks out `up` places. A read through that map is a read of the local, so a widget with an outer colour is drawn again when that colour changes. A `*Defaults` call is made under the theme, content colour and text style of its place.
 - **`up: -1`**, and a depth the host does not have: the value was read in a place that is not around the widget (kept in an object and given to another screen). The current one is used, and reported once. What a scope PROVIDED is known by its value, so it crosses to another screen as it is.
 - **A draw or layer block** is recorded for one widget, whose place is taken (`RecordingPlace`).
 - **An older host** ignores `up` (it resolves the reference where it draws, as before); an older guest never sends it.
 
-**What it costs a screen that captures nothing.** Measured on 500 `Button { Text }` (JVM, median, composition with the changes as JSON): PLACE_COST The guest's provider is written without `CompositionLocalProvider`'s own group, which alone was 3 % more.
+**What it costs a screen that captures nothing.** Measured on 500 `Button { Text }` (JVM, median, composition with the changes as JSON): PLACE_COST The guest's provider is written without `CompositionLocalProvider`'s own group, which alone was 3 % more; so its lambda is kept for as long as the content is the same (`placeSlot`), else every new `onClick` would compose the Button's content again (`StubRecompositionPinTest`).
 
 **The text style of a slot.** `LocalTextStyle.current.fontSize` inside a Button is `labelLarge`'s, not that of the scope around it. The guest knows it from a table of Material's slots (`SlotTextStyles`), each entry compared with the real Material slot (`SlotTextStylesTest`). In a slot the table does not name (a text field's label, a `MediumTopAppBar`'s title, a picker, an app's own component) a read answers from the host's theme snapshot, as before scopes existed, never from the scope around the widget. What is DRAWN never depends on the table.
 

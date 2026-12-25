@@ -40,7 +40,7 @@ import dev.keliver.widget.compose.RootObjects
  * The host's side of the guest's places (docs/COMPOSE_GENERATOR_DESIGN.md §51, "Places"): one slot of a library widget, or one theme scope
  * of the guest's. `LocalContentColor.current` read outside a Button and used inside it crosses with `"up": 1`, and what it means is the
  * content colour ONE PLACE FURTHER OUT, which this place's [parent] has kept. The guest puts a place around the same slots
- * (`PlaceSlot`), so both count alike; the outermost is the root of the guest's screen.
+ * (`placeSlot`), so both count alike; the outermost is the root of the guest's screen.
  *
  * It costs a screen that never does this one object and one provider per slot. Nothing is a state: [locals] is the map Compose has for that
  * place, and a read through it is a read of the local there, so a widget that uses an outer colour is composed again when that one changes.

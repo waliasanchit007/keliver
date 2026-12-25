@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.InternalComposeApi
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
@@ -50,7 +51,7 @@ import kotlinx.serialization.json.JsonElement
  * was read in, and the widget that is given it says on the wire how many places further out that is (`"up"`; nothing when it is the
  * widget's own place, which is almost always).
  *
- * A place is one slot of a library widget (what a Button draws its content in: [PlaceSlot]) or one theme scope of the guest's
+ * A place is one slot of a library widget (what a Button draws its content in: [placeSlot]) or one theme scope of the guest's
  * (`MaterialTheme`, `ProvideTextStyle`, `CompositionLocalProvider(LocalContentColor provides …)`). The host's renderers count the same
  * ones (`HostPlace`). The outermost is the screen itself.
  */
@@ -210,18 +211,50 @@ public fun currentPlace(): Place = LocalPlace.current
 public fun placeIn(here: Composer): Place = here.consume(LocalPlace)
 
 /**
- * [content] in a place of its own: what a generated stub puts around a library widget's slot, as the host's renderer does around the
- * same slot (`ScopedChildren.RenderPlace`). Inlined and without `CompositionLocalProvider`'s own group: it is in every Button of every
- * screen (measured in §51).
+ * [content] in a place of its own: what a generated stub sends for a library widget's slot, as the host's renderer puts a place around the
+ * same slot (`ScopedChildren.RenderPlace`). [call] calls it, with what the slot gives it. It is in every Button of every screen (measured
+ * in §51), so there is no `CompositionLocalProvider`, whose own group costs as much again.
+ *
+ * What it answers is the same lambda as long as [content] is the same. A new one would be called again whenever the widget's stub is, and a
+ * provider in a scope that is composed again composes everything below it (`StubRecompositionPinTest`).
  */
 @Composable
 @KeliverGeneratedApi
-public inline fun PlaceSlot(slot: String, content: @Composable () -> Unit) {
+public inline fun <F> placeSlot(slot: String, content: F, crossinline call: @Composable (F & Any) -> Unit): @Composable () -> Unit {
   val parent = LocalPlace.current
-  currentComposer.startProvider(remember(parent) { LocalPlace provides SlotPlace(parent, slot) })
-  content()
-  currentComposer.endProvider()
+  return remember(parent) { PlacedSlot<F>(parent, slot) }.showing(content, call)
 }
+
+/** What [placeSlot] remembers: the slot's place, which outlives a change of its content, and the lambda made for the content it has. */
+@PublishedApi
+internal class PlacedSlot<F>(parent: Place, slot: String) {
+  @PublishedApi internal val provided: ProvidedValue<Place> = LocalPlace provides SlotPlace(parent, slot)
+
+  @PublishedApi internal var content: F? = null
+
+  @PublishedApi internal var shown: @Composable () -> Unit = EmptySlot
+
+  // Not a composable function: a lambda made in one is remembered by the composer, and told of every call of the stub.
+  inline fun showing(content: F, crossinline call: @Composable (F & Any) -> Unit): @Composable () -> Unit {
+    if (content !== this.content) {
+      this.content = content
+      shown = if (content == null) {
+        EmptySlot
+      } else {
+        {
+          currentComposer.startProvider(provided)
+          call(content)
+          currentComposer.endProvider()
+        }
+      }
+    }
+    return shown
+  }
+}
+
+/** An optional slot that was given no content. */
+@PublishedApi
+internal val EmptySlot: @Composable () -> Unit = {}
 
 /*
  * What a generated stub sends for a value that may be from another place. Each is the value itself when it is not such a value, or is

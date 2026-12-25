@@ -586,7 +586,7 @@ class Emitter(
   }
 
   /**
-   * The name of the place slot [c] of widget [p] is, for the guest (`PlaceSlot("Button.content")`), or null when it is none. The ONE
+   * The name of the place slot [c] of widget [p] is, for the guest (`placeSlot("Button.content", …)`), or null when it is none. The ONE
    * rule: the guest and the host must count the same slots. A library's slot is one, because the library may give its content a colour
    * and a text style (a Button's `onPrimary` and `labelLarge`); Compose's own layouts, windows and animations give none. The material3
    * names are those of `SlotTextStyles`; another library's are in full, so none is taken for a material3 slot.
@@ -698,16 +698,18 @@ class Emitter(
             }
           }
           val place = slotPlace(p, c)?.also { generatedApiPkgs += d.mirrorPkg }
-          fun placed(content: String) = if (place == null) content else "dev.keliver.compose.wire.PlaceSlot(\"$place\") { $content }"
           val call = when {
-            c.slotArg == SlotArg.NONE && !c.present && wrapper != null -> placed("$wrapper { scope__ -> scope__.$n() }")
-            c.slotArg == SlotArg.NONE && !c.present -> placed("${inst?.let { "$it." } ?: ""}$n()")
-            c.present -> "$n?.let { f -> ${placed(invoke("f"))} }"
-            else -> placed(invoke(n))
+            place != null -> invoke("f")
+            c.slotArg == SlotArg.NONE && !c.present && wrapper != null -> "$wrapper { scope__ -> scope__.$n() }"
+            c.slotArg == SlotArg.NONE && !c.present -> "${inst?.let { "$it." } ?: ""}$n()"
+            c.present -> "$n?.let { f -> ${invoke("f")} }"
+            else -> invoke(n)
           }
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val body = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
-          append("    $n = { $body },\n")
+          // Design §51: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
+          // key (`…Values`, `…Measurement`).
+          append(if (place != null) "    $n = dev.keliver.compose.wire.placeSlot(\"$place\", $n) { f -> $body },\n" else "    $n = { $body },\n")
           if (c.present) append("    ${n}Present = $n != null,\n")
           if (c.slotArg == SlotArg.PADDING) {
             append("    ${n}Padding = ${n}Values.handle,\n")

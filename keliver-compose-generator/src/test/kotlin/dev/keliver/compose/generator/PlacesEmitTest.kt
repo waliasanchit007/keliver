@@ -37,13 +37,13 @@ class PlacesEmitTest {
 
   @Test fun aLibrarysSlotIsAPlaceOnBothSides() {
     val (guest, host) = emit("androidx.compose.material3", sharedRuntime = true)
-    assertTrue("content = { dev.keliver.compose.wire.PlaceSlot(\"Probe.content\") { content() } }," in guest, guest)
+    assertTrue("content = dev.keliver.compose.wire.placeSlot(\"Probe.content\", content) { f -> f() }," in guest, guest)
     assertTrue("tint = tint.atThisPlace(here)," in guest, guest)
     assertTrue("  val here = androidx.compose.runtime.currentComposer\n  GenProbe" in guest, guest)
     assertTrue("content = { this@ComposeUiGenProbe1.content.RenderPlace(null, window = false) }," in host, host)
     // Another library's slot has its whole name, so it is never taken for a material3 slot whose text style is known.
     val (other, _) = emit("dev.example.widgets", sharedRuntime = true)
-    assertTrue("PlaceSlot(\"dev.example.widgets.Probe.content\")" in other, other)
+    assertTrue("placeSlot(\"dev.example.widgets.Probe.content\", content)" in other, other)
   }
 
   @Test fun aSlotOfComposesOwnLayoutsIsNone() {
@@ -54,10 +54,9 @@ class PlacesEmitTest {
     assertTrue("content = { this@ComposeUiGenProbe1.content.Render(null) }," in host, host)
   }
 
-  /** The prototype's group has its own runtime and no places. */
   @Test fun aGroupOfItsOwnRuntimeHasNoPlaces() {
     val (guest, host) = emit("androidx.compose.material3", sharedRuntime = false)
-    assertTrue("PlaceSlot" !in guest && "atThisPlace" !in guest, guest)
+    assertTrue("placeSlot" !in guest && "atThisPlace" !in guest, guest)
     assertTrue("RenderPlace" !in host, host)
   }
 
@@ -65,7 +64,7 @@ class PlacesEmitTest {
   @Test fun guestAndHostCountTheSameSlots() {
     val groups = listOf("keliver-compose-core", "keliver-compose-material3-overlays", "keliver-compose-material3-pickers", "keliver-compose-coil")
     val counted = groups.associateWith { group ->
-      val guest = generated("$group-compose").flatMap { Regex("PlaceSlot\\(\"[A-Za-z0-9.]*\\.([A-Za-z0-9]+)\"").findAll(it).map { m -> m.groupValues[1] }.toList() }
+      val guest = generated("$group-compose").flatMap { Regex("placeSlot\\(\"[A-Za-z0-9.]*\\.([A-Za-z0-9]+)\"").findAll(it).map { m -> m.groupValues[1] }.toList() }
       // Distinct by renderer: a renderer that draws a slot in one of two branches (TooltipBox) names it twice.
       val host = generated("$group-composeui").flatMap { Regex("this@(\\w+)\\.(\\w+)\\.RenderPlace\\(").findAll(it).map { m -> m.groupValues[1] to m.groupValues[2] }.toList() }
         .distinct().map { it.second }

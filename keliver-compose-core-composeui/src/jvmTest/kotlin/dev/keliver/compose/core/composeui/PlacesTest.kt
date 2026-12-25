@@ -16,10 +16,12 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +32,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextStyle
@@ -45,6 +49,7 @@ import dev.keliver.compose.material3.Card as GuestCard
 import dev.keliver.compose.material3.CardDefaults as GuestCardDefaults
 import dev.keliver.compose.material3.DividerDefaults as GuestDividerDefaults
 import dev.keliver.compose.material3.HorizontalDivider as GuestHorizontalDivider
+import dev.keliver.compose.material3.ListItem as GuestListItem
 import dev.keliver.compose.material3.LocalContentColor as GuestLocalContentColor
 import dev.keliver.compose.material3.LocalTextStyle as GuestLocalTextStyle
 import dev.keliver.compose.material3.MaterialTheme as GuestTheme
@@ -114,6 +119,24 @@ class PlacesTest {
     val wire = host.wire.single()
     assertTrue("""{"ref":"LocalContentColor","up":1}""" in wire, wire)
     assertTrue("""{"ref":"LocalTextStyle","up":2}""" in wire, wire)
+  }
+
+  /** A slot's lambda is kept for the content it was made for (`placeSlot`): another content is drawn at once, and none is none. */
+  @Test fun theContentOfASlotMayChangeAndGo() = runComposeUiTest {
+    val contents = listOf<(@Composable () -> Unit)?>({ GuestText("first") }, { GuestText("second") }, null, { GuestText("first") })
+    var shown by mutableStateOf(0)
+    val host = guestOnHost {
+      GuestListItem(headlineContent = { GuestText("row") }, supportingContent = contents[shown])
+      GuestCard { contents[shown]?.invoke() }
+    }.also { hosts += it }
+    setContent { MaterialTheme { Column { host.root.Render(null) } } }
+    for (i in contents.indices) {
+      shown = i
+      host.pump()
+      waitForIdle()
+      onAllNodesWithText("first").assertCountEquals(if (i == 0 || i == 3) 2 else 0)
+      onAllNodesWithText("second").assertCountEquals(if (i == 1) 2 else 0)
+    }
   }
 
   /** A colour kept in an object and used in a part of the screen that is not in the one that read it: Compose would have a number. */

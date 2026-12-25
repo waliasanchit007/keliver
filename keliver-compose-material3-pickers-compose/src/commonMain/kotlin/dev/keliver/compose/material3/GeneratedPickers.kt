@@ -152,13 +152,13 @@ public fun DatePickerDialog(
   val here = androidx.compose.runtime.currentComposer
   GenDatePickerDialog1(
     onDismissRequest = onDismissRequest,
-    confirmButton = { dev.keliver.compose.wire.PlaceSlot("DatePickerDialog.confirmButton") { confirmButton() } },
-    dismissButton = { dismissButton?.let { f -> dev.keliver.compose.wire.PlaceSlot("DatePickerDialog.dismissButton") { f() } } },
+    confirmButton = dev.keliver.compose.wire.placeSlot("DatePickerDialog.confirmButton", confirmButton) { f -> f() },
+    dismissButton = dev.keliver.compose.wire.placeSlot("DatePickerDialog.dismissButton", dismissButton) { f -> f() },
     dismissButtonPresent = dismissButton != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.DatePickerColors(it) },
-    content = { dev.keliver.compose.wire.PlaceSlot("DatePickerDialog.content") { ColumnScopeInstancePickers.content() } },
+    content = dev.keliver.compose.wire.placeSlot("DatePickerDialog.content", content) { f -> f(ColumnScopeInstancePickers) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -197,15 +197,15 @@ public fun TimePickerDialog(
   val here = androidx.compose.runtime.currentComposer
   GenTimePickerDialog1(
     onDismissRequest = onDismissRequest,
-    confirmButton = { dev.keliver.compose.wire.PlaceSlot("TimePickerDialog.confirmButton") { confirmButton() } },
-    title = { dev.keliver.compose.wire.PlaceSlot("TimePickerDialog.title") { title() } },
-    modeToggleButton = { modeToggleButton?.let { f -> dev.keliver.compose.wire.PlaceSlot("TimePickerDialog.modeToggleButton") { f() } } },
+    confirmButton = dev.keliver.compose.wire.placeSlot("TimePickerDialog.confirmButton", confirmButton) { f -> f() },
+    title = dev.keliver.compose.wire.placeSlot("TimePickerDialog.title", title) { f -> f() },
+    modeToggleButton = dev.keliver.compose.wire.placeSlot("TimePickerDialog.modeToggleButton", modeToggleButton) { f -> f() },
     modeToggleButtonPresent = modeToggleButton != null,
-    dismissButton = { dismissButton?.let { f -> dev.keliver.compose.wire.PlaceSlot("TimePickerDialog.dismissButton") { f() } } },
+    dismissButton = dev.keliver.compose.wire.placeSlot("TimePickerDialog.dismissButton", dismissButton) { f -> f() },
     dismissButtonPresent = dismissButton != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("TimePickerDialog.content") { ColumnScopeInstancePickers.content() } },
+    content = dev.keliver.compose.wire.placeSlot("TimePickerDialog.content", content) { f -> f(ColumnScopeInstancePickers) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )

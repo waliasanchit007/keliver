@@ -535,7 +535,7 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
 
   /**
    * [Render], for a slot whose widget may give its content a colour or a text style of its own (a Button's, a Card's, a TopAppBar's
-   * title): a place of the guest's (design §51, "Places"), as the generated stub's `PlaceSlot` around the same slot. Generated code only.
+   * title): a place of the guest's (design §51, "Places"), as the generated stub's `placeSlot` around the same slot. Generated code only.
    */
   @Composable
   @RedwoodCodegenApi

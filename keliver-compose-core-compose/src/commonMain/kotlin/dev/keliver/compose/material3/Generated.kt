@@ -327,7 +327,7 @@ public fun Surface(
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
     border = border?.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("Surface.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("Surface.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -361,7 +361,7 @@ public fun Surface(
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
     border = border?.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("Surface.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("Surface.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -387,7 +387,7 @@ public fun Card(
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
     border = border?.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("Card.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("Card.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -418,7 +418,7 @@ public fun Card(
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
     border = border?.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("Card.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("Card.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -452,7 +452,7 @@ public fun Button(
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ButtonElevation.ExplicitNull),
     border = border?.atThisPlace(here),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { dev.keliver.compose.wire.PlaceSlot("Button.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("Button.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -485,7 +485,7 @@ public fun TextButton(
     elevation = elevation,
     border = border?.atThisPlace(here),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { dev.keliver.compose.wire.PlaceSlot("TextButton.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("TextButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -519,7 +519,7 @@ public fun OutlinedButton(
     elevation = elevation,
     border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { dev.keliver.compose.wire.PlaceSlot("OutlinedButton.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("OutlinedButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -545,7 +545,7 @@ public fun IconButton(
     enabled = enabled,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconButtonColors(it) },
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("IconButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("IconButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -589,9 +589,9 @@ public fun TopAppBar(
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   val here = androidx.compose.runtime.currentComposer
   GenTopAppBar1(
-    title = { dev.keliver.compose.wire.PlaceSlot("TopAppBar.title") { title() } },
-    navigationIcon = { dev.keliver.compose.wire.PlaceSlot("TopAppBar.navigationIcon") { navigationIcon() } },
-    actions = { dev.keliver.compose.wire.PlaceSlot("TopAppBar.actions") { RowScopeInstance.actions() } },
+    title = dev.keliver.compose.wire.placeSlot("TopAppBar.title", title) { f -> f() },
+    navigationIcon = dev.keliver.compose.wire.placeSlot("TopAppBar.navigationIcon", navigationIcon) { f -> f() },
+    actions = dev.keliver.compose.wire.placeSlot("TopAppBar.actions", actions) { f -> f(RowScopeInstance) },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TopAppBarColors(it) },
@@ -625,15 +625,15 @@ public fun Scaffold(
   androidx.compose.runtime.SideEffect { contentValues.settle() }
   val here = androidx.compose.runtime.currentComposer
   GenScaffold1(
-    topBar = { dev.keliver.compose.wire.PlaceSlot("Scaffold.topBar") { topBar() } },
-    bottomBar = { dev.keliver.compose.wire.PlaceSlot("Scaffold.bottomBar") { bottomBar() } },
-    snackbarHost = { dev.keliver.compose.wire.PlaceSlot("Scaffold.snackbarHost") { snackbarHost() } },
-    floatingActionButton = { dev.keliver.compose.wire.PlaceSlot("Scaffold.floatingActionButton") { floatingActionButton() } },
+    topBar = dev.keliver.compose.wire.placeSlot("Scaffold.topBar", topBar) { f -> f() },
+    bottomBar = dev.keliver.compose.wire.placeSlot("Scaffold.bottomBar", bottomBar) { f -> f() },
+    snackbarHost = dev.keliver.compose.wire.placeSlot("Scaffold.snackbarHost", snackbarHost) { f -> f() },
+    floatingActionButton = dev.keliver.compose.wire.placeSlot("Scaffold.floatingActionButton", floatingActionButton) { f -> f() },
     floatingActionButtonPosition = if (floatingActionButtonPosition == default_floatingActionButtonPosition) null else dev.keliver.compose.internal.callRecordWire(floatingActionButtonPosition),
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("Scaffold.content") { content(contentValues) } },
+    content = dev.keliver.compose.wire.placeSlot("Scaffold.content", content) { f -> f(contentValues) },
     contentPadding = contentValues.handle,
     contentPaddingReport = contentValues.reporter(),
     modifierEvent = split.events,
@@ -665,7 +665,7 @@ public fun FloatingActionButton(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { dev.keliver.compose.wire.PlaceSlot("FloatingActionButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("FloatingActionButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -690,14 +690,14 @@ public fun ListItem(
   val default_shadowElevation = ListItemDefaults.Elevation
   val here = androidx.compose.runtime.currentComposer
   GenListItem1(
-    headlineContent = { dev.keliver.compose.wire.PlaceSlot("ListItem.headlineContent") { headlineContent() } },
-    overlineContent = { overlineContent?.let { f -> dev.keliver.compose.wire.PlaceSlot("ListItem.overlineContent") { f() } } },
+    headlineContent = dev.keliver.compose.wire.placeSlot("ListItem.headlineContent", headlineContent) { f -> f() },
+    overlineContent = dev.keliver.compose.wire.placeSlot("ListItem.overlineContent", overlineContent) { f -> f() },
     overlineContentPresent = overlineContent != null,
-    supportingContent = { supportingContent?.let { f -> dev.keliver.compose.wire.PlaceSlot("ListItem.supportingContent") { f() } } },
+    supportingContent = dev.keliver.compose.wire.placeSlot("ListItem.supportingContent", supportingContent) { f -> f() },
     supportingContentPresent = supportingContent != null,
-    leadingContent = { leadingContent?.let { f -> dev.keliver.compose.wire.PlaceSlot("ListItem.leadingContent") { f() } } },
+    leadingContent = dev.keliver.compose.wire.placeSlot("ListItem.leadingContent", leadingContent) { f -> f() },
     leadingContentPresent = leadingContent != null,
-    trailingContent = { trailingContent?.let { f -> dev.keliver.compose.wire.PlaceSlot("ListItem.trailingContent") { f() } } },
+    trailingContent = dev.keliver.compose.wire.placeSlot("ListItem.trailingContent", trailingContent) { f -> f() },
     trailingContentPresent = trailingContent != null,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ListItemColors(it) },
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
@@ -737,7 +737,7 @@ public fun Surface(
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
     border = border?.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("Surface.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("Surface.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -773,7 +773,7 @@ public fun Surface(
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
     border = border?.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("Surface.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("Surface.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -797,7 +797,7 @@ public fun ElevatedCard(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { dev.keliver.compose.wire.PlaceSlot("ElevatedCard.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("ElevatedCard.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -826,7 +826,7 @@ public fun ElevatedCard(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { dev.keliver.compose.wire.PlaceSlot("ElevatedCard.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("ElevatedCard.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -853,7 +853,7 @@ public fun OutlinedCard(
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
     border = if (border == default_border) null else border.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("OutlinedCard.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("OutlinedCard.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -885,7 +885,7 @@ public fun OutlinedCard(
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.CardColors(it) },
     elevation = if (elevation == default_elevation) null else elevation,
     border = if (border == default_border) null else border.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("OutlinedCard.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("OutlinedCard.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -919,7 +919,7 @@ public fun ElevatedButton(
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ButtonElevation.ExplicitNull),
     border = border?.atThisPlace(here),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { dev.keliver.compose.wire.PlaceSlot("ElevatedButton.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("ElevatedButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -953,7 +953,7 @@ public fun FilledTonalButton(
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ButtonElevation.ExplicitNull),
     border = border?.atThisPlace(here),
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    content = { dev.keliver.compose.wire.PlaceSlot("FilledTonalButton.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("FilledTonalButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -979,7 +979,7 @@ public fun FilledIconButton(
     enabled = enabled,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconButtonColors(it) },
-    content = { dev.keliver.compose.wire.PlaceSlot("FilledIconButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("FilledIconButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1005,7 +1005,7 @@ public fun FilledTonalIconButton(
     enabled = enabled,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconButtonColors(it) },
-    content = { dev.keliver.compose.wire.PlaceSlot("FilledTonalIconButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("FilledTonalIconButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1034,7 +1034,7 @@ public fun OutlinedIconButton(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconButtonColors(it) },
     border = if (border == default_border) null else (border?.atThisPlace(here) ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
-    content = { dev.keliver.compose.wire.PlaceSlot("OutlinedIconButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("OutlinedIconButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1062,7 +1062,7 @@ public fun IconToggleButton(
     enabled = enabled,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("IconToggleButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("IconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1090,7 +1090,7 @@ public fun FilledIconToggleButton(
     enabled = enabled,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
-    content = { dev.keliver.compose.wire.PlaceSlot("FilledIconToggleButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("FilledIconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1118,7 +1118,7 @@ public fun FilledTonalIconToggleButton(
     enabled = enabled,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
-    content = { dev.keliver.compose.wire.PlaceSlot("FilledTonalIconToggleButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("FilledTonalIconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1146,7 +1146,7 @@ public fun OutlinedIconToggleButton(
     enabled = enabled,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.IconToggleButtonColors(it) },
-    content = { dev.keliver.compose.wire.PlaceSlot("OutlinedIconToggleButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("OutlinedIconToggleButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1187,11 +1187,11 @@ public fun AssistChip(
   val here = androidx.compose.runtime.currentComposer
   GenAssistChip1(
     onClick = onClick,
-    label = { dev.keliver.compose.wire.PlaceSlot("AssistChip.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("AssistChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("AssistChip.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("AssistChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("AssistChip.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("AssistChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
@@ -1239,11 +1239,11 @@ public fun ElevatedAssistChip(
   val here = androidx.compose.runtime.currentComposer
   GenElevatedAssistChip1(
     onClick = onClick,
-    label = { dev.keliver.compose.wire.PlaceSlot("ElevatedAssistChip.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("ElevatedAssistChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("ElevatedAssistChip.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("ElevatedAssistChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("ElevatedAssistChip.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("ElevatedAssistChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
@@ -1277,11 +1277,11 @@ public fun FilterChip(
   GenFilterChip1(
     selected = selected,
     onClick = onClick,
-    label = { dev.keliver.compose.wire.PlaceSlot("FilterChip.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("FilterChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("FilterChip.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("FilterChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("FilterChip.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("FilterChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SelectableChipColors(it) },
@@ -1332,11 +1332,11 @@ public fun ElevatedFilterChip(
   GenElevatedFilterChip1(
     selected = selected,
     onClick = onClick,
-    label = { dev.keliver.compose.wire.PlaceSlot("ElevatedFilterChip.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("ElevatedFilterChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("ElevatedFilterChip.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("ElevatedFilterChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("ElevatedFilterChip.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("ElevatedFilterChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SelectableChipColors(it) },
@@ -1371,13 +1371,13 @@ public fun InputChip(
   GenInputChip1(
     selected = selected,
     onClick = onClick,
-    label = { dev.keliver.compose.wire.PlaceSlot("InputChip.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("InputChip.label", label) { f -> f() },
     enabled = enabled,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("InputChip.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("InputChip.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    avatar = { avatar?.let { f -> dev.keliver.compose.wire.PlaceSlot("InputChip.avatar") { f() } } },
+    avatar = dev.keliver.compose.wire.placeSlot("InputChip.avatar", avatar) { f -> f() },
     avatarPresent = avatar != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("InputChip.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("InputChip.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SelectableChipColors(it) },
@@ -1425,9 +1425,9 @@ public fun SuggestionChip(
   val here = androidx.compose.runtime.currentComposer
   GenSuggestionChip1(
     onClick = onClick,
-    label = { dev.keliver.compose.wire.PlaceSlot("SuggestionChip.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("SuggestionChip.label", label) { f -> f() },
     enabled = enabled,
-    icon = { icon?.let { f -> dev.keliver.compose.wire.PlaceSlot("SuggestionChip.icon") { f() } } },
+    icon = dev.keliver.compose.wire.placeSlot("SuggestionChip.icon", icon) { f -> f() },
     iconPresent = icon != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
@@ -1473,9 +1473,9 @@ public fun ElevatedSuggestionChip(
   val here = androidx.compose.runtime.currentComposer
   GenElevatedSuggestionChip1(
     onClick = onClick,
-    label = { dev.keliver.compose.wire.PlaceSlot("ElevatedSuggestionChip.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("ElevatedSuggestionChip.label", label) { f -> f() },
     enabled = enabled,
-    icon = { icon?.let { f -> dev.keliver.compose.wire.PlaceSlot("ElevatedSuggestionChip.icon") { f() } } },
+    icon = dev.keliver.compose.wire.placeSlot("ElevatedSuggestionChip.icon", icon) { f -> f() },
     iconPresent = icon != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.ChipColors(it) },
@@ -1520,7 +1520,7 @@ public fun Badge(
   GenBadge1(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
-    content = { content?.let { f -> dev.keliver.compose.wire.PlaceSlot("Badge.content") { f(RowScopeInstance) } } },
+    content = dev.keliver.compose.wire.placeSlot("Badge.content", content) { f -> f(RowScopeInstance) },
     contentPresent = content != null,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -1536,8 +1536,8 @@ public fun BadgedBox(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenBadgedBox1(
-    badge = { dev.keliver.compose.wire.PlaceSlot("BadgedBox.badge") { BoxScopeInstance.badge() } },
-    content = { dev.keliver.compose.wire.PlaceSlot("BadgedBox.content") { BoxScopeInstance.content() } },
+    badge = dev.keliver.compose.wire.placeSlot("BadgedBox.badge", badge) { f -> f(BoxScopeInstance) },
+    content = dev.keliver.compose.wire.placeSlot("BadgedBox.content", content) { f -> f(BoxScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1749,7 +1749,7 @@ public fun Switch(
   GenSwitch1(
     checked = checked,
     onCheckedChange = onCheckedChange,
-    thumbContent = { thumbContent?.let { f -> dev.keliver.compose.wire.PlaceSlot("Switch.thumbContent") { f() } } },
+    thumbContent = dev.keliver.compose.wire.placeSlot("Switch.thumbContent", thumbContent) { f -> f() },
     thumbContentPresent = thumbContent != null,
     enabled = enabled,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SwitchColors(it) },
@@ -1881,19 +1881,19 @@ public fun TextField(
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.label") { f(TextFieldLabelScopeInstance) } } },
+    label = dev.keliver.compose.wire.placeSlot("TextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.placeholder") { f() } } },
+    placeholder = dev.keliver.compose.wire.placeSlot("TextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("TextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("TextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.prefix") { f() } } },
+    prefix = dev.keliver.compose.wire.placeSlot("TextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.suffix") { f() } } },
+    suffix = dev.keliver.compose.wire.placeSlot("TextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.supportingText") { f() } } },
+    supportingText = dev.keliver.compose.wire.placeSlot("TextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
@@ -1980,19 +1980,19 @@ public fun OutlinedTextField(
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.label") { f(TextFieldLabelScopeInstance) } } },
+    label = dev.keliver.compose.wire.placeSlot("OutlinedTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.placeholder") { f() } } },
+    placeholder = dev.keliver.compose.wire.placeSlot("OutlinedTextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.prefix") { f() } } },
+    prefix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.suffix") { f() } } },
+    suffix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.supportingText") { f() } } },
+    supportingText = dev.keliver.compose.wire.placeSlot("OutlinedTextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
@@ -2078,19 +2078,19 @@ public fun SecureTextField(
     stateReport = state::onHostReport,
     enabled = enabled,
     textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("SecureTextField.label") { f(TextFieldLabelScopeInstance) } } },
+    label = dev.keliver.compose.wire.placeSlot("SecureTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> dev.keliver.compose.wire.PlaceSlot("SecureTextField.placeholder") { f() } } },
+    placeholder = dev.keliver.compose.wire.placeSlot("SecureTextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("SecureTextField.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("SecureTextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("SecureTextField.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("SecureTextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> dev.keliver.compose.wire.PlaceSlot("SecureTextField.prefix") { f() } } },
+    prefix = dev.keliver.compose.wire.placeSlot("SecureTextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> dev.keliver.compose.wire.PlaceSlot("SecureTextField.suffix") { f() } } },
+    suffix = dev.keliver.compose.wire.placeSlot("SecureTextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> dev.keliver.compose.wire.PlaceSlot("SecureTextField.supportingText") { f() } } },
+    supportingText = dev.keliver.compose.wire.placeSlot("SecureTextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     textObfuscationMode = if (textObfuscationMode == default_textObfuscationMode) null else dev.keliver.compose.internal.callRecordWire(textObfuscationMode),
@@ -2174,19 +2174,19 @@ public fun OutlinedSecureTextField(
     stateReport = state::onHostReport,
     enabled = enabled,
     textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedSecureTextField.label") { f(TextFieldLabelScopeInstance) } } },
+    label = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedSecureTextField.placeholder") { f() } } },
+    placeholder = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedSecureTextField.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedSecureTextField.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedSecureTextField.prefix") { f() } } },
+    prefix = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedSecureTextField.suffix") { f() } } },
+    suffix = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedSecureTextField.supportingText") { f() } } },
+    supportingText = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     textObfuscationMode = if (textObfuscationMode == default_textObfuscationMode) null else dev.keliver.compose.internal.callRecordWire(textObfuscationMode),
@@ -2274,19 +2274,19 @@ public fun TextField(
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.label") { f() } } },
+    label = dev.keliver.compose.wire.placeSlot("TextField.label", label) { f -> f() },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.placeholder") { f() } } },
+    placeholder = dev.keliver.compose.wire.placeSlot("TextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("TextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("TextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.prefix") { f() } } },
+    prefix = dev.keliver.compose.wire.placeSlot("TextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.suffix") { f() } } },
+    suffix = dev.keliver.compose.wire.placeSlot("TextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> dev.keliver.compose.wire.PlaceSlot("TextField.supportingText") { f() } } },
+    supportingText = dev.keliver.compose.wire.placeSlot("TextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
@@ -2347,19 +2347,19 @@ public fun OutlinedTextField(
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.label") { f() } } },
+    label = dev.keliver.compose.wire.placeSlot("OutlinedTextField.label", label) { f -> f() },
     labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.placeholder") { f() } } },
+    placeholder = dev.keliver.compose.wire.placeSlot("OutlinedTextField.placeholder", placeholder) { f -> f() },
     placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.leadingIcon") { f() } } },
+    leadingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.leadingIcon", leadingIcon) { f -> f() },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.trailingIcon") { f() } } },
+    trailingIcon = dev.keliver.compose.wire.placeSlot("OutlinedTextField.trailingIcon", trailingIcon) { f -> f() },
     trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.prefix") { f() } } },
+    prefix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.prefix", prefix) { f -> f() },
     prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.suffix") { f() } } },
+    suffix = dev.keliver.compose.wire.placeSlot("OutlinedTextField.suffix", suffix) { f -> f() },
     suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> dev.keliver.compose.wire.PlaceSlot("OutlinedTextField.supportingText") { f() } } },
+    supportingText = dev.keliver.compose.wire.placeSlot("OutlinedTextField.supportingText", supportingText) { f -> f() },
     supportingTextPresent = supportingText != null,
     isError = isError,
     visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
@@ -2400,7 +2400,7 @@ public fun SmallFloatingActionButton(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { dev.keliver.compose.wire.PlaceSlot("SmallFloatingActionButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("SmallFloatingActionButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2430,7 +2430,7 @@ public fun LargeFloatingActionButton(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { dev.keliver.compose.wire.PlaceSlot("LargeFloatingActionButton.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("LargeFloatingActionButton.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2460,7 +2460,7 @@ public fun ExtendedFloatingActionButton(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     elevation = if (elevation == default_elevation) null else elevation,
-    content = { dev.keliver.compose.wire.PlaceSlot("ExtendedFloatingActionButton.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("ExtendedFloatingActionButton.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2487,8 +2487,8 @@ public fun ExtendedFloatingActionButton(
   val default_elevation = FloatingActionButtonDefaults.elevation()
   val here = androidx.compose.runtime.currentComposer
   GenExtendedFloatingActionButton2(
-    text = { dev.keliver.compose.wire.PlaceSlot("ExtendedFloatingActionButton.text") { text() } },
-    icon = { dev.keliver.compose.wire.PlaceSlot("ExtendedFloatingActionButton.icon") { icon() } },
+    text = dev.keliver.compose.wire.placeSlot("ExtendedFloatingActionButton.text", text) { f -> f() },
+    icon = dev.keliver.compose.wire.placeSlot("ExtendedFloatingActionButton.icon", icon) { f -> f() },
     onClick = onClick,
     expanded = expanded,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
@@ -2519,9 +2519,9 @@ public fun CenterAlignedTopAppBar(
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   val here = androidx.compose.runtime.currentComposer
   GenCenterAlignedTopAppBar1(
-    title = { dev.keliver.compose.wire.PlaceSlot("CenterAlignedTopAppBar.title") { title() } },
-    navigationIcon = { dev.keliver.compose.wire.PlaceSlot("CenterAlignedTopAppBar.navigationIcon") { navigationIcon() } },
-    actions = { dev.keliver.compose.wire.PlaceSlot("CenterAlignedTopAppBar.actions") { RowScopeInstance.actions() } },
+    title = dev.keliver.compose.wire.placeSlot("CenterAlignedTopAppBar.title", title) { f -> f() },
+    navigationIcon = dev.keliver.compose.wire.placeSlot("CenterAlignedTopAppBar.navigationIcon", navigationIcon) { f -> f() },
+    actions = dev.keliver.compose.wire.placeSlot("CenterAlignedTopAppBar.actions", actions) { f -> f(RowScopeInstance) },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TopAppBarColors(it) },
@@ -2553,9 +2553,9 @@ public fun MediumTopAppBar(
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   val here = androidx.compose.runtime.currentComposer
   GenMediumTopAppBar1(
-    title = { dev.keliver.compose.wire.PlaceSlot("MediumTopAppBar.title") { title() } },
-    navigationIcon = { dev.keliver.compose.wire.PlaceSlot("MediumTopAppBar.navigationIcon") { navigationIcon() } },
-    actions = { dev.keliver.compose.wire.PlaceSlot("MediumTopAppBar.actions") { RowScopeInstance.actions() } },
+    title = dev.keliver.compose.wire.placeSlot("MediumTopAppBar.title", title) { f -> f() },
+    navigationIcon = dev.keliver.compose.wire.placeSlot("MediumTopAppBar.navigationIcon", navigationIcon) { f -> f() },
+    actions = dev.keliver.compose.wire.placeSlot("MediumTopAppBar.actions", actions) { f -> f(RowScopeInstance) },
     collapsedHeight = if (collapsedHeight == default_collapsedHeight) null else collapsedHeight,
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
@@ -2588,9 +2588,9 @@ public fun LargeTopAppBar(
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   val here = androidx.compose.runtime.currentComposer
   GenLargeTopAppBar1(
-    title = { dev.keliver.compose.wire.PlaceSlot("LargeTopAppBar.title") { title() } },
-    navigationIcon = { dev.keliver.compose.wire.PlaceSlot("LargeTopAppBar.navigationIcon") { navigationIcon() } },
-    actions = { dev.keliver.compose.wire.PlaceSlot("LargeTopAppBar.actions") { RowScopeInstance.actions() } },
+    title = dev.keliver.compose.wire.placeSlot("LargeTopAppBar.title", title) { f -> f() },
+    navigationIcon = dev.keliver.compose.wire.placeSlot("LargeTopAppBar.navigationIcon", navigationIcon) { f -> f() },
+    actions = dev.keliver.compose.wire.placeSlot("LargeTopAppBar.actions", actions) { f -> f(RowScopeInstance) },
     collapsedHeight = if (collapsedHeight == default_collapsedHeight) null else collapsedHeight,
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
@@ -2622,8 +2622,8 @@ public fun BottomAppBar(
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val here = androidx.compose.runtime.currentComposer
   GenBottomAppBar1(
-    actions = { dev.keliver.compose.wire.PlaceSlot("BottomAppBar.actions") { RowScopeInstance.actions() } },
-    floatingActionButton = { floatingActionButton?.let { f -> dev.keliver.compose.wire.PlaceSlot("BottomAppBar.floatingActionButton") { f() } } },
+    actions = dev.keliver.compose.wire.placeSlot("BottomAppBar.actions", actions) { f -> f(RowScopeInstance) },
+    floatingActionButton = dev.keliver.compose.wire.placeSlot("BottomAppBar.floatingActionButton", floatingActionButton) { f -> f() },
     floatingActionButtonPresent = floatingActionButton != null,
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
@@ -2659,7 +2659,7 @@ public fun BottomAppBar(
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("BottomAppBar.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("BottomAppBar.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2686,7 +2686,7 @@ public fun NavigationBar(
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("NavigationBar.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("NavigationBar.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2710,10 +2710,10 @@ public fun NavigationRail(
   GenNavigationRail1(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
-    header = { header?.let { f -> dev.keliver.compose.wire.PlaceSlot("NavigationRail.header") { f(ColumnScopeInstance) } } },
+    header = dev.keliver.compose.wire.placeSlot("NavigationRail.header", header) { f -> f(ColumnScopeInstance) },
     headerPresent = header != null,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("NavigationRail.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("NavigationRail.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2738,9 +2738,9 @@ public fun NavigationRailItem(
   GenNavigationRailItem1(
     selected = selected,
     onClick = onClick,
-    icon = { dev.keliver.compose.wire.PlaceSlot("NavigationRailItem.icon") { icon() } },
+    icon = dev.keliver.compose.wire.placeSlot("NavigationRailItem.icon", icon) { f -> f() },
     enabled = enabled,
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("NavigationRailItem.label") { f() } } },
+    label = dev.keliver.compose.wire.placeSlot("NavigationRailItem.label", label) { f -> f() },
     labelPresent = label != null,
     alwaysShowLabel = alwaysShowLabel,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.NavigationRailItemColors(it) },
@@ -2771,10 +2771,10 @@ public fun WideNavigationRail(
     stateReport = state::onHostReport,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.WideNavigationRailColors(it) },
-    header = { header?.let { f -> dev.keliver.compose.wire.PlaceSlot("WideNavigationRail.header") { f() } } },
+    header = dev.keliver.compose.wire.placeSlot("WideNavigationRail.header", header) { f -> f() },
     headerPresent = header != null,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("WideNavigationRail.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("WideNavigationRail.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2814,8 +2814,8 @@ public fun WideNavigationRailItem(
   GenWideNavigationRailItem1(
     selected = selected,
     onClick = onClick,
-    icon = { dev.keliver.compose.wire.PlaceSlot("WideNavigationRailItem.icon") { icon() } },
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("WideNavigationRailItem.label") { f() } } },
+    icon = dev.keliver.compose.wire.placeSlot("WideNavigationRailItem.icon", icon) { f -> f() },
+    label = dev.keliver.compose.wire.placeSlot("WideNavigationRailItem.label", label) { f -> f() },
     labelPresent = label != null,
     railExpanded = railExpanded,
     enabled = enabled,
@@ -2844,8 +2844,8 @@ public fun PrimaryTabRow(
     selectedTabIndex = selectedTabIndex,
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
-    divider = { dev.keliver.compose.wire.PlaceSlot("PrimaryTabRow.divider") { divider() } },
-    tabs = { dev.keliver.compose.wire.PlaceSlot("PrimaryTabRow.tabs") { tabs() } },
+    divider = dev.keliver.compose.wire.placeSlot("PrimaryTabRow.divider", divider) { f -> f() },
+    tabs = dev.keliver.compose.wire.placeSlot("PrimaryTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2881,8 +2881,8 @@ public fun SecondaryTabRow(
     selectedTabIndex = selectedTabIndex,
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
-    divider = { dev.keliver.compose.wire.PlaceSlot("SecondaryTabRow.divider") { divider() } },
-    tabs = { dev.keliver.compose.wire.PlaceSlot("SecondaryTabRow.tabs") { tabs() } },
+    divider = dev.keliver.compose.wire.placeSlot("SecondaryTabRow.divider", divider) { f -> f() },
+    tabs = dev.keliver.compose.wire.placeSlot("SecondaryTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2925,9 +2925,9 @@ public fun PrimaryScrollableTabRow(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
-    divider = { dev.keliver.compose.wire.PlaceSlot("PrimaryScrollableTabRow.divider") { divider() } },
+    divider = dev.keliver.compose.wire.placeSlot("PrimaryScrollableTabRow.divider", divider) { f -> f() },
     minTabWidth = if (minTabWidth == default_minTabWidth) null else minTabWidth,
-    tabs = { dev.keliver.compose.wire.PlaceSlot("PrimaryScrollableTabRow.tabs") { tabs() } },
+    tabs = dev.keliver.compose.wire.placeSlot("PrimaryScrollableTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2973,9 +2973,9 @@ public fun SecondaryScrollableTabRow(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
-    divider = { dev.keliver.compose.wire.PlaceSlot("SecondaryScrollableTabRow.divider") { divider() } },
+    divider = dev.keliver.compose.wire.placeSlot("SecondaryScrollableTabRow.divider", divider) { f -> f() },
     minTabWidth = if (minTabWidth == default_minTabWidth) null else minTabWidth,
-    tabs = { dev.keliver.compose.wire.PlaceSlot("SecondaryScrollableTabRow.tabs") { tabs() } },
+    tabs = dev.keliver.compose.wire.placeSlot("SecondaryScrollableTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3018,8 +3018,8 @@ public fun ScrollableTabRow(
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     edgePadding = if (edgePadding == default_edgePadding) null else edgePadding,
-    divider = { dev.keliver.compose.wire.PlaceSlot("ScrollableTabRow.divider") { divider() } },
-    tabs = { dev.keliver.compose.wire.PlaceSlot("ScrollableTabRow.tabs") { tabs() } },
+    divider = dev.keliver.compose.wire.placeSlot("ScrollableTabRow.divider", divider) { f -> f() },
+    tabs = dev.keliver.compose.wire.placeSlot("ScrollableTabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3057,8 +3057,8 @@ public fun TabRow(
     selectedTabIndex = selectedTabIndex,
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
-    divider = { dev.keliver.compose.wire.PlaceSlot("TabRow.divider") { divider() } },
-    tabs = { dev.keliver.compose.wire.PlaceSlot("TabRow.tabs") { tabs() } },
+    divider = dev.keliver.compose.wire.placeSlot("TabRow.divider", divider) { f -> f() },
+    tabs = dev.keliver.compose.wire.placeSlot("TabRow.tabs", tabs) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3097,9 +3097,9 @@ public fun Tab(
     selected = selected,
     onClick = onClick,
     enabled = enabled,
-    text = { text?.let { f -> dev.keliver.compose.wire.PlaceSlot("Tab.text") { f() } } },
+    text = dev.keliver.compose.wire.placeSlot("Tab.text", text) { f -> f() },
     textPresent = text != null,
-    icon = { icon?.let { f -> dev.keliver.compose.wire.PlaceSlot("Tab.icon") { f() } } },
+    icon = dev.keliver.compose.wire.placeSlot("Tab.icon", icon) { f -> f() },
     iconPresent = icon != null,
     selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor.atThisPlace(here),
     unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor.atThisPlace(here),
@@ -3130,7 +3130,7 @@ public fun Tab(
     enabled = enabled,
     selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor.atThisPlace(here),
     unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("Tab.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("Tab.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3156,8 +3156,8 @@ public fun LeadingIconTab(
   GenLeadingIconTab1(
     selected = selected,
     onClick = onClick,
-    text = { dev.keliver.compose.wire.PlaceSlot("LeadingIconTab.text") { text() } },
-    icon = { dev.keliver.compose.wire.PlaceSlot("LeadingIconTab.icon") { icon() } },
+    text = dev.keliver.compose.wire.placeSlot("LeadingIconTab.text", text) { f -> f() },
+    icon = dev.keliver.compose.wire.placeSlot("LeadingIconTab.icon", icon) { f -> f() },
     enabled = enabled,
     selectedContentColor = if (selectedContentColor == default_selectedContentColor) null else selectedContentColor.atThisPlace(here),
     unselectedContentColor = if (unselectedContentColor == default_unselectedContentColor) null else unselectedContentColor.atThisPlace(here),
@@ -3181,12 +3181,12 @@ public fun ModalNavigationDrawer(
   val drawerStateWire = drawerState.remote.bind()
   val here = androidx.compose.runtime.currentComposer
   GenModalNavigationDrawer1(
-    drawerContent = { dev.keliver.compose.wire.PlaceSlot("ModalNavigationDrawer.drawerContent") { drawerContent() } },
+    drawerContent = dev.keliver.compose.wire.placeSlot("ModalNavigationDrawer.drawerContent", drawerContent) { f -> f() },
     drawerState = drawerStateWire,
     drawerStateReport = drawerState::onHostReport,
     gesturesEnabled = gesturesEnabled,
     scrimColor = if (scrimColor == default_scrimColor) null else scrimColor.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("ModalNavigationDrawer.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("ModalNavigationDrawer.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3204,11 +3204,11 @@ public fun DismissibleNavigationDrawer(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val drawerStateWire = drawerState.remote.bind()
   GenDismissibleNavigationDrawer1(
-    drawerContent = { dev.keliver.compose.wire.PlaceSlot("DismissibleNavigationDrawer.drawerContent") { drawerContent() } },
+    drawerContent = dev.keliver.compose.wire.placeSlot("DismissibleNavigationDrawer.drawerContent", drawerContent) { f -> f() },
     drawerState = drawerStateWire,
     drawerStateReport = drawerState::onHostReport,
     gesturesEnabled = gesturesEnabled,
-    content = { dev.keliver.compose.wire.PlaceSlot("DismissibleNavigationDrawer.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("DismissibleNavigationDrawer.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3223,8 +3223,8 @@ public fun PermanentNavigationDrawer(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenPermanentNavigationDrawer1(
-    drawerContent = { dev.keliver.compose.wire.PlaceSlot("PermanentNavigationDrawer.drawerContent") { drawerContent() } },
-    content = { dev.keliver.compose.wire.PlaceSlot("PermanentNavigationDrawer.content") { content() } },
+    drawerContent = dev.keliver.compose.wire.placeSlot("PermanentNavigationDrawer.drawerContent", drawerContent) { f -> f() },
+    content = dev.keliver.compose.wire.placeSlot("PermanentNavigationDrawer.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3254,7 +3254,7 @@ public fun ModalDrawerSheet(
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("ModalDrawerSheet.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("ModalDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3288,7 +3288,7 @@ public fun ModalDrawerSheet(
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("ModalDrawerSheet.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("ModalDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3317,7 +3317,7 @@ public fun DismissibleDrawerSheet(
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("DismissibleDrawerSheet.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("DismissibleDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3350,7 +3350,7 @@ public fun DismissibleDrawerSheet(
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("DismissibleDrawerSheet.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("DismissibleDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3379,7 +3379,7 @@ public fun PermanentDrawerSheet(
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor.atThisPlace(here),
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { dev.keliver.compose.wire.PlaceSlot("PermanentDrawerSheet.content") { ColumnScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("PermanentDrawerSheet.content", content) { f -> f(ColumnScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3402,12 +3402,12 @@ public fun NavigationDrawerItem(
   val default_colors = NavigationDrawerItemDefaults.colors()
   val here = androidx.compose.runtime.currentComposer
   GenNavigationDrawerItem1(
-    label = { dev.keliver.compose.wire.PlaceSlot("NavigationDrawerItem.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("NavigationDrawerItem.label", label) { f -> f() },
     selected = selected,
     onClick = onClick,
-    icon = { icon?.let { f -> dev.keliver.compose.wire.PlaceSlot("NavigationDrawerItem.icon") { f() } } },
+    icon = dev.keliver.compose.wire.placeSlot("NavigationDrawerItem.icon", icon) { f -> f() },
     iconPresent = icon != null,
-    badge = { badge?.let { f -> dev.keliver.compose.wire.PlaceSlot("NavigationDrawerItem.badge") { f() } } },
+    badge = dev.keliver.compose.wire.placeSlot("NavigationDrawerItem.badge", badge) { f -> f() },
     badgePresent = badge != null,
     shape = shape.atThisPlace(here),
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.NavigationDrawerItemColors(it) },
@@ -3462,9 +3462,9 @@ public fun Snackbar(
   val default_dismissActionContentColor = SnackbarDefaults.dismissActionContentColor
   val here = androidx.compose.runtime.currentComposer
   GenSnackbar1(
-    action = { action?.let { f -> dev.keliver.compose.wire.PlaceSlot("Snackbar.action") { f() } } },
+    action = dev.keliver.compose.wire.placeSlot("Snackbar.action", action) { f -> f() },
     actionPresent = action != null,
-    dismissAction = { dismissAction?.let { f -> dev.keliver.compose.wire.PlaceSlot("Snackbar.dismissAction") { f() } } },
+    dismissAction = dev.keliver.compose.wire.placeSlot("Snackbar.dismissAction", dismissAction) { f -> f() },
     dismissActionPresent = dismissAction != null,
     actionOnNewLine = actionOnNewLine,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
@@ -3472,7 +3472,7 @@ public fun Snackbar(
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     actionContentColor = if (actionContentColor == default_actionContentColor) null else actionContentColor.atThisPlace(here),
     dismissActionContentColor = if (dismissActionContentColor == default_dismissActionContentColor) null else dismissActionContentColor.atThisPlace(here),
-    content = { dev.keliver.compose.wire.PlaceSlot("Snackbar.content") { content() } },
+    content = dev.keliver.compose.wire.placeSlot("Snackbar.content", content) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3495,12 +3495,12 @@ public fun SwipeToDismissBox(
   GenSwipeToDismissBox1(
     state = stateWire,
     stateReport = state::onHostReport,
-    backgroundContent = { dev.keliver.compose.wire.PlaceSlot("SwipeToDismissBox.backgroundContent") { RowScopeInstance.backgroundContent() } },
+    backgroundContent = dev.keliver.compose.wire.placeSlot("SwipeToDismissBox.backgroundContent", backgroundContent) { f -> f(RowScopeInstance) },
     enableDismissFromStartToEnd = enableDismissFromStartToEnd,
     enableDismissFromEndToStart = enableDismissFromEndToStart,
     gesturesEnabled = gesturesEnabled,
     onDismiss = { name -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == name }?.let(onDismiss) },
-    content = { dev.keliver.compose.wire.PlaceSlot("SwipeToDismissBox.content") { RowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("SwipeToDismissBox.content", content) { f -> f(RowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3517,7 +3517,7 @@ public fun SingleChoiceSegmentedButtonRow(
   val default_space = SegmentedButtonDefaults.BorderWidth
   GenSingleChoiceSegmentedButtonRow1(
     space = if (space == default_space) null else space,
-    content = { dev.keliver.compose.wire.PlaceSlot("SingleChoiceSegmentedButtonRow.content") { SingleChoiceSegmentedButtonRowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("SingleChoiceSegmentedButtonRow.content", content) { f -> f(SingleChoiceSegmentedButtonRowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3534,7 +3534,7 @@ public fun MultiChoiceSegmentedButtonRow(
   val default_space = SegmentedButtonDefaults.BorderWidth
   GenMultiChoiceSegmentedButtonRow1(
     space = if (space == default_space) null else space,
-    content = { dev.keliver.compose.wire.PlaceSlot("MultiChoiceSegmentedButtonRow.content") { MultiChoiceSegmentedButtonRowScopeInstance.content() } },
+    content = dev.keliver.compose.wire.placeSlot("MultiChoiceSegmentedButtonRow.content", content) { f -> f(MultiChoiceSegmentedButtonRowScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3564,7 +3564,7 @@ public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.Seg
     enabled = enabled,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SegmentedButtonColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    label = { dev.keliver.compose.wire.PlaceSlot("SegmentedButton.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("SegmentedButton.label", label) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3610,7 +3610,7 @@ public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.Segm
     enabled = enabled,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.SegmentedButtonColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
-    label = { dev.keliver.compose.wire.PlaceSlot("SegmentedButton.label") { label() } },
+    label = dev.keliver.compose.wire.placeSlot("SegmentedButton.label", label) { f -> f() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -3651,9 +3651,9 @@ public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
   GenRowScopeNavigationBarItem1(
     selected = selected,
     onClick = onClick,
-    icon = { dev.keliver.compose.wire.PlaceSlot("NavigationBarItem.icon") { icon() } },
+    icon = dev.keliver.compose.wire.placeSlot("NavigationBarItem.icon", icon) { f -> f() },
     enabled = enabled,
-    label = { label?.let { f -> dev.keliver.compose.wire.PlaceSlot("NavigationBarItem.label") { f() } } },
+    label = dev.keliver.compose.wire.placeSlot("NavigationBarItem.label", label) { f -> f() },
     labelPresent = label != null,
     alwaysShowLabel = alwaysShowLabel,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.NavigationBarItemColors(it) },
