@@ -77,12 +77,6 @@ class ValuesConfig(
    */
   val widgetAliasSkip: Set<String> = emptySet(),
   /**
-   * Mirrored interfaces a screen may only take from Compose's own producers, each with what to do instead. Implementing one
-   * is a compile error with that message (`@SubclassOptInRequired`, as `NestedScrollConnection` has), and so is the
-   * lambda form of a `fun interface` that is a widget alias (`VisualTransformation { text -> … }`).
-   */
-  val notImplementable: Map<String, String> = emptyMap(),
-  /**
    * `<lock key>#<parameter>` to the default the generator uses instead of Compose's text: the one the lock records, where Compose
    * changed the value (DefaultsLock.kt: a default never changes).
    */
@@ -296,9 +290,6 @@ class CallRecordEmitter(
   private fun guestFq(fq: String) = guestPkg(packageOf(fq)) + "." + fq.removePrefix(packageOf(fq) + ".")
 
   private fun simpleOf(fq: String) = fq.removePrefix(packageOf(fq) + ".")
-
-  /** The opt-in marker of a type in [ValuesConfig.notImplementable], beside its mirror. */
-  private fun guestImplementationMarker(fq: String) = guestPkg(packageOf(fq)) + ".KeliverGuest" + simpleOf(fq)
 
   private fun guestType(t: KmType, forceNullable: Boolean = false): String {
     val fq = fqOf(t)!!
@@ -759,7 +750,8 @@ class CallRecordEmitter(
   private fun adoptedGuestSupport(fq: String, order: List<Cand>, entries: Map<Cand, ValuesEntry>): String {
     // TextFieldValue (design §45.2, item 6): the class and its encoder (`textFieldValueWire`, calls 647 with 530/531) are written by hand
     // in keliver-compose-core-compose, beside the hand AnnotatedString it holds, which this module cannot see; nothing is generated.
-    if (fq == "androidx.compose.ui.text.input.TextFieldValue") return ""
+    // VisualTransformation and its kin (design §59): no recorded call takes one, the text fields' stubs send it.
+    if (packageOf(fq) == "androidx.compose.ui.text.input") return ""
     // AnnotatedString (design §45.5): the class is hand-written in keliver-compose-values (the generated calls see it there). It crosses
     // as the call the host already replays for a plain text (lock tag of `AnnotatedString(text)`, 495); annotated text (spans, paragraph
     // styles, links, string annotations) has no call that carries it, so the encoder refuses it, loudly, as `textFieldValueWire` does.
@@ -912,20 +904,10 @@ class CallRecordEmitter(
       val supers = index.allSupertypes(fq).filter { it in types && abstractMirror(it) }
       val name = simpleOf(fq)
       val out = file(packageOf(fq))
-      cfg.notImplementable[fq]?.let { message ->
-        require(abstract) { "notImplementable: $fq is not an interface in the guest" }
-        out.appendLine("/** Carries the message a screen gets when it implements `$name`; never opt in to it. */")
-        out.appendLine("@RequiresOptIn(level = RequiresOptIn.Level.ERROR, message = ${kotlinString("Keliver: $message")})")
-        out.appendLine("@Retention(AnnotationRetention.BINARY)")
-        out.appendLine("@Target(AnnotationTarget.CLASS)")
-        out.appendLine("public annotation class ${simpleOf(guestImplementationMarker(fq))}")
-        out.appendLine()
-      }
       val superList = (if (abstract) listOf("dev.keliver.calls.runtime.CallRecorded") else listOf("dev.keliver.calls.runtime.CallValue(call, fieldValues)")) + supers.map(::guestFq)
       out.appendLine("/** Guest mirror of `$fq`: a recorded call the host replays (MS4-42, call records). */")
       out.append(marker(fq))
       if (abstract) {
-        if (fq in cfg.notImplementable) out.appendLine("@SubclassOptInRequired(${guestImplementationMarker(fq)}::class)")
         out.appendLine("public interface $name : ${superList.joinToString()} {")
       } else {
         out.appendLine("public class $name @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : ${superList.joinToString()} {")
@@ -982,12 +964,8 @@ class CallRecordEmitter(
       file(pkg).append(producerFun(c, entries.getValue(c).tag, "", readable, ::abstractMirror, marker(c.returns))).appendLine()
     }
 
-    // The mirrors of a type a guest cannot implement implement it themselves, in their own files.
-    fun optIns(guestPackage: String) = cfg.notImplementable.keys
-      .filter { m -> types.any { guestPkg(packageOf(it)) == guestPackage && (it == m || m in index.allSupertypes(it)) } }
-      .sorted().joinToString("") { ", ${guestImplementationMarker(it)}::class" }
     val guestFiles = guest.mapKeys { (pkg, _) -> guestPkg(pkg).replace('.', '/') + "/GeneratedCalls.kt" }.mapValues { (path, body) ->
-      header() + "@file:OptIn(dev.keliver.calls.runtime.InternalCallApi::class${optIns(path.substringBeforeLast('/').replace('/', '.'))})\n\npackage ${path.substringBeforeLast('/').replace('/', '.')}\n\nimport dev.keliver.calls.runtime.readValues\n\n" + body.toString().trimEnd() + "\n"
+      header() + "@file:OptIn(dev.keliver.calls.runtime.InternalCallApi::class)\n\npackage ${path.substringBeforeLast('/').replace('/', '.')}\n\nimport dev.keliver.calls.runtime.readValues\n\n" + body.toString().trimEnd() + "\n"
     } + widgetAliases(order, types, entries.mapValues { it.value.tag })
 
     // Host: one private function per producer (a JVM method is limited to 64 KB), one `when` over their tags.
@@ -1106,15 +1084,6 @@ class CallRecordEmitter(
       out.appendLine("/** Compose's `$fq` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */")
       out.appendLine("public typealias $name = ${guestFq(fq)}")
       out.appendLine()
-      cfg.notImplementable[fq]?.let { message ->
-        // Compose's `fun interface` constructor: its one abstract member's parameters, so the lambda's own body resolves.
-        val filter = order.singleOrNull { it.kind == Kind.MEMBER && it.typeFq == fq }
-        requireNotNull(filter) { "notImplementable: $fq has no single member to write the lambda form for" }
-        out.appendLine("@Deprecated(${kotlinString("Keliver: $message")}, level = DeprecationLevel.ERROR)")
-        out.appendLine("@$STUB_MARKER")
-        out.appendLine("public fun $name(${filter.name}: (${filter.params.joinToString { guestType(it.type) }}) -> Any?): Nothing = throw UnsupportedOperationException()")
-        out.appendLine()
-      }
       for (c in producers) {
         val tag = tags.getValue(c)
         if (c.isProperty) {
@@ -1383,4 +1352,10 @@ val ADOPTED_GUEST_TYPES: Map<String, String> = mapOf(
   // Hand-written in keliver-compose-values (design §45.5): the semantics text, the recorded drawText and the call records that take
   // an AnnotatedString take the class a screen gets. Plain text crosses as call 495; annotated text is refused.
   "androidx.compose.ui.text.AnnotatedString" to "dev.keliver.compose.ui.text.AnnotatedString",
+  // Hand-written in keliver-compose-values (design §59), so an app writes its own transformation. Only text fields take one, and
+  // their stubs send it: Compose's own as call 641 (`visualTransformationWire`), an app's as its results (`rememberTransformedText`).
+  "androidx.compose.ui.text.input.VisualTransformation" to "dev.keliver.compose.ui.text.input.VisualTransformation",
+  "androidx.compose.ui.text.input.TransformedText" to "dev.keliver.compose.ui.text.input.TransformedText",
+  "androidx.compose.ui.text.input.OffsetMapping" to "dev.keliver.compose.ui.text.input.OffsetMapping",
+  "androidx.compose.ui.text.input.PasswordVisualTransformation" to "dev.keliver.compose.ui.text.input.PasswordVisualTransformation",
 )

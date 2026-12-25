@@ -6,10 +6,6 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-calls>
-open annotation class dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation : kotlin/Annotation { // dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation|null[0]
-    constructor <init>() // dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation.<init>|<init>(){}[0]
-}
-
 open annotation class dev.keliver.calls.runtime/InternalCallApi : kotlin/Annotation { // dev.keliver.calls.runtime/InternalCallApi|null[0]
     constructor <init>() // dev.keliver.calls.runtime/InternalCallApi.<init>|<init>(){}[0]
 }
@@ -474,22 +470,6 @@ abstract interface dev.keliver.calls.compose.ui.text.font/FontFamily : dev.keliv
 abstract interface dev.keliver.calls.compose.ui.text.font/SystemFontFamily : dev.keliver.calls.compose.ui.text.font/FontFamily, dev.keliver.calls.runtime/CallRecorded // dev.keliver.calls.compose.ui.text.font/SystemFontFamily|null[0]
 
 abstract interface dev.keliver.calls.compose.ui.text.input/EditCommand : dev.keliver.calls.runtime/CallRecorded // dev.keliver.calls.compose.ui.text.input/EditCommand|null[0]
-
-abstract interface dev.keliver.calls.compose.ui.text.input/OffsetMapping : dev.keliver.calls.runtime/CallRecorded { // dev.keliver.calls.compose.ui.text.input/OffsetMapping|null[0]
-    final object Companion { // dev.keliver.calls.compose.ui.text.input/OffsetMapping.Companion|null[0]
-        final val Identity // dev.keliver.calls.compose.ui.text.input/OffsetMapping.Companion.Identity|{}Identity[0]
-            final fun <get-Identity>(): dev.keliver.calls.compose.ui.text.input/OffsetMapping // dev.keliver.calls.compose.ui.text.input/OffsetMapping.Companion.Identity.<get-Identity>|<get-Identity>(){}[0]
-    }
-}
-
-abstract interface dev.keliver.calls.compose.ui.text.input/VisualTransformation : dev.keliver.calls.runtime/CallRecorded { // dev.keliver.calls.compose.ui.text.input/VisualTransformation|null[0]
-    open fun filter(dev.keliver.compose.ui.text/AnnotatedString): dev.keliver.calls.compose.ui.text.input/TransformedText // dev.keliver.calls.compose.ui.text.input/VisualTransformation.filter|filter(dev.keliver.compose.ui.text.AnnotatedString){}[0]
-
-    final object Companion { // dev.keliver.calls.compose.ui.text.input/VisualTransformation.Companion|null[0]
-        final val None // dev.keliver.calls.compose.ui.text.input/VisualTransformation.Companion.None|{}None[0]
-            final fun <get-None>(): dev.keliver.calls.compose.ui.text.input/VisualTransformation // dev.keliver.calls.compose.ui.text.input/VisualTransformation.Companion.None.<get-None>|<get-None>(){}[0]
-    }
-}
 
 abstract interface dev.keliver.calls.compose.ui.text/TextInclusionStrategy : dev.keliver.calls.runtime/CallRecorded { // dev.keliver.calls.compose.ui.text/TextInclusionStrategy|null[0]
     final object Companion { // dev.keliver.calls.compose.ui.text/TextInclusionStrategy.Companion|null[0]
@@ -2735,10 +2715,6 @@ final class dev.keliver.calls.compose.ui.text.input/MoveCursorCommand : dev.keli
         final fun <get-amount>(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/MoveCursorCommand.amount.<get-amount>|<get-amount>(){}[0]
 }
 
-final class dev.keliver.calls.compose.ui.text.input/PasswordVisualTransformation : dev.keliver.calls.compose.ui.text.input/VisualTransformation, dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.text.input/PasswordVisualTransformation|null[0]
-    constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.text.input/PasswordVisualTransformation.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
-}
-
 final class dev.keliver.calls.compose.ui.text.input/SetComposingRegionCommand : dev.keliver.calls.compose.ui.text.input/EditCommand, dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.text.input/SetComposingRegionCommand|null[0]
     constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.text.input/SetComposingRegionCommand.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
 
@@ -2762,15 +2738,6 @@ final class dev.keliver.calls.compose.ui.text.input/SetSelectionCommand : dev.ke
         final fun <get-end>(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/SetSelectionCommand.end.<get-end>|<get-end>(){}[0]
     final val start // dev.keliver.calls.compose.ui.text.input/SetSelectionCommand.start|{}start[0]
         final fun <get-start>(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/SetSelectionCommand.start.<get-start>|<get-start>(){}[0]
-}
-
-final class dev.keliver.calls.compose.ui.text.input/TransformedText : dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.text.input/TransformedText|null[0]
-    constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.text.input/TransformedText.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
-
-    final val offsetMapping // dev.keliver.calls.compose.ui.text.input/TransformedText.offsetMapping|{}offsetMapping[0]
-        final fun <get-offsetMapping>(): dev.keliver.calls.compose.ui.text.input/OffsetMapping // dev.keliver.calls.compose.ui.text.input/TransformedText.offsetMapping.<get-offsetMapping>|<get-offsetMapping>(){}[0]
-    final val text // dev.keliver.calls.compose.ui.text.input/TransformedText.text|{}text[0]
-        final fun <get-text>(): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.calls.compose.ui.text.input/TransformedText.text.<get-text>|<get-text>(){}[0]
 }
 
 final class dev.keliver.calls.compose.ui.text.style/BaselineShift : dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.text.style/BaselineShift|null[0]
@@ -3670,11 +3637,9 @@ final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_t
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_KeyboardCapitalization$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_KeyboardCapitalization$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_KeyboardCapitalization$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_KeyboardType$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_KeyboardType$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_KeyboardType$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_MoveCursorCommand$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_MoveCursorCommand$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_MoveCursorCommand$stableprop[0]
-final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_PasswordVisualTransformation$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_PasswordVisualTransformation$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_PasswordVisualTransformation$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetComposingRegionCommand$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetComposingRegionCommand$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_SetComposingRegionCommand$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetComposingTextCommand$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetComposingTextCommand$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_SetComposingTextCommand$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetSelectionCommand$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetSelectionCommand$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_SetSelectionCommand$stableprop[0]
-final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_TransformedText$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_TransformedText$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_TransformedText$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.style/dev_keliver_calls_compose_ui_text_style_BaselineShift$stableprop // dev.keliver.calls.compose.ui.text.style/dev_keliver_calls_compose_ui_text_style_BaselineShift$stableprop|#static{}dev_keliver_calls_compose_ui_text_style_BaselineShift$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.style/dev_keliver_calls_compose_ui_text_style_Hyphens$stableprop // dev.keliver.calls.compose.ui.text.style/dev_keliver_calls_compose_ui_text_style_Hyphens$stableprop|#static{}dev_keliver_calls_compose_ui_text_style_Hyphens$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.style/dev_keliver_calls_compose_ui_text_style_LineBreak$stableprop // dev.keliver.calls.compose.ui.text.style/dev_keliver_calls_compose_ui_text_style_LineBreak$stableprop|#static{}dev_keliver_calls_compose_ui_text_style_LineBreak$stableprop[0]
@@ -4146,12 +4111,10 @@ final fun dev.keliver.calls.compose.ui.text.input/EditingBuffer(dev.keliver.comp
 final fun dev.keliver.calls.compose.ui.text.input/FinishComposingTextCommand(): dev.keliver.calls.compose.ui.text.input/FinishComposingTextCommand // dev.keliver.calls.compose.ui.text.input/FinishComposingTextCommand|FinishComposingTextCommand(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/ImeOptions(kotlin/Boolean? = ..., dev.keliver.calls.compose.ui.text.input/KeyboardCapitalization? = ..., kotlin/Boolean? = ..., dev.keliver.calls.compose.ui.text.input/KeyboardType? = ..., dev.keliver.calls.compose.ui.text.input/ImeAction? = ...): dev.keliver.calls.compose.ui.text.input/ImeOptions // dev.keliver.calls.compose.ui.text.input/ImeOptions|ImeOptions(kotlin.Boolean?;dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization?;kotlin.Boolean?;dev.keliver.calls.compose.ui.text.input.KeyboardType?;dev.keliver.calls.compose.ui.text.input.ImeAction?){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/MoveCursorCommand(kotlin/Int): dev.keliver.calls.compose.ui.text.input/MoveCursorCommand // dev.keliver.calls.compose.ui.text.input/MoveCursorCommand|MoveCursorCommand(kotlin.Int){}[0]
-final fun dev.keliver.calls.compose.ui.text.input/PasswordVisualTransformation(kotlin/Char? = ...): dev.keliver.calls.compose.ui.text.input/PasswordVisualTransformation // dev.keliver.calls.compose.ui.text.input/PasswordVisualTransformation|PasswordVisualTransformation(kotlin.Char?){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/SetComposingRegionCommand(kotlin/Int, kotlin/Int): dev.keliver.calls.compose.ui.text.input/SetComposingRegionCommand // dev.keliver.calls.compose.ui.text.input/SetComposingRegionCommand|SetComposingRegionCommand(kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/SetComposingTextCommand(dev.keliver.compose.ui.text/AnnotatedString, kotlin/Int): dev.keliver.calls.compose.ui.text.input/SetComposingTextCommand // dev.keliver.calls.compose.ui.text.input/SetComposingTextCommand|SetComposingTextCommand(dev.keliver.compose.ui.text.AnnotatedString;kotlin.Int){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/SetComposingTextCommand(kotlin/String, kotlin/Int): dev.keliver.calls.compose.ui.text.input/SetComposingTextCommand // dev.keliver.calls.compose.ui.text.input/SetComposingTextCommand|SetComposingTextCommand(kotlin.String;kotlin.Int){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/SetSelectionCommand(kotlin/Int, kotlin/Int): dev.keliver.calls.compose.ui.text.input/SetSelectionCommand // dev.keliver.calls.compose.ui.text.input/SetSelectionCommand|SetSelectionCommand(kotlin.Int;kotlin.Int){}[0]
-final fun dev.keliver.calls.compose.ui.text.input/TransformedText(dev.keliver.compose.ui.text/AnnotatedString, dev.keliver.calls.compose.ui.text.input/OffsetMapping): dev.keliver.calls.compose.ui.text.input/TransformedText // dev.keliver.calls.compose.ui.text.input/TransformedText|TransformedText(dev.keliver.compose.ui.text.AnnotatedString;dev.keliver.calls.compose.ui.text.input.OffsetMapping){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_BackspaceCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_BackspaceCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_BackspaceCommand$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_CommitTextCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_CommitTextCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_CommitTextCommand$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop_getter(){}[0]
@@ -4164,11 +4127,9 @@ final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_t
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_KeyboardCapitalization$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_KeyboardCapitalization$stableprop_getter|dev_keliver_calls_compose_ui_text_input_KeyboardCapitalization$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_KeyboardType$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_KeyboardType$stableprop_getter|dev_keliver_calls_compose_ui_text_input_KeyboardType$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_MoveCursorCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_MoveCursorCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_MoveCursorCommand$stableprop_getter(){}[0]
-final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_PasswordVisualTransformation$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_PasswordVisualTransformation$stableprop_getter|dev_keliver_calls_compose_ui_text_input_PasswordVisualTransformation$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetComposingRegionCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetComposingRegionCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_SetComposingRegionCommand$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetComposingTextCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetComposingTextCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_SetComposingTextCommand$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetSelectionCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_SetSelectionCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_SetSelectionCommand$stableprop_getter(){}[0]
-final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_TransformedText$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_TransformedText$stableprop_getter|dev_keliver_calls_compose_ui_text_input_TransformedText$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.style/BaselineShift(kotlin/Float): dev.keliver.calls.compose.ui.text.style/BaselineShift // dev.keliver.calls.compose.ui.text.style/BaselineShift|BaselineShift(kotlin.Float){}[0]
 final fun dev.keliver.calls.compose.ui.text.style/TextGeometricTransform(kotlin/Float? = ..., kotlin/Float? = ...): dev.keliver.calls.compose.ui.text.style/TextGeometricTransform // dev.keliver.calls.compose.ui.text.style/TextGeometricTransform|TextGeometricTransform(kotlin.Float?;kotlin.Float?){}[0]
 final fun dev.keliver.calls.compose.ui.text.style/TextIndent(dev.keliver.compose.ui.unit/TextUnit? = ..., dev.keliver.compose.ui.unit/TextUnit? = ...): dev.keliver.calls.compose.ui.text.style/TextIndent // dev.keliver.calls.compose.ui.text.style/TextIndent|TextIndent(dev.keliver.compose.ui.unit.TextUnit?;dev.keliver.compose.ui.unit.TextUnit?){}[0]
@@ -4268,6 +4229,5 @@ final fun dev.keliver.compose.ui.semantics/CollectionInfo(kotlin/Int, kotlin/Int
 final fun dev.keliver.compose.ui.semantics/CollectionItemInfo(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int): dev.keliver.calls.compose.ui.semantics/CollectionItemInfo // dev.keliver.compose.ui.semantics/CollectionItemInfo|CollectionItemInfo(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.ui.semantics/InputTextSuggestionState(kotlin/Boolean? = ..., kotlin/Boolean? = ...): dev.keliver.calls.compose.ui.semantics/InputTextSuggestionState // dev.keliver.compose.ui.semantics/InputTextSuggestionState|InputTextSuggestionState(kotlin.Boolean?;kotlin.Boolean?){}[0]
 final fun dev.keliver.compose.ui.semantics/ProgressBarRangeInfo(kotlin/Float, kotlin.ranges/ClosedFloatingPointRange<kotlin/Float>, kotlin/Int? = ...): dev.keliver.calls.compose.ui.semantics/ProgressBarRangeInfo // dev.keliver.compose.ui.semantics/ProgressBarRangeInfo|ProgressBarRangeInfo(kotlin.Float;kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>;kotlin.Int?){}[0]
-final fun dev.keliver.compose.ui.text.input/PasswordVisualTransformation(kotlin/Char? = ...): dev.keliver.calls.compose.ui.text.input/PasswordVisualTransformation // dev.keliver.compose.ui.text.input/PasswordVisualTransformation|PasswordVisualTransformation(kotlin.Char?){}[0]
 final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextMeasurer$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextMeasurer$stableprop_getter|dev_keliver_compose_ui_text_TextMeasurer$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text/rememberTextMeasurer(kotlin/Int, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.ui.text/TextMeasurer // dev.keliver.compose.ui.text/rememberTextMeasurer|rememberTextMeasurer(kotlin.Int;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]

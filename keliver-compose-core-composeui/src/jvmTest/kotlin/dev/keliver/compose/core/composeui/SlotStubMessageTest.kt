@@ -175,29 +175,40 @@ class SlotStubMessageTest {
     assertTrue("Transition.AnimatedContent" in text && "§36" in text, text)
   }
 
-  /** A guest cannot implement `VisualTransformation`, as a class or as a lambda: both say to format the text in onValueChange. */
-  @Test fun aVisualTransformationOfTheScreensOwnSaysToFormatInOnValueChange() {
-    val (okCode, okText) = compile(
-      """
-      import dev.keliver.compose.ui.text.input.PasswordVisualTransformation
-      import dev.keliver.compose.ui.text.input.VisualTransformation
-      fun good(hidden: Boolean): VisualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None
-      """.trimIndent(),
-    )
-    assertEquals(ExitCode.OK, okCode, okText)
+  /** §59: a `VisualTransformation` of the screen's own compiles, as a class, an object and a lambda, with no opt-in. */
+  @Test fun aVisualTransformationOfTheScreensOwnCompiles() {
     val (code, text) = compile(
       """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.material3.TextField
       import dev.keliver.compose.ui.text.AnnotatedString
+      import dev.keliver.compose.ui.text.input.OffsetMapping
+      import dev.keliver.compose.ui.text.input.PasswordVisualTransformation
+      import dev.keliver.compose.ui.text.input.TransformedText
       import dev.keliver.compose.ui.text.input.VisualTransformation
-      class Phone : VisualTransformation
-      val phone = object : VisualTransformation { }
-      val card = VisualTransformation { text -> AnnotatedString(text.text) }
+      fun good(hidden: Boolean): VisualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None
+      class Shout : VisualTransformation {
+        override fun filter(text: AnnotatedString) = TransformedText(AnnotatedString(text.text.uppercase()), OffsetMapping.Identity)
+      }
+      object Phone : VisualTransformation {
+        override fun filter(text: AnnotatedString) = TransformedText(
+          AnnotatedString("+91 ") + text,
+          object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset + 4
+            override fun transformedToOriginal(offset: Int) = (offset - 4).coerceAtLeast(0)
+          },
+        )
+      }
+      @Composable fun Screen() {
+        val quoted = VisualTransformation { TransformedText(it, OffsetMapping.Identity) }
+        TextField(value = "", onValueChange = { }, visualTransformation = Shout())
+        TextField(value = "", onValueChange = { }, visualTransformation = Phone)
+        TextField(value = "", onValueChange = { }, visualTransformation = quoted)
+        TextField(value = "", onValueChange = { }, visualTransformation = { TransformedText(it, OffsetMapping.Identity) })
+      }
       """.trimIndent(),
     )
-    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
-    for (line in 3..5) {
-      assertTrue(text.lines().any { "Snippet.kt:$line:" in it && "Format the text in onValueChange" in it }, "line $line: $text")
-    }
+    assertEquals(ExitCode.OK, code, text)
   }
 
   /** The guest's `rememberSwipeToDismissBoxState(initialValue)` hides no stub: each argument it lacks reaches the message. */

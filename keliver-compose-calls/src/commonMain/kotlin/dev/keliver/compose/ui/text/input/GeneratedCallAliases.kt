@@ -12,18 +12,3 @@ public typealias KeyboardCapitalization = dev.keliver.calls.compose.ui.text.inpu
 
 /** Compose's `androidx.compose.ui.text.input.KeyboardType` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias KeyboardType = dev.keliver.calls.compose.ui.text.input.KeyboardType
-
-/** Compose's `androidx.compose.ui.text.input.PasswordVisualTransformation` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
-public typealias PasswordVisualTransformation = dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation
-
-/** `androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)`, recorded: the host makes the same call (lock tag 641). */
-public fun PasswordVisualTransformation(
-  mask: kotlin.Char? = null,
-): dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation = dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation(mask = mask)
-
-/** Compose's `androidx.compose.ui.text.input.VisualTransformation` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
-public typealias VisualTransformation = dev.keliver.calls.compose.ui.text.input.VisualTransformation
-
-@Deprecated("Keliver: a guest cannot implement VisualTransformation: the host calls filter while it lays the text out, and the guest is a message away. Format the text in onValueChange instead (keep the digits, add the spaces, and set the result as the field's value), or use PasswordVisualTransformation().", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun VisualTransformation(filter: (dev.keliver.compose.ui.text.AnnotatedString) -> Any?): Nothing = throw UnsupportedOperationException()

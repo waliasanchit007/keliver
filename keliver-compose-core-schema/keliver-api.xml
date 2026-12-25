@@ -309,6 +309,7 @@
     <property tag="12" name="visualTransformation" type="dev.keliver.compose.wire.CallRecordWire?" />
     <property tag="15" name="cursorBrush" type="dev.keliver.compose.ui.graphics.Brush?" />
     <property tag="17" name="valueAnswered" type="kotlin.Int" />
+    <property tag="19" name="visualTransformationResult" type="dev.keliver.compose.wire.TransformedTextWire?" />
     <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
     <event tag="18" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -849,6 +850,7 @@
     <property tag="29" name="suffixPresent" type="kotlin.Boolean" />
     <property tag="30" name="supportingTextPresent" type="kotlin.Boolean" />
     <property tag="31" name="valueAnswered" type="kotlin.Int" />
+    <property tag="33" name="visualTransformationResult" type="dev.keliver.compose.wire.TransformedTextWire?" />
     <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
     <event tag="32" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -882,6 +884,7 @@
     <property tag="29" name="suffixPresent" type="kotlin.Boolean" />
     <property tag="30" name="supportingTextPresent" type="kotlin.Boolean" />
     <property tag="31" name="valueAnswered" type="kotlin.Int" />
+    <property tag="33" name="visualTransformationResult" type="dev.keliver.compose.wire.TransformedTextWire?" />
     <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
     <event tag="32" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -1456,6 +1459,7 @@
     <property tag="30" name="prefixPresent" type="kotlin.Boolean" />
     <property tag="31" name="suffixPresent" type="kotlin.Boolean" />
     <property tag="32" name="supportingTextPresent" type="kotlin.Boolean" />
+    <property tag="33" name="visualTransformationResult" type="dev.keliver.compose.wire.TransformedTextWire?" />
     <event tag="2" name="onValueChange" params="dev.keliver.compose.wire.TextFieldValueWire" nullable="true" />
     <event tag="25" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -1489,6 +1493,7 @@
     <property tag="30" name="prefixPresent" type="kotlin.Boolean" />
     <property tag="31" name="suffixPresent" type="kotlin.Boolean" />
     <property tag="32" name="supportingTextPresent" type="kotlin.Boolean" />
+    <property tag="33" name="visualTransformationResult" type="dev.keliver.compose.wire.TransformedTextWire?" />
     <event tag="2" name="onValueChange" params="dev.keliver.compose.wire.TextFieldValueWire" nullable="true" />
     <event tag="25" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -1513,6 +1518,7 @@
     <property tag="12" name="visualTransformation" type="dev.keliver.compose.wire.CallRecordWire?" />
     <property tag="15" name="cursorBrush" type="dev.keliver.compose.ui.graphics.Brush?" />
     <property tag="17" name="valueAnswered" type="kotlin.Int" />
+    <property tag="19" name="visualTransformationResult" type="dev.keliver.compose.wire.TransformedTextWire?" />
     <event tag="2" name="onValueChange" params="dev.keliver.compose.wire.TextFieldValueWire" nullable="true" />
     <event tag="18" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />

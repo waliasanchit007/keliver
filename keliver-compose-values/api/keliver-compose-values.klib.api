@@ -111,6 +111,15 @@ abstract fun interface dev.keliver.compose.animation.core/Easing { // dev.kelive
     abstract fun transform(kotlin/Float): kotlin/Float // dev.keliver.compose.animation.core/Easing.transform|transform(kotlin.Float){}[0]
 }
 
+abstract fun interface dev.keliver.compose.ui.text.input/VisualTransformation { // dev.keliver.compose.ui.text.input/VisualTransformation|null[0]
+    abstract fun filter(dev.keliver.compose.ui.text/AnnotatedString): dev.keliver.compose.ui.text.input/TransformedText // dev.keliver.compose.ui.text.input/VisualTransformation.filter|filter(dev.keliver.compose.ui.text.AnnotatedString){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.text.input/VisualTransformation.Companion|null[0]
+        final val None // dev.keliver.compose.ui.text.input/VisualTransformation.Companion.None|{}None[0]
+            final fun <get-None>(): dev.keliver.compose.ui.text.input/VisualTransformation // dev.keliver.compose.ui.text.input/VisualTransformation.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
 abstract fun interface dev.keliver.compose.ui.text/LinkInteractionListener { // dev.keliver.compose.ui.text/LinkInteractionListener|null[0]
     abstract fun onClick(dev.keliver.compose.ui.text/LinkAnnotation) // dev.keliver.compose.ui.text/LinkInteractionListener.onClick|onClick(dev.keliver.compose.ui.text.LinkAnnotation){}[0]
 }
@@ -145,6 +154,16 @@ abstract interface dev.keliver.compose.remote/CommandGate { // dev.keliver.compo
         abstract fun <get-isDead>(): kotlin/Boolean // dev.keliver.compose.remote/CommandGate.isDead.<get-isDead>|<get-isDead>(){}[0]
     abstract val isOpen // dev.keliver.compose.remote/CommandGate.isOpen|{}isOpen[0]
         abstract fun <get-isOpen>(): kotlin/Boolean // dev.keliver.compose.remote/CommandGate.isOpen.<get-isOpen>|<get-isOpen>(){}[0]
+}
+
+abstract interface dev.keliver.compose.ui.text.input/OffsetMapping { // dev.keliver.compose.ui.text.input/OffsetMapping|null[0]
+    abstract fun originalToTransformed(kotlin/Int): kotlin/Int // dev.keliver.compose.ui.text.input/OffsetMapping.originalToTransformed|originalToTransformed(kotlin.Int){}[0]
+    abstract fun transformedToOriginal(kotlin/Int): kotlin/Int // dev.keliver.compose.ui.text.input/OffsetMapping.transformedToOriginal|transformedToOriginal(kotlin.Int){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.text.input/OffsetMapping.Companion|null[0]
+        final val Identity // dev.keliver.compose.ui.text.input/OffsetMapping.Companion.Identity|{}Identity[0]
+            final fun <get-Identity>(): dev.keliver.compose.ui.text.input/OffsetMapping // dev.keliver.compose.ui.text.input/OffsetMapping.Companion.Identity.<get-Identity>|<get-Identity>(){}[0]
+    }
 }
 
 abstract interface dev.keliver.compose.ui.unit/Density { // dev.keliver.compose.ui.unit/Density|null[0]
@@ -2616,6 +2635,39 @@ final class dev.keliver.compose.ui.text.font/FontWeight : kotlin/Comparable<dev.
     }
 }
 
+final class dev.keliver.compose.ui.text.input/PasswordVisualTransformation : dev.keliver.compose.ui.text.input/VisualTransformation { // dev.keliver.compose.ui.text.input/PasswordVisualTransformation|null[0]
+    constructor <init>(kotlin/Char = ...) // dev.keliver.compose.ui.text.input/PasswordVisualTransformation.<init>|<init>(kotlin.Char){}[0]
+
+    final val mask // dev.keliver.compose.ui.text.input/PasswordVisualTransformation.mask|{}mask[0]
+        final fun <get-mask>(): kotlin/Char // dev.keliver.compose.ui.text.input/PasswordVisualTransformation.mask.<get-mask>|<get-mask>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.text.input/PasswordVisualTransformation.equals|equals(kotlin.Any?){}[0]
+    final fun filter(dev.keliver.compose.ui.text/AnnotatedString): dev.keliver.compose.ui.text.input/TransformedText // dev.keliver.compose.ui.text.input/PasswordVisualTransformation.filter|filter(dev.keliver.compose.ui.text.AnnotatedString){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.text.input/PasswordVisualTransformation.hashCode|hashCode(){}[0]
+}
+
+final class dev.keliver.compose.ui.text.input/TransformedText { // dev.keliver.compose.ui.text.input/TransformedText|null[0]
+    constructor <init>(dev.keliver.compose.ui.text/AnnotatedString, dev.keliver.compose.ui.text.input/OffsetMapping) // dev.keliver.compose.ui.text.input/TransformedText.<init>|<init>(dev.keliver.compose.ui.text.AnnotatedString;dev.keliver.compose.ui.text.input.OffsetMapping){}[0]
+
+    final val offsetMapping // dev.keliver.compose.ui.text.input/TransformedText.offsetMapping|{}offsetMapping[0]
+        final fun <get-offsetMapping>(): dev.keliver.compose.ui.text.input/OffsetMapping // dev.keliver.compose.ui.text.input/TransformedText.offsetMapping.<get-offsetMapping>|<get-offsetMapping>(){}[0]
+    final val text // dev.keliver.compose.ui.text.input/TransformedText.text|{}text[0]
+        final fun <get-text>(): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text.input/TransformedText.text.<get-text>|<get-text>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.text.input/TransformedText.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.text.input/TransformedText.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.text.input/TransformedText.toString|toString(){}[0]
+}
+
+final class dev.keliver.compose.ui.text.input/TransformedTextQuestions { // dev.keliver.compose.ui.text.input/TransformedTextQuestions|null[0]
+    constructor <init>() // dev.keliver.compose.ui.text.input/TransformedTextQuestions.<init>|<init>(){}[0]
+
+    final var asked // dev.keliver.compose.ui.text.input/TransformedTextQuestions.asked|{}asked[0]
+        final fun <get-asked>(): kotlin/Int // dev.keliver.compose.ui.text.input/TransformedTextQuestions.asked.<get-asked>|<get-asked>(){}[0]
+
+    final fun wire(dev.keliver.compose.ui.text/AnnotatedString, kotlin/Int, kotlin/Int, dev.keliver.compose.ui.text.input/VisualTransformation, kotlin/Boolean, dev.keliver.compose.wire/Place?, kotlin/Function1<kotlin/String, kotlin/Unit>): dev.keliver.compose.wire/TransformedTextWire // dev.keliver.compose.ui.text.input/TransformedTextQuestions.wire|wire(dev.keliver.compose.ui.text.AnnotatedString;kotlin.Int;kotlin.Int;dev.keliver.compose.ui.text.input.VisualTransformation;kotlin.Boolean;dev.keliver.compose.wire.Place?;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+}
+
 final class dev.keliver.compose.ui.text.intl/Locale { // dev.keliver.compose.ui.text.intl/Locale|null[0]
     constructor <init>(kotlin/String) // dev.keliver.compose.ui.text.intl/Locale.<init>|<init>(kotlin.String){}[0]
 
@@ -3711,6 +3763,64 @@ final class dev.keliver.compose.wire/TextFieldValueWire { // dev.keliver.compose
             final fun <get-NO_COMPOSITION>(): kotlin/Int // dev.keliver.compose.wire/TextFieldValueWire.Companion.NO_COMPOSITION.<get-NO_COMPOSITION>|<get-NO_COMPOSITION>(){}[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/TextFieldValueWire> // dev.keliver.compose.wire/TextFieldValueWire.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.compose.wire/TransformedTextWire { // dev.keliver.compose.wire/TransformedTextWire|null[0]
+    constructor <init>(kotlinx.serialization.json/JsonElement) // dev.keliver.compose.wire/TransformedTextWire.<init>|<init>(kotlinx.serialization.json.JsonElement){}[0]
+
+    final val json // dev.keliver.compose.wire/TransformedTextWire.json|{}json[0]
+        final fun <get-json>(): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/TransformedTextWire.json.<get-json>|<get-json>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/TransformedTextWire.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.wire/TransformedTextWire.toString|toString(){}[0]
+
+    final object Codec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.wire/TransformedTextWire> { // dev.keliver.compose.wire/TransformedTextWire.Codec|null[0]
+        final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.wire/TransformedTextWire // dev.keliver.compose.wire/TransformedTextWire.Codec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+        final fun toJson(dev.keliver.compose.wire/TransformedTextWire): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/TransformedTextWire.Codec.toJson|toJson(dev.keliver.compose.wire.TransformedTextWire){}[0]
+    }
+
+    final object Companion { // dev.keliver.compose.wire/TransformedTextWire.Companion|null[0]
+        final const val AHEAD // dev.keliver.compose.wire/TransformedTextWire.Companion.AHEAD|{}AHEAD[0]
+            final fun <get-AHEAD>(): kotlin/String // dev.keliver.compose.wire/TransformedTextWire.Companion.AHEAD.<get-AHEAD>|<get-AHEAD>(){}[0]
+        final const val AS_TYPED // dev.keliver.compose.wire/TransformedTextWire.Companion.AS_TYPED|{}AS_TYPED[0]
+            final fun <get-AS_TYPED>(): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.Companion.AS_TYPED.<get-AS_TYPED>|<get-AS_TYPED>(){}[0]
+        final const val DIGIT // dev.keliver.compose.wire/TransformedTextWire.Companion.DIGIT|{}DIGIT[0]
+            final fun <get-DIGIT>(): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.Companion.DIGIT.<get-DIGIT>|<get-DIGIT>(){}[0]
+        final const val LETTER // dev.keliver.compose.wire/TransformedTextWire.Companion.LETTER|{}LETTER[0]
+            final fun <get-LETTER>(): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.Companion.LETTER.<get-LETTER>|<get-LETTER>(){}[0]
+        final const val LOWER // dev.keliver.compose.wire/TransformedTextWire.Companion.LOWER|{}LOWER[0]
+            final fun <get-LOWER>(): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.Companion.LOWER.<get-LOWER>|<get-LOWER>(){}[0]
+        final const val MOST // dev.keliver.compose.wire/TransformedTextWire.Companion.MOST|{}MOST[0]
+            final fun <get-MOST>(): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.Companion.MOST.<get-MOST>|<get-MOST>(){}[0]
+        final const val OTHER // dev.keliver.compose.wire/TransformedTextWire.Companion.OTHER|{}OTHER[0]
+            final fun <get-OTHER>(): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.Companion.OTHER.<get-OTHER>|<get-OTHER>(){}[0]
+        final const val SOURCE // dev.keliver.compose.wire/TransformedTextWire.Companion.SOURCE|{}SOURCE[0]
+            final fun <get-SOURCE>(): kotlin/String // dev.keliver.compose.wire/TransformedTextWire.Companion.SOURCE.<get-SOURCE>|<get-SOURCE>(){}[0]
+        final const val TEXT // dev.keliver.compose.wire/TransformedTextWire.Companion.TEXT|{}TEXT[0]
+            final fun <get-TEXT>(): kotlin/String // dev.keliver.compose.wire/TransformedTextWire.Companion.TEXT.<get-TEXT>|<get-TEXT>(){}[0]
+        final const val TO_ORIGINAL // dev.keliver.compose.wire/TransformedTextWire.Companion.TO_ORIGINAL|{}TO_ORIGINAL[0]
+            final fun <get-TO_ORIGINAL>(): kotlin/String // dev.keliver.compose.wire/TransformedTextWire.Companion.TO_ORIGINAL.<get-TO_ORIGINAL>|<get-TO_ORIGINAL>(){}[0]
+        final const val TO_TRANSFORMED // dev.keliver.compose.wire/TransformedTextWire.Companion.TO_TRANSFORMED|{}TO_TRANSFORMED[0]
+            final fun <get-TO_TRANSFORMED>(): kotlin/String // dev.keliver.compose.wire/TransformedTextWire.Companion.TO_TRANSFORMED.<get-TO_TRANSFORMED>|<get-TO_TRANSFORMED>(){}[0]
+        final const val UPPER // dev.keliver.compose.wire/TransformedTextWire.Companion.UPPER|{}UPPER[0]
+            final fun <get-UPPER>(): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.Companion.UPPER.<get-UPPER>|<get-UPPER>(){}[0]
+        final const val VISIBLE // dev.keliver.compose.wire/TransformedTextWire.Companion.VISIBLE|{}VISIBLE[0]
+            final fun <get-VISIBLE>(): kotlin/String // dev.keliver.compose.wire/TransformedTextWire.Companion.VISIBLE.<get-VISIBLE>|<get-VISIBLE>(){}[0]
+
+        final val FORMS // dev.keliver.compose.wire/TransformedTextWire.Companion.FORMS|{}FORMS[0]
+            final fun <get-FORMS>(): kotlin.ranges/IntRange // dev.keliver.compose.wire/TransformedTextWire.Companion.FORMS.<get-FORMS>|<get-FORMS>(){}[0]
+
+        final fun breaks(kotlin/IntArray): kotlinx.serialization.json/JsonArray? // dev.keliver.compose.wire/TransformedTextWire.Companion.breaks|breaks(kotlin.IntArray){}[0]
+        final fun drawnIn(kotlin/Char, kotlin/Int): kotlin/Char // dev.keliver.compose.wire/TransformedTextWire.Companion.drawnIn|drawnIn(kotlin.Char;kotlin.Int){}[0]
+        final fun entry(kotlin/Int, kotlin/Int, kotlin/String, kotlinx.serialization.json/JsonObject, kotlin.collections/List<kotlin/Int>?): kotlinx.serialization.json/JsonArray // dev.keliver.compose.wire/TransformedTextWire.Companion.entry|entry(kotlin.Int;kotlin.Int;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.collections.List<kotlin.Int>?){}[0]
+        final fun kindOf(kotlin/Char): kotlin/Int // dev.keliver.compose.wire/TransformedTextWire.Companion.kindOf|kindOf(kotlin.Char){}[0]
+        final fun of(kotlinx.serialization.json/JsonObject, kotlin.collections/List<kotlinx.serialization.json/JsonElement>, kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin/String? = ...): dev.keliver.compose.wire/TransformedTextWire // dev.keliver.compose.wire/TransformedTextWire.Companion.of|of(kotlinx.serialization.json.JsonObject;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.String?){}[0]
+        final fun offsets(kotlinx.serialization.json/JsonElement?, kotlin/Int, kotlin/Int): kotlin/IntArray // dev.keliver.compose.wire/TransformedTextWire.Companion.offsets|offsets(kotlinx.serialization.json.JsonElement?;kotlin.Int;kotlin.Int){}[0]
+        final fun result(kotlinx.serialization.json/JsonElement, kotlin/IntArray, kotlin/IntArray): kotlinx.serialization.json/JsonObject // dev.keliver.compose.wire/TransformedTextWire.Companion.result|result(kotlinx.serialization.json.JsonElement;kotlin.IntArray;kotlin.IntArray){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/TransformedTextWire> // dev.keliver.compose.wire/TransformedTextWire.Companion.serializer|serializer(){}[0]
+        final fun visible(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int): kotlinx.serialization.json/JsonArray // dev.keliver.compose.wire/TransformedTextWire.Companion.visible|visible(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
     }
 }
 
@@ -6811,6 +6921,9 @@ final val dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_Font
 final val dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontSynthesisCodec$stableprop // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontSynthesisCodec$stableprop|#static{}dev_keliver_compose_ui_text_font_FontSynthesisCodec$stableprop[0]
 final val dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontWeight$stableprop // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontWeight$stableprop|#static{}dev_keliver_compose_ui_text_font_FontWeight$stableprop[0]
 final val dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontWeightCodec$stableprop // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontWeightCodec$stableprop|#static{}dev_keliver_compose_ui_text_font_FontWeightCodec$stableprop[0]
+final val dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_PasswordVisualTransformation$stableprop // dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_PasswordVisualTransformation$stableprop|#static{}dev_keliver_compose_ui_text_input_PasswordVisualTransformation$stableprop[0]
+final val dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_TransformedText$stableprop // dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_TransformedText$stableprop|#static{}dev_keliver_compose_ui_text_input_TransformedText$stableprop[0]
+final val dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_TransformedTextQuestions$stableprop // dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_TransformedTextQuestions$stableprop|#static{}dev_keliver_compose_ui_text_input_TransformedTextQuestions$stableprop[0]
 final val dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_Locale$stableprop // dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_Locale$stableprop|#static{}dev_keliver_compose_ui_text_intl_Locale$stableprop[0]
 final val dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_LocaleList$stableprop // dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_LocaleList$stableprop|#static{}dev_keliver_compose_ui_text_intl_LocaleList$stableprop[0]
 final val dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_LocaleListCodec$stableprop // dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_LocaleListCodec$stableprop|#static{}dev_keliver_compose_ui_text_intl_LocaleListCodec$stableprop[0]
@@ -6972,6 +7085,8 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_Place$stableprop // 
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_RecordingPlace$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_RecordingPlace$stableprop|#static{}dev_keliver_compose_wire_RecordingPlace$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$stableprop|#static{}dev_keliver_compose_wire_TextFieldValueWire$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop|#static{}dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$stableprop|#static{}dev_keliver_compose_wire_TransformedTextWire$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop|#static{}dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop|#static{}dev_keliver_compose_wire_WireMismatches$stableprop[0]
 final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.foundation.BorderStroke{}isPlaced[0]
     final fun (dev.keliver.compose.foundation/BorderStroke).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.foundation.BorderStroke(){}[0]
@@ -7461,6 +7576,9 @@ final fun dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_Font
 final fun dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontSynthesisCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontSynthesisCodec$stableprop_getter|dev_keliver_compose_ui_text_font_FontSynthesisCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontWeight$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontWeight$stableprop_getter|dev_keliver_compose_ui_text_font_FontWeight$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontWeightCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontWeightCodec$stableprop_getter|dev_keliver_compose_ui_text_font_FontWeightCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_PasswordVisualTransformation$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_PasswordVisualTransformation$stableprop_getter|dev_keliver_compose_ui_text_input_PasswordVisualTransformation$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_TransformedText$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_TransformedText$stableprop_getter|dev_keliver_compose_ui_text_input_TransformedText$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_TransformedTextQuestions$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.input/dev_keliver_compose_ui_text_input_TransformedTextQuestions$stableprop_getter|dev_keliver_compose_ui_text_input_TransformedTextQuestions$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_Locale$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_Locale$stableprop_getter|dev_keliver_compose_ui_text_intl_Locale$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_LocaleList$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_LocaleList$stableprop_getter|dev_keliver_compose_ui_text_intl_LocaleList$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_LocaleListCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.intl/dev_keliver_compose_ui_text_intl_LocaleListCodec$stableprop_getter|dev_keliver_compose_ui_text_intl_LocaleListCodec$stableprop_getter(){}[0]
@@ -7584,6 +7702,8 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_Place$stableprop_get
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_RecordingPlace$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_RecordingPlace$stableprop_getter|dev_keliver_compose_wire_RecordingPlace$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$stableprop_getter|dev_keliver_compose_wire_TextFieldValueWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter|dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$stableprop_getter|dev_keliver_compose_wire_TransformedTextWire$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter|dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter|dev_keliver_compose_wire_WireMismatches$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/floatRangeWire(kotlin.ranges/ClosedFloatingPointRange<kotlin/Float>): dev.keliver.compose.wire/FloatRangeWire // dev.keliver.compose.wire/floatRangeWire|floatRangeWire(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]

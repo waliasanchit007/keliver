@@ -367,9 +367,9 @@ fun generate(
   val src = SourceReader(sources)
   TypeMap.callRecord.clear()
   TypeMap.callRecord += config.callRecordTypes
-  // Each call-record type's widget-API name must exist (the values' alias), or the stubs would not compile.
+  // Each call-record type's widget-API name must exist (the values' alias, or a class written by hand), or the stubs would not compile.
   val aliased = scanDeclaredNames(callsRoots, emptySet())
-  val unaliased = config.callRecordTypes.filter { fq -> fq.substringAfterLast('.') !in aliased[mirrorPackage(packageOf(fq))].orEmpty() }
+  val unaliased = config.callRecordTypes.filter { it !in ADOPTED_GUEST_TYPES }.filter { fq -> fq.substringAfterLast('.') !in aliased[mirrorPackage(packageOf(fq))].orEmpty() }
   require(unaliased.isEmpty()) { "callRecordTypes: no widgetAliases entry in values.json (GeneratedCallAliases.kt under --calls-guest) for $unaliased" }
   // A widget parameter of a remote object's class is bound to its widget (MS4-43).
   TypeMap.remoteState.clear()

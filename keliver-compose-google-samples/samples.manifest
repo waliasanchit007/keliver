@@ -239,7 +239,7 @@ foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeTextRangeSetterSam
 foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeToggleBoldSample	ms4	G1 [ExpandPolicy]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldUndoSample	ms4	overloads/parameters: unresolved reference 'undoState' on receiver of type 'TextFieldState'.
 foundation/BasicTextFieldSamples.kt/BasicTextFieldWithStringSample	compiles
-foundation/BasicTextFieldSamples.kt/CreditCardSample	ms4	stub: `OffsetMapping` (class in `androidx.compose.ui.text.input`) is not in  [OffsetMapping]; stub: a guest cannot implement VisualTransformation: the host calls filter w [a]; stub: `TransformedText` (class in `androidx.compose.ui.text.input`) is not i [TransformedText]
+foundation/BasicTextFieldSamples.kt/CreditCardSample	compiles
 foundation/BasicTextFieldSamples.kt/PlaceholderBasicTextFieldSample	compiles
 foundation/BasicTextFieldSamples.kt/TextFieldStateApplyOutputTransformation	never	per-keystroke guest code (#312: outside the mechanism) [toTextFieldBuffer]
 foundation/BasicTextFieldSamples.kt/TextFieldWithIconSample	compiles

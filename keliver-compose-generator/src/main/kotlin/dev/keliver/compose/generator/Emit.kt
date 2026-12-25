@@ -302,6 +302,10 @@ class Emitter(
               if (c.param.name == requestParam(w.params)?.param?.name) {
                 append("  @Property(${w.entry.params.getValue(c.param.name + REQUEST_SUFFIX)}) ${frameRules.neverCachedAnnotation()}val ${c.param.name}Request: kotlin.Int? = null,\n")
               }
+              // §59: what an app's own transformation shows for the typed text, so never in a stored frame.
+              if (c.param.name == transformationParam(w.params)?.param?.name) {
+                append("  @Property(${w.entry.params.getValue(c.param.name + RESULT_SUFFIX)}) ${frameRules.neverCachedAnnotation()}val ${c.param.name}Result: ${TypeMap.TRANSFORMED_TEXT_WIRE}? = null,\n")
+              }
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {
                 append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) ${frameRules.reportAnnotation()}val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
@@ -845,6 +849,11 @@ class Emitter(
               append("    ${n}Request = ${if (unasked == null) "" else "if ($unasked) null else "}request_$n,\n")
             }
           }
+          // §59: Compose's own transformation crosses as its call, an app's as what it gave for the value.
+          n == transformationParam(p.params)?.param?.name -> append(
+            "    $n = dev.keliver.compose.internal.visualTransformationWire($n),\n" +
+              "    ${n}Result = dev.keliver.compose.internal.rememberTransformedText(value, $n),\n",
+          )
           c.explicitNull -> {
             val here = atThisPlace(c.param.type, n, nullable = true, d.mirrorPkg, imports)
             append("    $n = if ($n == default_$n) null else ($here ?: ${mirrorFq(c.param.type.fq)}.ExplicitNull),\n")
@@ -1235,6 +1244,10 @@ class Emitter(
               body.append("  private var p_${n}Request: Int? = null\n")
               body.append("  override fun ${n}Request(${n}Request: kotlin.Int?) { if (p_${n}Request != ${n}Request) { p_${n}Request = ${n}Request; version++ } }\n")
             }
+            if (n == transformationParam(w.params)?.param?.name) {
+              body.append("  private var p_${n}Result: ${TypeMap.TRANSFORMED_TEXT_WIRE}? = null\n")
+              body.append("  override fun ${n}Result(${n}Result: ${TypeMap.TRANSFORMED_TEXT_WIRE}?) { if (p_${n}Result != ${n}Result) { p_${n}Result = ${n}Result; version++ } }\n")
+            }
             if (c.param.type.fq in TypeMap.remoteState) {
               body.append("  private var p_${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)? = null\n")
               body.append("  override fun ${n}Report(${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?) { p_${n}Report = ${n}Report }\n")
@@ -1280,6 +1293,12 @@ class Emitter(
           // The guest's animated reference (`animate*AsState`): the real one runs here (Gate B-e).
           val n = c.param.name
           line = "val $n = (" + line.removePrefix("val $n = ") + ").animated(animatedRefs, \"$n\")"
+        }
+        // §59: an app's own transformation: the results the guest sent for its value.
+        if (c.param.name == transformationParam(w.params)?.param?.name) {
+          val n = c.param.name
+          val text = if (w.called.any { it.param.name == "value" && TypeMap.isTextFieldValue(it.param.type) }) "value.text" else "value"
+          line = "val $n = p_${n}Result?.let { rememberHostVisualTransformation(it, $text) } ?: " + line.removePrefix("val $n = ")
         }
         // §50: an event of the model's loading goes out with the number of its request.
         if (request != null && isEventValue(c)) line = line.replace("send(${TypeMap.reverseExpr(c.param.type.functionParams.single().fq)})", "${request}Reports.send(a, send)")

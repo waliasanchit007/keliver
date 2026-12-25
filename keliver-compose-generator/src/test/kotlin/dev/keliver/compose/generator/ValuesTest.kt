@@ -101,7 +101,7 @@ class ValuesTest {
     val open = first.report.screenTypes
     assertEquals(emptyList(), (config.widgetAliases + config.screenTypes.keys).filter { it !in open }, "the types a screen names")
     // Reached from them: what a producer takes, a subtype, what a member returns.
-    for (fq in listOf("androidx.compose.ui.graphics.TileMode", "androidx.compose.ui.graphics.BlurEffect", "androidx.compose.ui.text.input.TransformedText")) {
+    for (fq in listOf("androidx.compose.ui.graphics.TileMode", "androidx.compose.ui.graphics.BlurEffect")) {
       assertTrue(fq in open, fq)
     }
     // A screen has Compose's own of these two, so no screen reaches the recorded ones.

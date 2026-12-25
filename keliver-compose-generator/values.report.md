@@ -3,9 +3,9 @@
 Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).
 
 - 226 mirrored types, 719 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
-- 327 readable constructor-backed properties; 187 property error stubs (computed by Compose on the host)
+- 325 readable constructor-backed properties; 186 property error stubs (computed by Compose on the host)
 
-## What a screen names (35)
+## What a screen names (31)
 
 The mirrored types without `@KeliverGeneratedApi`. Every other one has the marker, as its top-level producers have: a screen uses `dev.keliver.compose`'s own type of that name.
 
@@ -40,10 +40,6 @@ The mirrored types without `@KeliverGeneratedApi`. Every other one has the marke
 - `androidx.compose.ui.text.input.ImeAction`: a parameter of the widget API
 - `androidx.compose.ui.text.input.KeyboardCapitalization`: a parameter of the widget API
 - `androidx.compose.ui.text.input.KeyboardType`: a parameter of the widget API
-- `androidx.compose.ui.text.input.OffsetMapping`: `TransformedText` takes it
-- `androidx.compose.ui.text.input.PasswordVisualTransformation`: a parameter of the widget API
-- `androidx.compose.ui.text.input.TransformedText`: `PasswordVisualTransformation` makes it
-- `androidx.compose.ui.text.input.VisualTransformation`: a parameter of the widget API
 
 ## Does not cross
 

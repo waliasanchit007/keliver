@@ -515,6 +515,14 @@ fun wireNames(params: List<Classified>): List<String> =
 fun requestParam(params: List<Classified>): Classified? =
   params.firstOrNull { it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.IMAGE_MODEL }?.takeIf { params.any(::isEventValue) }
 
+/**
+ * §59: a text field's `visualTransformation`, or null. An app's own one runs in the guest: what it gave for the field's `value` crosses
+ * beside the record of Compose's own ones, as `<name>Result` (`TransformedTextWire`).
+ */
+fun transformationParam(params: List<Classified>): Classified? = params.firstOrNull {
+  it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.VISUAL_TRANSFORMATION
+}?.takeIf { TypeMap.VISUAL_TRANSFORMATION in TypeMap.callRecord && params.any { p -> p.kind == ParamKind.VALUE && p.param.name == "value" } }
+
 /** Whether the parameter is an event that carries a library's value ([TypeMap.eventValues]). */
 fun isEventValue(c: Classified): Boolean =
   c.kind == ParamKind.EVENT && c.param.type.functionParams.singleOrNull()?.let { it.fq in TypeMap.eventValues } == true
@@ -529,6 +537,7 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean
   // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
   listOfNotNull(TypeMap.reconciled[decl.spec]?.let { "$it.answered" }) +
   listOfNotNull(requestParam(params)?.let { it.param.name + REQUEST_SUFFIX }) +
+  listOfNotNull(transformationParam(params)?.let { it.param.name + RESULT_SUFFIX }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
   // MS4-17d: IME-action handlers (design §30): the event the host's action comes back by.

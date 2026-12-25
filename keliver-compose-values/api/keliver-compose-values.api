@@ -5006,6 +5006,53 @@ public final class dev/keliver/compose/ui/text/font/FontWeightCodec : dev/kelive
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public abstract interface class dev/keliver/compose/ui/text/input/OffsetMapping {
+	public static final field Companion Ldev/keliver/compose/ui/text/input/OffsetMapping$Companion;
+	public abstract fun originalToTransformed (I)I
+	public abstract fun transformedToOriginal (I)I
+}
+
+public final class dev/keliver/compose/ui/text/input/OffsetMapping$Companion {
+	public final fun getIdentity ()Ldev/keliver/compose/ui/text/input/OffsetMapping;
+}
+
+public final class dev/keliver/compose/ui/text/input/PasswordVisualTransformation : dev/keliver/compose/ui/text/input/VisualTransformation {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (C)V
+	public synthetic fun <init> (CILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun filter (Ldev/keliver/compose/ui/text/AnnotatedString;)Ldev/keliver/compose/ui/text/input/TransformedText;
+	public final fun getMask ()C
+	public fun hashCode ()I
+}
+
+public final class dev/keliver/compose/ui/text/input/TransformedText {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/ui/text/AnnotatedString;Ldev/keliver/compose/ui/text/input/OffsetMapping;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOffsetMapping ()Ldev/keliver/compose/ui/text/input/OffsetMapping;
+	public final fun getText ()Ldev/keliver/compose/ui/text/AnnotatedString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/text/input/TransformedTextQuestions {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getAsked ()I
+	public final fun wire (Ldev/keliver/compose/ui/text/AnnotatedString;IILdev/keliver/compose/ui/text/input/VisualTransformation;ZLdev/keliver/compose/wire/Place;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/wire/TransformedTextWire;
+}
+
+public abstract interface class dev/keliver/compose/ui/text/input/VisualTransformation {
+	public static final field Companion Ldev/keliver/compose/ui/text/input/VisualTransformation$Companion;
+	public abstract fun filter (Ldev/keliver/compose/ui/text/AnnotatedString;)Ldev/keliver/compose/ui/text/input/TransformedText;
+}
+
+public final class dev/keliver/compose/ui/text/input/VisualTransformation$Companion {
+	public final fun getNone ()Ldev/keliver/compose/ui/text/input/VisualTransformation;
+}
+
 public final class dev/keliver/compose/ui/text/intl/Locale {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/text/intl/Locale$Companion;
@@ -6394,6 +6441,53 @@ public final class dev/keliver/compose/wire/TextFieldValueWire$Codec : dev/keliv
 
 public final class dev/keliver/compose/wire/TextFieldValueWire$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/wire/TransformedTextWire {
+	public static final field $stable I
+	public static final field AHEAD Ljava/lang/String;
+	public static final field AS_TYPED I
+	public static final field Companion Ldev/keliver/compose/wire/TransformedTextWire$Companion;
+	public static final field DIGIT I
+	public static final field LETTER I
+	public static final field LOWER I
+	public static final field MOST I
+	public static final field OTHER I
+	public static final field SOURCE Ljava/lang/String;
+	public static final field TEXT Ljava/lang/String;
+	public static final field TO_ORIGINAL Ljava/lang/String;
+	public static final field TO_TRANSFORMED Ljava/lang/String;
+	public static final field UPPER I
+	public static final field VISIBLE Ljava/lang/String;
+	public fun <init> (Lkotlinx/serialization/json/JsonElement;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getJson ()Lkotlinx/serialization/json/JsonElement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/wire/TransformedTextWire$Codec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/TransformedTextWire$Codec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/TransformedTextWire;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/wire/TransformedTextWire;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/wire/TransformedTextWire$Companion {
+	public final fun breaks ([I)Lkotlinx/serialization/json/JsonArray;
+	public final fun drawnIn (CI)C
+	public final fun entry (IILjava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;)Lkotlinx/serialization/json/JsonArray;
+	public final fun getFORMS ()Lkotlin/ranges/IntRange;
+	public final fun kindOf (C)I
+	public final fun of (Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Ldev/keliver/compose/wire/TransformedTextWire;
+	public static synthetic fun of$default (Ldev/keliver/compose/wire/TransformedTextWire$Companion;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/wire/TransformedTextWire;
+	public final fun offsets (Lkotlinx/serialization/json/JsonElement;II)[I
+	public final fun result (Lkotlinx/serialization/json/JsonElement;[I[I)Lkotlinx/serialization/json/JsonObject;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public final fun visible (IIII)Lkotlinx/serialization/json/JsonArray;
 }
 
 public final class dev/keliver/compose/wire/WireMismatches {

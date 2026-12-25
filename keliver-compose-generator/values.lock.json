@@ -9021,6 +9021,16 @@
         "1": "96dd3f359ae55a3e02d1332f72750185eb93abf83abe3c72e365757b036072b5"
       }
     },
+    "transformed-text": {
+      "version": 1,
+      "versions": {
+        "1": 7
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/TransformedTextWire.kt",
+      "goldens": {
+        "1": "14a779294adfdb2171d9b7b0e6d1acc4c48822464ed463df5cac74881fb2ee3a"
+      }
+    },
     "window-insets": {
       "version": 1,
       "versions": {

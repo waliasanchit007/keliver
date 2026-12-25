@@ -223,6 +223,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBasicText
     abstract fun value(kotlin/String?) // dev.keliver.compose.core.widget/GenBasicTextField1.value|value(kotlin.String?){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenBasicTextField1.valueAnswered|valueAnswered(kotlin.Int){}[0]
     abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenBasicTextField1.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
+    abstract fun visualTransformationResult(dev.keliver.compose.wire/TransformedTextWire?) // dev.keliver.compose.core.widget/GenBasicTextField1.visualTransformationResult|visualTransformationResult(dev.keliver.compose.wire.TransformedTextWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBasicTextField2 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenBasicTextField2|null[0]
@@ -258,6 +259,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBasicText
     abstract fun value(dev.keliver.compose.wire/TextFieldValueWire?) // dev.keliver.compose.core.widget/GenBasicTextField3.value|value(dev.keliver.compose.wire.TextFieldValueWire?){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenBasicTextField3.valueAnswered|valueAnswered(kotlin.Int){}[0]
     abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenBasicTextField3.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
+    abstract fun visualTransformationResult(dev.keliver.compose.wire/TransformedTextWire?) // dev.keliver.compose.core.widget/GenBasicTextField3.visualTransformationResult|visualTransformationResult(dev.keliver.compose.wire.TransformedTextWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBottomAppBar1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenBottomAppBar1|null[0]
@@ -1375,6 +1377,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedT
     abstract fun value(kotlin/String?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.value|value(kotlin.String?){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenOutlinedTextField2.valueAnswered|valueAnswered(kotlin.Int){}[0]
     abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
+    abstract fun visualTransformationResult(dev.keliver.compose.wire/TransformedTextWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.visualTransformationResult|visualTransformationResult(dev.keliver.compose.wire.TransformedTextWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedTextField3 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenOutlinedTextField3|null[0]
@@ -1417,6 +1420,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedT
     abstract fun value(dev.keliver.compose.wire/TextFieldValueWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField3.value|value(dev.keliver.compose.wire.TextFieldValueWire?){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenOutlinedTextField3.valueAnswered|valueAnswered(kotlin.Int){}[0]
     abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField3.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
+    abstract fun visualTransformationResult(dev.keliver.compose.wire/TransformedTextWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField3.visualTransformationResult|visualTransformationResult(dev.keliver.compose.wire.TransformedTextWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPermanentDrawerSheet1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1|null[0]
@@ -2042,6 +2046,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTextField
     abstract fun value(kotlin/String?) // dev.keliver.compose.core.widget/GenTextField2.value|value(kotlin.String?){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenTextField2.valueAnswered|valueAnswered(kotlin.Int){}[0]
     abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenTextField2.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
+    abstract fun visualTransformationResult(dev.keliver.compose.wire/TransformedTextWire?) // dev.keliver.compose.core.widget/GenTextField2.visualTransformationResult|visualTransformationResult(dev.keliver.compose.wire.TransformedTextWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTextField3 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenTextField3|null[0]
@@ -2084,6 +2089,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTextField
     abstract fun value(dev.keliver.compose.wire/TextFieldValueWire?) // dev.keliver.compose.core.widget/GenTextField3.value|value(dev.keliver.compose.wire.TextFieldValueWire?){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenTextField3.valueAnswered|valueAnswered(kotlin.Int){}[0]
     abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenTextField3.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
+    abstract fun visualTransformationResult(dev.keliver.compose.wire/TransformedTextWire?) // dev.keliver.compose.core.widget/GenTextField3.visualTransformationResult|visualTransformationResult(dev.keliver.compose.wire.TransformedTextWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTopAppBar1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenTopAppBar1|null[0]

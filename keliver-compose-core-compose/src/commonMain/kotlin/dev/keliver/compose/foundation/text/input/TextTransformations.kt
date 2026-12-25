@@ -27,7 +27,7 @@ import dev.keliver.compose.KeliverErrorStub
 private const val INPUT =
   "Keliver: an InputTransformation runs on every keystroke, inside the host's edit, and the guest answers a message later. Leave it out and filter in the guest: `onValueChange = { text = it.filter(Char::isDigit).take(4) }`; for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd."
 private const val OUTPUT =
-  "Keliver: an OutputTransformation runs every time the host draws the text, and the guest answers a message later. Leave it out and format the text in the guest: in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd."
+  "Keliver: an OutputTransformation runs every time the host draws the text, and the guest answers a message later. Leave it out: use a field that takes a value and an onValueChange, and give it a VisualTransformation of your own."
 
 /** Compose's `InputTransformation`, which a guest cannot make (docs/COMPOSE_GENERATOR_DESIGN.md §30). */
 public class InputTransformation private constructor() {

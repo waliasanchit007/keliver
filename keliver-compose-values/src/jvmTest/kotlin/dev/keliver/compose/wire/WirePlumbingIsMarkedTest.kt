@@ -70,6 +70,7 @@ class WirePlumbingIsMarkedTest {
     "RemoteReport",
     "ScrollStateWire",
     "TextFieldValueWire",
+    "TransformedTextWire",
   )
 
   /** The public types in [text] whose name says plumbing, with whether each is marked. */

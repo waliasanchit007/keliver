@@ -12872,8 +12872,7 @@
     },
     "androidx.compose.ui.text.input.OffsetMapping": {
       "kind": "call-record",
-      "guest": "dev.keliver.calls.compose.ui.text.input.OffsetMapping",
-      "import": "dev.keliver.calls.compose.ui.text.input.OffsetMapping",
+      "guest": "dev.keliver.compose.ui.text.input.OffsetMapping",
       "interface": true,
       "producers": [
         {
@@ -12886,8 +12885,7 @@
     },
     "androidx.compose.ui.text.input.PasswordVisualTransformation": {
       "kind": "call-record",
-      "guest": "dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation",
-      "import": "dev.keliver.compose.ui.text.input.PasswordVisualTransformation",
+      "guest": "dev.keliver.compose.ui.text.input.PasswordVisualTransformation",
       "interface": false,
       "producers": [
         {
@@ -13111,8 +13109,7 @@
     },
     "androidx.compose.ui.text.input.TransformedText": {
       "kind": "call-record",
-      "guest": "dev.keliver.calls.compose.ui.text.input.TransformedText",
-      "import": "dev.keliver.calls.compose.ui.text.input.TransformedText",
+      "guest": "dev.keliver.compose.ui.text.input.TransformedText",
       "interface": false,
       "producers": [
         {
@@ -13151,8 +13148,7 @@
     },
     "androidx.compose.ui.text.input.VisualTransformation": {
       "kind": "call-record",
-      "guest": "dev.keliver.calls.compose.ui.text.input.VisualTransformation",
-      "import": "dev.keliver.compose.ui.text.input.VisualTransformation",
+      "guest": "dev.keliver.compose.ui.text.input.VisualTransformation",
       "interface": true,
       "producers": [
         {
