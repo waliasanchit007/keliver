@@ -575,6 +575,9 @@ printf 'sdk.dir=%s\n' "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android
     --api-base-url "https://$HOST_ADDR:8443/api" ) > "$EV/w2-embed-scaffold.log" 2>&1 \
   && ok "W2: keliver-new-production-host.sh --embed ($PROD_WHICH) wrote keliver-host/ into the existing app (HostHttp to https://$HOST_ADDR:8443/api)" \
   || { bad "W2: --embed failed"; cat "$EV/w2-embed-scaffold.log"; }
+# The app names its links' scheme (KeliverRoute.from's allowedSchemes); a host from tools 0.3.18 or earlier takes none.
+find "$EMB_APP/keliver-host/src/main/kotlin" -name KeliverRoute.kt -exec cat {} + | grep -q 'allowedSchemes: Set<String>' \
+  || find "$EMB_APP/app/src/main/java" -name MainActivity.kt -exec sed -i.bak 's/setOf("tab"), allowedSchemes = setOf("existing"))/setOf("tab"))/' {} +
 # W7: on a phone, the fixture's debug and R8 release builds trust the CA themselves
 # (a release build is not debuggable, so the CA goes in its own source set too).
 if [ "$DEVICE_KIND" = physical ]; then

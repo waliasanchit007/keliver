@@ -15,6 +15,8 @@
 # store lookup never reaches a real store. The dummy private key is never
 # printed and exists only to prove it is refused.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 # KELIVER_PRODUCTION_HOST_SCAFFOLD runs a PACKAGED copy instead (bin/ of an
 # unpacked tools bundle), which finds its templates at bin/../templates.
@@ -22,6 +24,8 @@ SCAFFOLD="${KELIVER_PRODUCTION_HOST_SCAFFOLD:-$ROOT/scripts/keliver-new-producti
 . "$ROOT/scripts/keliver-test-isolation-guard.sh"
 DISP="$(keliver_make_run_dir "${1:?usage: $0 <disposable-parent> [--build]}" prod-host)" || exit $?
 BUILD=0; [ "${2:-}" = "--build" ] && BUILD=1
+# As KELIVER_HOST_MANIFEST_WRITE=1: rewrites the 0.4.1 manifests (scripts/fixtures/host-0.4.1/README.md).
+[ "${2:-}" = "--write-manifests" ] && KELIVER_HOST_MANIFEST_WRITE=1
 pass=0; fail=0
 echo "scaffolder: $SCAFFOLD"
 ok()  { printf '  PASS  %s\n' "$1"; pass=$((pass+1)); }
@@ -53,7 +57,7 @@ refuses() { # <label> <expected message fragment> <args...>
   before="$(snapshot "$APP")"
   out="$( cd "$APP" && "$SCAFFOLD" "$@" 2>&1 )"; rc=$?
   after="$(snapshot "$APP")"
-  if [ "$rc" != 0 ] && printf '%s' "$out" | grep -q -- "$want" && [ "$before" = "$after" ]; then
+  if [ "$rc" != 0 ] && printf '%s' "$out" | grepq -q -- "$want" && [ "$before" = "$after" ]; then
     ok "refuses $label, and the app is byte-identical"
   else
     bad "$label: rc=$rc, changed=$([ "$before" = "$after" ] && echo no || echo YES), output: $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
@@ -98,7 +102,7 @@ refuses "a keliver.portal.json without appRuntime (L3)" "names no appRuntime.kel
 printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "widgetVersion": 1, "keliverVersion": " " } }\n' > "$APP/keliver.portal.json"
 refuses "an empty appRuntime.keliverVersion (L3)" "names no appRuntime.keliverVersion" --bundle-server "$SERVER" --public-key-file "$KEY"
 out="$( cd "$APP" && KELIVER_HOST_KELIVER_VERSION=0.4.1 "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && printf '%s' "$out" | grep -q "^  Keliver          0.4.1 (the 0.4 line: app.cash.zipline 1.22.0, Kotlin 2.2.0, AGP 8.12.0, compileSdk 35)$" \
+[ "$rc" = 0 ] && printf '%s' "$out" | grepq -q "^  Keliver          0.4.1 (the 0.4 line: app.cash.zipline 1.22.0, Kotlin 2.2.0, AGP 8.12.0, compileSdk 35)$" \
   && ok "L3: KELIVER_HOST_KELIVER_VERSION stands in for a missing appRuntime.keliverVersion, and the summary names the version and its line" \
   || bad "L3: KELIVER_HOST_KELIVER_VERSION without appRuntime (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
 rm -rf "$APP/host-android"; cp "$DISP/portal.json.good" "$APP/keliver.portal.json"
@@ -112,7 +116,7 @@ rm "$APP/src/jsMain/kotlin/screens/other.kt"
 echo "=== a successful scaffold (the key from the store, by default)"
 out="$( cd "$APP" && "$SCAFFOLD" --bundle-server "$SERVER" --api-base-url "https://api.example.com/v1" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && ok "scaffolded (exit 0)" || { bad "scaffold failed: $out"; }
-printf '%s' "$out" | grep -q "matches this app's store" && ok "the key was checked against this app's store" || bad "no store match in: $out"
+printf '%s' "$out" | grepq -q "matches this app's store" && ok "the key was checked against this app's store" || bad "no store match in: $out"
 H="$APP/host-android"
 missing=0
 for f in settings.gradle build.gradle gradle.properties .gitignore src/main/AndroidManifest.xml \
@@ -140,7 +144,7 @@ grep -q "applicationId 'com.example.demo.host'" "$H/build.gradle" && grep -q "na
   && ok "package and application id default to <app package>.host" || bad "package/application id"
 grep -q "^keliver.bundleServer=$SERVER$" "$H/gradle.properties" && grep -q "^keliver.apiBaseUrl=https://api.example.com/v1$" "$H/gradle.properties" \
   && ok "the servers are recorded in gradle.properties" || bad "gradle.properties servers"
-grep -v '^[[:space:]]*//' "$H/settings.gradle" "$H/build.gradle" | grep -q "mavenLocal\|includeBuild\|project(\|maven {" && bad "the host build reaches beyond Maven Central/Google" \
+grep -v '^[[:space:]]*//' "$H/settings.gradle" "$H/build.gradle" | grepq -q "mavenLocal\|includeBuild\|project(\|maven {" && bad "the host build reaches beyond Maven Central/Google" \
   || ok "the host build uses only Maven Central, Google and the plugin portal"
 grep -q "NO_SIGNATURE_CHECKS\|DevelopmentUnsigned\|10\.0\.2\.2\|http-replay" "$H"/src/main/kotlin/com/example/demo/host/*.kt \
   && bad "the host sources carry a development path, an emulator address or the replay fixture" \
@@ -159,17 +163,33 @@ grep -q 'android:name=".HostApp"' "$H/src/main/AndroidManifest.xml" \
   || bad "W2: the host is not owned by the Application"
 # M3: the code load starts at host start (right after the lookup), not at the first screen.
 # (A PARALLEL start's state waits for its lookup; its code load starts there all the same.)
-grep -A2 '^    if (!held) makeTheHosts()$' "$M" | grep -q '^    app.start()$' \
+grep -A2 '^    if (!held) makeTheHosts()$' "$M" | grepq -q '^    app.start()$' \
   && ok "M3: the code load starts when the host starts, not when the first screen asks" \
   || bad "M3: the host does not start the code load at host start"
 grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code == 404' "$M" \
-  && grep -q 'ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine)' "$M" \
+  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine, audience = audience)' "$M" \
   && ok "the lookup reads bundles/index.json, pins the manifest's sha256, and falls back only on a 404" \
   || bad "the host does not look up through bundles/index.json"
+# What the bundle server may send: every Zipline download goes through the bounded client (bytes after gzip), and the
+# shared pinning client holds each to its time and a manifest to less.
+! grep -q 'asZiplineHttpClient' "$M" && [ "$(grep -c 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), ' "$M")" = 4 ] \
+  && grep -q 'if (now > maxBytes) throw IOException(tooLarge(url, maxBytes))' "${M%/*}/BundleDownloads.kt" \
+  && grep -q 'if (arriving?.add(now - held) == false) throw IOException(loadTooLarge(url))' "${M%/*}/BundleDownloads.kt" \
+  && grep -q 'withTimeoutOrNull(budget) { counted(url, requestHeaders) }' "${M%/*}/BundleIndex.kt" \
+  && grep -q '^internal const val MAX_DOWNLOAD_BYTES = 8L shl 20$' "${M%/*}/BundleIndex.kt" && grep -q '^internal const val MAX_LOAD_BYTES = 16L shl 20$' "${M%/*}/BundleIndex.kt" \
+  && grep -q '^    if (fallback != null) ziplineHttp.limitLoad()$' "$M" && grep -q '^        ziplineHttp.pinFallback(fallback)$' "$M" &&grep -q '^            ziplineHttp.loadDone()$' "$M" \
+  && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "${M%/*}/BundleIndex.kt" \
+  && [ -f "$H/src/test/kotlin/com/example/demo/host/BundleDownloadsTest.kt" ] \
+  && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \
+  || bad "a bundle's downloads are not bounded"
+# What it sent is parsed in one place only, after its depth was checked: a parser may recurse once per level.
+grep -A1 '^  jsonDepthProblem(json)?.let { throw IOException(it) }$' "${M%/*}/BundleIndex.kt" | grepq -q '^  return Json.parseToJsonElement(json)$' \
+  && [ "$(cat "${M%/*}"/*.kt | grep -c 'parseToJsonElement')" = 1 ] && grep -q 'val path = parseServed(body)' "$M" \
+  && ok "an index or manifest nested too deep is refused before it is parsed" || bad "the bundle server's JSON is parsed at any depth"
 # W4.2: the rollback floor is read per key, guards the network load and the cache
 # start, and rises only from a verified successful load.
-grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine)' "$M" \
-  && grep -q 'ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), lastGood, null, floor, crash, hostEngine)' "$M" \
+grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M" \
+  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), lastGood, null, floor, crash, hostEngine, audience = audience)' "$M" \
   && grep -q 'putLong(floorKey(it), sequence)' "$M" && grep -q 'prefs.raiseFloor(floorNames, sequence)' "$M" \
   && grep -q 'edit().apply { lower.forEach { putLong(floorKey(it), sequence) } }.commit()' "$M" \
   && grep -q 'floorAcross(cacheNames.map { floor(it) })' "$M" && grep -q 'val floor = { prefs.floor(floorNames) }' "$M" \
@@ -177,9 +197,41 @@ grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(f
   && grep -q 'manifestSequence(manifest.metadata)' "$M" && grep -q 'sequence?.let(onSequence)' "$M" \
   && ok "W4.2: the rollback floor guards the network load, the cache start and its network fallback, and rises (committed) after a load" \
   || bad "W4.2: the rollback floor is not wired"
+# Which signed bundles this build is for: its lowest sequence and channel (keliver.minSequence, keliver.channel) and the
+# signed keliver.channel and keliver.requires, on the network, a cache start and the kept copy; refused is unloadable.
+B="${M%/*}/BundleIndex.kt"
+grep -q '^keliver.minSequence=$' "$H/gradle.properties" && grep -q "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', " "$H/build.gradle" \
+  && [ "$(grep -c "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', '0L'" "$H/build.gradle")" = 1 ] \
+  && grep -q 'minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,' "$M" \
+  && grep -q 'private val audience = BundleAudience(config.channel, config.minSequence)' "$M" \
+  && [ "$(grep -c 'audienceProblem(manifestMetadata(' "$B")" = 3 ] && grep -q '  ?: audienceProblem(metadata, audience)' "$B" \
+  && grep -q '"channel refused:" in reason || "requires refused:" in reason' "$M" \
+  && ok "the build's lowest sequence, the signed channel and the signed requirements are held to on every path" \
+  || bad "the build's lowest sequence, the signed channel or the signed requirements are not wired"
+grep -q 'keliver.minSequence is 0 (gradle.properties)' "$H/build.gradle" && grep -q 'dependsOn checkReleaseUrls, sayMinSequence }$' "$H/build.gradle" \
+  && grep -q 'did you mean keliver.minSequence?' "$H/build.gradle" \
+  && grep -q '^echo "  before each store release: keliver.minSequence in host-android/gradle.properties = ' "$SCAFFOLD" \
+  && ok "each non-debug build says its lowest sequence and warns at 0; a misspelled name is refused; the next steps name it" \
+  || bad "a lowest sequence of 0 is silent"
+# The guest's database is out of the app's backups, with one switch.
+grep -q '^keliver.backupGuestDatabase=$' "$H/gradle.properties" \
+  && grep -q "buildConfigField 'boolean', 'KELIVER_BACKUP_GUEST_DATABASE', backupGuestDatabase ?: 'false'" "$H/build.gradle" \
+  && grep -q 'notBackedUp = File(context.noBackupFilesDir, "keliver/portal-app.db"),' "${M%/*}/AndroidSqlHost.kt" \
+  && grep -q 'backUp = BuildConfig.KELIVER_BACKUP_GUEST_DATABASE,' "${M%/*}/AndroidSqlHost.kt" \
+  && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestDatabaseTest.kt" ] \
+  && ok "the guest's database is kept out of backups unless keliver.backupGuestDatabase says otherwise; its tests are scaffolded" \
+  || bad "the guest's database is not kept out of backups"
+# A release log names a guest's exception, never its text or its stack; a refused bundle's category; and no URL or
+# server's answer: KeliverHost.kt logs through its own Log, never android.util.Log.
+grep -q '^  private fun line(text: String) = urlsForLog(text, BuildConfig.DEBUG)$' "$M" && ! grep -q '^import android.util.Log$' "$M" \
+  && grep -q 'logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))' "$M" \
+  && grep -q 'Log.e(TAG, "cached bundle refused: ${refusalForLog(problem, BuildConfig.DEBUG)}")' "$M" \
+  && [ "$(grep -c 'logFailure("' "$M")" = 2 ] && grep -q 'if (BuildConfig.DEBUG) Log.e(TAG, text, exception) else Log.e(TAG, text)' "$M" \
+  && ! grep -qE 'Log\.[a-z]\(.*exception\.message|did not load \(\$reason\)|threw: \$\{it\.message\}' "$M" \
+  && ok "a release build's log names an exception's class only" || bad "a release build's log can carry an exception's text"
 # B4: the bridge check runs where the floor's does: on the cache start (the network load's is
 # inside ManifestPinningHttpClient, in BundleIndex.kt), and a refused manifest is unloadable.
-grep -A16 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
   && grep -q 'manifestBridgeProblem(metadata\[BRIDGES_METADATA_KEY\], bridges)' "$(dirname "$M")/BundleIndex.kt" \
   && grep -q '"bridge refused:" in reason' "$M" \
   && grep -q 'manifestBridgeProblem(manifestBridges(json), bridges())' "$(dirname "$M")/BundleIndex.kt" \
@@ -193,12 +245,12 @@ grep -q '  bridges: List<KeliverBridgeBinding> = emptyList(),' "$M" && grep -q '
   && grep -q 'private val servedBridges: Map<String, HostBridge> = servedBridgesOf(config.bridges.map { it.declared })' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -cE 'HostFacts\(.*, servedBridges[,)]' "$M")" ] \
   && [ "$(grep -c 'ManifestPinningHttpClient(' "$M")" = "$(grep -c 'ManifestPinningHttpClient(.*) { servedBridges }' "$M")" ] \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine)' "$M")" ] \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M")" ] \
   && ! grep -q 'ServedBridges' "$M" "$(dirname "$M")/BundleIndex.kt" \
-  && grep -A10 'override suspend fun bindServices' "$M" | grep -q 'bindAppBridges(config.bridges, bridgeBinds, ::bridgeDebugLog, { load?.isCancelled == true })' \
-  && grep -A10 'override suspend fun bindServices' "$M" | grep -q 'KeliverBridgeScope(zipline, main, ::bridgeDebugLog)' \
+  && grep -A10 'override suspend fun bindServices' "$M" | grepq -q 'bindAppBridges(config.bridges, bridgeBinds, ::bridgeDebugLog, { load?.isCancelled == true })' \
+  && grep -A10 'override suspend fun bindServices' "$M" | grepq -q 'KeliverBridgeScope(zipline, main, ::bridgeDebugLog)' \
   && [ "$(grep -A12 'override suspend fun bindServices' "$M" | grep -n 'bindAppBridges' | cut -d: -f1)" -lt "$(grep -A12 'override suspend fun bindServices' "$M" | grep -n 'zipline.bind<HostSqlDriver>' | cut -d: -f1)" ] \
-  && grep -A1 'override fun bindService(name: String, service: ZiplineService) {' "$M" | grep -q 'if (fence.live) bridgeBinds.bound(name)' \
+  && grep -A1 'override fun bindService(name: String, service: ZiplineService) {' "$M" | grepq -q 'if (fence.live) bridgeBinds.bound(name)' \
   && grep -q '    val bridgeBinds = BridgeBindRecorder()' "$M" \
   && grep -q 'if (BuildConfig.DEBUG) Log.w(TAG, "bridge: $message")' "$M" \
   && [ -f "$(dirname "$M")/Bridges.kt" ] && grep -q 'internal fun bindAppBridges(' "$(dirname "$M")/Bridges.kt" \
@@ -208,7 +260,7 @@ grep -q '  bridges: List<KeliverBridgeBinding> = emptyList(),' "$M" && grep -q '
 # NF4: the app's declared first requests go out from run() (the Application's start), through the
 # one HostHttp every app binds.
 grep -q 'if (apiBase != null) hostHttp(okhttp, apiBase).startPrefetch(scope)' "$M" \
-  && grep -A16 'override suspend fun bindServices' "$M" | grep -q 'val hostHttp = hostHttp(okhttp, apiBase)' \
+  && grep -A16 'override suspend fun bindServices' "$M" | grepq -q 'val hostHttp = hostHttp(okhttp, apiBase)' \
   && grep -q 'prefetch: List<KeliverPrefetch> = emptyList(),' "$M" \
   && [ -f "$(dirname "$M")/HostPrefetch.kt" ] && [ -f "$H/src/test/kotlin/com/example/demo/host/HostPrefetchTest.kt" ] \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/HostPrefetchRaceTest.kt" ] \
@@ -261,7 +313,7 @@ grep -q 'nothingCached, deadline, { SystemClock.elapsedRealtime() }, { Thread.sl
   && grep -q 'onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })' "$M" \
   && [ "$(grep -c 'facts) { recordStartOverride' "$M")" = 0 ] \
   && grep -q 'lookupAgainAfter(nothingCached, deadline - now(), askedAgain = asked - 1) ?: throw e' "${M%/*}/StartPolicy.kt" \
-  && grep -A6 '^  fun screenShown() {' "$M" | grep -q '(mutableState.value as? KeliverHostState.Unavailable)?.canTryAgain == true) start()' \
+  && grep -A6 '^  fun screenShown() {' "$M" | grepq -q '(mutableState.value as? KeliverHostState.Unavailable)?.canTryAgain == true) start()' \
   && grep -q 'val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"$' "$M" && grep -q 'scope.launch { tryNotLoadedAgain() }' "$M" \
   && grep -q 'val tryAgain = if (state.canTryAgain) ({ host.start() }) else null' "$S" \
   && grep -q 'TextButton(onClick = tryAgain) { Text(text = "Try again") }' "$S" \
@@ -287,7 +339,10 @@ grep -q 'fun launchRoute(route: String, screen: KeliverScreenHost): ZiplineTreeh
   && grep -q 'onClose ?: { activity?.finish() }' "$S" && grep -q 'host.launch(app, treehouseApp, route) { closer.ask() })$' "$S" \
   && grep -q 'DisposableEffect(closer) { onDispose { closer.gone() } }' "$S" && [ -f "$H/src/test/kotlin/com/example/demo/host/ScreenCloseTest.kt" ] \
   && grep -q 'override fun onNewIntent(intent: Intent)' "$H/src/main/kotlin/com/example/demo/host/MainActivity.kt" \
+  && [ "$(grep -c 'dataString, ROUTE_QUERY_KEYS, ROUTE_SCHEMES, ROUTE_HOSTS)' "$H/src/main/kotlin/com/example/demo/host/MainActivity.kt")" = 2 ] \
+  && [ "$(grep -c 'val ROUTE_[A-Z_]*: Set<String> = emptySet()' "$H/src/main/kotlin/com/example/demo/host/MainActivity.kt")" = 3 ] \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/KeliverRouteTest.kt" ] \
+  && grep -q '^    if (BuildConfig.DEBUG) KeliverRoute.onDropped = { Log.w(TAG, it) }$' "$M" \
   && ok "host kit: routes (allowed query keys only, a new route relaunches, older guests still open) and close" \
   || bad "host kit: routes and close are not wired"
 # Zipline matches launchRoute by its signature, parameter types' packages included: the guest
@@ -410,7 +465,7 @@ grep -q 'android:scheme="keliver-com.example.demo"' "$D/AndroidManifest.xml" 2>/
 # W4.5: constraints are checked against this install's id, the build's versionCode and the floor.
 grep -q 'HostFacts(prefs.installId(), config.hostVersion ?: appVersionCode(), floor(), servedBridges, setAside = crash.setAside(), engine = hostEngine)' "$M" && grep -q 'facts = facts' "$M" \
   && grep -q 'longVersionCode' "$M" \
-  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")' "$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt" \
+  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose", "requires")' "$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt" \
   && ok "W4.5: the lookup checks rollout and host-version constraints (install id, versionCode, floor)" || bad "W4.5: constraints are not wired"
 # MS4-23: the generated-API gate. Every lookup reads the levels the line's HostFeatures.kt declares (HostFacts'
 # default), and the network load, the kept copy and the cache start refuse a manifest needing more (compose-missing).
@@ -418,7 +473,7 @@ B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"
 grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$B" \
   && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$B" \
   && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$B")" = 2 ] \
-  && grep -A18 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
   && grep -q 'manifestComposeProblem(metadata\[COMPOSE_METADATA_KEY\], compose, legacy)' "$B" \
   && grep -q '"compose refused" in d -> "compose-missing"' "$B" \
   && grep -q '"compose refused:" in reason' "$M" \
@@ -429,10 +484,10 @@ grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$B" \
 B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"
 grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -c 'engine = hostEngine)' "$M")" ] \
-  && [ "$(grep -c 'ManifestPinningHttpClient(okhttp' "$M")" = "$(grep -c 'crash, hostEngine) { servedBridges }' "$M")" ] \
+  && [ "$(grep -c 'ManifestPinningHttpClient(Bounded' "$M")" = "$(grep -c 'crash, hostEngine, audience = audience) { servedBridges }' "$M")" ] \
   && ! grep -q 'AcceptCachedBundle(floor, crash, servedBridges)' "$M" \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine)' "$M")" ] \
-  && grep -A16 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M")" ] \
+  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$B" \
   && [ "$(grep -c 'engineProblem(manifestEngine(' "$B")" = 3 ] \
   && grep -q '"engine refused:" in reason' "$M" \
@@ -441,10 +496,10 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
 # NF2 (M1): a cache another engine left (an app update that switched engine) is nothing cached, so the
 # start policy cannot pick a cache-first or parallel start from it; nor does crash rollback go back
 # to a kept bundle for another engine. lastGood is recorded with the engine that loaded it.
-grep -A4 'val lastGood = lastGoodForEngine(' "$M" | grep -q 'prefs.stringOrNull(lastGoodEngineKey(cacheName))' \
+grep -A5 'val lastGood = lastGoodForMinimum(' "$M" | grepq -q 'prefs.stringOrNull(lastGoodEngineKey(cacheName))' \
   && [ "$(grep -c 'getString(lastGoodKey(cacheName)' "$M")" = 1 ] \
   && grep -q 'putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)' "$M" \
-  && [ "$(grep -c 'crash.rollbackTo(' "$M")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine)' "$M")" ] \
+  && [ "$(grep -c 'crash.rollbackTo(' "$M")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine, audience)' "$M")" ] \
   && ok "NF2: a last good or kept bundle for another engine is nothing cached (network-first), and lastGood records its engine" \
   || bad "NF2: the start still counts another engine's cache"
 # WS6: crash rollback. The ledger (CrashRollback.kt) and its JVM tests are scaffolded; the trial
@@ -458,8 +513,8 @@ grep -A4 'val lastGood = lastGoodForEngine(' "$M" | grep -q 'prefs.stringOrNull(
 C="${M%/*}/CrashRollback.kt"
 [ -f "$C" ] && [ -f "$H/src/test/kotlin/com/example/demo/host/CrashRollbackTest.kt" ] \
   && grep -q 'override fun manifestReady(manifest: ZiplineManifest)' "$M" && grep -q 'onReady = { sequence -> crash.loadStarting(sequence) }' "$M" \
-  && grep -A3 'if (progress.moduleLoadStart()) {' "$M" | grep -q 'fence.codeStarts(mark = { onReady(s) }' \
-  && grep -A4 'fun codeStarts(mark: () -> Unit, unmark: () -> Unit) {' "${M%/*}/StartPolicy.kt" | grep -q 'Mode.LIVE -> mark()' \
+  && grep -A3 'if (progress.moduleLoadStart()) {' "$M" | grepq -q 'fence.codeStarts(mark = { onReady(s) }' \
+  && grep -A4 'fun codeStarts(mark: () -> Unit, unmark: () -> Unit) {' "${M%/*}/StartPolicy.kt" | grepq -q 'Mode.LIVE -> mark()' \
   && grep -q 'override fun downloadFailed(url: String, exception: Exception, startValue: Any?) = progress.downloadFailed()' "$M" \
   && grep -q 'val theBundles = progress.failureIsTheBundles(exception) { it is java.io.IOException }' "$M" \
   && grep -q 'crash.loadFailed(sequence, theBundles)' "$M" \
@@ -491,7 +546,7 @@ SP="${M%/*}/StartPolicy.kt"
 [ -f "$SP" ] && [ -f "$H/src/test/kotlin/com/example/demo/host/StartPolicyTest.kt" ] \
   && grep -q '^val DEFAULT_START_POLICY: KeliverStartPolicy = KeliverStartPolicy.PARALLEL$' "$SP" \
   && grep -q 'mode == Mode.DROPPED && exception is IllegalStateException && exception.message == ZIPLINE_CLOSED' "$SP" \
-  && grep -A2 'override fun uncaughtException(exception: Throwable) {' "$M" | grep -q '    if (fence.isLateClose(exception)) {' \
+  && grep -A2 'override fun uncaughtException(exception: Throwable) {' "$M" | grepq -q '    if (fence.isLateClose(exception)) {' \
   && grep -q '^keliver.startPolicy=$' "$H/gradle.properties" \
   && grep -q '^keliver.startPolicyOverride=$' "$H/gradle.properties" \
   && grep -q "buildConfigField 'String', 'KELIVER_START_POLICY'" "$H/build.gradle" \
@@ -502,9 +557,9 @@ SP="${M%/*}/StartPolicy.kt"
   && grep -q 'Log.i(TAG, choice.logLine(policy))' "$M" \
   && [ "$(grep -c 'recordStartOverride(.*, it)' "$M")" -ge 3 ] \
   && grep -q '          held.drop()' "$M" \
-  && grep -q 'val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), lastGood, recordedSha256, floor, crash, hostEngine) { servedBridges }' "$M" \
+  && grep -q 'val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), lastGood, recordedSha256, floor, crash, hostEngine, audience = audience) { servedBridges }' "$M" \
   && grep -q 'afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)' "$M" \
-  && grep -A1 'held.retryFromNetwork(retryAfterShownCache(step, latest?.manifestUrl, latest?.manifestSha256))' "$M" | grep -q '          held.show()' \
+  && grep -A1 'held.retryFromNetwork(retryAfterShownCache(step, latest?.manifestUrl, latest?.manifestSha256))' "$M" | grepq -q '          held.show()' \
   && grep -q '      } else if (retryFromNetwork != null && step !is CrashStep.SetAside) {' "$M" \
   && grep -q 'val fence = LoadFence(held, { block -> scope.launch { block() } }, besideALiveApp = held && besideALiveApp)' "$M" \
   && grep -q '    fence.run { onUncaught(count(CrashKind.EXCEPTION)) }' "$M" \
@@ -540,16 +595,16 @@ K="${M%/*}"
   && grep -q '    val spec = object : KeliverSpec<PortalPresenter>() {' "$M" && ! grep -q 'TreehouseApp.Spec<' "$M" \
   && grep -q '      backEnabled = !hidden,' "$K/KeliverScreen.kt" && ! grep -q 'composeui.TreehouseContent' "$K/KeliverScreen.kt" \
   && grep -q '    val release = loadedRelease(manifest)' "$M" && grep -q '      manifestUrl?.let { onLoaded(it, release) }' "$M" \
-  && grep -A1 '            .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)' "$M" | grep -q '^            .commit()$' \
+  && grep -A1 '            .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)' "$M" | grepq -q '^            .commit()$' \
   && grep -q 'putLong(lastGoodSequenceKey(cacheName), release.sequence)' "$M" \
   && ok "NF5 H0: the 0.4 line's KeliverLine.kt and HostFeatures.kt (none declared, none handed over), with the host features' test; the swap's hidden app with backEnabled = false; the last good record with the release's sequence and module digest, committed" \
   || bad "NF5 H0: host features, the line's KeliverLine.kt, the hidden app's back or the last good record"
 refuses "a second run over an existing host-android" "already exists" --bundle-server "$SERVER" --public-key-file "$KEY"
-ls -a "$APP" | grep -q '^\.host-android\.' && bad "a staging directory was left behind" || ok "no staging directory left behind"
+ls -a "$APP" | grepq -q '^\.host-android\.' && bad "a staging directory was left behind" || ok "no staging directory left behind"
 # W4.4: --channel beta, over a removed host-android (the build below then builds a beta host).
 rm -rf "$H"
 out="$( cd "$APP" && "$SCAFFOLD" --bundle-server "$SERVER" --api-base-url "https://api.example.com/v1" --channel beta 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && grep -q '^keliver.channel=beta$' "$H/gradle.properties" && printf '%s' "$out" | grep -q 'channel          beta (and stable)' \
+[ "$rc" = 0 ] && grep -q '^keliver.channel=beta$' "$H/gradle.properties" && printf '%s' "$out" | grepq -q 'channel          beta (and stable)' \
   && ok "W4.4: --channel beta is recorded in gradle.properties" || bad "W4.4: --channel beta: rc=$rc"
 
 echo "=== --embed: the host as a library module in an existing app (W2)"
@@ -562,7 +617,7 @@ embed_refuses() { # <label> <expected> <args...>: refused, and neither app chang
   b1="$(snapshot "$APP")$(snapshot "$EX")"
   out="$( cd "$APP" && "$SCAFFOLD" "$@" 2>&1 )"; rc=$?
   b2="$(snapshot "$APP")$(snapshot "$EX")"
-  if [ "$rc" != 0 ] && printf '%s' "$out" | grep -q -- "$want" && [ "$b1" = "$b2" ]; then
+  if [ "$rc" != 0 ] && printf '%s' "$out" | grepq -q -- "$want" && [ "$b1" = "$b2" ]; then
     ok "--embed refuses $label; both apps byte-identical"
   else
     bad "--embed $label: rc=$rc, changed=$([ "$b1" = "$b2" ] && echo no || echo YES): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
@@ -577,9 +632,13 @@ embed_refuses "a malformed key" "not a 64-hex-digit" --embed --into "$EX" --bund
 out="$( cd "$APP" && "$SCAFFOLD" --embed --into "$EX" --bundle-server "$SERVER" --channel beta 2>&1 )"; rc=$?
 L="$EX/keliver-host"; LK="$L/src/main/kotlin/com/example/demo/host"
 [ "$rc" = 0 ] && [ -d "$L" ] && ok "--embed wrote $EX/keliver-host (exit 0)" || bad "--embed failed: rc=$rc $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
-printf '%s' "$out" | grep -q "include ':keliver-host'" && printf '%s' "$out" | grep -q "implementation project(':keliver-host')" \
-  && printf '%s' "$out" | grep -q "KeliverHost.create(this)" && ok "--embed prints the include, the dependency and the Application line" || bad "--embed's next steps"
-printf '%s' "$out" | grep -q "warning: no app.cash.zipline plugin" && printf '%s' "$out" | grep -q "warning: no Kotlin 2.2.0" \
+# Here-strings, not pipes: this output is long, and under pipefail a grep -q that finds its line first kills printf.
+grep -q "include ':keliver-host'" <<< "$out" && grep -q "implementation project(':keliver-host')" <<< "$out" \
+  && grep -q "KeliverHost.create(this)" <<< "$out" && ok "--embed prints the include, the dependency and the Application line" || bad "--embed's next steps"
+grep -q '^  before each store release: keliver.minSequence in keliver-host/keliver.properties = ' <<< "$out" && grep -q 'keliver.minSequence is 0 (keliver.properties)' "$L/build.gradle" \
+  && grep -q 'dependsOn checkReleaseUrls, sayMinSequence }$' "$L/build.gradle" && grep -q 'did you mean keliver.minSequence?' "$L/build.gradle" \
+  && ok "--embed's next steps name keliver.minSequence; each non-debug build says its lowest sequence, and a misspelled name is refused" || bad "--embed's lowest sequence is silent"
+grep -q "warning: no app.cash.zipline plugin" <<< "$out" && grep -q "warning: no Kotlin 2.2.0" <<< "$out" \
   && ok "--embed warns that the existing build declares no Zipline plugin and no Kotlin 2.2.0" || bad "--embed did not warn about the missing plugins"
 [ "$(cat "$EX/settings.gradle")" = "$(printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'")" ] \
   && ok "--embed edited none of the existing app's files" || bad "--embed changed the existing settings.gradle"
@@ -587,7 +646,10 @@ grep -q "id 'com.android.library'" "$L/build.gradle" && ! grep -q "applicationId
   && ! grep -q "<application" "$L/src/main/AndroidManifest.xml" && grep -q "android.permission.INTERNET" "$L/src/main/AndroidManifest.xml" \
   && ok "a library: com.android.library, no application id, no plugin versions, a manifest without <application>" || bad "the embedded module is not a plain library"
 grep -q '^keliver.bundleServer=http://10.0.2.2:8077$' "$L/keliver.properties" && grep -q '^keliver.channel=beta$' "$L/keliver.properties" \
-  && grep -q '^keliver.updates=$' "$L/keliver.properties" && grep -q "debug { buildConfigField 'String', 'KELIVER_UPDATES'" "$L/build.gradle" \
+  && grep -q '^keliver.updates=$' "$L/keliver.properties" \
+  && grep -q '^keliver.minSequence=$' "$L/keliver.properties" && grep -q "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', " "$L/build.gradle" \
+  && grep -q '^keliver.backupGuestDatabase=$' "$L/keliver.properties" && grep -q "'KELIVER_BACKUP_GUEST_DATABASE', backupGuestDatabase" "$L/build.gradle" \
+  && grep -q "debug { buildConfigField 'String', 'KELIVER_UPDATES'" "$L/build.gradle" \
   && ok "the settings are in keliver.properties (a subproject's gradle.properties is not read); updates by build type" || bad "keliver.properties"
 cmp -s <(tr -d '[:space:]' < "$KEY") <(tr -d '[:space:]' < "$L/src/main/assets/keliver/portal_ed25519.pub") \
   && ok "the key is the module's src/main/assets/keliver/portal_ed25519.pub" || bad "the embedded module's key"
@@ -597,6 +659,22 @@ grep -q "KELIVER_PUBLIC_KEY_HEX'.*portalKeyLines\[0\]" "$L/build.gradle" && grep
   && ! grep -q 'assets.open' "$LK/KeliverHost.kt" \
   && ok "the host trusts the checked key compiled into BuildConfig, never the merged assets (another asset of that name cannot replace it)" \
   || bad "the host still reads its key from the merged assets"
+# The development store's key for DEBUG builds: an optional file outside assets, its BuildConfig
+# fields inside the debug build type alone. (--build below checks what a release holds.)
+debug_key_wired() { # <build.gradle>
+  grep -q "^def debugPortalKey = file('src/debug/keliver/portal_ed25519.pub')$" "$1" \
+    && sed -n '/^  buildTypes {$/,/^  buildFeatures/p' "$1" | sed -n '/^    debug {/,/^    }$/p' > "$DISP/debug-type.txt" \
+    && grep -q "'KELIVER_PUBLIC_KEY_HEX', .*debugKeyLines\[0\]" "$DISP/debug-type.txt" \
+    && grep -q "'KELIVER_NEXT_PUBLIC_KEY_HEX', .*debugKeyLines\[1\]" "$DISP/debug-type.txt" \
+    && [ "$(grep -c "buildConfigField .*debugKeyLines" "$1")" = 2 ] \
+    && grep -q "buildConfigField 'boolean', 'KELIVER_DEBUG_KEY', 'false'" "$1" \
+    && grep -q "inputs.files(debugPortalKey)" "$1"
+}
+debug_key_wired "$H/build.gradle" && debug_key_wired "$L/build.gradle" \
+  && [ ! -e "$H/src/debug/keliver" ] && [ ! -e "$L/src/debug/keliver" ] \
+  && grep -q 'if (BuildConfig.KELIVER_DEBUG_KEY && config.publicKeyHex == BuildConfig.KELIVER_PUBLIC_KEY_HEX) {' "$LK/KeliverHost.kt" \
+  && ok "debug key: the optional src/debug/keliver/portal_ed25519.pub reaches the debug build type's BuildConfig only, is checked, and is logged; none is scaffolded" \
+  || bad "debug key: src/debug/keliver/portal_ed25519.pub is not wired to the debug build type alone"
 grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q '^    claim(cacheName)' "$LK/KeliverHost.kt" \
   && ok "a second host for the same key fails in create(), not later in start()" || bad "the per-key claim is not in create()"
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
@@ -610,7 +688,7 @@ diff -r "$H/src/debug" "$L/src/debug" > /dev/null 2>&1 \
   && ok "ED3: the library has the same debug link in its debug source set (an app's debug build merges it, its release build none of it)" \
   || bad "ED3: the library's src/debug differs from the standalone host's"
 embed_refuses "a second run over the module" "already exists" --embed --into "$EX" --bundle-server "$SERVER" --public-key-file "$KEY"
-ls -a "$EX" | grep -q '^\.keliver-host\.' && bad "an --embed staging directory was left behind" || ok "no --embed staging directory left behind"
+ls -a "$EX" | grepq -q '^\.keliver-host\.' && bad "an --embed staging directory was left behind" || ok "no --embed staging directory left behind"
 
 if [ "$BUILD" = 1 ]; then
   echo "=== the scaffolded host compiles against Maven Central"
@@ -627,6 +705,10 @@ if [ "$BUILD" = 1 ]; then
     fi
     grep -E '^systemProp\.javax\.net\.ssl\.trustStore' "$HOME/.gradle/gradle.properties" > "$GRADLE_USER_HOME/gradle.properties" 2>/dev/null || true
     printf 'sdk.dir=%s\n' "$SDK" > "$H/local.properties"
+    # The development store's key for the debug build ($OTHER, not the app's key): the debug build
+    # holds it and the release build below does not.
+    KEYHEX="$(tr -d '[:space:]' < "$KEY")"; DEVHEX="$(tr -d '[:space:]' < "$OTHER")"
+    mkdir -p "$H/src/debug/keliver"; cp "$OTHER" "$H/src/debug/keliver/portal_ed25519.pub"
     ( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug > "$DISP/assemble.log" 2>&1 ); rc=$?
     if [ "$rc" = 0 ]; then
       apk="$(find "$H/build/outputs/apk" -name '*.apk' | head -1)"
@@ -636,8 +718,13 @@ if [ "$BUILD" = 1 ]; then
       # The listing first: under pipefail, grep -q stopping early could end unzip with SIGPIPE.
       unzip -l "$apk" > "$DISP/apk-listing.txt" 2>&1
       grep -q ' AndroidManifest.xml$' "$DISP/apk-listing.txt" && ok "the APK has a manifest" || bad "the APK has no manifest"
-      find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + | grep -q 'KELIVER_UPDATES = "live"' \
+      find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + | grepq -q 'KELIVER_UPDATES = "live"' \
         && ok "the debug build, keliver.updates empty, takes live updates" || bad "the debug build's KELIVER_UPDATES is not live"
+      find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + > "$DISP/debug-buildconfig.txt"
+      grep -q "KELIVER_PUBLIC_KEY_HEX = \"$DEVHEX\"" "$DISP/debug-buildconfig.txt" && ! grep -q "$KEYHEX" "$DISP/debug-buildconfig.txt" \
+        && grep -q 'KELIVER_DEBUG_KEY = true' "$DISP/debug-buildconfig.txt" \
+        && ok "debug key: the debug build trusts src/debug/keliver/portal_ed25519.pub, not the app's key, and packages no asset of it" \
+        || bad "debug key: the debug BuildConfig: $(grep -E 'KELIVER_(NEXT_)?PUBLIC|KELIVER_DEBUG' "$DISP/debug-buildconfig.txt" | tr '\n' ' ')"
     else
       bad "assembleDebug failed (rc=$rc): $(grep -E '^e: |What went wrong' -A2 "$DISP/assemble.log" | head -6 | tr '\n' ' ')"
     fi
@@ -676,6 +763,22 @@ if [ "$BUILD" = 1 ]; then
     # its launcher activity unless a permission guards it (AndroidX's profile installer: DUMP).
     ( cd "$APP" && ./gradlew --console=plain -p host-android assembleRelease \
         -Pkeliver.bundleServer=https://bundles.example.com -Pkeliver.updates=live > "$DISP/assemble-release-https.log" 2>&1 ); rc=$?
+    [ "$rc" = 0 ] && grep -q '^keliver: this build runs bundles from sequence 0$' "$DISP/assemble-release-https.log" \
+      && grep -q 'warning: keliver.minSequence is 0 (gradle.properties), so a new install runs any bundle your key ever signed' "$DISP/assemble-release-https.log" \
+      && ! grep -q '^keliver: this build runs bundles' "$DISP/assemble.log" \
+      && ok "a release build says it runs bundles from sequence 0 and warns, naming keliver.minSequence; a debug build says nothing" \
+      || bad "a release build's lowest sequence of 0 is silent (rc=$rc)"
+    ( cd "$APP" && ./gradlew --console=plain -p host-android preReleaseBuild \
+        -Pkeliver.bundleServer=https://bundles.example.com -Pkeliver.minSequence=42 > "$DISP/min-42.log" 2>&1 ); rc=$?
+    [ "$rc" = 0 ] && grep -q '^keliver: this build runs bundles from sequence 42; a new install shows no bundle until one at 42 or above is published' "$DISP/min-42.log" \
+      && ! grep -q 'keliver.minSequence is 0' "$DISP/min-42.log" \
+      && ok "with keliver.minSequence=42 it says so, and what happens until 42 is published" || bad "keliver.minSequence=42 (rc=$rc)"
+    refused=0
+    for name in keliver.minSequenc keliver.minsequence keliver.min.sequence keliverMinSequence; do
+      ( cd "$APP" && ./gradlew --console=plain -p host-android help "-P$name=42" > "$DISP/min-typo.log" 2>&1 ) \
+        || { grep -q "$name: did you mean keliver.minSequence?" "$DISP/min-typo.log" && refused=$((refused+1)); }
+    done
+    [ "$refused" = 4 ] && ok "a misspelled keliver.minSequence fails the build, naming it (4 spellings)" || bad "a misspelled keliver.minSequence: $refused of 4 refused"
     rel_apk="$(find "$H/build/outputs/apk/release" -name '*.apk' 2>/dev/null | head -1)"
     aapt2="$(ls -d "$SDK"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
     if [ "$rc" = 0 ] && [ -n "$rel_apk" ] && [ -n "$aapt2" ]; then
@@ -683,6 +786,16 @@ if [ "$BUILD" = 1 ]; then
       grep -q 'boolean DEBUG = false' "$DISP/release-buildconfig.txt" && grep -q 'KELIVER_UPDATES = "on-resume"' "$DISP/release-buildconfig.txt" \
         && ok "debug surfaces: a release build has DEBUG false, and keliver.updates=live becomes on-resume there" \
         || bad "debug surfaces: the release BuildConfig: $(grep -E 'DEBUG|KELIVER_UPDATES' "$DISP/release-buildconfig.txt" | tr '\n' ' ')"
+      # The app's key is found in the release's code (the search sees keys); the debug build's is nowhere.
+      unzip -p "$rel_apk" 'classes*.dex' > "$DISP/release-dex.bin"
+      unzip -l "$rel_apk" > "$DISP/release-listing.txt" 2>&1
+      unzip -p "$rel_apk" > "$DISP/release-every-entry.bin"
+      grep -q "KELIVER_PUBLIC_KEY_HEX = \"$KEYHEX\"" "$DISP/release-buildconfig.txt" && ! grep -q "$DEVHEX" "$DISP/release-buildconfig.txt" \
+        && grep -q 'KELIVER_DEBUG_KEY = false' "$DISP/release-buildconfig.txt" \
+        && grep -aq "$KEYHEX" "$DISP/release-dex.bin" && ! grep -aq "$DEVHEX" "$DISP/release-dex.bin" \
+        && ! grep -aq "$DEVHEX" "$DISP/release-every-entry.bin" && ! grep -q 'src/debug' "$DISP/release-listing.txt" \
+        && ok "debug key: the release build's BuildConfig and APK do not hold it (they hold the app's key)" \
+        || bad "debug key: a release build holds the debug key, or not the app's"
       "$aapt2" dump xmltree --file AndroidManifest.xml "$rel_apk" > "$DISP/release-manifest.txt" 2>&1
       cat > "$DISP/manifest-exposed.py" <<'PY'
 import re, sys
@@ -763,6 +876,16 @@ PY
     else
       ok "baseline profile: on AGP $agp keliver.hostBaselineProfile=false configures and merges (this host library version carries no profile, so there was nothing to remove)"
     fi
+    # A debug key that is not a key fails the BUILD too; without the file the debug build trusts the app's.
+    printf 'garbage\n' > "$H/src/debug/keliver/portal_ed25519.pub"
+    ( cd "$APP" && ./gradlew --console=plain -p host-android preDebugBuild > "$DISP/bad-debugkey.log" 2>&1 ); rc=$?
+    [ "$rc" != 0 ] && grep -q "src/debug/keliver/portal_ed25519.pub is not a 64-hex-digit Ed25519 public key" "$DISP/bad-debugkey.log" \
+      && ok "debug key: a malformed one fails the build, naming the file" || bad "debug key: a malformed one did not fail the build (rc=$rc)"
+    rm -rf "$H/src/debug/keliver"
+    ( cd "$APP" && ./gradlew --console=plain -p host-android generateDebugBuildConfig > "$DISP/no-debugkey.log" 2>&1 ); rc=$?
+    find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + > "$DISP/debug-buildconfig.txt"
+    [ "$rc" = 0 ] && grep -q "KELIVER_PUBLIC_KEY_HEX = \"$KEYHEX\"" "$DISP/debug-buildconfig.txt" && grep -q 'KELIVER_DEBUG_KEY = false' "$DISP/debug-buildconfig.txt" \
+      && ok "debug key: without the file a debug build trusts the app's key" || bad "debug key: the debug build without the file (rc=$rc)"
     # A key that is not a key fails the BUILD.
     printf 'garbage\n' > "$H/src/main/assets/keliver/portal_ed25519.pub"
     ( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug > "$DISP/assemble-badkey.log" 2>&1 ); rc=$?
@@ -830,7 +953,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$KH" \
     && grep -q 'KeliverCachedFrames.loadFailed()' "$KH" && grep -q '^  fun session(id: String?) {$' "$KH" \
     && grep -q 'KeliverCachedFrames.session(id, frameStore)' "$KH" && ! grep -q 'ReplaceWith' "$KH" \
-    && grep -B8 '^  fun discardPrefetched() {$' "$KH" | grep -q '^  @Deprecated($' \
+    && grep -B8 '^  fun discardPrefetched() {$' "$KH" | grepq -q '^  @Deprecated($' \
     && grep -q 'KeliverLoadingFrame(frameWidgets, route?.encode(), loading)' "$KS" && grep -q 'route = route?.encode(),' "$KS" \
     && grep -q 'keliver.session(userId)' "${KF%/*}/HostApp.kt" && ! grep -q 'keliver.discardPrefetched()' "${KF%/*}/HostApp.kt" \
     && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \
@@ -860,7 +983,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
   # C16: the timing set takes the guest's composed() and splits a frame's lead with it; the no-op set, and the 0.4 line, know nothing of it.
   TS="$APPF/host-android/src/timing/kotlin/com/example/demo/host"; TN="$APPF/host-android/src/notiming/kotlin/com/example/demo/host"
-  [ -n "$PHL" ] && grep -A8 '^interface KeliverTrace : ZiplineService {$' "$TS/KeliverTiming.kt" | grep -q '^  fun composed()$' \
+  [ -n "$PHL" ] && grep -A8 '^interface KeliverTrace : ZiplineService {$' "$TS/KeliverTiming.kt" | grepq -q '^  fun composed()$' \
     && grep -q '^    override fun composed() {$' "$TS/KeliverTiming.kt" && grep -q '^      opening = Composition(timingNanos())$' "$TS/KeliverTiming.kt" \
     && grep -q '^internal class Composition(' "$TS/KeliverFrames.kt" && grep -q 'open-encode=\${openEncode.take()}"' "$TS/KeliverFrames.kt" \
     && grep -q '^internal fun timingNanos(): Long = System.nanoTime()$' "$TS/KeliverTimingClock.kt" \
@@ -886,7 +1009,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '^  val stateKey = screenStateKey() ' "$KS" && grep -q '^                  host, app, route, stateKey, hidden = hidden,$' "$KS" \
     && grep -q '^      stateKey = stateKey,$' "$KS" \
     && grep -q '^  override fun guestStateNotSaved(reason: String) {$' "$KH" \
-    && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$KH" | grep -q 'if (BuildConfig.DEBUG) Log.d(TAG, ' \
+    && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$KH" | grepq -q 'if (BuildConfig.DEBUG) Log.d(TAG, ' \
     && ok "an app on $v saves its screens' state for one person and route, logs what was not saved, and in a debug build why a state was not restored" \
     || bad "the saved state's owner or its log lines, for an app on $v"
   # Every file of the host is one package: a type of the line's files that repeats a name of the shared ones does not compile, and
@@ -942,8 +1065,8 @@ GD="$APPG/host-android/src/main/kotlin/com/example/demo/host"
   && ok "MS4-32 (D4): --pickers --overlays ship both optional groups (dependencies, renderers, levels)" \
   || bad "MS4-32 (D4): --pickers --overlays (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 # What the host will not be able to show is printed: with both flags only the extended icons, which no flag ships.
-printf '%s' "$out" | grep -q '^  cannot show ' && printf '%s' "$out" | grep -q '^    icons-extended ' \
-  && ! printf '%s' "$out" | grep -qE '^    material3-(overlays|pickers) ' \
+printf '%s' "$out" | grepq -q '^  cannot show ' && printf '%s' "$out" | grepq -q '^    icons-extended ' \
+  && ! printf '%s' "$out" | grepq -qE '^    material3-(overlays|pickers) ' \
   && ok "groups: a host with --pickers --overlays says it cannot show icons-extended, and only that" \
   || bad "groups: what a --pickers --overlays host cannot show: $(printf '%s' "$out" | grep -A4 'cannot show' | tr '\n' ' ')"
 # MS4-53 slice 2 (owner decision 7): the host's group set is the editor's, keliver.portal.json's composeGroups.
@@ -955,7 +1078,7 @@ groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.arg
   || bad "MS4-53: composeGroups after the default hosts: $(groups_of "$DISP/fork-0-5-0/keliver.portal.json") / $(groups_of "$APP/keliver.portal.json")"
 # APPG's file came from fork-0-5-0, so it already names the default set: kept, with a note that the editor does not offer the extra groups.
 [ "$(groups_of "$APPG/keliver.portal.json")" = "core,coil,values,icons-core" ] \
-  && printf '%s' "$out" | grep -q "this host ships material3-pickers, material3-overlays, which composeGroups in keliver.portal.json does not name" \
+  && printf '%s' "$out" | grepq -q "this host ships material3-pickers, material3-overlays, which composeGroups in keliver.portal.json does not name" \
   && ok "MS4-53: a host with more groups than composeGroups names keeps the file's set and says so" \
   || bad "MS4-53: --pickers --overlays over an existing composeGroups: $(groups_of "$APPG/keliver.portal.json") $(printf '%s' "$out" | grep -i compose | tr '\n' ' ')"
 APPP="$DISP/fork-0-5-0-groups-fresh"; mkdir -p "$APPP/src/jsMain/kotlin/screens"
@@ -964,10 +1087,10 @@ cp "$APP/settings.gradle" "$APPP/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" 
 keliver_require_isolated_store "$DISP" "$APPP" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$APPP" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --overlays 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && [ "$(groups_of "$APPP/keliver.portal.json")" = "core,coil,values,icons-core,material3-overlays" ] \
-  && printf '%s' "$out" | grep -q 'editor groups    \["core", "coil", "values", "icons-core", "material3-overlays"\] (written' \
+  && printf '%s' "$out" | grepq -q 'editor groups    \["core", "coil", "values", "icons-core", "material3-overlays"\] (written' \
   && ok "MS4-53: --overlays writes its group to composeGroups (an app with no group set yet)" \
   || bad "MS4-53: --overlays on a fresh app (rc=$rc): $(groups_of "$APPP/keliver.portal.json") $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
-printf '%s' "$out" | grep -q '^    material3-pickers .*--pickers' && ! printf '%s' "$out" | grep -q '^    material3-overlays ' \
+printf '%s' "$out" | grepq -q '^    material3-pickers .*--pickers' && ! printf '%s' "$out" | grepq -q '^    material3-overlays ' \
   && ok "groups: a host without --pickers says it cannot show the pickers, and names the flag" \
   || bad "groups: what an --overlays host cannot show: $(printf '%s' "$out" | grep -A4 'cannot show' | tr '\n' ' ')"
 # A host without a group the file names is refused, and writes nothing (no host, the file unchanged).
@@ -977,8 +1100,8 @@ cp "$APPR/keliver.portal.json" "$DISP/groups-refused.json.before"
 cp "$APP/settings.gradle" "$APPR/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPR/src/jsMain/kotlin/screens/"
 keliver_require_isolated_store "$DISP" "$APPR" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$APPR" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "composeGroups in keliver.portal.json names material3-pickers, which this host would not ship" \
-  && printf '%s' "$out" | grep -q "Pass --pickers, or remove them from composeGroups" \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "composeGroups in keliver.portal.json names material3-pickers, which this host would not ship" \
+  && printf '%s' "$out" | grepq -q "Pass --pickers, or remove them from composeGroups" \
   && [ ! -e "$APPR/host-android" ] && cmp -s "$DISP/groups-refused.json.before" "$APPR/keliver.portal.json" \
   && ok "MS4-53: a host without a group composeGroups names is refused, and nothing is written" \
   || bad "MS4-53: composeGroups naming pickers, no --pickers (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
@@ -986,7 +1109,7 @@ APPO="$DISP/old-groups"; mkdir -p "$APPO/src/jsMain/kotlin/screens"
 cp "$APP/keliver.portal.json" "$APP/settings.gradle" "$APPO/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPO/src/jsMain/kotlin/screens/"
 keliver_require_isolated_store "$DISP" "$APPO" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$APPO" && "$SCAFFOLD" --pickers --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q -- "--pickers and --overlays are for Keliver 0.5 and later" \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q -- "--pickers and --overlays are for Keliver 0.5 and later" \
   && ok "MS4-32 (D4): the 0.4 line refuses --pickers" || bad "MS4-32 (D4): --pickers on the 0.4 line (rc=$rc)"
 # MS4-32 slice 3: an app WITH app components (applies dev.keliver.app-components: the detection keliver-new-publish-target.sh
 # uses, one implementation in keliver-app-components.py) gets a host that renders them and declares key 100 (the 0.5 line only).
@@ -1016,7 +1139,7 @@ CD="$APPC/host-android/src/main/kotlin/com/example/demo/host"; CB="$APPC/host-an
   && grep -q '^import com.example.demo.schema.composeui.ComposeUiDemoComponentsWidgetFactory$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^import com.example.demo.root.widget.DemoRootWidgetSystem$' "$CD/AppComponentsGroup.kt" \
   && ! grep -q 'MaterialPickers\|pickersFactory' "$CD/AppComponentsGroup.kt" \
-  && printf '%s' "$out" | grep -q '^  app components   key 100: com.example.demo.schema.DemoComponents, the app root com.example.demo.root.DemoRoot (groups: core, coil), modules :composeui and :root-protocol-host$' \
+  && printf '%s' "$out" | grepq -q '^  app components   key 100: com.example.demo.schema.DemoComponents, the app root com.example.demo.root.DemoRoot (groups: core, coil), modules :composeui and :root-protocol-host$' \
   && ok "MS4-32 slice 3: an app with components on 0.5.0 gets its root's widget system and protocol, its composeui dependency (from the app's build) and the key-100 declaration" \
   || bad "MS4-32 slice 3: the host of an app with components (rc=$rc): $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
 # Everything else of that host is the plain 0.5 host's, byte for byte: only the four Kotlin files beside the widget system, the two build files differ.
@@ -1030,8 +1153,8 @@ diffs="$(diff -rq "$APPN/host-android" "$APPC/host-android" | sed -E 's#^(Only i
 # The same app on the 0.4 line, and an app without components on 0.5: no app-components file, no include.
 APPC4="$DISP/components-0-4-1"; mkcomp "$APPC4" 0.4.1
 ( cd "$APPC4" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" > /dev/null 2>&1 )
-! ls "$APPC4/host-android/src/main/kotlin/com/example/demo/host" | grep -q AppComponents && ! grep -q includeBuild "$APPC4/host-android/settings.gradle" \
-  && ! ls "$APPN/host-android/src/main/kotlin/com/example/demo/host" | grep -q AppComponents && ! grep -q "^includeBuild\|keliver-app:app-components" "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
+! ls "$APPC4/host-android/src/main/kotlin/com/example/demo/host" | grepq -q AppComponents && ! grep -q includeBuild "$APPC4/host-android/settings.gradle" \
+  && ! ls "$APPN/host-android/src/main/kotlin/com/example/demo/host" | grepq -q AppComponents && ! grep -q "^includeBuild\|keliver-app:app-components" "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
   && ok "MS4-32 slice 3: the 0.4 line (components or not) and a 0.5 app without components get no app-components wiring" \
   || bad "MS4-32 slice 3: app-components wiring where there must be none"
 # The app's own bridge modules (docs/BRIDGES_HOWTO.md): one line in keliver.portal.json, "bridgeModules", read by every 0.5 host's build
@@ -1044,7 +1167,7 @@ grep -qF 'for (m in bridgeModules) implementation "keliver-app:bridge$' "$APPN/h
   && ! grep -q 'bridgeModules' "$H/settings.gradle" "$H/build.gradle" "$APPC4/host-android/settings.gradle" "$APPC4/host-android/build.gradle" \
   && ok "bridge modules: a 0.5 host's build reads bridgeModules from the app's keliver.portal.json; the 0.4 line has none of it" \
   || bad "bridge modules: the 0.5 host's build files"
-[ "$(grep -c "includeBuild('" "$CS")" = 1 ] && grep -A3 "^includeBuild('..') {$" "$CS" | grep -q '^    for (m in bridgeModules) substitute module(' && grep -q '^def bridgeModules = ' "$CS" \
+[ "$(grep -c "includeBuild('" "$CS")" = 1 ] && grep -A3 "^includeBuild('..') {$" "$CS" | grepq -q '^    for (m in bridgeModules) substitute module(' && grep -q '^def bridgeModules = ' "$CS" \
   && ok "bridge modules: an app with components too: both come through the one includeBuild" || bad "bridge modules: the components' includeBuild"
 APPB="$DISP/bridge-module"; mkdir -p "$APPB/src/jsMain/kotlin/screens"
 cp "$DISP/fork-0-5-0/keliver.portal.json" "$APP/settings.gradle" "$APPB/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPB/src/jsMain/kotlin/screens/"
@@ -1052,33 +1175,33 @@ keliver_require_isolated_store "$DISP" "$APPB" > /dev/null || { echo "isolation 
 brhost() { ( cd "$APPB" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" "$@" 2>&1 ); }
 brname "$APPB" '[":bridge"]'
 out="$(brhost)"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "names :bridge, but bridge has no build.gradle(.kts): create that module" && [ ! -e "$APPB/host-android" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "names :bridge, but bridge has no build.gradle(.kts): create that module" && [ ! -e "$APPB/host-android" ] \
   && ok "bridge modules: a module that does not exist is refused, with what to do (nothing written)" || bad "bridge modules: a missing module (rc=$rc): $(printf '%s' "$out" | head -1)"
 mkdir -p "$APPB/bridge"; printf 'kotlin {\n  js()\n}\n' > "$APPB/bridge/build.gradle"
 out="$(brhost)"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "settings.gradle does not include it: add include ':bridge' there" && [ ! -e "$APPB/host-android" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "settings.gradle does not include it: add include ':bridge' there" && [ ! -e "$APPB/host-android" ] \
   && ok "bridge modules: a module the app's settings do not include is refused, with the line to add" || bad "bridge modules: a module not included (rc=$rc): $(printf '%s' "$out" | head -1)"
 printf "\ninclude ':bridge'\n" >> "$APPB/settings.gradle"
 out="$(brhost)"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "the app's bridge module bridge/build.gradle declares targets but neither jvm() nor an Android target" && [ ! -e "$APPB/host-android" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "the app's bridge module bridge/build.gradle declares targets but neither jvm() nor an Android target" && [ ! -e "$APPB/host-android" ] \
   && ok "bridge modules: a module the host has no variant of is refused, with the target to add" || bad "bridge modules: a module without jvm() (rc=$rc): $(printf '%s' "$out" | head -1)"
 printf 'kotlin {\n  jvm()\n  js()\n  iosArm64()\n  iosSimulatorArm64()\n}\n' > "$APPB/bridge/build.gradle"
 out="$(brhost)"; rc=$?
-[ "$rc" = 0 ] && printf '%s' "$out" | grep -q '^  bridge modules   :bridge$' && diff -r "$APPN/host-android" "$APPB/host-android" > /dev/null \
+[ "$rc" = 0 ] && printf '%s' "$out" | grepq -q '^  bridge modules   :bridge$' && diff -r "$APPN/host-android" "$APPB/host-android" > /dev/null \
   && ok "bridge modules: with the module there, the host is the one every 0.5 app gets (the line is read, not copied)" \
   || bad "bridge modules: the host of an app with one (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ') $(diff -rq "$APPN/host-android" "$APPB/host-android" | head -3 | tr '\n' ' ')"
 brname "$APPB" '"bridge"'; rm -rf "$APPB/host-android"; out="$(brhost)"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -qF 'bridgeModules in keliver.portal.json is a list of Gradle project paths' && [ ! -e "$APPB/host-android" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -qF 'bridgeModules in keliver.portal.json is a list of Gradle project paths' && [ ! -e "$APPB/host-android" ] \
   && ok "bridge modules: a value that is not a list of project paths is refused" || bad "bridge modules: a bare string (rc=$rc): $(printf '%s' "$out" | head -1)"
 brname "$APPB" '[":bridge"]'
 out="$(brhost --embed --into "$APPB")"; rc=$?
-[ "$rc" = 0 ] && grep -q '^  for (m in bridgeModules) api(project(m))$' "$APPB/keliver-host/build.gradle" && ! printf '%s' "$out" | grep -q 'keliver-app:bridge' \
+[ "$rc" = 0 ] && grep -q '^  for (m in bridgeModules) api(project(m))$' "$APPB/keliver-host/build.gradle" && ! printf '%s' "$out" | grepq -q 'keliver-app:bridge' \
   && ok "bridge modules: --embed into the app's own build depends on the module itself (api: the app names its types)" || bad "bridge modules: --embed into the app (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 EXB="$DISP/bridge-embed-other"; mkdir -p "$EXB"; printf "rootProject.name = 'other'\n" > "$EXB/settings.gradle"
 out="$(brhost --embed --into "$EXB")"; rc=$?
 [ "$rc" = 0 ] && grep -q "^def keliverPortalJson = file('../../bridge-module/keliver.portal.json')$" "$EXB/keliver-host/build.gradle" \
-  && printf '%s' "$out" | grep -qF "includeBuild('../bridge-module') {" \
-  && printf '%s' "$out" | grep -qF "substitute module('keliver-app:bridge-bridge') using project(':bridge')" && [ "$(cat "$EXB/settings.gradle")" = "rootProject.name = 'other'" ] \
+  && printf '%s' "$out" | grepq -qF "includeBuild('../bridge-module') {" \
+  && printf '%s' "$out" | grepq -qF "substitute module('keliver-app:bridge-bridge') using project(':bridge')" && [ "$(cat "$EXB/settings.gradle")" = "rootProject.name = 'other'" ] \
   && ok "bridge modules: --embed into ANOTHER app prints the lines for its settings.gradle (nothing of it changed)" || bad "bridge modules: --embed into another app (rc=$rc): $(printf '%s' "$out" | tail -8 | tr '\n' ' ')"
 # An app root that lists the pickers: --pickers wires them; without the flag the root gets none (the factory is null).
 APPCP="$DISP/components-pickers"; mkcomp "$APPCP" 0.5.0 "'core', 'material3pickers'"
@@ -1092,10 +1215,10 @@ CPD="$APPCP/host-android/src/main/kotlin/com/example/demo/host"
 APPCR="$DISP/components-refuse"; mkcomp "$APPCR" 0.5.0
 rm "$APPCR/composeui/src/commonMain/kotlin/com/example/demo/schema/composeui/Generated.kt"
 out="$( cd "$APPCR" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "run generateKeliverAppComponents" && [ ! -e "$APPCR/host-android" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "run generateKeliverAppComponents" && [ ! -e "$APPCR/host-android" ] \
   && ok "MS4-32 slice 3: components whose renderers were never generated are refused (nothing written)" || bad "MS4-32 slice 3: the ungenerated components (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
 out="$( cd "$APPC" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --overlays 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "lists no material3overlays" && [ ! -e "$APPC/host-android" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "lists no material3overlays" && [ ! -e "$APPC/host-android" ] \
   && ok "MS4-32 slice 3: --overlays for an app root that lists no overlays is refused (nothing written)" || bad "MS4-32 slice 3: --overlays on a root without them (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
 rm -rf "$APPC/host-android"
 # --embed: into the app's own build, the dependencies are project dependencies; into another app, the lines to add are printed.
@@ -1106,7 +1229,7 @@ out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$APPC" --bundle-server "$SERVE
 EXC="$DISP/embed-other"; mkdir -p "$EXC"; printf "rootProject.name = 'other'\n" > "$EXC/settings.gradle"
 out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$EXC" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && grep -q "implementation 'keliver-app:app-components-host'" "$EXC/keliver-host/build.gradle" \
-  && printf '%s' "$out" | grep -q "note: .*includeBuild('../components-0-5-0') {" && printf '%s' "$out" | grep -q "substitute module('keliver-app:app-components-host') using project(':composeui')" \
+  && printf '%s' "$out" | grepq -q "note: .*includeBuild('../components-0-5-0') {" && printf '%s' "$out" | grepq -q "substitute module('keliver-app:app-components-host') using project(':composeui')" \
   && ok "MS4-32 slice 3: --embed into ANOTHER app prints the includeBuild lines for its settings.gradle (nothing of it changed)" || bad "MS4-32 slice 3: --embed into another app (rc=$rc): $(printf '%s' "$out" | tail -4 | tr '\n' ' ')"
 # Review of #437 (M1): an app root that lists no coil gets a host that does not declare coil's level (its widget system renders none).
 grep -q '^      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +$' "$APPN/host-android/src/main/kotlin/com/example/demo/host/HostFeatures.kt" \
@@ -1137,7 +1260,7 @@ out="$( cd "$APPA" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$
 # L1: values that would fail only at compile time are refused up front; an unreadable keliverGroups too. Nothing written.
 refuses_comp() { # <label> <fragment> <dir>
   local o r; o="$( cd "$3" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; r=$?
-  [ "$r" != 0 ] && printf '%s' "$o" | grep -q -- "$2" && [ ! -e "$3/host-android" ] && ok "$1 (refused, nothing written)" || bad "$1 (rc=$r): $(printf '%s' "$o" | head -2 | tr '\n' ' ')"
+  [ "$r" != 0 ] && printf '%s' "$o" | grepq -q -- "$2" && [ ! -e "$3/host-android" ] && ok "$1 (refused, nothing written)" || bad "$1 (rc=$r): $(printf '%s' "$o" | head -2 | tr '\n' ' ')"
 }
 APPI="$DISP/components-interp"; mkcomp "$APPI" 0.5.0
 sed "s/schemaName = 'DemoComponents'/schemaName = '\${prefix}Components'/" "$APPC/components/build.gradle" > "$APPI/components/build.gradle"
@@ -1186,8 +1309,8 @@ KELIVER_HOST_ZIPLINE_VERSION=1.28.0-keliver.9 KELIVER_HOST_KOTLIN_VERSION=2.4.99
 out="$(KELIVER_HOST_KELIVER_VERSION=0.6.0-SNAPSHOT bash -c 'cd "$1" && rm -rf host-android && "$2" --bundle-server "$3" --public-key-file "$4"' _ "$DISP/fork-0-5-0" "$SCAFFOLD" "$SERVER" "$KEY" 2>&1)"; rc=$?
 [ "$rc" = 0 ] && grep -qx "  id 'com.android.application' version '9.3.3'" "$DISP/fork-0-5-0/host-android/build.gradle" \
   && grep -q "implementation 'dev.keliver:keliver-treehouse-host:0.6.0-SNAPSHOT'" "$DISP/fork-0-5-0/host-android/build.gradle" \
-  && printf '%s' "$out" | grep -q "^warning: Keliver 0.6.0-SNAPSHOT is past the newest line this tools bundle knows (0.5): it gets the 0.5 line's toolchain" \
-  && printf '%s' "$out" | grep -q "^  Keliver          0.6.0-SNAPSHOT (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, AGP 9.3.3, compileSdk 37)$" \
+  && printf '%s' "$out" | grepq -q "^warning: Keliver 0.6.0-SNAPSHOT is past the newest line this tools bundle knows (0.5): it gets the 0.5 line's toolchain" \
+  && printf '%s' "$out" | grepq -q "^  Keliver          0.6.0-SNAPSHOT (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, AGP 9.3.3, compileSdk 37)$" \
   && ok "M1: Keliver 0.6.0-SNAPSHOT scaffolds on the 0.5 line, with a warning, and the summary says which line" \
   || bad "M1: 0.6.0-SNAPSHOT (rc=$rc): $(printf '%s' "$out" | grep -iE 'warning|Keliver  ' | head -2 | tr '\n' ' ')"
 
@@ -1240,20 +1363,20 @@ KELIVER_HOST_AGP_VERSION=8.12.0 bash -c 'cd "$1" && rm -rf host-android && "$2" 
 WF="$DISP/fork-0-5-0-fresh"; rm -rf "$WF/host-android"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$WF"
 out="$( cd "$WF" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && printf '%s' "$out" | grep -q "warning: this app's Gradle wrapper is Gradle 9.0.0; AGP 9.3.3 (Keliver 0.5.0) needs Gradle 9.5.0 or newer" \
-  && printf '%s' "$out" | grep -qF 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.7.1-bin.zip' \
-  && printf '%s' "$out" | grep -q 'distributionSha256Sum=acd53f1edaf02f1a8ff99879f8a34b302661a057d9b063ae9e35b552f804d20a' \
+[ "$rc" = 0 ] && printf '%s' "$out" | grepq -q "warning: this app's Gradle wrapper is Gradle 9.0.0; AGP 9.3.3 (Keliver 0.5.0) needs Gradle 9.5.0 or newer" \
+  && printf '%s' "$out" | grepq -qF 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.7.1-bin.zip' \
+  && printf '%s' "$out" | grepq -q 'distributionSha256Sum=acd53f1edaf02f1a8ff99879f8a34b302661a057d9b063ae9e35b552f804d20a' \
   && ok "0.5 line: an app wrapper on Gradle 9.0.0 is warned, with the lines to set (Gradle 9.7.1 and its sha256)" \
   || bad "0.5 line: no warning about the app's Gradle 9.0.0 (rc=$rc): $(printf '%s' "$out" | grep -i gradle | head -2 | tr '\n' ' ')"
 rm -rf "$WF/host-android"; bash "$ROOT/scripts/keliver-app-wrapper.sh" "$WF" 0.5.0
 out="$( cd "$WF" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && ! printf '%s' "$out" | grep -q "Gradle wrapper is Gradle" && ok "0.5 line: an app wrapper on the line's Gradle 9.7.1 is not warned" || bad "0.5 line: warned on Gradle 9.7.1 (rc=$rc)"
+[ "$rc" = 0 ] && ! printf '%s' "$out" | grepq -q "Gradle wrapper is Gradle" && ok "0.5 line: an app wrapper on the line's Gradle 9.7.1 is not warned" || bad "0.5 line: warned on Gradle 9.7.1 (rc=$rc)"
 A04="$DISP/old-wrapper"; mkdir -p "$A04/src/jsMain/kotlin/screens"
 cp "$APP/keliver.portal.json" "$APP/settings.gradle" "$A04/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$A04/src/jsMain/kotlin/screens/"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$A04"
 keliver_require_isolated_store "$DISP" "$A04" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$A04" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && grep -q 'gradle-9.0.0-bin' "$A04/gradle/wrapper/gradle-wrapper.properties" && ! printf '%s' "$out" | grep -qi "warning" \
+[ "$rc" = 0 ] && grep -q 'gradle-9.0.0-bin' "$A04/gradle/wrapper/gradle-wrapper.properties" && ! printf '%s' "$out" | grepq -qi "warning" \
   && ok "0.4 line: a 0.4.1 app on Gradle 9.0.0 (AGP 8.12.0 needs 8.13+) is not warned" || bad "0.4 line: the 0.4.1 app on Gradle 9.0.0 (rc=$rc): $(printf '%s' "$out" | grep -i warning | head -1)"
 # --embed on 0.5.0: the library names the fork's plugin; an existing app still on app.cash.zipline is warned.
 EXF="$DISP/existing-fork"; mkdir -p "$EXF/app"
@@ -1263,14 +1386,14 @@ out="$( cd "$DISP/fork-0-5-0" && "$SCAFFOLD" --embed --into "$EXF" --bundle-serv
 LF="$EXF/keliver-host/build.gradle"
 [ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' // IR rewrite" "$LF" && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.2'" "$LF" \
   && ! grep -qE "['\"]app\.cash\.zipline['\":]" "$LF" \
-  && printf '%s' "$out" | grep -q "warning: no dev.keliver.zipline plugin found" \
-  && printf '%s' "$out" | grep -q "names app.cash.zipline: Keliver 0.5.0 builds on Keliver's Zipline fork" \
-  && printf '%s' "$out" | grep -q "warning: no Kotlin 2.4.21 found" \
+  && printf '%s' "$out" | grepq -q "warning: no dev.keliver.zipline plugin found" \
+  && printf '%s' "$out" | grepq -q "names app.cash.zipline: Keliver 0.5.0 builds on Keliver's Zipline fork" \
+  && printf '%s' "$out" | grepq -q "warning: no Kotlin 2.4.21 found" \
   && ok "NF2: --embed on 0.5.0 writes the fork's plugin id and libraries, and warns about the app's app.cash.zipline and its Kotlin" \
   || bad "NF2: --embed on 0.5.0 (rc=$rc): $(printf '%s' "$out" | grep warning | tr '\n' ' ')"
 ! grep -q "^  id 'org.jetbrains.kotlin.android'" "$LF" && grep -q "^  // Kotlin: AGP 9 compiles this module itself (built-in Kotlin)" "$LF" \
   && grep -qx '  compileSdk 37' "$LF" && grep -qx 'kotlin { jvmToolchain(17) }' "$LF" \
-  && printf '%s' "$out" | grep -q "note: Keliver 0.5.0's libraries need .* on AGP 9.1.0 or newer (Keliver builds with 9.3.3) and compileSdk 37" \
+  && printf '%s' "$out" | grepq -q "note: Keliver 0.5.0's libraries need .* on AGP 9.1.0 or newer (Keliver builds with 9.3.3) and compileSdk 37" \
   && grep -q "^  implementation 'dev.keliver:keliver-image:0.5.0' //" "$LF" && ! grep -q 'io.coil-kt' "$LF" \
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$LF" \
   && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.0+, keliver-image and OkHttp 5.5.1" \
@@ -1280,7 +1403,7 @@ EXS="$DISP/existing-stale-pin"; mkdir -p "$EXS/app"
 printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'\n" > "$EXS/settings.gradle"
 printf "plugins {\n  id 'com.android.application' version '9.3.3' apply false\n  id 'dev.keliver.zipline' version '1.28.0-keliver.1' apply false\n}\n" > "$EXS/build.gradle"
 out2="$( cd "$DISP/fork-0-5-0" && "$SCAFFOLD" --embed --into "$EXS" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc2=$?
-[ "$rc2" = 0 ] && printf '%s' "$out2" | grep -q "pins the dev.keliver.zipline plugin at 1.28.0-keliver.1, and the library builds on 1.28.0-keliver.2" \
+[ "$rc2" = 0 ] && printf '%s' "$out2" | grepq -q "pins the dev.keliver.zipline plugin at 1.28.0-keliver.1, and the library builds on 1.28.0-keliver.2" \
   && grep -q "version '1.28.0-keliver.1'" "$EXS/build.gradle" \
   && ok "review-340: --embed warns about an existing plugin pin on another version and leaves it" \
   || bad "review-340: --embed's stale plugin pin (rc=$rc2): $(printf '%s' "$out2" | grep warning | tr '\n' ' ')"
@@ -1313,7 +1436,7 @@ embed_kotlin() {
   else got=none; fi
   [ "$rc" = 0 ] && [ "$got" = "$want" ] && ok "L1: --embed, $label: $want" || bad "L1: --embed, $label: rc=$rc, got $got (want $want) $(printf '%s' "$out" | grep -E 'Kotlin plugin' | tr '\n' ' ')"
   # AGP 9 refuses Kotlin's Android plugin unless android.newDsl=false too (measured on 9.3.3).
-  local newdsl_warned=no; printf '%s' "$out" | grep -q "^warning: .* sets android.builtInKotlin=false but not android.newDsl=false" && newdsl_warned=yes
+  local newdsl_warned=no; printf '%s' "$out" | grepq -q "^warning: .* sets android.builtInKotlin=false but not android.newDsl=false" && newdsl_warned=yes
   case "$want|$props" in
     builtin-false\|*newDsl=false*|builtin\|*|applied\|*) [ "$newdsl_warned" = no ] || bad "L1: --embed, $label: warned about android.newDsl" ;;
     builtin-false\|*) [ "$newdsl_warned" = yes ] && ok "L1: --embed, $label: warns that AGP 9 also needs android.newDsl=false" || bad "L1: --embed, $label: no android.newDsl warning" ;;
@@ -1336,15 +1459,15 @@ embed_kotlin "0.4.1 into AGP 8.12.0" "$APP" - build.gradle "plugins { id 'com.an
 ND="$DISP/kotlin-unread"; mkdir -p "$ND"; printf "rootProject.name = 'existing'\n" > "$ND/settings.gradle"
 out="$( cd "$F05" && "$SCAFFOLD" --embed --into "$ND" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && grep -q "^  // Kotlin: AGP 9 compiles this module itself" "$ND/keliver-host/build.gradle" \
-  && printf '%s' "$out" | grep -q "^note: could not read $ND's AGP version .*assumes AGP 9.3.3, the line's" \
-  && printf '%s' "$out" | grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (assumed: the line's)$" \
+  && printf '%s' "$out" | grepq -q "^note: could not read $ND's AGP version .*assumes AGP 9.3.3, the line's" \
+  && printf '%s' "$out" | grepq -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (assumed: the line's)$" \
   && ok "L1: --embed into an app whose AGP it cannot read assumes the line's (9.3.3) and says to check" || bad "L1: unread AGP (rc=$rc): $(printf '%s' "$out" | grep -E '^note: could not|Kotlin plugin' | tr '\n' ' ')"
 rm -rf "$ND"
 # The helper must sit beside the scaffolder (the tools bundle's bin/ carries it).
 NL="$DISP/noline"; mkdir -p "$NL"; cp "$SCAFFOLD" "$NL/"; cp -R "$(dirname "$SCAFFOLD")/templates" "$NL/" 2>/dev/null || cp -R "$(dirname "$SCAFFOLD")/../templates" "$NL/"
 before="$(snapshot "$APP")"
 out="$( cd "$APP" && "$NL/keliver-new-production-host.sh" --embed --into "$EXF" --module nl --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "keliver-runtime-line.sh is missing" && [ ! -e "$EXF/nl" ] && [ "$before" = "$(snapshot "$APP")" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "keliver-runtime-line.sh is missing" && [ ! -e "$EXF/nl" ] && [ "$before" = "$(snapshot "$APP")" ] \
   && ok "NF2: without keliver-runtime-line.sh beside it, the scaffolder refuses and writes nothing" || bad "NF2: no keliver-runtime-line.sh (rc=$rc): $(printf '%s' "$out" | tail -1)"
 
 echo "=== the 0.4 line, byte for byte (L2: scripts/fixtures/host-0.4.1/*.sha256)"
@@ -1383,7 +1506,7 @@ APP2="$DISP/demo2"; mkdir -p "$APP2/src/jsMain/kotlin/screens"
 cp "$APP/keliver.portal.json" "$APP/settings.gradle" "$APP2/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APP2/src/jsMain/kotlin/screens/"
 keliver_require_isolated_store "$DISP" "$APP2" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$APP2" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$OTHER" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && printf '%s' "$out" | grep -q "NOT checked against a store" \
+[ "$rc" = 0 ] && printf '%s' "$out" | grepq -q "NOT checked against a store" \
   && ok "with no store, a key file is accepted and marked unchecked" || bad "no-store scaffold: rc=$rc $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 grep -rqF -f "$PRIV" "$DISP"/demo*/host-android 2>/dev/null && bad "the private key is in a scaffolded module" \
   || ok "the private key is in no scaffolded module"

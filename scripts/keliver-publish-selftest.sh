@@ -146,12 +146,12 @@ cat > "$APP/gradlew" <<'SH'
 # keliverResign (W4.3): records the directory it was given, then "re-signs" it by
 # copying $RESIGN_FIXTURE's manifest over the copy's.
 if [ "$1" = keliverResign ]; then
-  echo "task=$1 $3 toolsBin=${KELIVER_TOOLS_BIN:-}" >> "$(dirname "$0")/gradlew.calls"
+  echo "task=$1 $3 $4 toolsBin=${KELIVER_TOOLS_BIN:-}" >> "$(dirname "$0")/gradlew.calls"
   dir="${2#-Pkeliver.resignDir=}"; echo "$dir" > "$(dirname "$0")/resign.dir"
   [ "${FAIL_BUILD:-}" = 1 ] && exit 1
   cp "$RESIGN_FIXTURE/manifest.zipline.json" "$dir/manifest.zipline.json"; exit 0
 fi
-echo "task=$1 $2 toolsBin=${KELIVER_TOOLS_BIN:-}" >> "$(dirname "$0")/gradlew.calls"
+echo "task=$1 $2 $3 toolsBin=${KELIVER_TOOLS_BIN:-}" >> "$(dirname "$0")/gradlew.calls"
 [ "${FAIL_BUILD:-}" = 1 ] && exit 1
 rm -rf "$(dirname "$0")/build/zipline/Development"; mkdir -p "$(dirname "$0")/build/zipline"
 cp -R "$FIXTURE" "$(dirname "$0")/build/zipline/Development"
@@ -167,6 +167,9 @@ echo "==> keliver-publish self-test ($RELAY_HOME)"
 [ "$rc" = 2 ] && grep -q -- "--out is required" "$WORK/u.log" && ok "no --out: usage, exit 2" || bad "no --out: exit $rc"
 "$PUBLISH" "$APP" --out "$SITE" --frobnicate > "$WORK/u.log" 2>&1; rc=$?
 [ "$rc" = 2 ] && ok "an unknown option: exit 2" || bad "an unknown option: exit $rc"
+"$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --channel beta --signed-channels stable > "$WORK/u.log" 2>&1; rc=$?
+[ "$rc" = 2 ] && grep -q -- "--signed-channels must name the channel it is published on (beta)" "$WORK/u.log" \
+  && ok "--signed-channels without the publish's own channel: exit 2" || bad "--signed-channels without its channel: exit $rc"
 "$PUBLISH" "$APP" "$WORK" --out "$SITE" > "$WORK/u.log" 2>&1; rc=$?
 [ "$rc" = 2 ] && grep -q "one app directory only" "$WORK/u.log" && ok "two app directories: exit 2" || bad "two app directories: exit $rc"
 [ ! -e "$SITE" ] && ok "usage errors wrote nothing" || bad "a usage error created $SITE"
@@ -181,8 +184,8 @@ FIXTURE="$WORK/fx/one" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/
 #    publish v1, through the app's build, as the first publish ever
 FIXTURE="$WORK/fx/one" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --init > "$WORK/p1.log" 2>&1; rc=$?
 [ "$rc" = 0 ] && ok "v1 published: $(grep 'published v' "$WORK/p1.log")" || { bad "v1: exit $rc"; cat "$WORK/p1.log"; }
-grep -qx "task=:compileDevelopmentExecutableKotlinJsZipline -Pkeliver.sequence=1 toolsBin=$TOOLS/bin" "$APP/gradlew.calls" \
-  && ok "it ran the app's publishTask for sequence 1 (-Pkeliver.sequence), with KELIVER_TOOLS_BIN = the tools bin" \
+grep -qx "task=:compileDevelopmentExecutableKotlinJsZipline -Pkeliver.sequence=1 -Pkeliver.signedChannels=stable toolsBin=$TOOLS/bin" "$APP/gradlew.calls" \
+  && ok "it ran the app's publishTask for sequence 1 and channel stable (-Pkeliver.sequence, -Pkeliver.signedChannels), with KELIVER_TOOLS_BIN = the tools bin" \
   || bad "build call: $(cat "$APP/gradlew.calls")"
 python3 - "$SITE/bundles" > "$WORK/check1.txt" 2>&1 <<'PY'
 import hashlib, json, os, sys
@@ -307,8 +310,8 @@ mv "$APP/gradlew.off" "$APP/gradlew"
 RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 > "$WORK/rp.log" 2>&1; rc=$?
 [ "$rc" = 0 ] && grep -q "republished v1 as v4 (sequence 4, channel stable)" "$WORK/rp.log" \
   && ok "v1 republished: $(grep -o 'republished v1 as v4 ([^)]*)' "$WORK/rp.log")" || { bad "republish: exit $rc"; cat "$WORK/rp.log"; }
-grep -qx "task=keliverResign -Pkeliver.sequence=4 toolsBin=$TOOLS/bin" "$APP/gradlew.calls" \
-  && ok "it ran the app's keliverResign for sequence 4, with KELIVER_TOOLS_BIN = the tools bin (no compile)" \
+grep -qx "task=keliverResign -Pkeliver.sequence=4 -Pkeliver.signedChannels=stable toolsBin=$TOOLS/bin" "$APP/gradlew.calls" \
+  && ok "it ran the app's keliverResign for sequence 4 and v1's channel, with KELIVER_TOOLS_BIN = the tools bin (no compile)" \
   || bad "re-sign call: $(cat "$APP/gradlew.calls")"
 RDIR="$(cat "$APP/resign.dir" 2>/dev/null)"
 case "$RDIR" in "$SITE"*|"") bad "the re-sign directory was '$RDIR' (inside the site, or none)";;
