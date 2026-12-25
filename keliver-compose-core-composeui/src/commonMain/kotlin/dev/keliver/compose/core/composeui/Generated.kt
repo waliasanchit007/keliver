@@ -7010,7 +7010,7 @@ internal class ComposeUiGenPopup2 : GenPopup2<@Composable (Modifier) -> Unit>, G
 public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> {
   init {
     connectWireMismatches()
-    ScopeChain.need(androidx.compose.animation.AnimatedVisibilityScope::class, androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class, androidx.compose.material3.carousel.CarouselItemScope::class)
+    ScopeChain.need(androidx.compose.animation.AnimatedVisibilityScope::class, androidx.compose.foundation.layout.RowScope::class, androidx.compose.foundation.lazy.LazyItemScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class, androidx.compose.material3.carousel.CarouselItemScope::class)
   }
 
   override fun GenBox1(): GenBox1<@Composable (Modifier) -> Unit> = ComposeUiGenBox1()
@@ -7288,8 +7288,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
 public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidget?): Modifier {
   val elements = ArrayList<KeliverModifier.Element>()
   var hasInPlace = false
-  chain.forEachScoped { if (it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) hasInPlace = true }
-  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
+  chain.forEachScoped { if (it is GenLazyItemScopeFillParentMaxSize1 || it is GenLazyItemScopeFillParentMaxWidth1 || it is GenLazyItemScopeFillParentMaxHeight1 || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) hasInPlace = true }
+  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenLazyItemScopeFillParentMaxSize1 || it is GenLazyItemScopeFillParentMaxWidth1 || it is GenLazyItemScopeFillParentMaxHeight1 || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
   var m = this
   val reveal = revealOf(elements)
   val paired = ArrayList<Triple<KeliverModifier.Element, List<ExtraAnimated>, ExtraInteraction?>>()
@@ -7401,6 +7401,18 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenPaddingFromBaseline2 -> run { val top = e.top.toCompose().asBaselineDistance(); val bottom = e.bottom.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
         is GenPaddingFrom1 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose().asBaselineDistance(); val after = e.after.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
         is GenPaddingFrom2 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose().asBaselineDistance(); val after = e.after.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
+        is GenLazyItemScopeFillParentMaxSize1 -> run {
+          val scope = nearestScope(null, androidx.compose.foundation.lazy.LazyItemScope::class) as? androidx.compose.foundation.lazy.LazyItemScope
+          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxSize", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxSize") { m.fillParentMaxSize(fraction = fraction) } } }
+        }
+        is GenLazyItemScopeFillParentMaxWidth1 -> run {
+          val scope = nearestScope(null, androidx.compose.foundation.lazy.LazyItemScope::class) as? androidx.compose.foundation.lazy.LazyItemScope
+          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxWidth", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxWidth") { m.fillParentMaxWidth(fraction = fraction) } } }
+        }
+        is GenLazyItemScopeFillParentMaxHeight1 -> run {
+          val scope = nearestScope(null, androidx.compose.foundation.lazy.LazyItemScope::class) as? androidx.compose.foundation.lazy.LazyItemScope
+          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxHeight", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxHeight") { m.fillParentMaxHeight(fraction = fraction) } } }
+        }
         is GenCarouselItemScopeMaskClip1 -> run {
           val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
           if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); harmlessModifier(m, "maskClip") { m.maskClip(shape = shape) } } }
@@ -7439,9 +7451,12 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
   return m
 }
 
-/** Applies a child's scoped modifiers with its parent's real scope as receiver (§9). */
+/**
+ * Applies a child's scoped modifiers with its parent's real scope as receiver (§9). [inPlaceToo]: also the ones `applyGenerated` applies
+ * at their place, for a widget that is not generated and so never calls it.
+ */
 @Composable
-internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier {
+internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?, inPlaceToo: Boolean = false): Modifier {
   val elements = ArrayList<KeliverModifier.ScopedElement>()
   chain.forEachScoped { elements += it }
   var m = this
@@ -7453,12 +7468,14 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenColumnScopeAlign1 && scope is androidx.compose.foundation.layout.ColumnScope -> with(scope) { run { val alignment = e.alignment.toCompose(); harmlessModifier(m, "align") { m.align(alignment = alignment) } } }
       e is GenBoxScopeAlign1 && scope is androidx.compose.foundation.layout.BoxScope -> with(scope) { run { val alignment = e.alignment.toCompose(); harmlessModifier(m, "align") { m.align(alignment = alignment) } } }
       e is GenBoxScopeMatchParentSize1 && scope is androidx.compose.foundation.layout.BoxScope -> with(scope) { harmlessModifier(m, "matchParentSize") { m.matchParentSize() } }
-      e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxSize") { m.fillParentMaxSize(fraction = fraction) } } }
-      e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxWidth") { m.fillParentMaxWidth(fraction = fraction) } } }
-      e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxHeight") { m.fillParentMaxHeight(fraction = fraction) } } }
+      inPlaceToo && e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxSize") { m.fillParentMaxSize(fraction = fraction) } } }
+      inPlaceToo && e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxWidth") { m.fillParentMaxWidth(fraction = fraction) } } }
+      inPlaceToo && e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxHeight") { m.fillParentMaxHeight(fraction = fraction) } } }
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
       e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
       e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
+      inPlaceToo && e is GenCarouselItemScopeMaskClip1 && scope is androidx.compose.material3.carousel.CarouselItemScope -> with(scope) { run { val shape = e.shape.toCompose(); harmlessModifier(m, "maskClip") { m.maskClip(shape = shape) } } }
+      inPlaceToo && e is GenCarouselItemScopeMaskBorder1 && scope is androidx.compose.material3.carousel.CarouselItemScope -> with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); harmlessModifier(m, "maskBorder") { m.maskBorder(border = border, shape = shape) } } }
       e is GenRowScopeAlignByBaseline1 && scope is androidx.compose.foundation.layout.RowScope -> with(scope) { harmlessModifier(m, "alignByBaseline") { m.alignByBaseline() } }
       e is GenRowScopeAlignBy1 && scope is androidx.compose.foundation.layout.RowScope -> with(scope) { run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.HorizontalAlignmentLine>() ?: return@run m; harmlessModifier(m, "alignBy") { m.alignBy(alignmentLine = alignmentLine) } } }
       else -> ScopedModifiers.apply(e, scope, m)
