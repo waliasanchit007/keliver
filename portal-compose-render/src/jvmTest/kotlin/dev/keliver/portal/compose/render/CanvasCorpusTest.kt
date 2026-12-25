@@ -50,6 +50,7 @@ import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshIndicator
 import dev.keliver.compose.core.composeui.samples.guest.M3ScaffoldComplete
 import dev.keliver.compose.core.composeui.samples.guest.M3SelectAllOnFocus
 import dev.keliver.compose.core.composeui.samples.guest.M3SheetCommands
+import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarBeforeItsHost
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.guest.M3StringFields
@@ -197,6 +198,7 @@ class CanvasCorpusTest {
     hand("CarouselPanel.kt", "CarouselPanel", mapOf("kind" to 0)) { CarouselPanel(0) },
     hand("ContainersPanel.kt", "M3DrawerCommands") { M3DrawerCommands() },
     hand("ContainersPanel.kt", "M3SnackbarCommands") { M3SnackbarCommands() },
+    hand("ContainersPanel.kt", "M3SnackbarBeforeItsHost") { M3SnackbarBeforeItsHost() },
     hand("ContainersPanel.kt", "M3SnackbarDismissed") { M3SnackbarDismissed() },
     hand("ContainersPanel.kt", "M3SwipeToDismiss") { M3SwipeToDismiss() },
     hand("ContainersPanel.kt", "M3SwipeToDismissCallback") { M3SwipeToDismissCallback() },
@@ -435,6 +437,7 @@ class CanvasCorpusTest {
     // an absent callback as absent), four stay RawCode (an `onDismissRequest = { }` or an IntOffset ingest does not read): 300 -> 304.
     // Baselines (§52): + 10 samples: 5 draw and equal (265 -> 270); the 5 that name `FirstBaseline` (alignBy, paddingFrom) are
     // "modifier not drawn", the canvas having no reader for a call record: 670 -> 680.
-    const val EXPECTED_TOTALS = "680 samples: {K11 event=1, RawCode=304, drawn and equal=270, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
+    // Everyday API (§53): + the snackbar-state sample, RawCode as the other snackbar samples are: 681.
+    const val EXPECTED_TOTALS = "681 samples: {K11 event=1, RawCode=305, drawn and equal=270, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
   }
 }

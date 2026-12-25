@@ -480,6 +480,7 @@ class Emitter(
       val roots = group.map { it.removePrefix("$pkg.") }
       sb.append(placeholderClasses(roots))
     }
+    for (m in generic?.markers().orEmpty()) out(m.pkg).append(m.text)
     // MS4-07: a stub for every public declaration of an included package the group does not generate (design §11).
     val topStubs = generic?.stubs().orEmpty()
     for ((pkg, group) in topStubs.groupBy { it.pkg }) {
@@ -2012,7 +2013,11 @@ class Emitter(
           is DefaultsMirror.Member.Unsupported -> {
             val message = "Keliver: `$simple.${m.name}`: ${m.reason} ($DESIGN §5)."
             sb.append("  @Deprecated(${kotlinString(message)}, level = DeprecationLevel.ERROR)\n")
-            if (m.call) {
+            if (m.rest) {
+              // No compiled code calls it, so the message is not a second string in the bundle.
+              val decl = if (m.call) "public fun ${m.name}(vararg args: Any?): Nothing =" else "public val ${m.name}: Nothing get() ="
+              sb.append("  @$STUB_MARKER\n  $decl throw UnsupportedOperationException()\n\n")
+            } else if (m.call) {
               sb.append("  public fun ${m.name}(vararg args: Any?): Nothing = throw UnsupportedOperationException(${kotlinString(message)})\n\n")
             } else {
               sb.append("  public val ${m.name}: Nothing\n    get() = throw UnsupportedOperationException(${kotlinString(message)})\n\n")

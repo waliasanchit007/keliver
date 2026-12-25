@@ -297,6 +297,18 @@ fun baseErrorStubClasses(roots: List<File>): Map<String, Set<String>> {
   return out
 }
 
+/**
+ * The members each `objectSupertypes` owner gets from its hand-written supertype, read from the supertype's file under [roots]:
+ * `TopAppBarDefaults` has `enterAlwaysScrollBehavior`, so it needs no error stub of that name ([DefaultsMirror.describeRest]).
+ */
+fun supertypeMembers(config: Config, roots: List<File>): Map<String, Set<String>> = config.objectSupertypes.filter { ':' in it }.associate { entry ->
+  val (owner, supertype) = entry.split(':', limit = 2)
+  val declaration = Regex("""^public (?:interface|abstract class|open class) ${supertype.substringAfterLast('.')}\b[\s\S]*?^\}""", RegexOption.MULTILINE)
+  val body = roots.asSequence().flatMap { root -> root.walk().filter { it.isFile && it.extension == "kt" } }
+    .firstNotNullOfOrNull { declaration.find(it.readText())?.value }.orEmpty() // none: a run without the guest's sources (a test)
+  owner to Regex("""^ {2}public (?:fun|val) (\w+)""", RegexOption.MULTILINE).findAll(body).map { it.groupValues[1] }.toSet()
+}
+
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
 
@@ -473,6 +485,15 @@ fun generate(
   // (the hand-written files beside the generated ones, and the values this run writes).
   // MS4-18 slice 2 (rv-395 M1): a group with a base stubs the other overloads of the widgets it declares (ErrorStubs.overloadsOf).
   val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null
+  // Design §53: the rest of each mirrored `*Defaults` object, as described errors, in the group that stubs whole packages.
+  if (config.includePackages.isNotEmpty()) {
+    val provided = supertypeMembers(config, guestRoots + valuesRoots).mapValues { it.value.toMutableSet() }.toMutableMap()
+    // What the guest computes itself (`SegmentedButtonDefaults.itemShape`, with the `baseShape` it needs).
+    for (key in config.guestComputedDefaults) {
+      GuestComputedDefaults.known.getValue(key).forEach { (name, _) -> provided.getOrPut(key.substringBeforeLast('.')) { mutableSetOf() } += name }
+    }
+    defaults.describeRest(provided)
+  }
   val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null, api::dslMarker)
   val values = e.values()
   // Remote objects (G2) have their own emitter, which appends its members to the same lock.

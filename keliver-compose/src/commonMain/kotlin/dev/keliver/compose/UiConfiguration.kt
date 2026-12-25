@@ -24,7 +24,9 @@ import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.ui.LayoutDirection
 import dev.keliver.ui.Margin
+import dev.keliver.ui.Size
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.ui.dp
 
@@ -168,6 +170,45 @@ public var hostMotionDurationScale: Float
     val scale = if (value >= 0f && value < Float.POSITIVE_INFINITY) value else 1f
     if (hostMotionDurationScaleState.floatValue != scale) hostMotionDurationScaleState.floatValue = scale
   }
+
+private val hostLayoutDirectionState = mutableStateOf(LayoutDirection.Ltr)
+
+/**
+ * The host's layout direction, as `UiConfiguration.layoutDirection` carries it: snapshot state, as [hostDensity] is, for a plain function
+ * that cannot read a composition local (`Modifier.absolutePadding(left = …)` is start or end by it). The composition that builds the
+ * modifier is composed again when it changes. Only the composition writes it (tests set it).
+ *
+ * @suppress For generated code usage only.
+ */
+@RedwoodCodegenApi
+public var hostLayoutDirection: LayoutDirection
+  get() = hostLayoutDirectionState.value
+  set(value) {
+    if (hostLayoutDirectionState.value != value) hostLayoutDirectionState.value = value
+  }
+
+/**
+ * [UiConfiguration.darkMode], [UiConfiguration.layoutDirection] and [UiConfiguration.viewportSize] of this composition, each a local
+ * of its own: what `isSystemInDarkTheme()`, `LocalLayoutDirection`, `LocalWindowInfo` and `LocalConfiguration` of the generated API
+ * read. A host may send a configuration per frame while the keyboard moves (its insets), and a screen that reads one of these at its
+ * root must not compose again for that: a reader is composed again only when the value it reads changes. The composition provides
+ * them; where nothing does (a test that provides [LocalUiConfiguration] alone), each is read from the configuration.
+ *
+ * @suppress For generated code usage only.
+ */
+@RedwoodCodegenApi
+public val LocalHostDarkMode: ProvidableCompositionLocal<Boolean> =
+  compositionLocalWithComputedDefaultOf { LocalUiConfiguration.currentValue.darkMode }
+
+/** @suppress For generated code usage only. See [LocalHostDarkMode]. */
+@RedwoodCodegenApi
+public val LocalHostLayoutDirection: ProvidableCompositionLocal<LayoutDirection> =
+  compositionLocalWithComputedDefaultOf { LocalUiConfiguration.currentValue.layoutDirection }
+
+/** @suppress For generated code usage only. See [LocalHostDarkMode]. Null where the host sends none; the Compose hosts send the window's until the content is measured. */
+@RedwoodCodegenApi
+public val LocalHostViewportSize: ProvidableCompositionLocal<Size?> =
+  compositionLocalWithComputedDefaultOf { LocalUiConfiguration.currentValue.viewportSize }
 
 private operator fun Margin.minus(other: Margin): Margin {
   return Margin(

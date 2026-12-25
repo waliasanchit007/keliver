@@ -69,3 +69,217 @@ public fun Popup(
   )
 }
 
+@Deprecated("Keliver: 'create': `()->T0` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun AwtWindow(visible: Any? = null, create: Any?, dispose: Any?, update: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Dialog` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Dialog(onCloseRequest: Any?, state: Any? = null, visible: Any? = null, title: Any? = null, icon: Any? = null, undecorated: Any? = null, transparent: Any? = null, resizable: Any? = null, enabled: Any? = null, focusable: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: 'create': `()->androidx.compose.ui.awt.ComposeDialog` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Dialog(visible: Any?, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, create: Any?, dispose: Any?, update: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `DialogState` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DialogState(position: Any? = null, size: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `DialogState` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DialogState(position: Any? = null, width: Any? = null, height: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `DialogWindow` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DialogWindow(onCloseRequest: Any?, state: Any? = null, visible: Any? = null, title: Any? = null, icon: Any? = null, undecorated: Any? = null, transparent: Any? = null, resizable: Any? = null, enabled: Any? = null, focusable: Any? = null, alwaysOnTop: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `DialogWindow` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DialogWindow(onCloseRequest: Any?, state: Any? = null, visible: Any? = null, title: Any? = null, icon: Any? = null, decoration: Any? = null, transparent: Any? = null, resizable: Any? = null, enabled: Any? = null, focusable: Any? = null, alwaysOnTop: Any? = null, modalityType: Any?, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: 'create': `()->androidx.compose.ui.awt.ComposeDialog` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DialogWindow(visible: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, create: Any?, dispose: Any?, update: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Popup` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Popup(alignment: Any?, offset: Any? = null, focusable: Any? = null, onDismissRequest: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Popup` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Popup(popupPositionProvider: Any?, onDismissRequest: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, focusable: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Window` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Window(onCloseRequest: Any?, state: Any? = null, visible: Any? = null, title: Any? = null, icon: Any? = null, decoration: Any?, transparent: Any? = null, resizable: Any? = null, enabled: Any? = null, focusable: Any? = null, alwaysOnTop: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: 'create': `()->androidx.compose.ui.awt.ComposeWindow` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Window(visible: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, create: Any?, dispose: Any?, update: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `WindowPosition` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun WindowPosition(x: Any?, y: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `WindowPosition` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun WindowPosition(alignment: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `WindowSize` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun WindowSize(width: Any?, height: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `WindowState` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun WindowState(placement: Any? = null, isMinimized: Any? = null, position: Any? = null, size: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `WindowState` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun WindowState(placement: Any? = null, isMinimized: Any? = null, position: Any? = null, width: Any? = null, height: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `application` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun application(exitProcessOnExit: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `awaitApplication` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun awaitApplication(content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberComponentRectPositionProvider` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberComponentRectPositionProvider(anchor: Any? = null, alignment: Any? = null, offset: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberCursorPositionProvider` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberCursorPositionProvider(offset: Any? = null, alignment: Any? = null, windowMargin: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberDialogState` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberDialogState(position: Any? = null, size: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberDialogState` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberDialogState(position: Any? = null, width: Any? = null, height: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberNotification` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberNotification(title: Any?, message: Any?, type: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberPopupPositionProviderAtPosition` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberPopupPositionProviderAtPosition(positionPx: Any?, offset: Any? = null, alignment: Any? = null, windowMargin: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberTrayState` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberTrayState(): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberWindowState` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberWindowState(placement: Any? = null, isMinimized: Any? = null, position: Any? = null, size: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `rememberWindowState` (composable function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberWindowState(placement: Any? = null, isMinimized: Any? = null, position: Any? = null, width: Any? = null, height: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `singleWindowApplication` (function in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onPreviewKeyEvent': `(androidx.compose.ui.input.key.KeyEvent)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun singleWindowApplication(state: Any? = null, visible: Any? = null, title: Any? = null, icon: Any? = null, decoration: Any?, transparent: Any? = null, resizable: Any? = null, enabled: Any? = null, focusable: Any? = null, alwaysOnTop: Any? = null, onPreviewKeyEvent: Any? = null, onKeyEvent: Any? = null, exitProcessOnExit: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `LocalWindowExceptionHandlerFactory` (property in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val LocalWindowExceptionHandlerFactory: Any?
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `isTraySupported` (property in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val isTraySupported: Any?
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `ApplicationScope` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface ApplicationScope
+
+@Deprecated("Keliver: `DefaultWindowExceptionHandlerFactory` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object DefaultWindowExceptionHandlerFactory
+
+@Deprecated("Keliver: `DialogModalityType` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class DialogModalityType private constructor()
+
+@Deprecated("Keliver: `DialogState` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface DialogState
+
+@Deprecated("Keliver: `DialogWindowScope` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface DialogWindowScope
+
+@Deprecated("Keliver: `FrameWindowScope` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface FrameWindowScope
+
+@Deprecated("Keliver: `MenuBarScope` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class MenuBarScope private constructor()
+
+@Deprecated("Keliver: `MenuComposable` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public annotation class MenuComposable
+
+@Deprecated("Keliver: `MenuScope` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class MenuScope private constructor()
+
+@Deprecated("Keliver: `Notification` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class Notification private constructor()
+
+@Deprecated("Keliver: `PopupPositionProviderAtPosition` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class PopupPositionProviderAtPosition private constructor()
+
+@Deprecated("Keliver: `SingleWindowApplicationScope` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface SingleWindowApplicationScope
+
+@Deprecated("Keliver: `TrayState` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class TrayState private constructor()
+
+@Deprecated("Keliver: `WindowDecoration` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface WindowDecoration
+
+@Deprecated("Keliver: `WindowDecorationDefaults` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object WindowDecorationDefaults
+
+@Deprecated("Keliver: `WindowExceptionHandler` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface WindowExceptionHandler
+
+@Deprecated("Keliver: `WindowExceptionHandlerFactory` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface WindowExceptionHandlerFactory
+
+@Deprecated("Keliver: `WindowPlacement` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class WindowPlacement private constructor()
+
+@Deprecated("Keliver: `WindowPosition` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class WindowPosition private constructor()
+
+@Deprecated("Keliver: `WindowScope` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface WindowScope
+
+@Deprecated("Keliver: `WindowSize` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class WindowSize private constructor()
+
+@Deprecated("Keliver: `WindowState` (class in `androidx.compose.ui.window`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface WindowState
+

@@ -412,19 +412,35 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `Density` — interface
 - `Dp` — class
+- `DpOffset` — class
+- `DpSize` — class
 - `IntOffset` — class
 - `IntSize` — class
 - `LayoutDirection` — class
 - `TextUnit` — class; function
 - `TextUnitType` — class
+- `center` — extension property on `DpSize`; extension property on `IntSize`
+- `coerceAtLeast` — extension function on `Dp`
+- `coerceAtMost` — extension function on `Dp`
+- `coerceIn` — extension function on `Dp`
 - `dp` — extension property on `Double`; extension property on `Float`; extension property on `Int`
 - `em` — extension property on `Double`; extension property on `Float`; extension property on `Int`
-- `isSpecified` — extension property on `Dp`; extension property on `TextUnit`
-- `isUnspecified` — extension property on `Dp`; extension property on `TextUnit`
+- `isFinite` — extension property on `Dp`
+- `isSpecified` — extension property on `DpOffset`; extension property on `DpSize`; extension property on `Dp`; extension property on `TextUnit`
+- `isUnspecified` — extension property on `DpOffset`; extension property on `DpSize`; extension property on `Dp`; extension property on `TextUnit`
+- `lerp` — function
 - `max` — function
 - `min` — function
+- `minus` — extension function on `IntOffset`; extension function on `Offset`
+- `plus` — extension function on `IntOffset`; extension function on `Offset`
+- `round` — extension function on `Offset`
+- `roundToIntSize` — extension function on `Size`
 - `sp` — extension property on `Double`; extension property on `Float`; extension property on `Int`
+- `takeOrElse` — extension function on `DpOffset`; extension function on `DpSize`; extension function on `Dp`; extension function on `TextUnit`
 - `times` — extension function on `Float`; extension function on `Int`
+- `toIntSize` — extension function on `Size`
+- `toOffset` — extension function on `IntOffset`
+- `toSize` — extension function on `IntSize`
 
 ### `import dev.keliver.compose.ui.window.*`
 

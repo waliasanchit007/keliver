@@ -1753,9 +1753,8 @@ A password on a `TextFieldState` (the `TextFieldState` overloads take no `visual
   `PullToRefreshState` were already remote objects (MS4-43); the widgets that take them make their corpus entries
   full ("as the state of …"). `SnackbarHost`'s `snackbar` slot takes a `SnackbarData` (no mirror), so it is the host's
   default snackbar; the guest passes the message, action label and dismiss action to `showSnackbar`. The corpus exempts
-  `SnackbarHost` (its required state has no native twin to build in a generated sample); `ContainersTest` is its gate,
-  with a test-only `rememberSnackbarHostState()` in `androidx.compose.material3` (sameSourceTest) so the native and guest
-  samples are one source.
+  `SnackbarHost` (its required state has no native twin to build in a generated sample); `ContainersTest` is its gate
+  (both samples write `remember { SnackbarHostState() }` since §53).
 - **rv-395 L5: the host replay names a public owner member.** A factory default that names a public member of its own
   `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
   changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.
@@ -5328,3 +5327,41 @@ vertical line of its own, so it only takes a custom one), `HorizontalAlignmentLi
 
 **Proof.** `BaselinesTest`: 0 pixels differ from native Compose at density 1 and 2, left to right and right to left, for a price and
 its unit, three font sizes, two lines of text, a card, a lazy row, a `FlowRow` and the four padding overloads.
+
+## 53. Everyday Compose API that needs no host change (`feat/guest-only-gaps`)
+
+What an ordinary screen writes and the guest lacked, though nothing new has to cross: the guest answers from what the host already sends, or arranges a call the wire already has. **No wire change and no lock change:** a bundle that uses all of it runs on every host the rest of the bundle runs on.
+
+| What compiles now | How |
+|---|---|
+| `isSystemInDarkTheme()`, `LocalLayoutDirection.current`, `LocalWindowInfo.current` (`containerSize`, `containerDpSize`), `LocalConfiguration.current` (`screenWidthDp`, `screenHeightDp`, `orientation`, `fontScale`) | from `UiConfiguration` (`darkMode`, `layoutDirection`, `viewportSize`, `density`, `fontScale`), each through a composition local of its own, so a configuration per frame (the insets, while the keyboard moves) composes no reader again |
+| `remember { SnackbarHostState() }` | the proxy has Compose's public constructor; `rememberSnackbarHostState()`, which Compose does not have, is gone. A command sent before a `SnackbarHost` is composed waits for it, as in Compose (`RemoteObject.waitsForWidget`) |
+| `androidx.activity.compose.BackHandler` | the import resolves to the guest's own handler, which the host routes from its back dispatcher |
+| `rememberTextMeasurer()`, `drawText(textMeasurer, text, …)` (`String` and `AnnotatedString`) | the recorded `drawText` the host already replays with a measurer of its own; `TextMeasurer.measure` is a compile error (its answer is the host's) |
+| `contentColorFor` | compares by value with the theme snapshot (§44), as Compose does: a literal that equals a theme colour is matched |
+| `DpSize`, `DpOffset`, and the operators and functions of `Dp`, `TextUnit`, `IntOffset` and `IntSize` (`lerp`, `takeOrElse`, `coerceIn`, `round`, `toSize`, …) with Compose's `toString` | guest values |
+| `absolutePadding`, `absoluteOffset(x, y)`, `size(DpSize)`, `requiredSize(DpSize)` | the modifier the wire has, with its arguments arranged (`absolutePadding` reads the host's direction) |
+| `state isTransitioningTo other` in `AnimatedContent`'s `transitionSpec` | the scope is a `Transition.Segment`, as in Compose |
+| `@OptIn(ExperimentalLayoutApi::class)` and the other experimental markers | real annotations, generated for every included package |
+| `@Preview`, `@PreviewLightDark`, `@PreviewParameter` with its `PreviewParameterProvider`, `Configuration.UI_MODE_…` | hand-written annotations and Android's numbers; nothing reads them in the guest, and the preview editor adapts a component that carries the first two |
+
+**Same-source proof.** `everyday/guest/EverydayPanel.kt` differs from `everyday/native/EverydayPanel.kt` in its imports only; `EverydayApiTest` compares them at 0 differing pixels, light and dark, left to right and right to left, at density 1 and 2. `ContainersTest` runs the snackbar panels, `aSnackbarSentBeforeItsHostIsComposedShowsWhenItIs` among them, natively and as a guest. `LocalConfiguration` and `BackHandler` are Android's and have no desktop twin: their tests assert the documented behaviour. Google's samples: `keliver-compose-google-samples/report.md`.
+
+**Described errors instead of "unresolved reference".** The rule: a name an ordinary Compose file writes either works or fails with the way out.
+- 14 more packages are stubbed whole, except what is generated (`ui.input.key`, `ui.graphics.painter`, `ui.graphics.vector`, `foundation.relocation`, …), and `ViewModel`, `viewModelScope`, `viewModel()`, `collectAsStateWithLifecycle`, `PredictiveBackHandler` and `rememberLauncherForActivityResult` have a reason of their own.
+- **Icons:** each icon of material-icons-core that `icons-core.json` does not list (`Icons.Outlined.Home`, `Icons.Default.ArrowBack`) names the listed one to use (`"stubs": true`).
+- **`*Defaults` objects:** each public member the mirror does not have (`BottomAppBarDefaults.bottomAppBarFabColor`) says that the host makes it by name (`DefaultsMirror.describeRest`). It carries the stub marker, so mirroring it later is no API removal.
+- **§45.5's list** changes with this: 15 call-record types of `ui.text.input` (`TransformedText`, `OffsetMapping`, the edit commands) now have a stub beside the record (before, Compose's name did not resolve), and `DpSize` and `DpOffset` are values classes instead of stubs: 91 stub, 89 values. Only the call-record modules' own signatures take the record of any of them (no widget, modifier or draw member does), so an alias stays additive.
+
+**What an app author must write that Compose does not have: nothing.**
+
+**Differences to know.** `LocalWindowInfo` and `LocalConfiguration` give the space the host gives the guest, which is the window where the content fills it; until the host has measured it, both give the window's size (`TreehouseContent` and `RedwoodContent` send it, on iOS the screen's if the window has none yet), and they are zero only with a host that sends no size. None of the four can be provided (`provides` is a compile error): the host lays out and draws, so a provided value would change only what the guest reads. `absolutePadding` reads the direction when the modifier is made: one kept in a `remember` or a top-level `val` keeps the direction it was made with.
+
+**Needs the host after all, costed.**
+| Item | Why | Cost |
+|---|---|---|
+| `ProvideTextStyle`, `LocalTextStyle provides`, `LocalContentColor provides` | the host's widgets read them where they draw (a Button provides its own inside) | a host widget with children (`feat/theme-scope`) |
+| the outlined, rounded, sharp and two-tone icons | the host draws an icon by name from the list it was built with | no wire change: names in `icons-core.json`; the host grows by the icons linked |
+| `BottomAppBarDefaults.bottomAppBarFabColor` and its siblings | the host resolves a member by the names it was built with | hours: a config entry, but only a host built with it resolves the name |
+| `TextMeasurer.measure` | the answer is synchronous | not possible; `drawText` and `onSizeChanged` cover the usual cases |
+| `onKeyEvent`, `onPreviewKeyEvent` | the handler answers at once whether it took the key | a described list of keys to take, about 1 day; a core level |

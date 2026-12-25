@@ -65,8 +65,8 @@ class CorpusEmitter(
       "PagerState" -> arg("rememberPagerState { 3 }", "$pkg.rememberPagerState")
       "CarouselState" -> arg("rememberCarouselState { 5 }", "$pkg.rememberCarouselState")
       "DrawerState" -> arg("rememberDrawerState(DrawerValue.Closed)", "$pkg.rememberDrawerState", "androidx.compose.material3.DrawerValue")
-      // Compose has no remember function for it (`remember { SnackbarHostState() }`); the guest's proxy has one of its own.
-      "SnackbarHostState" -> null
+      // Compose has no remember function for it: a screen remembers the public constructor, in the guest as in Compose.
+      "SnackbarHostState" -> arg("remember { SnackbarHostState() }", "$pkg.SnackbarHostState", "androidx.compose.runtime.remember")
       "SheetState" -> arg("rememberModalBottomSheetState()", "$pkg.rememberModalBottomSheetState")
       else -> arg("remember$name()", "$pkg.remember$name")
     }

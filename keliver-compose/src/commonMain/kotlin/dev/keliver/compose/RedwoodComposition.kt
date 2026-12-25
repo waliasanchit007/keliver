@@ -177,10 +177,14 @@ private class WidgetRedwoodComposition<W : Any>(
       hostFontScale = uiConfiguration.fontScale.toFloat()
       hostLanguageTags = uiConfiguration.languageTags
       hostMotionDurationScale = uiConfiguration.motionDurationScale.toFloat()
+      hostLayoutDirection = uiConfiguration.layoutDirection
       CompositionLocalProvider(
         LocalOnBackPressedDispatcher provides onBackPressedDispatcher,
         LocalSaveableStateRegistry provides savedStateRegistry,
         LocalUiConfiguration provides uiConfiguration,
+        LocalHostDarkMode provides uiConfiguration.darkMode,
+        LocalHostLayoutDirection provides uiConfiguration.layoutDirection,
+        LocalHostViewportSize provides uiConfiguration.viewportSize,
         content = content,
       )
     }

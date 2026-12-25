@@ -63,7 +63,7 @@ class SlotStubMessageTest {
       @androidx.compose.runtime.Composable fun bad() {
         LinearProgressIndicator(progress = { 0.4f })
         Modifier.offset { IntOffset(8, 4) }
-        SnackbarHost(dev.keliver.compose.material3.rememberSnackbarHostState(), snackbar = {})
+        SnackbarHost(dev.keliver.compose.material3.SnackbarHostState(), snackbar = {})
         Color.Red.takeOrElse { Color.Blue }
       }
       """.trimIndent(),

@@ -466,12 +466,12 @@ public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.Drawe
 
 /**
  * The guest's proxy of the host's `androidx.compose.material3.SnackbarHostState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 14.
+ * first read), a command is sent to the host. Created by `remember { SnackbarHostState() }`, as in Compose. Class tag 14.
  */
 @Stable
 public class SnackbarHostState(public val remote: RemoteObject) {
-  @Deprecated("Keliver: `SnackbarHostState()` cannot be constructed in a guest: the state lives on the host. Use `rememberSnackbarHostState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
-  public constructor() : this(error("not remote"))
+  /** As Compose's constructor. The host makes its state where the widget that takes this one is; a command sent before that waits for it. */
+  public constructor() : this(RemoteObject(RemoteObject.nextId(), 14, "SnackbarHostState", waitsForWidget = true))
 
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
@@ -494,22 +494,6 @@ public class SnackbarHostState(public val remote: RemoteObject) {
 
   @Deprecated("Keliver: `SnackbarHostState.showSnackbar` takes an argument type (`visuals`: SnackbarVisuals), which does not cross to the guest.", level = DeprecationLevel.ERROR)
   public fun showSnackbar(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
-}
-
-/**
- * Creates the proxy of a host `SnackbarHostState`, made on the host by `rememberSnackbarHostState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
- */
-@Composable
-public fun rememberSnackbarHostState(): SnackbarHostState {
-  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
-  val remote = remember(visit) {
-    RemoteObject(RemoteObject.nextId(), 14, "SnackbarHostState", listOf()) {
-      kotlinx.serialization.json.buildJsonObject {
-      }
-    }
-  }
-  return remember(remote) { SnackbarHostState(remote) }
 }
 
 /**

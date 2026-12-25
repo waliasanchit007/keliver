@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -64,6 +65,7 @@ import dev.keliver.compose.material3.DrawerValue as GuestDrawerValue
 import dev.keliver.compose.material3.ModalDrawerSheet
 import dev.keliver.compose.material3.ModalNavigationDrawer
 import dev.keliver.compose.material3.SnackbarHost
+import dev.keliver.compose.material3.SnackbarHostState as GuestSnackbarHostState
 import dev.keliver.compose.material3.SwipeToDismissBox
 import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
 import dev.keliver.compose.material3.Text as GuestText
@@ -77,7 +79,6 @@ import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as
 import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
 import dev.keliver.compose.material3.rememberDateRangePickerState as guestDateRangePickerState
 import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
-import dev.keliver.compose.material3.rememberSnackbarHostState as guestSnackbarState
 import dev.keliver.compose.material3.rememberSwipeToDismissBoxState as guestSwipeState
 import dev.keliver.compose.material3.rememberTimePickerState as guestTimePickerState
 import dev.keliver.compose.material3.rememberWideNavigationRailState as guestRailState
@@ -668,7 +669,7 @@ class FrameHooksTest {
   @Test fun aSnackbarHostWithNoSnackbarIsAtItsOriginOneShowingAMessageIsNot() = runComposeUiTest {
     var show by mutableStateOf(false)
     val host = show {
-      val state = guestSnackbarState()
+      val state = remember { GuestSnackbarHostState() }
       androidx.compose.runtime.LaunchedEffect(show) { if (show) state.showSnackbar("Saved") }
       SnackbarHost(hostState = state)
     }

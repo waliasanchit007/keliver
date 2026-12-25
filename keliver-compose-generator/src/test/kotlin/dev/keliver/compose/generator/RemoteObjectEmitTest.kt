@@ -209,11 +209,14 @@ class RemoteObjectEmitTest {
     assertTrue("Left to Compose's defaults: duration" in guest)
   }
 
-  @Test fun aConstructorFactoryRemembersThePublicConstructorAndTakesNoRestore() {
+  @Test fun aConstructorMadeStateHasThePublicConstructorNoFactoryAndTakesNoRestore() {
     val (result, _) = emit(listOf("androidx.compose.material3.SnackbarHostState#<init>"))
     val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
     val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
-    assertTrue("public fun rememberSnackbarHostState(): SnackbarHostState" in guest)
+    // Compose's own line, `remember { SnackbarHostState() }`, works in the guest; a function Compose does not have is not written.
+    val snackbar = guest.substringAfter("class SnackbarHostState(").substringBefore("\n}\n")
+    assertTrue("public constructor() : this(RemoteObject(RemoteObject.nextId(), " in snackbar && "waitsForWidget = true" in snackbar, snackbar)
+    assertTrue("cannot be constructed" !in snackbar && "fun rememberSnackbarHostState" !in guest, snackbar)
     assertTrue("androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }" in host)
     val e = kotlin.runCatching { emit(listOf("androidx.compose.material3.SnackbarHostState#<init>|x=y")) }.exceptionOrNull()
     assertTrue("a constructor-made state has no factory arguments to restore" in e?.message.orEmpty(), "$e")

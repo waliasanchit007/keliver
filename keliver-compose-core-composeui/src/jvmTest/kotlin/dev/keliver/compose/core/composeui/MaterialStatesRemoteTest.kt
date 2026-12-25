@@ -40,6 +40,7 @@ import androidx.compose.material3.TooltipState
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.snapshots.Snapshot
@@ -50,13 +51,13 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.material3.DrawerValue as GuestDrawerValue
 import dev.keliver.compose.material3.SnackbarDuration as GuestSnackbarDuration
+import dev.keliver.compose.material3.SnackbarHostState as GuestSnackbarHostState
 import dev.keliver.compose.material3.SnackbarResult as GuestSnackbarResult
 import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
 import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullToRefreshState
 import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
 import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
 import dev.keliver.compose.material3.rememberModalBottomSheetState as guestSheetState
-import dev.keliver.compose.material3.rememberSnackbarHostState as guestSnackbarHostState
 import dev.keliver.compose.material3.rememberSwipeToDismissBoxState as guestSwipeState
 import dev.keliver.compose.material3.rememberTimePickerState as guestTimePickerState
 import dev.keliver.compose.material3.rememberTooltipState as guestTooltipState
@@ -449,7 +450,7 @@ class MaterialStatesRemoteTest {
   private fun ComposeUiTest.startSnackbar(run: SnackbarRun, registry: SaveableStateRegistry? = null) {
     fakeHost(
       registry = registry,
-      make = { guestSnackbarHostState().also { run.proxy = it } },
+      make = { remember { GuestSnackbarHostState() }.also { run.proxy = it } },
       remoteOf = { it.remote },
       widget = { s ->
         run.real = s as SnackbarHostState

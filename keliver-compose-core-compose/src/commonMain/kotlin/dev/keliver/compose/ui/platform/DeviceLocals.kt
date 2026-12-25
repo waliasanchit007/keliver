@@ -17,16 +17,13 @@ package dev.keliver.compose.ui.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import dev.keliver.compose.LocalUiConfiguration
 import dev.keliver.compose.ui.text.intl.Locale
 import dev.keliver.compose.ui.text.intl.LocaleList
-import dev.keliver.compose.ui.unit.LayoutDirection
-import dev.keliver.ui.LayoutDirection as HostLayoutDirection
 
 /*
- * Compose's `LocalLocale`, `LocalLocaleList` and `LocalLayoutDirection` (docs/COMPOSE_GENERATOR_DESIGN.md §47): the host's own, as
- * `UiConfiguration` carries them. A guest reads them; it cannot provide them, for LocalDensity's reason (the host lays out and draws
- * the text), and `provides` says so.
+ * Compose's `LocalLocale` and `LocalLocaleList` (docs/COMPOSE_GENERATOR_DESIGN.md §47; `LocalLayoutDirection` has a file of its own):
+ * the host's own, as `UiConfiguration` carries them. A guest reads them; it cannot provide them, for LocalDensity's reason (the host
+ * draws the text), and `provides` says so.
  */
 
 /** `LocalLocale.current`: the device's preferred language. */
@@ -46,20 +43,6 @@ public object LocalLocaleList {
     get() = LocaleList.current
 
   @Deprecated(NO_PROVIDES_LOCALE, level = DeprecationLevel.ERROR)
-  public infix fun provides(value: Any?): Nothing = throw UnsupportedOperationException()
-}
-
-/** `LocalLayoutDirection.current`: the direction the host lays the screen out in. */
-public object LocalLayoutDirection {
-  public val current: LayoutDirection
-    @Composable @ReadOnlyComposable
-    get() = if (LocalUiConfiguration.current.layoutDirection == HostLayoutDirection.Rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-
-  @Deprecated(
-    "Keliver: a guest cannot provide a layout direction: the host lays the screen out in its own, so a provided one would change only what " +
-      "the guest reads. Use absoluteOffset, or order the children of a Row yourself.",
-    level = DeprecationLevel.ERROR,
-  )
   public infix fun provides(value: Any?): Nothing = throw UnsupportedOperationException()
 }
 

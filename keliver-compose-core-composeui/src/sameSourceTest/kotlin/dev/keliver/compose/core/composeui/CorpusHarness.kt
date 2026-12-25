@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -23,7 +24,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.LocalSystemTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.SystemTheme
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
@@ -43,7 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * Google's samples, MS4-05b). The test's clock drives every frame, so an infinite animation cannot keep it
  * from idling. Differing pictures are written under `<artifacts>/<index>-*.png`.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, InternalComposeUiApi::class)
 internal fun renderPair(
   index: Int,
   native: CorpusEntry,
@@ -77,17 +81,21 @@ internal fun renderPair(
       // 0: nothing (only in the paused-clock mode, before and between the two sides), 1: native, 2: the guest.
       var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)
       setContent {
-        CorpusTheme {
-          val theme = themeSnapshot()
-          SideEffect { configurations.value = UiConfiguration(density = guestDensity.toDouble(), theme = theme) }
-          Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
-            // The same wrapper on both sides: the root of what the semantics oracle compares. The guest's box fills the slot
-            // as the slot itself does for the native sample: a popup (DropdownMenu) is placed against the layout it is
-            // anchored in, so a wrap-content box would move it.
-            Box(Modifier.fillMaxSize().testTag(SemanticsOracle.CONTENT_TAG)) {
-              when (side) {
-                SIDE_NATIVE -> native.content()
-                SIDE_GUEST -> host.root.Render(null)
+        // The system's theme is pinned (a developer's Mac may be dark, CI is not), and the guest is told it as a host tells it.
+        CompositionLocalProvider(LocalSystemTheme provides SystemTheme.Light) {
+          val dark = isSystemInDarkTheme()
+          CorpusTheme {
+            val theme = themeSnapshot()
+            SideEffect { configurations.value = UiConfiguration(darkMode = dark, density = guestDensity.toDouble(), theme = theme) }
+            Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
+              // The same wrapper on both sides: the root of what the semantics oracle compares. The guest's box fills the slot
+              // as the slot itself does for the native sample: a popup (DropdownMenu) is placed against the layout it is
+              // anchored in, so a wrap-content box would move it.
+              Box(Modifier.fillMaxSize().testTag(SemanticsOracle.CONTENT_TAG)) {
+                when (side) {
+                  SIDE_NATIVE -> native.content()
+                  SIDE_GUEST -> host.root.Render(null)
+                }
               }
             }
           }

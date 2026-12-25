@@ -3721,6 +3721,10 @@ public object ExposedDropdownMenuDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ItemContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(16f), top = dev.keliver.compose.ui.unit.Dp(0f), end = dev.keliver.compose.ui.unit.Dp(16f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
 
+  @Deprecated("Keliver: `ExposedDropdownMenuDefaults.outlinedTextFieldColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun outlinedTextFieldColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in a [TextField] within an [ExposedDropdownMenuBox]. */
   @androidx.compose.runtime.Composable
   public fun textFieldColors(
@@ -3849,6 +3853,18 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TopAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
 
+  @Deprecated("Keliver: `TopAppBarDefaults.centerAlignedTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun centerAlignedTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TopAppBarDefaults.largeTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun largeTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TopAppBarDefaults.mediumTopAppBarColors`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun mediumTopAppBarColors(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Creates a [TopAppBarColors] for small [TopAppBar]. */
   @androidx.compose.runtime.Composable
   public fun topAppBarColors(
@@ -3883,9 +3899,13 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
 
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
 public object TooltipDefaults {
-  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `TooltipDefaults.caretShape`: the host makes it, by its name, and the generated API does not name it yet. Leave the parameter out: the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun caretShape(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
+  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val caretSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
   public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
@@ -4090,7 +4110,7 @@ public fun MaterialTheme(colorScheme: Any?, shapes: Any? = null, typography: Any
 @dev.keliver.compose.KeliverErrorStub
 public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hideOnCollapse: Any? = null, collapsedShape: Any? = null, expandedShape: Any? = null, colors: Any? = null, header: Any? = null, expandedHeaderTopPadding: Any? = null, windowInsets: Any? = null, arrangement: Any? = null, expandedProperties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ProvideTextStyle` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a guest cannot provide a text style yet: the host's widgets read it where they draw (a Button sets its own inside it), so one kept in the guest would draw differently. Pass the style to each text: `Text(..., style = style)`.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ProvideTextStyle(value: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 

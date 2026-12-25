@@ -99,7 +99,9 @@ class ContainersTest {
     assertTrue("public object PullToRefreshDefaults {" in pullGuest)
     assertTrue("  public fun Indicator(" in pullGuest)
     assertEquals(1, Regex("""public fun PullToRefreshBox\(""").findAll(pullGuest).count(), "no error overload beside it")
-    assertFalse("it is a composable that draws, not a value" in pullGuest)
+    assertFalse("`PullToRefreshDefaults.Indicator`: it is" in pullGuest)
+    // A member of the object that is not a widget is a described error, not an unresolved name (§53).
+    assertTrue("`PullToRefreshDefaults.IndicatorBox`: it is a composable that draws, not a value" in pullGuest)
     // The object is declared once, in core's guest: members the defaults name (`indicatorColor`) are in it, and values has no copy.
     assertTrue("public val indicatorColor: dev.keliver.compose.ui.graphics.Color" in pullGuest)
     assertFalse(File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/pulltorefresh/GeneratedDefaults.kt").exists(), "an object has one declaration")

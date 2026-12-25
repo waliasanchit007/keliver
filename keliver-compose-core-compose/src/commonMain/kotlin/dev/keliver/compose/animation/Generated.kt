@@ -135,6 +135,21 @@ public interface AnimatedVisibilityScope {
 
 }
 
+/** As Compose's `androidx.compose.animation.ExperimentalAnimationApi`: the marker only, so a screen's `@OptIn(ExperimentalAnimationApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalAnimationApi
+
+/** As Compose's `androidx.compose.animation.ExperimentalLookaheadAnimationVisualDebugApi`: the marker only, so a screen's `@OptIn(ExperimentalLookaheadAnimationVisualDebugApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalLookaheadAnimationVisualDebugApi
+
+/** As Compose's `androidx.compose.animation.ExperimentalSharedTransitionApi`: the marker only, so a screen's `@OptIn(ExperimentalSharedTransitionApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalSharedTransitionApi
+
 @Deprecated("Keliver: `Animatable` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Animatable(initialValue: Any?): Nothing = throw UnsupportedOperationException()
@@ -238,18 +253,6 @@ public fun veilOut(animationSpec: Any? = null, targetColor: Any? = null, matchPa
 @Deprecated("Keliver: `EnterExitState` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class EnterExitState private constructor()
-
-@Deprecated("Keliver: `ExperimentalAnimationApi` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalAnimationApi
-
-@Deprecated("Keliver: `ExperimentalLookaheadAnimationVisualDebugApi` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalLookaheadAnimationVisualDebugApi
-
-@Deprecated("Keliver: `ExperimentalSharedTransitionApi` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalSharedTransitionApi
 
 @Deprecated("Keliver: `MutableContentTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -441,7 +441,7 @@ These names exist in the guest so that using one fails to compile with a message
 ### never
 
 - `AndroidView`: AndroidView embeds a native View, and a guest has no Android. Use an app component (a widget the host registers) instead.
-- `BackHandler`: use dev.keliver.compose.BackHandler, which the host routes. androidx.activity's runs on the Android back dispatcher.
+- `BitmapPainter`: an ImageBitmap does not cross to the host. Use AsyncImage with a URL, an icon of the icon group, or an app component.
 - `Divider`: Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height.
 - `Font`: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a font the host registers.
 - `HorizontalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. Use FirstBaseline or LastBaseline, or an app component.
@@ -449,16 +449,17 @@ These names exist in the guest so that using one fails to compile with a message
 - `Layout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - other overloads of `CircularProgressIndicator`, other overloads of `LinearProgressIndicator`: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().
 - `LocalActivity`: LocalActivity is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
-- `LocalConfiguration`: LocalConfiguration is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalContext`: LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalLifecycleOwner`: LocalLifecycleOwner is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
+- `LocalOnBackPressedDispatcherOwner`: the back dispatcher's owner is Android's, and a guest has no Android. Use BackHandler { } for the back press; to go back, call your navigation's own back.
 - `LocalView`: LocalView is an Android View, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `IntrinsicMeasurable`, `LayoutModifier`, `Measurable`, `MeasurePolicy`, `MeasureScope`, `ParentDataModifier`, `Placeable`, `SubcomposeMeasureScope`: custom layouts measure and place per frame on the host and can never run in the guest. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - `AwaitPointerEventScope`, `PointerEvent`, `PointerInputChange`, `PointerInputEventHandler`, `PointerInputScope`: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
+- `PredictiveBackHandler`: the progress of a back gesture stays on the host, which animates it itself. Use BackHandler, which runs when the gesture ends.
 - other overloads of `RangeSlider`, other overloads of `Slider`: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).
 - `VerticalAlignmentLine`: Compose has no vertical alignment line of its own, and one of yours is measured on the host. Use align(Alignment.Start), CenterHorizontally or End in a Column; otherwise an app component.
 - `VerticalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. In a Column use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.
-- `Density`, `ViewConfiguration`, `WindowInfo`: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.
+- `Density`, `ViewConfiguration`: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.
 - other overloads of `alignBy`: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. Use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline) in a Row or FlowRow; in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.
 - `colorResource`: colorResource reads Android resources, and a guest has none. Use a Color in the guest, or a MaterialTheme colour.
 - `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
@@ -470,21 +471,27 @@ These names exist in the guest so that using one fails to compile with a message
 - `pluralStringResource`: pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
 - `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
+- `rememberLauncherForActivityResult`: an activity result (a permission, a picked file) is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `stringResource`: Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `stringResource`: stringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
+- `foundation.draganddrop.*`, `ui.draganddrop.*`: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.
+- `ui.input.key.*`: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.
 - `ui.node.*`: a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component.
 - `vectorResource`: vectorResource reads Android resources, and a guest has none. Use an icon from the icon group, or an image the host registers.
+- `viewModel`: an Android ViewModel does not exist in a guest. Keep the screen's state in a class of your own, held by remember { ... } or given to the screen as a parameter, with rememberCoroutineScope() for its work.
 
 ### notYet
 
 - `Flex*`, `FlexBox*`, `Grid*`: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow.
 - `LayoutBoundsHolder`, `layoutBounds`: a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.
+- `foundation.relocation.*`: not yet (0.5.x): bringing an element into view is a command to the host's scroller. A focused text field is brought into view by itself; for a list use LazyListState.animateScrollToItem.
 - `foundation.style.*`: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.
 - `scrollable`, `scrollableArea`: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host, and MS4-15 delivers it. Modifier.scrollable over a ScrollState is generated (MS4-47). Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.
 
 ### curated
 
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
+- `ProvideTextStyle`: a guest cannot provide a text style yet: the host's widgets read it where they draw (a Button sets its own inside it), so one kept in the guest would draw differently. Pass the style to each text: `Text(..., style = style)`.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
 
 ### Parameter types that do not cross

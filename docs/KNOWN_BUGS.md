@@ -1058,12 +1058,8 @@ differs from Compose, each a compile error or a documented difference, not a sil
   host draws the form's fallback while its own state has no offset (NaN).
 - **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
   `() -> Dp`/`() -> Color`/`() -> Int` parameters.
-- **`Modifier.absoluteOffset()` with no arguments** gets Kotlin's "no value passed for parameter `x`", not Keliver's
-  message: the error stub for the `Dp` overload (`absoluteOffset(x: Any?, y: Any? = null)`) keeps its first parameter
-  required because the name is taken (the generic rule, `ErrorStubs.functionStub`, which avoids ties with the real
-  overload), and its message still says `absoluteOffset` is not in the generated API although the lambda overload is.
-  Passing `x` reaches the message. Narrowing the rule to names whose real overload is callable without arguments is a
-  generator change for MS4-51b's remainder.
+- **`Modifier.absoluteOffset()` with no arguments: FIXED.** The stub rule was narrowed to names whose real overload is
+  callable without arguments, and since design §53 `absoluteOffset(x, y)` is a function of the guest, with Compose's defaults.
 
 Owner: MS4-51b's remainder (the MS4_PLAN row).
 

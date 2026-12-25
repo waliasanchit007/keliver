@@ -5,6 +5,21 @@
 package dev.keliver.compose.animation.core
 
 
+/** As Compose's `androidx.compose.animation.core.ExperimentalAnimationSpecApi`: the marker only, so a screen's `@OptIn(ExperimentalAnimationSpecApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalAnimationSpecApi
+
+/** As Compose's `androidx.compose.animation.core.ExperimentalDeferredTransitionApi`: the marker only, so a screen's `@OptIn(ExperimentalDeferredTransitionApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalDeferredTransitionApi
+
+/** As Compose's `androidx.compose.animation.core.ExperimentalTransitionApi`: the marker only, so a screen's `@OptIn(ExperimentalTransitionApi::class)` compiles. The guest's declarations do not carry it. */
+@RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalTransitionApi
+
 @Deprecated("Keliver: `Animatable` (function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Animatable(initialValue: Any?, visibilityThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -374,18 +389,6 @@ public class DeferredTransition<S> private constructor()
 @Deprecated("Keliver: `DeferredTransitionState` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DeferredTransitionState<S> private constructor()
-
-@Deprecated("Keliver: `ExperimentalAnimationSpecApi` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalAnimationSpecApi
-
-@Deprecated("Keliver: `ExperimentalDeferredTransitionApi` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalDeferredTransitionApi
-
-@Deprecated("Keliver: `ExperimentalTransitionApi` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class ExperimentalTransitionApi
 
 @Deprecated("Keliver: `FloatAnimationSpec` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

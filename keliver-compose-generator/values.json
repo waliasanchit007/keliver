@@ -133,7 +133,7 @@
       "stubs": ["drawImage"],
       "hostSupplied": {"androidx.compose.ui.text.TextMeasurer": "textMeasurer"},
       "errors": {
-        "drawText": "The overloads that take text (a String or an AnnotatedString) cross: the host supplies its TextMeasurer, so do not pass one. An overload that takes a TextLayoutResult or a TextMeasurer does not cross.",
+        "drawText": "A TextLayoutResult is measured on the host and cannot reach the guest. Draw the text itself: `drawText(textMeasurer, text, topLeft, style, ...)` with a String or an AnnotatedString, which the host measures.",
         "drawImage": "An ImageBitmap does not cross; the host has no image registry for a guest to name an image by. Use the Image widget, or a hand piece.",
         "drawIntoCanvas": "A raw Canvas does not cross: record the same drawing with the scope's own calls.",
         "drawContext": "It is the host's, read at draw time.",

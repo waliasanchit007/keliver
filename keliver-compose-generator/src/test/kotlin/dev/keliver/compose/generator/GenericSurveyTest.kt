@@ -30,7 +30,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** How the checked-in guest API answers one K12 parameter (the sweep's outcomes, in the order they are tried). */
-internal enum class K12Outcome { BOUND, SAMPLED, MESSAGE, DECLARATION, CONSTRUCTOR_REFUSED, NOT_GENERATED, NEITHER }
+internal enum class K12Outcome { BOUND, SAMPLED, MESSAGE, DECLARATION, CONSTRUCTOR_REFUSED, GUEST_INLINE, NOT_GENERATED, NEITHER }
 
 /** One guest source file the generator emitted: its package and text. */
 internal class GuestFile(val text: String) {
@@ -115,7 +115,26 @@ internal object K12Emitted {
     return files.filter { it.pkg == pkg }.any { refused.containsMatchIn(it.text) }
   }
 
-  fun classify(files: List<GuestFile>, source: String, owner: String, param: String, canonicalType: String, bound: Boolean): K12Outcome {
+  /**
+   * GUEST_INLINE: the guest writes the function itself (`Dp.takeOrElse { … }`) as an `inline fun` with this parameter and result
+   * type. The lambda of an `inline fun` cannot be kept, so it is called during the call, as Compose's own: nothing is re-read
+   * per frame and nothing crosses. ([handWritten] is keliver-compose-values, without the files the generator writes.)
+   */
+  fun guestInline(handWritten: List<GuestFile>, pkg: String, name: String, param: String, canonicalType: String): Boolean {
+    val result = canonicalType.substringAfterLast('.')
+    val inline = Regex("""(?m)^public inline fun (?:[\w.]+\.)?${Regex.escape(name)}\(${Regex.escape(param)}: \(\) -> ${Regex.escape(result)}\)""")
+    return handWritten.any { it.pkg == pkg && inline.containsMatchIn(it.text) }
+  }
+
+  fun classify(
+    files: List<GuestFile>,
+    source: String,
+    owner: String,
+    param: String,
+    canonicalType: String,
+    bound: Boolean,
+    handWritten: List<GuestFile> = emptyList(),
+  ): K12Outcome {
     val pkg = packageOf(source, owner)
     val name = owner.substringAfterLast('.')
     val all = files.joinToString("\n") { it.text }
@@ -128,6 +147,7 @@ internal object K12Emitted {
       whole(files, pkg, name, param, canonicalType) -> K12Outcome.MESSAGE
       stubbed(files, pkg, name, param) -> K12Outcome.DECLARATION
       source == "constructor" && constructorRefused(files, pkg, name) -> K12Outcome.CONSTRUCTOR_REFUSED
+      source == "function" && guestInline(handWritten, pkg, name, param, canonicalType) -> K12Outcome.GUEST_INLINE
       absent -> K12Outcome.NOT_GENERATED
       else -> K12Outcome.NEITHER
     }
@@ -299,6 +319,8 @@ class GenericSurveyTest {
     // The per-frame call sites of core's checked-in guest module (declared as a test input: guestSources_core).
     val files = File("../keliver-compose-core-compose/src/commonMain/kotlin").walkTopDown().filter { it.name.startsWith("Generated") && it.extension == "kt" }
       .map { GuestFile(it.readText()) }.toList()
+    val handWritten = File("../keliver-compose-values/src/commonMain/kotlin").walkTopDown()
+      .filter { it.extension == "kt" && !it.name.startsWith("Generated") }.map { GuestFile(it.readText()) }.toList()
     val generated = files.joinToString("\n") { it.text }
     // A call site names its parameter and its label: `offset = …perFrameIntOffset("Modifier.offset { … }", …` or
     // `progress = …perFrameFloat("LinearProgressIndicator(progress = { … })", …`.
@@ -316,6 +338,7 @@ class GenericSurveyTest {
     val remoteSampled = mutableListOf<Hit>()
     val declaration = mutableListOf<Hit>()
     val refused = mutableListOf<Hit>()
+    val guestInline = mutableListOf<Hit>()
     val notGenerated = mutableListOf<Hit>()
     val neither = mutableListOf<Hit>()
     TypeMap.perFrameEnabled = true
@@ -328,12 +351,13 @@ class GenericSurveyTest {
         val site = h.source == "function" && TypeMap.perFrameOf(h.type) != null &&
           generatedSites.any { (param, label) -> param == h.param && (label.startsWith("$name(") || label.startsWith("Modifier.$name {")) }
         // Every other outcome is read from what the generator EMITTED, tied to the declaration (K12Emitted).
-        when (K12Emitted.classify(files, h.source, h.owner, h.param, h.type.canonical(), site)) {
+        when (K12Emitted.classify(files, h.source, h.owner, h.param, h.type.canonical(), site, handWritten)) {
           K12Outcome.BOUND -> bound += h
           K12Outcome.SAMPLED -> remoteSampled += h
           K12Outcome.MESSAGE -> message += h
           K12Outcome.DECLARATION -> declaration += h
           K12Outcome.CONSTRUCTOR_REFUSED -> refused += h
+          K12Outcome.GUEST_INLINE -> guestInline += h
           K12Outcome.NOT_GENERATED -> notGenerated += h
           K12Outcome.NEITHER -> neither += h
         }
@@ -345,7 +369,7 @@ class GenericSurveyTest {
     val report = buildString {
       appendLine("# K12 sweep (MS4-51b remainder, C3)")
       appendLine()
-      appendLine("${hits.size} K12 parameters: ${bound.size} bind, ${remoteSampled.size} are sampled by a remote object's factory, ${message.size} fail with their message, ${declaration.size} fail through their declaration's stub, ${refused.size} are constructors a remote object's class refuses (a compile error), ${notGenerated.size} are not in the guest API (a compile error), ${neither.size} neither.")
+      appendLine("${hits.size} K12 parameters: ${bound.size} bind, ${remoteSampled.size} are sampled by a remote object's factory, ${message.size} fail with their message, ${declaration.size} fail through their declaration's stub, ${refused.size} are constructors a remote object's class refuses (a compile error), ${guestInline.size} are called by the guest's own inline function, ${notGenerated.size} are not in the guest API (a compile error), ${neither.size} neither.")
       appendLine()
       appendLine("## Bind (${bound.size})")
       for ((type, ms) in bound.groupBy { it.type.canonical() }.toSortedMap()) appendLine("- `$type` ×${ms.size}: " + ms.joinToString { "${it.owner.substringAfterLast('.')}.${it.param}" })
@@ -361,6 +385,9 @@ class GenericSurveyTest {
       appendLine()
       appendLine("## Constructor refused by the remote object's class (${refused.size})")
       for (h in refused) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
+      appendLine()
+      appendLine("## Called by the guest's own inline function (${guestInline.size})")
+      for (h in guestInline) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
       appendLine()
       appendLine("## Not in the guest API (${notGenerated.size})")
       for (h in notGenerated) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
@@ -420,6 +447,13 @@ class GenericSurveyTest {
     assertEquals(K12Outcome.MESSAGE, outcome(files(mine), "takeOrElse", "block"))
     assertEquals(K12Outcome.NEITHER, outcome(files(mine, "public fun other(block: () -> kotlin.Int): Unit {\n}"), "other", "block"), "a message for another declaration")
     assertEquals(K12Outcome.NEITHER, outcome(listOf(GuestFile("package dev.keliver.compose.elsewhere\n\n$mine\n"), GuestFile("package dev.keliver.compose.$pkg\n\npublic fun takeOrElse(block: () -> kotlin.Int): Unit {\n}\n")), "takeOrElse", "block"), "a message in another package")
+
+    // The guest's own function counts only when it is inline (its lambda cannot be kept), in this package, with this result type.
+    val other = files("public fun unrelated(): Unit = takeOrElse()")
+    fun own(text: String) = K12Emitted.classify(other, "function", "$pkg.takeOrElse", "block", "()->kotlin.Int", bound = false, handWritten = files(text))
+    assertEquals(K12Outcome.GUEST_INLINE, own("public inline fun Dp.takeOrElse(block: () -> Int): Int = block()"))
+    assertEquals(K12Outcome.NEITHER, own("public fun Dp.takeOrElse(block: () -> Int): Int = block()"), "not inline: it could keep the lambda")
+    assertEquals(K12Outcome.NEITHER, own("public inline fun Dp.takeOrElse(block: () -> Long): Long = block()"), "another overload")
   }
 
   @Test fun coverageReport() {

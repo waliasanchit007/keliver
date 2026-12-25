@@ -43,6 +43,10 @@ public object PullToRefreshDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f)
 
+  @Deprecated("Keliver: `PullToRefreshDefaults.IndicatorBox`: it is a composable that draws, not a value, and it is not generated (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun IndicatorBox(vararg args: Any?): Nothing = throw UnsupportedOperationException()
+
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val IndicatorMaxDistance: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(80f)
 
@@ -51,6 +55,10 @@ public object PullToRefreshDefaults {
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val PositionalThreshold: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(80f)
+
+  @Deprecated("Keliver: `PullToRefreshDefaults.containerColor`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val containerColor: Nothing get() = throw UnsupportedOperationException()
 
   /** A reference: the host reads `PullToRefreshDefaults.indicatorColor` where the widget renders. */
   public val indicatorColor: dev.keliver.compose.ui.graphics.Color
@@ -98,4 +106,8 @@ public object PullToRefreshDefaults {
     )
   }
 }
+
+@Deprecated("Keliver: `pullToRefresh` (modifier in `androidx.compose.material3.pulltorefresh`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.Modifier.pullToRefresh(isRefreshing: Any?, state: Any?, enabled: Any? = null, threshold: Any? = null, onRefresh: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

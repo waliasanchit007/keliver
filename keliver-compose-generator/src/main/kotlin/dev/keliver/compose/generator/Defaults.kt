@@ -66,7 +66,14 @@ class DefaultsMirror(
     data class Factory(override val ownerFq: String, override val name: String, val overloads: List<DeclInfo>) : Member
 
     /** Not mirrored: an ERROR property, or an ERROR function when Compose's member is a function ([call]). */
-    data class Unsupported(override val ownerFq: String, override val name: String, val reason: String, val call: Boolean = false) : Member
+    data class Unsupported(
+      override val ownerFq: String,
+      override val name: String,
+      val reason: String,
+      val call: Boolean = false,
+      /** Found by [describeRest] only: it carries the error stubs' marker, so it stays out of the API dump (a later mirror is no removal). */
+      val rest: Boolean = false,
+    ) : Member
   }
 
   private val loader by lazy { URLClassLoader(classpath.map { it.toURI().toURL() }.toTypedArray(), ClassLoader.getPlatformClassLoader()) }
@@ -154,6 +161,30 @@ class DefaultsMirror(
       }
     } finally {
       sweeping = false
+    }
+  }
+
+  /**
+   * Design §53: every other public member of an object already mirrored (`BottomAppBarDefaults.bottomAppBarFabColor`,
+   * `FloatingActionButtonDefaults.bottomAppBarFabElevation()`) is an error stub that says why, where a guest that names one got
+   * "unresolved reference". The host resolves a member by name, from the names it was built with, so a new one needs a host. What
+   * Compose hides, what the config generates as a widget and what [provided] names (by owner: the members of a hand-written
+   * supertype) is left alone. Called last: nothing else of the generation reads these members.
+   */
+  fun describeRest(provided: Map<String, Set<String>>) {
+    for (ownerFq in members.values.map { it.ownerFq }.distinct()) {
+      fun left(name: String) = "$ownerFq.$name".let { it !in members && it !in widgetMembers } && name !in provided[ownerFq].orEmpty() && name.all { it.isLetterOrDigit() || it == '_' }
+      for ((name, _) in api.publicProperties(ownerFq)) {
+        val source = src.property(ownerFq, name)
+        if (!left(name) || source == null || source.deprecated?.level == "HIDDEN") continue
+        members["$ownerFq.$name"] = Member.Unsupported(ownerFq, name, "$REST Use a MaterialTheme colour or shape", rest = true)
+      }
+      for (name in api.publicFunctionNames(ownerFq)) {
+        val shown = api.functions(ownerFq, name).filter { runCatching { src.complete(it) }.isSuccess && !it.isHidden }
+        if (!left(name) || shown.isEmpty()) continue
+        val reason = if (shown.all { it.returns.fq == "kotlin.Unit" }) "it is a composable that draws, not a value, and it is not generated" else "$REST Leave the parameter out: the host's default applies"
+        members["$ownerFq.$name"] = Member.Unsupported(ownerFq, name, reason, call = true, rest = true)
+      }
     }
   }
 
@@ -501,6 +532,9 @@ class DefaultsMirror(
       else -> found
     }
 
+    /** [describeRest]'s reason. */
+    private const val REST = "the host makes it, by its name, and the generated API does not name it yet."
+
     /** rv-417 L2: why a `const val` a parameter's default names is not read (design §39). */
     const val DEFERRED = "deferred: a `const val` is read only by the constant sweep; as a parameter's default it would make that parameter travel (a wire property, a lock line of its own)"
 
@@ -570,6 +604,8 @@ class DefaultsMirror(
       "androidx.compose.ui.graphics.TileMode",
       "androidx.compose.ui.graphics.Brush",
       "androidx.compose.ui.graphics.Shadow",
+      "androidx.compose.ui.unit.DpOffset",
+      "androidx.compose.ui.unit.DpSize",
     )
 
     /** Types a snapshot can be written as. */

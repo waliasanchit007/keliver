@@ -51,6 +51,28 @@ class IconsTest {
     assertTrue("public object IconsCore : IconResolver" in host)
   }
 
+  /** `Icons.Outlined.Lock` and `Icons.Default.ArrowBack` are ordinary lines: the error says what to write, not "unresolved reference 'outlined'". */
+  @Test fun anIconTheGroupDoesNotListIsACompileErrorThatNamesTheListedOne() {
+    val entries = listOf("filled/Lock", "outlined/Lock", "twotone/Lock", "filled/ArrowBack", "automirrored/filled/ArrowBack", "automirrored/sharp/ArrowBack", "outlined/Rare")
+      .map { "androidx/compose/material/icons/${it}Kt.class" }.toSet() + "androidx/compose/material/icons/Icons\$Outlined.class"
+    val listed = listOf("Filled.Lock", "AutoMirrored.Filled.ArrowBack")
+    val config = IconsConfig("icons-core", "IconsCore", "dev.example.icons", "material-icons-core", listed, stubs = true)
+    assertEquals(listOf("AutoMirrored.Sharp.ArrowBack", "Filled.ArrowBack", "Outlined.Lock", "Outlined.Rare", "TwoTone.Lock"), iconsNotListed(config, entries))
+    val out = generateIcons(config, entries)
+    val outlined = out.guest.getValue("dev/keliver/compose/material/icons/outlined/GeneratedIconsCore.kt")
+    val lock = outlined.substringBefore("Icons.Outlined.Lock:").substringAfterLast("@Deprecated(")
+    assertTrue("Use `Icons.Filled.Lock`." in lock && "level = DeprecationLevel.ERROR" in lock && "KeliverErrorStub" in lock, outlined)
+    assertTrue("docs/agent/icons-core.md" in outlined.substringBefore("Icons.Outlined.Rare:").substringAfterLast("@Deprecated("), outlined)
+    val filled = out.guest.getValue("dev/keliver/compose/material/icons/filled/GeneratedIconsCore.kt")
+    assertTrue("ImageVector(\"Filled.Lock\")" in filled && "Use `Icons.AutoMirrored.Filled.ArrowBack`." in filled, filled)
+    // The host resolves the listed ones only, and a group without the flag writes no stub.
+    assertTrue("Outlined" !in out.host.values.single())
+    assertEquals(
+      setOf("dev/keliver/compose/material/icons/filled/GeneratedIconsCore.kt", "dev/keliver/compose/material/icons/automirrored/filled/GeneratedIconsCore.kt"),
+      generateIcons(config("icons-core", "Filled.Lock", "AutoMirrored.Filled.ArrowBack"), entries).guest.keys,
+    )
+  }
+
   @Test fun theOutputIsDeterministicWhateverTheListOrder() {
     val a = generateIcons(config("icons-core", "Filled.Close", "Filled.Add"))
     val b = generateIcons(config("icons-core", "Filled.Add", "Filled.Close"))

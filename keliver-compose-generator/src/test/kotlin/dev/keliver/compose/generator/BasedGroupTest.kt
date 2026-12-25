@@ -64,14 +64,15 @@ class BasedGroupTest {
 
   /**
    * A type the base declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR level: `ModalBottomSheetProperties`,
-   * `BottomSheetScaffoldState`, `DpOffset`) cannot be named in a signature, so the group's parameter is `Any?` as for a type the base lacks.
+   * `BottomSheetScaffoldState`) cannot be named in a signature, so the group's parameter is `Any?` as for a type the base lacks.
+   * `DpOffset` is a class of the guest since §53, so a menu's `offset` (still an error stub) names it.
    */
   @Test fun aTypeTheBaseDeclaresOnlyAsAnErrorStubIsAnyInTheGroup() {
     val overlays = File("../keliver-compose-material3-overlays-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedOverlays.kt").readText()
-    for (stub in listOf("ModalBottomSheetProperties", "BottomSheetScaffoldState", "DpOffset")) {
+    for (stub in listOf("ModalBottomSheetProperties", "BottomSheetScaffoldState")) {
       assertFalse(Regex("""^\s+\w+: [\w.]*\b$stub\b""", RegexOption.MULTILINE).containsMatchIn(overlays), "$stub is not a parameter type")
     }
-    assertTrue("scaffoldState: Any? = null," in overlays && "offset: Any? = null," in overlays)
+    assertTrue("scaffoldState: Any? = null," in overlays && "offset: dev.keliver.compose.ui.unit.DpOffset = " in overlays)
     val stubs = baseErrorStubClasses(BASE_GUEST.split(File.pathSeparator).map(::File))
     assertTrue("ModalBottomSheetProperties" in stubs["dev.keliver.compose.material3"].orEmpty(), stubs.keys.toString())
     assertFalse("Text" in stubs["dev.keliver.compose.material3"].orEmpty(), "a generated widget is not an error stub")
