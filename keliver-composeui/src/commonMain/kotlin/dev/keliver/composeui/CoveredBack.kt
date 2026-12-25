@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
@@ -41,13 +42,22 @@ import dev.keliver.RedwoodCodegenApi
  * - Android's `OnBackPressedDispatcher` has no children: [content] is given one that nothing dispatches to while it is covered, and what
  *   was there before, usually nothing, while it is not ([coveredPlatformBack]). So the handlers are added again, as the newest, when it is
  *   on show. A back gesture that one of them follows when the content is covered is cancelled for it.
+ * - A back that comes from neither (an app shown in [content] on iOS has a swipe of its own) reads [LocalBackCovered].
  */
 @RedwoodCodegenApi
 @Composable
 public fun CoveredBack(covered: Boolean, content: @Composable () -> Unit) {
-  val provided = listOfNotNull(coveredNavigationEvents(covered), coveredPlatformBack(covered)).toTypedArray()
+  val provided = listOfNotNull(
+    LocalBackCovered provides (covered || LocalBackCovered.current),
+    coveredNavigationEvents(covered),
+    coveredPlatformBack(covered),
+  ).toTypedArray()
   CompositionLocalProvider(*provided, content = content)
 }
+
+/** Whether a [CoveredBack] around this, however far out, is covered. */
+@RedwoodCodegenApi
+public val LocalBackCovered: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /** The platform's back dispatcher where it is not the navigation event one (Android), null where there is none. */
 @Composable

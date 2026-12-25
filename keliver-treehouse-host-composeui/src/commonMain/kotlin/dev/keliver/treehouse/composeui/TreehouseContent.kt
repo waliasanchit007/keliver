@@ -46,6 +46,7 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.composeui.CoveredBack
+import dev.keliver.composeui.LocalBackCovered
 import dev.keliver.composeui.deviceSettings
 import dev.keliver.composeui.safeAreaInsets
 import dev.keliver.treehouse.AppService
@@ -243,10 +244,13 @@ private fun <A : AppService> GatedTreehouseContent(
     }
   }
   val platformBackDispatcher = platformOnBackPressedDispatcher()
+  // Not in covered content either: iOS has one back swipe for all apps in a window, so an app inside a covered screen shares it with
+  // the screen on show.
+  val takesBack = backEnabled && !LocalBackCovered.current
   // Created with the view below (one per widget system), so the view's guest always registers
   // through the gate this composition opens and closes.
-  val onBackPressedDispatcher = remember(widgetSystem) { BackGate(platformBackDispatcher, open = backEnabled) }
-  SideEffect { onBackPressedDispatcher.open = backEnabled }
+  val onBackPressedDispatcher = remember(widgetSystem) { BackGate(platformBackDispatcher, open = takesBack) }
+  SideEffect { onBackPressedDispatcher.open = takesBack }
   // Another one when content around this is covered or shown again (Android): the gate stays, so the guest does not start again.
   // Not in the SideEffect, and before the content: a widget's own handler (an open drawer's) is added again after it, above the guest's.
   DisposableEffect(onBackPressedDispatcher, platformBackDispatcher) {
