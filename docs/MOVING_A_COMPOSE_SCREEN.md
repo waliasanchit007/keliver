@@ -37,11 +37,11 @@ APIs.
 - **Your API:** add `dev.keliver:keliver-http` to the guest (a 0.5 device target already does) and give
   the host your base URL (`--api-base-url`; an Android host keeps it as `keliver.apiBaseUrl`). The
   development host never calls a real API.
-- **Native things** (share, haptics, open one of your app's screens, pick an address): a bridge. You
-  write one annotated interface in a module the guest and the hosts share, and the hosts implement it.
-  How a bridge is shaped is in the design record,
-  [`BRIDGE_CODEGEN_DESIGN.md`](BRIDGE_CODEGEN_DESIGN.md) (sections 3 to 5); there is no step-by-step
-  guide yet. The `keliver-bridge*` libraries publish with 0.5.0.
+- **Native things** (share, open one of your app's screens, pick an address): a bridge. You write one
+  annotated interface in a module the guest and the hosts share, and the hosts implement it.
+  [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md) shows how, and what is not ready yet. The `keliver-bridge*`
+  libraries publish with 0.5.0. Haptics need no bridge: `LocalHapticFeedback` is in the guest, as in
+  Compose.
 
 ## 3. Navigation
 
