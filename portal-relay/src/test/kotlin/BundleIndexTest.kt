@@ -26,11 +26,13 @@ import hosttemplate.CrashStore
 import hosttemplate.HostFacts
 import hosttemplate.KeptBundle
 import hosttemplate.MAX_INDEX_BYTES
+import hosttemplate.MAX_JSON_DEPTH
 import hosttemplate.ManifestPinningHttpClient
 import hosttemplate.cachedBundleProblem
 import hosttemplate.crashGoingBackTo
 import hosttemplate.crashRollbackDetail
 import hosttemplate.indexStartPolicy
+import hosttemplate.jsonDepthProblem
 import hosttemplate.manifestPathOk
 import hosttemplate.manifestSequence
 import hosttemplate.pickFromIndex
@@ -42,6 +44,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import okio.ByteString
@@ -69,6 +72,45 @@ class BundleIndexTest {
   """.trimMargin()
 
   private fun index(vararg entries: String) = """{"format":1,"entries":[${entries.joinToString(",")}]}"""
+
+  /** [levels] objects, one in the other. */
+  private fun nested(levels: Int) = """{"a":""".repeat(levels) + "1" + "}".repeat(levels)
+
+  /** Refused before it is parsed: the 0.4 line's parser recurses once per level, without limit. */
+  @Test
+  fun anIndexNestedTooDeepIsNeverParsed() {
+    // An index a parser reads without complaint, but for a key the host ignores.
+    val deep = index(entry(4, extra = ""","more":${nested(MAX_JSON_DEPTH)}"""))
+    val e = pickFromIndex(deep, caps).exceptionOrNull()!!
+    assertEquals("malformed: nested deeper than $MAX_JSON_DEPTH levels", e.message)
+    assertEquals("malformed", reportReason("no-bundle", e.message!!))
+    assertNull(indexStartPolicy("""{"format":1,"startPolicy":{"stable":"network"},"entries":[],"more":${nested(MAX_JSON_DEPTH)}}""", "stable"))
+    // 1 MB of nothing but opening brackets, the shape that ends a process.
+    assertEquals("malformed", reportReason("no-bundle", jsonDepthProblem("[".repeat(1 shl 20))!!))
+  }
+
+  @Test
+  fun depthCountsNestingOnly() {
+    assertNull(jsonDepthProblem(nested(MAX_JSON_DEPTH)))
+    assertTrue(jsonDepthProblem(nested(MAX_JSON_DEPTH + 1)) != null)
+    // Side by side, and inside strings (an escaped quote does not end one), brackets nest nothing.
+    assertNull(jsonDepthProblem("[" + "[],{},".repeat(1000) + "1]"))
+    assertNull(jsonDepthProblem("""{"a":"${"[".repeat(1000)}","b":"\"${"{".repeat(1000)}\\"}"""))
+    // A string that ends in an escaped backslash has ended.
+    assertTrue(jsonDepthProblem("""["\\",""" + "[".repeat(MAX_JSON_DEPTH)) != null)
+  }
+
+  /** The manifest is refused here, before Zipline parses it; the app then runs what it has cached. */
+  @Test
+  fun aManifestNestedTooDeepNeverReachesZipline() {
+    val url = "https://cdn.example/bundles/v4/manifest.zipline.json"
+    val body = """{"modules":{},"metadata":{"keliver.sequence":"4"},"more":${nested(MAX_JSON_DEPTH)}}""".encodeUtf8()
+    val server = object : ZiplineHttpClient() {
+      override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString = body
+    }
+    val e = assertFailsWith<IOException> { runBlocking { ManifestPinningHttpClient(server, url, body.sha256().hex()).download(url, emptyList()) } }
+    assertEquals("malformed", reportReason("fell-back", e.message!!))
+  }
 
   @Test
   fun theHighestSequenceWinsWhateverTheOrder() {

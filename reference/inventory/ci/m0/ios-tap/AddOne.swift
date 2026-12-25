@@ -84,6 +84,14 @@ final class AddOne: XCTestCase {
       arrow.tap()
     }
     let add = labelled("label == %@", "Add 1")
+    // The first tap follows the switch from the test runner to the host by about two seconds. On a slow runner it was lost
+    // twice on 2026-12-25 (the list on screen and whole, the host idle, no frame of the guest after it): most likely the
+    // system still had the switch's animation. So this one tap, which only opens a screen, may be made once more, and tap.sh
+    // says so. "Add 1" is never repeated: a tap the app loses there is a failure.
+    if !add.waitForExistence(timeout: 10) && headline.exists && waitHittable(headline, timeout: 10) {
+      print("AddOne: RETRY the first tap opened nothing within 10 s; tapping the row once more")
+      headline.tap()
+    }
     XCTAssertTrue(add.waitForExistence(timeout: 30), "F1: no item opened:\n\(app.debugDescription)")
     XCTAssertTrue(labelled("label == %@", name).exists, "F1: the open item is not Espresso beans:\n\(app.debugDescription)")
     let n = try XCTUnwrap(onHand(), "F1: no 'On hand: N' on the item:\n\(app.debugDescription)")

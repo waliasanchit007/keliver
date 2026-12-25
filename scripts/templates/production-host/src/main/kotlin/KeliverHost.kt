@@ -44,8 +44,10 @@
  * Rollback protection (W4, BundleIndex.kt): the host keeps the highest signed
  * sequence it has run for this key and refuses a manifest below it, or one
  * without a sequence once it has run a sequenced one, from the network and from
- * the cache. The floor rises only after a load succeeded. Not protected: a
- * reinstall or "clear data" resets it.
+ * the cache. The floor rises only after a load succeeded. A reinstall or
+ * "clear data" resets it, so set keliver.minSequence too: the lowest sequence
+ * this build runs at all. A manifest signed for another channel, or one that
+ * requires a check this host does not know, is refused as well.
  *
  * Crash rollback (WS6, CrashRollback.kt): a bundle newer than the last one that
  * proved healthy on this install is on trial until screens have shown it for
@@ -104,7 +106,6 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.util.Log
 import androidx.core.content.ContextCompat
 import app.cash.zipline.Call as ZiplineCall
 import app.cash.zipline.CallResult
@@ -114,7 +115,6 @@ import app.cash.zipline.ZiplineService
 import app.cash.zipline.loader.DefaultFreshnessCheckerNotFresh
 import app.cash.zipline.loader.FreshnessChecker
 import app.cash.zipline.loader.ManifestVerifier
-import app.cash.zipline.loader.asZiplineHttpClient
 import coil3.ImageLoader
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.leaks.LeakDetector
@@ -143,7 +143,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -161,6 +160,20 @@ import okhttp3.Response
 import okio.ByteString.Companion.decodeHex
 
 internal const val TAG = "KeliverHost"
+
+/** This file's logcat lines: in a release build none names a URL ([urlsForLog]). */
+private object Log {
+  private fun line(text: String) = urlsForLog(text, BuildConfig.DEBUG)
+
+  fun d(tag: String, text: String) = android.util.Log.d(tag, line(text))
+  fun i(tag: String, text: String) = android.util.Log.i(tag, line(text))
+  fun w(tag: String, text: String) = android.util.Log.w(tag, line(text))
+  fun e(tag: String, text: String) = android.util.Log.e(tag, line(text))
+
+  /** With [e]'s stack, which prints every cause's message: for a debug build only. */
+  fun e(tag: String, text: String, e: Throwable) = if (BuildConfig.DEBUG) android.util.Log.e(tag, text, e) else e(tag, text)
+}
+
 private const val PREFS = "keliver-host"
 /**
  * An update in a new app: screens draw the app it replaced until the new app's content has its
@@ -324,6 +337,12 @@ class KeliverConfig(
    * before [KeliverHost.start]. Empty: nothing is prefetched. Needs [apiBaseUrl].
    */
   prefetch: List<KeliverPrefetch> = emptyList(),
+  /**
+   * The lowest sequence this build of the app runs (keliver.minSequence); 0: none. A new install, or
+   * one whose data was cleared, has run nothing yet, so without it any older bundle your key signed
+   * would run there. Set it to the newest sequence you have published when you build a release.
+   */
+  val minSequence: Long = 0,
 ) {
   val bridges: List<KeliverBridgeBinding> = bridges.toList()
   val prefetch: List<KeliverPrefetch> = prefetch.toList()
@@ -334,6 +353,7 @@ class KeliverConfig(
     }
     require(crashThreshold >= 0) { "KeliverConfig.crashThreshold: $crashThreshold is below 0 (0 turns crash rollback off)" }
     require(crashWindowMillis > 0) { "KeliverConfig.crashWindowMillis: $crashWindowMillis is not a positive duration" }
+    require(minSequence >= 0) { "KeliverConfig.minSequence: $minSequence is below 0 (0: no minimum)" }
     try {
       servedBridgesOf(bridges.map { it.declared })
     } catch (e: IllegalArgumentException) {
@@ -355,6 +375,8 @@ class KeliverConfig(
       startPolicyOverrideAllowed: Boolean = parseStartPolicyOverride(BuildConfig.KELIVER_START_POLICY_OVERRIDE) ?: true,
       /** NF4: the first screen's requests to send at start (HostPrefetch.kt). */
       prefetch: List<KeliverPrefetch> = emptyList(),
+      /** keliver.minSequence (gradle.properties) unless given here. */
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
     ): KeliverConfig = KeliverConfig(
       bundleServer = debugBundleServer(context) ?: BuildConfig.KELIVER_BUNDLE_SERVER,
       publicKeyHex = BuildConfig.KELIVER_PUBLIC_KEY_HEX.takeIf { it.isNotBlank() },
@@ -375,6 +397,7 @@ class KeliverConfig(
       startPolicy = startPolicy,
       startPolicyOverrideAllowed = startPolicyOverrideAllowed,
       prefetch = prefetch,
+      minSequence = minSequence,
     )
   }
 }
@@ -469,7 +492,7 @@ sealed interface KeliverUpdateCheck {
  * per tag; the host ignored it);
  * [source] is network or cache (or null). [reason] is a fixed category
  * (sha256-mismatch, below-floor, set-aside, bridge-missing, bridge-shape, bridge-bind,
- * engine, signature, lookup-failed, network, config, exception, other; for crash-rollback
+ * channel, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, other; for crash-rollback
  * what runs instead: previous-good, newer-bundle or app-view; for schema-mismatch,
  * schema-mismatch, with the tag in [detail]); [detail] is
  * the full message, for the app only: it can hold addresses, paths or URLs, so
@@ -558,6 +581,9 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   /** B5: the bridges this host serves (its app's, checked in KeliverConfig), for its own lookups and loads. */
   private val servedBridges: Map<String, HostBridge> = servedBridgesOf(config.bridges.map { it.declared })
 
+  /** What every signed manifest is held to, whatever the index said: this build's channel and lowest sequence. */
+  private val audience = BundleAudience(config.channel, config.minSequence)
+
   /**
    * NF2: the engine this host's Zipline links (Zipline's QuickJS release, a constant of its build:
    * reading it starts no engine, though it loads Zipline's native library, so it is read at the
@@ -574,6 +600,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
 
   init {
     KeliverTiming.start(this.context) // debug and benchmark builds only (M0); nothing elsewhere
+    if (BuildConfig.DEBUG) KeliverRoute.onDropped = { Log.w(TAG, it) }
   }
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private val started = AtomicBoolean(false)
@@ -657,7 +684,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   private inner class ScreenHost(private val onClose: () -> Unit) : dev.keliver.hostkit.KeliverScreenHost {
     // Zipline calls in on its own dispatcher; the app's onClose runs on the main thread.
     override fun closeScreen() {
-      scope.launch { runCatching(onClose).onFailure { Log.w(TAG, "onClose threw: ${it.message}") } }
+      scope.launch { runCatching(onClose).onFailure { Log.w(TAG, "onClose threw: ${failureForLog(it, BuildConfig.DEBUG)}") } }
     }
   }
 
@@ -775,7 +802,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val url = config.reportUrl ?: return
     // Not the URL: it is the app's, and may carry what logcat should not.
     Log.d(TAG, "report: $outcome sequence=${sequence ?: "none"} reason=${r.reason.ifEmpty { "-" }}")
-    postReport(reportClient, url, r.toJson()) { Log.d(TAG, "report not sent: $it") }
+    postReport(reportClient, url, r.toJson()) { Log.d(TAG, "report not sent: ${refusalForLog("$it", BuildConfig.DEBUG)}") }
   }
 
   /** What a running app needs to look up and apply a newer bundle. Main thread only. */
@@ -817,7 +844,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       failedSha256 = failedUrl?.let(pinning::pinnedSha256)
       failedReason = reportReason("not-loaded", reason)
       unloadable = "rollback refused:" in reason || "bridge refused:" in reason || "engine refused:" in reason ||
-        "compose refused:" in reason || SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
+        "compose refused:" in reason || "channel refused:" in reason || "requires refused:" in reason || SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
     }
 
     /**
@@ -916,7 +943,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       loading = KeliverHostState.Loading,
       failure = { state -> (state as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } },
       nextAttempt = { it.copy(attempt = unavailableAttempts.incrementAndGet()) },
-      log = { Log.w(TAG, it) },
+      onThrown = { Log.w(TAG, "trying again: ${loadFailureForLog(it, BuildConfig.DEBUG)}") },
       loadAgain = { loadAgain(s) },
     )
   }
@@ -938,6 +965,10 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       return
     }
     trust as ProductionTrust.Verified
+    // Only a debug build's BuildConfig can hold that key (build.gradle).
+    if (BuildConfig.KELIVER_DEBUG_KEY && config.publicKeyHex == BuildConfig.KELIVER_PUBLIC_KEY_HEX) {
+      Log.w(TAG, "a debug build: it trusts the key in src/debug/keliver/portal_ed25519.pub, not this app's key")
+    }
     Log.d(TAG, "verifying manifests with portal-ed25519 ${trust.publicKeyHex.take(8)}…${trust.publicKeysHex.getOrNull(1)?.let { " and the next key ${it.take(8)}…" } ?: ""}; updates ${config.updates.name.lowercase().replace('_', '-')}")
     // Each key under its own name, and the first under portal-ed25519 too (W8,
     // BundleIndex.kt: trustedSignatures).
@@ -983,10 +1014,15 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     // after an update that moved the server, the old one is ignored.
     // NF2: and only one this host's engine loaded (an app update to another engine keeps the old
     // cache, which it would refuse): otherwise nothing is cached, and the start is network-first.
-    val lastGood = lastGoodForEngine(
-      prefs.getString(lastGoodKey(cacheName), null)?.takeIf { sameOrigin(it.toHttpUrlOrNull(), server) },
-      prefs.stringOrNull(lastGoodEngineKey(cacheName)),
-      hostEngine,
+    // Nor one this build is too new for (keliver.minSequence is above everything this install ran).
+    val lastGood = lastGoodForMinimum(
+      lastGoodForEngine(
+        prefs.getString(lastGoodKey(cacheName), null)?.takeIf { sameOrigin(it.toHttpUrlOrNull(), server) },
+        prefs.stringOrNull(lastGoodEngineKey(cacheName)),
+        hostEngine,
+      ) { Log.i(TAG, it) },
+      prefs.floor(floorNames),
+      audience.minSequence,
     ) { Log.i(TAG, it) }
     // Read when each manifest arrives, not once here: a restart after a crash
     // must see a floor raised since this host started.
@@ -1012,7 +1048,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     lastLookupAt = SystemClock.elapsedRealtime()
     // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here.
     // Known before the lookup: a kept rollback bundle is something to start from, so that start does not wait.
-    val back = keptForEngine(crash.rollbackTo(floor()), hostEngine) { Log.w(TAG, it) }
+    val back = keptForEngine(crash.rollbackTo(floor()), hostEngine, audience) { Log.w(TAG, it) }
     val lookUp = suspend {
       // Nothing cached and nothing kept: a lookup that stalls is "No bundle", so it asks again within its budget.
       withContext(Dispatchers.IO) { lookupBundle(lookupClient, server, capabilities, facts, onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null) }
@@ -1037,11 +1073,11 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       // A PARALLEL start confirms the cache against that same sha256, so what it shows is what it
       // compared with the index; a cache-first start shows nothing other than the recorded bytes either.
       val recordedSha256 = prefs.stringOrNull(lastGoodShaKey(cacheName))
-      val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), lastGood, recordedSha256, floor, crash, hostEngine) { servedBridges }
+      val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), lastGood, recordedSha256, floor, crash, hostEngine, audience = audience) { servedBridges }
       // One factory (so one Zipline cache) for this start's apps: the cached one, and each one a
       // newer release loads in (the one a PARALLEL lookup names, or an update).
       val factory = appFactory(verifier, cacheName, http)
-      val cached = AcceptCachedBundle(floor, crash, servedBridges, hostEngine)
+      val cached = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)
       // After a start from the cache, Zipline takes no further manifest into that app: an update
       // (on resume, live, checkForUpdate) loads in a new app, swapped in once it has loaded; when it
       // fails, the running one stays (checkForUpdate).
@@ -1108,7 +1144,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       latest != null -> {
         Log.d(TAG, "loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
         reportSetAside(startStep, CRASH_TO_NEWER)
-        val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine) { servedBridges }
+        val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine, audience = audience) { servedBridges }
         // A failed load falls back to the cached last good bundle, if there is one (W5).
         startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, latest.manifestUrl, DefaultFreshnessCheckerNotFresh, lookup, fallback = lastGood)
       }
@@ -1116,9 +1152,9 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         Log.w(TAG, "crash rollback: sequence ${crash.setAside()} is set aside; starting from sequence ${back.sequence}, the newest that proved healthy on this install (its kept manifest)")
         reportSetAside(startStep, crashGoingBackTo(back.sequence))
         // From Zipline's cache when it holds that bundle; otherwise from the kept manifest, never the network.
-        val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), back.manifestUrl, null, floor, crash, hostEngine) { servedBridges }
+        val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), back.manifestUrl, null, floor, crash, hostEngine, audience = audience) { servedBridges }
         http.pinLocal(back)
-        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, back.manifestUrl, AcceptCachedBundle(floor, crash, servedBridges, hostEngine), lookup, fallback = null)
+        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, back.manifestUrl, AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience), lookup, fallback = null)
       }
       crash.floorSetAside(floor()) -> {
         // Nothing this install ran before the set-aside bundle is left: the app's own view.
@@ -1138,8 +1174,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         // Guarded too: when the cache is refused or empty, Zipline goes on to fetch
         // lastGood from the network, and a lookup that failed proves nothing about
         // that server (it may have failed the lookup on purpose).
-        val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), lastGood, null, floor, crash, hostEngine) { servedBridges }
-        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, lastGood, AcceptCachedBundle(floor, crash, servedBridges, hostEngine), lookup, fallback = null)
+        val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), lastGood, null, floor, crash, hostEngine, audience = audience) { servedBridges }
+        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, lastGood, AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience), lookup, fallback = null)
       }
       else -> {
         reportSetAside(startStep, CRASH_TO_APP_VIEW)
@@ -1213,7 +1249,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val asked = askAgain(
       nothingCached, deadline, { SystemClock.elapsedRealtime() }, { Thread.sleep(it) }, { noActiveNetwork() }, { lookupStalled(it) },
       onAskAgain = { attempt, pause, e ->
-        Log.w(TAG, "bundle lookup: no answer from $server (${e.javaClass.simpleName}: ${e.message}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
+        Log.w(TAG, "bundle lookup: no answer from $server (${if (BuildConfig.DEBUG) "${e.javaClass.simpleName}: ${e.message}" else loadFailureForLog(e, false)}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
       },
     ) { okhttp.newCall(request).within(deadline).execute() }
     if (asked.asked > 1) Log.i(TAG, "bundle lookup: the bundle server answered at attempt ${asked.asked}")
@@ -1230,12 +1266,12 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       }
       onIndex(body)
       val pick = pickFromIndex(body, capabilities, channel = config.channel, facts = facts).getOrElse {
-        Log.e(TAG, "bundle index: ${it.message}")
+        Log.e(TAG, "bundle index: ${loadFailureForLog(it, BuildConfig.DEBUG)}")
         return@runCatching null
       }
       val url = server.newBuilder().addPathSegments("bundles/${pick.manifestPath}").build()
       if (!sameOrigin(url, server)) {
-        Log.e(TAG, "refusing a manifest URL off the bundle server's origin: ${pick.manifestPath}")
+        Log.e(TAG, "refusing a manifest URL off the bundle server's origin${answerForLog(": ", pick.manifestPath, BuildConfig.DEBUG)}")
         return@runCatching null
       }
       Lookup(
@@ -1246,7 +1282,9 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         pick.sequence,
       )
     }
-  }.onFailure { Log.e(TAG, "bundle lookup failed", it) }.getOrNull()
+  }.onFailure {
+    if (BuildConfig.DEBUG) Log.e(TAG, "bundle lookup failed", it) else Log.e(TAG, "bundle lookup failed: ${loadFailureForLog(it, false)}")
+  }.getOrNull()
 
   /** True when the device has no active network at all (airplane mode, no route): nothing to ask again for. */
   private fun noActiveNetwork(): Boolean = runCatching {
@@ -1262,17 +1300,17 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     okhttp.newCall(Request.Builder().url(lookup).build()).within(deadline).execute().use { response ->
       val body = response.boundedBody()
       if (!response.isSuccessful) {
-        Log.e(TAG, "bundle lookup: HTTP ${response.code} ($body)")
+        Log.e(TAG, "bundle lookup: HTTP ${response.code}${answerForLog(" (", body, BuildConfig.DEBUG, ")")}")
         return null
       }
-      val path = Json.parseToJsonElement(body).jsonObject["manifestUrl"]?.jsonPrimitive?.content
+      val path = parseServed(body).jsonObject["manifestUrl"]?.jsonPrimitive?.content
       if (path == null) {
-        Log.e(TAG, "no compatible bundle ($body)")
+        Log.e(TAG, "no compatible bundle${answerForLog(" (", body, BuildConfig.DEBUG, ")")}")
         return null
       }
       val url = server.resolve(path)
       if (!sameOrigin(url, server)) {
-        Log.e(TAG, "refusing a manifest URL off the bundle server's origin: $path")
+        Log.e(TAG, "refusing a manifest URL off the bundle server's origin${answerForLog(": ", path, BuildConfig.DEBUG)}")
         return null
       }
       return Lookup(url.toString(), null, "relay bundles/latest")
@@ -1520,7 +1558,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     // holds it, otherwise from its kept manifest (never the network); stop() then start(), as the
     // fall-back does.
     val rollBack = { kept: KeptBundle ->
-      freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine)
+      freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)
       ziplineHttp.pinLocal(kept)
       app.stop()
       flow.value = kept.manifestUrl
@@ -1555,14 +1593,14 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         val p = pending ?: return
         pending = null
         failedUpdates += p.url
-        Log.d(TAG, "update failed: sequence ${p.sequence} did not load ($reason); the running bundle stays")
+        Log.d(TAG, "update failed: sequence ${p.sequence} did not load${reasonForLog(reason, BuildConfig.DEBUG)}; the running bundle stays")
         mutableResumeCheck.value = false
         mutableEvents.tryEmit(KeliverUpdateEvent.Failed(p.sequence, reason))
         report("update-failed", p.sequence, "network", reason)
         return
       }
       // WS6: set aside before anything ran: back to the bundle that proved healthy here.
-      val back = if (step is CrashStep.SetAside) keptForEngine(crash.rollbackTo(floor()), hostEngine) { Log.w(TAG, it) } else null
+      val back = if (step is CrashStep.SetAside) keptForEngine(crash.rollbackTo(floor()), hostEngine, audience) { Log.w(TAG, it) } else null
       if (back != null) {
         reportSetAside(step, crashGoingBackTo(back.sequence))
         rollBack(back)
@@ -1571,7 +1609,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         // the network, held to the index's sha256, as network-first loads it (once).
         val (url, sha256) = checkNotNull(retryFromNetwork)
         retryFromNetwork = null
-        Log.w(TAG, "start policy: parallel: the cached release did not load ($reason); loading $url from the network, as network-first would")
+        Log.w(TAG, "start policy: parallel: the cached release did not load${reasonForLog(reason, BuildConfig.DEBUG)}; loading $url from the network, as network-first would")
         freshnessSwitch.current = DefaultFreshnessCheckerNotFresh
         ziplineHttp.pin(url, sha256)
         app.stop()
@@ -1583,8 +1621,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         mutableEvents.tryEmit(KeliverUpdateEvent.FellBack(reason))
         report("fell-back", detail = reason)
         Log.d(TAG, "the bundle did not load; falling back to the cached last good bundle (last loaded from $fallback)")
-        freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine)
-        ziplineHttp.pin(fallback, null)
+        freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)
+        ziplineHttp.pinFallback(fallback)
         // stop() then start(): after a failed first load the app is still
         // "starting", which restart() would leave alone.
         app.stop()
@@ -1613,6 +1651,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         onReady = { sequence -> crash.loadStarting(sequence) },
         onSuccess = { sequence, url ->
           fence.run {
+            ziplineHttp.loadDone()
             crashed.value = null // new code: no longer the code that threw
             KeliverTiming.mark("code")
             // WS6: kept (as it loaded from the network) to come back to once it proves healthy.
@@ -1683,7 +1722,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
             crashLog(step)
             resetCrashWindow(codeSequence, failed = true)
             if (step !is CrashStep.SetAside) return@launch
-            val back = keptForEngine(crash.rollbackTo(floor()), hostEngine) { Log.w(TAG, it) }
+            val back = keptForEngine(crash.rollbackTo(floor()), hostEngine, audience) { Log.w(TAG, it) }
             if (back != null) {
               reportSetAside(step, crashGoingBackTo(back.sequence))
               rollBack(back)
@@ -1718,6 +1757,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       KeliverTiming.watch(this, app) // the memory profile (M5), in debug and benchmark builds only
       mutableState.value = KeliverHostState.Running(app)
     }
+    // With a good bundle to fall back to, the whole load has one deadline (LOAD_BUDGET_MILLIS).
+    if (fallback != null) ziplineHttp.limitLoad()
     if (!held) makeTheHosts()
     // M3: the code load starts now, not when the first screen's createContent would start it.
     app.start()
@@ -2062,6 +2103,7 @@ private class AcceptCachedBundle(
   private val crash: CrashGuard?,
   private val bridges: Map<String, HostBridge>,
   private val engine: String,
+  private val audience: BundleAudience,
 ) : FreshnessChecker {
   // The rollback floor holds here too: Zipline hands over the pinned manifest
   // after verifying it. A refused cache is not used; Zipline then fetches the
@@ -2072,8 +2114,9 @@ private class AcceptCachedBundle(
     // So does B4's bridge check, on the verified metadata, and NF2's engine check (a host updated
     // to another engine must not run the bundle its old engine cached).
     // MS4-23's generated-API levels too: a generated group (or level) it lacks (cachedManifestProblem).
-    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine) ?: return true
-    Log.e(TAG, "cached bundle refused: $problem")
+    // And whom it is for: an app updated to another channel, or past the cached bundle's sequence.
+    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience) ?: return true
+    Log.e(TAG, "cached bundle refused: ${refusalForLog(problem, BuildConfig.DEBUG)}")
     return false
   }
 }
@@ -2103,6 +2146,16 @@ private class LoggingEventListenerFactory(
     manifestUrl, onReady, onSuccess, onSkipped, onLoaded, onSequence, onFailed, onUncaught, crash, bridgeBinds, fence, reportMismatch,
   )
   override fun close() {}
+}
+
+/**
+ * A failed load's or a guest's exception in the log: all of it in a debug build; in any other what
+ * [said] says, a load's class and category ([loadFailureForLog]), a guest's class alone ([failureForLog]).
+ */
+private fun logFailure(what: String, exception: Throwable, said: String) {
+  val text = "$what: $said"
+  // The stack trace prints every cause's message too.
+  if (BuildConfig.DEBUG) Log.e(TAG, text, exception) else Log.e(TAG, text)
 }
 
 /** One per code load. WS6: it counts at most one failure for the bundle it loads (from Zipline's thread, before returning, for the host's app). */
@@ -2194,7 +2247,7 @@ private class LoggingEventListener(
     if (fence.live) onSkipped()
   }
   override fun codeLoadFailed(exception: Exception, startValue: Any?) {
-    Log.e(TAG, "codeLoadFailed: ${exception.message}", exception)
+    logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))
     // Counted only when its code failed (CodeLoadProgress): a download, the network, the floor or
     // the signature is not the bundle's.
     val theBundles = progress.failureIsTheBundles(exception) { it is java.io.IOException }
@@ -2210,10 +2263,10 @@ private class LoggingEventListener(
   override fun uncaughtException(exception: Throwable) {
     // A replaced app's close, sent after its Zipline closed: noise, not a crash (LoadFence.isLateClose).
     if (fence.isLateClose(exception)) {
-      Log.d(TAG, "a replaced app's late close is ignored: ${exception.message}")
+      Log.d(TAG, "a replaced app's late close is ignored: ${failureForLog(exception, BuildConfig.DEBUG)}")
       return
     }
-    Log.e(TAG, "uncaughtException: ${exception.message}", exception)
+    logFailure("uncaughtException", exception, failureForLog(exception, BuildConfig.DEBUG))
     fence.run { onUncaught(count(CrashKind.EXCEPTION)) }
   }
   // The memory profile (M5): a runtime, before any code loaded.

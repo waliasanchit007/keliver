@@ -706,9 +706,13 @@ republishing has no `keliverResign`: run `keliver-new-publish-target.sh` to
 replace it.
 
 **Channels.** `--channel beta` publishes to beta only: hosts scaffolded with
-`--channel beta` take it (plus everything on stable); stable hosts don't. When
-it is ready for everyone, promote it. Nothing is built or signed, so this step
-needs no private key (only the app's `keliver.portal.json` and the public key):
+`--channel beta` take it (plus everything on stable); stable hosts don't. The
+bundle is signed for its channel, and hosts refuse one signed for another, so a
+beta you mean to promote is signed for both: `--channel beta --signed-channels
+beta,stable`. When it is ready for everyone, promote it. Nothing is built or
+signed, so this step needs no private key (only the app's `keliver.portal.json`
+and the public key). For a beta signed for beta only, `--republish <v> --channel
+stable` signs the same code for everyone instead, with the key:
 
 ```bash
 $KP/keliver-publish . --out site --promote 7 --channel stable --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub

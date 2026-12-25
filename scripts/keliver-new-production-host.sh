@@ -953,6 +953,7 @@ if $EMBED; then
   echo "  or a View layout:     $PACKAGE.KeliverView(context).apply { host = keliver }"
   [ -z "$API_BASE_URL" ] || echo "  HostHttp, your client: $PACKAGE.KeliverHost.create(this, $PACKAGE.KeliverConfig.fromBuild(this, requestPolicy = $PACKAGE.RequestPolicy(...), httpClient = yourOkHttpClient))"
   echo "  settings: $MODULE/keliver.properties (or -Pkeliver.bundleServer=...); an http:// server needs YOUR app's cleartext permission in debug"
+  echo "  before each store release: keliver.minSequence in $MODULE/keliver.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
   exit 0
 fi
 
@@ -984,4 +985,5 @@ ac_report
 echo "next:"
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"
+echo "  before each store release: keliver.minSequence in host-android/gradle.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
 echo "  publish a bundle (the relay's POST /publish), then install and launch the host."
