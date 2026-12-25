@@ -84,20 +84,36 @@ fun Double.dollars(): String {
 
 fun List<Product>.matching(query: String): List<Product> = filter { it.name.contains(query.trim(), ignoreCase = true) }
 
+/** `@Serializable`, the type and every route, so that the back stack is saved (as Navigation's). */
+@Serializable
 sealed interface Route {
+  @Serializable
   data object SignIn : Route
+
+  @Serializable
   data object Products : Route
+
+  @Serializable
   data class Details(val product: Product) : Route
 }
 
 @Composable
-fun ShopApp(state: ProductsState) {
+fun ShopApp(state: ProductsState, onSignOut: () -> Unit) {
   val nav = rememberKeliverNavController<Route>(Route.SignIn)
   KeliverNavHost(nav) { route ->
     when (route) {
       // Compose's `navigate(Products) { popUpTo(SignIn) { inclusive = true } }`: back does not return to the sign-in.
       Route.SignIn -> SignInScreen(onSignIn = { nav.replaceAll(Route.Products) })
-      Route.Products -> ProductsScreen(state, onOpen = { nav.navigate(Route.Details(it)) })
+
+      Route.Products -> ProductsScreen(
+        state,
+        onOpen = { nav.navigate(Route.Details(it)) },
+        onSignOut = {
+          onSignOut() // The app keeps running: drop what was loaded for this person.
+          nav.replaceAll(Route.SignIn)
+        },
+      )
+
       // Compose's `popBackStack(Products, inclusive = false)`: back to a screen, however many are above it.
       is Route.Details -> DetailsScreen(route.product, onDone = { nav.popUntil { it == Route.Products } })
     }
@@ -115,12 +131,13 @@ fun SignInScreen(onSignIn: () -> Unit) {
 /** A plain composable screen. The list is in [state], so it is still there on back; the query is saved with the screen. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
-fun ProductsScreen(state: ProductsState, onOpen: (Product) -> Unit) {
+fun ProductsScreen(state: ProductsState, onOpen: (Product) -> Unit, onSignOut: () -> Unit) {
   var query by rememberSaveable { mutableStateOf("") }
   var attempt by remember { mutableIntStateOf(0) }
-  LaunchedEffect(attempt) { state.load() }
+  LaunchedEffect(state, attempt) { state.load() }
 
   Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+    Button(onClick = onSignOut) { Text("Sign out") }
     TextField(value = query, onValueChange = { query = it }, label = { Text("Search") }, modifier = Modifier.fillMaxWidth())
     val products = state.products
     when {

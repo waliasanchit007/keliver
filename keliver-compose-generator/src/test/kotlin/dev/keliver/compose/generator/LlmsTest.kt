@@ -172,7 +172,7 @@ class LlmsTest {
 
       ## Start here
 
-      - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (compiled examples), data over HTTP, what replaces a ViewModel, tests, and the rules
+      - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (compiled examples), data over HTTP, what replaces a ViewModel and what state survives, tests, and the rules
       - [0.5 quick start](docs/QUICKSTART_0.5.md): a new app, a second screen, your API, your hosts
       - [Moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md): imports, `viewModel()` and Hilt, navigation and back, icons
       - [Notes for a new adopter (0.5.0)](docs/ADOPTER_NOTES_0.5.0.md): what this release is, what a first app needs, Google's samples as examples
@@ -599,7 +599,8 @@ class LlmsTest {
     for (heading in listOf("Data over HTTP", "Instead of a ViewModel", "Not a JVM", "Your own icons", "An example app of plain screens", "Test a screen")) {
       assertTrue("### $heading\n" in guide, "the guide has: $heading")
     }
-    assertTrue("fun ShopApp(state: ProductsState)" in guide && "import kotlin.test.Test\n" in guide, "both files are embedded, the test with its imports")
+    assertTrue("fun ShopApp(state: ProductsState, onSignOut: () -> Unit)" in guide && "import kotlin.test.Test\n" in guide, "both files are embedded, the test with its imports")
+    assertTrue("fun KeepCoveredScreens(" in guide && "import dev.keliver.nav.core.CoreKeliverNavFrame\n" in guide, "and the retention opt-in, with its imports")
     assertFalse("### An example app" in llmsFiles(input()).getValue("docs/AGENT_GUIDE.md"), "without an example the section is left out")
     val e = assertFailsWith<IllegalArgumentException> {
       llmsFiles(LlmsInput("D", "d", emptyList(), "", appExample = "import dev.keliver.compose.material3.Gone"))

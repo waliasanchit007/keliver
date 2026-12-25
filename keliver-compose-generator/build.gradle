@@ -355,7 +355,7 @@ tasks.named('test') {
   def llmsFile = { String path -> new File(projectDir, path).canonicalFile }
   inputs.files(
     llmsConfig.groups.collectMany { g -> [g.editor, g.config, g.iconsConfig].findAll { it != null }.collect { llmsFile(it) } } +
-      [llmsFile(llmsConfig.workedScreen), llmsFile(llmsConfig.appExample), llmsFile(llmsConfig.appTestExample), rootProject.file('llms.txt'), rootProject.file('docs/AGENT_GUIDE.md')],
+      [llmsFile(llmsConfig.workedScreen), llmsFile(llmsConfig.appExample), llmsFile(llmsConfig.appTestExample), llmsFile(llmsConfig.appRetentionExample), rootProject.file('llms.txt'), rootProject.file('docs/AGENT_GUIDE.md')],
   ).withPropertyName('llmsInputsAndOutputs').withPathSensitivity(PathSensitivity.RELATIVE)
   llmsConfig.groups.each { g ->
     ((g.sources ?: []) + (g.handWrittenSources ?: [])).eachWithIndex { src, i ->

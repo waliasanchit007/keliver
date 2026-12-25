@@ -100,8 +100,8 @@ internal fun StringBuilder.shapeSection() {
 }
 
 internal fun StringBuilder.appSections(input: LlmsInput) {
-  dataSection()
-  stateSection()
+  dataSection(input)
+  stateSection(input.retentionExample)
   notAJvmSection()
   iconsSection()
   if (input.appExample.isEmpty()) return
@@ -112,42 +112,55 @@ internal fun StringBuilder.appSections(input: LlmsInput) {
   if (input.appTestExample.isNotEmpty()) testSection(input.appTestExample)
 }
 
-private fun StringBuilder.dataSection() {
+private fun StringBuilder.dataSection(input: LlmsInput) {
   append("### Data over HTTP\n\n")
   append("The host makes the calls, to your app's base URL. Add `dev.keliver:keliver-http` to the guest (`keliver-new-device-target.sh` does) ")
   append("and take the host's service in `device/Main.kt`, where the bundle starts:\n\n")
   append("```kotlin\n")
+  append("import androidx.compose.runtime.getValue\n")
+  append("import androidx.compose.runtime.mutableStateOf\n")
+  append("import androidx.compose.runtime.setValue\n")
   append("import app.cash.zipline.Zipline\n")
   append("import dev.keliver.http.HostHttpProvider\n")
   append("import dev.keliver.http.KeliverHttp\n\n")
-  append("private val products = ProductsState(ProductsRepository(KeliverHttp(Zipline.get().take<HostHttpProvider>(\"HostHttp\"))))\n\n")
-  append("// in AppUi.Show(): ShopApp(products)\n")
+  append("private val repository = ProductsRepository(KeliverHttp(Zipline.get().take<HostHttpProvider>(\"HostHttp\")))\n")
+  append("private var products by mutableStateOf(ProductsState(repository))\n\n")
+  append("// in AppUi.Show(): ShopApp(products, onSignOut = { products = ProductsState(repository) })\n")
   append("```\n\n")
   append("Then `http.get<List<Product>>(\"/products\")`, where `Product` is `@Serializable`, as in the example app. `post`, `put` and `delete` are there too; ")
   append("a status outside 200 to 299 throws `KeliverHttpException`. ")
   append("Give a production host your base URL (`--api-base-url`): without it that host has no HTTP service. ")
-  append("The development host never calls a real API; it answers from recorded responses.\n\n")
+  append("The development host never calls a real API. It answers from `portal-fixtures/http/field-researcher.json`, ")
+  append("through the relay on port 8077 (`keliver-portal .`); without that file every request fails ")
+  append("([what the file holds](${repoDoc(input, "docs/PORTAL_USAGE.md", "PORTAL_USAGE.md")}#deterministic-http-replay)).\n\n")
 }
 
-private fun StringBuilder.stateSection() {
+private fun StringBuilder.stateSection(retentionExample: String) {
   append("### Instead of a ViewModel\n\n")
   append("Android's `viewModel()` and Hilt are not in a guest. Write an ordinary class that holds the state, make it once in `device/Main.kt` and pass it down ")
   append("(`ProductsState` in the example app). Read a `Flow` with `collectAsState`. What each kind of state survives:\n\n")
-  append("| state in | back from a screen opened over it | rotation (Android) | the end of the app's process |\n")
+  append("| state in | back from a screen opened over it | rotation (Android) | Android ends the app in the background |\n")
   append("|---|---|---|---|\n")
   append("| `remember` | **lost**; kept with retention | lost | lost |\n")
-  append("| `rememberSaveable` | kept | **lost**, unlike Android | **lost**, unlike Android |\n")
-  append("| the navigation stack (`rememberKeliverNavController`) | kept | **lost**: the app is at its start route again | lost |\n")
-  append("| your class, made in `device/Main.kt` | kept | kept | lost |\n")
+  append("| `rememberSaveable` | kept | kept | kept |\n")
+  append("| the navigation stack (`rememberKeliverNavController`), routes `@Serializable` | kept | kept | kept |\n")
+  append("| your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |\n")
   append("| the host's storage, or your server | kept | kept | kept |\n\n")
+  append("When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. ")
+  append("A new release of your app starts them clean. An enum or your own class needs a `Saver` in `rememberSaveable`. ")
+  append("Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. ")
+  append("On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.\n\n")
+  append("- **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. ")
+  append("`remember(user) { … }` above `KeliverNavHost` works too, but loads again after a rotation.\n")
+  append("- **A screen that can be open twice:** use `remember(id) { DetailsState(id, repository) }` inside it, with a class of your own. It is freed with the screen ")
+  append("(without retention, also while another screen covers it).\n")
   append("- **Without retention (the default)** only the top screen is composed. A covered screen leaves the composition: on back its `LaunchedEffect`s run again, ")
   append("and its data loads again unless a class above it holds it.\n")
   append("- **With retention** the last 2 covered screens stay composed: `remember` is kept, and a `LaunchedEffect` does not run again on back (`LaunchedOnReturn` does). ")
-  append("It is opt-in and experimental: add `dev.keliver:keliver-nav-core-frame` and put ")
-  append("`CompositionLocalProvider(LocalKeliverNavDefaults provides KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)) { … }` around the app. ")
+  append("It is opt-in and experimental: add `dev.keliver:keliver-nav-core-frame` to the guest and wrap the app as below. ")
   append("It needs a 0.5 host; on an older one the app works as without it.\n")
-  append("- A screen that is popped loses its state either way.\n")
-  append("- On iOS a rotation loses nothing. On Android the scaffolded host's activity is made again.\n\n")
+  append("- A screen that is popped loses its state either way.\n\n")
+  if (retentionExample.isNotEmpty()) append("```kotlin\n").append(retentionExample).append("\n```\n\n")
 }
 
 private fun StringBuilder.notAJvmSection() {
@@ -160,7 +173,8 @@ private fun StringBuilder.notAJvmSection() {
 private fun StringBuilder.iconsSection() {
   append("### Your own icons\n\n")
   append("For an icon that is not on the icons page, put its `ImageVector` file (from Android Studio, Figma or an SVG converter) in the app ")
-  append("and change `androidx.compose.` to `dev.keliver.compose.` in its imports. The visual editor's canvas does not draw it; the device and the compiled preview do.\n\n")
+  append("and change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.ui.geometry.*` (`Offset`, `Size`, `Rect`) ")
+  append("and `androidx.compose.runtime.*`. The visual editor's canvas does not draw it; the device and the compiled preview do.\n\n")
 }
 
 private fun StringBuilder.testSection(example: String) {
@@ -169,12 +183,15 @@ private fun StringBuilder.testSection(example: String) {
   append("- **Test the logic with `kotlin.test`:** the functions, the repository with a fake `HostHttpProvider`, and the class that holds the state. ")
   append("Keep what you want to test out of the composable.\n")
   append("- **Check that the screens compile:** `./gradlew compileKotlinJs`.\n")
-  append("- **Look at a screen:** the portal's preview (`keliver-portal .`), or an emulator with the development host.\n\n")
-  append("In the app's `build.gradle`, add `nodejs()` beside `browser()` (then the tests need no Chrome), and beside `jsMain`:\n\n")
+  append("- **Look at a screen:** an emulator with the development host shows it as it is. The portal (`keliver-portal .`) draws what its editor reads ")
+  append("and shows the rest of a plain screen as code; an editor of the app's own (`keliver-new-editor.sh`) can also compile your components into that preview.\n\n")
+  append("Run `keliver-new-device-target.sh` while the app still has its scaffolded `HomeScreen` and `HomePresenter`: it needs a `*Screen` and a `*Presenter`. ")
+  append("After it, in the app's `build.gradle`, add `nodejs()` beside `browser()` (the script refuses a file that already has it), and beside `jsMain`:\n\n")
   append("```groovy\n")
   append("jsTest {\n  dependencies {\n    implementation 'org.jetbrains.kotlin:kotlin-test'\n")
   append("    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:<the version of kotlinx-coroutines-core>'\n  }\n}\n")
   append("```\n\n")
-  append("Put a test in `src/jsTest/kotlin` and run `./gradlew jsNodeTest`. This one tests the example app, and Keliver's build runs it:\n\n")
+  append("Put a test in `src/jsTest/kotlin` and run `./gradlew jsNodeTest`, which needs no Chrome (`./gradlew build` still runs the browser tests too, and they do). ")
+  append("This one tests the example app, and Keliver's build runs it:\n\n")
   append("```kotlin\n").append(example).append("\n```\n\n")
 }

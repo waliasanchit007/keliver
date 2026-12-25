@@ -4,7 +4,8 @@
   "workedScreen": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt",
   "appExample": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/guide/AgentGuideApp.kt",
   "appTestExample": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/guide/AgentGuideAppTest.kt",
-  "repoDocsBase": "https://github.com/waliasanchit007/keliver/blob/v0.5.0",
+  "appRetentionExample": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/guide/AgentGuideRetention.kt",
+  "repoDocsBase":"https://github.com/waliasanchit007/keliver/blob/v0.5.0",
   "groups": [
     {
       "name": "core",

@@ -84,6 +84,8 @@ class LlmsInput(
   val appExample: String = "",
   /** The test of [appExample], the guide's "Test a screen" example. */
   val appTestExample: String = "",
+  /** The opt-in that keeps covered screens composed (compiled); empty: the guide names no code for it. */
+  val retentionExample: String = "",
 )
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -140,6 +142,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
     repoDocsBase = o.str("repoDocsBase").orEmpty().trimEnd('/'),
     appExample = o.str("appExample")?.let { workedScreenRegion(file(it).readText()) }.orEmpty(),
     appTestExample = o.str("appTestExample")?.let { workedScreenRegion(file(it).readText(), isTest = true) }.orEmpty(),
+    retentionExample = o.str("appRetentionExample")?.let { workedScreenRegion(file(it).readText()) }.orEmpty(),
   )
 }
 
@@ -650,7 +653,7 @@ private const val ADOPTER_NOTES = "docs/ADOPTER_NOTES_0.5.0.md"
 private const val QUICKSTART = "docs/QUICKSTART_0.5.md"
 private const val MOVING = "docs/MOVING_A_COMPOSE_SCREEN.md"
 
-private fun repoDoc(input: LlmsInput, path: String, relative: String = path): String =
+internal fun repoDoc(input: LlmsInput, path: String, relative: String = path): String =
   if (input.repoDocsBase.isNotEmpty()) "${input.repoDocsBase}/$path" else relative
 
 private fun agentGuide(input: LlmsInput): String = buildString {
@@ -675,8 +678,8 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host has none, so give a pushed screen a back button.\n")
   append("- There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).\n")
   append("- For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.\n")
-  append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*`, ")
-  append("then follow each compiler message ([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
+  append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` ")
+  append("and `androidx.compose.ui.geometry.*`, then follow each compiler message ([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
   append("- Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.\n\n")
   appSections(input)
   append("### A worked screen for the visual editor\n\n")
@@ -694,7 +697,7 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("- Parameters marked `unsupported` are left out. A parameter typed as a callback (`onValueChange: (String) -> Unit`) is an event; the guest receives each call with those arguments.\n")
   append("- Modifier order matters, as in Compose.\n")
   append("- Where a widget lists an opt-in, add `@OptIn(<that annotation>::class)` to the function (or the file).\n")
-  append("- Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`.\n")
+  append("- Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`, and `Offset`, `Size` and `Rect` stay `androidx.compose.ui.geometry`.\n")
   append("- Groups marked separate dependency (${optionalGroups(input).joinToString { it.name }}) need their artifact in the guest module and in the host.\n")
   append("- This guide and the pages under `docs/agent/` are generated from the catalog: a name here is a name that compiles. The libraries' own version is the one the catalog was generated at.\n")
 }
@@ -707,7 +710,7 @@ private fun llmsTxt(input: LlmsInput, baseUrl: String?): String = buildString {
   append("Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms`; do not edit. ")
   append("Paths are relative to the repository root; documents that live only in the repository are linked absolutely.\n\n")
   append("## Start here\n\n")
-  append("- [Agent guide](${own("docs/AGENT_GUIDE.md")}): how a screen is written (compiled examples), data over HTTP, what replaces a ViewModel, tests, and the rules\n")
+  append("- [Agent guide](${own("docs/AGENT_GUIDE.md")}): how a screen is written (compiled examples), data over HTTP, what replaces a ViewModel and what state survives, tests, and the rules\n")
   append("- [0.5 quick start](${repoDoc(input, QUICKSTART)}): a new app, a second screen, your API, your hosts\n")
   append("- [Moving a Compose screen](${repoDoc(input, MOVING)}): imports, `viewModel()` and Hilt, navigation and back, icons\n")
   append("- [Notes for a new adopter (0.5.0)](${repoDoc(input, ADOPTER_NOTES)}): what this release is, what a first app needs, Google's samples as examples\n\n")
