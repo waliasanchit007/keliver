@@ -18,6 +18,7 @@ import dev.keliver.compose.material3.TooltipDefaults
 import dev.keliver.compose.material3.contentColorFor
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.layout.layout
+import dev.keliver.compose.ui.unit.DpOffset
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.window.DialogProperties
 import dev.keliver.compose.ui.window.HostDefaultPopupProperties
@@ -90,6 +91,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
     }
     "dev.keliver.compose.material3.DropdownMenu#5" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
+      val offset = a.value("offset", dev.keliver.compose.ui.unit.DpOffsetCodec) ?: (DpOffset(0.dp, 0.dp))
       val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
       val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (HostDefaultPopupProperties)
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (MenuDefaults.shape)
@@ -101,6 +103,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         expanded = expanded,
         onDismissRequest = a.action0("onDismissRequest"),
         modifier = modifier,
+        offset = offset,
         scrollState = scrollState,
         properties = properties,
         shape = shape,

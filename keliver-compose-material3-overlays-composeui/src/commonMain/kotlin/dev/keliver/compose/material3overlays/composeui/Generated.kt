@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import dev.keliver.Modifier as KeliverModifier
@@ -71,6 +72,8 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
   override fun scrimColor(scrimColor: dev.keliver.compose.ui.graphics.Color?) { if (p_scrimColor != scrimColor) { p_scrimColor = scrimColor; version++ } }
   private var p_contentWindowInsets: Any? = null
   override fun contentWindowInsets(contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_contentWindowInsets != contentWindowInsets) { p_contentWindowInsets = contentWindowInsets; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.material3.ModalBottomSheetProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   private var p_windowBack: (() -> Unit)? = null
   override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
@@ -88,6 +91,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
       val contentWindowInsets = (p_contentWindowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toInsetsLambda() ?: dev.keliver.compose.core.composeui.insetsDefault({ BottomSheetDefaults.windowInsets })
+      val properties = (p_properties as dev.keliver.compose.material3.ModalBottomSheetProperties?)?.toCompose() ?: androidx.compose.material3.ModalBottomSheetDefaults.properties
       RegisterHostSheetMotion(sheetState)
       GeneratedWindow(p_windowBack) {
       androidx.compose.material3.ModalBottomSheet(
@@ -102,6 +106,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
         tonalElevation = tonalElevation,
         scrimColor = scrimColor,
         contentWindowInsets = contentWindowInsets,
+        properties = properties,
         content = { this@ComposeUiGenModalBottomSheet1.content.RenderPlace(this, window = true) },
       )
       }
@@ -294,6 +299,8 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
   override fun expanded(expanded: kotlin.Boolean) { if (p_expanded != expanded) { p_expanded = expanded; version++ } }
   private var p_onDismissRequest: Any? = null
   override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  private var p_offset: Any? = null
+  override fun offset(offset: dev.keliver.compose.ui.unit.DpOffset?) { if (p_offset != offset) { p_offset = offset; version++ } }
   private var p_scrollState: Any? = null
   override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
   private var p_properties: Any? = null
@@ -317,6 +324,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
     if (p_expanded !== Unset) {
       val expanded = (p_expanded as kotlin.Boolean)
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
+      val offset = (p_offset as dev.keliver.compose.ui.unit.DpOffset?)?.toCompose() ?: DpOffset(0.dp, 0.dp)
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: MenuDefaults.shape
@@ -331,6 +339,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1),
+        offset = offset,
         scrollState = scrollState,
         shape = shape,
         containerColor = containerColor,
@@ -344,6 +353,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1),
+        offset = offset,
         scrollState = scrollState,
         properties = properties,
         shape = shape,

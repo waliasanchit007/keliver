@@ -17,6 +17,12 @@ package dev.keliver.compose.ui.unit
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonArray
 
 /**
  * The guest mirror of `androidx.compose.ui.unit.DpSize`: two [Dp]s a guest computes with. It never crosses to the host as a value of its
@@ -58,8 +64,12 @@ public inline fun DpSize.takeOrElse(block: () -> DpSize): DpSize = if (isSpecifi
 
 @Stable public operator fun Float.times(size: DpSize): DpSize = size * this
 
-/** The guest mirror of `androidx.compose.ui.unit.DpOffset`: two [Dp]s a guest computes with. */
+/**
+ * The guest mirror of `androidx.compose.ui.unit.DpOffset`: two [Dp]s a guest computes with, or a menu's distance from its anchor.
+ * Wire: the two as [Dp] writes them, `[8,-4]`.
+ */
 @Immutable
+@Serializable(with = DpOffsetCodec::class)
 public data class DpOffset(public val x: Dp, public val y: Dp) {
   @Stable public operator fun minus(other: DpOffset): DpOffset = DpOffset(x - other.x, y - other.y)
 
@@ -86,3 +96,10 @@ public inline fun DpOffset.takeOrElse(block: () -> DpOffset): DpOffset = if (isS
 
 @Stable public fun lerp(start: DpOffset, stop: DpOffset, fraction: Float): DpOffset =
   DpOffset(lerp(start.x, stop.x, fraction), lerp(start.y, stop.y, fraction))
+
+@KeliverGeneratedApi
+public object DpOffsetCodec : JsonCodec<DpOffset>("dev.keliver.compose.DpOffset") {
+  override fun harmless(): DpOffset = DpOffset.Zero
+  override fun toJson(value: DpOffset): JsonElement = JsonArray(listOf(DpCodec.toJson(value.x), DpCodec.toJson(value.y)))
+  override fun fromJson(json: JsonElement): DpOffset = DpOffset(DpCodec.fromJson(json.jsonArray[0]), DpCodec.fromJson(json.jsonArray[1]))
+}

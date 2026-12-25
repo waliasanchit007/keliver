@@ -26,6 +26,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.SearchBar
@@ -39,6 +40,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupProperties
@@ -91,7 +93,7 @@ private fun S009() {
 
 @Composable
 private fun S010() {
-  DropdownMenu(expanded = false, onDismissRequest = { }, modifier = Modifier.padding(4.dp), scrollState = rememberScrollState(), properties = PopupProperties(focusable = false), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, border = BorderStroke(1.dp, Color(0xFF3366CC)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  DropdownMenu(expanded = false, onDismissRequest = { }, modifier = Modifier.padding(4.dp), offset = DpOffset(8.dp, 4.dp), scrollState = rememberScrollState(), properties = PopupProperties(focusable = false), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, border = BorderStroke(1.dp, Color(0xFF3366CC)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
@@ -151,7 +153,7 @@ private fun S021() {
 
 @Composable
 private fun S022() {
-  ModalBottomSheet(onDismissRequest = { }, modifier = Modifier.padding(4.dp), sheetState = rememberModalBottomSheetState(), sheetMaxWidth = 16.dp, sheetGesturesEnabled = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, scrimColor = Color(0xFF1B5E20), contentWindowInsets = { WindowInsets(0) }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ModalBottomSheet(onDismissRequest = { }, modifier = Modifier.padding(4.dp), sheetState = rememberModalBottomSheetState(), sheetMaxWidth = 16.dp, sheetGesturesEnabled = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, scrimColor = Color(0xFF1B5E20), contentWindowInsets = { WindowInsets(0) }, properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable

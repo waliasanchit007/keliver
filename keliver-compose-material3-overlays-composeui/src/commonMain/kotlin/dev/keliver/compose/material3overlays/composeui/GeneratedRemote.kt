@@ -111,7 +111,8 @@ public object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberModalBottomSheetState(
-            skipPartiallyExpanded = (wire.init["skipPartiallyExpanded"] as? JsonPrimitive)?.booleanOrNull ?: false
+            skipPartiallyExpanded = (wire.init["skipPartiallyExpanded"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            confirmValueChange = dev.keliver.compose.core.composeui.rememberAskedAhead(wire, "confirmValueChange", report)
       )
       RemoteHost(wire, state, SheetStateRemote, report)
       state

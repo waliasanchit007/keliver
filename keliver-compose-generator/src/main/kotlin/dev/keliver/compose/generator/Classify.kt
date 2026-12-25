@@ -67,6 +67,9 @@ object TypeMap {
     "androidx.compose.ui.window.DialogProperties",
     "androidx.compose.ui.window.PopupProperties",
     "androidx.compose.ui.unit.IntOffset",
+    // §56: a modal sheet's dismissal, and a menu's distance from its anchor.
+    "androidx.compose.material3.ModalBottomSheetProperties",
+    "androidx.compose.ui.unit.DpOffset",
   )
 
   /** `TooltipBox`'s state: the renderer passes one that opens no tooltip while its screen is not shown (`rememberWindowTooltipState`). */

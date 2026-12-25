@@ -79,6 +79,7 @@ fun loadConfig(file: File): Config {
     defaultOverrides = strings("defaultOverrides"),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
+    askedAheadArguments = strings("askedAheadArguments"),
     enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
     eventValues = o["eventValues"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),

@@ -1,6 +1,6 @@
 {
   "group": "material3-overlays",
-  "level": 7,
+  "level": 8,
   "nextWidgetTag": 14,
   "nextModifierTag": 3,
   "widgets": {
@@ -162,7 +162,8 @@
         "shadowElevation": 2,
         "border": 2,
         "content": 2,
-        "properties": 7
+        "properties": 7,
+        "offset": 8
       }
     },
     "androidx.compose.material3/DropdownMenuItem(text:@Composable ()->kotlin.Unit,onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,enabled:kotlin.Boolean,colors:androidx.compose.material3.MenuItemColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -273,7 +274,8 @@
         "scrimColor": 2,
         "content": 2,
         "sheetState.report": 2,
-        "contentWindowInsets": 6
+        "contentWindowInsets": 6,
+        "properties": 8
       }
     },
     "androidx.compose.material3/SearchBar(inputField:@Composable ()->kotlin.Unit,expanded:kotlin.Boolean,onExpandedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.SearchBarColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -457,7 +459,8 @@
         "partialExpand()": "kotlin.Unit",
         "show()": "kotlin.Unit",
         "hide()": "kotlin.Unit",
-        "@init.skipPartiallyExpanded": "kotlin.Boolean"
+        "@init.skipPartiallyExpanded": "kotlin.Boolean",
+        "@init.confirmValueChange": "(androidx.compose.material3.SheetValue)->kotlin.Boolean"
       }
     },
     "androidx.compose.material3.TooltipState": {

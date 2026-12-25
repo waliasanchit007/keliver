@@ -94,13 +94,18 @@ public class SheetState(public val remote: RemoteObject) {
  * whenever it changes.
  */
 @Composable
-public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false): SheetState {
+public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false, confirmValueChange: (dev.keliver.compose.material3.SheetValue) -> kotlin.Boolean = { true }): SheetState {
+  val confirmValueChangeLatest by rememberUpdatedState(confirmValueChange)
   val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val confirmValueChangeAhead = remember(visit) { dev.keliver.compose.remote.AskedAhead(dev.keliver.compose.material3.SheetValue.entries) { confirmValueChangeLatest } }
   val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 1, "SheetState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
         put("skipPartiallyExpanded", kotlinx.serialization.json.JsonPrimitive(skipPartiallyExpanded))
+        confirmValueChangeAhead.toWire()?.let { put("confirmValueChange", it) }
       }
+    }.also { r ->
+      r.onAsked = confirmValueChangeAhead::onAsked
     }
   }
   return remember(remote) { SheetState(remote) }

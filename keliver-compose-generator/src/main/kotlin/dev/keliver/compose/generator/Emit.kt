@@ -42,8 +42,12 @@ fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String
   }
 }
 
-/** The types of a window's `properties`, each with a `dismissOnBackPress`. */
-private val WINDOW_PROPERTIES = setOf("androidx.compose.ui.window.DialogProperties", "androidx.compose.ui.window.PopupProperties")
+/** The types of a window's `properties`, each with the name of its "back dismisses" flag. */
+private val WINDOW_PROPERTIES = mapOf(
+  "androidx.compose.ui.window.DialogProperties" to "dismissOnBackPress",
+  "androidx.compose.ui.window.PopupProperties" to "dismissOnBackPress",
+  "androidx.compose.material3.ModalBottomSheetProperties" to "shouldDismissOnBackPress",
+)
 
 /** A type as the guest writes it: mirrors, fully qualified. */
 fun guestType(t: TypeRef, scopeMirror: (TypeRef) -> String = { mirrorFq(it.fq) }): String {
@@ -1913,7 +1917,7 @@ class Emitter(
     val properties = p.called.firstOrNull { it.kind == ParamKind.VALUE && it.param.type.fq in WINDOW_PROPERTIES } ?: return "onDismissRequest"
     val name = properties.param.name
     val focusable = if (properties.param.type.fq.endsWith(".PopupProperties")) "$name.focusable && " else ""
-    return "if ($focusable$name.dismissOnBackPress) onDismissRequest else null"
+    return "if ($focusable$name.${WINDOW_PROPERTIES.getValue(properties.param.type.fq)}) onDismissRequest else null"
   }
 
   /**

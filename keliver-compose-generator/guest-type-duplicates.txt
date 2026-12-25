@@ -67,7 +67,7 @@ compose.material3.IconButtonColors values
 compose.material3.IconToggleButtonColors values
 compose.material3.ListItemColors values
 compose.material3.MenuItemColors values
-compose.material3.ModalBottomSheetProperties stub
+compose.material3.ModalBottomSheetProperties values
 compose.material3.ModalWideNavigationRailProperties stub
 compose.material3.NavigationBarItemColors values
 compose.material3.NavigationItemColors values

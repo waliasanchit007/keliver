@@ -27,6 +27,7 @@ import dev.keliver.compose.material3.ExposedDropdownMenuAnchorType
 import dev.keliver.compose.material3.ExposedDropdownMenuBox
 import dev.keliver.compose.material3.MenuDefaults
 import dev.keliver.compose.material3.ModalBottomSheet
+import dev.keliver.compose.material3.ModalBottomSheetProperties
 import dev.keliver.compose.material3.PlainTooltip
 import dev.keliver.compose.material3.RichTooltip
 import dev.keliver.compose.material3.SearchBar
@@ -39,6 +40,7 @@ import dev.keliver.compose.material3.rememberModalBottomSheetState
 import dev.keliver.compose.material3.rememberTooltipState
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.unit.DpOffset
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.window.DialogProperties
 import dev.keliver.compose.ui.window.PopupProperties
@@ -91,7 +93,7 @@ private fun S009() {
 
 @Composable
 private fun S010() {
-  DropdownMenu(expanded = false, onDismissRequest = { }, modifier = Modifier.padding(4.dp), scrollState = rememberScrollState(), properties = PopupProperties(focusable = false), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, border = BorderStroke(1.dp, Color(0xFF3366CC)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  DropdownMenu(expanded = false, onDismissRequest = { }, modifier = Modifier.padding(4.dp), offset = DpOffset(8.dp, 4.dp), scrollState = rememberScrollState(), properties = PopupProperties(focusable = false), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, border = BorderStroke(1.dp, Color(0xFF3366CC)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
@@ -151,7 +153,7 @@ private fun S021() {
 
 @Composable
 private fun S022() {
-  ModalBottomSheet(onDismissRequest = { }, modifier = Modifier.padding(4.dp), sheetState = rememberModalBottomSheetState(), sheetMaxWidth = 16.dp, sheetGesturesEnabled = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, scrimColor = Color(0xFF1B5E20), contentWindowInsets = { WindowInsets(0) }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ModalBottomSheet(onDismissRequest = { }, modifier = Modifier.padding(4.dp), sheetState = rememberModalBottomSheetState(), sheetMaxWidth = 16.dp, sheetGesturesEnabled = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, scrimColor = Color(0xFF1B5E20), contentWindowInsets = { WindowInsets(0) }, properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable

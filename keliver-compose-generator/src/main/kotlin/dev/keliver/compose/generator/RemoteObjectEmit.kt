@@ -250,6 +250,14 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         optional += p.name
         continue
       }
+      if (owner == null && "$pkg.$name#${p.name}" in config.askedAheadArguments) {
+        require(isQuestion(p.type) && text != null && Regex("""\{\s*true\s*}""").matches(text)) {
+          "askedAheadArguments: $pkg.$name#${p.name} is not an `(Enum) -> Boolean` with the default `{ true }`: ${shortType(p.type)} = $text"
+        }
+        sent += p
+        copied[p.name] = "{ true }"
+        continue
+      }
       when {
         crossing && (text == null || literal.matches(text) || enumEntry) -> {
           sent += p
@@ -268,6 +276,13 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   /** `() -> T` for a crossing T: the guest samples it (the factory's `pageCount`). */
   private fun isSupplier(t: KmType): Boolean =
     fqOf(t) == "kotlin.Function0" && t.arguments.singleOrNull()?.type?.let(::crosses) == true
+
+  /** `(E) -> Boolean` of an enum: the guest asks it ahead, once per entry (config `askedAheadArguments`, design §56). */
+  private fun isQuestion(t: KmType): Boolean =
+    fqOf(t) == "kotlin.Function1" && !t.isNullable && t.arguments.size == 2 && t.arguments[0].type?.let(::enumOf) != null &&
+      t.arguments[1].type?.let(::fqOf) == "kotlin.Boolean"
+
+  private fun askedEnum(t: KmType): KmType = t.arguments[0].type!!
 
   private fun guestTypeOf(t: KmType): String =
     formOf(t)?.guestType ?: ((if (enumOf(t) != null) guestEnum(t) else fqOf(t)!!) + if (t.isNullable) "?" else "")
@@ -425,7 +440,11 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     }
     val pkg = packageOf(fq)
     for (p in if (fq in config.handWrittenFactories) factory!!.valueParameters else factoryParams(pkg, factory).sent) {
-      out["@init.${p.name}"] = if (isSupplier(p.type)) "()->" + typeKey(p.type.arguments.single().type!!) else typeKey(p.type)
+      out["@init.${p.name}"] = when {
+        isSupplier(p.type) -> "()->" + typeKey(p.type.arguments.single().type!!)
+        isQuestion(p.type) -> "(${typeKey(askedEnum(p.type))})->kotlin.Boolean"
+        else -> typeKey(p.type)
+      }
     }
     // MS4-51b slice 2a: a per-frame member's domain and usual range are wire (the probe ladders over them).
     for ((member, range) in perFrame[fq].orEmpty()) out["@perFrame.$member"] = range.toString()
@@ -700,7 +719,11 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     settledTags: List<Int> = emptyList(),
   ) {
     val params = ps.sent.joinToString(", ") { p ->
-      val t = if (isSupplier(p.type)) "() -> ${guestTypeOf(p.type.arguments.single().type!!)}" else guestTypeOf(p.type)
+      val t = when {
+        isSupplier(p.type) -> "() -> ${guestTypeOf(p.type.arguments.single().type!!)}"
+        isQuestion(p.type) -> "(${guestTypeOf(askedEnum(p.type))}) -> kotlin.Boolean"
+        else -> guestTypeOf(p.type)
+      }
       "${p.name}: $t" + (ps.defaults[p.name]?.let { " = $it" } ?: "")
     }
     g.append("/**\n * Creates the proxy of a host `$sn`, made on the host by `$factoryName` with these arguments. A lambda is sampled: its value is sent\n * whenever it changes.")
@@ -708,12 +731,22 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       g.append("\n * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host\n * reported of ${restore.keys.joinToString { "`$it`" }}'s fields (once the state has been still: a scroll reports nothing per frame unless the\n * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.")
     }
     g.append("\n */\n@Composable\npublic fun $factoryName($params): $sn {\n")
-    for (p in ps.sent.filter { isSupplier(it.type) }) g.append("  val ${p.name}Latest by rememberUpdatedState(${p.name})\n")
+    val questions = ps.sent.filter { isQuestion(it.type) }
+    require(questions.size <= 1) { "$factoryName: a report names the entry it asked about, not the question: one asked-ahead argument" }
+    val lines = perFrameLines + questions.map { "r.onAsked = ${it.name}Ahead::onAsked" }
+    for (p in ps.sent.filter { isSupplier(it.type) } + questions) g.append("  val ${p.name}Latest by rememberUpdatedState(${p.name})\n")
     // A prepared navigation entry is one composition for item after item: the next item's state is a new one, as in Compose (§45.9).
     g.append("  val visit = dev.keliver.compose.foundation.LocalContentVisit.current\n")
+    for (p in questions) {
+      g.append("  val ${p.name}Ahead = remember(visit) { dev.keliver.compose.remote.AskedAhead(${guestEnum(askedEnum(p.type))}.entries) { ${p.name}Latest } }\n")
+    }
     if (restore.isNotEmpty()) g.append("  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }\n")
     g.append("  val remote = remember(visit) {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${(restore.values + settledTags).distinct().joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
     for (p in ps.sent) {
+      if (p in questions) {
+        g.append("        ${p.name}Ahead.toWire()?.let { put(\"${p.name}\", it) }\n")
+        continue
+      }
       val v = if (isSupplier(p.type)) "${p.name}Latest()" else p.name
       val t = if (isSupplier(p.type)) p.type.arguments.single().type!! else p.type
       val value = encodeGuest(t, v)
@@ -728,16 +761,16 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val value = encodeGuest(prm.type, param)
       if (param in restore) "restore.saved?.get(\"$param\") ?: $value" else value
     }
-    if (restore.isEmpty() && (onlySeeds.isNotEmpty() || perFrameLines.isNotEmpty())) {
+    if (restore.isEmpty() && (onlySeeds.isNotEmpty() || lines.isNotEmpty())) {
       g.append(".also { r ->\n")
       for ((tag, value) in onlySeeds) g.append("      r.seed($tag, $value)\n")
-      for (line in perFrameLines) g.append("      $line\n")
+      for (line in lines) g.append("      $line\n")
       g.append("    }")
     }
     if (restore.isNotEmpty()) {
       g.append(".also { r ->\n")
       for ((tag, value) in onlySeeds) g.append("      r.seed($tag, $value)\n")
-      for (line in perFrameLines) g.append("      $line\n")
+      for (line in lines) g.append("      $line\n")
       for ((p, tag) in restore) {
         val prm = ps.sent.first { it.name == p }
         g.append("      r.seed($tag, restore.saved?.get(\"$p\") ?: ${encodeGuest(prm.type, p)})\n")
@@ -934,7 +967,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val rangeStart = ps.sent.firstOrNull { it.name == "activeRangeStart" }
       ?.let { inRange(it.name, decodeInit(it.type, "wire.init[\"${it.name}\"]", ps.defaults[it.name])) }
     val args = ps.sent.joinToString(",\n            ") { p ->
-      if (isSupplier(p.type)) {
+      if (isQuestion(p.type)) {
+        "${p.name} = ${if (config.base == null) "" else "${config.base}.composeui."}rememberAskedAhead(wire, \"${p.name}\", report)"
+      } else if (isSupplier(p.type)) {
         val t = p.type.arguments.single().type!!
         "${p.name} = { ${inRange(p.name, decodeInit(t, "init.value[\"${p.name}\"]", null))} }"
       } else {

@@ -22,6 +22,7 @@ import dev.keliver.compose.material3overlays.compose.GenTooltipBox1
 import dev.keliver.compose.material3overlays.compose.GenTooltipScopePlainTooltip1
 import dev.keliver.compose.material3overlays.compose.GenTooltipScopeRichTooltip1
 import dev.keliver.compose.ui.layout.layout
+import dev.keliver.compose.ui.unit.DpOffset
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.window.DialogProperties
 import dev.keliver.compose.ui.window.HostDefaultPopupProperties
@@ -41,6 +42,7 @@ public fun ModalBottomSheet(
   tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
   scrimColor: dev.keliver.compose.ui.graphics.Color = BottomSheetDefaults.ScrimColor,
   contentWindowInsets: @androidx.compose.runtime.Composable () -> dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda,
+  properties: dev.keliver.compose.material3.ModalBottomSheetProperties = ModalBottomSheetProperties(),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -50,8 +52,9 @@ public fun ModalBottomSheet(
   val default_contentColor = contentColorFor(containerColor)
   val default_scrimColor = BottomSheetDefaults.ScrimColor
   val default_contentWindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda
+  val default_properties = ModalBottomSheetProperties()
   val sheetStateWire = sheetState.remote.bind()
-  val windowBack = dev.keliver.compose.internal.rememberWindowBack(onDismissRequest)
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.shouldDismissOnBackPress) onDismissRequest else null)
   val here = androidx.compose.runtime.currentComposer
   GenModalBottomSheet1(
     onDismissRequest = onDismissRequest,
@@ -65,6 +68,7 @@ public fun ModalBottomSheet(
     tonalElevation = tonalElevation,
     scrimColor = if (scrimColor == default_scrimColor) null else scrimColor.atThisPlace(here),
     contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets(),
+    properties = if (properties == default_properties) null else properties,
     content = dev.keliver.compose.wire.placeSlotIn("ModalBottomSheet.content", content) { f -> windowBack.Content { f(ColumnScopeInstanceOverlays) } },
     windowBack = windowBack.onBack,
     modifierEvent = split.events,
@@ -72,7 +76,7 @@ public fun ModalBottomSheet(
   )
 }
 
-@Deprecated("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'properties': a androidx.compose.material3.ModalBottomSheetProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun ModalBottomSheet(
   onDismissRequest: () -> kotlin.Unit,
@@ -87,9 +91,9 @@ public fun ModalBottomSheet(
   scrimColor: dev.keliver.compose.ui.graphics.Color = BottomSheetDefaults.ScrimColor,
   dragHandle: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   contentWindowInsets: @androidx.compose.runtime.Composable () -> dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda,
-  properties: Any? = null,
+  properties: dev.keliver.compose.material3.ModalBottomSheetProperties = ModalBottomSheetProperties(),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'properties': a androidx.compose.material3.ModalBottomSheetProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+): Unit = throw UnsupportedOperationException("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design standard bottom sheet scaffold](https://m3.material.io/components/bottom-sheets/overview) Standard bottom sheets co-exist with the screen’s main UI region and allow for simultaneously viewing and interacting with both regions. */
 @androidx.compose.runtime.Composable
@@ -244,6 +248,7 @@ public fun DropdownMenu(
   expanded: kotlin.Boolean,
   onDismissRequest: () -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  offset: dev.keliver.compose.ui.unit.DpOffset = DpOffset(0.dp, 0.dp),
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
   properties: dev.keliver.compose.ui.window.PopupProperties = HostDefaultPopupProperties,
   shape: dev.keliver.compose.ui.graphics.Shape = MenuDefaults.shape,
@@ -254,6 +259,7 @@ public fun DropdownMenu(
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
+  val default_offset = DpOffset(0.dp, 0.dp)
   val default_properties = HostDefaultPopupProperties
   val default_shape = MenuDefaults.shape
   val default_containerColor = MenuDefaults.containerColor
@@ -264,6 +270,7 @@ public fun DropdownMenu(
   GenDropdownMenu1(
     expanded = expanded,
     onDismissRequest = onDismissRequest,
+    offset = if (offset == default_offset) null else offset,
     scrollState = scrollState.wire,
     properties = if (properties == default_properties) null else properties,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
@@ -277,23 +284,6 @@ public fun DropdownMenu(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'offset': a androidx.compose.ui.unit.DpOffset cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun DropdownMenu(
-  expanded: kotlin.Boolean,
-  onDismissRequest: () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  offset: dev.keliver.compose.ui.unit.DpOffset = TODO("unreachable"),
-  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
-  properties: dev.keliver.compose.ui.window.PopupProperties = HostDefaultPopupProperties,
-  shape: dev.keliver.compose.ui.graphics.Shape = MenuDefaults.shape,
-  containerColor: dev.keliver.compose.ui.graphics.Color = MenuDefaults.containerColor,
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = MenuDefaults.TonalElevation,
-  shadowElevation: dev.keliver.compose.ui.unit.Dp = MenuDefaults.ShadowElevation,
-  border: dev.keliver.compose.foundation.BorderStroke? = null,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'offset': a androidx.compose.ui.unit.DpOffset cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 /** [Material Design dropdown menu](https://m3.material.io/components/menus/overview) Menus display a list of choices on a temporary surface. */
 @androidx.compose.runtime.Composable
