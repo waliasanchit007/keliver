@@ -100,6 +100,7 @@
     <property tag="9" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="3" name="onExpandedChange" params="kotlin.Boolean" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1001" name="windowBack" nullable="true" />
     <children tag="1" name="inputField" />
     <children tag="10" name="content" />
   </widget>
@@ -110,6 +111,7 @@
     <property tag="8" name="shadowElevation" type="dev.keliver.compose.ui.unit.Dp?" />
     <event tag="3" name="onExpandedChange" params="kotlin.Boolean" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1001" name="windowBack" nullable="true" />
     <children tag="1" name="inputField" />
     <children tag="9" name="content" />
   </widget>

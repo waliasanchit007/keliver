@@ -1117,6 +1117,7 @@
     <property tag="7" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="9" name="drawerStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1001" name="windowBack" nullable="true" />
     <children tag="8" name="content" />
   </widget>
   <widget tag="105" type="dev.keliver.compose.core.GenDismissibleDrawerSheet1">
@@ -1137,6 +1138,7 @@
     <property tag="7" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="9" name="drawerStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1001" name="windowBack" nullable="true" />
     <children tag="8" name="content" />
   </widget>
   <widget tag="107" type="dev.keliver.compose.core.GenPermanentDrawerSheet1">
