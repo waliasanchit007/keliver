@@ -15,6 +15,7 @@
  */
 package dev.keliver.gradle
 
+import app.cash.zipline.QuickJs
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsAtLeast
@@ -352,11 +353,53 @@ class FixtureTest {
     assertThat(ComposeManifest.manifestValue(manifest.readText())).isEqualTo("10@19,100@2,extras@1,values@1")
   }
 
-  /** The guest's enums are registered as its bundle starts, a private one too, and dead-code elimination leaves that in a PRODUCTION compile. */
-  @Test fun aProductionBundleRegistersTheGuestsEnums() {
-    fixtureGradleRunner(composeFixture, "clean", ":compileProductionExecutableKotlinJsZipline").build()
-    val js = composeFixture.resolve("build/compileSync/js/main/productionExecutable").walk().filter { it.extension == "js" }
-    assertThat(js.count { "('example.guest.Tab', " in it.readText() }).isEqualTo(1)
+  /**
+   * The compiled PRODUCTION guest itself, after dead-code elimination and the minifying of its names, on the engine that runs it: its
+   * enums, private ones too, come back with no `Saver`, and no enum that it does not use is made. With `keliver.savedEnums=false` the
+   * same guest builds, and each enum asks for a `Saver`. The switch is read through the configuration cache.
+   */
+  @Test fun aProductionGuestKeepsItsEnumsUnlessTheSwitchIsOff() {
+    fun savedEnums(vararg args: String): List<String> {
+      fixtureGradleRunner(
+        composeFixture,
+        "clean",
+        ":compileProductionExecutableKotlinJsZipline",
+        "-PwithSavedEnums=1",
+        "--configuration-cache",
+        *args,
+      ).build()
+      val modules = composeFixture.resolve("build/compileSync/js/main/productionExecutable/kotlin")
+      return inQuickJs(modules, "require('./compose-manifest.js').example.guest.savedEnums()").lines()
+    }
+
+    fun needsASaver(type: String) =
+      "a rememberSaveable holds $type, which cannot be saved: a rotation or a process death loses it. To keep it, pass a Saver: " +
+        "rememberSaveable(saver = Saver({ it.name }, { $type.valueOf(it) })) { … }"
+    assertThat(savedEnums()).containsExactly("kept", "kept", needsASaver("CharCategory"), "0 made")
+    assertThat(savedEnums("-Pkeliver.savedEnums=false"))
+      .containsExactly(needsASaver("Sort"), needsASaver("Newest"), needsASaver("CharCategory"), "0 made")
+  }
+
+  /** What [expression] is, with `require` for the UMD modules in [modules]. */
+  private fun inQuickJs(modules: File, expression: String): String = QuickJs.create().use { engine ->
+    engine.evaluate(
+      """
+      globalThis.console = { log: function () {} };
+      globalThis.sources = {};
+      globalThis.loaded = {};
+      globalThis.require = function (name) {
+        if (!(name in loaded)) {
+          var module = loaded[name] = { exports: {} };
+          sources[name](module, module.exports);
+        }
+        return loaded[name].exports;
+      };
+      """,
+    )
+    for (file in modules.listFiles { file -> file.extension == "js" }!!) {
+      engine.evaluate("sources['./${file.name}'] = function (module, exports) {\n${file.readText()}\n};", file.name)
+    }
+    engine.evaluate(expression) as String
   }
 
   /** Review low 1: the fork's plugin ID (`dev.keliver.zipline`, what adopters apply) wires the metadata too. */

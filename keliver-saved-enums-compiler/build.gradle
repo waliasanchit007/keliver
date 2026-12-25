@@ -10,4 +10,7 @@ redwoodBuild {
 
 dependencies {
   compileOnly libs.kotlin.compilerEmbeddable // The compiler that loads the plugin brings itself.
+
+  testImplementation libs.kotlin.compilerEmbeddable
+  testImplementation libs.kotlin.test.junit
 }

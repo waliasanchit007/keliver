@@ -15,8 +15,9 @@
  */
 package dev.keliver.treehouse
 
-/** Stands in for keliver-treehouse-guest's: what the compiler plugin that dev.keliver.compose-manifest applies calls. */
-fun registerSavedEnum(id: String, values: () -> Array<out Enum<*>>): Boolean {
-  println("saved enum $id ${values().size}")
-  return true
+/** What a `rememberSaveable` that holds [value] does: asks for a `Saver`, or saves it as text and finds the constant again. */
+fun savedAndBack(value: Enum<*>): String {
+  SavedValues.unsavable(value)?.let { return it.advice }
+  val text = SavedValues.encode(mapOf("key" to listOf(value))).text
+  return if (SavedValues.decode(text).getValue("key").single() === value) "kept" else "lost"
 }

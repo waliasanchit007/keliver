@@ -1548,7 +1548,12 @@ their state by their order. The scaffolded host does both.
 - An **enum** comes back with no `Saver`, alone or in a list, set, map or `Pair`, as on Android: `dev.keliver.compose-manifest`, which every
   guest applies, compiles the module with a small compiler plugin that registers its enum classes, private ones too, and those of other
   modules that it names. Two cases still need a `Saver`, and the same log says so: an enum of another module of yours that the
-  bundle's module never names (or apply the plugin to that module), and an app on another Kotlin release than Keliver's (the build warns).
+  bundle's module never names (or apply the plugin to that module, which then also needs `keliver-treehouse-guest` among its
+  dependencies: without it nothing is registered), and an app on another Kotlin release than Keliver's 2.4.x (the build warns).
+  A test on the JVM does not show the first case: there every enum comes back, also one that the device loses.
+  **To build the guest without this step**, set `keliver.savedEnums=false` in the build's `gradle.properties` (or
+  `-Pkeliver.savedEnums=false`): every enum then needs a `Saver`, and the log says so. Do it if the guest's Kotlin compile fails in
+  the compiler itself after a Kotlin update; the build warns when your Kotlin is newer than the one Keliver is built for.
 - A stack whose routes are not `@Serializable` (Navigation needs the same): it starts at its start route. The guest's log says so.
 - More than **128 KB** of one content: nothing of it is saved. Android passes an activity's whole saved state through a buffer of 1 MB
   that the process shares (half of it for this call) and ends the process when it does not fit; Google advises 50 KB. Save the id that

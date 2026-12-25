@@ -15,7 +15,9 @@
  */
 package dev.keliver.treehouse
 
-private class SavedEnum(val id: String, values: () -> Array<out Enum<*>>) {
+import kotlin.reflect.KClass
+
+private class SavedEnum(val id: String, val type: KClass<out Enum<*>>, values: () -> Array<out Enum<*>>) {
   val constants by lazy(LazyThreadSafetyMode.NONE, values)
 }
 
@@ -24,18 +26,20 @@ private val savedEnums = mutableListOf<SavedEnum>()
 /**
  * Not for an app to call. The compiler plugin that `dev.keliver.compose-manifest` applies (keliver-saved-enums-compiler) adds a call
  * for each enum class of a guest's module, and for each of a library's that the module names, which runs as the bundle starts: compiled
- * Kotlin/JS has no other way from the name of an enum class to its constants. [values] is not called before a value is saved or restored.
+ * Kotlin/JS has no other way from the name of an enum class to its constants. [values] makes the constants, so it is called only when
+ * a value of this very enum is saved or restored.
  */
-public fun registerSavedEnum(id: String, values: () -> Array<out Enum<*>>): Boolean = savedEnums.add(SavedEnum(id, values))
+public fun registerSavedEnum(id: String, type: KClass<out Enum<*>>, values: () -> Array<out Enum<*>>): Boolean =
+  savedEnums.add(SavedEnum(id, type, values))
 
 internal actual fun savedEnumId(value: Enum<*>): String? {
-  fun SavedEnum.holdsValue() = constants.any { it === value }
-  val simpleName = value::class.simpleName.orEmpty()
-  val found = savedEnums.firstOrNull { it.id.endsWith(simpleName) && it.holdsValue() }
-    // A constant with a body is of a class of its own, which has another name.
-    ?: savedEnums.firstOrNull { it.holdsValue() }
-  return found?.id
+  // By the class (that of a constant with a body is a subclass), never by the constants: an enum that the app has not used yet may read
+  // something, count or throw as its constants are made, and that must wait for the app, as on Android.
+  val found = savedEnums.firstOrNull { it.type.isInstance(value) } ?: return null
+  return found.id.takeIf { registered(it) === found }
 }
 
-internal actual fun savedEnum(id: String, name: String): Enum<*>? =
-  savedEnums.firstOrNull { it.id == id }?.constants?.firstOrNull { it.name == name }
+internal actual fun savedEnum(id: String, name: String): Enum<*>? = registered(id)?.constants?.firstOrNull { it.name == name }
+
+/** Of two enums with one full name (in two modules) the first. */
+private fun registered(id: String): SavedEnum? = savedEnums.firstOrNull { it.id == id }

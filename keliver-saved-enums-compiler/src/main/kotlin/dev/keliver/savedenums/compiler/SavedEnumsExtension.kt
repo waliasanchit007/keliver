@@ -20,8 +20,11 @@ package dev.keliver.savedenums.compiler
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.backend.common.lower.DeclarationIrBuilder
+import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
+import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi
+import org.jetbrains.kotlin.config.CommonConfigurationKeys
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
@@ -42,6 +45,7 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrMemberAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
+import org.jetbrains.kotlin.ir.expressions.impl.IrClassReferenceImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrFunctionExpressionImpl
 import org.jetbrains.kotlin.ir.symbols.IrConstructorSymbol
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
@@ -52,6 +56,7 @@ import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.util.constructors
+import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.parentAsClass
@@ -69,7 +74,32 @@ internal class SavedEnumsRegistrar : CompilerPluginRegistrar() {
   override val supportsK2: Boolean get() = true
 
   override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
-    IrGenerationExtension.registerExtension(SavedEnumsExtension())
+    val messages = configuration.get(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE)
+    orWithoutIt(messages) {
+      val savedEnums = SavedEnumsExtension()
+      IrGenerationExtension.registerExtension(
+        object : IrGenerationExtension {
+          override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) =
+            orWithoutIt(messages) { savedEnums.generate(moduleFragment, pluginContext) }
+        },
+      )
+    }
+  }
+}
+
+/**
+ * The compiler's own API may change in any release, and an app's code may hold what nobody tried: when [step] fails, the guest is built
+ * without it, with a warning that names the switch. Each registration that was added before the failure is whole, so it may stay.
+ */
+internal fun orWithoutIt(messages: MessageCollector, step: () -> Unit) {
+  try {
+    step()
+  } catch (e: Throwable) {
+    messages.report(
+      CompilerMessageSeverity.WARNING,
+      "keliver: keliver-saved-enums-compiler failed ($e), and the build goes on without it: a rememberSaveable that holds an enum may " +
+        "need a Saver to survive a process death. To leave it out, set keliver.savedEnums=false in the build's gradle.properties.",
+    )
   }
 }
 
@@ -78,7 +108,7 @@ internal class SavedEnumsRegistrar : CompilerPluginRegistrar() {
  *
  * ```
  * @EagerInitialization
- * private val `keliver$savedEnum$0` = registerSavedEnum("example.Tab") { Tab.values() }
+ * private val `keliver$savedEnum$0` = registerSavedEnum("example.Tab", Tab::class) { Tab.values() }
  * ```
  *
  * Why the compiler: compiled Kotlin/JS keeps nothing that leads from a name, or from one constant, to an enum's constants (they are
@@ -143,7 +173,15 @@ internal class SavedEnumsExtension : IrGenerationExtension {
       UNDEFINED_OFFSET,
       builder.irCall(register).apply {
         arguments[0] = builder.irString(enum.kotlinFqName.asString())
-        arguments[1] = IrFunctionExpressionImpl(
+        // Naming the class makes none of its constants, which the lambda does.
+        arguments[1] = IrClassReferenceImpl(
+          startOffset = UNDEFINED_OFFSET,
+          endOffset = UNDEFINED_OFFSET,
+          type = context.irBuiltIns.kClassClass.typeWith(enum.defaultType),
+          symbol = enum.symbol,
+          classType = enum.defaultType,
+        )
+        arguments[2] = IrFunctionExpressionImpl(
           startOffset = UNDEFINED_OFFSET,
           endOffset = UNDEFINED_OFFSET,
           type = context.irBuiltIns.functionN(0).typeWith(values.returnType),
@@ -173,7 +211,7 @@ internal class SavedEnumsExtension : IrGenerationExtension {
     }
 
     override fun visitGetEnumValue(expression: IrGetEnumValue) {
-      named += expression.symbol.owner.parentAsClass
+      nameClass(expression.symbol.owner.parentAsClass)
       super.visitGetEnumValue(expression)
     }
 
@@ -184,8 +222,13 @@ internal class SavedEnumsExtension : IrGenerationExtension {
 
     private fun name(type: IrType?) {
       if (type !is IrSimpleType) return
-      type.classOrNull?.owner?.let { if (it.kind == ClassKind.ENUM_CLASS && !it.isExternal) named += it }
+      type.classOrNull?.owner?.let(::nameClass)
       type.arguments.forEach { name(it.typeOrNull) }
+    }
+
+    /** Not JavaScript's own (`external`), which have no Kotlin constants. */
+    private fun nameClass(type: IrClass) {
+      if (type.kind == ClassKind.ENUM_CLASS && !type.isExternal) named += type
     }
   }
 

@@ -17,9 +17,6 @@ package example.guest
 
 import example.group.groupGreeting
 
-/** Named by nothing: only the compiler plugin's registration keeps it in a production bundle. */
-private enum class Tab { Home, Cart }
-
 fun main() {
   println(groupGreeting())
 }
