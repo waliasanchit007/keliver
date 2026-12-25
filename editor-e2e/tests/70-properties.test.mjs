@@ -89,7 +89,7 @@ export default [
       log(`write-back: ${JSON.stringify(changes)}`);
       equal(changes.map((c) => [c.file, c.lines.removed, c.lines.added]),
         [['src/screens/overview.kt', ['      fontSize = 11,'], ['      fontSize = 18,']]], 'only the fontSize argument changed');
-      await sleep(400);
+      await editor.settle();
       equal(await undoDepth(editor), depth + 1, 'the committed value is one undo step');
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not restore overview.kt byte for byte');
@@ -145,7 +145,8 @@ export default [
       const width = `document.getElementById([...document.querySelectorAll('.pane.right .prop-label')]
         .find(l => l.textContent === 'Width').getAttribute('for'))`;
       await page.press('ArrowDown');
-      await sleep(800);
+      // Settled, not slept: a write still on its way must not be taken for "nothing was chosen".
+      await editor.settle();
       if (fs.readFileSync(file, 'utf8') === original) {
         log('native select: ArrowDown wrote nothing (macOS headless) — Width set by script + change event');
         await page.eval(`(() => { const s = ${width}; s.value = '1'; s.dispatchEvent(new Event('change')); })()`);
@@ -171,7 +172,7 @@ export default [
       const select = `document.getElementById([...document.querySelectorAll('.pane.right .prop-label')]
         .find(l => l.textContent === 'Align').getAttribute('for'))`;
       await page.press('ArrowDown');
-      await sleep(800);
+      await editor.settle();
       if (fs.readFileSync(file, 'utf8') === original) {
         log(`native select: ArrowDown wrote nothing (value ${await page.eval(`${select}.value`)}; macOS headless) — set by script + change event`);
         await page.eval(`(() => { const s = ${select}; s.value = '1'; s.dispatchEvent(new Event('change')); })()`);
@@ -232,7 +233,7 @@ export default [
       equal(changes.map((c) => [c.file, c.lines.removed, c.lines.added]),
         [['src/screens/overview.kt', [SRC.fontSizeLine(11)], [SRC.fontSizeLine(18)]]],
         'only the fontSize argument changed');
-      await sleep(400);
+      await editor.settle();
       equal(await undoDepth(editor), depth + 1, 'the committed value is one undo step');
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not restore overview.kt byte for byte');
@@ -311,10 +312,7 @@ export default [
       await waitForFile(file, (t) => t.includes('verticalArrangement = Arrangement.Center'), { message: 'choosing Center was never written' });
       equal((await row(page, 'verticalArrangement'))?.selected, 'Center', 'the arrangement dropdown shows the choice');
       await page.click(1, 1);
-      for (let i = 0; i < 6 && !(await editor.undoRedo()).undo.disabled; i++) {
-        await editor.clickUndo();
-        await sleep(400);
-      }
+      await editor.undoAll();
       await expectBytes(file, original, 'undoing both choices did not restore overview.kt byte for byte');
     },
   },

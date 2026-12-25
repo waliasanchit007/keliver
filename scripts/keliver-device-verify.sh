@@ -26,6 +26,8 @@
 # `set -o pipefail`.
 #
 set -euo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 ZIP="${1:?usage: $0 <package.zip> <work-dir> <evidence-dir> [--serial S]}"
 WORK="${2:?usage: $0 <package.zip> <work-dir> <evidence-dir> [--serial S]}"
@@ -72,7 +74,7 @@ APK="$(ls "$PKG/host/"keliver-device-host-*.apk | head -1)"
 echo "    apk:     $APK"
 sha256 "$APK" | tee "$EV/apk-under-test.sha256"
 # The thing under test must be development-only and key-free at install time.
-if unzip -l "$APK" | grep -q 'assets/portal_ed25519.pub'; then
+if unzip -l "$APK" | grepq -q 'assets/portal_ed25519.pub'; then
   echo "::error::the APK being installed embeds a portal key"; exit 1
 fi
 ok "the packaged APK carries no embedded portal key"

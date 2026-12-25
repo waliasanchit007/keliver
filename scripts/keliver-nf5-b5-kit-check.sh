@@ -24,6 +24,8 @@
 #   - every field analyse.sh reads exists in a source that writes it (a renamed field fails here, not as a silent 0%).
 # Exits non-zero on any difference. Inputs and outputs are in build/keliver-nf5-b5-kit-check/.
 set -euo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 NAME=keliver-nf5-b5-kit-check
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 KIT="$ROOT/docs/nf5-b5"
@@ -480,7 +482,7 @@ touch -t 202612210900 "$P2/d/out/back.txt" "$P2/d/out/run.log" "$P2/d/out/analys
 runkit "$P2" -- browse
 [ -d "$P2/d/out-2026-12-21-2" ] || fail "a second move the same day has no suffix (got: $(ls "$P2/d"))"
 runkit "$P2" -- --continue browse
-ls "$P2/d/out" | grep -q '^browse.txt.before-' || fail "--continue did not move browse.txt aside: $(ls "$P2/d/out")"
+ls "$P2/d/out" | grepq -q '^browse.txt.before-' || fail "--continue did not move browse.txt aside: $(ls "$P2/d/out")"
 expect "--continue says what it continues" "$P2/stdout.txt" "continuing the out/ whose first START is"
 
 # --- 4. the gates: battery and temperature -----------------------------------------------------------------------------------

@@ -9,6 +9,8 @@
 #
 # Shell only, no network, no Gradle: a few seconds.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PARENT="${1:?usage: $0 <disposable-parent>}"
 mkdir -p "$PARENT"
@@ -203,7 +205,7 @@ implementation 'io.ktor:ktor-client-darwin:3.1.0'           // coil's network en
 keliver_zipline_line 0.5.0-SNAPSHOT
 a="$(keliver_line_image_dependencies android 0.5.0-SNAPSHOT)"; i="$(keliver_line_image_dependencies ios 0.5.0-SNAPSHOT)"
 { [[ "$a" == "implementation 'dev.keliver:keliver-image:0.5.0-SNAPSHOT' //"* ]] && [[ "$i" == "implementation 'dev.keliver:keliver-image:0.5.0-SNAPSHOT' //"* ]] \
-  && [ "$(printf '%s\n%s\n' "$a" "$i" | wc -l | tr -d ' ')" = 2 ] && ! printf '%s%s' "$a" "$i" | grep -qE 'coil-kt|io\.ktor'; } \
+  && [ "$(printf '%s\n%s\n' "$a" "$i" | wc -l | tr -d ' ')" = 2 ] && ! printf '%s%s' "$a" "$i" | grepq -qE 'coil-kt|io\.ktor'; } \
   && ok "0.5 line: one keliver-image line at the app's version on each platform, no Coil or Ktor pin" || bad "0.5 line: $a / $i"
 keliver_line_image_dependencies web 0.5.0 > /dev/null && bad "an unknown platform is accepted" || ok "an unknown platform is refused"
 

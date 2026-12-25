@@ -50,10 +50,20 @@ final class AddOne: XCTestCase {
     // tappable, so wait (bounded, 30 s; no retry of the tap) for it to be hittable. The code
     // cannot show the exact cause; this is the bounded wait for the list's first item, and the
     // PR that added it says so.
+    // Missed again on 2026-12-24 although the row was hittable, so it must also stand still: the
+    // same frame for a second.
     func waitHittable(_ e: XCUIElement, timeout: TimeInterval) -> Bool {
       let deadline = Date().addingTimeInterval(timeout)
+      var frame = CGRect.null
+      var since = Date()
       while Date() < deadline {
-        if e.exists && e.isHittable { return true }
+        if e.exists && e.isHittable {
+          let now = e.frame
+          if now != frame { frame = now; since = Date() }
+          if Date().timeIntervalSince(since) >= 1 { return true }
+        } else {
+          frame = .null
+        }
         Thread.sleep(forTimeInterval: 0.25)
       }
       return e.exists && e.isHittable

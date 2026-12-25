@@ -11,6 +11,8 @@
 # stops only the services/devices it started and restores the relay's active
 # screen even when a capture fails.
 set -euo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -328,7 +330,7 @@ capture_android() {
   local i
   for ((i = 1; i <= 90; i++)); do
     if "$ADB" -s "$android_serial" logcat -d -s PortalDevice:D '*:S' |
-      grep -q "codeLoadSuccess"; then
+      grepq -q "codeLoadSuccess"; then
       sleep 3
       local android_log resumed_activity
       android_log="$("$ADB" -s "$android_serial" logcat -d)"

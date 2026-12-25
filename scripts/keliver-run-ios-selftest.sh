@@ -12,6 +12,8 @@
 # bundle's bin/ copy (and its keliver-new-ios-host.sh, for the app with no host-ios/).
 # The real route (Xcode, a simulator, a host's own log) is not run here.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PARENT="${1:?usage: $0 <disposable-parent> [--package <unpacked tools bundle>]}"
 # It writes a fixture store (a public key) for the scaffolding case: never under the real
@@ -184,7 +186,7 @@ run() {  # $1 = label; then the command's arguments. Output in $RUN/$1.out, stat
 }
 says() { grep -qF -- "$2" "$RUN/$1.out"; }
 calls() { grep -c "$1" "$FAKE_LOG" || true; }
-only_listed() { ! grep '^xcrun ' "$FAKE_LOG" | grep -qv '^xcrun simctl list -j devices$' && ! grep -q '^xcodebuild ' "$FAKE_LOG"; }
+only_listed() { ! grep '^xcrun ' "$FAKE_LOG" | grepq -qv '^xcrun simctl list -j devices$' && ! grep -q '^xcodebuild ' "$FAKE_LOG"; }
 
 # --- refusals before anything is asked of a simulator ---------------------------------
 run help --help
