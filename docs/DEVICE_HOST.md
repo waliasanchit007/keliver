@@ -192,7 +192,7 @@ the version and its line in their summary.
 | coroutines, serialization | 1.10.2, 1.9.0 | 1.11.0, 1.13.0 | the same |
 | OkHttp (and `mockwebserver3`) | 5.1.0 | 5.5.1 | the same; the Android hosts call OkHttp themselves |
 | Coil, its fetcher, Ktor's Darwin engine | Coil 3.3.0, Ktor 3.1.0, pinned | `dev.keliver:keliver-image` at the app's Keliver version | keliver-image brings Coil, its fetcher (OkHttp on Android, Ktor with the Darwin engine on iOS) and okio at the versions Keliver's libraries resolve. A pin would split them: Keliver 0.5.0 lifts `coil-core` to 3.6.3 while a pinned `coil-network-*` stays behind, and a Ktor client older than its engine fails only when the missing symbol is reached. |
-| AGP | 8.12.0 | 9.3.3 | androidx Compose UI, foundation and material 1.12.1 (what CMP 1.12.2 resolves to on Android) declare `minAndroidGradlePluginVersion=9.1.0` in their AAR metadata. 9.3.3 is what Keliver itself builds with (9.3.1 can dex an unverifiable class that crashes at launch). |
+| AGP | 8.12.0 | 9.3.3 | androidx Compose UI, foundation and material 1.12.1 (what CMP 1.12.2 resolves to on Android) declare `minAndroidGradlePluginVersion=9.1.0` in their AAR metadata, and [Google's table](https://developer.android.com/build/releases/about-agp) asks for 9.1.1 or newer with compileSdk 37, so an app that embeds the host needs **9.1.1**. 9.3.3 is what Keliver itself builds with (9.3.1 can dex an unverifiable class that crashes at launch). |
 | compileSdk | 35 | 37 | those AARs, and the fork's `zipline-android` and `zipline-loader-android`, declare `minCompileSdk=37` |
 | targetSdk | 35 | 36 | no library requires one; 36 is what Keliver's sample targets |
 | JDK | 17 | 17 | AGP 8 and 9 both run on 17 |
@@ -219,7 +219,7 @@ What the 0.5 line changes in what is written:
   says to check the module's plugins. This holds on the 0.4 line too: a 0.4.1
   host embedded into an AGP 9 app no longer applies the plugin AGP 9 refuses.
   The module gets compileSdk 37, and the scaffolder says the app needs AGP
-  9.1.0 or newer.
+  9.1.1 or newer, and warns when it reads an older one.
 - **The iOS host** and **the device target** take their Zipline, Kotlin and
   Compose from the same table. Neither has an AGP.
 - **Images:** the Android hosts (standalone and `--embed`) and the iOS host
@@ -1614,6 +1614,8 @@ their state by their order. The scaffolded host does both.
   Leaving a guest screen in a native `NavHost` or tab that keeps its state waits in the same way: up to 200 ms for each such screen, on the
   main thread, with no answer from a pause to fall back on.
 - What a widget of the host keeps for itself in `rememberSaveable`. The guest's state is what counts, and it draws the widget again.
+- A state whose guest then does not load. The state is taken as the host starts, before the code has loaded; when the load fails and there is
+  no cached release to fall back on, the person sees "not loaded", and **Try again starts clean**, on the same release too. Nothing logs it.
 
 "Not saved" is logged in every build, with sizes and types only; why a state was not restored is logged in a debug build. A guest built
 before 0.5.0 saves nothing. Content composed hidden (the app loaded beneath the one on show before an update swap) neither takes nor saves state, and
@@ -1650,6 +1652,12 @@ lines, when the screen also has a keyboard, are
 `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()`
 (without `imePadding()` the keyboard covers the content; the 0.4 root padded for it). Without either, the screen's top and bottom sit under the system bars. An embedded module follows its app's own
 activity: the app decides whether it is edge to edge.
+
+**The guest's database, in the same move.** It is no longer in the phone's backup, nor copied to a new phone: somebody who changes phones
+starts without it, unless the app opts in with `keliver.backupGuestDatabase=true` (Android) or `BACKUP_GUEST_DATABASE = true` (iOS;
+["Backups"](#4-embedding-the-host-in-an-existing-app)). The 0.5 host moves the database it finds to the new place at its first start, so an **older
+version of the app installed over it starts with an empty database**; what that version writes is kept when the newer one returns, but not read.
+An app that bound its own `"storage"` service has one thing to do: ["Storage for guests"](#storage-for-guests-the-05-lines-hosts).
 
 **The keyboard on iOS: not yet checked.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`,
 `FocusableAboveKeyboard`, which moves the whole scene up by what the keyboard covers of the focused field. The source read
@@ -1735,6 +1743,36 @@ own SQL can read that table; do not create one of the same name. If your SQL dro
 again. A value (and a key) is at most **1 MiB** of UTF-8 (`HOST_STORAGE_MAX_VALUE_BYTES`) on both platforms: a larger one fails with
 "HostStorage refused: the value is … bytes, over the limit of 1048576", and the old value stays. A value is stored as plain text: encrypt
 what must not be readable on the device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
+
+**`session(id)` does not separate it.** The guest's database and its storage belong to the install, not to a person: when A signs out and B
+signs in, B's guest reads what A's wrote. Have the guest delete it at sign-out (`for (key in storage.keys("")) storage.set(key, null)` on the
+`HostStorage` it took, and its own tables), or begin every key with the person's id.
+
+**An app that bound its own storage.** A 0.4 host bound none, so an app could bind a `HostStorage` of its own (on `DataStore`, on
+`NSUserDefaults`) under `"storage"`. The 0.5 host binds that name itself and refuses a bridge with it. Do not only remove yours: the guest
+would then read an empty table and nothing would say so, while the old values stay on the phone where no one reads them. Either keep your
+service for good, under a name of its own, and take it under that name in the guest; or let the guest copy the values once. The host binds
+your old service under another name, in a module with the Zipline plugin (the host's module has it):
+
+```kotlin
+KeliverBridgeBinding("AppStorage", 1, null) { it.zipline.bind<HostStorage>("AppStorage", DataStoreHostStorage(dataStore)) }
+```
+
+and the guest calls this before it reads any storage (your own code, once; an app that never had such a service needs none of it):
+
+```kotlin
+suspend fun copyOldStorage(old: HostStorage, new: HostStorage) {
+  if (new.get("copied-from-AppStorage") != null) return
+  for (key in old.keys("")) if (new.get(key) == null) new.set(key, old.get(key))
+  new.set("copied-from-AppStorage", "yes")
+}
+
+copyOldStorage(zipline.take("AppStorage"), zipline.take(HOST_STORAGE_SERVICE))
+```
+
+The mark is written last, so a copy that was interrupted goes on at the next start; a value over 1 MiB fails it with the message above. Keep
+the old service in the app for as long as people may update from a version that wrote to it, and take the copy out of the guest before you
+remove it from the app.
 
 ## 3. Your own production iOS host
 
@@ -2234,7 +2272,7 @@ for byte):
 - **Your build supplies the plugins**: `com.android.library`,
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`, with
   Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0, not yet published):** Kotlin
-  2.4.21, AGP 9.1.0 or later, compileSdk 37 and `dev.keliver.zipline`
+  2.4.21, AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline`
   1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.
 

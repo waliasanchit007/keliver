@@ -174,3 +174,7 @@ Changes since:
   category only in a release build, as the host's other lines do: `StartPolicy.kt`'s `loadNotLoadedAgain` hands over what was
   thrown (`onThrown`) and not a text, so `StartPolicyTest.kt`, `KeliverHost.kt` and `MainViewController.kt` move with it.
   `KeliverTiming.kt` does the same in a Benchmark build. No other behaviour changes. Rewritten with `--write-manifests`.
+- `android.sha256`, `ios.sha256` and `ios-embed.sha256`, deliberately (review of #615, finding 5): on iOS a journal that an
+  interrupted move left at the guest database's new place no longer stops every later move (`IosSqlHost.kt`), as it never did on
+  Android; both have a test for it (`IosSqlHostTest.kt`, `GuestDatabaseTest.kt`, which the Android library module does not carry).
+  Rewritten with `--write-manifests`.

@@ -16,6 +16,8 @@
 package @@PACKAGE@@
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -32,5 +34,13 @@ class HostServicesFeatureTest {
   @Test
   fun thisLineDeclaresStorage() {
     assertTrue("keliver.hostStorage@1" in HostFeatures.implemented, "${HostFeatures.implemented}")
+  }
+
+  /** An app's own storage under that name (a 0.4 host allowed it) is refused with the way to keep its values: silence would hide them. */
+  @Test
+  fun anAppsOwnStorageIsRefusedWithTheWayToKeepItsValues() {
+    val said = assertFailsWith<IllegalArgumentException> { servedBridgesOf(listOf(DeclaredBridge("storage", 1, null))) }.message!!
+    assertTrue("An app that bound its own storage" in said, said)
+    assertEquals(setOf("AppStorage"), servedBridgesOf(listOf(DeclaredBridge("AppStorage", 1, null))).keys)
   }
 }
