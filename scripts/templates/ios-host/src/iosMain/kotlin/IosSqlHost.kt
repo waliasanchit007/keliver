@@ -98,8 +98,8 @@ internal fun guestDatabasePath(
     if (files.fileExistsAtPath(other)) {
       val (used, kept) = if (backUp) "" to "/$NOT_BACKED_UP" else "/$NOT_BACKED_UP" to ""
       log("two databases of the guest: the one in Application Support$used is used; the other, in Application Support$kept, is kept and not read")
-    } else {
-      deleteSidecars(other, disk) // What a move that was stopped left, on either side of it.
+    } else if (sidecars(other).isNotEmpty()) {
+      finishMove(other, here, disk) // What a move that was stopped left, on either side of it.
     }
     return here
   }
@@ -130,16 +130,26 @@ private fun moveDatabase(from: String, to: String, disk: MoveDisk): Boolean {
     deleteSidecars(to, disk)
     return false
   }
-  // The rename is on the disk before the old journals go: a phone that loses its power must not find only the second.
-  disk.syncFolder(to.substringBeforeLast('/'))
-  disk.syncFolder(from.substringBeforeLast('/'))
-  deleteSidecars(from, disk)
+  finishMove(from, to, disk)
   return true
 }
 
+/**
+ * Deletes the old journals, once the database is at [to]. Its rename is put on the disk before they go,
+ * whether this start did it or one that was stopped before it could: a phone that loses its power must
+ * not find only the second.
+ */
+private fun finishMove(from: String, to: String, disk: MoveDisk) {
+  disk.syncFolder(to.substringBeforeLast('/'))
+  disk.syncFolder(from.substringBeforeLast('/'))
+  deleteSidecars(from, disk)
+}
+
+private fun sidecars(database: String): List<String> =
+  SIDECARS.map { database + it }.filter { NSFileManager.defaultManager.fileExistsAtPath(it) }
+
 /** False when one is still there. */
-private fun deleteSidecars(database: String, disk: MoveDisk): Boolean =
-  SIDECARS.map { database + it }.filter { NSFileManager.defaultManager.fileExistsAtPath(it) }.map(disk::delete).all { it }
+private fun deleteSidecars(database: String, disk: MoveDisk): Boolean = sidecars(database).map(disk::delete).all { it }
 
 /** What a move does to the disk, a call for each step: the tests stop it after each, and fill the disk. */
 internal open class MoveDisk {

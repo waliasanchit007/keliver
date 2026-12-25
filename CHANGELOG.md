@@ -199,7 +199,7 @@ wants that one thing:
 - `@OptIn(KeliverGuestClockedAnimation::class)` if you use `Animatable`; `@OptIn(KeliverExperimentalApi::class)` for
   `Shimmer`, `Modifier.pressSignal`, `ClipEntry.withPlainText` and a `drawText` without a measurer (#356, #338, #581,
   #576). `animate*AsState` needs no opt-in.
-- An enum in `rememberSaveable` needs nothing: the build registers it. `keliver.savedEnums=false` in
+- An enum in `rememberSaveable` needs nothing: the build registers it (two rare cases are in docs/DEVICE_HOST.md). `keliver.savedEnums=false` in
   `gradle.properties` turns that off, and a build with a Kotlin compiler it does not fit goes on without it, with a
   warning that names the switch (#623). A class of your own needs a `Saver`, as in Compose.
 - `FontFamily.named("Brand")` and `hostPainter("logo")` in place of `Font(R.font.…)` and `painterResource(…)`: a bundle

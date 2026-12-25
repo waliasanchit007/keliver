@@ -182,3 +182,6 @@ Changes since:
   after the database has moved, so a host killed between any two steps, or on a full disk, leaves a whole database to whatever starts
   next. `GuestDatabase.kt`, `AndroidSqlHost.kt` (it syncs the folders) and `GuestDatabaseTest.kt` on Android, `IosSqlHost.kt` and
   `IosSqlHostTest.kt` on iOS. Rewritten with `--write-manifests`.
+- All four, deliberately (the last two points of #620's review): on Android one host or process moves the guest database and the
+  others wait for it (`GuestDatabase.kt`); on both platforms the folders are synced before a start deletes the journals of a move
+  that was stopped (`GuestDatabase.kt`, `IosSqlHost.kt`, `IosSqlHostTest.kt`). Rewritten with `--write-manifests`.
