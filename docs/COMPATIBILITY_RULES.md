@@ -28,7 +28,7 @@ Three words used below:
 | How a host draws something, with the same wire | Nothing until the store app is updated. No level moves, so a guest cannot ask for the new drawing |
 | Add a widget, overload, modifier, value producer, extra or group | The level goes up: **released hosts skip bundles built with it** ([below](#what-a-raised-level-means-for-peoples-phones)) |
 | Add a property with a default to an existing entry | The same: the level goes up |
-| Rename a widget's property or event, keeping its tag | Nothing on the wire: widgets go by tag. **A modifier's member goes by name**, so renaming one is a removal |
+| Rename a property or event of a hand-written extra widget, keeping its tag | Nothing on the wire: widgets go by tag. **Never rename one of a generated widget** (the lock keeps it by name), nor a modifier's member (the wire keeps it by name) |
 | Raise a value form's version (`@form name vN`) | The values level goes up: released hosts skip bundles built with it |
 
 After any of these: merge the base branch, run `generateComposeApi` in its own Gradle call, then
@@ -43,9 +43,10 @@ generated file.
 
 | Rule | A change that breaks it | On phones, then | Checked by |
 |---|---|---|---|
-| **A lock entry is never removed or renamed. Its tags and its `since` level never change.** Counters never go back | Dropping an overload Compose removed; giving a widget a new tag | A new host cannot draw bundles already published, or draws another widget in its place | `checkAppendOnly` (`Lock.kt`), at every generation and in `checkComposeApi`. Tests: `GeneratorTest.lockIsAppendOnly`, `AppComponentsTest.aRemovedComponentFailsTheAppendOnlyCheck` |
-| **Property, event and children tags are only appended**, and never retyped | Making property 3 an `Int` instead of a `String` | A value lands in the wrong property, or fails to decode and the screen's content goes down | `redwoodApiCheck` against `keliver-api.xml`; the locks. **Regenerating a deleted XML gets past the first**: review the XML's diff |
+| **A lock entry is never removed or renamed. Its tags and its `since` level never change.** Counters never go back | Dropping an overload Compose removed; giving a widget a new tag | A new host cannot draw bundles already published, or draws another widget in its place | `checkAppendOnly` (`Lock.kt`), at every generation and in `checkComposeApi`. Tests: `GeneratorTest.lockIsAppendOnly`, `AppComponentsTest.aRemovedComponentFailsTheAppendOnlyCheck`. **Entries newer than the 0.5.0 copies: nothing**, if a bad merge drops one and you regenerate: review every line a lock loses |
+| **Property, event and children tags are only appended**, and never retyped | Making property 3 an `Int` instead of a `String` | A value lands in the wrong property, or fails to decode and the screen's content goes down | `redwoodApiCheck` against `keliver-api.xml`. The locks hold the tags; they hold types only for extras and generated remote objects. **Regenerating a deleted XML gets past the first**: review the XML's diff |
 | **The hidden event tags are reserved on every widget:** 1000 (`modifierEvent`: clicks, gestures and semantics actions of its modifiers) and 1001 (`windowBack`: back inside a window) | Using 1001 for another event | Taps or back do nothing, or reach the wrong handler | `ExtrasLockTest.theHiddenEventTagsAreReserved` |
+| **The numbers of the hand-written remote types** (`HandWrittenRemoteTypes`, 1001 to 1008) **and of their members never change and are never reused.** They are not event tags, though some numbers are the same | Giving 1004 to another class | State or commands reach the wrong object | `HandWrittenRemoteTypesTest` for the numbers. **Their members' numbers: nothing** |
 | A group's dependency tag (core 10, coil 17, pickers 18, overlays 19) never changes and is never reused. No group is removed | Swapping two groups' tags | Every widget of the group becomes unknown, or another group's | `checkRootAppendOnly` (`Root.kt`); `GeneratorTest.aChangedRootDependencyTagFailsTheGuard`, `swappedDependencyTagsFailTheGuard`, `aRemovedGroupFailsTheGuardAndANewGroupIsAppended` |
 | A declaration never moves to another group once its lock is frozen. A frozen lock never unfreezes | Moving a date picker from pickers to core | Published bundles name a tag the new host no longer has | `OptionalGroupMoveTest.aMoveIsRefusedAfterTheFreeze`, `aFrozenLockNeverUnfreezes` |
 
@@ -72,9 +73,9 @@ generated file.
 | Rule | A change that breaks it | On phones, then | Checked by |
 |---|---|---|---|
 | **Never add a `Change` type.** The six (`create`, `property`, `modifier`, `add`, `move`, `remove`) keep their names and fields. Extend with a widget, a modifier or a property | A `replace` change that saves two messages | A released host cannot decode the batch, and no level stops the bundle: the content goes down | `ProtocolTest.changeTypesAreFinal`, `ProtocolTest.changes` |
-| The root ids (node 0, children 99999) and an event's JSON never change | Renaming `args` | Nothing draws, or taps are lost | `ProtocolTest.constants`, `eventNonEmptyArgs` |
-| A Zipline service between guest and host keeps its functions' signatures | A new parameter on a host service's function | The guest's call fails | `ziplineApiCheck` against each module's `api/zipline-api.toml` |
-| The name a service is bound under never changes (`HostHttp`, `HostSqlDriver`, `PortalPresenter`) | Renaming `HostHttp` in the host templates | The guest does not find the service | **Nothing** but the reference app's CI run |
+| The root ids (node 0, children 99999) and an event's JSON never change | Renaming an event's `args` field | Nothing draws, or taps are lost | `ProtocolTest.constants`, `eventNonEmptyArgs` |
+| A Zipline service between guest and host keeps its functions' signatures | A new parameter on a host service's function. **A new function is unsafe too:** a released host lacks it, and no level stops the bundle. Use a new service, or handle the failed call | The guest's call fails | `ziplineApiCheck` against each module's `api/zipline-api.toml`, until someone runs `ziplineApiDump`, which accepts either change |
+| The name a service is bound under never changes (`HostHttp`, `HostSqlDriver`, `PortalPresenter`, `KeliverTrace`) | Renaming `HostHttp` in the host templates | The guest does not find the service | **Nothing** but the reference app's CI run |
 
 **If you must break one:** don't. Add a new entry (overload, extra, form version or service name)
 beside the old one, and keep the host drawing the old one. If that is impossible, stop and ask the
