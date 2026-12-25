@@ -5,11 +5,8 @@
 package dev.keliver.compose.material3overlays.composeui
 
 import dev.keliver.compose.core.composeui.RemoteDispatcher
-import dev.keliver.compose.core.composeui.RemoteHost
+import dev.keliver.compose.core.composeui.hostedRemoteState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlinx.serialization.json.JsonElement
@@ -108,13 +105,10 @@ public object GeneratedRemoteObjects {
   @Composable
   public fun hostSheetState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SheetState? {
     if (wire.type != 1) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberModalBottomSheetState(
+    return hostedRemoteState(wire, SheetStateRemote, report) {
+      androidx.compose.material3.rememberModalBottomSheetState(
             skipPartiallyExpanded = (wire.init["skipPartiallyExpanded"] as? JsonPrimitive)?.booleanOrNull ?: false
       )
-      RemoteHost(wire, state, SheetStateRemote, report)
-      state
     }
   }
 
@@ -122,14 +116,11 @@ public object GeneratedRemoteObjects {
   @Composable
   public fun hostTooltipState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TooltipState? {
     if (wire.type != 2) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberTooltipState(
+    return hostedRemoteState(wire, TooltipStateRemote, report) {
+      androidx.compose.material3.rememberTooltipState(
             initialIsVisible = (wire.init["initialIsVisible"] as? JsonPrimitive)?.booleanOrNull ?: false,
             isPersistent = (wire.init["isPersistent"] as? JsonPrimitive)?.booleanOrNull ?: false
       )
-      RemoteHost(wire, state, TooltipStateRemote, report)
-      state
     }
   }
 

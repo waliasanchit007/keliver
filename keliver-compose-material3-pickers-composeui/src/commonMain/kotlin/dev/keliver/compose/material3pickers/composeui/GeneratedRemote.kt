@@ -5,11 +5,8 @@
 package dev.keliver.compose.material3pickers.composeui
 
 import dev.keliver.compose.core.composeui.RemoteDispatcher
-import dev.keliver.compose.core.composeui.RemoteHost
+import dev.keliver.compose.core.composeui.hostedRemoteState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlinx.serialization.json.JsonElement
@@ -136,10 +133,8 @@ public object GeneratedRemoteObjects {
   @Composable
   public fun hostDatePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DatePickerState? {
     if (wire.type != 1) return null
-    return key(wire.id) {
-      val state = rememberHostDatePickerState(wire)
-      RemoteHost(wire, state, DatePickerStateRemote, report)
-      state
+    return hostedRemoteState(wire, DatePickerStateRemote, report) {
+      rememberHostDatePickerState(wire)
     }
   }
 
@@ -147,10 +142,8 @@ public object GeneratedRemoteObjects {
   @Composable
   public fun hostDateRangePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DateRangePickerState? {
     if (wire.type != 2) return null
-    return key(wire.id) {
-      val state = rememberHostDateRangePickerState(wire)
-      RemoteHost(wire, state, DateRangePickerStateRemote, report)
-      state
+    return hostedRemoteState(wire, DateRangePickerStateRemote, report) {
+      rememberHostDateRangePickerState(wire)
     }
   }
 
@@ -158,14 +151,11 @@ public object GeneratedRemoteObjects {
   @Composable
   public fun hostTimePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TimePickerState? {
     if (wire.type != 3) return null
-    return key(wire.id) {
-      val init = rememberUpdatedState(wire.init)
-      val state = androidx.compose.material3.rememberTimePickerState(
+    return hostedRemoteState(wire, TimePickerStateRemote, report) {
+      androidx.compose.material3.rememberTimePickerState(
             initialHour = ((wire.init["initialHour"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 23),
             initialMinute = ((wire.init["initialMinute"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 59)
       )
-      RemoteHost(wire, state, TimePickerStateRemote, report)
-      state
     }
   }
 

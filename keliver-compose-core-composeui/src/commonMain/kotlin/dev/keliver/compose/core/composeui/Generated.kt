@@ -6514,8 +6514,8 @@ internal class ComposeUiGenPullToRefreshBox1 : GenPullToRefreshBox1<@Composable 
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPullToRefreshBox1),
         state = state,
         contentAlignment = contentAlignment,
-        indicator = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) { this@ComposeUiGenPullToRefreshBox1.indicator.RenderPlace(this, window = false) } },
-        content = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) { this@ComposeUiGenPullToRefreshBox1.content.RenderPlace(this, window = false) } },
+        indicator = { this@ComposeUiGenPullToRefreshBox1.indicator.RenderPlace(this, window = false) },
+        content = { this@ComposeUiGenPullToRefreshBox1.content.RenderPlace(this, window = false) },
       )
     }
   }
@@ -6548,7 +6548,7 @@ internal class ComposeUiGenPullToRefreshDefaultsIndicator1 : GenPullToRefreshDef
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     if (p_state !== Unset && p_isRefreshing !== Unset) {
-      val state = (hostedState(p_state as dev.keliver.compose.remote.RemoteObjectWire) as? androidx.compose.material3.pulltorefresh.PullToRefreshState) ?: GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
+      val state = GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
       val isRefreshing = (p_isRefreshing as kotlin.Boolean)
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorContainerColor
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorColor
