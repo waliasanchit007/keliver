@@ -53,10 +53,12 @@ import dev.keliver.compose.material3.ListItem as GuestListItem
 import dev.keliver.compose.material3.LocalContentColor as GuestLocalContentColor
 import dev.keliver.compose.material3.LocalTextStyle as GuestLocalTextStyle
 import dev.keliver.compose.material3.MaterialTheme as GuestTheme
+import dev.keliver.compose.material3.ProvideTextStyle as GuestProvideTextStyle
 import dev.keliver.compose.material3.Surface as GuestSurface
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.graphics.Color as GuestColor
+import dev.keliver.compose.ui.text.TextStyle as GuestTextStyle
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.compose.ui.unit.sp as guestSp
 import java.io.File
@@ -105,6 +107,19 @@ class PlacesTest {
     // What is the parameter's default is not sent at all, so each one here is changed.
     assertTrue("""{"ref":"LocalContentColor"""" in wire && """{"ref":"LocalTextStyle"""" in wire && """{"f":""" in wire, wire)
     assertFalse("\"up\"" in wire, wire)
+  }
+
+  /** `style = LocalTextStyle.current`, written out, is what a `Text` without a style has: wherever it is, neither is sent. */
+  @Test fun theStyleOfHereIsNotSentWhetherItIsNamedOrNot() {
+    fun wire(text: @Composable () -> Unit): String = guestOnHost {
+      text()
+      GuestButton(onClick = {}) { text() }
+      GuestProvideTextStyle(GuestTextStyle(letterSpacing = 2.guestSp)) { text() }
+      GuestProvideTextStyle(GuestTheme.typography.titleLarge) { GuestCard { text() } }
+    }.also { hosts += it }.wire.single()
+    val unnamed = wire { GuestText("a") }
+    assertEquals(unnamed, wire { GuestText("a", style = GuestLocalTextStyle.current) })
+    assertFalse("LocalTextStyle" in unnamed, unnamed)
   }
 
   /** The number of slots and scopes between the read and the use, and nothing else. */

@@ -24,11 +24,26 @@ import kotlin.test.assertTrue
 class PlacesEmitTest {
   private val unit = TypeRef("kotlin.Unit")
 
-  private fun emit(pkg: String, sharedRuntime: Boolean): Pair<String, String> {
+  /** Nearly every `Text` names no style, so its stub looks up neither the place nor the style of it. */
+  @Test fun aStylesDefaultIsAConstantThatMeansTheWidgetsOwnPlace() {
+    val style = ParamInfo("style", TypeRef("androidx.compose.ui.text.TextStyle"), hasDefault = true, defaultText = "LocalTextStyle.current")
+    val (guest, _) = emit("androidx.compose.material3", sharedRuntime = true, style)
+    assertTrue("style: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere," in guest, guest)
+    assertTrue("style = if (style.isLocalTextStyle(here)) null else style.atThisPlace(here)," in guest, guest)
+    assertTrue("LocalTextStyle.current" !in guest && "default_style" !in guest, guest)
+    // Without places the reference is one constant already.
+    val (own, _) = emit("androidx.compose.material3", sharedRuntime = false, style)
+    assertTrue("val default_style = LocalTextStyle.current" in own, own)
+  }
+
+  private fun emit(pkg: String, sharedRuntime: Boolean, vararg more: ParamInfo): Pair<String, String> {
     val config = Config("g", "dev.example.schema", "S", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(), sharedRuntime = sharedRuntime)
     val content = ParamInfo("content", TypeRef("kotlin.Function0", false, listOf(unit), true, null), hasDefault = false, defaultText = null)
     val tint = ParamInfo("tint", TypeRef("androidx.compose.ui.graphics.Color"), hasDefault = false, defaultText = null)
-    val probe = DeclInfo("$pkg.Probe(tint,content)", pkg, "Probe", null, null, listOf(tint, content), unit, false).also { it.isComposable = true }
+    val probe = DeclInfo("$pkg.Probe(tint,content)", pkg, "Probe", null, null, listOf(tint, content) + more, unit, false).also {
+      it.isComposable = true
+      it.imports = mapOf("LocalTextStyle" to "androidx.compose.material3.LocalTextStyle")
+    }
     val plans = plan(config, listOf(probe), LockBuilder(Lock("g")))
     assertTrue(plans.single() is Plan.Generated, "generated: " + (plans.single() as? Plan.ErrorStub)?.message)
     val e = Emitter(config, plans)

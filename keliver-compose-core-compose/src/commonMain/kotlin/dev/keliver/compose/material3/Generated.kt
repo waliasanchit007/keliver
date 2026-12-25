@@ -124,6 +124,7 @@ import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.atThisPlace
+import dev.keliver.compose.wire.isLocalTextStyle
 
 /** High level element that displays text and provides semantics / accessibility information. */
 @androidx.compose.runtime.Composable
@@ -143,10 +144,9 @@ public fun Text(
   softWrap: kotlin.Boolean = true,
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
-  style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  style: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_style = LocalTextStyle.current
   val here = androidx.compose.runtime.currentComposer
   GenText1(
     text = text,
@@ -163,7 +163,7 @@ public fun Text(
     softWrap = softWrap,
     maxLines = maxLines,
     minLines = minLines,
-    style = if (style == default_style) null else style.atThisPlace(here),
+    style = if (style.isLocalTextStyle(here)) null else style.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -211,10 +211,9 @@ public fun Text(
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
   inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
-  style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  style: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_style = LocalTextStyle.current
   val textBinding = dev.keliver.compose.internal.rememberAnnotatedStringBinding(text)
   val here = androidx.compose.runtime.currentComposer
   GenText2(
@@ -234,7 +233,7 @@ public fun Text(
     maxLines = maxLines,
     minLines = minLines,
     inlineContent = { dev.keliver.compose.internal.ComposeInlineContent(text, inlineContent) },
-    style = if (style == default_style) null else style.atThisPlace(here),
+    style = if (style.isLocalTextStyle(here)) null else style.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1847,7 +1846,7 @@ public fun TextField(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -1866,7 +1865,6 @@ public fun TextField(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default
   val default_shape = TextFieldDefaults.shape
@@ -1880,7 +1878,7 @@ public fun TextField(
     stateReport = state::onHostReport,
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
     label = dev.keliver.compose.wire.placeSlotIn("TextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
     placeholder = dev.keliver.compose.wire.placeSlot("TextField.placeholder", placeholder) { f -> f() },
@@ -1946,7 +1944,7 @@ public fun OutlinedTextField(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -1965,7 +1963,6 @@ public fun OutlinedTextField(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default
   val default_shape = OutlinedTextFieldDefaults.shape
@@ -1979,7 +1976,7 @@ public fun OutlinedTextField(
     stateReport = state::onHostReport,
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
     label = dev.keliver.compose.wire.placeSlotIn("OutlinedTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
     placeholder = dev.keliver.compose.wire.placeSlot("OutlinedTextField.placeholder", placeholder) { f -> f() },
@@ -2044,7 +2041,7 @@ public fun SecureTextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -2063,7 +2060,6 @@ public fun SecureTextField(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_textObfuscationMode = TextObfuscationMode.RevealLastTyped
   val default_textObfuscationCharacter = '\u2022'
   val default_keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
@@ -2077,7 +2073,7 @@ public fun SecureTextField(
     state = stateWire,
     stateReport = state::onHostReport,
     enabled = enabled,
-    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
     label = dev.keliver.compose.wire.placeSlotIn("SecureTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
     placeholder = dev.keliver.compose.wire.placeSlot("SecureTextField.placeholder", placeholder) { f -> f() },
@@ -2140,7 +2136,7 @@ public fun OutlinedSecureTextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -2159,7 +2155,6 @@ public fun OutlinedSecureTextField(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_textObfuscationMode = TextObfuscationMode.RevealLastTyped
   val default_textObfuscationCharacter = '\u2022'
   val default_keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
@@ -2173,7 +2168,7 @@ public fun OutlinedSecureTextField(
     state = stateWire,
     stateReport = state::onHostReport,
     enabled = enabled,
-    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
     label = dev.keliver.compose.wire.placeSlotIn("OutlinedSecureTextField.label", label) { f -> f(TextFieldLabelScopeInstance) },
     labelPresent = label != null,
     placeholder = dev.keliver.compose.wire.placeSlot("OutlinedSecureTextField.placeholder", placeholder) { f -> f() },
@@ -2238,7 +2233,7 @@ public fun TextField(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -2258,7 +2253,6 @@ public fun TextField(
   colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_visualTransformation = VisualTransformation.None
   val default_keyboardOptions = KeyboardOptions.Default
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
@@ -2273,7 +2267,7 @@ public fun TextField(
     onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
     label = dev.keliver.compose.wire.placeSlot("TextField.label", label) { f -> f() },
     labelPresent = label != null,
     placeholder = dev.keliver.compose.wire.placeSlot("TextField.placeholder", placeholder) { f -> f() },
@@ -2311,7 +2305,7 @@ public fun OutlinedTextField(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = dev.keliver.compose.wire.LocalTextStyleHere,
   label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
@@ -2331,7 +2325,6 @@ public fun OutlinedTextField(
   colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
-  val default_textStyle = LocalTextStyle.current
   val default_visualTransformation = VisualTransformation.None
   val default_keyboardOptions = KeyboardOptions.Default
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
@@ -2346,7 +2339,7 @@ public fun OutlinedTextField(
     onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
+    textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
     label = dev.keliver.compose.wire.placeSlot("OutlinedTextField.label", label) { f -> f() },
     labelPresent = label != null,
     placeholder = dev.keliver.compose.wire.placeSlot("OutlinedTextField.placeholder", placeholder) { f -> f() },

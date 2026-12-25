@@ -5030,7 +5030,16 @@ Built before the freeze because a host must know a call to replay it: what is on
 - **A draw or layer block** is recorded for one widget, whose place is taken (`RecordingPlace`).
 - **An older host** ignores `up` (it resolves the reference where it draws, as before); an older guest never sends it.
 
-**What it costs a screen that captures nothing.** Measured on 500 `Button { Text }` (JVM, median, composition with the changes as JSON): PLACE_COST The guest's provider is written without `CompositionLocalProvider`'s own group, which alone was 3 % more; so its lambda is kept for as long as the content is the same (`placeSlot`), else every new `onClick` would compose the Button's content again (`StubRecompositionPinTest`).
+**What it costs a screen that captures nothing** (JVM, medians, before and after; the changes sent are the same byte for byte). In the guest, composition with the changes as JSON:
+
+| Screen | Before | After | |
+|---|---|---|---|
+| 500 `Button { Text }`, the worst case: nothing but slots | 3.16 ms | 3.25 ms | +2.7 % |
+| 100 rows of an ordinary list | 2.16 ms | 2.16 ms | 0 |
+| 1000 `Text`s, no slot | 3.58 ms | 3.52 ms | −2 % |
+| 500 Buttons given a new `onClick` | 0.41 ms | 0.43 ms | +4 % |
+
+The host's part of the 500 Buttons is 12 to 14 ms, with 0 to 0.9 % more; so guest and host together are about 1 % slower on the worst case. Three things keep it there. The guest's provider is written without `CompositionLocalProvider`'s own group, which alone was 3 % more. Its lambda is kept for as long as the content is the same (`placeSlot`), else every new `onClick` would compose the Button's content again (`StubRecompositionPinTest`). And a stub's `style = LocalTextStyle.current` is a constant that means "of here" (`LocalTextStyleHere`), so a `Text` that names no style looks up no place.
 
 **The text style of a slot.** `LocalTextStyle.current.fontSize` inside a Button is `labelLarge`'s, not that of the scope around it. The guest knows it from a table of Material's slots (`SlotTextStyles`), each entry compared with the real Material slot (`SlotTextStylesTest`). In a slot the table does not name (a text field's label, a `MediumTopAppBar`'s title, a picker, an app's own component) a read answers from the host's theme snapshot, as before scopes existed, never from the scope around the widget. What is DRAWN never depends on the table.
 

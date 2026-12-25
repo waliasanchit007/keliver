@@ -75,6 +75,9 @@ const val GENERATED_DEFAULTS = "GeneratedDefaults.kt"
 /** The editor interpreter's dispatcher file (MS4-41, G0): calls each group's interpreter in order. */
 const val EDITOR_DISPATCHER = "Generated.kt"
 
+/** Material's default for a text style ([Emitter.isLocalTextStyle]). */
+private const val LOCAL_TEXT_STYLE = "LocalTextStyle.current"
+
 /** The stub's own composer, for its values that may be from another place (`Color.atThisPlace(here)`, design §51). */
 private const val HERE = "  val here = androidx.compose.runtime.currentComposer\n"
 
@@ -550,6 +553,7 @@ class Emitter(
       passedOn -> "null"
       c.kind == ParamKind.DROP -> if (p.type.nullable || untyped) "null" else "TODO(\"unreachable\")"
       p.name == "modifier" -> "dev.keliver.compose.ui.Modifier"
+      !errorOverload && isLocalTextStyle(c) -> "dev.keliver.compose.wire.LocalTextStyleHere"
       else -> p.defaultText!!.also { imports += expressionImports(it, c.param.let { _ -> currentDecl!! }, mirror = true) }
     }
     return "  ${p.name}: $type${default?.let { " = $it" } ?: ""},\n"
@@ -578,6 +582,21 @@ class Emitter(
     imports += "dev.keliver.compose.wire.atThisPlace"
     val call = "$expr${if (nullable) "?." else "."}atThisPlace(here)"
     return if (TypeMap.isPlacedDefaults(t)) "$call { ${mirrorFq(t.fq)}(it) }" else call
+  }
+
+  /**
+   * Whether [c] is a widget's `style: TextStyle = LocalTextStyle.current`. Its default in the stub is the constant `LocalTextStyleHere`
+   * ("of the widget's own place"): read for itself, it would cost every `Text` in a Button two lookups and a style that nobody uses.
+   */
+  private fun isLocalTextStyle(c: Classified): Boolean = places && currentDecl?.kind == DeclKind.WIDGET &&
+    c.kind == ParamKind.VALUE && c.defaultCase == DefaultCase.EXPRESSION && !c.param.type.nullable && c.param.defaultText == LOCAL_TEXT_STYLE
+
+  /** Whether the stub's [c] is its default, where that is an expression (`default_shape`, the local [widgetStub] declares). */
+  private fun isDefault(c: Classified, pkg: String, imports: MutableSet<String>): String {
+    if (!isLocalTextStyle(c)) return "${c.param.name} == default_${c.param.name}"
+    generatedApiPkgs += pkg
+    imports += "dev.keliver.compose.wire.isLocalTextStyle"
+    return "${c.param.name}.isLocalTextStyle(here)"
   }
 
   /** Puts [HERE] at [start] when what was appended since asks for it ([atThisPlace]). */
@@ -621,7 +640,7 @@ class Emitter(
     val own = p.params.firstOrNull { it.kind == ParamKind.CONST && it.param.type.fq == TypeMap.INTERACTION_SOURCE }
     val chain = if (own != null) "modifier.then(dev.keliver.compose.internal.widgetInteraction(${own.param.name}))" else "modifier"
     if (hasModifier) append("  val split = dev.keliver.compose.internal.$split($chain)\n")
-    p.params.filter { it.defaultCase == DefaultCase.EXPRESSION }.forEach {
+    p.params.filter { it.defaultCase == DefaultCase.EXPRESSION && !isLocalTextStyle(it) }.forEach {
       append("  val default_${it.param.name} = ${it.param.defaultText}\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) {
@@ -750,7 +769,7 @@ class Emitter(
           }
           c.defaultCase == DefaultCase.EXPRESSION -> {
             val here = atThisPlace(c.param.type, n, c.param.type.nullable, d.mirrorPkg, imports)
-            append("    $n = if ($n == default_$n) null else ${TypeMap.sendExpr(c.param.type, here)},\n")
+            append("    $n = if (${isDefault(c, d.mirrorPkg, imports)}) null else ${TypeMap.sendExpr(c.param.type, here)},\n")
           }
           c.param.type.fq in TypeMap.wireValue -> {
             append("    $n = $n.wire,\n")

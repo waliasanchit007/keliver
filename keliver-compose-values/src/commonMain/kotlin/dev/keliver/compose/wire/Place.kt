@@ -23,6 +23,7 @@ import androidx.compose.runtime.InternalComposeApi
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import dev.keliver.compose.foundation.BorderStroke
 import dev.keliver.compose.foundation.Indication
 import dev.keliver.compose.foundation.PlacedIndication
 import dev.keliver.compose.material3.ColorScheme
+import dev.keliver.compose.material3.LocalScopeTypography
 import dev.keliver.compose.material3.SlotTextStyles
 import dev.keliver.compose.material3.Typography
 import dev.keliver.compose.ui.graphics.Brush
@@ -125,7 +127,7 @@ internal object ScreenPlace : Place(null, givesTheme = true) {
 
 /** A slot of a library's widget, which may give its content a colour and a text style of its own; [slot] is `"Button.content"`. */
 @PublishedApi
-internal class SlotPlace(parent: Place, private val slot: String) : Place(parent, givesTheme = false) {
+internal open class SlotPlace(parent: Place, private val slot: String) : Place(parent, givesTheme = false) {
   override val contentColorPlace: Place get() = this
   override val textStylePlace: Place get() = this
   override val contentColor: Color get() = Color.contentColorOf(serial)
@@ -134,7 +136,7 @@ internal class SlotPlace(parent: Place, private val slot: String) : Place(parent
   private var readOver: TextStyle? = null
   private var readIn: Typography? = null
 
-  // Kept: every `Text` in a Button reads it twice (its default, and the default it compares with), and the same object compares at once.
+  // Kept: what a screen reads and what [isLocalTextStyle] compares it with is then the same object, which compares at once.
   override fun textStyle(typography: Typography): TextStyle {
     // No library slot changes the theme, so the typography here is the one around it too.
     val outer = parent!!.textStyle(typography)
@@ -211,6 +213,20 @@ public fun currentPlace(): Place = LocalPlace.current
 public fun placeIn(here: Composer): Place = here.consume(LocalPlace)
 
 /**
+ * What a generated stub has where Material's signature says `style: TextStyle = LocalTextStyle.current`: the style of the widget's own
+ * place, whichever that is. A `Text` that names no style (nearly all of them) then looks up no place and makes no style. It never leaves
+ * the stub: a screen's own `LocalTextStyle.current` is the style of the place it is read in.
+ */
+@Stable
+@KeliverGeneratedApi
+public val LocalTextStyleHere: TextStyle = TextStyle.localOf(ScreenPlace)
+
+/** Whether this is what `LocalTextStyle.current` answers in the place of [here], the stub's own composer: the stub then sends nothing. */
+@KeliverGeneratedApi
+public fun TextStyle.isLocalTextStyle(here: Composer): Boolean =
+  this === LocalTextStyleHere || this == placeIn(here).textStyle(here.consume(LocalScopeTypography))
+
+/**
  * [content] in a place of its own: what a generated stub sends for a library widget's slot, as the host's renderer puts a place around the
  * same slot (`ScopedChildren.RenderPlace`). [call] calls it, with what the slot gives it. It is in every Button of every screen (measured
  * in §51), so there is no `CompositionLocalProvider`, whose own group costs as much again.
@@ -234,16 +250,16 @@ public inline fun <F> placeSlotIn(slot: String, content: F, crossinline call: @C
 }
 
 /**
- * What [placeSlot] remembers: the slot's place, which outlives a change of its content, and [shown], the lambda made for the [content] it
- * has ([empty] for none, which has no place either).
+ * What [placeSlot] remembers: the slot's place, which outlives a change of its content, with [shown], the lambda made for the [content] it
+ * has ([empty] for none). One object, not two: there is one for each slot of the screen.
  */
 @PublishedApi
-internal class PlacedSlot<F, L>(private val parent: Place, private val slot: String, val empty: L) {
+internal class PlacedSlot<F, L>(parent: Place, slot: String, val empty: L) : SlotPlace(parent, slot) {
   var content: F? = null
   var shown: L = empty
   private var provided: ProvidedValue<Place>? = null
 
-  fun place(): ProvidedValue<Place> = provided ?: (LocalPlace provides SlotPlace(parent, slot)).also { provided = it }
+  fun place(): ProvidedValue<Place> = provided ?: (LocalPlace provides this).also { provided = it }
 }
 
 // Not composable functions: a lambda made in one is remembered by the composer and told of every call of the stub.
