@@ -179,7 +179,7 @@ wants that one thing:
 - `UiConfiguration.current.is24Hour` for the phone's 24-hour setting, which a native app reads from a `Context` (#603).
 - Navigation: `KeliverNavHost` and `rememberKeliverNavController` in place of `androidx.navigation`, whose `NavHost` does
   not run in a guest. Routes are `@Serializable`, as Navigation asks too.
-- Your own components: `@KeliverAppComponent`.
+- Your own components: `@KeliverAppComponent`, with `@OptIn(ExperimentalKeliverAppComponentsApi::class)` (docs/USAGE.md).
 - Named states for the editor: `@ScreenState` and `NamedState`.
 - To make a screen editable: events written as calls on a bindings object (`onClick = { b.refresh() }`). The compiler
   does not need it; the editor does (docs/ADOPTER_NOTES_0.5.0.md).
