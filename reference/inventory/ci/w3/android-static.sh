@@ -403,7 +403,7 @@ fi
 # where the app is generated and its bundles carry a signed keliver.compose (w3/compose-levels.sh).
 if [ "${LIBRARIES:-central}" = local-maven ]; then
   w3_r2_launch(){ launch prod "$EV/logcat-static-$1.txt"; C="$EV/logcat-static-$1.txt"; }
-  w3_r2_screen(){ drive title "$2" "$1static" > "$EV/$1-screen.txt" 2>&1; }
+  w3_r2_screen(){ local rc; read_screen title "$2" "$1static" > "$EV/$1-screen.txt" 2>&1; rc=$?; stop_if_hung "$rc"; return "$rc"; }
   # shellcheck disable=SC2034 # read by compose-levels.sh
   W3_URL="https://$HOST_ADDR:8443"
   # shellcheck disable=SC2034 # read by compose-levels.sh
@@ -474,6 +474,6 @@ grep -q "rollback refused: sequence [0-9]* is below 9" "$F" && grep -q "$HOST_TA
   && ok "S9c: the newest bundle refused below the floor, then the fall-back's cached bundle refused too" \
   || bad "S9c: $(grep -E "$HOST_TAG|codeLoad" "$F" | tail -5 | tr '\n' ' ')"
 grep -q "$HOST_TAG: codeLoadSuccess" "$F" && bad "S9c: something loaded" || ok "S9c: no code loaded"
-anr_dump /sdcard/s9c.xml "$EV/s9c.xml"
+anr_dump /sdcard/s9c.xml "$EV/s9c.xml"; stop_if_hung $?
 grep -q 'text="Bundle did not load"' "$EV/s9c.xml" && ok "S9c: the screen says 'Bundle did not load'" || bad "S9c: no 'Bundle did not load' on screen"
 kill "$SERVE_PID" 2>/dev/null; wait "$SERVE_PID" 2>/dev/null; SERVE_PID=""

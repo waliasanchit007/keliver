@@ -31,6 +31,10 @@ abstract interface dev.keliver.compose/FrameScopeSink { // dev.keliver.compose/F
     abstract fun variantChanged(kotlin/String?) // dev.keliver.compose/FrameScopeSink.variantChanged|variantChanged(kotlin.String?){}[0]
 }
 
+abstract interface dev.keliver.compose/KeliverOwnBackDispatcher : dev.keliver.ui/OnBackPressedDispatcher { // dev.keliver.compose/KeliverOwnBackDispatcher|null[0]
+    abstract fun addOwnBack(dev.keliver.ui/OnBackPressedCallback): dev.keliver.ui/Cancellable // dev.keliver.compose/KeliverOwnBackDispatcher.addOwnBack|addOwnBack(dev.keliver.ui.OnBackPressedCallback){}[0]
+}
+
 abstract interface dev.keliver.compose/KeliverScreenPresence { // dev.keliver.compose/KeliverScreenPresence|null[0]
     abstract val isGone // dev.keliver.compose/KeliverScreenPresence.isGone|{}isGone[0]
         abstract fun <get-isGone>(): kotlin/Boolean // dev.keliver.compose/KeliverScreenPresence.isGone.<get-isGone>|<get-isGone>(){}[0]

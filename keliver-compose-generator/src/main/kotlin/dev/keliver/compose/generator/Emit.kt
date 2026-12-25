@@ -2034,8 +2034,9 @@ class Emitter(
   /** The guest's `WindowBack` of such a widget, told what the widget's own back does: close the drawer, or collapse the search bar. */
   private fun contentBackOf(p: Plan.Generated): String = when {
     p.called.any { it.param.name == "drawerState" && it.kind == ParamKind.VALUE } -> "rememberDrawerContentBack(drawerState)"
-    p.called.any { it.param.name == "onExpandedChange" && it.kind == ParamKind.EVENT } -> "rememberContentBack { onExpandedChange(false) }"
-    else -> error("contentBack: ${p.decl.spec} has no drawerState and no onExpandedChange: say here what its own back does")
+    p.called.any { it.param.name == "onExpandedChange" && it.kind == ParamKind.EVENT } && p.called.any { it.param.name == "expanded" } ->
+      "rememberContentBack(expanded) { onExpandedChange(false) }"
+    else -> error("contentBack: ${p.decl.spec} has no drawerState and no expanded with onExpandedChange: say here what its own back does")
   }
 
   /**

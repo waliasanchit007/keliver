@@ -243,7 +243,7 @@ From docs/KNOWN_BUGS.md unless another source is named.
   (U48, U77, U78, U86; #338, #429, #455, #580, #581, #584, #594, #612.)
 - **Your screen code answers a moment later.** It runs beside the host, so an answer takes one round trip, normally a frame
   or two. A text formatted in `onValueChange` shows first as typed, then formatted. With a `VisualTransformation` of your
-  own, typing and deleting at the end are right at once; after a paste, or the first edit in the middle, separators can be
+  own, one or two characters of the same kind typed or deleted at the end are right at once; after a paste, or the first edit in the middle, separators can be
   in the wrong place for that moment, and in a field that hides characters the new ones are masked or missing (U89, which
   also names the rare filter that shows one in the clear: for a secret take `PasswordVisualTransformation`). A
   `collectIsPressedAsState()` changes a little after the touch, while the ripple, which the host draws, does not wait
@@ -306,7 +306,7 @@ decided.
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
-are in the groups below; #432 to #519 and #555 to #628 have a section each at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
+are in the groups below; #432 to #519 and #555 to #631 have a section each at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
@@ -1170,7 +1170,7 @@ and #502 (main repaired after merge skew), #466 (local-maven lows), #475 (a rela
 samples in the corpus), #499 (U73 was the corpus harness), #501 (U70 tests), #516 and #519 (the speed spike and the
 first sections step, test and bench code).
 
-### Pull requests #555 to #628 (merged from 2026-12-22)
+### Pull requests #555 to #631 (merged from 2026-12-22)
 
 Written from the pull request texts. The lock levels these pull requests name in their texts were renumbered when they
 were merged together; the current ones are in `keliver-compose-generator/*.lock.json`, and the freeze resets them.
@@ -1377,6 +1377,12 @@ After #624 (#622, #626 and #628 have not been run on a phone):
 - **Guides (#627).** docs/MOVING_A_COMPOSE_SCREEN.md shows how an iOS host registers your font and image, and what to write in
   place of `dynamicLightColorScheme`. A new 0.5 app's `build.gradle` names navigation, overlays, pickers and HTTP as lines to
   uncomment.
+- **One state on two widgets is one state (#629).** A drawer's, a sheet's, a pager's or a list's state given to two widgets is
+  one real state on the host, as in Compose. Before, back closed only one copy of an open drawer, and the next back left the
+  screen. A `BackHandler` inside a drawer's sheet or an open search bar comes first, as in Compose. What still differs is in
+  KNOWN_BUGS U90.
+- **A screen that is kept but not on show takes no back (#631).** Go on from a screen with its drawer or its search bar open:
+  back on the next screen is that screen's own.
 
 ## Keliver 0.4.1 - 2026-10-27
 

@@ -12,7 +12,8 @@ Scenarios:
 
 Every observation is the device's own view hierarchy (uiautomator dump), saved
 as <evidence-dir>/<label>-NN-<tag>.xml. Results go to <label>.results.json and
-the exit status is the number of failed checks (capped at 100). <label>
+the exit status is the number of failed checks (capped at 100), or 120 when Android's
+System UI hung and could not be started again (dump(); device.sh stops there). <label>
 defaults to the scenario; give each invocation its own, or a later run of the
 same scenario overwrites the earlier one's evidence (it did, in run 35800642819).
 """
@@ -25,7 +26,7 @@ import time
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from anr_dialog import wait_button_center  # noqa: E402
+from anr_dialog import SYSTEM_UI_HUNG, system_ui_close_center, wait_button_center  # noqa: E402
 
 SERIAL, EV, SCENARIO = sys.argv[1], sys.argv[2], sys.argv[3]
 TITLE = sys.argv[4] if len(sys.argv) > 4 else "Inventory"
@@ -49,7 +50,10 @@ def dump(tag):
     When the dump shows the system's "isn't responding" dialog over the app (anr_dialog.py: run
     48940330709, "System UI isn't responding" covered the emulator and every title read failed), tap
     "Wait", let the screen settle and read again, at most ANR_RETRIES times; each is said in a log line, and
-    the dump with the dialog is kept under the tag "<tag>-anr<N>" (never read as the state's own)."""
+    the dump with the dialog is kept under the tag "<tag>-anr<N>" (never read as the state's own).
+    If it is still there and names System UI, tap "Close app" once: Android starts System UI again. If System UI
+    hangs even then, exit with SYSTEM_UI_HUNG: nothing on the screen is the app's. A dialog that names any other
+    app, ours above all, is only waited for, and then read as the state's own: the checks fail on it."""
     root = dump_once(tag)
     for attempt in range(1, ANR_RETRIES + 1):
         wait = wait_button_center(root)
@@ -61,6 +65,17 @@ def dump(tag):
         adb("shell", "input", "tap", str(wait[0]), str(wait[1]), check=False)
         time.sleep(5)
         root = dump_once(tag)
+    close = system_ui_close_center(root)
+    if close is not None:
+        print(f"  ANR   System UI still hangs after {ANR_RETRIES} waits at {tag}: tapping Close app (Android starts "
+              f"System UI again, the app stays), then reading again")
+        os.replace(os.path.join(EV, f"{LABEL}-{seq[0]:02d}-{tag}.xml"), os.path.join(EV, f"{LABEL}-{seq[0]:02d}-{tag}-anr-close.xml"))
+        adb("shell", "input", "tap", str(close[0]), str(close[1]), check=False)
+        time.sleep(15)
+        root = dump_once(tag)
+        if system_ui_close_center(root) is not None:
+            print(f"  ANR   System UI hangs again at {tag}: no screen of the app can be read")
+            sys.exit(SYSTEM_UI_HUNG)
     if wait_button_center(root) is not None:
         print(f"  ANR   the dialog was still there after {ANR_RETRIES} waits at {tag}: giving up, "
               f"the dump with the dialog is the state's own")

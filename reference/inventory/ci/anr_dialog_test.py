@@ -44,6 +44,17 @@ class AnrDialogTest(unittest.TestCase):
         self.assertIsNone(anr_dialog.wait_button_center(parse(text.replace('package="android"', 'package="com.example.inventory"'))))
         self.assertIsNone(anr_dialog.wait_button_center(parse(text.replace(' package="android"', ""))))
 
+    def test_close_app_is_offered_for_system_ui_only(self):
+        text = open(FIXTURE, encoding="utf-8").read()
+        self.assertEqual((540, 1160), anr_dialog.system_ui_close_center(parse(text)))
+        self.assertEqual((540, 1160), anr_dialog.system_ui_close_center(parse(text.replace("isn't", "isn’t"))))
+        for app in ("Inventory", "Pixel Launcher", "My System UI"):
+            other = parse(text.replace("System UI isn't", f"{app} isn't"))
+            self.assertIsNone(anr_dialog.system_ui_close_center(other), app)
+            self.assertIsNotNone(anr_dialog.wait_button_center(other), app)
+        self.assertIsNone(anr_dialog.system_ui_close_center(parse(text.replace('package="android"', 'package="com.example.inventory"'))))
+        self.assertIsNone(anr_dialog.system_ui_close_center(parse(APP)))
+
     def test_a_dialog_with_no_wait_button_yields_none(self):
         text = open(FIXTURE, encoding="utf-8").read().replace("aerr_wait", "other").replace('text="Wait"', 'text="Cancel"')
         self.assertIsNone(anr_dialog.wait_button_center(parse(text)))
@@ -84,14 +95,36 @@ class DriveRetryTest(unittest.TestCase):
         self.assertEqual([("shell", "input", "tap", "540", "1290")], taps)
         self.assertEqual(["title-01-title-anr1.xml", "title-02-title.xml"], sorted(os.listdir(ev)))
 
-    def test_it_gives_up_after_two_waits(self):
+    WAIT = ("shell", "input", "tap", "540", "1290")
+    CLOSE = ("shell", "input", "tap", "540", "1160")
+
+    def test_a_hung_system_ui_is_closed_once_after_the_waits_and_the_state_is_read_again(self):
         dialog = open(FIXTURE, encoding="utf-8").read()
+        ns, taps, ev, queue = self.load([dialog] * 3 + [APP])
+        with contextlib.redirect_stdout(io.StringIO()):
+            root = ns["dump"]("title")
+        self.assertEqual("Inventory", ns["texts"](root)[0])
+        self.assertEqual([self.WAIT, self.WAIT, self.CLOSE], taps)
+        self.assertEqual(["title-01-title-anr1.xml", "title-02-title-anr2.xml", "title-03-title-anr-close.xml", "title-04-title.xml"],
+                         sorted(os.listdir(ev)))
+
+    def test_a_system_ui_that_hangs_after_that_ends_the_reading_with_120(self):
+        dialog = open(FIXTURE, encoding="utf-8").read()
+        ns, taps, ev, queue = self.load([dialog] * 5)
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as stop:
+            ns["dump"]("title")
+        self.assertEqual(120, stop.exception.code)
+        self.assertEqual([self.WAIT, self.WAIT, self.CLOSE], taps)
+        self.assertEqual(1, len(queue))
+
+    def test_our_own_apps_dialog_is_never_closed_and_is_given_up_on_after_two_waits(self):
+        dialog = open(FIXTURE, encoding="utf-8").read().replace("System UI isn't", "Inventory isn't")
         ns, taps, ev, queue = self.load([dialog] * 4)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             root = ns["dump"]("title")
         self.assertIn("giving up", out.getvalue())
-        self.assertEqual(2, len(taps))
+        self.assertEqual([self.WAIT, self.WAIT], taps)
         self.assertEqual(1, len(queue))  # the third dump was never taken
         self.assertIsNotNone(anr_dialog.wait_button_center(root))
 

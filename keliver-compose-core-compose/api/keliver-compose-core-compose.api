@@ -2033,15 +2033,16 @@ public final class dev/keliver/compose/internal/VisualTransformationsKt {
 	public static final fun visualTransformationWire (Ldev/keliver/compose/ui/text/input/VisualTransformation;)Ldev/keliver/compose/wire/CallRecordWire;
 }
 
-public final class dev/keliver/compose/internal/WindowBack : dev/keliver/ui/OnBackPressedDispatcher {
+public final class dev/keliver/compose/internal/WindowBack : dev/keliver/compose/KeliverOwnBackDispatcher {
 	public static final field $stable I
 	public final fun Content (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun addCallback (Ldev/keliver/ui/OnBackPressedCallback;)Ldev/keliver/ui/Cancellable;
+	public fun addOwnBack (Ldev/keliver/ui/OnBackPressedCallback;)Ldev/keliver/ui/Cancellable;
 	public final fun getOnBack ()Lkotlin/jvm/functions/Function0;
 }
 
 public final class dev/keliver/compose/internal/WindowBackKt {
-	public static final fun rememberContentBack (Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/WindowBack;
+	public static final fun rememberContentBack (ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/WindowBack;
 	public static final fun rememberDrawerContentBack (Ldev/keliver/compose/material3/DrawerState;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/WindowBack;
 	public static final fun rememberWindowBack (Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/WindowBack;
 }

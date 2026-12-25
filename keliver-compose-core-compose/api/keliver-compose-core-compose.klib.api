@@ -1125,12 +1125,13 @@ final class dev.keliver.compose.internal/SplitModifier { // dev.keliver.compose.
         final fun <get-modifier>(): dev.keliver/Modifier // dev.keliver.compose.internal/SplitModifier.modifier.<get-modifier>|<get-modifier>(){}[0]
 }
 
-final class dev.keliver.compose.internal/WindowBack : dev.keliver.ui/OnBackPressedDispatcher { // dev.keliver.compose.internal/WindowBack|null[0]
+final class dev.keliver.compose.internal/WindowBack : dev.keliver.compose/KeliverOwnBackDispatcher { // dev.keliver.compose.internal/WindowBack|null[0]
     final val onBack // dev.keliver.compose.internal/WindowBack.onBack|{}onBack[0]
         final fun <get-onBack>(): kotlin/Function0<kotlin/Unit>? // dev.keliver.compose.internal/WindowBack.onBack.<get-onBack>|<get-onBack>(){}[0]
 
     final fun Content(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.compose.internal/WindowBack.Content|Content(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun addCallback(dev.keliver.ui/OnBackPressedCallback): dev.keliver.ui/Cancellable // dev.keliver.compose.internal/WindowBack.addCallback|addCallback(dev.keliver.ui.OnBackPressedCallback){}[0]
+    final fun addOwnBack(dev.keliver.ui/OnBackPressedCallback): dev.keliver.ui/Cancellable // dev.keliver.compose.internal/WindowBack.addOwnBack|addOwnBack(dev.keliver.ui.OnBackPressedCallback){}[0]
 }
 
 final class dev.keliver.compose.material3.carousel/CarouselState { // dev.keliver.compose.material3.carousel/CarouselState|null[0]
@@ -2903,7 +2904,7 @@ final fun dev.keliver.compose.internal/dev_keliver_compose_internal_WindowBack$s
 final fun dev.keliver.compose.internal/imageModel(kotlin/Any?): kotlin/String? // dev.keliver.compose.internal/imageModel|imageModel(kotlin.Any?){}[0]
 final fun dev.keliver.compose.internal/interactionReport(dev.keliver.compose.foundation.interaction/MutableInteractionSource?): dev.keliver/Modifier // dev.keliver.compose.internal/interactionReport|interactionReport(dev.keliver.compose.foundation.interaction.MutableInteractionSource?){}[0]
 final fun dev.keliver.compose.internal/rememberAnnotatedStringBinding(dev.keliver.compose.ui.text/AnnotatedString, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.internal/AnnotatedStringBinding // dev.keliver.compose.internal/rememberAnnotatedStringBinding|rememberAnnotatedStringBinding(dev.keliver.compose.ui.text.AnnotatedString;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-final fun dev.keliver.compose.internal/rememberContentBack(kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.internal/WindowBack // dev.keliver.compose.internal/rememberContentBack|rememberContentBack(kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.keliver.compose.internal/rememberContentBack(kotlin/Boolean, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.internal/WindowBack // dev.keliver.compose.internal/rememberContentBack|rememberContentBack(kotlin.Boolean;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.internal/rememberDrawerContentBack(dev.keliver.compose.material3/DrawerState, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.internal/WindowBack // dev.keliver.compose.internal/rememberDrawerContentBack|rememberDrawerContentBack(dev.keliver.compose.material3.DrawerState;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.internal/rememberKeyboardActionHandlerBinding(dev.keliver.compose.foundation.text.input/KeyboardActionHandler?, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.internal/KeyboardActionBinding // dev.keliver.compose.internal/rememberKeyboardActionHandlerBinding|rememberKeyboardActionHandlerBinding(dev.keliver.compose.foundation.text.input.KeyboardActionHandler?;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.internal/rememberKeyboardActionsBinding(dev.keliver.compose.foundation.text/KeyboardActions, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.internal/KeyboardActionBinding // dev.keliver.compose.internal/rememberKeyboardActionsBinding|rememberKeyboardActionsBinding(dev.keliver.compose.foundation.text.KeyboardActions;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
