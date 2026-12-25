@@ -212,3 +212,9 @@ RELEASING.md's rows F1–F6 freeze them and copy them to
 `keliver-compose-generator/src/test/resources/product-0.5.0/`. `OptionalGroupMoveTest` and
 `ExtrasLockTest` then hold every later lock append-only against those copies. **Before the copies
 exist, those comparisons pass without comparing anything.** Never edit or delete a copy.
+
+The strings themselves are held the same way. `ReleasedStringsTest` (core-composeui) decodes every line of
+`released/released-strings.jsonl` with the host's reader; a new form or kind adds a line, and RELEASING.md's F3a copies the
+file, after which `ReleasedStringsAppendOnlyTest` refuses a changed or removed line. `HandWrittenMemberNumbersTest` (values)
+fixes the member numbers of the hand-written state objects, and `ReleasedHostReportsTest` (core-compose) the host's reports
+as a guest reads them.
