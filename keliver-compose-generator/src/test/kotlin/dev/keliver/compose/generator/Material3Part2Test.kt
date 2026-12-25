@@ -212,11 +212,11 @@ class Material3Part2Test {
     for (name in listOf("SingleChoiceSegmentedButtonRow", "MultiChoiceSegmentedButtonRow")) {
       assertTrue(name in generated, "$name is generated since MS4-17b")
     }
-    // MS4-17c: RangeSlider(value, onValueChange, valueRange, …) is generated; the state and slot overloads stay error stubs (K7).
+    // MS4-17c: RangeSlider(value, onValueChange, valueRange, …) is generated; the state and slot overloads stay error stubs.
     val rangeStubs = Regex("""@Deprecated\("([^"\n]*(?:\\"[^"\n]*)*)", level = DeprecationLevel\.ERROR\)\s+@dev\.keliver\.compose\.KeliverErrorStub\s+public fun (?:[\w.]+\.)?RangeSlider\(""")
       .findAll(guest).toList()
     assertTrue(rangeStubs.isNotEmpty(), "the RangeSlider overloads with state or slots are error stubs")
-    for (s in rangeStubs) assertTrue("K7" in s.groupValues[1] && "Use " in s.groupValues[1], "RangeSlider's stub names K7 and the alternative: ${s.groupValues[1]}")
+    for (s in rangeStubs) assertTrue("by design" in s.groupValues[1] && "Use " in s.groupValues[1], "RangeSlider's stub says it is by design and names the alternative: ${s.groupValues[1]}")
     assertTrue(
       Regex("""public fun RangeSlider\(\n  value: kotlin\.ranges\.ClosedFloatingPointRange<kotlin\.Float>,\n  onValueChange: \(kotlin\.ranges\.ClosedFloatingPointRange<kotlin\.Float>\) -> kotlin\.Unit""").containsMatchIn(guest),
       "RangeSlider(value, onValueChange) is generated with Kotlin's own range type",

@@ -428,7 +428,7 @@ private fun specJson(spec: AnimationSpec<*>): JsonElement = when (spec) {
       JsonArray(listOf(specJson(spec.animation), JsonPrimitive(spec.repeatMode.ordinal)) + startOffsetJson(spec.initialStartOffset)),
     )
   }
-  else -> throw IllegalArgumentException("Keliver: ${spec::class.simpleName} is not in the generated API (Gate B-e mirrors tween, spring and snap).")
+  else -> throw IllegalArgumentException("Keliver: ${spec::class.simpleName} is not in the generated API. Use tween, spring, snap, keyframes, repeatable or infiniteRepeatable.")
 }
 
 /** The parts of a spec's wire form, decoded (the host builds the real spec from them). Not Compose API: the host's decoder uses it, a screen does not. */

@@ -128,6 +128,13 @@ kotlin {
         implementation 'org.jetbrains.compose.runtime:runtime:${COMPOSE_VERSION}'
         implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:${COROUTINES_VERSION}'
         implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:${SERIALIZATION_VERSION}'
+        // What a second screen often needs. Uncomment a line to use it.
+        // implementation 'dev.keliver:keliver-nav:${KELIVER_VERSION}'                           // KeliverNavHost, a back stack of screens; the host needs nothing
+        // api 'dev.keliver:keliver-compose-material3-overlays-compose:${KELIVER_VERSION}'       // AlertDialog, sheets, DropdownMenu (Dialog is in core); scaffold hosts with --overlays
+        // api 'dev.keliver:keliver-compose-material3-pickers-compose:${KELIVER_VERSION}'        // DatePicker, TimePicker and their state; scaffold hosts with --pickers
+        // implementation 'dev.keliver:keliver-http:${KELIVER_VERSION}'                          // HTTP to your API, made by the host; scaffold hosts with --api-base-url
+        // BackHandler needs no line: core has dev.keliver.activity.compose.BackHandler.
+        // Once a bundle is built with the overlays or pickers line, only a host scaffolded with that flag runs it, used or not.
       }
     }
   }

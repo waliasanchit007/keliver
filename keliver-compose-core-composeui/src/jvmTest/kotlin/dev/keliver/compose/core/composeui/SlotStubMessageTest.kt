@@ -90,7 +90,7 @@ class SlotStubMessageTest {
     )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     // The message is MS4-17c's (#414): the K7 slot stays an error by design.
-    assertTrue(Regex("""Snippet\.kt:3:.*Keliver: not generated, by design \(K7\):.*thumb/track slot that is handed one""").containsMatchIn(text), text)
+    assertTrue(Regex("""Snippet\.kt:3:.*Keliver: not generated, by design:.*thumb/track slot that is handed one""").containsMatchIn(text), text)
   }
 
   /**

@@ -147,6 +147,8 @@ keliver-portal stop .     # shut it down
 ```
 
 Either way, open **http://localhost:8096**. Ctrl-C stops everything.
+On the 0.5 line the editor reads a subset of Compose; code outside it still runs
+([what the editor reads](EDITOR_SUBSET.md)).
 
 Three ways to edit, all landing in the same file:
 
@@ -174,6 +176,7 @@ app, **[PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md)**; inside this repo
 
 - **[QUICKSTART_0.5.md](QUICKSTART_0.5.md)** and **[MOVING_A_COMPOSE_SCREEN.md](MOVING_A_COMPOSE_SCREEN.md)** — the 0.5 line.
 - **[SCREEN_ARCHITECTURE.md](SCREEN_ARCHITECTURE.md)** — the app architecture (read this before your second screen).
+- **[BRIDGES_HOWTO.md](BRIDGES_HOWTO.md)** — how a screen calls your app's own native code (0.5.0).
 - **[PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md)** — your own app on the tools bundle: scaffold, edit, devices, publishing, production hosts.
 - **[PORTAL_USAGE.md](PORTAL_USAGE.md)** — the same loop inside this repo, for contributors.
 - **[USAGE.md](USAGE.md)** — the older, pre-portal integration guide: its setup steps are historical, but its runtime/Zipline silent-failure material still applies.

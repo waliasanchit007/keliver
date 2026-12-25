@@ -171,7 +171,7 @@ public fun Text(
   )
 }
 
-@Deprecated("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'autoSize': auto-sized text is not in the generated API yet. Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun Text(
   text: kotlin.String,
@@ -192,7 +192,7 @@ public fun Text(
   minLines: kotlin.Int = 1,
   onTextLayout: ((dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit)? = null,
   style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
+): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet. Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
 
 /** High level element that displays text and provides semantics / accessibility information. */
 @androidx.compose.runtime.Composable
@@ -241,7 +241,7 @@ public fun Text(
   )
 }
 
-@Deprecated("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'autoSize': auto-sized text is not in the generated API yet. Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun Text(
   text: dev.keliver.compose.ui.text.AnnotatedString,
@@ -263,7 +263,7 @@ public fun Text(
   inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
   onTextLayout: (dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit = TODO("unreachable"),
   style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
+): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet. Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
 
 /** A Material Design icon component that draws [imageVector] using [tint], with a default value of [LocalContentColor]. */
 @androidx.compose.runtime.Composable
@@ -4129,11 +4129,11 @@ public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color:
 @dev.keliver.compose.KeliverErrorStub
 public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hideOnCollapse: Any? = null, collapsedShape: Any? = null, expandedShape: Any? = null, colors: Any? = null, header: Any? = null, expandedHeaderTopPadding: Any? = null, windowInsets: Any? = null, arrangement: Any? = null, expandedProperties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design: this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, valueRange: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null, steps: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design: this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -4145,11 +4145,11 @@ public fun ShortNavigationBar(modifier: Any? = null, containerColor: Any? = null
 @dev.keliver.compose.KeliverErrorStub
 public fun ShortNavigationBarItem(selected: Any?, onClick: Any?, icon: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, iconPosition: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design: this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, interactionSource: Any? = null, steps: Any? = null, thumb: Any? = null, track: Any? = null, valueRange: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design: this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null, thumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -4201,11 +4201,11 @@ public fun rememberSliderState(value: Any?, steps: Any? = null, onValueChangeFin
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberStandardBottomSheetState(initialValue: Any? = null, confirmValueChange: Any? = null, skipHiddenState: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag. Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberSwipeToDismissBoxState(initialValue: Any? = null, positionalThreshold: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag. Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberSwipeToDismissBoxState(initialValue: Any? = null, confirmValueChange: Any?, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
 

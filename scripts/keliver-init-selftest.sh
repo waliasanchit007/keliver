@@ -76,6 +76,28 @@ legacy="$(grep -rlE "keliver-material|keliver-layout|StyledText|dev\.keliver\.(m
   "$A/build.gradle" "$A/settings.gradle" "$A/src" "$A/keliver.portal.json" "$A/README.md" 2>/dev/null || true)"
 [ -z "$legacy" ] && ok "no keliver-material-*, keliver-layout-* or StyledText in the build files or sources" \
   || bad "legacy names in: $legacy"
+# The libraries a second screen needs, as commented lines: each names a module of this checkout that publishes, at
+# the app's version, and each host flag named beside one is an option of both host scaffolders.
+badlib=""
+for lib in keliver-nav keliver-compose-material3-overlays-compose keliver-compose-material3-pickers-compose keliver-http; do
+  grep -qE "^        // (api|implementation) 'dev\.keliver:$lib:0\.5\.0' +// " "$A/build.gradle" || badlib="$badlib $lib(line)"
+  grep -q 'publishing()' "$ROOT/$lib/build.gradle" 2>/dev/null || badlib="$badlib $lib(module)"
+done
+[ -z "$badlib" ] && ok "build.gradle names navigation, overlays, pickers and HTTP as commented lines, each a published module" \
+  || bad "commented library lines:$badlib"
+badflag=""
+for flag in --overlays --pickers --api-base-url; do
+  grep -q -- "scaffold hosts with $flag\$" "$A/build.gradle" || badflag="$badflag $flag(build.gradle)"
+  for s in keliver-new-production-host.sh keliver-new-ios-host.sh; do
+    grep -qE "^ +$flag\)" "$ROOT/scripts/$s" || badflag="$badflag $flag($s)"
+  done
+done
+[ -z "$badflag" ] && ok "each host flag beside them is an option of both host scaffolders" || bad "host flags:$badflag"
+# The back handler needs no line: the core group, already a dependency, has it.
+grep -q "BackHandler needs no line: core has dev\.keliver\.activity\.compose\.BackHandler" "$A/build.gradle" \
+  && [ -f "$ROOT/keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/activity/compose/BackHandler.kt" ] \
+  && ok "build.gradle says BackHandler is in core, and it is" || bad "the BackHandler note"
+
 H="$A/src/jsMain/kotlin/screens/home.kt"
 P="$A/src/jsMain/kotlin/logic/HomePresenter.kt"
 if grep -q "^fun HomeScreen(b: HomeScreenBindings)" "$H" && grep -q "^interface HomeScreenBindings" "$H" \

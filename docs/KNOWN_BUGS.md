@@ -1459,12 +1459,11 @@ first; the platform commands keep their order among themselves only. Workaround:
 default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
 defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
 
-### U44. `SecureTextField` does not exist, and `PasswordVisualTransformation(mask)` is an error — OPEN, ROW MS4-17e (found 2026-12-05, MS4-17d)
+### U44. `SecureTextField` did not exist, and `PasswordVisualTransformation(mask)` was an error — FIXED (found 2026-12-05)
 
-A password on a `TextFieldState` needs `SecureTextField`/`OutlinedSecureTextField` (a `TextObfuscationMode` mirror and a
-`Char`), which are not generated: the `TextFieldState` overloads take no `visualTransformation`. Use a `String` field
-with `PasswordVisualTransformation()`. A custom mask (`PasswordVisualTransformation('*')`) is an error overload that
-says so: a `Char` does not cross in a call record yet. Planned as MS4-17e (0.5.x, additive).
+`SecureTextField` and `OutlinedSecureTextField` are generated, with `textObfuscationMode` and
+`textObfuscationCharacter`, and `PasswordVisualTransformation('*')` takes a mask. Their `labelPosition`,
+`inputTransformation` and `onTextLayout` are still not supported: leave them out.
 
 ### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — NOT OURS: the same difference exists between two identical NATIVE panels (investigated 2026-12-15; found 2026-12-05, MS4-20b)
 
@@ -3986,6 +3985,13 @@ imports. Annotated text in the value: a debug host throws, a release host report
 **Was:** Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
+
+### U91. A `Slider` or `draggable` whose handler is slower than the finger falls further and further behind — OPEN (seen 2026-12-25 on an emulator with an artificial 300 ms per event; not measured at normal speed)
+Every move of the finger that changes the value is an event to the app, and the app handles every one of them, in order (design §26: "nothing is coalesced"). While the handler is quicker than the moves arrive, nothing shows. When it is
+slower, the events queue without limit: with 300 ms added to each, the thumb had not moved 14 s after a 1.5 s drag. Compose merges the moves of a frame, so a native app with the same slow handler is jerky but never far behind.
+**Not measured:** whether a real app meets it. Still to do: drag a slider with no added delay on a slow phone (the A12) and see whether the thumb falls behind.
+**The fix, not built:** it is in the runtime inside the app's bundle only, so a later bundle brings it with no new host. The app's side queues incoming events and handles them in a task posted behind the calls already waiting; of consecutive events of the
+same widget and the same value event it keeps the last (for `draggable` it adds up the deltas), never across another event and never for a text field. It is the same place as U87's fix (`FastGuestProtocolAdapter.sendEvent`): build both together.
 
 ### U87. A text an app clears and then handles queued keystrokes before it draws comes back, for good — OPEN (older than U76: `main` has it too; found 2026-12-24, review of PR #585)
 A chat clears its text on Send, and a keystroke typed right after Send reaches the app's thread **after the Send and before the app's next frame**. A text event carries the whole text the field had
