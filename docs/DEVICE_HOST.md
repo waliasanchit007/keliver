@@ -445,8 +445,9 @@ What the swap does and does not promise:
   guest when a back gesture starts, where the finger is (at most one waiting progress call, always the
   newest) and whether it was given up; the press stays what it was. It is declared as `keliver.backGesture@1`,
   written for Android 14 and later (older versions send the press alone) and for iOS, tested but **not yet seen
-  on a device**, and no 0.5.0 guest uses it. It is there because a bundle cannot add it to a host that is already installed: with it, a later bundle can draw the screen
-  beneath as the finger moves. Neither the app's code nor the host's adds anything for it.
+  on a device**, and no 0.5.0 guest uses it. It is there because a bundle cannot
+  add it to a host that is already installed: with it, a later bundle can draw the screen beneath as the
+  finger moves. Neither the app's code nor the host's adds anything for it.
 
 Set it with `keliver.startPolicy` in `gradle.properties` (Android; `KeliverConfig(startPolicy = …)`
 in code) or `START_POLICY` in `HostConfig.kt` (iOS), to `network-first`, `parallel` or
