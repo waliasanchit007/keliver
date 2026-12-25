@@ -294,6 +294,14 @@ class CanvasCorpusTest {
     next.setInt(null, 1)
   }
 
+  /**
+   * A `ScrollState`'s id is random (two guests of one host must not share a state), so the same screen sent twice carries two. Each id
+   * a scroll report names becomes its place in the message, wherever it is sent.
+   */
+  private fun withoutScrollStateIds(wire: String): String =
+    Regex("\"stateId\":\"(-?\\d+)\"").findAll(wire).map { it.groupValues[1] }.distinct().toList()
+      .foldIndexed(wire) { i, text, id -> text.replace(Regex("(?<![\\d-])" + Regex.escape(id) + "(?!\\d)"), "#$i").replace("ss$id", "ss#$i") }
+
   private fun run(s: Sample): Outcome {
     val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true)
       ?: return Outcome(s, "RawCode", null).also { reported["${s.file}:${s.function}"] = listOf("not read by the recognizer") }
@@ -306,7 +314,7 @@ class CanvasCorpusTest {
     resetPaddingHandles()
     val canvas = GuestWire { ComposeCanvas(rec.root, env) }
     val actual = try {
-      canvas.take()
+      withoutScrollStateIds(canvas.take())
     } finally {
       canvas.cancel()
     }
@@ -319,7 +327,7 @@ class CanvasCorpusTest {
     resetPaddingHandles()
     val compiled = GuestWire { call() }
     val expected = try {
-      compiled.take()
+      withoutScrollStateIds(compiled.take())
     } finally {
       compiled.cancel()
     }
