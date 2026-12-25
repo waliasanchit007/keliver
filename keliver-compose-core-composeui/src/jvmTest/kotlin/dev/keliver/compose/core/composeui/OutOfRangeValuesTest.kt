@@ -111,6 +111,11 @@ class OutOfRangeValuesTest {
         Text("a", Modifier.paddingFromBaseline(top = 1e30f.sp, bottom = 1e30f.sp))
       }
     },
+    "a huge negative sp distance from a baseline in a scroll" to {
+      Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("a", Modifier.paddingFromBaseline(top = (-1e30f).sp, bottom = (-1e30f).sp))
+      }
+    },
     "a negative content padding" to { LazyColumn(contentPadding = PaddingValues((-4).dp)) { item { Text("a") } } },
     "no items in a flow row" to { FlowRow(maxItemsInEachRow = 0) { Text("a") } },
     "a zero weight" to { Row { Box(Modifier.weight(0f).size(4.dp)) } },

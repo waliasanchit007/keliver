@@ -173,7 +173,10 @@ private const val MAX_BASELINE_DISTANCE = 100_000f
 @RedwoodCodegenApi
 public fun Dp.asBaselineDistance(): Dp = if (value > MAX_BASELINE_DISTANCE) Dp(MAX_BASELINE_DISTANCE) else this
 
-/** The same in text units. Compose throws while it lays out on an `em`, which has no size outside a text: left out, and reported once. */
+/**
+ * The same in text units, and in both directions: Compose refuses no negative one, and a huge negative one overflows into a huge
+ * padding. Compose throws while it lays out on an `em`, which has no size outside a text: left out, and reported once.
+ */
 @RedwoodCodegenApi
 public fun TextUnit.asBaselineDistance(): TextUnit = when {
   isEm -> {
@@ -181,6 +184,7 @@ public fun TextUnit.asBaselineDistance(): TextUnit = when {
     TextUnit.Unspecified
   }
   isSp && value > MAX_BASELINE_DISTANCE -> MAX_BASELINE_DISTANCE.sp
+  isSp && value < -MAX_BASELINE_DISTANCE -> (-MAX_BASELINE_DISTANCE).sp
   else -> this
 }
 
@@ -195,7 +199,7 @@ public fun K_Color.toCompose(): Color {
 @Composable
 private fun resolveColor(name: String): Color {
   if (name == "LocalContentColor") return LocalContentColor.current
-  if (!name.startsWith("colorScheme.")) return defaultsColor(name) ?: Color.Unspecified
+  if (!name.startsWith("colorScheme.")) return defaultsColor(name) ?: unknownName("colour $name", Color.Unspecified)
   val s = MaterialTheme.colorScheme
   return when (name.removePrefix("colorScheme.")) {
     "primary" -> s.primary
@@ -234,7 +238,7 @@ private fun resolveColor(name: String): Color {
     "surfaceContainerLow" -> s.surfaceContainerLow
     "surfaceContainerLowest" -> s.surfaceContainerLowest
     "surfaceDim" -> s.surfaceDim
-    else -> Color.Unspecified
+    else -> unknownName("colour $name", Color.Unspecified)
   }
 }
 
@@ -251,7 +255,7 @@ public fun K_Shape.toCompose(): Shape = when (this) {
   is K_CutCornerShape -> CutCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
   // A reference is a CornerBasedShape too (MS4-14d), so it comes first: its own corners are the guest's READ of the theme, not a shape to build.
   is K_ShapeReference -> if (!name.startsWith("shapes.")) {
-    defaultsShape(name) ?: RectangleShape // a generated `*Defaults` shape (`ButtonDefaults.shape`)
+    defaultsShape(name) ?: unknownName("shape $name", RectangleShape) // a generated `*Defaults` shape (`ButtonDefaults.shape`)
   } else {
     MaterialTheme.shapes.let { s ->
       when (name.removePrefix("shapes.")) {
@@ -260,7 +264,7 @@ public fun K_Shape.toCompose(): Shape = when (this) {
         "medium" -> s.medium
         "large" -> s.large
         "extraLarge" -> s.extraLarge
-        else -> RectangleShape
+        else -> unknownName("shape $name", RectangleShape)
       }
     }
   }
@@ -291,7 +295,7 @@ public fun K_TextStyle.toCompose(): TextStyle {
         "labelLarge" -> t.labelLarge
         "labelMedium" -> t.labelMedium
         "labelSmall" -> t.labelSmall
-        else -> TextStyle.Default
+        else -> unknownName("text style $r", TextStyle.Default)
       }
     }
   }
