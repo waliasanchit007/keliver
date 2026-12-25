@@ -179,6 +179,22 @@ class HandWrittenMemberNumbersTest {
   )
 
   @Test
+  fun interactionBits() = assertEquals(
+    mapOf<String, Any?>("PRESSED" to 1, "FOCUSED" to 2, "HOVERED" to 4, "DRAGGED" to 8),
+    constants(dev.keliver.compose.foundation.interaction.InteractionBits),
+  )
+
+  /** The host's viewport report (`first`, `last`, `offset`): an offset of -1 is a predicted viewport, which moves no position. */
+  @Test
+  fun lazyViewport() {
+    val state = dev.keliver.compose.foundation.lazy.LazyListState()
+    state.onHostViewport(3, 9, 12)
+    assertEquals(listOf(3, 12), listOf(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset))
+    state.onHostViewport(5, 11, -1)
+    assertEquals(listOf(3, 12), listOf(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset))
+  }
+
+  @Test
   fun scrollBy() = assertEquals(
     mapOf<String, Any?>("SCROLL_BY" to 100_001, "ANIMATE_SCROLL_BY" to 100_002),
     constants(ScrollByMembers),

@@ -254,6 +254,38 @@ expect_refused "a move out of a frozen lock is refused" "widgets/W is on the bas
 put core "$(owned 3 "$W" '')"
 expect_refused "a removed frozen flag is refused" "frozen is on the base and not in the head"
 
+# 12. The released wire strings. Before the base has a copy there is nothing to compare; the freeze's new copy
+# must hold every live line; once the base has it, its lines are final in the copy and in the live file.
+put core "$(owned 3 "$W" '"frozen":true,')"
+S="$R/keliver-compose-core-composeui/src/jvmTest/resources/released"; mkdir -p "$S"
+A='{"name":"a","wire":"1"}'; B='{"name":"b","wire":"2"}'; C='{"name":"c","wire":"3"}'
+strings(){ local f="$S/$1"; shift; printf '%s\n' "$@" > "$f"; }
+strings released-strings.jsonl "$A" "$B"
+git -C "$R" add -A; git -C "$R" commit -q -m strings
+BASE="$(git -C "$R" rev-parse HEAD)"
+strings released-strings.jsonl '{"name":"a","wire":"9"}'
+expect_pass "before the base has a copy, a changed string passes"
+strings released-strings.jsonl "$A" "$B"
+: > "$S/released-strings-0.5.0.jsonl"
+expect_refused "an empty new copy is refused" "a new copy must hold every line"
+strings released-strings-0.5.0.jsonl "$A"
+expect_refused "a short new copy is refused" "1 missing: b"
+strings released-strings-0.5.0.jsonl "$A" "$B"
+expect_pass "a full new copy passes"
+git -C "$R" add -A; git -C "$R" commit -q -m frozen-strings
+BASE="$(git -C "$R" rev-parse HEAD)"
+strings released-strings.jsonl "$A" "$B" "$C"
+expect_pass "a line added after the freeze passes"
+strings released-strings.jsonl "$A" '{"name":"b","wire":"9"}'
+strings released-strings-0.5.0.jsonl "$A" '{"name":"b","wire":"9"}'
+expect_refused "a line changed in the live file and the copy is refused" "changed or removed since the base's released-strings-0.5.0.jsonl: b"
+strings released-strings.jsonl "$A"
+strings released-strings-0.5.0.jsonl "$A" "$B"
+expect_refused "a line removed from the live file is refused" "released/released-strings.jsonl: released strings changed or removed"
+strings released-strings.jsonl "$A" "$B"
+rm "$S/released-strings-0.5.0.jsonl"
+expect_refused "a removed copy is refused" "released/released-strings-0.5.0.jsonl: released strings changed or removed"
+
 echo "keliver-lock-levels-check-selftest: $pass passed, $fail failed"
 rm -rf "$RUN"
 [[ $fail -eq 0 ]]
