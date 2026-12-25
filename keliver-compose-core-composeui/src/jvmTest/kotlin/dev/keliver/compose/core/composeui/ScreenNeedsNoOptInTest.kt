@@ -193,6 +193,66 @@ class ScreenNeedsNoOptInTest {
     """,
   )
 
+  /** An app's own theme file, as Android Studio's template writes it, and a screen under it. */
+  @Test fun theme() = compiles(
+    """
+    import androidx.compose.runtime.Composable
+    import dev.keliver.compose.foundation.background
+    import dev.keliver.compose.foundation.isSystemInDarkTheme
+    import dev.keliver.compose.foundation.layout.Column
+    import dev.keliver.compose.foundation.layout.padding
+    import dev.keliver.compose.foundation.shape.CutCornerShape
+    import dev.keliver.compose.foundation.shape.RoundedCornerShape
+    import dev.keliver.compose.material3.Button
+    import dev.keliver.compose.material3.ButtonDefaults
+    import dev.keliver.compose.material3.Card
+    import dev.keliver.compose.material3.LocalTextStyle
+    import dev.keliver.compose.material3.MaterialTheme
+    import dev.keliver.compose.material3.Shapes
+    import dev.keliver.compose.material3.Text
+    import dev.keliver.compose.material3.Typography
+    import dev.keliver.compose.material3.darkColorScheme
+    import dev.keliver.compose.material3.lightColorScheme
+    import dev.keliver.compose.ui.Modifier
+    import dev.keliver.compose.ui.graphics.Color
+    import dev.keliver.compose.ui.text.TextStyle
+    import dev.keliver.compose.ui.text.font.FontFamily
+    import dev.keliver.compose.ui.text.font.FontWeight
+    import dev.keliver.compose.ui.unit.dp
+    import dev.keliver.compose.ui.unit.sp
+
+    private val Light = lightColorScheme(primary = Color(0xFF6650A4), secondary = Color(0xFF625B71))
+    private val Dark = darkColorScheme(primary = Color(0xFFD0BCFF))
+
+    val AppTypography = Typography(
+      bodyLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.5.sp,
+      ),
+      titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp),
+    )
+    val AppShapes = Shapes(small = RoundedCornerShape(4.dp), medium = CutCornerShape(8.dp), large = RoundedCornerShape(topStart = 16.dp))
+
+    @Composable fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
+      MaterialTheme(colorScheme = if (darkTheme) Dark else Light, typography = AppTypography, shapes = AppShapes, content = content)
+
+    @Composable fun Themed() = AppTheme {
+      Column(Modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(8.dp)) {
+        Text("Title", style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.primary))
+        Text("Body", style = LocalTextStyle.current.merge(TextStyle(fontWeight = FontWeight.Medium)))
+        Card(shape = MaterialTheme.shapes.medium) { Text("Card") }
+        Button({}, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) { Text("Go") }
+      }
+      MaterialTheme(typography = MaterialTheme.typography.copy(bodyLarge = TextStyle(fontSize = 18.sp)), shapes = AppShapes.copy(small = CutCornerShape(2.dp))) {
+        Text("Inner")
+      }
+    }
+    """,
+  )
+
   @Test fun semantics() = compiles(
     """
     import dev.keliver.compose.ui.Modifier
