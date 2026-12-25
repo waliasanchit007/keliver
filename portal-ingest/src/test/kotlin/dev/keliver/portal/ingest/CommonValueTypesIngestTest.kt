@@ -22,6 +22,7 @@ import dev.keliver.portal.ingest.ComposeFixtures.raws
 import dev.keliver.portal.ingest.ComposeFixtures.widgets
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import org.jetbrains.kotlin.psi.KtExpression
 
@@ -94,6 +95,19 @@ class CommonValueTypesIngestTest {
     assertTrue(ComposeValues.read(expr("painterResource(1)"), ComposeValues.PAINTER) is ComposeValues.Read.No)
     assertTrue(ComposeValues.read(expr("rememberVectorPainter(icon)"), ComposeValues.PAINTER) is ComposeValues.Read.No)
     assertTrue(ComposeValues.read(expr("ColorFilter.tint(Color.Red, BlendMode.Multiply)"), ComposeValues.COLOR_FILTER) is ComposeValues.Read.No)
+  }
+
+  @Test fun anAppsOwnIconIsNotReadAndTheReasonSaysWhereItIsDrawn() {
+    for ((code, type) in listOf(
+      "Bookmark" to ComposeValues.IMAGE_VECTOR,
+      "AppIcons.Bookmark" to ComposeValues.IMAGE_VECTOR,
+      "rememberVectorPainter(AppIcons.Bookmark)" to ComposeValues.PAINTER,
+      "rememberVectorPainter(image = Bookmark)" to ComposeValues.PAINTER,
+    )) {
+      val read = ComposeValues.read(expr(code), type)
+      assertTrue(read is ComposeValues.Read.No && "Bookmark` is not one of `Icons`" in read.why && "on the device" in read.why, "$code: $read")
+    }
+    assertFailsWith<IllegalArgumentException> { ComposeValues.spell(ComposeValues.IMAGE_VECTOR, """{"s":[24],"n":"Home","p":[]}""") }
   }
 
   @Test fun aFadeAndATweenReadAndSpellBack() {

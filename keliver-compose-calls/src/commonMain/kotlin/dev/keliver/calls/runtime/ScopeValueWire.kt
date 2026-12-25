@@ -27,6 +27,7 @@ import dev.keliver.calls.compose.ui.graphics.BlendMode as BlendModeRecord
 import dev.keliver.calls.compose.ui.graphics.Brush as BrushRecord
 import dev.keliver.calls.compose.ui.graphics.ColorFilter as ColorFilterRecord
 import dev.keliver.calls.compose.ui.graphics.PathEffect as PathEffectRecord
+import dev.keliver.calls.compose.ui.graphics.PathFillType as PathFillTypeRecord
 import dev.keliver.calls.compose.ui.graphics.RectangleShape as RectangleShapeRecord
 import dev.keliver.calls.compose.ui.graphics.Shape as ShapeRecord
 import dev.keliver.calls.compose.ui.graphics.SolidColor as SolidColorRecord
@@ -49,6 +50,7 @@ import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.graphics.ColorFilter
 import dev.keliver.compose.ui.graphics.PathEffect
 import dev.keliver.compose.ui.graphics.PathEffectCodec
+import dev.keliver.compose.ui.graphics.PathFillType
 import dev.keliver.compose.ui.graphics.Shape
 import dev.keliver.compose.ui.graphics.ShapeCodec
 import dev.keliver.compose.ui.graphics.ShapeReference
@@ -133,6 +135,12 @@ private fun strokeJoinRecord(v: StrokeJoin): StrokeJoinRecord = when (v) {
   StrokeJoin.Bevel -> StrokeJoinRecord.Bevel
   else -> refuse("a StrokeJoin of value ${v.value}", "it is not Miter, Round or Bevel")
 }
+
+internal fun pathFillTypeWire(v: PathFillType): JsonElement = when (v) {
+  PathFillType.NonZero -> PathFillTypeRecord.NonZero
+  PathFillType.EvenOdd -> PathFillTypeRecord.EvenOdd
+  else -> refuse("a PathFillType of value ${v.value}", "it is not NonZero or EvenOdd")
+}.call.toJson()
 
 private fun tileModeRecord(v: TileMode): TileModeRecord = when (v) {
   TileMode.Clamp -> TileModeRecord.Clamp

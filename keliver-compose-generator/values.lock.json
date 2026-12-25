@@ -6965,6 +6965,16 @@
         "1": "2039f77c47db5f8c4b329a99ce7ebbbf85a202149e4938f619e61f36e5b8ccd9"
       }
     },
+    "image-vector": {
+      "version": 1,
+      "versions": {
+        "1": 3
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/ui/graphics/vector/ImageVectorCodec.kt",
+      "goldens": {
+        "1": "f5a792e07edc87f3535cba93b3c4c7586424e004234c44184c38119353d2105f"
+      }
+    },
     "keyboard-actions": {
       "version": 1,
       "versions": {

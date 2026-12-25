@@ -75,7 +75,6 @@
     "androidx.compose.ui.graphics.CompositingStrategy",
     "androidx.compose.ui.graphics.LayerOutsets",
     "androidx.compose.ui.graphics.PaintingStyle",
-    "androidx.compose.ui.graphics.PathFillType",
     "androidx.compose.ui.graphics.PathOperation",
     "androidx.compose.ui.graphics.PointMode",
     "androidx.compose.ui.graphics.TransformOrigin",

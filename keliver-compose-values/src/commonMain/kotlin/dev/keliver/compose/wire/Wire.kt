@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -55,22 +56,41 @@ public abstract class JsonCodec<T>(name: String) : KSerializer<T> {
    */
   protected abstract fun harmless(): T
 
+  /** [harmless] for this [json], where what can be read of it decides which value is nearest. */
+  internal open fun harmlessFor(json: JsonElement): T = harmless()
+
   override fun serialize(encoder: Encoder, value: T) {
     (encoder as JsonEncoder).encodeJsonElement(toJson(value))
   }
 
   override fun deserialize(decoder: Decoder): T {
     val json = (decoder as JsonDecoder).decodeJsonElement()
-    return decodeOrElse(descriptor.serialName.removePrefix("dev.keliver.compose."), json, ::fromJson, ::harmless)
+    return decodeOrElse(descriptor.serialName.removePrefix("dev.keliver.compose."), json, ::fromJson) { harmlessFor(json) }
   }
 }
+
+/** A form this side knows but does not draw (an icon over the limits), with a [message] that says what is drawn instead. */
+internal class RefusedForm(override val message: String) : IllegalArgumentException(message)
 
 /** [read] on [json], or [instead] (reported once) when it cannot be read. */
 @OptIn(KeliverGeneratedApi::class)
 internal fun <T> decodeOrElse(what: String, json: JsonElement, read: (JsonElement) -> T, instead: () -> T): T = try {
   read(json)
+} catch (e: RefusedForm) {
+  WireMismatches.report(e.message)
+  instead()
 } catch (e: RuntimeException) {
   unknownForm("a $what form", instead())
+}
+
+/** This element as a float, or null when it is not a JSON number of a finite float (a quoted number is not one). */
+internal fun JsonElement.finiteFloatOrNull(): Float? {
+  val p = this as? JsonPrimitive ?: return null
+  if (p.isString) return null
+  val f = (p.doubleOrNull ?: return null).toFloat()
+  // Finite as a real Float, seen through its bits: on Kotlin/JS `toFloat()` alone keeps the double, so 1e39 would pass. The
+  // value itself is left as `toFloat()` gives it, so that what a guest wrote reads back equal.
+  return f.takeIf { Float.fromBits(f.toRawBits()).isFinite() }
 }
 
 /** A float from a JSON number, or NaN for the unspecified marker `"u"`. */

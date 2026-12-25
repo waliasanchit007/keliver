@@ -73,7 +73,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp as hostSp
 import dev.keliver.calls.compose.ui.graphics.Path
-import dev.keliver.calls.compose.ui.graphics.PathFillType
 import dev.keliver.calls.compose.ui.graphics.RecordingGraphicsLayerScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
@@ -88,6 +87,7 @@ import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorFilter
 import dev.keliver.compose.ui.graphics.PathEffect
+import dev.keliver.compose.ui.graphics.PathFillType
 import dev.keliver.compose.ui.graphics.Shadow
 import dev.keliver.compose.ui.graphics.ShapeReference
 import dev.keliver.compose.ui.graphics.SolidColor

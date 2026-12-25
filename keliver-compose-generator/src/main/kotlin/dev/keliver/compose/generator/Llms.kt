@@ -553,7 +553,11 @@ private fun StringBuilder.iconsBody(g: LlmsGroup) {
   append("${g.icons.size} icons, each a property of `Icons` as in Compose: `Icon(Icons.Filled.Home, contentDescription = null)`. ")
   append("Import the one you use: `import dev.keliver.compose.material.icons.Icons` and ")
   append("`import dev.keliver.compose.material.icons.filled.Home` (`...icons.automirrored.filled.ArrowBack` for an `AutoMirrored` one). ")
-  append("An icon not in this list is not in the app's host: ask for it to be added to the allowlist.\n\n")
+  append("An icon not in this list is not in the app's host: put its `ImageVector.Builder` file in the app, as in Compose, with its imports changed ")
+  append("(`androidx.compose.ui.graphics.vector.path` is `dev.keliver.compose.ui.graphics.vector.path`; `androidx.compose.ui.geometry.Offset` and the Compose runtime keep theirs), ")
+  append("or ask for it to be added to the allowlist. ")
+  append("Keep the built icon, as Compose's icon files do (`by lazy`, or `remember` in a composable): one built again at every recomposition writes its paths' text again each time. ")
+  append("An icon of the app's own is drawn on the device and in the compiled preview; the editor's canvas shows why it does not draw it.\n\n")
   append("## Icons\n\n")
   for (n in g.icons.sorted()) append("- `Icons.$n`\n")
   append('\n')
@@ -571,8 +575,11 @@ private fun unsupportedMatchers(input: LlmsInput): List<Regex> =
       (c["typeMessages"] as? JsonObject)?.keys.orEmpty()
   }.distinct().map { glob -> Regex(glob.split('*').joinToString(".*") { Regex.escape(it) } + "(\\..*)?") }
 
+/** Recorded types that no parameter takes any more, a value class of the same name having replaced each (design §54). */
+private val replacedRecords = setOf("androidx.compose.ui.graphics.PathFillType")
+
 private fun StringBuilder.valuesBody(g: LlmsGroup, input: LlmsInput) {
-  val all = (g.editor?.get("types") as? JsonObject)?.entries.orEmpty().sortedBy { it.key }
+  val all = (g.editor?.get("types") as? JsonObject)?.entries.orEmpty().filter { it.key !in replacedRecords }.sortedBy { it.key }
   // A type that Compose has but a group's config declares unsupported (`Indication`, `Flex*`) is not offered here, or this page
   // would say a screen may construct what the core page says does not compile.
   val unsupported = unsupportedMatchers(input)

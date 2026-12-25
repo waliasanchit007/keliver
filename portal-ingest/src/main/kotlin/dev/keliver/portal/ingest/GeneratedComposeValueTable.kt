@@ -507,7 +507,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.ui.graphics.CompositingStrategy" to "androidx.compose.ui.graphics.CompositingStrategy",
     "dev.keliver.compose.ui.graphics.LayerOutsets" to "androidx.compose.ui.graphics.LayerOutsets",
     "dev.keliver.compose.ui.graphics.PaintingStyle" to "androidx.compose.ui.graphics.PaintingStyle",
-    "dev.keliver.compose.ui.graphics.PathFillType" to "androidx.compose.ui.graphics.PathFillType",
     "dev.keliver.compose.ui.graphics.PathOperation" to "androidx.compose.ui.graphics.PathOperation",
     "dev.keliver.compose.ui.graphics.PointMode" to "androidx.compose.ui.graphics.PointMode",
     "dev.keliver.compose.ui.graphics.TransformOrigin" to "androidx.compose.ui.graphics.TransformOrigin",

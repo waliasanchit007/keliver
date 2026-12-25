@@ -181,7 +181,7 @@ read well in a protocol trace:
 | `Alignment` (+ `.Horizontal`, `.Vertical`) | biases `[h,v]` / `h` / `v` | named constants are biases, as in Compose |
 | `Arrangement` | `"start"`, `"sb"` (space between) …, `{"sp":8,"a":-1}` for `spacedBy` | a custom `Arrangement` is an error stub |
 | `PaddingValues` | `[s,t,e,b]`, `{"abs":[l,t,r,b]}` | |
-| `ImageVector` | `"Filled.Search"` (an icon from an included icon group) or path data | path-built vectors are Gate B |
+| `ImageVector` | `"Filled.Search"` (an icon from an included icon group), or an object with the paths of an app's own icon (§54) | |
 | `Painter` | `{"vec":…}`, `{"color":…}` | `painterResource` is an error stub |
 | `*Defaults.*()` factories (`ButtonDefaults.buttonColors(containerColor = …)`) | `{"call":"ButtonDefaults.buttonColors","args":{…}}` | one hand-written call-record codec; the factories themselves are generated like widgets, and the host calls the real factory |
 | Coil `model: Any?` | a URL string, or an `ImageRequest` call record (`data`, `crossfade`) | another runtime type is reported, not sent |
@@ -4842,9 +4842,9 @@ A second pass in the same test reads top-level and extension FUNCTIONS: `guest-f
 | Family (the other class) | Types | What a screen written with Compose's imports gets | Where the call record reaches a screen's signature | Compiles? | After the freeze |
 |---|---|---|---|---|---|
 | **ONE class by adoption** (hand-written class, the generator uses it for the calls) | `TextRange`, `TextFieldValue` (45.2), **`AnnotatedString`** (this item) | the one class | none: the record class is gone | yes | done |
-| **ONE class by alias** (the stub is gone, the call record is named by Compose's name) | `ContentDataType`, `CollectionInfo`, `CollectionItemInfo`, `InputTextSuggestionState`, `LiveRegionMode`, `ProgressBarRangeInfo`, `ClipOp`, `CompositingStrategy`, `LayerOutsets`, `PaintingStyle`, `PathFillType`, `PathOperation`, `PointMode`, `TransformOrigin`, `VertexMode` (+ the 12 aliased before) | the alias | the semantics, graphicsLayer and draw members take them | yes (`semantics { liveRegion = LiveRegionMode.Polite }`, `transformOrigin = TransformOrigin(0.5f, 0f)` did not) | done |
+| **ONE class by alias** (the stub is gone, the call record is named by Compose's name) | `ContentDataType`, `CollectionInfo`, `CollectionItemInfo`, `InputTextSuggestionState`, `LiveRegionMode`, `ProgressBarRangeInfo`, `ClipOp`, `CompositingStrategy`, `LayerOutsets`, `PaintingStyle`, `PathOperation`, `PointMode`, `TransformOrigin`, `VertexMode` (+ the 12 aliased before; `PathFillType` was one until §54) | the alias | the semantics, graphicsLayer and draw members take them | yes (`semantics { liveRegion = LiveRegionMode.Polite }`, `transformOrigin = TransformOrigin(0.5f, 0f)` did not) | done |
 | **stub** (81): an ERROR stub beside the call record | `Path`, `PathEffect`, `RenderEffect`, `BlurEffect`, `OffsetEffect`, `Shader`, `Matrix`, `ColorMatrix`, `GraphicsLayerScope`, the `Flex*`/`Grid*` layout family, `Constraints`, `DpOffset`/`DpSize`/`DpRect`/`IntRect`/`Velocity`, `Float*Spec`, `DragHandle*`, … (the list file has all) | a compile error that says why (a stub is `@Deprecated(ERROR)` with the reason) | `Path`, `PathEffect`, `RenderEffect`, `Matrix`, `GraphicsLayerScope` are in the draw and graphicsLayer members; the rest are only in call-record signatures | **no** for a screen that names one of these | **additive**: an alias replaces the stub (config, as the 15 above); a stub is outside the dumps, so nothing that compiles changes. (Exception: a stub that is a PROPERTY type or a parameter of a defaulted member follows the rule of the values row.) |
-| **values** (84): a real class in keliver-compose-values beside the call record | `Brush`, `ColorFilter`, `BlendMode`, `Shape` (+ `RoundedCornerShape`, `CutCornerShape`, `CornerSize`), `DrawStyle`, `Stroke`, `StrokeCap`, `TextStyle`, `TextOverflow`, `SpanStyle`, `ParagraphStyle`, `Alignment`, `ContentScale`, the 23 `*Colors`/`*Elevation`, `ColorScheme`, `Typography`, `Shapes`, `IntOffset`, `IntSize`, the text `style/` and `font/` families, the animation specs, `DrawScope` (a constants-only placeholder) | the values class, which the widget parameters take | **`DrawScope`'s members** (`drawRect(brush: calls.Brush, style: calls.DrawStyle, colorFilter, blendMode)`, `drawText(style: calls.TextStyle, overflow)`), `graphicsLayer`'s `shape`, `blendMode`, `colorFilter`, and `semantics { shape }`; nothing else (the `*Colors` and the rest are in call-record signatures only) | yes for a widget parameter; **no** for `drawRect(brush = Brush.verticalGradient(…))`, `drawRect(style = Stroke(2f))`, `semantics { shape = RoundedCornerShape(8.dp) }`, and for `fun DrawScope.helper()` called inside a `drawBehind {}` | **a break if the member types change after the freeze, and NOT additive as "added overloads"**: see "Why added overloads are wrong" below. **DECIDED (maintainer, 2026-12-23): the members take the values classes BEFORE the freeze** (branch `feat/drawing-compose-types`, stacked on this one) |
+| **values** (84, and `PathFillType` since §54: an icon's paths hold it, and `Path.fillType` takes that class and records its call, as `StrokeCap` does; it costs a record class no screen meets): a real class in keliver-compose-values beside the call record | `Brush`, `ColorFilter`, `BlendMode`, `Shape` (+ `RoundedCornerShape`, `CutCornerShape`, `CornerSize`), `DrawStyle`, `Stroke`, `StrokeCap`, `TextStyle`, `TextOverflow`, `SpanStyle`, `ParagraphStyle`, `Alignment`, `ContentScale`, the 23 `*Colors`/`*Elevation`, `ColorScheme`, `Typography`, `Shapes`, `IntOffset`, `IntSize`, the text `style/` and `font/` families, the animation specs, `DrawScope` (a constants-only placeholder) | the values class, which the widget parameters take | **`DrawScope`'s members** (`drawRect(brush: calls.Brush, style: calls.DrawStyle, colorFilter, blendMode)`, `drawText(style: calls.TextStyle, overflow)`), `graphicsLayer`'s `shape`, `blendMode`, `colorFilter`, and `semantics { shape }`; nothing else (the `*Colors` and the rest are in call-record signatures only) | yes for a widget parameter; **no** for `drawRect(brush = Brush.verticalGradient(…))`, `drawRect(style = Stroke(2f))`, `semantics { shape = RoundedCornerShape(8.dp) }`, and for `fun DrawScope.helper()` called inside a `drawBehind {}` | **a break if the member types change after the freeze, and NOT additive as "added overloads"**: see "Why added overloads are wrong" below. **DECIDED (maintainer, 2026-12-23): the members take the values classes BEFORE the freeze** (branch `feat/drawing-compose-types`, stacked on this one) |
 | **core-compose** (9): a real hand-written class in core-compose (`Indication` is the values module's since §46) | `FlowRowOverflow`, `FlowColumnOverflow`, `WindowInsets`, `KeyboardActions`, `TextAutoSize`, `DrawerValue`, `SnackbarResult`, `SwipeToDismissBoxValue`, `WideNavigationRailValue` | the core class, which the widget parameters take | none | yes | harmless: no signature takes the record; the record class stays public API (see "what to decide") |
 | **overlays** (1) | `SheetValue` | the overlays module's class | none | yes | as above |
 
@@ -5368,3 +5368,46 @@ What an ordinary screen writes and the guest lacked, though nothing new has to c
 | `BottomAppBarDefaults.bottomAppBarFabColor` and its siblings | the host resolves a member by the names it was built with | hours: a config entry, but only a host built with it resolves the name |
 | `TextMeasurer.measure` | the answer is synchronous | not possible; `drawText` and `onSizeChanged` cover the usual cases |
 | `onKeyEvent`, `onPreviewKeyEvent` | the handler answers at once whether it took the key | a described list of keys to take, about 1 day; a core level |
+
+## 54. An app's own icons (`feat/own-icons`)
+
+An icon file exported from Figma, Android Studio or an SVG converter (`ImageVector.Builder(…).apply { path { … } }.build()`)
+compiles in a guest with its imports changed, and the host draws it with Compose's own renderer. Built before the freeze because
+a host must know the form to draw it.
+
+1. **Guest types (keliver-compose-values, Compose 1.12's names, parameters, defaults and order):** `ImageVector.Builder`
+   (`addPath`, `addGroup`, `clearGroup`, `build`), the `path` and `group` extensions, `PathBuilder`, `PathNode`, `PathData`,
+   `PathParser`, `addPathNodes`, `EmptyPath`, the `Default…` constants, `VectorNode`, `VectorGroup`, `VectorPath`, `PathFillType`,
+   `materialIcon`, `materialPath`, and `rememberVectorPainter(image)`. `Icon`, `Image` and every parameter of type `ImageVector` or
+   `Painter` take the result. The parser reads what Compose's reads, broken text included (`OwnIconParityTest`: a table and 20,000
+   random strings).
+2. **The wire (`ImageVectorCodec`, form `image-vector` v2).** An icon of a host's group stays its name, byte for byte. An own icon is
+   an object: `{"s":[24],"n":"Home","p":["M10 20v-6h4v6l5.5-.25z"]}`. What has Compose's default is left out, a path filled with
+   plain black is its SVG text and nothing else, and numbers have the fewest digits that read back as the same float.
+3. **The host (`OwnIcons`, core-composeui)** hands each path's text to Compose's own parser and builds Compose's `ImageVector` once
+   per icon, colours and tint; the newest 128 icons (and 500,000 characters of paths) are kept. Rows that draw one icon share one
+   vector, so Compose's own vector cache works too. Colours of the theme inside an icon are resolved in the composition.
+4. **Nothing throws in a frame.** An icon over a limit (1,000 paths and groups, groups 32 deep, 100,000 characters of paths,
+   1,000 gradient colours, 0.1 to 4,096 dp), with a number that is none, or with a path that is no path is the host's placeholder
+   (`Icons.Filled.Info`) and one report with the icon's name (an icon with none: the start of what it says) and the reason.
+   So is a key or a value this version does not know, on the icon, a group, a path or a brush: a released host cannot be patched, and a
+   newer guest's icon must not be drawn as something else in silence.
+   Every number of a gradient is finite (`null` stays infinity), since a platform's gradient can throw while it draws, outside any
+   catch. That holds for every brush on the wire, not only an icon's: elsewhere such a brush is transparent, with one report.
+5. **Same-source proof (`OwnIconsTest`):** five exported shapes (a plain fill; strokes with a cap and join; two paths with alpha and an
+   even-odd hole; groups with a rotation, a pivot, a scale and a clip; gradients with `autoMirror`), as they are, tinted, faded, through a
+   painter, with a tint of their own and in the theme's colours: 0 differing pixels against Compose, left to right, right to left
+   and at density 2.625.
+
+**What it costs (`OwnIconParityTest` measures it).** On the wire the five shapes are 94 (a plain fill), 182 (strokes), 184 (two paths), 347
+(groups and a clip) and 373 characters (gradients). An icon crosses with each element that draws it, when the element is made or its
+icon changes; a recomposition that builds an equal icon sends nothing. 200 rows with the plain icon are 18,800 characters in all, and a lazy
+list sends only the rows it holds. A detailed icon costs its path's length per row; a table of icons sent once would save that and needs a new
+form, so it waits for a screen that needs it.
+
+**Not in a guest, and how the author learns it.** The content form of `rememberVectorPainter` (`@Composable VectorScope`, a vector
+composed by the app) is a compile error with the reason. So is `rememberAnimatedVectorPainter`; `AnimatedImageVector` is not declared,
+so its import does not resolve. Reading `root` of an icon of the host's (`Icons.Filled.Home.root`) throws with the reason:
+its paths are in the host. The editor's canvas does not draw an own icon, since Kotlin code of the app's makes it: the element stays
+as code with that reason, and the device and the compiled preview draw it.
+**What an app author must write that Compose does not have: nothing.**
