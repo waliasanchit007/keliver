@@ -50,6 +50,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `AnimationResult` — class
 - `AnimationSpec` — interface; property
 - `AnimationSpecWire` — class
+- `AnimationState` — class
 - `AnimationVector` — class
 - `AnimationVector1D` — class
 - `AnimationVector2D` — class
@@ -150,7 +151,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `LazyListLayoutInfo` — interface
 - `LazyListState` — class
 - `LazyListStateWire` — class
-- `ScrollCommand` — class
 - `layoutInfoToJson` — function
 - `rememberLazyListState` — function
 
