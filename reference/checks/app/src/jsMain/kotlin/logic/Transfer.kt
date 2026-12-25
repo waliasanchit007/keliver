@@ -58,6 +58,19 @@ suspend fun postCheck(web: Web, mib: Int): TransferResult = attempt("post $mib M
 }
 
 /**
+ * [parts] posts of 1 MiB, one after the other, because HostHttp reports nothing while one request runs: [sent] is told the
+ * count after each good one, and the first bad one ends it.
+ */
+suspend fun uploadCheck(web: Web, parts: Int, sent: (Int) -> Unit): TransferResult {
+  for (part in 1..parts) {
+    val result = postCheck(web, 1)
+    if (result.verdict != Verdict.PASS) return TransferResult(Verdict.FAIL, "part $part of $parts, ${result.text}")
+    sent(part)
+  }
+  return TransferResult(Verdict.PASS, "upload $parts MiB: the server has every part whole")
+}
+
+/**
  * How long the server is asked to hold the "timeout" request: longer than any limit of the hosts, which are at most 30 s
  * without progress and 60 s for a whole call.
  */

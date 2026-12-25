@@ -38,7 +38,10 @@ import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-/** Publish v2, leave the app and come back: the label reads v2, and the focused field still takes text. */
+/**
+ * Publish v2, leave the app and come back: the menu reads v2. An update starts clean, so the text typed here is gone; this
+ * screen, opened again, takes text as before.
+ */
 @Composable
 fun SwapScreen() {
   var text by rememberSaveable { mutableStateOf("") }
@@ -53,7 +56,10 @@ fun SwapScreen() {
       label = { Text("Focused field") },
     )
     Text("Field holds: $text")
-    Text("Look: after v2 the label reads v2 with no blank frame, and the field shows the text above and takes more.")
+    Text(
+      "Look: after v2 you come back to the menu, which reads v2, with no blank frame: an update starts clean. " +
+        "Open Swap again: the label reads v2 and the field takes text.",
+    )
   }
 }
 

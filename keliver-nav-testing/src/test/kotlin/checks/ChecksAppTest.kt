@@ -19,6 +19,7 @@ package checks
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.snapshots.Snapshot
 import checks.logic.ChecksEnv
 import checks.logic.Crc32
@@ -46,6 +47,7 @@ import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.testing.GuestNode
 import dev.keliver.nav.testing.TreeFolder
+import dev.keliver.nav.testing.throughTheHost
 import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
@@ -72,6 +74,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -110,8 +113,9 @@ class ChecksAppTest {
   @Test fun theMenuIsInTheSheetsOrder() {
     assertEquals(
       listOf(
-        "Scroll: Plain", "Scroll: Reports", "Scroll: Reports, slow guest", "Drag and slider", "List", "Http", "Typing",
-        "Swap", "Sheets and tabs", "Close", "Links", "Platform",
+        "Scroll: Plain", "Scroll: Reports", "Scroll: Reports, slow guest", "Drag and slider", "List", "Http",
+        "Upload with progress", "Typing", "Typing: values", "Swap", "Sheets and tabs", "Windows", "Back", "Sections",
+        "Themes", "Icons and pictures", "Links", "Platform", "Survives a kill", "Close",
       ),
       MENU.map { it.first },
     )
@@ -139,13 +143,8 @@ class ChecksAppTest {
       assertShows("Step 1, $chat: look, the field must show only what you typed after Send; the app holds \"you\".")
     }
     assertTrue(stalls.isNotEmpty(), "the slow app's field did not block")
-    type("Phone", "9876543210")
-    assertShows("Step 6, 9876543210: look, the field must read 98765-43210; the app holds \"98765-43210\".")
     type("Digits, filtering", "12a3")
     assertShows("Step 7, type 12a3: look, the field must read 123; the app holds \"123\".")
-    type("Digits, refusing", "1234")
-    type("Digits, refusing", "12a34")
-    assertShows("Step 11, type 12a34: look, the field must read 1234; the app holds \"1234\".")
     type("Upper case", "hello")
     assertShows("Type hello: look, the field must read HELLO; the app holds \"HELLO\".")
     type("At most 10", "abcdefghij")
@@ -181,12 +180,8 @@ class ChecksAppTest {
     click("Send StateFlow")
     type("Chat StateFlow", "helloyou")
     assertShows("Step 1, StateFlow: FAIL.")
-    type("Phone", "987654320")
-    assertShows("Step 6, 9876543210: FAIL.")
     type("Digits, filtering", "1223")
     assertShows("Step 7, type 12a3: FAIL.")
-    type("Digits, refusing", "11234")
-    assertShows("Step 11, type 12a34: FAIL.")
     type("Upper case", "hhello")
     assertShows("Type hello: FAIL.")
     type("At most 10", "abcdefghik")
@@ -205,6 +200,107 @@ class ChecksAppTest {
     assertShows("Step 10, type then tap outside: FAIL.")
     focus("Validated on leaving", true)
     assertShows("Step 10, type then tap outside: look, ")
+  }
+
+  /** The steps that need the caret, with a TextFieldValue: the app's formatting keeps it after the same digits. */
+  @Test fun typingValuesKeepTheCaretAndSayWhatToCompare() = guest {
+    click("Typing: values")
+    typeValue("Chat value", "hello")
+    click("Send value")
+    typeValue("Chat value", "you")
+    assertShows("Step 1, value: look, the field must show only what you typed after Send; the app holds \"you\".")
+    typeValue("Step 6, phone", "9876543210")
+    assertShows("Step 6, 9876543210: look, the field must read 98765-43210 with the caret at the end; the app holds \"98765-43210\".")
+    typeValue("Step 11, refusing", "1234")
+    typeValue("Step 11, refusing", "12a34")
+    assertShows("Step 11, type 12a34: look, the field must read 1234; the app holds \"1234\".")
+    // Two digits before the caret, a letter between them; then seven, across the dash.
+    typeValue("Step 12, caret in the middle", "9a87654", caret = 3)
+    assertEquals("98765-4" to 2, fieldValue("Step 12, caret in the middle"))
+    typeValue("Step 12, caret in the middle", "98765439", caret = 7)
+    assertEquals("98765-439" to 8, fieldValue("Step 12, caret in the middle"))
+    assertNoPass()
+  }
+
+  @Test fun typingValuesThatHoldTheWrongTextFail() = guest {
+    click("Typing: values")
+    typeValue("Chat value", "helo")
+    click("Send value")
+    assertShows("Step 1, value: FAIL.")
+    click("Clear value")
+    assertShows("Step 1, value: look, ")
+    typeValue("Step 6, phone", "987654320")
+    assertShows("Step 6, 9876543210: FAIL.")
+    typeValue("Step 11, refusing", "11234")
+    assertShows("Step 11, type 12a34: FAIL.")
+  }
+
+  @Test fun theDialogsFieldWritesIntoTheDialogOnly() = guest {
+    click("Windows")
+    type("Behind the dialog", "x")
+    click("Open a Dialog")
+    type("In the dialog", "abc")
+    assertShows("Field in a dialog: look, the keyboard must write into the dialog only; behind holds \"x\", the dialog holds \"abc\".")
+    type("Behind the dialog", "xa")
+    assertShows("Field in a dialog: FAIL.")
+    click("Close the dialog")
+    click("Open the menu")
+    click("Second choice")
+    assertShows("Picked: Second choice")
+  }
+
+  @Test fun backGoesOneScreenAtATimeAndSaysWhatItLeftOpen() = guest {
+    click("Back")
+    click("Go deeper")
+    click("Go deeper")
+    assertShows("Back, screen 3 of 3")
+    assertShows("Last back: look, nothing yet.")
+    back()
+    assertShows("Back, screen 2 of 3")
+    assertShows("Last back: look, screen 3 left.")
+    // A back that takes the screen and leaves its dialog: what the host's must never do.
+    click("Back dialog")
+    nav.pop()
+    runFor(10, 100)
+    assertShows("Back, screen 1 of 3")
+    assertShows("Last back: FAIL: screen 2 left with its dialog open")
+  }
+
+  @Test fun theUploadCountsItsParts() = guest {
+    click("Upload with progress")
+    click("Upload 8 MiB")
+    runFor(40, 20)
+    assertShows("8 of 8 parts sent")
+    assertShows("PASS: upload 8 MiB")
+  }
+
+  @Test fun anUploadPartThatArrivesWrongFails() = guest(web = FakeWeb(corrupt = true)) {
+    click("Upload with progress")
+    click("Upload 8 MiB")
+    runFor(10, 20)
+    assertShows("0 of 8 parts sent")
+    assertShows("FAIL: part 1 of 8, post 1 MiB: status 200")
+  }
+
+  /** The system ended the process: the host kept text, and a new guest is given it back. */
+  @Test fun theScreenAndWhatItSavedComeBackAfterTheProcessWasEnded() = runTest {
+    val first = ChecksGuest(this, canClose = true, FakeWeb(), SaveableStateRegistry(null) { true })
+    first.click("Survives a kill")
+    first.click("Second")
+    first.type("Kept text", "milk")
+    first.click("Count up")
+    first.assertShows("Kept: 1, not kept: 1")
+    val saved = throughTheHost(first.registry!!.performSave())
+    first.close()
+    assertEquals(emptyList<Throwable>(), first.uncaught)
+
+    val second = ChecksGuest(this, canClose = true, FakeWeb(), SaveableStateRegistry(saved) { true })
+    assertEquals<List<Route>>(listOf(Route.Menu, Route.Survives), second.nav.backstack)
+    second.assertShows("Tab: Second")
+    second.assertShows("milk")
+    second.assertShows("Kept: 1, not kept: 0")
+    second.close()
+    assertEquals(emptyList<Throwable>(), second.uncaught)
   }
 
   @Test fun theSlowSwitchBlocksOnEveryChange() = guest {
@@ -467,7 +563,13 @@ private class FakeWeb(
   }
 }
 
-private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: Web) {
+private class ChecksGuest(
+  private val scope: TestScope,
+  canClose: Boolean,
+  web: Web,
+  /** What outlives the guest; null where a test does not look. */
+  val registry: SaveableStateRegistry? = null,
+) {
   val stalls = mutableListOf<Long>()
   var closes = 0
   val uncaught = mutableListOf<Throwable>()
@@ -493,7 +595,7 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
         }
       }
     },
-    saveableStateRegistry = null,
+    saveableStateRegistry = registry,
     uiConfigurations = MutableStateFlow(UiConfiguration()),
   )
   private val folder = TreeFolder()
@@ -549,7 +651,7 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
   private fun JsonElement.strings(): List<String> = when (this) {
     is JsonPrimitive -> if (isString) listOf(content) else emptyList()
     is JsonObject -> values.flatMap { it.strings() }
-    is kotlinx.serialization.json.JsonArray -> flatMap { it.strings() }
+    is JsonArray -> flatMap { it.strings() }
   }
 
   /** Every text on the screen on top. */
@@ -615,6 +717,18 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
   fun set(label: String, value: JsonElement) = fire(label, listOf(value))
 
   fun type(field: String, value: String) = fire(field, listOf(JsonPrimitive(value)))
+
+  /** A `TextFieldValue` field's report: the text, the selection and no composition. */
+  fun typeValue(field: String, text: String, caret: Int = text.length) =
+    set(field, JsonArray(listOf(JsonPrimitive(text), JsonPrimitive(caret), JsonPrimitive(caret), JsonPrimitive(-1), JsonPrimitive(-1))))
+
+  /** The text and caret the app last sent that field. */
+  fun fieldValue(field: String): Pair<String, Int> {
+    val value = holding(field).flatMap { it.descendants() }
+      .firstNotNullOfOrNull { n -> n.properties.values.filterIsInstance<JsonArray>().firstOrNull { it.size >= 3 } }
+      ?: fail("no value near \"$field\"")
+    return (value[0] as JsonPrimitive).content to (value[2] as JsonPrimitive).content.toInt()
+  }
 
   /** The host's report of a field's focus: the state's word (bit 0: focused), then the callback's handle. */
   fun focus(field: String, focused: Boolean) {

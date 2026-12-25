@@ -16,6 +16,9 @@
 package dev.keliver.nav.testing
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.EventTag
@@ -32,6 +35,7 @@ import dev.keliver.treehouse.TreehouseUi
 import dev.keliver.treehouse.ZiplineTreehouseUi
 import dev.keliver.treehouse.asZiplineTreehouseUi
 import dev.keliver.ui.UiConfiguration
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 
@@ -43,6 +47,29 @@ internal fun savingGuest(restored: StateSnapshot?, content: @Composable () -> Un
   }
   val lifecycle = StandardAppLifecycle(KeliverComposeProtocolWidgetSystemFactory, Json, UInt.MAX_VALUE).also { it.start(NoFrames) }
   return screen.asZiplineTreehouseUi(lifecycle).also { it.start(Host(restored)) }
+}
+
+/**
+ * [values], as a guest's saved state registry held them, after the trip to the host and back: a rotation, or the system
+ * ending the process. The host keeps text only.
+ */
+internal fun throughTheHost(values: Map<String, List<Any?>>): Map<String, List<Any?>> {
+  val saving = registryGuest(null) { registry ->
+    for ((key, list) in values) for (value in list) registry.registerProvider(key) { value }
+  }
+  val snapshot = checkNotNull(saving.snapshotState())
+  saving.close()
+  assertEquals(emptyList(), snapshot.notSaved)
+  val read = mutableMapOf<String, List<Any?>>()
+  registryGuest(snapshot) { registry ->
+    for ((key, list) in values) read[key] = list.map { registry.consumeRestored(key) }
+  }.close()
+  return read
+}
+
+private fun registryGuest(restored: StateSnapshot?, use: (SaveableStateRegistry) -> Unit) = savingGuest(restored) {
+  val registry = LocalSaveableStateRegistry.current!!
+  remember(registry) { registry.also(use) }
 }
 
 private class Host(override val stateSnapshot: StateSnapshot?) : ZiplineTreehouseUi.Host {

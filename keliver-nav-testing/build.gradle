@@ -14,6 +14,8 @@ redwoodBuild {
 }
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+// The check app's routes are @Serializable, so that its screens survive the end of the process.
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 dependencies {
   api projects.keliverNav

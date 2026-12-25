@@ -12,7 +12,6 @@ import checks.logic.SLOW_MILLIS
 import checks.logic.blurVerdict
 import checks.logic.chatVerdict
 import checks.logic.fieldVerdict
-import checks.logic.formatPhone
 import checks.logic.tagVerdict
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
@@ -33,12 +32,11 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.focus.onFocusChanged
 import dev.keliver.compose.ui.platform.LocalFocusManager
 import dev.keliver.compose.ui.text.input.ImeAction
-import dev.keliver.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * The typing script of the sheet (steps 1-12 of PR #585's script; the TextFieldValue field waits for that pull request).
- * No line here says PASS: what a field shows, only the person sees.
+ * The typing script of the sheet (steps 1-12 of PR #585's script) with a String field; steps 6, 11 and 12, which need the
+ * caret, are on "Typing: values". No line here says PASS: what a field shows, only the person sees.
  */
 @Composable
 fun TypingScreen() {
@@ -51,7 +49,6 @@ fun TypingScreen() {
       FlowChat()
       SlowChat()
       HorizontalDivider()
-      PhoneField()
       DigitsFields()
       CaseAndCapFields()
       LongField()
@@ -190,28 +187,9 @@ private fun FieldLine(label: String, expected: String, held: String, ignoreCase:
 }
 
 @Composable
-private fun PhoneField() {
-  val state = LocalChecks.current
-  var digits by rememberSaveable { mutableStateOf("") }
-  TextField(
-    value = formatPhone(digits),
-    onValueChange = {
-      state.work()
-      digits = it.filter(Char::isDigit).take(10)
-    },
-    modifier = Modifier.fillMaxWidth(),
-    label = { Text("Phone") },
-    singleLine = true,
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-  )
-  FieldLine("Step 6, 9876543210", formatPhone("9876543210"), formatPhone(digits))
-}
-
-@Composable
 private fun DigitsFields() {
   val state = LocalChecks.current
   var filtered by rememberSaveable { mutableStateOf("") }
-  var refused by rememberSaveable { mutableStateOf("") }
   TextField(
     value = filtered,
     onValueChange = {
@@ -222,16 +200,6 @@ private fun DigitsFields() {
     label = { Text("Digits, filtering") },
   )
   FieldLine("Step 7, type 12a3", "123", filtered)
-  TextField(
-    value = refused,
-    onValueChange = {
-      state.work()
-      if (it.all(Char::isDigit)) refused = it
-    },
-    modifier = Modifier.fillMaxWidth(),
-    label = { Text("Digits, refusing") },
-  )
-  FieldLine("Step 11, type 12a34", "1234", refused)
 }
 
 @Composable

@@ -21,7 +21,6 @@ import checks.logic.ChecksEnv
 import checks.logic.FrameStats
 import checks.logic.SLOW_MILLIS
 import checks.logic.Verdict
-import dev.keliver.compose.BackHandler
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.fillMaxSize
@@ -48,40 +47,61 @@ import dev.keliver.nav.KeliverNavKinds
 import dev.keliver.nav.LocalKeliverNavDefaults
 import dev.keliver.nav.core.CoreKeliverNavFrame
 import dev.keliver.nav.rememberKeliverNavController
+import kotlinx.serialization.Serializable
 
-/** The screens: one per row of the phone sheet. */
+/**
+ * The screens: one per row of the phone sheet. Serializable, so that the screens opened survive what saved state survives:
+ * a rotation and the system ending the process.
+ */
+@Serializable
 sealed interface Route {
-  data object Menu : Route
+  @Serializable data object Menu : Route
 
-  data object Typing : Route
+  @Serializable data object Typing : Route
 
-  data object ScrollPlain : Route
+  @Serializable data object Values : Route
 
-  data object ScrollReports : Route
+  @Serializable data object ScrollPlain : Route
 
-  data object ScrollSlow : Route
+  @Serializable data object ScrollReports : Route
 
-  data class Row(val n: Int) : Route
+  @Serializable data object ScrollSlow : Route
 
-  data object Drag : Route
+  @Serializable data class Row(val n: Int) : Route
 
-  data object Items : Route
+  @Serializable data object Drag : Route
 
-  data class Item(val n: Int) : Route
+  @Serializable data object Items : Route
 
-  data class SlowItem(val n: Int) : Route
+  @Serializable data class Item(val n: Int) : Route
 
-  data object Http : Route
+  @Serializable data class SlowItem(val n: Int) : Route
 
-  data object Swap : Route
+  @Serializable data object Http : Route
 
-  data object Sheets : Route
+  @Serializable data object Upload : Route
 
-  data object Close : Route
+  @Serializable data object Swap : Route
 
-  data object Links : Route
+  @Serializable data object Sheets : Route
 
-  data object Platform : Route
+  @Serializable data object Windows : Route
+
+  @Serializable data class Back(val level: Int) : Route
+
+  @Serializable data object Sections : Route
+
+  @Serializable data object Themes : Route
+
+  @Serializable data object Icons : Route
+
+  @Serializable data object Close : Route
+
+  @Serializable data object Links : Route
+
+  @Serializable data object Platform : Route
+
+  @Serializable data object Survives : Route
 }
 
 /** The menu's entries, in the order the sheet walks them (README.md). The test opens each. */
@@ -92,21 +112,27 @@ val MENU: List<Pair<String, Route>> = listOf(
   "Drag and slider" to Route.Drag,
   "List" to Route.Items,
   "Http" to Route.Http,
+  "Upload with progress" to Route.Upload,
   "Typing" to Route.Typing,
+  "Typing: values" to Route.Values,
   "Swap" to Route.Swap,
   "Sheets and tabs" to Route.Sheets,
-  "Close" to Route.Close,
+  "Windows" to Route.Windows,
+  "Back" to Route.Back(1),
+  "Sections" to Route.Sections,
+  "Themes" to Route.Themes,
+  "Icons and pictures" to Route.Icons,
   "Links" to Route.Links,
   "Platform" to Route.Platform,
+  "Survives a kill" to Route.Survives,
+  "Close" to Route.Close,
 )
 
-/** Rows of the sheet that need an API not in main yet. The ordinary Compose for them is in `reference/checks/waiting/`. */
+/** What the sheet cannot check yet. */
 val WAITING: List<String> = listOf(
-  "TextFieldValue chat, and a phone field that keeps its caret: waits for #585",
-  "Dialog and Popup (ui.window): waits for #601",
-  "Scroll positions reported as Compose reports them: waits for #580 (Reports shows what main reports)",
-  "Right-to-left on one screen (LocalLayoutDirection): no pull request yet",
-  "The screen and its text back after the process was killed: waits for #596",
+  "A snackbar of your own layout: waits for #622",
+  "A search bar's input field: waits for #622",
+  "An app's own VisualTransformation: not in 0.5.0",
 )
 
 /** What all the screens share: the "Slow" switch, what was tapped last, and the device's capabilities. */
@@ -117,6 +143,9 @@ class ChecksState(val env: ChecksEnv) {
   var lastRow by mutableIntStateOf(-1)
   var itemOpens by mutableIntStateOf(0)
   var listIndexAtOpen by mutableIntStateOf(-1)
+
+  /** What the Back screens last saw. */
+  var lastBack by mutableStateOf("nothing yet")
 
   /** The "Slow" switch: call it where the app's own work would be. */
   fun work() {
@@ -134,27 +163,22 @@ fun ChecksApp(env: ChecksEnv, onNavigator: (KeliverNavController<Route>) -> Unit
   val state = remember { ChecksState(env) }
   val nav = rememberKeliverNavController<Route>(Route.Menu)
   var slow by rememberSaveable { mutableStateOf(false) }
-  // The screen on top, by its menu name: a swap (a new bundle) starts the composition again, and this opens it again.
-  var open by rememberSaveable { mutableStateOf("") }
   onNavigator(nav)
   LaunchedEffect(Unit) {
     state.slow = slow
-    MENU.firstOrNull { it.first == open }?.let { nav.navigate(it.second) }
-    snapshotFlow { MENU.firstOrNull { it.second == nav.current }?.first ?: if (nav.current == Route.Menu) "" else null }
-      .collect { if (it != null) open = it }
+    snapshotFlow { state.slow }.collect { slow = it }
   }
-  LaunchedEffect(Unit) { snapshotFlow { state.slow }.collect { slow = it } }
-  // Before the host, so that a screen's own BackHandler, registered later, wins.
-  BackHandler(enabled = nav.canPop) { nav.pop() }
   CompositionLocalProvider(
     LocalChecks provides state,
     LocalNav provides nav,
     LocalKeliverNavDefaults provides NavDefaults,
   ) {
+    // The host pops on back by itself.
     KeliverNavHost(nav, kinds = KeliverNavKinds(SlowItemKind)) { route ->
       when (route) {
         Route.Menu -> MenuScreen()
         Route.Typing -> TypingScreen()
+        Route.Values -> TextFieldValueScreen()
         Route.ScrollPlain -> ScrollPlainScreen()
         Route.ScrollReports -> ScrollReportsScreen(slow = false)
         Route.ScrollSlow -> ScrollReportsScreen(slow = true)
@@ -164,11 +188,18 @@ fun ChecksApp(env: ChecksEnv, onNavigator: (KeliverNavController<Route>) -> Unit
         is Route.Item -> ItemScreen(route.n)
         is Route.SlowItem -> SlowItemKind.Destination(route)
         Route.Http -> HttpScreen()
+        Route.Upload -> UploadScreen()
         Route.Swap -> SwapScreen()
         Route.Sheets -> SheetsScreen()
+        Route.Windows -> WindowsScreen()
+        is Route.Back -> BackScreen(route.level)
+        Route.Sections -> SectionsScreen()
+        Route.Themes -> ThemesScreen()
+        Route.Icons -> IconsScreen()
         Route.Close -> CloseScreen()
         Route.Links -> LinksScreen()
         Route.Platform -> PlatformScreen()
+        Route.Survives -> SurvivesScreen()
       }
     }
   }
