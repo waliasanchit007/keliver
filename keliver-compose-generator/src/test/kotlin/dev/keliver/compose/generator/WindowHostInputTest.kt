@@ -111,14 +111,8 @@ class WindowHostInputTest {
     assertTrue(configs.map { it.name }.containsAll(listOf("core.json", "material3-overlays.json", "material3-pickers.json")), "${configs.map { it.name }}")
     val overrides = configs.flatMap { loadConfig(it).defaultOverrides }
       .filter { "onDismissRequest" in it.substringBefore('=') || "Picker" in it.substringBefore('=') }
-    assertEquals(listOf("androidx.compose.material3.DropdownMenu", "androidx.compose.material3.ModalBottomSheet"), overrides.map { it.substringBefore('(') })
-    val (menu, sheet) = overrides.map { parseDefaultOverride(it.substringAfter('=')) }
-    assertTrue(menu.hostOmits, "$menu")
-    // The sheet's override is for the guest's text (it has no `ModalBottomSheetDefaults.properties`); the host's is Compose's own, read here.
-    val api = ApiReader(System.getProperty("keliver.composeApi").split(File.pathSeparator).map(::File))
-    val src = SourceReader(System.getProperty("keliver.composeSources").split(File.pathSeparator).map(::File))
-    val compose = api.find(overrides[1].substringBefore('#')).also(src::complete).params.single { it.name == "properties" }.defaultText
-    assertEquals("androidx.compose.material3.$compose", sheet.host)
+    assertEquals(listOf("androidx.compose.material3.DropdownMenu"), overrides.map { it.substringBefore('(') })
+    for (o in overrides) assertTrue(parseDefaultOverride(o.substringAfter('=')).hostOmits, o)
   }
 
   /** The config's `windows` list is the rule's other half: a declaration without an `onDismissRequest` that is a window anyway. */

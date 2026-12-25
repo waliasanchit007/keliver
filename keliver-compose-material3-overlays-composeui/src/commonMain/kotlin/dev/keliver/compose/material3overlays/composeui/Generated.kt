@@ -10,6 +10,7 @@ import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.PlainTooltip as OnScopePlainTooltip
 import androidx.compose.material3.RichTooltip as OnScopeRichTooltip
 import androidx.compose.material3.SearchBarDefaults
@@ -94,7 +95,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
       val contentWindowInsets = (p_contentWindowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toInsetsLambda() ?: dev.keliver.compose.core.composeui.insetsDefault({ BottomSheetDefaults.windowInsets })
-      val properties = (p_properties as dev.keliver.compose.material3.ModalBottomSheetProperties?)?.toCompose() ?: androidx.compose.material3.ModalBottomSheetDefaults.properties
+      val properties = (p_properties as dev.keliver.compose.material3.ModalBottomSheetProperties?)?.toCompose() ?: ModalBottomSheetProperties()
       RegisterHostSheetMotion(sheetState)
       GeneratedWindow(p_windowBack) {
       when {
