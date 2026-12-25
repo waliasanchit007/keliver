@@ -80,19 +80,22 @@ import kotlinx.coroutines.test.runTest
  * The seeds are fixed: a failure names its session and frame, and [play] with that session alone repeats it.
  *
  * Some of these scenes are too much for Compose itself: its runtime (1.12.2) throws "Compose Runtime internal error" as it moves the
- * content, with the plain tree of [NativeSide]. There is nothing to compare from there on, so the session ends.
+ * content, with the plain tree of [NativeSide]. There is nothing to compare from there on, so the session ends; the test prints each such
+ * session with what was thrown, and anything else thrown on that side is this test's own fault and fails it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RandomMovesTest {
   @Test fun theHostsTreeIsComposesAndNothingLeaks() = runTest(timeout = 5.minutes) {
     val sessions = 3000
-    val whole = (0 until sessions).count { play(it) }
-    println("RandomMovesTest: $whole of $sessions sessions to the end, Compose itself failed in the others")
-    assertTrue(whole > sessions * 9 / 10, "Compose itself failed in ${sessions - whole} sessions")
+    val failures = (0 until sessions).mapNotNull { session -> play(session)?.let { "session $session: $it" } }
+    println("RandomMovesTest: Compose itself failed in ${failures.size} of $sessions sessions")
+    failures.forEach(::println)
+    // 9 with Compose 1.12.2. The seeds are fixed, so only another Compose or another scene changes the number.
+    assertTrue(failures.size <= 15, failures.joinToString("\n", prefix = "Compose itself failed in ${failures.size} sessions:\n"))
   }
 
-  /** Whether the session ran to its end: Compose itself did not fail. */
-  private suspend fun TestScope.play(session: Int): Boolean {
+  /** Null when the session ran to its end, or the frame in which Compose itself failed, with what it threw. */
+  private suspend fun TestScope.play(session: Int): String? {
     val random = Random(session)
     val scene = Scene(random)
     repeat(random.nextInt(8)) { scene.edit() }
@@ -106,7 +109,10 @@ class RandomMovesTest {
           repeat(random.nextInt(1, 5)) { scene.edit() }
           Snapshot.sendApplyNotifications()
         }
-        if (!native.frame()) return false
+        native.frame()?.let { thrown ->
+          if (!thrown.isComposesOwn()) throw AssertionError("session $session, frame $frame: not Compose's own error; from $before to $scene", thrown)
+          return "frame $frame, ${thrown::class.simpleName}: ${thrown.message?.lineSequence()?.first()}"
+        }
         try {
           guest.frame()
         } catch (e: IllegalStateException) {
@@ -119,12 +125,14 @@ class RandomMovesTest {
         assertEquals(alive, guest.idsTheHostKnows(), "session $session, frame $frame: ids alive on the host, $tree")
         assertEquals(alive, guest.idsTheGuestKnows(), "session $session, frame $frame: ids alive in the guest, $tree")
       }
-      return true
+      return null
     } finally {
       native.close()
       guest.close()
     }
   }
+
+  private fun Throwable.isComposesOwn(): Boolean = message.orEmpty().startsWith("Compose Runtime internal error")
 
   /** A list of siblings, with or without `key(…)`. [version] is what a composition of them reads. */
   private class Slot(val keyed: Boolean) {
@@ -324,7 +332,7 @@ class RandomMovesTest {
     private val composition = Composition(NativeApplier(root), recomposer)
     private val content = Content(scene, NativeUi)
     private var time = 0L
-    private var failed = false
+    private var failure: Throwable? = null
 
     init {
       scope.backgroundScope.launch(clock) {
@@ -332,21 +340,20 @@ class RandomMovesTest {
           recomposer.runRecomposeAndApplyChanges()
         } catch (e: CancellationException) {
           throw e
-        } catch (_: Throwable) {
-          // An IllegalStateException, or what reading its broken table throws.
-          failed = true
+        } catch (e: Throwable) {
+          failure = e
         }
       }
       composition.setContent { content.Show() }
     }
 
-    /** Runs one frame. False when Compose itself fails in it. */
-    fun frame(): Boolean {
+    /** Runs one frame, and returns what was thrown in it. */
+    fun frame(): Throwable? {
       scope.runCurrent()
       time += 16_000_000L
       clock.sendFrame(time)
       scope.runCurrent()
-      return !failed
+      return failure
     }
 
     fun tree(): String = root.toString()
@@ -354,7 +361,7 @@ class RandomMovesTest {
     fun close() {
       recomposer.cancel()
       // Once Compose has failed, its table can be too broken to dispose of.
-      if (!failed) composition.dispose()
+      if (failure == null) composition.dispose()
     }
   }
 
