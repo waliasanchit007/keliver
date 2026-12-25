@@ -986,7 +986,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   [ -n "$PHL" ] && cmp -s "$PHL/src/line-0.5/android-res/values/keliver_strings.xml" "$APPF/host-android/src/main/res/values/keliver_strings.xml" \
     && grep -q 'stringResource(R.string.keliver_loading)' "${KF%/*}/KeliverPlatformFrames.kt" \
     && [ "$(grep -c 'loadingLabel = platformLoadingLabel(),' "$KF")" = 2 ] \
-    && grep -q '{frameAccessibilityKey(contrast, bold)}"$' "${KF%/*}/KeliverPlatformFrames.kt" \
+    && grep -q ';${frameAccessibilityKey(contrast, bold)};' "${KF%/*}/KeliverPlatformFrames.kt" \
     && grep -q 'KeliverSwapContent(front, back) { app, hidden ->' "$KS" \
     && grep -q 'else MessageScreen(platformLoadingLabel(), null)$' "$KS" \
     && grep -q "implementation 'dev.keliver:keliver-widget-composeui:$v'" "$HF" \
