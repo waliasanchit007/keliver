@@ -121,6 +121,11 @@ class Config(
   /** MS4-07: declarations the desktop jars lack (Android-only) that still fail with a message. */
   val extraStubs: List<ExtraStub> = emptyList(),
   /**
+   * Design §58: classes (fully qualified, `*` as in [stubMessages]) a screen makes with a `*Defaults` factory and not with Compose's
+   * constructor (`androidx.compose.material3.*Colors`): the constructor is an error stub that names this group's factories.
+   */
+  val factoryOnly: List<String> = emptyList(),
+  /**
    * MS4-43 (G2): host-owned state classes the group exposes as remote objects, each `fq` or
    * `fq#<remember function>` (the factory defaults to `remember<Name>`). RemoteObjectEmit.kt.
    */

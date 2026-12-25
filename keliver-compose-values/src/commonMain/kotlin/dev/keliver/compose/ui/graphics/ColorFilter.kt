@@ -19,6 +19,7 @@ package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.KeliverErrorStub
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.Place
@@ -47,6 +48,22 @@ public class ColorFilter internal constructor(public val color: Color, public va
   public companion object {
     @Stable
     public fun tint(color: Color, blendMode: BlendMode = BlendMode.SrcIn): ColorFilter = ColorFilter(color, blendMode)
+
+    /** Not available: the guest's colour filter is a tint. */
+    @KeliverErrorStub
+    @Deprecated(
+      "Keliver: not yet: the guest's colour filter is a tint, not a colour matrix. Use ColorFilter.tint(color, blendMode), or draw a colour over the content with a BlendMode (BlendMode.Saturation with a grey makes it grey).",
+      level = DeprecationLevel.ERROR,
+    )
+    public fun colorMatrix(colorMatrix: Any?): Nothing = error("ColorFilter.colorMatrix is not available")
+
+    /** Not available: the guest's colour filter is a tint. */
+    @KeliverErrorStub
+    @Deprecated(
+      "Keliver: not yet: the guest's colour filter is a tint, not a lighting filter. Use ColorFilter.tint(multiply, BlendMode.Modulate) for the multiply part, and draw the add part over the content with BlendMode.Plus.",
+      level = DeprecationLevel.ERROR,
+    )
+    public fun lighting(multiply: Any?, add: Any?): Nothing = error("ColorFilter.lighting is not available")
   }
 }
 

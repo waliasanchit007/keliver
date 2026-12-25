@@ -6,6 +6,7 @@
   "windowInsets": true,
   "interactionSources": true,
   "guestFileSuffix": "Overlays",
+  "factoryOnly": ["androidx.compose.material3.*Colors"],
   "declarations": [
     "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)",
     "androidx.compose.material3.BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)",

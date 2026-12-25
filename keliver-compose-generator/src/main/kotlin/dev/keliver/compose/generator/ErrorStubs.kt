@@ -22,11 +22,13 @@ import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmProperty
 import kotlin.metadata.KmType
+import kotlin.metadata.Modality
 import kotlin.metadata.Visibility
 import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isNullable
 import kotlin.metadata.jvm.signature
 import kotlin.metadata.kind
+import kotlin.metadata.modality
 import kotlin.metadata.visibility
 
 /** One curated message: it applies to a declaration that [match]es by name, or names one of [types] in its signature. */
@@ -63,6 +65,9 @@ class ExtraStub(
  * - A top-level property becomes an `Any?` property; a top-level class, interface or object an empty
  *   one (with Compose's type parameters), unless the guest already declares that name.
  * - The members of a generated scope interface that are not generated become member stubs.
+ * - Design §58: a public constructor becomes a function of the class's name where its message says what to write instead: that of a
+ *   stubbed class with a curated message (`GenericShape { … }`), and that of a class the guest makes with a `*Defaults` factory
+ *   only (`ButtonColors(…)`, [Config.factoryOnly]).
  *
  * The message comes from the config's curated list (by name, or by a type in the signature), else it
  * is the generic "not generated yet" text naming the declaration's category.
@@ -89,6 +94,8 @@ class ErrorStubs(
   private val overloadsOf: Set<String> = emptySet(),
   /** MS4-50: `pkg|name|parameters` of the remote objects' guest factories; a stub with exactly these would be their twin. */
   private val remoteFactories: Set<String> = emptySet(),
+  /** §58: Compose class (fully qualified) → this group's `*Defaults` factories that make one (`ButtonDefaults.buttonColors`). */
+  private val factories: Map<String, List<String>> = emptyMap(),
 ) {
   /** One stub's text and the class of its message, for the counts. */
   class Stub(
@@ -363,6 +370,35 @@ class ErrorStubs(
     return Stub(mirrorPackage(pkg), simple, render(msg, decl), kind, msg)
   }
 
+  /**
+   * §58: the public constructors of [c] as functions of its name, with Compose's parameter names. Without them a call fails on the
+   * class stub's private constructor, or on the guest's own one that takes something else, with an error about arguments and not
+   * [msg]. A constructor with no parameters is skipped: it would be the class stub's own constructor's twin.
+   */
+  private fun constructorStubs(fq: String, c: KmClass, msg: String, kind: String): List<Stub> {
+    if (c.kind != ClassKind.CLASS || c.modality == Modality.ABSTRACT || c.modality == Modality.SEALED) return emptyList()
+    val pkg = packageOf(fq)
+    val simple = fq.removePrefix("$pkg.")
+    val jvm = index.jvmName(fq)
+    return c.constructors.filter { isPublic(it.visibility) && !index.isHidden(jvm, it) && it.valueParameters.isNotEmpty() }.map { ctor ->
+      val params = ctor.valueParameters.joinToString(", ") { p ->
+        if (p.varargElementType != null) "vararg ${id(p.name)}: Any?" else "${id(p.name)}: Any?" + if (p.declaresDefaultValue) " = null" else ""
+      }
+      val erased = "$simple(${ctor.valueParameters.joinToString(",") { if (it.varargElementType != null) "vararg" else "Any?" }})"
+      Stub(mirrorPackage(pkg), simple, render(msg, "public fun ${id(simple)}($params): Nothing = ${body()}"), kind, msg, erased)
+    }
+  }
+
+  private val factoryOnly = config.factoryOnly.map(::globToRegex)
+
+  /** §58: `ButtonColors(…)` and its like: the message names the factories the guest has (two at most). */
+  private fun factoryOnlyStubs(): List<Stub> = factories.toSortedMap().filterKeys { fq -> factoryOnly.any { it.matches(fq) } }.flatMap { (fq, names) ->
+    val c = index.classes[fq] ?: return@flatMap emptyList()
+    val calls = names.distinct().take(2).joinToString(" or ") { "$it(…)" }
+    val msg = "Keliver: a `${fq.substringAfterLast('.')}` is made by the component's defaults, from the theme the host draws with. Use $calls, and name the colours you change."
+    constructorStubs(fq, c, msg, "curated")
+  }
+
   private fun isPublic(v: Visibility) = v == Visibility.PUBLIC
 
   /** Compose's experimental marker (`ExperimentalLayoutApi`), which the guest writes as a marker and not as a stub ([markers]). */
@@ -430,9 +466,12 @@ class ErrorStubs(
       for ((fq, c) in classes.toSortedMap()) {
         val simple = fq.removePrefix("$pkg.")
         if (simple in taken || simple in sibling || isOptInMarker(simple, c)) continue
-        add(classStub(fq, c))
+        val stub = classStub(fq, c)
+        add(stub)
+        if (stub.kind != "generic") constructorStubs(fq, c, stub.message, stub.kind).forEach(::add)
       }
     }
+    factoryOnlyStubs().forEach(::add)
     for (key in overloadsOf.sorted()) {
       val pkg = key.substringBefore('|')
       val name = key.substringAfter('|')

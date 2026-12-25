@@ -528,10 +528,11 @@ private fun shortName(fq: String): String {
 
 private fun StringBuilder.unsupportedSection(g: LlmsGroup, catalog: Set<String>) {
   val config = g.config ?: return
-  class Item(val names: List<String>, val message: String, val kind: String)
+  // [overloads]: the config says the guest has the name and only some of its overloads are stubs (`RoundedCornerShape(8f)`).
+  class Item(val names: List<String>, val message: String, val kind: String, val overloads: Boolean = false)
   val items = mutableListOf<Item>()
   for (s in config.objs("stubMessages")) {
-    items += Item(s.arr("match").map { shortName(it.jsonPrimitive.content) }, s.getValue("message").jsonPrimitive.content, s.str("kind") ?: "curated")
+    items += Item(s.arr("match").map { shortName(it.jsonPrimitive.content) }, s.getValue("message").jsonPrimitive.content, s.str("kind") ?: "curated", s.bool("overloads"))
   }
   for (s in config.objs("extraStubs")) items += Item(listOf(shortName(s.getValue("name").jsonPrimitive.content)), s.getValue("message").jsonPrimitive.content, "never")
   for (s in config.objs("errors")) {
@@ -549,7 +550,7 @@ private fun StringBuilder.unsupportedSection(g: LlmsGroup, catalog: Set<String>)
     // A stub for one overload of a name the group also generates (Slider's SliderState overload) is not "Slider is not
     // supported": it says so. Identical lines (two configs naming the same stub) are written once.
     val lines = ofKind.sortedWith(compareBy({ it.names.firstOrNull() ?: "" }, { it.message })).map { i ->
-      val names = i.names.distinct().sorted().joinToString(", ") { if (it in catalog) "other overloads of `$it`" else "`$it`" }
+      val names = i.names.distinct().sorted().joinToString(", ") { if (i.overloads || it in catalog) "other overloads of `$it`" else "`$it`" }
       "- $names: ${i.message.replace(Regex("\\s+"), " ")}\n"
     }
     lines.distinct().forEach { append(it) }
@@ -584,7 +585,7 @@ private fun StringBuilder.iconsBody(g: LlmsGroup) {
  */
 private fun unsupportedMatchers(input: LlmsInput): List<Regex> =
   input.groups.mapNotNull { it.config }.flatMap { c ->
-    c.objs("stubMessages").flatMap { s -> s.arr("match").map { it.jsonPrimitive.content } } +
+    c.objs("stubMessages").filterNot { it.bool("overloads") }.flatMap { s -> s.arr("match").map { it.jsonPrimitive.content } } +
       c.objs("extraStubs").filter { it["kind"]?.jsonPrimitive?.content != "fun" }.map { it.getValue("name").jsonPrimitive.content } +
       (c["typeMessages"] as? JsonObject)?.keys.orEmpty()
   }.distinct().map { glob -> Regex(glob.split('*').joinToString(".*") { Regex.escape(it) } + "(\\..*)?") }

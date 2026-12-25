@@ -50,6 +50,7 @@ fun loadConfig(file: File): Config {
     sharedRuntime = o["sharedRuntime"]?.jsonPrimitive?.boolean ?: false,
     frameRules = o["frameRules"]?.jsonObject?.let(::loadFrameRules),
     includePackages = strings("includePackages"),
+    factoryOnly = strings("factoryOnly"),
     stubMessages = o["stubMessages"]?.jsonArray?.map {
       val m = it.jsonObject
       StubMessage(

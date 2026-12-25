@@ -391,7 +391,11 @@ class Emitter(
       // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
       // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.
       val overloadsOf = if (config.base == null) emptySet() else plans.filter { it.decl.kind == DeclKind.WIDGET }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
-      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories)
+      // §58: what makes a `ButtonColors` in the guest, for the message of its constructor.
+      val factories = defaults?.all.orEmpty().filterIsInstance<DefaultsMirror.Member.Factory>()
+        .flatMap { f -> f.overloads.map { it.returns.fq to "${f.ownerFq.substringAfterLast('.')}.${f.name}" } }
+        .groupBy({ it.first }, { it.second })
+      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories, factories)
     } else {
       null
     }
