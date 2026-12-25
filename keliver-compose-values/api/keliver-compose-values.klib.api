@@ -2499,6 +2499,17 @@ final class dev.keliver.compose.ui.graphics/SolidColor : dev.keliver.compose.ui.
     final fun toString(): kotlin/String // dev.keliver.compose.ui.graphics/SolidColor.toString|toString(){}[0]
 }
 
+final class dev.keliver.compose.ui.graphics/TooltipCaretShape : dev.keliver.compose.ui.graphics/Shape { // dev.keliver.compose.ui.graphics/TooltipCaretShape|null[0]
+    constructor <init>(dev.keliver.compose.ui.unit/DpSize) // dev.keliver.compose.ui.graphics/TooltipCaretShape.<init>|<init>(dev.keliver.compose.ui.unit.DpSize){}[0]
+
+    final val caretSize // dev.keliver.compose.ui.graphics/TooltipCaretShape.caretSize|{}caretSize[0]
+        final fun <get-caretSize>(): dev.keliver.compose.ui.unit/DpSize // dev.keliver.compose.ui.graphics/TooltipCaretShape.caretSize.<get-caretSize>|<get-caretSize>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics/TooltipCaretShape.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics/TooltipCaretShape.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.graphics/TooltipCaretShape.toString|toString(){}[0]
+}
+
 final class dev.keliver.compose.ui.layout/ContentScale { // dev.keliver.compose.ui.layout/ContentScale|null[0]
     final val name // dev.keliver.compose.ui.layout/ContentScale.name|{}name[0]
         final fun <get-name>(): kotlin/String // dev.keliver.compose.ui.layout/ContentScale.name.<get-name>|<get-name>(){}[0]
@@ -5357,25 +5368,6 @@ final object dev.keliver.compose.material3/BottomAppBarDefaults { // dev.keliver
         final fun <get-windowInsets>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.foundation.layout/WindowInsets // dev.keliver.compose.material3/BottomAppBarDefaults.windowInsets.<get-windowInsets>|<get-windowInsets>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
-final object dev.keliver.compose.material3/BottomSheetDefaults { // dev.keliver.compose.material3/BottomSheetDefaults|null[0]
-    final val ContainerColor // dev.keliver.compose.material3/BottomSheetDefaults.ContainerColor|{}ContainerColor[0]
-        final fun <get-ContainerColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/BottomSheetDefaults.ContainerColor.<get-ContainerColor>|<get-ContainerColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-    final val Elevation // dev.keliver.compose.material3/BottomSheetDefaults.Elevation|{}Elevation[0]
-        final fun <get-Elevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/BottomSheetDefaults.Elevation.<get-Elevation>|<get-Elevation>(){}[0]
-    final val ExpandedShape // dev.keliver.compose.material3/BottomSheetDefaults.ExpandedShape|{}ExpandedShape[0]
-        final fun <get-ExpandedShape>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/BottomSheetDefaults.ExpandedShape.<get-ExpandedShape>|<get-ExpandedShape>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-    final val ScrimColor // dev.keliver.compose.material3/BottomSheetDefaults.ScrimColor|{}ScrimColor[0]
-        final fun <get-ScrimColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/BottomSheetDefaults.ScrimColor.<get-ScrimColor>|<get-ScrimColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-    final val SheetMaxWidth // dev.keliver.compose.material3/BottomSheetDefaults.SheetMaxWidth|{}SheetMaxWidth[0]
-        final fun <get-SheetMaxWidth>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/BottomSheetDefaults.SheetMaxWidth.<get-SheetMaxWidth>|<get-SheetMaxWidth>(){}[0]
-    final val SheetPeekHeight // dev.keliver.compose.material3/BottomSheetDefaults.SheetPeekHeight|{}SheetPeekHeight[0]
-        final fun <get-SheetPeekHeight>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/BottomSheetDefaults.SheetPeekHeight.<get-SheetPeekHeight>|<get-SheetPeekHeight>(){}[0]
-    final val windowInsets // dev.keliver.compose.material3/BottomSheetDefaults.windowInsets|{}windowInsets[0]
-        final fun <get-windowInsets>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.foundation.layout/WindowInsets // dev.keliver.compose.material3/BottomSheetDefaults.windowInsets.<get-windowInsets>|<get-windowInsets>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-
-    final fun DragHandle(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.material3/BottomSheetDefaults.DragHandle|DragHandle(kotlin.Array<out|kotlin.Any?>...){}[0]
-}
-
 final object dev.keliver.compose.material3/ButtonDefaults { // dev.keliver.compose.material3/ButtonDefaults|null[0]
     final val ButtonWithIconContentPadding // dev.keliver.compose.material3/ButtonDefaults.ButtonWithIconContentPadding|{}ButtonWithIconContentPadding[0]
         final fun <get-ButtonWithIconContentPadding>(): dev.keliver.compose.foundation.layout/PaddingValues // dev.keliver.compose.material3/ButtonDefaults.ButtonWithIconContentPadding.<get-ButtonWithIconContentPadding>|<get-ButtonWithIconContentPadding>(){}[0]
@@ -5745,25 +5737,6 @@ final object dev.keliver.compose.material3/ScaffoldDefaults { // dev.keliver.com
         final fun <get-contentWindowInsets>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.foundation.layout/WindowInsets // dev.keliver.compose.material3/ScaffoldDefaults.contentWindowInsets.<get-contentWindowInsets>|<get-contentWindowInsets>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
-final object dev.keliver.compose.material3/SearchBarDefaults { // dev.keliver.compose.material3/SearchBarDefaults|null[0]
-    final val Elevation // dev.keliver.compose.material3/SearchBarDefaults.Elevation|{}Elevation[0]
-        final fun <get-Elevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/SearchBarDefaults.Elevation.<get-Elevation>|<get-Elevation>(){}[0]
-    final val InputFieldHeight // dev.keliver.compose.material3/SearchBarDefaults.InputFieldHeight|{}InputFieldHeight[0]
-        final fun <get-InputFieldHeight>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/SearchBarDefaults.InputFieldHeight.<get-InputFieldHeight>|<get-InputFieldHeight>(){}[0]
-    final val ShadowElevation // dev.keliver.compose.material3/SearchBarDefaults.ShadowElevation|{}ShadowElevation[0]
-        final fun <get-ShadowElevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/SearchBarDefaults.ShadowElevation.<get-ShadowElevation>|<get-ShadowElevation>(){}[0]
-    final val TonalElevation // dev.keliver.compose.material3/SearchBarDefaults.TonalElevation|{}TonalElevation[0]
-        final fun <get-TonalElevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/SearchBarDefaults.TonalElevation.<get-TonalElevation>|<get-TonalElevation>(){}[0]
-    final val dockedShape // dev.keliver.compose.material3/SearchBarDefaults.dockedShape|{}dockedShape[0]
-        final fun <get-dockedShape>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/SearchBarDefaults.dockedShape.<get-dockedShape>|<get-dockedShape>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-    final val inputFieldShape // dev.keliver.compose.material3/SearchBarDefaults.inputFieldShape|{}inputFieldShape[0]
-        final fun <get-inputFieldShape>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/SearchBarDefaults.inputFieldShape.<get-inputFieldShape>|<get-inputFieldShape>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-    final val windowInsets // dev.keliver.compose.material3/SearchBarDefaults.windowInsets|{}windowInsets[0]
-        final fun <get-windowInsets>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.foundation.layout/WindowInsets // dev.keliver.compose.material3/SearchBarDefaults.windowInsets.<get-windowInsets>|<get-windowInsets>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-
-    final fun colors(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.material3/TextFieldColors?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.material3/SearchBarColors // dev.keliver.compose.material3/SearchBarDefaults.colors|colors(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.material3.TextFieldColors?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
-}
-
 final object dev.keliver.compose.material3/SegmentedButtonDefaults { // dev.keliver.compose.material3/SegmentedButtonDefaults|null[0]
     final val BorderWidth // dev.keliver.compose.material3/SegmentedButtonDefaults.BorderWidth|{}BorderWidth[0]
         final fun <get-BorderWidth>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/SegmentedButtonDefaults.BorderWidth.<get-BorderWidth>|<get-BorderWidth>(){}[0]
@@ -5807,6 +5780,8 @@ final object dev.keliver.compose.material3/SlotTextStyles { // dev.keliver.compo
 }
 
 final object dev.keliver.compose.material3/SnackbarDefaults { // dev.keliver.compose.material3/SnackbarDefaults|null[0]
+    final val actionColor // dev.keliver.compose.material3/SnackbarDefaults.actionColor|{}actionColor[0]
+        final fun <get-actionColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/SnackbarDefaults.actionColor.<get-actionColor>|<get-actionColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val actionContentColor // dev.keliver.compose.material3/SnackbarDefaults.actionContentColor|{}actionContentColor[0]
         final fun <get-actionContentColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/SnackbarDefaults.actionContentColor.<get-actionContentColor>|<get-actionContentColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val color // dev.keliver.compose.material3/SnackbarDefaults.color|{}color[0]
@@ -6614,7 +6589,6 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialo
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop|#static{}dev_keliver_compose_material3_AssistChipDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_BadgeDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_BadgeDefaults$stableprop|#static{}dev_keliver_compose_material3_BadgeDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_BottomAppBarDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_BottomAppBarDefaults$stableprop|#static{}dev_keliver_compose_material3_BottomAppBarDefaults$stableprop[0]
-final val dev.keliver.compose.material3/dev_keliver_compose_material3_BottomSheetDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_BottomSheetDefaults$stableprop|#static{}dev_keliver_compose_material3_BottomSheetDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonColors$stableprop|#static{}dev_keliver_compose_material3_ButtonColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonColors_Codec$stableprop|#static{}dev_keliver_compose_material3_ButtonColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonDefaults$stableprop|#static{}dev_keliver_compose_material3_ButtonDefaults$stableprop[0]
@@ -6690,7 +6664,6 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_RichToolti
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ScaffoldDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ScaffoldDefaults$stableprop|#static{}dev_keliver_compose_material3_ScaffoldDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarColors$stableprop|#static{}dev_keliver_compose_material3_SearchBarColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarColors_Codec$stableprop|#static{}dev_keliver_compose_material3_SearchBarColors_Codec$stableprop[0]
-final val dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarDefaults$stableprop|#static{}dev_keliver_compose_material3_SearchBarDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonColors$stableprop|#static{}dev_keliver_compose_material3_SegmentedButtonColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonColors_Codec$stableprop|#static{}dev_keliver_compose_material3_SegmentedButtonColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonDefaults$stableprop|#static{}dev_keliver_compose_material3_SegmentedButtonDefaults$stableprop[0]
@@ -6821,6 +6794,7 @@ final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shape$
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeCodec$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_ShapeCodec$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeReference$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeReference$stableprop|#static{}dev_keliver_compose_ui_graphics_ShapeReference$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_SolidColor$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_SolidColor$stableprop|#static{}dev_keliver_compose_ui_graphics_SolidColor$stableprop[0]
+final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_TooltipCaretShape$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_TooltipCaretShape$stableprop|#static{}dev_keliver_compose_ui_graphics_TooltipCaretShape$stableprop[0]
 final val dev.keliver.compose.ui.graphics/isSpecified // dev.keliver.compose.ui.graphics/isSpecified|@dev.keliver.compose.ui.graphics.Color{}isSpecified[0]
     final fun (dev.keliver.compose.ui.graphics/Color).<get-isSpecified>(): kotlin/Boolean // dev.keliver.compose.ui.graphics/isSpecified.<get-isSpecified>|<get-isSpecified>@dev.keliver.compose.ui.graphics.Color(){}[0]
 final val dev.keliver.compose.ui.graphics/isUnspecified // dev.keliver.compose.ui.graphics/isUnspecified|@dev.keliver.compose.ui.graphics.Color{}isUnspecified[0]
@@ -7264,7 +7238,6 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialo
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop_getter|dev_keliver_compose_material3_AssistChipDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_BadgeDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_BadgeDefaults$stableprop_getter|dev_keliver_compose_material3_BadgeDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_BottomAppBarDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_BottomAppBarDefaults$stableprop_getter|dev_keliver_compose_material3_BottomAppBarDefaults$stableprop_getter(){}[0]
-final fun dev.keliver.compose.material3/dev_keliver_compose_material3_BottomSheetDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_BottomSheetDefaults$stableprop_getter|dev_keliver_compose_material3_BottomSheetDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonColors$stableprop_getter|dev_keliver_compose_material3_ButtonColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonColors_Codec$stableprop_getter|dev_keliver_compose_material3_ButtonColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ButtonDefaults$stableprop_getter|dev_keliver_compose_material3_ButtonDefaults$stableprop_getter(){}[0]
@@ -7340,7 +7313,6 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_RichToolti
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ScaffoldDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ScaffoldDefaults$stableprop_getter|dev_keliver_compose_material3_ScaffoldDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarColors$stableprop_getter|dev_keliver_compose_material3_SearchBarColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarColors_Codec$stableprop_getter|dev_keliver_compose_material3_SearchBarColors_Codec$stableprop_getter(){}[0]
-final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SearchBarDefaults$stableprop_getter|dev_keliver_compose_material3_SearchBarDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonColors$stableprop_getter|dev_keliver_compose_material3_SegmentedButtonColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonColors_Codec$stableprop_getter|dev_keliver_compose_material3_SegmentedButtonColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SegmentedButtonDefaults$stableprop_getter|dev_keliver_compose_material3_SegmentedButtonDefaults$stableprop_getter(){}[0]
@@ -7471,6 +7443,7 @@ final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shape$
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeCodec$stableprop_getter|dev_keliver_compose_ui_graphics_ShapeCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeReference$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeReference$stableprop_getter|dev_keliver_compose_ui_graphics_ShapeReference$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_SolidColor$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_SolidColor$stableprop_getter|dev_keliver_compose_ui_graphics_SolidColor$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_TooltipCaretShape$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_TooltipCaretShape$stableprop_getter|dev_keliver_compose_ui_graphics_TooltipCaretShape$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScale$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScale$stableprop_getter|dev_keliver_compose_ui_layout_ContentScale$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop_getter|dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_HapticCodes$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_HapticCodes$stableprop_getter|dev_keliver_compose_ui_platform_HapticCodes$stableprop_getter(){}[0]

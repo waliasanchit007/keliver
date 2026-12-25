@@ -1718,19 +1718,6 @@ public final class dev/keliver/compose/material3/BottomAppBarDefaults {
 	public final fun getWindowInsets (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
 }
 
-public final class dev/keliver/compose/material3/BottomSheetDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/BottomSheetDefaults;
-	public final fun DragHandle ([Ljava/lang/Object;)Ljava/lang/Void;
-	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
-	public final fun getElevation-2cwfqtY ()F
-	public final fun getExpandedShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getScrimColor (Landroidx/compose/runtime/Composer;I)J
-	public final fun getSheetMaxWidth-2cwfqtY ()F
-	public final fun getSheetPeekHeight-2cwfqtY ()F
-	public final fun getWindowInsets (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
-}
-
 public final class dev/keliver/compose/material3/ButtonColors : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/material3/ButtonColors$Companion;
@@ -2535,19 +2522,6 @@ public final class dev/keliver/compose/material3/SearchBarColors$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class dev/keliver/compose/material3/SearchBarDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/SearchBarDefaults;
-	public final fun colors-Ef9jbQI (JJLdev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SearchBarColors;
-	public final fun getDockedShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getElevation-2cwfqtY ()F
-	public final fun getInputFieldHeight-2cwfqtY ()F
-	public final fun getInputFieldShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getShadowElevation-2cwfqtY ()F
-	public final fun getTonalElevation-2cwfqtY ()F
-	public final fun getWindowInsets (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
-}
-
 public final class dev/keliver/compose/material3/SegmentedButtonColors : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/material3/SegmentedButtonColors$Companion;
@@ -2717,6 +2691,7 @@ public final class dev/keliver/compose/material3/SlotTextStyles {
 public final class dev/keliver/compose/material3/SnackbarDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/SnackbarDefaults;
+	public final fun getActionColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getActionContentColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getContentColor (Landroidx/compose/runtime/Composer;I)J
@@ -3812,6 +3787,15 @@ public final class dev/keliver/compose/ui/graphics/TileMode$Companion {
 	public final fun getDecal-k8dz2F0 ()I
 	public final fun getMirror-k8dz2F0 ()I
 	public final fun getRepeated-k8dz2F0 ()I
+}
+
+public final class dev/keliver/compose/ui/graphics/TooltipCaretShape : dev/keliver/compose/ui/graphics/Shape {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/ui/unit/DpSize;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaretSize ()Ldev/keliver/compose/ui/unit/DpSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract class dev/keliver/compose/ui/graphics/drawscope/DrawStyle {

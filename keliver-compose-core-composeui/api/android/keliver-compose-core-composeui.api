@@ -64,6 +64,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraSharedTransitionLayout ()Ldev/keliver/compose/core/widget/ExtraSharedTransitionLayout;
 	public fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
+	public fun ExtraSnackbar ()Ldev/keliver/compose/core/widget/ExtraSnackbar;
+	public fun ExtraSnackbarHost ()Ldev/keliver/compose/core/widget/ExtraSnackbarHost;
 	public fun ExtraThemeScope ()Ldev/keliver/compose/core/widget/ExtraThemeScope;
 	public synthetic fun ExtraTransformable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
 	public fun ExtraTransformable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
@@ -98,6 +100,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenBorder3 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenBorder3;)V
 	public fun GenBottomAppBar1 ()Ldev/keliver/compose/core/widget/GenBottomAppBar1;
 	public fun GenBottomAppBar2 ()Ldev/keliver/compose/core/widget/GenBottomAppBar2;
+	public fun GenBottomSheetDefaultsDragHandle1 ()Ldev/keliver/compose/core/widget/GenBottomSheetDefaultsDragHandle1;
 	public fun GenBox1 ()Ldev/keliver/compose/core/widget/GenBox1;
 	public fun GenBox2 ()Ldev/keliver/compose/core/widget/GenBox2;
 	public fun GenBoxWithConstraints1 ()Ldev/keliver/compose/core/widget/GenBoxWithConstraints1;
@@ -296,6 +299,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public synthetic fun GenScale2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale2;)V
 	public fun GenScale2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale2;)V
 	public fun GenScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenScrollableTabRow1;
+	public fun GenSearchBarDefaultsInputField1 ()Ldev/keliver/compose/core/widget/GenSearchBarDefaultsInputField1;
 	public fun GenSecondaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryScrollableTabRow1;
 	public fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;

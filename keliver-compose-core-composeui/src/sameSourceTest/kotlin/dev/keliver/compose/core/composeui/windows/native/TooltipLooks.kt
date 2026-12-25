@@ -43,11 +43,13 @@ private fun Shown(tooltip: @Composable TooltipScope.() -> Unit) {
   }
 }
 
-/** A plain tooltip with an arrow: Compose's size, the author's, or none. */
+/** A plain tooltip with an arrow of the author's size, or Compose's (null). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlainWithArrow(size: DpSize?) {
-  Shown { PlainTooltip(caretShape = if (size == null) TooltipDefaults.caretShape() else TooltipDefaults.caretShape(size)) { Text("Add to favorites") } }
+fun PlainWithArrow(size: DpSize?, modifier: Modifier = Modifier) {
+  Shown {
+    PlainTooltip(modifier, caretShape = if (size == null) TooltipDefaults.caretShape() else TooltipDefaults.caretShape(size)) { Text("Add to favorites") }
+  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -2544,7 +2544,7 @@ class Emitter(
             }
             // Parenthesised: after `if (…)` a bare `{ … }` is a block, not the lambda.
             // A slot the node leaves out that has a default (a tab row's indicator) gets the stub's own default, as a compiled call would.
-            val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && c.slotArg == SlotArg.NONE }
+            val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && (c.slotArg == SlotArg.NONE || c.slotArg == SlotArg.STATE) }
             if (default != null) imports += expressionImports(default, d, mirror = true, inObject = false)
             args += "$n = ${when {
               // MS4-08: a slot the document does not have is one the screen left out (an explicit `null` does not ingest), so Compose's default.

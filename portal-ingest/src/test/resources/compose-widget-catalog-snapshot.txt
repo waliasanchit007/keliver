@@ -846,6 +846,18 @@ W dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator#11
 W dev.keliver.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon#124 [core]
   expanded: Bool (Boolean)
   sample {expanded=false}
+W dev.keliver.compose.material3.SearchBarDefaults.InputField#137 [core] children events=onQueryChange,onSearch,onExpandedChange
+  query: Text (String)
+  expanded: Bool (Boolean)
+  enabled: Bool (Boolean)
+  colors: Code (TextFieldColors)
+  interactionSource: Code (Any)
+  sample {query=Query, expanded=false}
+W dev.keliver.compose.material3.BottomSheetDefaults.DragHandle#138 [core]
+  width: Dp (Dp)
+  height: Dp (Dp)
+  shape: Shape (Shape)
+  color: Color (Color)
 W dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#95 [core] children
   space: Dp (Dp)
 W dev.keliver.compose.material3.MultiChoiceSegmentedButtonRow#96 [core] children
@@ -941,6 +953,7 @@ W dev.keliver.compose.material3.ModalBottomSheet#1 [material3-overlays] children
   contentWindowInsets: Code (Function0)
   properties: Code (ModalBottomSheetProperties)
 W dev.keliver.compose.material3.BottomSheetScaffold#2 [material3-overlays] children
+  scaffoldState: Code (BottomSheetScaffoldState)
   sheetPeekHeight: Dp (Dp)
   sheetMaxWidth: Dp (Dp)
   sheetShape: Shape (Shape)
@@ -980,6 +993,7 @@ W dev.keliver.compose.material3.DropdownMenuItem#6 [material3-overlays] children
 W dev.keliver.compose.material3.SearchBar#7 [material3-overlays] children events=onExpandedChange
   expanded: Bool (Boolean)
   shape: Shape (Shape)
+  colors: Code (SearchBarColors)
   tonalElevation: Dp (Dp)
   shadowElevation: Dp (Dp)
   windowInsets: Code (WindowInsets)
@@ -987,6 +1001,7 @@ W dev.keliver.compose.material3.SearchBar#7 [material3-overlays] children events
 W dev.keliver.compose.material3.DockedSearchBar#8 [material3-overlays] children events=onExpandedChange
   expanded: Bool (Boolean)
   shape: Shape (Shape)
+  colors: Code (SearchBarColors)
   tonalElevation: Dp (Dp)
   shadowElevation: Dp (Dp)
   sample {expanded=false}
@@ -1009,6 +1024,8 @@ W dev.keliver.compose.material3.RichTooltip#11 [material3-overlays] children
   maxWidth: Dp (Dp)
   shape: Shape (Shape)
   colors: Code (RichTooltipColors)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
 W dev.keliver.compose.material3.ExposedDropdownMenuBox#12 [material3-overlays] children events=onExpandedChange
   expanded: Bool (Boolean)
   sample {expanded=false}

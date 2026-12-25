@@ -132,7 +132,7 @@ public class TooltipCaretShape(public val caretSize: DpSize) : Shape() {
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public object ShapeCodec: JsonCodec<Shape>("dev.keliver.compose.Shape") {
+public object ShapeCodec : JsonCodec<Shape>("dev.keliver.compose.Shape") {
   override fun harmless(): Shape = RectangleShape
   override fun toJson(value: Shape): JsonElement = when (value) {
     is RoundedCornerShape -> buildJsonObject { put("rr", corners(value.topStart, value.topEnd, value.bottomEnd, value.bottomStart)) }

@@ -448,6 +448,8 @@ class CanvasCorpusTest {
     // Everyday API (§53): + the snackbar-state sample, RawCode as the other snackbar samples are: 681.
     // The prototype is gone: its `GradientBorders` sample moved to the product (RawCode): 682.
     // The colours factories' places (#605, §51): three samples move from equal to a named exemption (270 -> 267, 4 -> 7).
-    const val EXPECTED_TOTALS = "682 samples: {K11 event=1, RawCode=306, drawn and equal=267, drawn, exempt or unequal=7, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
+    // The overlay widgets' last parameters (§58): + a search bar's colours (RawCode, as the other search bars are) and a tooltip (remote state), 684;
+    // S006 names `snackbarHost = { _ -> }`, whose argument is a state, so it is RawCode now (drawn and equal 267 -> 266).
+    const val EXPECTED_TOTALS = "684 samples: {K11 event=1, RawCode=308, drawn and equal=266, drawn, exempt or unequal=7, lazy grid, pager or carousel=24, modifier not drawn=5, needs its parent's scope=1, remote state=47, required argument missing=1, unreadable value=24}"
   }
 }

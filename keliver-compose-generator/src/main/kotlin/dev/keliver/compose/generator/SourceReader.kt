@@ -41,7 +41,7 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  */
 class SourceReader(sourceJars: List<File>) {
   /** A call by a bare name that starts in lower case (`inputFieldColors()`). */
-  private val OWN_CALL = Regex("""(?<![.\w])([a-z][A-Za-z0-9_]*)\s*\(""")
+  private val ownCall = Regex("""(?<![.\w])([a-z][A-Za-z0-9_]*)\s*\(""")
 
   private val factory: KtPsiFactory by lazy {
     val env = KotlinCoreEnvironment.createForProduction(
@@ -175,7 +175,7 @@ class SourceReader(sourceJars: List<File>) {
    */
   private fun ownCalls(decl: DeclInfo, fn: KtNamedFunction): Map<String, String> {
     val owner = (fn.parent.parent as? KtObjectDeclaration)?.takeIf { !it.isCompanion() } ?: return emptyMap()
-    val called = decl.params.mapNotNull { it.defaultText }.flatMap { text -> OWN_CALL.findAll(text).map { it.groupValues[1] } }.toSet()
+    val called = decl.params.mapNotNull { it.defaultText }.flatMap { text -> ownCall.findAll(text).map { it.groupValues[1] } }.toSet()
     return owner.declarations.filterIsInstance<KtNamedFunction>().mapNotNull { it.name }.filter { it in called }
       .associateWith { "${decl.pkg}.${owner.name}.$it" }
   }
