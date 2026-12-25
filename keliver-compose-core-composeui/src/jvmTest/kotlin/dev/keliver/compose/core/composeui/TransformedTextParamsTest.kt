@@ -28,6 +28,8 @@ import dev.keliver.compose.core.composeui.formatted.guest.DateDigits as GuestDat
 import dev.keliver.compose.core.composeui.formatted.native.CardNumber as NativeCardNumber
 import dev.keliver.compose.core.composeui.formatted.native.DateDigits as NativeDateDigits
 import dev.keliver.compose.ui.text.AnnotatedString as GuestAnnotatedString
+import dev.keliver.compose.ui.text.input.OffsetMapping as GuestOffsetMapping
+import dev.keliver.compose.ui.text.input.TransformedText as GuestTransformedText
 import dev.keliver.compose.ui.text.input.TransformedTextQuestions
 import dev.keliver.compose.ui.text.input.VisualTransformation as GuestVisualTransformation
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -200,6 +202,38 @@ class TransformedTextParamsTest {
     // Pasted at the end: grouped as far as a result was sent ahead, two digits.
     assertEquals("4242 4245 6781234", shown("424242456781234"))
   }
+
+  /**
+   * A mask of the app's own, and an edit it was not asked about (a paste, or typing in the middle): no character of the user's is drawn, also where the text itself
+   * holds the mask's character, which looks as if it were shown.
+   */
+  @Test fun aMaskNeverShowsAnUnforeseenEdit() {
+    fun mask(with: String) = GuestVisualTransformation { text ->
+      GuestTransformedText(
+        GuestAnnotatedString(with.repeat(text.length)),
+        object : GuestOffsetMapping {
+          override fun originalToTransformed(offset: Int) = offset * with.length
+          override fun transformedToOriginal(offset: Int) = offset / with.length
+        },
+      )
+    }
+    for (with in listOf("*", "X", "\uD83D\uDD12")) {
+      val texts = listOf("*", "**", "a*", "*a", "ab*cd", "x", "ax", "X*x", "a")
+      val asked = host(texts.map { asked(mask(with), it) to it })
+      val alone = host(texts.map { TransformedTextQuestions().wire(GuestAnnotatedString(it), it.length, it.length, mask(with), ahead = false, place = null) { error(it) } to it })
+      for ((index, text) in texts.withIndex()) {
+        for (at in 0..text.length) {
+          val now = text.replaceRange(at, at, "s3cR")
+          assertHidden(asked[index].filter(AnnotatedString(now)).text.text, with, now)
+          // Before the answers for the next texts are there, a text of the mask's character alone says nothing of a mask.
+          if (text.any { it !in "*xX" }) assertHidden(alone[index].filter(AnnotatedString(now)).text.text, with, now)
+        }
+      }
+    }
+  }
+
+  private fun assertHidden(shown: String, mask: String, now: String) =
+    assertEquals("", shown.replace(mask, ""), "'$now' with the mask '$mask' is drawn as '$shown'")
 
   /** A style stays on the characters it was on: grey for what is not typed. */
   @Test fun aStyleIsCarriedWithItsCharacters() {

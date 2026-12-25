@@ -122,7 +122,7 @@ internal class ParsedTransformation private constructor(val base: Result, val ah
       require(flat.size % 3 == 0)
       for (i in flat.indices step 3) {
         require(flat[i] in 0 until length && flat[i + 1] in 0 until inserted)
-        if (flat[i + 2] !in TransformedTextWire.AS_TYPED..TransformedTextWire.LOWER) return null
+        if (flat[i + 2] !in FORMS) return null
       }
       return flat
     }
@@ -154,7 +154,7 @@ internal class SentTransformation(private val base: Shown, private val ahead: Li
         edit = rest
       }
     }
-    return if (edit.size == 0) nearest else nearest.carriedTo(now, edit)
+    return if (edit.size == 0) nearest else nearest.carriedTo(now, edit, hidesTyped = ahead.any { it.hidesTyped })
   }
 }
 
@@ -174,8 +174,20 @@ internal class Edit private constructor(val start: Int, val end: Int, val insert
   }
 }
 
+/** The forms of a hole this host knows. */
+private val FORMS = TransformedTextWire.AS_TYPED..TransformedTextWire.LOWER
+
+private fun Char.drawnIn(form: Int): Char = when (form) {
+  TransformedTextWire.UPPER -> uppercaseChar()
+  TransformedTextWire.LOWER -> lowercaseChar()
+  else -> this
+}
+
 /** A result sent ahead: for [shown]'s source alone or, with [holes], for any characters of [insert]'s kinds typed at [at]. */
 internal class Ahead(val shown: Shown, private val at: Int, private val insert: String, private val holes: IntArray?) {
+  /** Characters typed there are not shown: the author's transformation is a mask (or takes no more of them). */
+  val hidesTyped: Boolean get() = insert.isNotEmpty() && holes != null && holes.isEmpty()
+
   /** The result with the characters [now] has at [at], or null when they are of other kinds. */
   fun forText(now: String): Shown? {
     if (holes == null) return shown
@@ -184,14 +196,7 @@ internal class Ahead(val shown: Shown, private val at: Int, private val insert: 
       if (TransformedTextWire.kindOf(now[at + j]) != TransformedTextWire.kindOf(insert[j])) return null
     }
     val text = shown.text.text.toCharArray()
-    for (i in holes.indices step 3) {
-      val typed = now[at + holes[i + 1]]
-      text[holes[i]] = when (holes[i + 2]) {
-        TransformedTextWire.UPPER -> typed.uppercaseChar()
-        TransformedTextWire.LOWER -> typed.lowercaseChar()
-        else -> typed
-      }
-    }
+    for (i in holes.indices step 3) text[holes[i]] = now[at + holes[i + 1]].drawnIn(holes[i + 2])
     return Shown(
       shown.source.replaceRange(at, at + insert.length, now.substring(at, at + insert.length)),
       AnnotatedString(text.concatToString(), shown.text.spanStyles, shown.text.paragraphStyles),
@@ -218,23 +223,34 @@ internal class Shown(
    * [edit] (which makes [now] of [source]) carried over: deleted characters take what they show with them, inserted ones are drawn as
    * the character before them is. Everything else stays where it is, so a separator can be in the wrong place until the guest's answer.
    */
-  fun carriedTo(now: String, edit: Edit): Shown {
-    val typed = drawnAfter(edit.start, now.substring(edit.start, edit.start + edit.inserted))
+  fun carriedTo(now: String, edit: Edit, hidesTyped: Boolean): Shown {
+    val typed = drawnAfter(edit.start, now.substring(edit.start, edit.start + edit.inserted), hidesTyped)
     return without(edit.start, edit.end).with(edit.start, edit.inserted, typed, now)
   }
 
-  /** What [typed] looks like at [at]: as the character before (the first one at the start): as typed, in its case, or as its mask. Never clear beside a hidden one. */
-  private fun drawnAfter(at: Int, typed: String): String {
+  /**
+   * What [typed] looks like at [at]: as the character before it does (at the start, the first one): as typed, in its case, or as its mask.
+   * Never clear where characters are hidden. A `*` in a text masked with `*` looks as if it were shown: when another character is
+   * hidden behind the same one, or typed characters are known not to be shown ([hidesTyped]), nothing is drawn until the answer.
+   */
+  private fun drawnAfter(at: Int, typed: String, hidesTyped: Boolean): String {
     if (source.isEmpty()) return ""
     val neighbour = maxOf(at - 1, 0)
-    val char = source[neighbour]
-    val place = text.text.substring(toTransformed[neighbour], toTransformed[neighbour + 1])
-    return when {
-      char in place -> typed
-      char.uppercaseChar() in place -> typed.map { it.uppercaseChar() }.toCharArray().concatToString()
-      char.lowercaseChar() in place -> typed.map { it.lowercaseChar() }.toCharArray().concatToString()
-      else -> place.firstOrNull { !it.isWhitespace() }?.toString().orEmpty().repeat(typed.length)
-    }
+    val form = formAt(neighbour)
+      // Half of an emoji is not drawn.
+      ?: return placeAt(neighbour).firstOrNull { !it.isWhitespace() && !it.isSurrogate() }?.toString().orEmpty().repeat(typed.length)
+    val shown = source[neighbour].drawnIn(form)
+    if (hidesTyped || source.indices.any { formAt(it) == null && shown in placeAt(it) }) return ""
+    return CharArray(typed.length) { typed[it].drawnIn(form) }.concatToString()
+  }
+
+  /** What is shown for the original character at [offset], with a separator after it. */
+  private fun placeAt(offset: Int): CharSequence = text.text.subSequence(toTransformed[offset], toTransformed[offset + 1])
+
+  /** How that character is drawn there: a hole's form, or null when it is hidden. */
+  private fun formAt(offset: Int): Int? {
+    val place = placeAt(offset)
+    return FORMS.firstOrNull { source[offset].drawnIn(it) in place }
   }
 
   private fun without(start: Int, end: Int): Shown {

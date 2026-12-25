@@ -5616,7 +5616,7 @@ Built before the freeze because a released host has to know the wire, and what t
 
 1. X is B: the author's result.
 2. Otherwise the candidates are B and each entry (one with holes takes its characters from X). The one with the fewest characters between the common start and the common end of its text and X wins. None at all is the usual case: the author's own result for X.
-3. What is left is carried over: deleted characters take what they show with them; inserted ones are drawn as the character before them is: as typed, in upper or lower case or, when that character cannot be seen in the result, as its mask. Spans move and stretch.
+3. What is left is carried over: deleted characters take what they show with them; inserted ones are drawn as the character before them is: as typed, in upper or lower case or, when that character cannot be seen in the result, as its mask. Spans move and stretch. A `*` that the user typed in a field masked with `*` looks as if it were shown: when another character is hidden behind the same one, or an entry says that typed characters are not shown (an empty `holes`), nothing is drawn for the inserted ones until the answer.
 
 Offsets are clamped into the text and made to rise (Compose's own contract for a mapping) when the wire is read, so a wrong mapping (a guest's bug, a newer form) cannot throw inside Compose's layout or drawing. `TextFieldMachine` (§45.2) did not change: it decides which text is shown and does not know of a transformation.
 
@@ -5640,7 +5640,7 @@ It lasts one trip to the guest and back, as long as a text formatted in `onValue
 
 The other cases that were thought through:
 
-- **A mask of the author's own** never shows a typed or pasted character (`aMaskOfTheAppsOwnNeverShowsWhatIsTyped`): the carried-over character looks like its neighbour. A mask that leaves the last four digits readable can leave a digit readable for one trip more; it was already.
+- **A mask of the author's own** never shows a typed or pasted character (`aMaskOfTheAppsOwnNeverShowsWhatIsTyped`, `aMaskNeverShowsAnUnforeseenEdit`): the carried-over character looks like its neighbour, or is not drawn where that says nothing (58.2). One case is left: a field that opens with a text of nothing but the mask's own character, and a paste before its first entries are there. A mask that leaves the last four digits readable can leave a digit readable for one trip more; it was already.
 - **IME composition**: Compose underlines the composed range through the mapping, which is defined for every text the field can show. An autocorrected word is a deletion and an insertion at once: carried over.
 - **TalkBack** reads the transformed text, as in Compose: one change for a foreseen keystroke, a second one when the answer moves a separator. With (a) it would be two for every keystroke.
 - **Saved state, a field scrolled out of a lazy list and back, a retained screen**: the value and its result cross in one message, so the first frame is right. **A cached first frame** (NF5) holds neither: the field is empty there, also where the filter shows something for an empty text (`+91 `); that appears with the live screen.
