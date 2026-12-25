@@ -73,14 +73,21 @@ sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else sha
 . "$HERE/start-lines.sh"  # took_release, cache_start_after_failed_lookup, lookups_in: either start policy
 # shellcheck source=anr-dump.sh
 . "$HERE/anr-dump.sh"  # anr_dump: a uiautomator dump that taps "Wait" on the system's ANR dialog (W2, W3)
+# shellcheck source=emulator-health.sh
+. "$HERE/emulator-health.sh"  # emulator_ready, stop_if_hung: a hung emulator is restarted once, then ends the run
 : > "$EV/device.results"
 # The route prepare.sh took (its route.txt), named in these results too.
 [ -f "$EV/route.txt" ] && echo "ROUTE $(cat "$EV/route.txt")" >> "$EV/device.results"
 out="$(bash "$HERE/start-lines-test.sh" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 out="$(python3 -I "$HERE/nf5/browse_log_test.py" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 out="$(python3 -I "$HERE/nf5/cached_start_log_test.py" 2>&1)" && ok "harness: $out" || bad "harness: $out"
-drive(){ python3 "$HERE/drive.py" "$SERIAL" "$EV" "$@"; }
-# drive.py's exit status is its failure count; fold its checks into ours.
+out="$(python3 -I "$HERE/anr_dialog_test.py" 2>&1)" && ok "harness: anr_dialog_test.py" || bad "harness: anr_dialog_test.py: $(tail -8 <<<"$out")"
+out="$(bash "$HERE/emulator-health-test.sh" 2>&1)" && ok "harness: $out" || bad "harness: $out"
+read_screen(){ python3 "$HERE/drive.py" "$SERIAL" "$EV" "$@"; }
+# drive.py's exit status is its failure count; fold its checks into ours. 120: System UI hung, and the
+# run ends in drive (a caller that sends the output to a file uses read_screen and stop_if_hung, so that
+# the line that says so is not lost in that file).
+drive(){ local rc; read_screen "$@"; rc=$?; stop_if_hung "$rc"; return "$rc"; }
 fold(){ local label="$1" rc="$2"; [ "$rc" -eq 0 ] && ok "$label" || bad "$label ($rc failed checks)"; }
 # D14's "device render screenshot", two ways: the device's own screencap, and
 # the emulator's host-side capture (on a headless emulator screencap has returned
@@ -220,6 +227,9 @@ if [ "$DEVICE_KIND" = physical ]; then
   for id in "$PROD_ID" "${W2_ID:-com.example.existing}"; do adb -s "$SERIAL" uninstall "$id" >/dev/null 2>&1; done
 fi
 
+# Before the first check on the screen: an emulator whose System UI hangs is started again, once.
+emulator_ready
+
 # --- 1. the development route on the generic host ----------------------------
 echo "--- 1. development route (generic host from the tools bundle)"
 # The generic development host has http://10.0.2.2:8080 compiled in (portal-
@@ -237,6 +247,7 @@ adb -s "$SERIAL" uninstall "$PKGID" >/dev/null 2>&1 || true
   && ok "the bundle's installer installed the generic development host" || bad "the development host did not install"
 grep -iE 'sha256|checksum' "$EV/install-dev-host.log" | sed 's/^/    /'
 serve_up v1 && ok "serveDevelopmentZipline is serving the app" || bad "the bundle server never answered"
+emulator_ready 8080 /manifest.zipline.json
 launch dev "$EV/logcat-dev-1.txt"
 grep -q "mode=dev" "$EV/logcat-dev-1.txt" && ok "the generic host entered the development path" || bad "no development path in the log"
 drive dev Inventory E; fold "E1-E10 on the development route" $?
@@ -317,32 +328,9 @@ relay_server_log "$EV/relay-A-1.log"
 # adb answers (run 47569830849, 2026-12-05: "failed to connect to /10.0.2.2 (port 8077)
 # after 5000ms", P2 failed; every later launch reached the relay). So, on the emulator
 # route only, wait up to 60 s until the DEVICE can reach the relay's address before the
-# first launch. No check's meaning or threshold changes: on a timeout this prints a NOTE
-# and the P2 checks report the real outcome. The probe is the image's toybox `nc` (in
-# every Android image since 6): an HTTP request to /devstate, answered by the relay with
-# an HTTP status line; no `-z`, whose toybox support varies.
-if [ "$DEVICE_KIND" = emulator ] && [ "$IS_EMU" = 1 ]; then
-  # Also: the boot is over (sys.boot_completed, set once BOOT_COMPLETED is sent) and the probe
-  # answers THREE times in a row, so a route that is still coming up (a DHCP exchange, the link
-  # set up again) is not mistaken for a ready one by a single lucky answer.
-  reach_start=$SECONDS; reached=0; in_a_row=0
-  while [ $((SECONDS - reach_start)) -lt 60 ]; do
-    if [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] \
-       && adb -s "$SERIAL" shell "printf 'GET /devstate HTTP/1.0\r\n\r\n' | toybox nc -w 2 $HOST_ADDR $RELAY_PORT" 2>/dev/null \
-         | tr -d '\r' | grep -q '^HTTP/'; then
-      in_a_row=$((in_a_row + 1))
-    else
-      in_a_row=0
-    fi
-    [ "$in_a_row" -ge 3 ] && { reached=1; break; }
-    sleep 2
-  done
-  if [ "$reached" = 1 ]; then
-    echo "    emulator booted and reaches $HOST_ADDR:$RELAY_PORT (3 probes in a row) after $((SECONDS - reach_start)) s"
-  else
-    echo "    NOTE: the emulator did not reach $HOST_ADDR:$RELAY_PORT within 60 s; launching anyway, P2 reports the outcome"
-  fi
-fi
+# first launch; if it cannot, start the emulator again once, and stop the run if that did not
+# help (emulator-health.sh). No check's meaning or threshold changes.
+emulator_ready "$RELAY_PORT" /devstate
 launch prod "$EV/logcat-prod-v1.txt"
 adb -s "$SERIAL" shell pm list packages | tr -d '\r' | grep -qx "package:$PROD_ID" \
   && ok "P1: the production host is its own app ($PROD_ID), not the generic development host" \
@@ -433,7 +421,7 @@ grep -E "codeLoadFailed" "$EV/logcat-prod-foreign.txt" | head -3 | sed 's/^/    
 grep -qE "$HOST_TAG: codeLoadFailed.*(signature|verif)" "$EV/logcat-prod-foreign.txt" \
   && ok "P5: the foreign-signed bundle was rejected on its signature" || bad "P5: no signature rejection in the log"
 grep -q "$HOST_TAG: codeLoadSuccess" "$EV/logcat-prod-foreign.txt" && bad "P5: something loaded" || ok "P5: no code loaded"
-python3 "$HERE/drive.py" "$SERIAL" "$EV" title "Foreign build" P5 > "$EV/foreign-screen.txt" 2>&1
+read_screen title "Foreign build" P5 > "$EV/foreign-screen.txt" 2>&1; stop_if_hung $?
 grep -q "PASS  TITLE " "$EV/foreign-screen.txt" && bad "P5: Foreign build is on screen" || ok "P5: Foreign build never appeared"
 portal_down "$FAPP"
 
