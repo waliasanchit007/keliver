@@ -49,12 +49,23 @@ class GuestDatabaseTest {
     assertFalse(notBackedUp.exists())
   }
 
-  /** The process ended after the journals moved and before the database did. */
-  @Test fun anInterruptedMoveIsFinished() {
+  /** The process ended while a journal was copied, before the database moved. */
+  @Test fun anInterruptedMoveIsDoneAgain() {
     backedUp.with("db")
-    File(notBackedUp.path + "-wal").with("wal")
-    guestDatabaseFile(notBackedUp, backedUp, backUp = false)
+    File(backedUp.path + "-wal").with("wal")
+    File(notBackedUp.path + "-wal").with("w")
+    assertEquals(notBackedUp, guestDatabaseFile(notBackedUp, backedUp, backUp = false))
     assertEquals("db" to "wal", notBackedUp.readText() to File(notBackedUp.path + "-wal").readText())
+  }
+
+  /** The process ended after the database moved and before the journals at the old place were gone: they hold the guest's data too. */
+  @Test fun whatAnInterruptedMoveLeftIsDeleted() {
+    notBackedUp.with("db")
+    File(notBackedUp.path + "-wal").with("wal")
+    File(backedUp.path + "-wal").with("wal")
+    assertEquals(notBackedUp, guestDatabaseFile(notBackedUp, backedUp, backUp = false))
+    assertEquals("db" to "wal", notBackedUp.readText() to File(notBackedUp.path + "-wal").readText())
+    assertEquals(emptyList<String>(), backedUp.parentFile!!.list()!!.toList())
   }
 
   /** The same, and then an earlier version of the app ran and left a journal of its own beside the database. */
