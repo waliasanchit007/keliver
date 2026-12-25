@@ -2,6 +2,8 @@
 
 > **Status 2026-09-05: CI runs on GitHub-hosted `macos-latest`, and that is
 > the recommended configuration. `CI_RUNNER` is set to `macos-latest`.**
+> Since 2026-12-25 `ios-host.yml` alone runs on the maintainer's own Mac again
+> (`IOS_RUNNER=self-hosted`), with that runner in a session of its own (step 5).
 > This document is kept for the case where self-hosting is needed again.
 >
 > The original reason to self-host was the 10× macOS minute multiplier **on

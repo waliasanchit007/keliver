@@ -50,9 +50,27 @@ apart from the CI harness.**
     and templates, `scripts/keliver-portal`, `scripts/keliver-store-path.sh` and
     `portal-relay/`, on a pull request; a push to `main` triggers on a shorter
     list (the scaffolders, the templates and `scripts/keliver-publish` among
-    its entries) and so runs only the central leg), beside the central leg.
+    its entries) and so runs only the central leg). In `reference-app.yml` the
+    central leg runs beside it; in `ios-host.yml` only when the pull request
+    changes something the central leg alone can catch (next bullet).
     A library-only pull request does **not** trigger them: the maintainer's
     decision (2026-11-26), for runner capacity and speed;
+  - **the central leg of `ios-host.yml` on a pull request** (since 2026-12-25;
+    `ci/legs.sh` has the list, `ci/legs-test.sh` its cases). It tests the host
+    that this checkout's scaffolder writes for a 0.4.1 app, and the self-test
+    compares every file of that host with `scripts/fixtures/host-0.4.1/` on every
+    pull request. So the leg runs only when those manifests change (other than
+    for the host's own tests, `EMBED.md` or `.gitignore`), or when the pull
+    request changes `keliver-publish` or the relay code behind it, the reference
+    app or its port, the embedded app, the comparison, the harness rows only that
+    leg runs (W2, W5, WS6, W8), `ios.sh`, the workflow, or
+    `build-support/portal-tools.version` (a tools release being prepared).
+    Otherwise it is **skipped**: green under its usual name, and the run's
+    summary says so and why. Then these are not checked on that pull request, but
+    nightly on `main` or by hand (`-f libraries=both`): P1-P7 and the W3 rows on
+    Maven Central's 0.4 line, W2, W5, WS6, W8 and the legacy-to-Compose
+    comparison. T2 (the release-type builds) runs on a pull request only when its
+    files change, on a self-hosted runner too;
   - nightly on `main` (both workflows' scheduled runs), beside the central leg,
     so a library regression merged to `main` shows within a day. These runs also
     save the leg's own download cache (the 0.5 line's Kotlin/Native, AGP and
@@ -514,7 +532,8 @@ scaffolders' composite build (`includeBuild('..')`) takes the app's `composeui` 
 own build, which resolves the same repository.
 
 **The legacy-to-Compose comparison (owner decision D3).** A job in each workflow (`compare` in `reference-app.yml` and
-`ios-host.yml`) reads the two legs of one run (a pull request, the nightly run, or a dispatch with `libraries=both`) and
+`ios-host.yml`) reads the two legs of one run (a pull request, the nightly run, or a dispatch with `libraries=both`; in
+`ios-host.yml` only a pull request that runs its central leg, see "A third route, local-maven" above) and
 compares, for P2 "Inventory", P3's list and item screen, and P4/P6 "Stockroom", the visible strings in order. **Android
 reads the view hierarchy's visible text and iOS uses OCR** (D3 names OCR; the Ubuntu runner has none, and the hierarchy
 is deterministic): on Android the `uiautomator dump` that `drive.py` keeps, counting only nodes whose rectangle is
