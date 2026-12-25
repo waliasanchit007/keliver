@@ -35,6 +35,7 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSISOLatin1StringEncoding
 import platform.Foundation.NSMakeRange
 import platform.Foundation.NSNumber
 import platform.Foundation.NSString
@@ -43,6 +44,7 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUUID
+import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.subdataWithRange
@@ -211,13 +213,20 @@ class IosSqlHostTest {
       "UPDATE t SET v = '$word'",
       // Too small a cache for the transaction: SQLite writes a part of it out before the commit, which never comes.
       "PRAGMA cache_size=5",
+      // Apple's SQLite writes nothing out below 2500 pages, whatever the cache's size, unless it is told to.
+      "PRAGMA cache_spill=5",
       "BEGIN",
-      "UPDATE t SET v = 'never committed'",
+      "UPDATE t SET v = '$UNCOMMITTED'",
     ) {
       for (suffix in SUFFIXES) files.contentsAtPath(path + suffix)?.let { left[suffix] = it }
     }
+    // Otherwise the app was killed before it wrote anything, and the tests of the move prove nothing.
+    val written = if (journalMode == "WAL") "-wal" else ""
+    check(left.getValue(written).has(UNCOMMITTED)) { "nothing of the open transaction is in the $journalMode app's portal-app.db$written" }
     return left
   }
+
+  private fun NSData.has(text: String): Boolean = text in NSString.create(data = this, encoding = NSISOLatin1StringEncoding).toString()
 
   private fun Map<String, NSData>.writeTo(path: String) {
     files.createDirectoryAtPath(path.substringBeforeLast('/'), withIntermediateDirectories = true, attributes = null, error = null)
@@ -310,8 +319,8 @@ class IosSqlHostTest {
     }
     for ((kind, left) in killedApps) {
       assertEquals(lastCommit(COMMITTED), held(left), kind)
-      assertNotEquals(lastCommit(COMMITTED), held(left.filterKeys { it == "" }), kind)
-      assertNotEquals(lastCommit(COMMITTED), held(left.filterKeys { it == "" } + leftovers), kind)
+      assertNotEquals(lastCommit(COMMITTED), held(left.filterKeys { it == "" }), "$kind, without the file beside it")
+      assertNotEquals(lastCommit(COMMITTED), held(left.filterKeys { it == "" } + leftovers), "$kind, with a leftover instead")
     }
   }
 
@@ -426,6 +435,7 @@ class IosSqlHostTest {
   private companion object {
     const val ROWS = 200
     const val COMMITTED = "committed"
+    const val UNCOMMITTED = "never committed"
     const val A_LEFTOVER_STAYS = "a leftover stays"
     val SUFFIXES = listOf("", "-journal", "-wal", "-shm")
   }
