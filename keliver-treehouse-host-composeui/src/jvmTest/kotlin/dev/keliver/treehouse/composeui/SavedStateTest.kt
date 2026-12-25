@@ -485,7 +485,14 @@ class SavedStateTest {
           CompositionLocalProvider(LocalSaveableStateRegistry provides activity.saved) {
             KeliverSwapContent(front, back) { app, hidden ->
               KeliverTreehouseContent(
-                app, NoWidgets, source, Modifier, EmptyDynamicContentWidgetFactory, backEnabled = !hidden, route = null, stateKey = "screen",
+                app,
+                NoWidgets,
+                source,
+                Modifier,
+                EmptyDynamicContentWidgetFactory,
+                backEnabled = !hidden,
+                route = null,
+                stateKey = "screen",
               )
             }
           }
