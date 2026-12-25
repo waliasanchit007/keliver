@@ -113,6 +113,52 @@ class HostPermanentNamesTest {
     )
   }
 
+  /**
+   * The same from the other side: every place where a host reads or writes a preference names its key by one of these, so a key that is
+   * written out in the call, or is made without the `-<key>` that the test above looks for, is found too.
+   */
+  @Test
+  fun everyRecordIsUnderOneOfThoseKeys() {
+    val perKey = setOf(
+      "lastGoodKey",
+      "lastGoodShaKey",
+      "lastGoodEngineKey",
+      "lastGoodSequenceKey",
+      "lastGoodModuleDigestKey",
+      "startOverrideKey",
+      "newestSeenKey",
+      "checkedChannelKey",
+      "floorKey",
+    )
+    fun check(where: String, text: String, access: Regex, helpers: Set<String>, keyOf: Regex) {
+      assertEquals(perKey + "INSTALL_ID" + helpers, access.findAll(text).map { it.groupValues[1] }.toSet(), "the keys $where uses ($PAGE)")
+      for (name in perKey) {
+        val made = Regex("""private fun $name\([^)]*\) = (.+)""").find(text)?.groupValues?.get(1)
+        assertTrue(made != null && keyOf.matches(made), "$where: $name is $made ($PAGE)")
+      }
+    }
+    // Beside those: the functions that take a key (`key`), and crash rollback's store (`k`; `keliver.` and its key on iOS).
+    check(
+      "the Android host",
+      androidHost,
+      Regex("""\b(?:(?:get|put)(?:String|StringSet|Long|Int|Boolean|Float)|(?:string|long)OrNull)\(("[^"]*"|\w+)"""),
+      setOf("key", "k"),
+      Regex(""""\w+-\${'$'}cacheName""""),
+    )
+    check(
+      "the iOS host",
+      iosHost,
+      Regex("""(?:ForKey\(|forKey = )("[^"]*"|\w+)"""),
+      setOf(""""keliver.${'$'}key"""", """"keliver.${'$'}k""""),
+      Regex(""""keliver\.\w+-(?:\${'$'}cacheName|\${'$'}\{cacheName\(trust\)}|keliver-production-\${'$'}\{publicKeyHex\.lowercase\(\)\.take\(16\)})""""),
+    )
+    // And no other file of the hosts has a store of its own.
+    for ((folder, store, owner) in listOf(Triple(android, "getSharedPreferences(", "KeliverHost.kt"), Triple(ios, "NSUserDefaults.", "MainViewController.kt"))) {
+      val holders = File(templates, folder).listFiles()!!.filter { store in it.readText() }.map { it.name }
+      assertEquals(listOf(owner), holders, "$folder ($PAGE)")
+    }
+  }
+
   /** How the values under those keys are written: a value of an earlier host must still be read. */
   @Test
   fun theFormatsOfCrashRollbacksRecords() {
@@ -138,8 +184,80 @@ class HostPermanentNamesTest {
     holds("SqlHostStorage.kt", storage, "keliver_storage (name TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)", names = listOf("keliver_storage"))
     val host = "keliver-treehouse-host/src"
     holds("AndroidTreehousePlatform.kt", library("$host/androidMain/kotlin/dev/keliver/treehouse/AndroidTreehousePlatform.kt"), "context.getDir(name, MODE_PRIVATE)")
-    holds("IosTreehousePlatform.kt", library("$host/iosMain/kotlin/dev/keliver/treehouse/IosTreehousePlatform.kt"), "userDirectory(NSApplicationSupportDirectory) / name")
+    holds(
+      "IosTreehousePlatform.kt",
+      library("$host/iosMain/kotlin/dev/keliver/treehouse/IosTreehousePlatform.kt"),
+      "iosZiplineCacheDirectory(name: String): Path = userDirectory(NSApplicationSupportDirectory) / name",
+      // Where a 0.4 host kept them: read once, to move them.
+      "legacyIosZiplineCacheDirectory(name: String): Path = userDirectory(NSCachesDirectory) / name",
+      "directoryMovedOnce(fileSystem, from = legacyIosZiplineCacheDirectory(name), to = iosZiplineCacheDirectory(name))",
+      names = listOf("Library/Caches/<key>", "keliver-production"),
+    )
     assertTrue("keliver/portal-app.db" in rules && "keliver-not-backed-up/portal-app.db" in rules && "keliver-production-" in rules, PAGE)
+  }
+
+  /** The names a manifest's signatures carry, as the hosts look for them and as a publish writes them. */
+  @Test
+  fun theNamesOfAManifestsSignatures() {
+    for (path in listOf("$android/BundleIndex.kt", "$ios/BundleIndex.kt")) {
+      holds(
+        path,
+        host(path),
+        """LEGACY_SIGNATURE_NAME = "portal-ed25519"""",
+        """"keliver-ed25519-${'$'}{publicKeyHex.lowercase().take(16)}"""",
+        names = listOf("portal-ed25519", "keliver-ed25519-<16 hex>"),
+      )
+    }
+    holds("signing.gradle", File(templates, "publish/signing.gradle").readText(), """addEd25519('portal-ed25519',""", """"keliver-ed25519-${'$'}{pub.substring(0, 16)}"""")
+  }
+
+  /** The fields a host reads in `index.json`, ALL of them, and what a bundle may require of it: a server's index, once written, stays. */
+  @Test
+  fun whatAHostReadsInTheIndex() {
+    val fields = setOf("format", "entries", "sequence", "channel", "constraints", "widgetVersion", "capabilities", "manifest", "manifestSha256")
+    val constraints = listOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose", "requires")
+    val requirements = listOf("sequence", "channel", "bridges", "engine", "compose")
+    fun quoted(names: List<String>) = names.joinToString { "\"$it\"" }
+    for (path in listOf("$android/BundleIndex.kt", "$ios/BundleIndex.kt")) {
+      val text = host(path)
+      val read = Regex("""\b(?:root|e)\["([^"]+)"]""").findAll(text).map { it.groupValues[1] }.toSet()
+      assertEquals(fields, read, "$path ($PAGE)")
+      holds(
+        path,
+        text,
+        "KNOWN_CONSTRAINTS = setOf(${quoted(constraints)})",
+        "HOST_REQUIREMENTS = setOf(${quoted(requirements)})",
+        """setOf("min", "shape")""",
+        names = fields + constraints + requirements + listOf("min", "shape", "startPolicy"),
+      )
+    }
+    for (path in listOf("$android/StartPolicy.kt", "ios-host/src/commonMain/kotlin/StartPolicy.kt")) {
+      holds(path, host(path), """START_POLICY_INDEX_KEY = "startPolicy"""")
+    }
+  }
+
+  /** What a 0.5 host tells a guest it can do, ALL of it (with the cached first frame switched on, too): published bundles ask by these names. */
+  @Test
+  fun theFeaturesAHostDeclares() {
+    val declared = setOf(
+      "keliver.nav.retainedContainer@2",
+      "keliver.nav.reveal@1",
+      "keliver.schemaMismatchReports@1",
+      "keliver.recordedDraw@1",
+      "keliver.focus@1",
+      "keliver.animatedContent@1",
+      "keliver.sharedTransition@1",
+      "keliver.themeSnapshot@1",
+      "keliver.hostSignals@1",
+      "keliver.hostHttp@2",
+      "keliver.hostStorage@1",
+      "keliver.backGesture@1",
+      "keliver.cachedFrame@1",
+    )
+    val (levels, features) = hostline_0_5.HostFeatures.implementedWith(true).partition { Regex("""keliver\.compose\.[a-z0-9]+@\d+""").matches(it) }
+    assertEquals(declared, features.toSet(), PAGE)
+    assertTrue("keliver.compose.10@1" in levels, "core's levels: $levels")
+    holds("the 0.5 host", "", names = declared + "keliver.compose.<group>@N")
   }
 
   /** What Keliver's libraries write: losing one costs a start without a frame, or a screen's typed text, not the app's data. */

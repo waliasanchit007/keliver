@@ -37,7 +37,13 @@ import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
-import platform.posix.rename
+import platform.posix.F_FULLFSYNC
+import platform.posix.O_RDONLY
+import platform.posix.close
+import platform.posix.fcntl
+import platform.posix.fsync
+import platform.posix.open as openFile
+import platform.posix.rename as renameFile
 import keliver.sqlite3.SQLITE_DONE
 import keliver.sqlite3.SQLITE_NULL
 import keliver.sqlite3.SQLITE_OK
@@ -68,15 +74,16 @@ internal const val NOT_BACKED_UP = "keliver-not-backed-up"
  * directory excluded from backups ([NOT_BACKED_UP]: the whole directory, because SQLite makes its
  * journals beside the database as it runs), or, when the app chose [backUp], in [directory] itself.
  * When it is in the other place (an earlier version of the app put it there, or the app changed the
- * setting) it is moved, its journals first, so an interrupted move is finished at the next start; one
- * that cannot be moved is used where it is, and said so: the guest's data is never left behind. When
- * both places have one, the one for this setting is used and the other is kept as it is (it may hold
- * what the first lacks), which [log] says at each start. The Android host's twin is GuestDatabase.kt.
+ * setting) it is moved ([moveDatabase]); one that cannot be moved is used where it is, and said so: the
+ * guest's data is never left behind. When both places have one, the one for this setting is used and
+ * the other is kept as it is (it may hold what the first lacks), which [log] says at each start. The
+ * Android host's twin is GuestDatabase.kt.
  */
 internal fun guestDatabasePath(
   directory: String,
   fileName: String,
   backUp: Boolean,
+  disk: MoveDisk = MoveDisk(),
   log: (String) -> Unit = { consoleLine("KeliverHost: $it") },
 ): String {
   val files = NSFileManager.defaultManager
@@ -87,26 +94,75 @@ internal fun guestDatabasePath(
   }
   val here = if (backUp) "$directory/$fileName" else "$excluded/$fileName"
   val other = if (backUp) "$excluded/$fileName" else "$directory/$fileName"
-  if (!files.fileExistsAtPath(other)) return here
   if (files.fileExistsAtPath(here)) {
-    val (used, kept) = if (backUp) "" to "/$NOT_BACKED_UP" else "/$NOT_BACKED_UP" to ""
-    log("two databases of the guest: the one in Application Support$used is used; the other, in Application Support$kept, is kept and not read")
+    if (files.fileExistsAtPath(other)) {
+      val (used, kept) = if (backUp) "" to "/$NOT_BACKED_UP" else "/$NOT_BACKED_UP" to ""
+      log("two databases of the guest: the one in Application Support$used is used; the other, in Application Support$kept, is kept and not read")
+    } else {
+      deleteSidecars(other, disk) // What a move that was stopped left, on either side of it.
+    }
     return here
   }
-  val moved = ArrayList<String>()
-  // The database last: until it has moved, the next start finds it in the other place and goes on.
-  for (suffix in listOf("-journal", "-wal", "-shm", "")) {
-    if (!files.fileExistsAtPath(other + suffix)) continue
-    // POSIX's rename replaces what is there, as Android's does and NSFileManager's move does not: a journal at the new place is from a
-    // move that was interrupted before an earlier version of the app ran again, and the one beside the database is newer.
-    if (rename(other + suffix, here + suffix) != 0) {
-      moved.forEach { rename(here + it, other + it) }
-      log("the guest's database could not be moved: it stays where it was")
-      return other
-    }
-    moved += suffix
+  if (!files.fileExistsAtPath(other) || moveDatabase(other, here, disk)) return here
+  log("the guest's database could not be moved: it stays where it was")
+  return other
+}
+
+/**
+ * The files SQLite keeps beside a database, by its name. After a kill the `-journal` or the `-wal` is a
+ * part of the data: the database without it is half-written, or lacks its last commits. The `-shm` is an
+ * index of the `-wal`, which SQLite makes again from it, so it is never carried over.
+ */
+private val SIDECARS = listOf("-journal", "-wal", "-shm")
+
+/**
+ * Moves the database at [from] to [to], where there is none; false when it could not, and it is whole at
+ * [from]. The app may be killed after any step, and any version of it may start next, with either
+ * setting. So the database is always beside its own journals: they are copied, not moved, and the ones
+ * at [from] go only once the database has. Until its rename, what is at [to] is a leftover, and the next
+ * move begins by deleting it: SQLite would roll the database back, or forward, by a journal of another time.
+ */
+private fun moveDatabase(from: String, to: String, disk: MoveDisk): Boolean {
+  if (!deleteSidecars(to, disk)) return false
+  val copied = (SIDECARS - "-shm").all { !NSFileManager.defaultManager.fileExistsAtPath(from + it) || disk.copy(from + it, to + it) }
+  if (copied) disk.syncFolder(to.substringBeforeLast('/'))
+  if (!copied || !disk.rename(from, to)) {
+    deleteSidecars(to, disk)
+    return false
   }
-  return here
+  // The rename is on the disk before the old journals go: a phone that loses its power must not find only the second.
+  disk.syncFolder(to.substringBeforeLast('/'))
+  disk.syncFolder(from.substringBeforeLast('/'))
+  deleteSidecars(from, disk)
+  return true
+}
+
+/** False when one is still there. */
+private fun deleteSidecars(database: String, disk: MoveDisk): Boolean =
+  SIDECARS.map { database + it }.filter { NSFileManager.defaultManager.fileExistsAtPath(it) }.map(disk::delete).all { it }
+
+/** What a move does to the disk, a call for each step: the tests stop it after each, and fill the disk. */
+internal open class MoveDisk {
+  open fun delete(path: String): Boolean = NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+
+  /** The copy is on the disk itself when this says true. */
+  open fun copy(from: String, to: String): Boolean = NSFileManager.defaultManager.copyItemAtPath(from, toPath = to, error = null) && sync(to)
+
+  open fun rename(from: String, to: String): Boolean = renameFile(from, to) == 0
+
+  /** Puts the names in the folder at [path] on the disk. */
+  open fun syncFolder(path: String) {
+    sync(path)
+  }
+
+  private fun sync(path: String): Boolean {
+    val opened = openFile(path, O_RDONLY)
+    if (opened < 0) return false
+    // On iOS fsync ends at the drive's own cache; F_FULLFSYNC empties that too, where the file system has it.
+    val synced = fcntl(opened, F_FULLFSYNC) != -1 || fsync(opened) == 0
+    close(opened)
+    return synced
+  }
 }
 
 class IosSqlHost(

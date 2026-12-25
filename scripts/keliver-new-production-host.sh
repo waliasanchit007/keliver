@@ -957,7 +957,7 @@ if $EMBED; then
   if [ "$TOOLCHAIN_AGP_MIN" != - ]; then
     echo "note: Keliver $KELIVER_VERSION's libraries need $INTO on AGP $TOOLCHAIN_AGP_MIN or newer (Keliver builds with $TOOLCHAIN_AGP) and compileSdk $TOOLCHAIN_COMPILE_SDK (this module's); AGP $AGP_VERSION's own floor is Gradle $TOOLCHAIN_GRADLE_MIN." >&2
     if [ -n "$EMBED_AGP_FROM" ] && ! keliver_version_at_least "$EMBED_AGP" "$TOOLCHAIN_AGP_MIN"; then
-      echo "warning: $INTO is on AGP $EMBED_AGP ($EMBED_AGP_FROM), older than $TOOLCHAIN_AGP_MIN: the module does not build in it until the app updates." >&2
+      echo "warning: $INTO is on AGP $EMBED_AGP ($EMBED_AGP_FROM), older than $TOOLCHAIN_AGP_MIN: Google's minimum for compileSdk $TOOLCHAIN_COMPILE_SDK is $TOOLCHAIN_AGP_MIN, so update the app's AGP." >&2
     fi
   fi
   [ -z "$EMBED_KOTLIN_NOTE" ] || echo "$EMBED_KOTLIN_NOTE" >&2

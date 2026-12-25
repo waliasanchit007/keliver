@@ -109,7 +109,9 @@ To change one, read the old name too and move what is there, as the database and
 | `keliver_storage` (`name`, `value`) | the table behind `storage`, in the guest's database | what guests stored |
 | `keliver/portal-app.db` in `noBackupFilesDir`; `databases/portal-app.db` with the backup switch | the guest's database, Android | the guest's data |
 | `keliver-not-backed-up/portal-app.db` in Application Support; `portal-app.db` there with the switch | the guest's database, iOS | the guest's data |
-| `<key>` | the directory of the downloaded bundles: Android `getDir(<key>)`, iOS Application Support (before 0.5.0 `Library/Caches`) | the bundles: a start without a network has none |
+| `<key>` | the directory of the downloaded bundles: Android `getDir(<key>)`, iOS Application Support | the bundles: a start without a network has none |
+| `Library/Caches/<key>` | where iOS kept them before 0.5.0: a host looks there once and moves them | the same, for whoever updates from 0.4 |
+| `keliver-production` | the app's name in that cache, by which its release is found there | the same |
 | `keliver-host` | Android's preferences file; iOS uses the app's own `NSUserDefaults` | every row below it |
 | `lastGoodManifestUrl`, `lastGoodManifestSha256`, `lastGoodEngine`, `lastGoodSequence`, `lastGoodModuleDigest`, each `-<key>` | what the cached release is | the start from the cache |
 | `highestSequence`, with `-<key>` | the rollback floor | the protection: an older signed release runs again |
@@ -120,6 +122,11 @@ To change one, read the old name too and move what is there, as the database and
 | `keliver-state 1`, under the key `dev.keliver.guestState` | the guest's state in the activity's saved state | what a screen had saved; another format raises the number |
 | `bundles/index.json`, `bundles/latest`, `bundles/events` | what a host asks its bundle server for | every server already set up |
 | `keliver.sequence`, `keliver.channel`, `keliver.requires`, `keliver.engine`, `keliver.bridges`, `keliver.compose` | a manifest's signed metadata | the check each one is for |
+| `sequence`, `channel`, `bridges`, `engine`, `compose` | the items of `keliver.requires`: the checks a host says it makes | every bundle that requires the item: the hosts refuse it |
+| `keliver-ed25519-<16 hex>` (the public key's first digits), `portal-ed25519` (always last) | the signatures of a manifest, each found by its key's name ([`KEY_ROTATION.md`](KEY_ROTATION.md)) | every new bundle: installed hosts refuse it |
+| `format`, `entries`, `startPolicy`; of an entry `sequence`, `channel`, `constraints`, `widgetVersion`, `capabilities`, `manifest`, `manifestSha256` | the fields of `index.json` that a host reads | every new bundle: installed hosts find none (`startPolicy`: the release owner's override) |
+| `rollout`, `minHostVersion`, `maxHostVersion`, `bridges` (`min`, `shape`), `engine`, `compose`, `requires` | an entry's `constraints` | the entry: a host skips one with a constraint it does not know |
+| `keliver.nav.retainedContainer@2`, `keliver.nav.reveal@1`, `keliver.schemaMismatchReports@1`, `keliver.recordedDraw@1`, `keliver.focus@1`, `keliver.animatedContent@1`, `keliver.sharedTransition@1`, `keliver.themeSnapshot@1`, `keliver.hostSignals@1`, `keliver.hostHttp@2`, `keliver.hostStorage@1`, `keliver.backGesture@1`, `keliver.cachedFrame@1`; `keliver.compose.<group>@N` | what a host tells a guest it can do. A higher level is added; one that is declared stays | the feature, in every published bundle that asks for it: the guest does without, or refuses the call |
 
 An app's bridge cannot take one of the service names, or one that begins with `Keliver`: the host refuses it, so
 **a new name a host binds takes it from the apps that use it already**. `storage` did on the 0.5 line

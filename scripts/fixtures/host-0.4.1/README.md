@@ -178,3 +178,7 @@ Changes since:
   interrupted move left at the guest database's new place no longer stops every later move (`IosSqlHost.kt`), as it never did on
   Android; both have a test for it (`IosSqlHostTest.kt`, `GuestDatabaseTest.kt`, which the Android library module does not carry).
   Rewritten with `--write-manifests`.
+- All four, deliberately (review of #620): the guest database's journals are copied to the new place and the old ones are deleted
+  after the database has moved, so a host killed between any two steps, or on a full disk, leaves a whole database to whatever starts
+  next. `GuestDatabase.kt`, `AndroidSqlHost.kt` (it syncs the folders) and `GuestDatabaseTest.kt` on Android, `IosSqlHost.kt` and
+  `IosSqlHostTest.kt` on iOS. Rewritten with `--write-manifests`.

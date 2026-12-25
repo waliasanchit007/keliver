@@ -1657,6 +1657,7 @@ activity: the app decides whether it is edge to edge.
 starts without it, unless the app opts in with `keliver.backupGuestDatabase=true` (Android) or `BACKUP_GUEST_DATABASE = true` (iOS;
 ["Backups"](#4-embedding-the-host-in-an-existing-app)). The 0.5 host moves the database it finds to the new place at its first start, so an **older
 version of the app installed over it starts with an empty database**; what that version writes is kept when the newer one returns, but not read.
+An app that is killed during the move, or a phone too full for it, loses nothing: the database is used where it is, whole, until it has moved.
 An app that bound its own `"storage"` service has one thing to do: ["Storage for guests"](#storage-for-guests-the-05-lines-hosts).
 
 **The keyboard on iOS: not yet checked.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`,

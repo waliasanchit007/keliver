@@ -2,21 +2,40 @@
 
 package @@PACKAGE@@
 
+import cnames.structs.sqlite3
+import cnames.structs.sqlite3_stmt
 import dev.keliver.portal.sql.SqlRow
+import keliver.sqlite3.SQLITE_DONE
+import keliver.sqlite3.SQLITE_OK
+import keliver.sqlite3.SQLITE_ROW
+import keliver.sqlite3.sqlite3_close
+import keliver.sqlite3.sqlite3_column_text
+import keliver.sqlite3.sqlite3_errmsg
+import keliver.sqlite3.sqlite3_finalize
+import keliver.sqlite3.sqlite3_open
+import keliver.sqlite3.sqlite3_prepare_v2
+import keliver.sqlite3.sqlite3_step
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
 import kotlinx.coroutines.runBlocking
+import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSMakeRange
 import platform.Foundation.NSNumber
 import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
@@ -26,6 +45,7 @@ import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUUID
 import platform.Foundation.dataUsingEncoding
 import platform.Foundation.stringWithContentsOfFile
+import platform.Foundation.subdataWithRange
 
 /** The guest's database is out of the app's backups unless the app chose otherwise, and an earlier one moves there whole. */
 class IosSqlHostTest {
@@ -33,6 +53,7 @@ class IosSqlHostTest {
   private val support = NSTemporaryDirectory().trimEnd('/') + "/keliver-sql-${NSUUID().UUIDString}"
   private val running = "$support-running"
   private val excluded = "$support/$NOT_BACKED_UP"
+  private var made = 0
 
   @AfterTest fun cleanUp() {
     files.removeItemAtPath(support, error = null)
@@ -133,5 +154,264 @@ class IosSqlHostTest {
     IosSqlHost(directory = support, backUp = false).write("kept")
     guestDatabasePath(support, "portal-app.db", backUp = false) { said += it }
     assertEquals(emptyList<String>(), said)
+  }
+
+  // The move, stopped after every step, on real files that a killed app left. Keliver's GuestDatabaseMoveTest is the Android host's twin.
+
+  /** Runs [statements] on a connection of their own, then [whileOpen], and closes it: the first column of the last one's rows. */
+  private fun sql(path: String, vararg statements: String, whileOpen: () -> Unit = {}): List<String> = memScoped {
+    val opened = alloc<CPointerVar<sqlite3>>()
+    check(sqlite3_open(path, opened.ptr) == SQLITE_OK) { "could not open $path" }
+    val database = opened.value!!
+    try {
+      var rows = emptyList<String>()
+      for (text in statements) {
+        val prepared = alloc<CPointerVar<sqlite3_stmt>>()
+        check(sqlite3_prepare_v2(database, text, -1, prepared.ptr, null) == SQLITE_OK) { "${sqlite3_errmsg(database)?.toKString()} in: $text" }
+        try {
+          val read = mutableListOf<String>()
+          while (true) {
+            val step = sqlite3_step(prepared.value)
+            if (step == SQLITE_DONE) break
+            check(step == SQLITE_ROW) { "${sqlite3_errmsg(database)?.toKString()} in: $text" }
+            read += sqlite3_column_text(prepared.value, 0)?.reinterpret<ByteVar>()?.toKString() ?: "NULL"
+          }
+          rows = read
+        } finally {
+          sqlite3_finalize(prepared.value)
+        }
+      }
+      whileOpen()
+      rows
+    } finally {
+      sqlite3_close(database)
+    }
+  }
+
+  /** What the database at [path] holds: each word of its rows with their number, and whether SQLite finds the file whole. */
+  private fun holds(path: String): List<String> = sql(path, "SELECT v || ' ' || count(*) FROM t GROUP BY v") + sql(path, "PRAGMA integrity_check")
+
+  private fun lastCommit(word: String) = listOf("$word $ROWS", "ok")
+
+  private fun newFolder(): String = "$running/${made++}".also {
+    files.createDirectoryAtPath(it, withIntermediateDirectories = true, attributes = null, error = null)
+  }
+
+  /** The files, by suffix, of an app that committed [word] in every row and was killed in its next transaction, a part of it written. */
+  private fun killed(journalMode: String, word: String): Map<String, NSData> {
+    val path = newFolder() + "/portal-app.db"
+    val left = mutableMapOf<String, NSData>()
+    sql(
+      path,
+      "PRAGMA journal_mode=$journalMode",
+      "PRAGMA wal_autocheckpoint=0",
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT, pad TEXT)",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < $ROWS) INSERT INTO t SELECT i, 'before', hex(zeroblob(400)) FROM n",
+      "PRAGMA wal_checkpoint(TRUNCATE)",
+      "UPDATE t SET v = '$word'",
+      // Too small a cache for the transaction: SQLite writes a part of it out before the commit, which never comes.
+      "PRAGMA cache_size=5",
+      "BEGIN",
+      "UPDATE t SET v = 'never committed'",
+    ) {
+      for (suffix in SUFFIXES) files.contentsAtPath(path + suffix)?.let { left[suffix] = it }
+    }
+    return left
+  }
+
+  private fun Map<String, NSData>.writeTo(path: String) {
+    files.createDirectoryAtPath(path.substringBeforeLast('/'), withIntermediateDirectories = true, attributes = null, error = null)
+    for ((suffix, bytes) in this) assertTrue(files.createFileAtPath(path + suffix, contents = bytes, attributes = null))
+  }
+
+  private val killedApps by lazy { mapOf("a hot journal" to killed("DELETE", COMMITTED), "an unfinished WAL" to killed("WAL", COMMITTED)) }
+
+  /** Of an earlier move that was stopped, when the data was another: each would change the database it is put beside. */
+  private val leftovers by lazy { (killed("WAL", "stale") + killed("DELETE", "stale")) - "" }
+
+  private class Killed : Error("the app was killed here")
+
+  private fun copyHalf(from: String, to: String) {
+    val whole = files.contentsAtPath(from)!!
+    assertTrue(files.createFileAtPath(to, contents = whole.subdataWithRange(NSMakeRange(0u, whole.length / 2u)), attributes = null))
+  }
+
+  /** The app is killed once [steps] are done; with [inCopy], half-way through the copy that comes next. */
+  private inner class KillingDisk(private val steps: Int, private val inCopy: Boolean = false) : MoveDisk() {
+    val done = mutableListOf<String>()
+
+    private fun <T> step(name: String, act: () -> T): T {
+      if (done.size == steps) throw Killed()
+      return act().also { done += name }
+    }
+
+    private fun name(path: String) =
+      (if ("/$NOT_BACKED_UP/" in path) "excluded" else "support") + path.substringAfterLast('/').removePrefix("portal-app.db")
+
+    override fun delete(path: String) = step("delete ${name(path)}") { super.delete(path) }
+    override fun copy(from: String, to: String): Boolean {
+      if (inCopy && done.size == steps) copyHalf(from, to)
+      return step("copy ${name(from)}") { super.copy(from, to) }
+    }
+    override fun rename(from: String, to: String) = step("rename ${name(from)}") { super.rename(from, to) }
+    override fun syncFolder(path: String) = step("sync") { super.syncFolder(path) }
+  }
+
+  /** The two places, with a killed app's database in one and leftovers in the other. [backUp] is the setting the move is for. */
+  private inner class Install(left: Map<String, NSData>, val backUp: Boolean) {
+    private val folder = newFolder()
+    val notBackedUp = "$folder/$NOT_BACKED_UP/portal-app.db"
+    val backedUp = "$folder/portal-app.db"
+    val from = if (backUp) notBackedUp else backedUp
+    val to = if (backUp) backedUp else notBackedUp
+    val said = mutableListOf<String>()
+
+    init {
+      left.writeTo(from)
+      leftovers.writeTo(to)
+    }
+
+    fun start(backUp: Boolean = this.backUp, disk: MoveDisk = MoveDisk()) = guestDatabasePath(folder, "portal-app.db", backUp, disk) { said += it }
+
+    fun sidecars(path: String) = SUFFIXES.filter { it != "" && files.fileExistsAtPath(path + it) }
+  }
+
+  /** Every step of the move, by name. */
+  private fun steps(left: Map<String, NSData>, backUp: Boolean): List<String> =
+    KillingDisk(Int.MAX_VALUE).also { Install(left, backUp).start(disk = it) }.done
+
+  /** Each kind in [killedApps], moved each way and stopped at each place: [check] starts what comes next. The number of stops. */
+  private fun stoppedEverywhere(check: Install.(where: String) -> Unit): Int {
+    var stops = 0
+    for ((kind, left) in killedApps) {
+      for (backUp in listOf(false, true)) {
+        val steps = steps(left, backUp)
+        val places = (0..steps.size).map { it to false } + steps.indices.filter { steps[it].startsWith("copy") }.map { it to true }
+        for ((step, inCopy) in places) {
+          val install = Install(left, backUp)
+          val disk = KillingDisk(step, inCopy)
+          val thrown = runCatching { install.start(disk = disk) }.exceptionOrNull()
+          assertEquals(step < steps.size, thrown is Killed, "$thrown")
+          install.check("$kind, backUp=$backUp, killed after ${disk.done}${if (inCopy) " and in the next copy" else ""}")
+          stops++
+        }
+      }
+    }
+    return stops
+  }
+
+  /** What the tests below rest on: without the file beside it a database is not the last commit's, nor with a leftover there instead. */
+  @Test
+  fun aKilledAppsDatabaseNeedsTheFileBesideIt() {
+    fun held(left: Map<String, NSData>): List<String> {
+      val path = newFolder() + "/portal-app.db"
+      left.writeTo(path)
+      return runCatching { holds(path) }.getOrDefault(emptyList())
+    }
+    for ((kind, left) in killedApps) {
+      assertEquals(lastCommit(COMMITTED), held(left), kind)
+      assertNotEquals(lastCommit(COMMITTED), held(left.filterKeys { it == "" }), kind)
+      assertNotEquals(lastCommit(COMMITTED), held(left.filterKeys { it == "" } + leftovers), kind)
+    }
+  }
+
+  @Test
+  fun theOldPlaceIsWholeUntilTheDatabaseHasMoved() {
+    val clear = listOf("delete excluded-journal", "delete excluded-wal", "delete excluded-shm")
+    fun moved(vararg sidecars: String) = listOf("sync", "rename support", "sync", "sync") + sidecars.map { "delete support$it" }
+    assertEquals(clear + "copy support-journal" + moved("-journal"), steps(killedApps.getValue("a hot journal"), backUp = false))
+    assertEquals(clear + "copy support-wal" + moved("-wal", "-shm"), steps(killedApps.getValue("an unfinished WAL"), backUp = false))
+  }
+
+  /** The same version of the app, or one with the other setting: both find the last commit, and what they commit is found after them. */
+  @Test
+  fun theNextStartFindsTheLastCommit() {
+    for (flipped in listOf(false, true)) {
+      val stops = stoppedEverywhere { where ->
+        val setting = backUp != flipped
+        val used = start(setting)
+        assertEquals(if (setting) backedUp else notBackedUp, used, where)
+        assertEquals(lastCommit(COMMITTED), holds(used), "$where, then flipped=$flipped")
+        sql(used, "UPDATE t SET v = 'later'")
+        assertEquals(lastCommit("later"), holds(start(setting)), where)
+        assertEquals(lastCommit("later"), holds(start(!setting)), where)
+        assertEquals(emptyList<String>(), sidecars(used), "$where: left where no database is")
+        assertEquals(emptyList<String>(), said, where)
+      }
+      // Each way: a journal's move has 9 steps (0 to 9 done, and killed in the copy), a WAL's 10 (its -shm goes too).
+      assertEquals(2 * (11 + 12), stops)
+    }
+  }
+
+  /**
+   * An older version of the app, with a 0.4 host, which knows only Application Support itself. Until the database has moved it finds it
+   * whole, and what it commits is carried over by the next version, even when it is killed in its turn. Once the database has moved it
+   * starts with an empty one, as after a move that was not stopped, and the newer version still has the data.
+   */
+  @Test
+  fun anOlderVersionOfTheApp() {
+    var before = 0
+    stoppedEverywhere { where ->
+      if (backUp) return@stoppedEverywhere
+      if (files.fileExistsAtPath(backedUp)) {
+        before++
+        assertEquals(lastCommit(COMMITTED), holds(backedUp), where)
+        for (suffix in SUFFIXES) files.removeItemAtPath(backedUp + suffix, error = null)
+        killed(if ("WAL" in where) "WAL" else "DELETE", "older").writeTo(backedUp)
+        assertEquals(lastCommit("older"), holds(start()), where)
+        assertEquals(emptyList<String>(), said, where)
+      } else {
+        assertEquals(listOf("0"), sql(backedUp, "SELECT count(*) FROM sqlite_master"), where)
+        sql(backedUp, "CREATE TABLE t(v TEXT)", "INSERT INTO t VALUES ('of the older one')")
+        assertEquals(listOf("of the older one 1", "ok"), holds(backedUp), where)
+        assertEquals(lastCommit(COMMITTED), holds(start()), where)
+        assertEquals(1, said.size, "two databases are said: $said")
+      }
+    }
+    // Three deletes, the copy and the folder's sync come before the rename: 0 to 5 of them done, or killed in the copy, for each kind.
+    assertEquals(2 * 7, before)
+  }
+
+  /** A full disk, or a system that refuses a step: the database is used where it is, what was copied is gone, and it is said once. */
+  @Test
+  fun aMoveThatFailsLeavesTheDatabaseWhereItWas() {
+    val refusals = mapOf(
+      "full" to object : MoveDisk() {
+        override fun copy(from: String, to: String): Boolean {
+          copyHalf(from, to)
+          return false
+        }
+      },
+      "no rename" to object : MoveDisk() {
+        override fun rename(from: String, to: String) = false
+      },
+      // SQLite would read it as the database's own.
+      A_LEFTOVER_STAYS to object : MoveDisk() {
+        override fun delete(path: String) = !path.endsWith("-wal") && super.delete(path)
+      },
+    )
+    for ((kind, left) in killedApps) {
+      for (backUp in listOf(false, true)) {
+        for ((why, disk) in refusals) {
+          val where = "$kind, backUp=$backUp, $why"
+          val install = Install(left, backUp)
+          assertEquals(install.from, install.start(disk = disk), where)
+          if (why != A_LEFTOVER_STAYS) assertEquals(emptyList<String>(), install.sidecars(install.to), where)
+          assertTrue("could not be moved" in install.said.single(), "$where: ${install.said}")
+          assertEquals(lastCommit(COMMITTED), holds(install.from), where)
+          // And when there is room again, it moves.
+          assertEquals(install.to, install.start(), where)
+          assertEquals(lastCommit(COMMITTED), holds(install.to), where)
+          assertEquals(1, install.said.size, where)
+        }
+      }
+    }
+  }
+
+  private companion object {
+    const val ROWS = 200
+    const val COMMITTED = "committed"
+    const val A_LEFTOVER_STAYS = "a leftover stays"
+    val SUFFIXES = listOf("", "-journal", "-wal", "-shm")
   }
 }
