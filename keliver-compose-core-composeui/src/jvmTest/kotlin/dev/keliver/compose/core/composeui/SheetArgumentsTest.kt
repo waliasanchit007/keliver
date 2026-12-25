@@ -38,16 +38,22 @@ import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.keliver.compose.core.composeui.windows.guest.DraftSheet as GuestDraftSheet
 import dev.keliver.compose.core.composeui.windows.guest.MovedMenu as GuestMovedMenu
+import dev.keliver.compose.core.composeui.windows.guest.OwnHandle as GuestOwnHandle
 import dev.keliver.compose.core.composeui.windows.guest.PlainMenu as GuestPlainMenu
 import dev.keliver.compose.core.composeui.windows.guest.PlainSheet as GuestPlainSheet
+import dev.keliver.compose.core.composeui.windows.guest.ScaffoldHandle as GuestScaffoldHandle
 import dev.keliver.compose.core.composeui.windows.guest.SheetWithoutBack as GuestSheetWithoutBack
 import dev.keliver.compose.core.composeui.windows.guest.StayingSheet as GuestStayingSheet
+import dev.keliver.compose.core.composeui.windows.guest.TitledHandle as GuestTitledHandle
 import dev.keliver.compose.core.composeui.windows.native.DraftSheet as NativeDraftSheet
 import dev.keliver.compose.core.composeui.windows.native.MovedMenu as NativeMovedMenu
+import dev.keliver.compose.core.composeui.windows.native.OwnHandle as NativeOwnHandle
 import dev.keliver.compose.core.composeui.windows.native.PlainMenu as NativePlainMenu
 import dev.keliver.compose.core.composeui.windows.native.PlainSheet as NativePlainSheet
+import dev.keliver.compose.core.composeui.windows.native.ScaffoldHandle as NativeScaffoldHandle
 import dev.keliver.compose.core.composeui.windows.native.SheetWithoutBack as NativeSheetWithoutBack
 import dev.keliver.compose.core.composeui.windows.native.StayingSheet as NativeStayingSheet
+import dev.keliver.compose.core.composeui.windows.native.TitledHandle as NativeTitledHandle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -82,6 +88,9 @@ class SheetArgumentsTest {
       ("SheetWithoutBack" to @Composable { NativeSheetWithoutBack() }) to ("SheetWithoutBack" to @Composable { GuestSheetWithoutBack() }),
       ("PlainSheet" to @Composable { NativePlainSheet() }) to ("PlainSheet" to @Composable { GuestPlainSheet() }),
       ("DraftSheet" to @Composable { NativeDraftSheet() }) to ("DraftSheet" to @Composable { GuestDraftSheet() }),
+      ("TitledHandle" to @Composable { NativeTitledHandle() }) to ("TitledHandle" to @Composable { GuestTitledHandle() }),
+      ("OwnHandle" to @Composable { NativeOwnHandle() }) to ("OwnHandle" to @Composable { GuestOwnHandle() }),
+      ("ScaffoldHandle" to @Composable { NativeScaffoldHandle() }) to ("ScaffoldHandle" to @Composable { GuestScaffoldHandle() }),
     )
     for ((i, p) in pairs.withIndex()) {
       val o = pair(i, p.first, p.second)
@@ -97,6 +106,8 @@ class SheetArgumentsTest {
   @Test fun aLostArgumentIsSeen() {
     val menu = pair(10, movedMenu, "PlainMenu" to @Composable { GuestPlainMenu() })
     assertNotEquals(0, menu.pixels, "a menu that was not moved")
+    val handle = pair(11, "OwnHandle" to @Composable { NativeOwnHandle() }, "PlainSheet" to @Composable { GuestPlainSheet() })
+    assertNotEquals(0, handle.pixels, "a handle without the app's size and colour")
     assertNotEquals(
       semantics(stayingSheet.second, false, "inside"),
       semantics({ GuestPlainSheet() }, true, "inside"),

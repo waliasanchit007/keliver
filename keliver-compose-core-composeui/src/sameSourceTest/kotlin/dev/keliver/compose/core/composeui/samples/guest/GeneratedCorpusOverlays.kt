@@ -74,7 +74,7 @@ private fun S005() {
 
 @Composable
 private fun S006() {
-  BottomSheetScaffold(sheetContent = { Text("sheetContent") }, modifier = Modifier.padding(4.dp), sheetPeekHeight = 16.dp, sheetMaxWidth = 16.dp, sheetShape = RoundedCornerShape(8.dp), sheetContainerColor = Color(0xFFFFF9C4), sheetContentColor = Color(0xFF1B5E20), sheetTonalElevation = 16.dp, sheetShadowElevation = 16.dp, sheetDragHandle = { Text("sheetDragHandle") }, sheetSwipeEnabled = false, topBar = { Text("topBar") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+  BottomSheetScaffold(sheetContent = { Text("sheetContent") }, modifier = Modifier.padding(4.dp), sheetPeekHeight = 16.dp, sheetMaxWidth = 16.dp, sheetShape = RoundedCornerShape(8.dp), sheetContainerColor = Color(0xFFFFF9C4), sheetContentColor = Color(0xFF1B5E20), sheetTonalElevation = 16.dp, sheetShadowElevation = 16.dp, sheetDragHandle = { Text("sheetDragHandle") }, sheetSwipeEnabled = false, topBar = { Text("topBar") }, snackbarHost = { _ -> Text("snackbarHost") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
 }
 
 @Composable

@@ -16,6 +16,7 @@ import dev.keliver.compose.material3.RichTooltip
 import dev.keliver.compose.material3.SearchBarDefaults
 import dev.keliver.compose.material3.TooltipDefaults
 import dev.keliver.compose.material3.contentColorFor
+import dev.keliver.compose.material3.rememberBottomSheetScaffoldState
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.unit.DpOffset
@@ -28,6 +29,7 @@ import dev.keliver.compose.ui.window.HostDefaultPopupProperties
 internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modifier: Modifier, slots: CanvasSlots): Boolean {
   when (type) {
     "dev.keliver.compose.material3.BottomSheetScaffold#2" -> {
+      val scaffoldState = (rememberBottomSheetScaffoldState())
       val sheetPeekHeight = a.value("sheetPeekHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (BottomSheetDefaults.SheetPeekHeight)
       val sheetMaxWidth = a.value("sheetMaxWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (BottomSheetDefaults.SheetMaxWidth)
       val sheetShape = a.value("sheetShape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (BottomSheetDefaults.ExpandedShape)
@@ -41,6 +43,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
       dev.keliver.compose.material3.BottomSheetScaffold(
         sheetContent = { slots.Render("sheetContent", this) },
         modifier = modifier,
+        scaffoldState = scaffoldState,
         sheetPeekHeight = sheetPeekHeight,
         sheetMaxWidth = sheetMaxWidth,
         sheetShape = sheetShape,
@@ -51,6 +54,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         sheetDragHandle = if (slots.has("sheetDragHandle")) ({ slots.Render("sheetDragHandle", null) }) else dev.keliver.compose.wire.HostDefaultSlot,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else null,
+        snackbarHost = { _ ->slots.Render("snackbarHost", null) },
         containerColor = containerColor,
         contentColor = contentColor,
         content = { slotValue -> slots.Render("content", null, slotValue) },

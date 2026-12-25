@@ -11,6 +11,7 @@ import dev.keliver.compose.core.compose.GenBadge1
 import dev.keliver.compose.core.compose.GenBadgedBox1
 import dev.keliver.compose.core.compose.GenBottomAppBar1
 import dev.keliver.compose.core.compose.GenBottomAppBar2
+import dev.keliver.compose.core.compose.GenBottomSheetDefaultsDragHandle1
 import dev.keliver.compose.core.compose.GenButton1
 import dev.keliver.compose.core.compose.GenCard1
 import dev.keliver.compose.core.compose.GenCard2
@@ -3737,6 +3738,66 @@ public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
   )
 }
 
+/** The guest's `androidx.compose.material3.BottomSheetDefaults`: the members the generated API names (design §5–§7). */
+public object BottomSheetDefaults {
+  /** A reference: the host reads `BottomSheetDefaults.ContainerColor` where the widget renders. */
+  public val ContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsColorHere("BottomSheetDefaults.ContainerColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
+
+  /** A reference: the host reads `BottomSheetDefaults.ExpandedShape` where the widget renders. */
+  public val ExpandedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsShapeHere("BottomSheetDefaults.ExpandedShape")
+
+  @Deprecated("Keliver: `BottomSheetDefaults.HiddenShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val HiddenShape: Nothing get() = throw UnsupportedOperationException()
+
+  /** A reference: the host reads `BottomSheetDefaults.ScrimColor` where the widget renders. */
+  public val ScrimColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.wire.defaultsColorHere("BottomSheetDefaults.ScrimColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val SheetMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(640f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val SheetPeekHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  /** A reference: the host reads `BottomSheetDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("BottomSheetDefaults.windowInsets")
+
+  /** The optional visual marker placed on top of a bottom sheet to indicate it may be dragged. */
+  @androidx.compose.runtime.Composable
+  public fun DragHandle(
+    modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+    width: dev.keliver.compose.ui.unit.Dp = 32.dp,
+    height: dev.keliver.compose.ui.unit.Dp = 4.dp,
+    shape: dev.keliver.compose.ui.graphics.Shape = MaterialTheme.shapes.extraLarge,
+    color: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+  ) {
+    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+    val default_shape = MaterialTheme.shapes.extraLarge
+    val default_color = MaterialTheme.colorScheme.onSurfaceVariant
+    val here = androidx.compose.runtime.currentComposer
+    GenBottomSheetDefaultsDragHandle1(
+      width = width,
+      height = height,
+      shape = if (shape == default_shape) null else shape.atThisPlace(here),
+      color = if (color == default_color) null else color.atThisPlace(here),
+      modifierEvent = split.events,
+      modifier = split.modifier,
+    )
+  }
+}
+
 /** The guest's `androidx.compose.material3.ExposedDropdownMenuDefaults`: the members the generated API names (design §5–§7). */
 public object ExposedDropdownMenuDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -4330,10 +4391,6 @@ public fun dev.keliver.compose.ui.Modifier.minimumInteractiveComponentSize(): de
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberBottomAppBarState(initialHeightOffsetLimit: Any? = null, initialHeightOffset: Any? = null, initialContentOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberBottomSheetScaffoldState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberBottomSheetScaffoldState(bottomSheetState: Any? = null, snackbarHostState: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `rememberDrawerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmStateChange': `(androidx.compose.material3.DrawerValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberDrawerState(initialValue: Any?, confirmStateChange: Any?): Nothing = throw UnsupportedOperationException()
@@ -4349,10 +4406,6 @@ public fun rememberSearchBarState(initialValue: Any? = null, animationSpecForExp
 @Deprecated("Keliver: `rememberSliderState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberSliderState(value: Any?, steps: Any? = null, onValueChangeFinished: Any? = null, valueRange: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberStandardBottomSheetState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmValueChange': `(androidx.compose.material3.SheetValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberStandardBottomSheetState(initialValue: Any? = null, confirmValueChange: Any? = null, skipHiddenState: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4413,10 +4466,6 @@ public interface BottomAppBarScrollBehavior
 @Deprecated("Keliver: `BottomAppBarState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface BottomAppBarState
-
-@Deprecated("Keliver: `BottomSheetScaffoldState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class BottomSheetScaffoldState private constructor()
 
 @Deprecated("Keliver: `ChipBorder` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

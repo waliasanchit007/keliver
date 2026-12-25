@@ -211,6 +211,7 @@ material3-overlays BasicAlertDialog1.content place
 material3-overlays BottomSheetScaffold1.content place
 material3-overlays BottomSheetScaffold1.sheetContent place
 material3-overlays BottomSheetScaffold1.sheetDragHandle place
+material3-overlays BottomSheetScaffold1.snackbarHost place
 material3-overlays BottomSheetScaffold1.topBar place
 material3-overlays DockedSearchBar1.content place
 material3-overlays DockedSearchBar1.inputField place

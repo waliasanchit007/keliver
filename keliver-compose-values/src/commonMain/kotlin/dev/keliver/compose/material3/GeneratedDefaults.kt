@@ -604,46 +604,6 @@ public object BottomAppBarDefaults {
     get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("BottomAppBarDefaults.windowInsets")
 }
 
-/** The guest's `androidx.compose.material3.BottomSheetDefaults`: the members the generated API names (design §5–§7). */
-public object BottomSheetDefaults {
-  /** A reference: the host reads `BottomSheetDefaults.ContainerColor` where the widget renders. */
-  public val ContainerColor: dev.keliver.compose.ui.graphics.Color
-    @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.wire.defaultsColorHere("BottomSheetDefaults.ContainerColor")
-
-  @Deprecated("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun DragHandle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value: where it is a slot's default, leave that slot out (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
-
-  /** A reference: the host reads `BottomSheetDefaults.ExpandedShape` where the widget renders. */
-  public val ExpandedShape: dev.keliver.compose.ui.graphics.Shape
-    @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.wire.defaultsShapeHere("BottomSheetDefaults.ExpandedShape")
-
-  @Deprecated("Keliver: `BottomSheetDefaults.HiddenShape`: the host makes it, by its name, and the generated API does not name it yet. Use a MaterialTheme colour or shape (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  @dev.keliver.compose.KeliverErrorStub
-  public val HiddenShape: Nothing get() = throw UnsupportedOperationException()
-
-  /** A reference: the host reads `BottomSheetDefaults.ScrimColor` where the widget renders. */
-  public val ScrimColor: dev.keliver.compose.ui.graphics.Color
-    @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.wire.defaultsColorHere("BottomSheetDefaults.ScrimColor")
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val SheetMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(640f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val SheetPeekHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
-
-  /** A reference: the host reads `BottomSheetDefaults.windowInsets` where the widget renders. */
-  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
-    @androidx.compose.runtime.Composable
-    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
-    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("BottomSheetDefaults.windowInsets")
-}
-
 /** The guest's `androidx.compose.material3.ButtonDefaults`: the members the generated API names (design §5–§7). */
 public object ButtonDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */

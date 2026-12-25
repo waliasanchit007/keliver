@@ -730,6 +730,8 @@ class Emitter(
           append("  androidx.compose.runtime.SideEffect { ${c.param.name}Values.settle() }\n")
         }
         SlotArg.CONSTRAINTS -> append("  val ${c.param.name}Measurement = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<dev.keliver.compose.ui.unit.Dp>?>(null) }\n")
+        // §58: the state this call was given last (remembered with no key, as `placeSlot`'s lambda is).
+        SlotArg.STATE -> append("  val ${c.param.name}Latest = androidx.compose.runtime.rememberUpdatedState(${heldState(d, c.param).let { (holder, part) -> "$holder.$part" }})\n")
         else -> {}
       }
     }
@@ -769,6 +771,7 @@ class Emitter(
             SlotArg.PADDING -> "$f(${n}Values)"
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
+            SlotArg.STATE -> "$f(${n}Latest.value)"
             // MS4-49 (§38): the map's entries are composed as the children `ExtraInlineContent`.
             SlotArg.INLINE -> {
               // The entries the STRING names, one child per occurrence (Compose composes per occurrence, with the alternate text).
@@ -1767,6 +1770,8 @@ class Emitter(
     val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
+      // §58: the guest called its slot with its own state; the widgets in it bind to the host's states of that one.
+      SlotArg.STATE -> "{ _ -> $render }"
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
       SlotArg.CONSTRAINTS -> "{ ReportConstraints(this) { a, b, c, d -> p_${n}Constraints?.invoke(a, b, c, d) }; $render }"
       SlotArg.PLACER -> "{ inner -> ProvideSlotPlaceholder(\"$n\", inner) { $render } }"
@@ -1874,6 +1879,14 @@ class Emitter(
       if (TypeMap.isTextFieldValue(t)) return "val $n = (p_$n as ${TypeMap.TEXT_FIELD_VALUE_WIRE}?)?.toCompose() ?: ${TypeMap.TEXT_FIELD_VALUE}(\"\")"
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
       return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} } ?: androidx.compose.runtime.remember { ${t.fq}() }"
+    }
+    // §58: a holder of states: its first part is the host's own state for the guest's wire, and Compose's `remember*` function makes
+    // the rest. No wire (a bundle from before the parameter crossed): Compose's default.
+    TypeMap.stateHolders[t.fq]?.takeIf { c.kind == ParamKind.VALUE }?.let { h ->
+      val part = h.crossing
+      val made = "${t.fq.substringBeforeLast('.')}.${h.factory}"
+      return "val ${part.name}_$n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> GeneratedRemoteObjects.host${part.type.substringAfterLast('.')}(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } }\n" +
+        "      val $n = if (${part.name}_$n == null) $made() else $made(${part.name} = ${part.name}_$n)"
     }
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.remoteState) {
       // The creator of the parameter's own class (static type): only that state class is linked by this renderer.
@@ -2435,6 +2448,7 @@ class Emitter(
           if (c.kind == ParamKind.SLOT) t.receiver?.let { append(", \"scope\": \"${mirrorFq(it.fq)}\"") }
           if (c.kind == ParamKind.SLOT && (c.param.hasDefault || t.nullable)) append(", \"optional\": true")
           if (c.slotArg != SlotArg.NONE) append(", \"slotArg\": \"${c.slotArg.name.lowercase()}\"")
+          if (c.slotArg == SlotArg.STATE) append(", \"slotArgType\": \"${mirrorFq(t.functionParams.single().fq)}\"")
           if (t.nullable && c.kind != ParamKind.SLOT) append(", \"nullable\": true")
           // MS4-34 slice 2b: the callback's arguments, in order, as the guest stub writes the types and with Compose's own
           // names where its declaration names them (`onValueChange: (newValue: String) -> Unit`). Always present for an
@@ -2488,8 +2502,9 @@ class Emitter(
         // (One with a default is left out instead, `onSuccess = null`: the canvas draws the image without it, §50.)
         w.params.any { it.kind == ParamKind.EVENT && !leftOutOfTheCanvas(it) && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } } -> "K11 event"
         // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
-        // (A nullable one, `scrollBehavior = null`, is drawn without it: the canvas takes the stub's default.)
-        w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable } -> "remote state"
+        // (A nullable one, `scrollBehavior = null`, is drawn without it, and so is a holder's default, `scaffoldState`, §58: the canvas
+        // takes the stub's default, a state at rest.)
+        w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable && it.param.type.fq !in TypeMap.stateHolders } -> "remote state"
         // Nor a text widget's `inlineContent` map (MS4-49): the canvas has no InlineTextContent to build from slot children.
         w.params.any { it.kind == ParamKind.SLOT && it.slotArg == SlotArg.INLINE } -> "inline content"
         else -> null
@@ -2519,8 +2534,8 @@ class Emitter(
             // value the owner measured, handed to the content under the author's own name for it (MS4-29: `Scaffold { innerPadding -> }`).
             val lambda = if (c.slotArg == SlotArg.PADDING) {
               "{ slotValue -> slots.Render(\"$n\", null, slotValue) }"
-            } else if (c.slotArg == SlotArg.PLACER) {
-              "{ _ -> slots.Render(\"$n\", null) }"
+            } else if (c.slotArg == SlotArg.PLACER || c.slotArg == SlotArg.STATE) {
+              "{ _ ->slots.Render(\"$n\", null) }"
             } else {
               "{ slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
             }
@@ -2646,7 +2661,7 @@ class Emitter(
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
     // A call record (MS4-17d) has no document codec yet: the stub's default. Nor IME-action handlers (guest code).
     // A per-frame lambda (MS4-51b) has no document value either: guest code.
-    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.isTextFieldValue(t) || TypeMap.perFrameOf(t) != null || (t.fq in TypeMap.remoteState && t.nullable)) {
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.isTextFieldValue(t) || TypeMap.perFrameOf(t) != null || (t.fq in TypeMap.remoteState && t.nullable) || t.fq in TypeMap.stateHolders) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"

@@ -1,7 +1,7 @@
 {
   "group": "core",
   "level": 42,
-  "nextWidgetTag": 138,
+  "nextWidgetTag": 139,
   "nextModifierTag": 108,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -1121,6 +1121,28 @@
         "contentPadding": "BottomAppBarDefaults.ContentPadding",
         "tonalElevation": "BottomAppBarDefaults.ContainerElevation",
         "windowInsets": "dev.keliver.compose.foundation.layout.HostDefaultWindowInsets;host:BottomAppBarDefaults.windowInsets"
+      }
+    },
+    "androidx.compose.material3/BottomSheetDefaults.DragHandle(modifier:androidx.compose.ui.Modifier,width:androidx.compose.ui.unit.Dp,height:androidx.compose.ui.unit.Dp,shape:androidx.compose.ui.graphics.Shape,color:androidx.compose.ui.graphics.Color)": {
+      "tag": 138,
+      "name": "GenBottomSheetDefaultsDragHandle1",
+      "params": {
+        "modifier": 1,
+        "width": 2,
+        "height": 3,
+        "shape": 4,
+        "color": 5
+      },
+      "since": 42,
+      "wire": {
+        "width": 42,
+        "height": 42,
+        "shape": 42,
+        "color": 42
+      },
+      "defaults": {
+        "color": "MaterialTheme.colorScheme.onSurfaceVariant",
+        "shape": "MaterialTheme.shapes.extraLarge"
       }
     },
     "androidx.compose.material3/Button(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ButtonColors,elevation:androidx.compose.material3.ButtonElevation?,border:androidx.compose.foundation.BorderStroke?,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {

@@ -81,6 +81,8 @@ fun loadConfig(file: File): Config {
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
     askedAheadArguments = strings("askedAheadArguments"),
+    moreFactories = strings("moreFactories"),
+    stateHolders = strings("stateHolders"),
     enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
     eventValues = o["eventValues"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
@@ -165,6 +167,12 @@ fun loadConfig(file: File): Config {
     }
     val strayFactories = c.handWrittenFactories - c.remoteObjects.map { it.substringBefore('|').substringBefore('#') }.toSet()
     require(strayFactories.isEmpty()) { "handWrittenFactories: not in remoteObjects: $strayFactories" }
+    val remoteClasses = c.remoteObjects.map { it.substringBefore('|').substringBefore('#') }.toSet()
+    val strayMore = c.moreFactories.filter { it.substringBefore('|').substringBefore('#') !in remoteClasses - c.handWrittenFactories.toSet() }
+    require(strayMore.isEmpty()) { "moreFactories: no remote object with a generated factory: $strayMore" }
+    for (h in c.stateHolders.map(StateHolder::parse)) {
+      require(h.crossing.type in remoteClasses) { "stateHolders: ${h.fq}: its first part ${h.crossing.type} is not one of remoteObjects" }
+    }
     // MS4-17d: the renderer's replay helper (`replayAs`) is the core runtime's; since MS4-17h (§40) it is public for generated code,
     // so a group with a base may list call-record types (its scoped modifiers and `*Defaults` factories take them).
     require(c.base == null || c.guestDefaultsOwners.isEmpty()) { "${c.group}: guestDefaultsOwners is the values owner's (a group without a base)" }
@@ -370,6 +378,9 @@ fun generate(
   TypeMap.handWrittenRemote.clear()
   TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
   TypeMap.remoteState += config.handWrittenRemoteObjects
+  TypeMap.stateHolders.clear()
+  TypeMap.stateHolders += config.stateHolders.map(StateHolder::parse).associateBy { it.fq }
+  TypeMap.remoteState += TypeMap.stateHolders.keys
   // MS4-18 (design §29): a based group knows its base's factory-made types (`TextFieldColors`, which only core's own
   // widgets resolve), so a factory overload that takes one (`DatePickerDefaults.colors(…, dateTextFieldColors)`) is the
   // same plan, with the same wire, as the owner's, and the group's corpus can sample it.

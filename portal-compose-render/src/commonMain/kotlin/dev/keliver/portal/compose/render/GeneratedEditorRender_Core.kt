@@ -1290,7 +1290,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         minLines = minLines,
         visualTransformation = visualTransformation,
         cursorBrush = cursorBrush,
-        decorationBox = { _ -> slots.Render("decorationBox", null) },
+        decorationBox = { _ ->slots.Render("decorationBox", null) },
       )
     }
     "dev.keliver.compose.animation.AnimatedVisibility#24" -> {
@@ -1740,6 +1740,19 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
         trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
         colors = colors,
+      )
+    }
+    "dev.keliver.compose.material3.DragHandle#138" -> {
+      val width = a.value("width", dev.keliver.compose.ui.unit.DpCodec) ?: (32.dp)
+      val height = a.value("height", dev.keliver.compose.ui.unit.DpCodec) ?: (4.dp)
+      val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (MaterialTheme.shapes.extraLarge)
+      val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: (MaterialTheme.colorScheme.onSurfaceVariant)
+      dev.keliver.compose.material3.BottomSheetDefaults.DragHandle(
+        modifier = modifier,
+        width = width,
+        height = height,
+        shape = shape,
+        color = color,
       )
     }
     "dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#95" -> {

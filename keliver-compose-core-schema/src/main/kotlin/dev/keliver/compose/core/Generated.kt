@@ -154,6 +154,7 @@ import dev.keliver.schema.StyleToken
     GenPullToRefreshDefaultsIndicator1::class,
     GenExposedDropdownMenuDefaultsTrailingIcon1::class,
     GenSearchBarDefaultsInputField1::class,
+    GenBottomSheetDefaultsDragHandle1::class,
     GenSingleChoiceSegmentedButtonRow1::class,
     GenMultiChoiceSegmentedButtonRow1::class,
     GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
@@ -2377,6 +2378,17 @@ public data class GenSearchBarDefaultsInputField1(
   @Children(10) val trailingIcon: () -> Unit,
   @Property(16) @NotData val trailingIconPresent: kotlin.Boolean,
   @Property(11) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DragHandle`: The optional visual marker placed on top of a bottom sheet to indicate it may be dragged. */
+@Replayable
+@Widget(138)
+public data class GenBottomSheetDefaultsDragHandle1(
+  @Property(2) @NotData val width: dev.keliver.compose.ui.unit.Dp,
+  @Property(3) @NotData val height: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

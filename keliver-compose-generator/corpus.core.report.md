@@ -258,6 +258,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)` | widget | full | 2 |  |
 | `DismissibleDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)` | widget | full | 2 |  |
 | `DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)` | widget | full | 2 |  |
+| `DragHandle(modifier,width,height,shape,color)` | widget | none | 0 | a member of an object, drawn in the dragHandle slot of a sheet (the optional group material3-overlays); SheetArgumentsTest's TitledHandle, OwnHandle and ScaffoldHandle are the same-source samples, in both sheets, with Compose's own values and with the app's (design §58) |
 | `ElevatedAssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)` | widget | full | 2 |  |
 | `ElevatedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)` | widget | full | 2 |  |
 | `ElevatedCard(modifier,shape,colors,elevation,content)` | widget | full | 2 |  |
@@ -368,4 +369,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors |
 
-362 entries: 320 full, 16 partial, 0 defaults only, 26 none (each with its reason); 0 uncovered (no sample and no reason).
+363 entries: 320 full, 16 partial, 0 defaults only, 27 none (each with its reason); 0 uncovered (no sample and no reason).

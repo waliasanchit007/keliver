@@ -28,7 +28,17 @@
   "defaultOverrides": [
     "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#properties=HostDefaultPopupProperties;host:omit;import:androidx.compose.ui.window.HostDefaultPopupProperties"
   ],
-  "askedAheadArguments": ["androidx.compose.material3.rememberModalBottomSheetState#confirmValueChange"],
+  "askedAheadArguments": [
+    "androidx.compose.material3.rememberModalBottomSheetState#confirmValueChange",
+    "androidx.compose.material3.rememberStandardBottomSheetState#confirmValueChange"
+  ],
+  "enumDefaultFactories": ["androidx.compose.material3.rememberStandardBottomSheetState"],
+  "moreFactories": [
+    "androidx.compose.material3.SheetState#rememberStandardBottomSheetState|initialValue=currentValue|isVisible=currentValue!=Hidden"
+  ],
+  "stateHolders": [
+    "androidx.compose.material3.BottomSheetScaffoldState|rememberBottomSheetScaffoldState|bottomSheetState:androidx.compose.material3.SheetState|snackbarHostState:androidx.compose.material3.SnackbarHostState"
+  ],
   "callRecordTypes": [
     "androidx.compose.material3.ExposedDropdownMenuAnchorType",
     "androidx.compose.material3.TooltipAnchorPosition"
@@ -69,6 +79,9 @@
     "androidx.compose.material3.SearchBarDefaults.inputFieldColors#disabledContainerColor"
   ],
   "frameRules": {
+    "origins": [
+      {"spec": "androidx.compose.material3.BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)", "param": "scaffoldState", "why": "a sheet at rest at its peek is what the first frame draws; an open, hidden or moving one, and one that starts so, blocks (BottomSheetScaffoldState.atFrameOrigin)"}
+    ],
     "exceptions": [
       {"spec": "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)", "notReplayable": true, "why": "a modal sheet opens its own window: never replayed"},
       {"spec": "androidx.compose.material3.AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)", "notReplayable": true, "why": "a dialog opens its own window: never replayed"},

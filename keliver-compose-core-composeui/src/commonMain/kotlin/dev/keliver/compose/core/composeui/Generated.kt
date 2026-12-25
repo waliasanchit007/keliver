@@ -325,6 +325,7 @@ import dev.keliver.compose.core.widget.GenBasicTextField2
 import dev.keliver.compose.core.widget.GenBasicTextField3
 import dev.keliver.compose.core.widget.GenBottomAppBar1
 import dev.keliver.compose.core.widget.GenBottomAppBar2
+import dev.keliver.compose.core.widget.GenBottomSheetDefaultsDragHandle1
 import dev.keliver.compose.core.widget.GenBox1
 import dev.keliver.compose.core.widget.GenBox2
 import dev.keliver.compose.core.widget.GenBoxWithConstraints1
@@ -6655,6 +6656,40 @@ internal class ComposeUiGenSearchBarDefaultsInputField1 : GenSearchBarDefaultsIn
   }
 }
 
+/** Calls the real `androidx.compose.material3.DragHandle`. */
+internal class ComposeUiGenBottomSheetDefaultsDragHandle1 : GenBottomSheetDefaultsDragHandle1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_width: Any? = null
+  override fun width(width: dev.keliver.compose.ui.unit.Dp) { if (p_width != width) { p_width = width; version++ } }
+  private var p_height: Any? = null
+  override fun height(height: dev.keliver.compose.ui.unit.Dp) { if (p_height != height) { p_height = height; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val width = (p_width as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 32.dp
+      val height = (p_height as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 4.dp
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: MaterialTheme.shapes.extraLarge
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant
+      androidx.compose.material3.BottomSheetDefaults.DragHandle(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetDefaultsDragHandle1),
+        width = width,
+        height = height,
+        shape = shape,
+        color = color,
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.SingleChoiceSegmentedButtonRow`. */
 internal class ComposeUiGenSingleChoiceSegmentedButtonRow1 : GenSingleChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -7088,6 +7123,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenPullToRefreshDefaultsIndicator1(): GenPullToRefreshDefaultsIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenPullToRefreshDefaultsIndicator1()
   override fun GenExposedDropdownMenuDefaultsTrailingIcon1(): GenExposedDropdownMenuDefaultsTrailingIcon1<@Composable (Modifier) -> Unit> = ComposeUiGenExposedDropdownMenuDefaultsTrailingIcon1()
   override fun GenSearchBarDefaultsInputField1(): GenSearchBarDefaultsInputField1<@Composable (Modifier) -> Unit> = ComposeUiGenSearchBarDefaultsInputField1()
+  override fun GenBottomSheetDefaultsDragHandle1(): GenBottomSheetDefaultsDragHandle1<@Composable (Modifier) -> Unit> = ComposeUiGenBottomSheetDefaultsDragHandle1()
   override fun GenSingleChoiceSegmentedButtonRow1(): GenSingleChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSingleChoiceSegmentedButtonRow1()
   override fun GenMultiChoiceSegmentedButtonRow1(): GenMultiChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit> = ComposeUiGenMultiChoiceSegmentedButtonRow1()
   override fun GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(): GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1<@Composable (Modifier) -> Unit> = ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1()

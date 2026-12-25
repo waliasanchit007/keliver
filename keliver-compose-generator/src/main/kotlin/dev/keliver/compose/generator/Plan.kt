@@ -211,6 +211,20 @@ class Config(
    */
   val askedAheadArguments: List<String> = emptyList(),
   /**
+   * Design §58: `<class fq>#<remember function>|<argument>=<field>,…|<field>=<field>!=<Entry>,…`: a second `remember*` function of one of
+   * [remoteObjects] (`rememberStandardBottomSheetState` of `SheetState`), with the arguments a saved state restores and the Boolean
+   * fields that follow from another field before the host's first report (`isVisible=currentValue!=Hidden`). The first argument the
+   * class's own factory does not have tells the host which function to call; it is always sent.
+   */
+  val moreFactories: List<String> = emptyList(),
+  /**
+   * Design §58: `<class fq>|<remember function>|<argument>:<remote object fq>|<argument>:<type fq>…`: a state class that only holds others
+   * (`BottomSheetScaffoldState`: a `SheetState` and a `SnackbarHostState`). A widget's parameter of it crosses as its first part, a
+   * remote object of the group; the guest's class and its `remember*` function are written by hand (`remote`, `onHostReport`). A slot that
+   * takes another part (`snackbarHost: (SnackbarHostState) -> Unit`) is called by the guest with the one of the state it passed.
+   */
+  val stateHolders: List<String> = emptyList(),
+  /**
    * Platform locals slice (design §45.8): remote-object COMMANDS (`pkg.Owner.name`) that also send an enum argument whatever its default
    * is, copied from the source as written (`showSnackbar(duration = if (actionLabel == null) Short else Indefinite)`). The host takes
    * the argument as optional: a bundle from before it was sent (no key) is the command called without it, so Compose's own default.
@@ -514,8 +528,12 @@ val LAZY_SYNTHETIC: List<String> = listOf("before", "after", "viewport")
 val LazyScope.members: List<String>
   get() = listOfNotNull("sticky".takeIf { sticky }, "pinned".takeIf { sticky }, "spans".takeIf { spans }, "lanes".takeIf { cells != null })
 
-/** The synthetic members an existing entry may gain (each has a default, or is a nullable event): [LazyScope.members] and §45.9's report. */
-val LATE_SYNTHETIC: Set<String> = setOf("content.scroll", "content.sticky", "content.pinned", "content.spans", "content.lanes")
+/**
+ * The synthetic members an existing entry may gain (each has a default, or is a nullable event): [LazyScope.members], §45.9's report, and
+ * the report of a state holder an existing widget gains with its state (§58; an older bundle sends neither).
+ */
+val LATE_SYNTHETIC: Set<String> =
+  setOf("content.scroll", "content.sticky", "content.pinned", "content.spans", "content.lanes", "scaffoldState.report")
 
 /**
  * §45.9: a lazy list over a `LazyListState` (a `LazyColumn`, a `LazyRow`) also has the event its observed fields come back by

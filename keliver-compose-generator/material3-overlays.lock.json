@@ -100,7 +100,8 @@
         "topBar.present": 18,
         "content.padding": 19,
         "content.paddingReport": 20,
-        "sheetDragHandle.passed": 21
+        "sheetDragHandle.passed": 21,
+        "scaffoldState.report": 22
       },
       "since": 2,
       "wire": {
@@ -121,7 +122,10 @@
         "content.padding": 2,
         "content.paddingReport": 2,
         "sheetDragHandle": 8,
-        "sheetDragHandle.passed": 8
+        "sheetDragHandle.passed": 8,
+        "scaffoldState": 9,
+        "snackbarHost": 9,
+        "scaffoldState.report": 9
       },
       "defaults": {
         "containerColor": "MaterialTheme.colorScheme.surface",
@@ -549,10 +553,14 @@
         "show()": "kotlin.Unit",
         "hide()": "kotlin.Unit",
         "@init.skipPartiallyExpanded": "kotlin.Boolean",
-        "@init.confirmValueChange": "(androidx.compose.material3.SheetValue)->kotlin.Boolean"
+        "@init.confirmValueChange": "(androidx.compose.material3.SheetValue)->kotlin.Boolean",
+        "@init.initialValue": "androidx.compose.material3.SheetValue",
+        "@init.skipHiddenState": "kotlin.Boolean"
       },
       "defaults": {
-        "@init.confirmValueChange": "{ true }"
+        "@init.confirmValueChange": "{ true }",
+        "@init.initialValue": "SheetValue.PartiallyExpanded",
+        "@init.skipHiddenState": "true"
       }
     },
     "androidx.compose.material3.TooltipState": {

@@ -145,7 +145,15 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_scaffoldState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_scaffoldState == null || p_scaffoldState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_scaffoldState as? androidx.compose.material3.BottomSheetScaffoldState)?.atFrameOrigin(p_scaffoldState as? dev.keliver.compose.remote.RemoteObjectWire) == true
   override val sheetContent: ScopedChildren = ScopedChildren()
+  private var p_scaffoldState: Any? = null
+  override fun scaffoldState(scaffoldState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_scaffoldState != scaffoldState) { p_scaffoldState = scaffoldState; version++ } }
+  private var p_scaffoldStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scaffoldStateReport(scaffoldStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scaffoldStateReport = scaffoldStateReport }
   private var p_sheetPeekHeight: Any? = null
   override fun sheetPeekHeight(sheetPeekHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_sheetPeekHeight != sheetPeekHeight) { p_sheetPeekHeight = sheetPeekHeight; version++ } }
   private var p_sheetMaxWidth: Any? = null
@@ -168,6 +176,7 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
   override val topBar: ScopedChildren = ScopedChildren()
   private var p_topBarPresent: Boolean? = null
   override fun topBarPresent(topBarPresent: kotlin.Boolean) { if (p_topBarPresent != topBarPresent) { p_topBarPresent = topBarPresent; version++ } }
+  override val snackbarHost: ScopedChildren = ScopedChildren()
   private var p_containerColor: Any? = null
   override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
   private var p_contentColor: Any? = null
@@ -181,6 +190,8 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
+      val bottomSheetState_scaffoldState = (p_scaffoldState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scaffoldState -> GeneratedRemoteObjects.hostSheetState(w_scaffoldState) { r -> (p_scaffoldStateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } }
+      val scaffoldState = if (bottomSheetState_scaffoldState == null) androidx.compose.material3.rememberBottomSheetScaffoldState() else androidx.compose.material3.rememberBottomSheetScaffoldState(bottomSheetState = bottomSheetState_scaffoldState)
       val sheetPeekHeight = (p_sheetPeekHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomSheetDefaults.SheetPeekHeight
       val sheetMaxWidth = (p_sheetMaxWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomSheetDefaults.SheetMaxWidth
       val sheetShape = (p_sheetShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: BottomSheetDefaults.ExpandedShape
@@ -191,11 +202,13 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
       val sheetSwipeEnabled = (p_sheetSwipeEnabled as kotlin.Boolean?) ?: true
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.surface
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      h_scaffoldState = scaffoldState
       when {
         p_sheetDragHandlePresent == null ->
       androidx.compose.material3.BottomSheetScaffold(
         sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.RenderPlace(this, window = false) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetScaffold1),
+        scaffoldState = scaffoldState,
         sheetPeekHeight = sheetPeekHeight,
         sheetMaxWidth = sheetMaxWidth,
         sheetShape = sheetShape,
@@ -205,6 +218,7 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
         sheetShadowElevation = sheetShadowElevation,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (p_topBarPresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.topBar.RenderPlace(null, window = false) }) else null,
+        snackbarHost = { _ -> this@ComposeUiGenBottomSheetScaffold1.snackbarHost.RenderPlace(null, window = false) },
         containerColor = containerColor,
         contentColor = contentColor,
         content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.RenderPlace(null, window = false) } },
@@ -213,6 +227,7 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
       androidx.compose.material3.BottomSheetScaffold(
         sheetContent = { this@ComposeUiGenBottomSheetScaffold1.sheetContent.RenderPlace(this, window = false) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomSheetScaffold1),
+        scaffoldState = scaffoldState,
         sheetPeekHeight = sheetPeekHeight,
         sheetMaxWidth = sheetMaxWidth,
         sheetShape = sheetShape,
@@ -223,6 +238,7 @@ internal class ComposeUiGenBottomSheetScaffold1 : GenBottomSheetScaffold1<@Compo
         sheetDragHandle = if (p_sheetDragHandlePresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.sheetDragHandle.RenderPlace(null, window = false) }) else null,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (p_topBarPresent == true) ({ this@ComposeUiGenBottomSheetScaffold1.topBar.RenderPlace(null, window = false) }) else null,
+        snackbarHost = { _ -> this@ComposeUiGenBottomSheetScaffold1.snackbarHost.RenderPlace(null, window = false) },
         containerColor = containerColor,
         contentColor = contentColor,
         content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenBottomSheetScaffold1.content.RenderPlace(null, window = false) } },

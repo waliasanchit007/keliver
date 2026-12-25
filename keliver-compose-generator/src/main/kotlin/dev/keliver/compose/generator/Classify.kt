@@ -400,6 +400,9 @@ object TypeMap {
   /** The members of [remoteState] whose host side is hand-written (MS4-17: `TextFieldState`). Reset by every run. */
   val handWrittenRemote: MutableSet<String> = sortedSetOf()
 
+  /** The members of [remoteState] that only hold other states (config `stateHolders`, design §58), by class. Reset by every run. */
+  val stateHolders: MutableMap<String, StateHolder> = sortedMapOf()
+
   /** `<declaration spec>#<parameter>` the config leaves out of the guest's function (Plan.kt's `dropParams`). Reset by every run. */
   val droppedParams: MutableSet<String> = sortedSetOf()
 
@@ -509,7 +512,35 @@ enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK, CONST }
  * - [PLACER]: a composable to place (`decorationBox`'s `innerTextField`, K8): the guest composes a
  *   placeholder child the host fills with the real one.
  */
-enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER, INLINE }
+enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER, INLINE, STATE }
+
+/**
+ * Design §58: a state class that only holds others (config `stateHolders`), as `BottomSheetScaffoldState` does. [parts] are the arguments
+ * of its [factory], which are its properties too; the first is the remote object that crosses for it.
+ */
+data class StateHolder(val fq: String, val factory: String, val parts: List<Part>) {
+  data class Part(val name: String, val type: String)
+
+  val crossing: Part get() = parts.first()
+
+  companion object {
+    fun parse(entry: String): StateHolder {
+      val fields = entry.split('|')
+      require(fields.size > 2) { "stateHolders: `<class>|<remember function>|<argument>:<type>|…`, not $entry" }
+      return StateHolder(fields[0], fields[1], fields.drop(2).map { Part(it.substringBefore(':'), it.substringAfter(':')) })
+    }
+  }
+}
+
+/** The holder parameter of [decl] whose part [slot] is called with, and that part's name ([SlotArg.STATE]). */
+fun heldState(decl: DeclInfo, slot: ParamInfo): Pair<String, String> {
+  val wanted = slot.type.functionParams.single().fq
+  for (p in decl.params) {
+    val part = TypeMap.stateHolders[p.type.fq]?.parts?.firstOrNull { it.type == wanted } ?: continue
+    return p.name to part.name
+  }
+  error("${decl.spec}: no parameter holds the $wanted its slot ${slot.name} is called with (config stateHolders)")
+}
 
 /**
  * MS4-49 (design §38): `inlineContent: Map<String, InlineTextContent>` of a text widget. Not a function, but a slot: the
@@ -543,6 +574,10 @@ fun slotArg(t: TypeRef): SlotArg? {
       t.receiver?.fq == BOX_WITH_CONSTRAINTS_SCOPE && params.isEmpty() -> SlotArg.CONSTRAINTS
       t.receiver == null && params.size == 1 && params[0].fq == PADDING_VALUES && !params[0].nullable -> SlotArg.PADDING
       else -> null
+    }
+    // §58: the guest has the state itself, so it calls the slot with it; the host's lambda only draws the children.
+    SlotKind.K7 -> SlotArg.STATE.takeIf {
+      t.receiver == null && params.size == 1 && !params[0].nullable && TypeMap.stateHolders.values.any { h -> h.parts.any { it.type == params[0].fq } }
     }
     SlotKind.K8 -> {
       val inner = params.singleOrNull()

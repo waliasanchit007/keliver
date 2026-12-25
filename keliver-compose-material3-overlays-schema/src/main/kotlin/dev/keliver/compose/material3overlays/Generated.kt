@@ -11,6 +11,7 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
@@ -75,9 +76,12 @@ public data class GenModalBottomSheet1(
 
 /** `androidx.compose.material3.BottomSheetScaffold`: [Material Design standard bottom sheet scaffold](https://m3.material.io/components/bottom-sheets/overview) Standard bottom sheets co-exist with the screen’s main UI region and allow for simultaneously viewing and interacting with both regions. */
 @Replayable
+@AtOrigin
 @Widget(2)
 public data class GenBottomSheetScaffold1(
   @Children(1) val sheetContent: GenColumnScope.() -> Unit,
+  @Property(3) @StyleToken val scaffoldState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(22) @Report val scaffoldStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @NotData val sheetPeekHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(5) @NotData val sheetMaxWidth: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @StyleToken val sheetShape: dev.keliver.compose.ui.graphics.Shape?,
@@ -90,6 +94,7 @@ public data class GenBottomSheetScaffold1(
   @Property(12) val sheetSwipeEnabled: kotlin.Boolean,
   @Children(13) val topBar: () -> Unit,
   @Property(18) @NotData val topBarPresent: kotlin.Boolean,
+  @Children(14) val snackbarHost: () -> Unit,
   @Property(15) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(16) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(17) val content: () -> Unit,

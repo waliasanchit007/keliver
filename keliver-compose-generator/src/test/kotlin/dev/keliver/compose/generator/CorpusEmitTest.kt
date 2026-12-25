@@ -159,8 +159,9 @@ class CorpusEmitTest {
       // TooltipDefaults.remember*PositionProvider factories are sampled in core now and no longer exempt: 313 full, 24 none.
       // Baselines (core level 39, §52): alignByBaseline, alignBy, two paddingFromBaseline and two paddingFrom join (full): 319.
       // The search field (core level 42, §58): SearchBarDefaults.inputFieldColors is sampled as a TextField's colours (320 full);
-      // SearchBarDefaults.colors and InputField are exempt (26 none), their same-source samples being the overlays' and SearchFieldTest's.
-      listOf(320, 16, 0, 26),
+      // SearchBarDefaults.colors and InputField are exempt, their same-source samples being the overlays' and SearchFieldTest's;
+      // BottomSheetDefaults.DragHandle is too (SheetArgumentsTest's): 27 none.
+      listOf(320, 16, 0, 27),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
