@@ -15,11 +15,18 @@
  */
 package hosttemplate
 
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.sql.Connection
 import java.sql.DriverManager
+import java.util.Collections
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,14 +121,21 @@ class GuestDatabaseMoveTest {
     val backedUp = File(folder, "databases/app.db")
     val from = if (backUp) notBackedUp else backedUp
     val to = if (backUp) backedUp else notBackedUp
-    val said = mutableListOf<String>()
+    val said: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     init {
       files.writeTo(from)
       leftovers.writeTo(to)
     }
 
-    fun start(backUp: Boolean = this.backUp, disk: MoveDisk = MoveDisk()) = guestDatabaseFile(notBackedUp, backedUp, backUp, disk) { said += it }
+    /** One start of the app: its process ends with it, and frees its locks. */
+    fun start(backUp: Boolean = this.backUp, disk: MoveDisk = MoveDisk()) = newLock().use { start(it, disk, backUp) }
+
+    fun start(lock: MoveLock, disk: MoveDisk = MoveDisk(), backUp: Boolean = this.backUp) =
+      guestDatabaseFile(notBackedUp, backedUp, backUp, disk, lock) { said += it }
+
+    /** Of another process. It never runs out of time by itself: [nanos] is what it reads as the time. */
+    fun newLock(nanos: () -> Long = { 0 }, pause: () -> Unit = { Thread.sleep(1) }) = MoveLock(File(notBackedUp.path + ".lock"), nanos, pause)
 
     fun sidecars(database: File) = SUFFIXES.filter { it != "" && File(database.path + it).exists() }
   }
@@ -168,6 +182,20 @@ class GuestDatabaseMoveTest {
       sidecars.map { "delete databases/app.db$it" }
     assertEquals(clear + "copy databases/app.db-journal" + moved("-journal"), steps(left.getValue("a hot journal"), backUp = false))
     assertEquals(clear + "copy databases/app.db-wal" + moved("-wal", "-shm"), steps(left.getValue("an unfinished WAL"), backUp = false))
+  }
+
+  /** The start after one that was killed between the rename and its sync: the rename may still not be on the disk. */
+  @Test fun theNextStartSyncsTheFoldersBeforeItDeletesOldJournals() {
+    for ((kind, files) in left) {
+      val install = Install(files, backUp = false)
+      val untilRename = steps(files, backUp = false).indexOf("rename databases/app.db") + 1
+      assertTrue(runCatching { install.start(disk = KillingDisk(untilRename)) }.exceptionOrNull() is Killed, kind)
+      val next = KillingDisk(Int.MAX_VALUE).also { install.start(disk = it) }.done
+      assertEquals(listOf("sync no_backup", "sync databases"), next.take(2), kind)
+      assertTrue(next.size > 2 && next.drop(2).all { it.startsWith("delete databases/") }, "$kind: $next")
+      // Nothing is left to delete: nothing to sync.
+      assertEquals(emptyList(), KillingDisk(Int.MAX_VALUE).also { install.start(disk = it) }.done, kind)
+    }
   }
 
   /** The same version of the app, or one with the other setting: both find the last commit, and what they commit is found after them. */
@@ -275,7 +303,215 @@ class GuestDatabaseMoveTest {
     }
   }
 
+  // Hosts and processes that start at the same moment. The waiting ones read a time the test sets, so none of these depends on how fast it runs.
+
+  /** Stops at the first sync, with the journals copied and the rename still to come, until [goOn]. */
+  private class StoppingDisk : MoveDisk() {
+    val copied = CountDownLatch(1)
+    val goOn = CountDownLatch(1)
+    val renames = AtomicInteger()
+
+    override fun syncFolder(folder: File) {
+      copied.countDown()
+      goOn.await()
+    }
+
+    override fun rename(from: File, to: File): Boolean {
+      renames.incrementAndGet()
+      return super.rename(from, to)
+    }
+  }
+
+  /** The second host of a process finds the first one in the middle of the move: it waits, and both use the new place. */
+  @Test fun aSecondHostWaitsForTheFirstOnesMove() {
+    for ((kind, files) in left) {
+      val install = Install(files, backUp = false)
+      val disk = StoppingDisk()
+      var waits = 0
+      install.newLock(
+        pause = {
+          waits++
+          disk.goOn.countDown()
+          Thread.sleep(1)
+        },
+      ).use { lock ->
+        val first = CompletableFuture.supplyAsync { install.start(lock, disk) }
+        disk.copied.await()
+        assertEquals(install.to, install.start(lock, disk), kind)
+        assertEquals(install.to, first.get(), kind)
+      }
+      assertTrue(waits > 0, kind)
+      assertEquals(1, disk.renames.get(), kind)
+      assertEquals(lastCommit(COMMITTED), install.to.holds(), kind)
+      assertEquals(emptyList(), install.sidecars(install.from), kind)
+      assertEquals(emptyList(), install.said, kind)
+    }
+  }
+
+  /**
+   * The first host's move takes longer than the second waits: the second uses the database where it is, and the move, however late it
+   * goes on, leaves it there. The next start of the app moves it, with what was written.
+   */
+  @Test fun aHostThatWaitedTooLongKeepsTheDatabaseInPlace() {
+    for ((kind, files) in left) {
+      val install = Install(files, backUp = false)
+      val disk = StoppingDisk()
+      val time = AtomicLong()
+      install.newLock(time::get, pause = { time.addAndGet(500_000_000) }).use { lock ->
+        val first = CompletableFuture.supplyAsync { install.start(lock, disk) }
+        disk.copied.await()
+        assertEquals(install.from, install.start(lock), kind)
+        assertEquals(MoveLock.WAIT_MILLIS * 1_000_000, time.get(), "$kind: how long it waited")
+        assertEquals(lastCommit(COMMITTED), install.from.holds(), kind)
+        install.from.sql { run("UPDATE t SET v = 'later'") }
+        disk.goOn.countDown()
+        assertEquals(install.from, first.get(), kind)
+        assertEquals(0, disk.renames.get(), kind)
+        assertEquals(install.from, install.start(lock), "$kind: a third host, with the database still in use")
+      }
+      assertEquals(lastCommit("later"), install.from.holds(), kind)
+      assertEquals(emptyList(), install.sidecars(install.to), kind)
+      assertEquals(3, install.said.size, "$kind: ${install.said}")
+      assertEquals(install.to, install.start(), kind)
+      assertEquals(lastCommit("later"), install.to.holds(), kind)
+    }
+  }
+
+  @Test fun twoHostsStartAtTheSameMoment() {
+    repeat(RACES) { race ->
+      val (kind, files) = left.entries.elementAt(race % left.size)
+      val install = Install(files, backUp = false)
+      val together = CyclicBarrier(2)
+      install.newLock().use { lock ->
+        val hosts = List(2) {
+          CompletableFuture.supplyAsync {
+            together.await()
+            install.start(lock)
+          }
+        }
+        for (host in hosts) assertEquals(install.to, host.get(), "$kind, race $race")
+      }
+      assertEquals(lastCommit(COMMITTED), install.to.holds(), "$kind, race $race")
+      assertEquals(emptyList(), install.sidecars(install.from), "$kind, race $race")
+      assertEquals(emptyList(), install.said, "$kind, race $race")
+    }
+  }
+
+  /** A real second process, [GuestDatabaseStart]. */
+  private class OtherProcess(mode: String) : Closeable {
+    private val process = ProcessBuilder(
+      File(System.getProperty("java.home"), "bin/java").path,
+      "-cp",
+      System.getProperty("java.class.path"),
+      GuestDatabaseStart::class.java.name,
+      mode,
+    ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+    private val output = process.inputStream.bufferedReader()
+
+    fun say(line: String) {
+      process.outputStream.write("$line\n".toByteArray())
+      process.outputStream.flush()
+    }
+
+    fun start(install: Install) = say(install.notBackedUp.parentFile.parentFile.path)
+
+    fun heard(): String? = output.readLine()
+
+    override fun close() {
+      process.destroyForcibly().waitFor()
+    }
+  }
+
+  @Test fun aSecondProcessWaitsForTheFirstOnesMove() {
+    for ((kind, files) in left) {
+      val install = Install(files, backUp = false)
+      OtherProcess(GuestDatabaseStart.STOP).use { other ->
+        other.start(install)
+        assertEquals(GuestDatabaseStart.COPIED, other.heard(), kind)
+        var waits = 0
+        val lock = install.newLock(
+          pause = {
+            if (waits++ == 0) other.say("go on")
+            Thread.sleep(1)
+          },
+        )
+        lock.use { assertEquals(install.to, install.start(it), kind) }
+        assertTrue(waits > 0, kind)
+        assertEquals("no_backup", other.heard(), kind)
+      }
+      assertEquals(lastCommit(COMMITTED), install.to.holds(), kind)
+      assertEquals(emptyList(), install.sidecars(install.from), kind)
+      assertEquals(emptyList(), install.said, kind)
+    }
+  }
+
+  /** The system frees a killed process's locks: the one that waits does the move itself. */
+  @Test fun aProcessKilledInItsMoveHoldsNobodyUp() {
+    for ((kind, files) in left) {
+      val install = Install(files, backUp = false)
+      OtherProcess(GuestDatabaseStart.STOP).use { other ->
+        other.start(install)
+        assertEquals(GuestDatabaseStart.COPIED, other.heard(), kind)
+        install.newLock(pause = other::close).use { assertEquals(install.to, install.start(it), kind) }
+      }
+      assertEquals(lastCommit(COMMITTED), install.to.holds(), kind)
+      assertEquals(emptyList(), install.said, kind)
+    }
+  }
+
+  @Test fun aProcessThatWaitedTooLongKeepsTheDatabaseInPlace() {
+    for ((kind, files) in left) {
+      val install = Install(files, backUp = false)
+      val time = AtomicLong()
+      OtherProcess(GuestDatabaseStart.STOP).use { other ->
+        other.start(install)
+        assertEquals(GuestDatabaseStart.COPIED, other.heard(), kind)
+        install.newLock(time::get, pause = { time.addAndGet(500_000_000) }).use { lock ->
+          assertEquals(install.from, install.start(lock), kind)
+          install.from.sql { run("UPDATE t SET v = 'later'") }
+          other.say("go on")
+          assertEquals("databases", other.heard(), "$kind: the other's rename is refused")
+        }
+        assertEquals(lastCommit("later"), install.from.holds(), kind)
+        // This process has ended; the other still uses the database where it is, and no wait would change that.
+        assertEquals(install.from, install.newLock(pause = { error("it waited") }).use { install.start(it) }, kind)
+      }
+      assertEquals(install.to, install.start(), kind)
+      assertEquals(lastCommit("later"), install.to.holds(), kind)
+    }
+  }
+
+  @Test fun twoProcessesStartAtTheSameMoment() {
+    OtherProcess("").use { other ->
+      repeat(RACES) { race ->
+        val (kind, files) = left.entries.elementAt(race % left.size)
+        val install = Install(files, backUp = false)
+        other.start(install)
+        assertEquals(install.to, install.start(), "$kind, race $race")
+        assertEquals("no_backup", other.heard(), "$kind, race $race")
+        assertEquals(lastCommit(COMMITTED), install.to.holds(), "$kind, race $race")
+        assertEquals(emptyList(), install.sidecars(install.from), "$kind, race $race")
+        assertEquals(emptyList(), install.said, "$kind, race $race")
+      }
+    }
+  }
+
+  /** The lock's file cannot be made: nothing waits, nothing moves, and the next start that can lock moves the database. */
+  @Test fun withoutALockTheDatabaseStaysWhereItIs() {
+    for ((kind, files) in left) {
+      val install = Install(files, backUp = false)
+      val aFolder = newFolder()
+      val disk = KillingDisk(0) // It would be killed at the first thing it does to the disk.
+      MoveLock(aFolder, nanos = { 0 }, pause = { error("it waited") }).use { assertEquals(install.from, install.start(it, disk), kind) }
+      assertTrue("could not be moved" in install.said.single(), kind)
+      assertEquals(lastCommit(COMMITTED), install.from.holds(), kind)
+      assertEquals(install.to, install.start(), kind)
+      assertEquals(lastCommit(COMMITTED), install.to.holds(), kind)
+    }
+  }
+
   private companion object {
+    const val RACES = 40
     const val ROWS = 200
     const val COMMITTED = "committed"
     val SUFFIXES = listOf("", "-journal", "-wal", "-shm")
@@ -284,5 +520,34 @@ class GuestDatabaseMoveTest {
     const val STOPS = 2 * (11 + 12)
 
     fun copyHalf(from: File, to: File) = to.writeBytes(from.readBytes().let { it.copyOf(it.size / 2) })
+  }
+}
+
+/**
+ * Another process of the app. Each line it reads is the folder of an install, where it starts a host; it answers with the folder of the
+ * database that host uses, and goes on running. With [STOP] it says [COPIED] once, in a move, with the journals copied and the rename
+ * still to come, and waits for a line.
+ */
+internal object GuestDatabaseStart {
+  const val STOP = "stop"
+  const val COPIED = "copied"
+
+  @JvmStatic fun main(args: Array<String>) {
+    var stops = args[0] == STOP
+    val disk = object : MoveDisk() {
+      override fun syncFolder(folder: File) {
+        if (!stops) return
+        stops = false
+        println(COPIED)
+        readln()
+      }
+    }
+    while (true) {
+      val folder = File(readlnOrNull() ?: return)
+      val notBackedUp = File(folder, "no_backup/app.db")
+      val lock = MoveLock(File(notBackedUp.path + ".lock"), nanos = { 0 }, pause = { Thread.sleep(1) })
+      val used = guestDatabaseFile(notBackedUp, File(folder, "databases/app.db"), backUp = false, disk, lock)
+      println(used.parentFile.name)
+    }
   }
 }
