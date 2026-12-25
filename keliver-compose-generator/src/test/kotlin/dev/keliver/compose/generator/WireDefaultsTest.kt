@@ -117,11 +117,14 @@ class WireDefaultsTest {
     assertEquals(emptyList(), again.lateSynthetic)
   }
 
-  @Test fun onlyAListsReportEventMayBeGainedLater() {
+  /** The lazy lists' later members: an event a host may not find, or a text whose default is "none" (design §45.9 and §56). */
+  @Test fun onlyAListsOwnMembersMayBeGainedLater() {
     val d = decl(DeclKind.WIDGET, "Pane", ParamInfo("content", string, false))
     val first = LockBuilder(Lock("g")).apply { widget(d, listOf("content")) }.build()
     val scroll = LockBuilder(first).apply { widget(d, listOf("content"), listOf("content.scroll")) }
     assertEquals(emptyList(), scroll.lateSynthetic)
+    val shape = listOf("content.sticky", "content.pinned", "content.spans", "content.lanes")
+    assertEquals(emptyList(), LockBuilder(first).apply { widget(d, listOf("content"), shape) }.lateSynthetic)
     val other = LockBuilder(first).apply { widget(d, listOf("content"), listOf("title.scroll")) }
     assertTrue(other.lateSynthetic.single().contains("title.scroll"), other.lateSynthetic.toString())
   }

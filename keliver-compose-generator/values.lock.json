@@ -6987,6 +6987,16 @@
         "1": "51bda7ab4e44726cde71fcb6e4b515357059bb6b6dd5146d1fc50f73f11678c6"
       }
     },
+    "lazy-runs": {
+      "version": 1,
+      "versions": {
+        "1": 6
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/LazyRuns.kt",
+      "goldens": {
+        "1": "d21028092869d1014fd67566922313509a4ede35c771b5f25854230ec9bc3514"
+      }
+    },
     "per-frame": {
       "version": 2,
       "versions": {

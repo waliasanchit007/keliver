@@ -4762,7 +4762,7 @@ started at; there is no `since`: naming a form raises no level, and `keliver-loc
 values', keliver-nav's and core-compose's `commonMain`). Thirteen forms are named: `per-frame` v2 and `per-frame-layer` v2 (`PerFrameForm`, `PerFrameLayerForm`), `animation-spec` v1 (`AnimationSpecWire`),
 `animated-ref` v1 (`AnimatedRefCodec`), `enter-exit-transition` v1 (the codecs), `style-wire` v1 (`StyleWireCheck`: `SpanStyle`, `ParagraphStyle`, brushes), `annotated-string` v1 (`AnnotatedStringWire`),
 `keyboard-actions` v1 (`KeyboardActionsWire`), `call-record` v1 (`CallRecordWire`: `{"call":tag,"on":…,"args":{…}}`), `defaults-call` v1 (`DefaultsCall`: `{"f":n,"a":{…}}`),
-`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`).
+`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`). (Named since, by the change that added it: `lazy-runs` v1, §47.)
 (The first version of this item named seven; the review found the other six, among them one whose module was outside `--forms-source`.)
 
 **The rule for what is a form, and what is left out.** A form is a grammar that a guest's hand-written code writes into a string or JSON property and a host parses, and that no lock lists the parts of. Left out:
@@ -5487,3 +5487,33 @@ as code with that reason, and the device and the compiled preview draw it.
 7. **A default that is internal to Compose is left to Compose.** `DropdownMenu`'s `properties` is `DefaultMenuProperties`, `internal expect`. The config names a stand-in with `host:omit`: the guest sends an explicit value always, the stand-in never, and the renderer then calls Compose without the argument.
 
 **What an app author must write that Compose does not have: nothing.**
+
+## 56. Sticky headers and grid spans (`feat/sticky-and-span`)
+
+Built before the freeze because a host has to know both to draw them. **One raise: core 39 to 40** (new properties with a default, no new widget). Ordinary Compose code: `stickyHeader(key, contentType) { index -> … }` in `LazyColumn`, `LazyRow`, `LazyVerticalGrid` and `LazyHorizontalGrid`, and `span` on every `item`, `items` and `itemsIndexed` of the grids (`GridItemSpan`, `maxLineSpan`, `maxCurrentLineSpan`) and of the staggered grids (`StaggeredGridItemSpan.FullLine`, `SingleLane`). An app author writes nothing that Compose does not have.
+
+**What the two have in common.** The host's Compose asks about items the guest never composed: which header is stuck (an item perhaps thousands of rows before the window), and the span of every item up to the last (to find an item's line). It asks while it measures, and cannot wait for the guest (K13). So the guest says it for ALL items, in advance, as text in a property (form `lazy-runs` v1, `LazyRuns`): runs `value*count` with commas between them.
+
+| Property | On | What it holds | Sent |
+|---|---|---|---|
+| `content.sticky` | lists, grids | the indexes that stick, as gaps: `0,10*99` is a header every ten items | when the headers change, never for a scroll |
+| `content.pinned` | lists, grids | which sticky headers outside the window are among the children | when the window moves past a header |
+| `content.spans` | grids, staggered grids | the cells each item takes, 0 for the whole line; a last run of 1s is left out | when a span changes, never for a scroll |
+| `content.lanes` | grids | an event: the cells of a line, as the host laid the grid out | only when a span reads the line and the cells are `Adaptive` or `FixedSize`; on the first layout and when it changes |
+
+**Sticky headers: the host sticks, the guest keeps the right headers composed.** The host declares each of those indexes with Compose's own `stickyHeader`, so the sticking, the push by the next header and the drawing order are Compose's. The children are the pinned headers before the window, the window, and the pinned headers after it, in item order; `content.before` and `content.after` still count the items outside the window. `pinnedHeaders` (LazyDsl.kt) decides which:
+- the last header before the window, always, from the first composition: it is the one stuck when the list starts or jumps there;
+- four on each side once the host has reported: a drag brings those before a report is answered;
+- **on a fling, every header it passes.** The host predicts where the fling ends and says so as it starts (NF1) with offset -1 (§45.9; now also to a guest whose list has sticky headers); the guest then composes the headers between where the list was and where it will stop, starting with the one stuck now. At most 32 on a side: of more, the first eight and those nearest the end. A fling that passes more sections than that shows a placeholder in the header's place for those in the middle, never another section's header. An animated scroll from the guest does the same until the host's first report of where the list is on the way (U88); an instant one passes nothing and pins nothing.
+
+Two host readings had to change, because Compose lists the stuck header among the visible items although it is not where the scroll is: the viewport's first item (`inPlace`: else the window would stretch back to the header, which is what moves the guest), and the geometry a fling's prediction walks.
+
+**Spans.** The guest evaluates every `span` when the content block changes (a `derivedStateOf`, as Compose's own item provider): a window that moves evaluates none. It fills the lines as Compose does (an item that does not fit starts the next line and keeps the span it answered), so `maxCurrentLineSpan` is right. `maxLineSpan` is the count of `GridCells.Fixed`, known at once. Of `Adaptive` and `FixedSize` it depends on the host's width: until the host says it, it is a large number, so `GridItemSpan(maxLineSpan)`, by far the most common use, is a whole line on the first frame; other arithmetic (`maxLineSpan / 2`) is right one round trip later, and again after a rotation. A `span` that answered the whole line is sent as 0, so it stays a whole line on any width.
+
+**What 10,000 items cost** (`GridSpansTest.tenThousandItemsAreEvaluatedOnceAndNotForAScroll`): 10,000 evaluations when the content changes, 0 for a hundred window moves; a wide item in every ten is 6 KB of text, once. The worst case, a span that changes with every item, is 2 characters an item (20 KB). The host finds an item's span by binary search in the runs, and counts the lines only when a fling asks, once per content.
+
+**Unknown to the other side.** A text a host cannot read is reported once and counts as none: the headers scroll away as rows, each item takes one cell (`LazyShapeTest`). Pins that do not fit the window are reported, and the children are taken as the window. A host built before level 40 does not load a bundle that says it needs 40 (§33); one that draws such a guest anyway reports the properties it does not know and shows each pinned header as one more row. A frame (NF5) holds a list's first rows only and may name headers it does not have: ignored.
+
+**Compared with Compose** (`LazyHeadersAndSpansTest`, a guest and a native panel that differ in their imports only, side by side): the texts in view and their bounds after scripted scrolls, for a list (with content padding too), a row, a grid with headers, every kind of span, `Adaptive`, a horizontal and a staggered grid; and a fling that both take finger by finger over tens of sections while the guest answers once in eight frames: the headers in view are the native ones on every frame.
+
+**Not done.** `contentType` is accepted and not sent, as for every item. A staggered grid has no `stickyHeader` in Compose either. The portal's editor does not write `stickyHeader` or `span` (its recognizer keeps such a block as code).
