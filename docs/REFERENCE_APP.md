@@ -61,9 +61,10 @@ apart from the CI harness.**
     compares every file of that host with `scripts/fixtures/host-0.4.1/` on every
     pull request. So the leg runs only when those manifests change (other than
     for the host's own tests, `EMBED.md` or `.gitignore`), or when the pull
-    request changes `keliver-publish` or the relay code behind it, the reference
-    app or its port, the embedded app, the comparison, the harness rows only that
-    leg runs (W2, W5, WS6, W8), `ios.sh`, the workflow, or
+    request changes `keliver-publish` or the relay code behind it,
+    `keliver-new-publish-target.sh`, the reference app or its port, the embedded
+    app, the comparison, the harness rows only that leg runs (W2, W5, WS6, W8,
+    and M0 on the 0.4 host), `ios.sh`, the workflow, or
     `build-support/portal-tools.version` (a tools release being prepared).
     Otherwise it is **skipped**: green under its usual name, and the run's
     summary says so and why. Then these are not checked on that pull request, but
@@ -71,6 +72,14 @@ apart from the CI harness.**
     Maven Central's 0.4 line, W2, W5, WS6, W8 and the legacy-to-Compose
     comparison. T2 (the release-type builds) runs on a pull request only when its
     files change, on a self-hosted runner too;
+  - **a hung emulator is not a verdict on the app** (`ci/emulator-health.sh`,
+    since 2026-12-25). When "System UI isn't responding" is still there after
+    two waits, `drive.py` and `anr_dump` tap "Close app" once, on System UI's
+    dialog only; the app's own dialog stays a failure. An emulator whose System
+    UI hangs before the first check, or that cannot reach the relay within 60 s,
+    is restarted once (a `NOTE` row in `device.results`). If it still hangs,
+    then or later, the run ends red with the row "the emulator hung (System UI),
+    not a verdict on the app": run it again;
   - nightly on `main` (both workflows' scheduled runs), beside the central leg,
     so a library regression merged to `main` shows within a day. These runs also
     save the leg's own download cache (the 0.5 line's Kotlin/Native, AGP and

@@ -68,7 +68,8 @@ w2_route(){  # $1 = deep link, $2 = logcat file: a cold start of the existing ap
   adb -s "$SERIAL" logcat -d -v threadtime > "$2"
 }
 w2_dump(){  # $1 = label: the view hierarchy, kept as evidence
-  anr_dump /sdcard/w2.xml "$EV/w2-$1.xml"  # ci/anr-dump.sh: taps "Wait" on the system's ANR dialog, dumps again
+  # ci/anr-dump.sh: taps "Wait" on the system's ANR dialog, dumps again
+  anr_dump /sdcard/w2.xml "$EV/w2-$1.xml"; stop_if_hung $?
 }
 
 # A fresh, unconstrained bundle for this app to load (the W4 steps above left
