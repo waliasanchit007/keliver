@@ -103,11 +103,15 @@ class ParagraphOverlapTest {
       if (native == null) assertTrue(kept.isNotEmpty() && kept.size < case.size, "$case: $kept")
       assertEquals(kept, fields[index].filter(AnnotatedString(text)).text.ranges(), "$case in a field")
       // Two can touch, or start together, once characters are gone: every edit of the field's text draws, too.
-      for (start in 0..text.length) for (end in start..text.length) for (typed in listOf("", "x", "xyz")) {
-        fields[index].filter(AnnotatedString(text.replaceRange(start, end, typed)))
+      for (start in 0..text.length) {
+        for (end in start..text.length) {
+          for (typed in listOf("", "x", "xyz")) {
+            fields[index].filter(AnnotatedString(text.replaceRange(start, end, typed)))
+          }
+        }
       }
     }
-    assertTrue(thrown > 50,"$thrown of ${cases.size} throw in Compose")
+    assertTrue(thrown > 50, "$thrown of ${cases.size} throw in Compose")
     assertEquals(1, reports.size, reports.toString())
     assertTrue(text !in reports.single(), reports.single())
   }
