@@ -61,7 +61,7 @@ class ExtrasLockTest {
     // ExtraSharedTransitionLayout, #473; 509: NF5 B0's ExtraContentEpoch) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..511).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..513).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)

@@ -51,7 +51,7 @@ class OwnSnackbarTest {
       assertTrue(o.drew, "${p.first} draws something")
       assertEquals(0, o.pixels, "${p.first}: pixels that differ")
       assertEquals(o.nativeSemantics, o.guestSemantics, "${p.first}: semantics")
-      assertTrue("LiveRegion" in o.nativeSemantics, "${p.first}: the message is announced: ${o.nativeSemantics}")
+      assertTrue("liveRegion" in o.nativeSemantics, "${p.first}: the message is announced: ${o.nativeSemantics}")
     }
   }
 

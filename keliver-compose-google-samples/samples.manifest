@@ -390,7 +390,7 @@ material3/AppBarSamples.kt/SimpleTopAppBar	compiles
 material3/AppBarSamples.kt/SimpleTopAppBarWithAdaptiveActions	android-only	unresolved reference 'adaptive'.
 material3/BadgeSamples.kt/NavigationBarItemWithBadge	compiles
 material3/BottomSheetSamples.kt/ModalBottomSheetSample	compiles
-material3/BottomSheetSamples.kt/SimpleBottomSheetScaffoldSample	ms4	stub: `rememberBottomSheetScaffoldState` (composable function in `androidx.c [rememberBottomSheetScaffoldState]; stub: 'scaffoldState': a androidx.compose.material3.BottomSheetScaffoldState ['scaffoldState']
+material3/BottomSheetSamples.kt/SimpleBottomSheetScaffoldSample	compiles
 material3/ButtonSamples.kt/ButtonSample	compiles
 material3/ButtonSamples.kt/ButtonWithIconSample	compiles
 material3/ButtonSamples.kt/ElevatedButtonSample	compiles
@@ -484,14 +484,14 @@ material3/PullToRefreshSamples.kt/PullToRefreshViewModelSample	nopr	androidx.lif
 material3/RadioButtonSamples.kt/RadioButtonSample	compiles
 material3/RadioButtonSamples.kt/RadioGroupSample	compiles
 material3/ScaffoldSamples.kt/ScaffoldWithCoroutinesSnackbar	compiles
-material3/ScaffoldSamples.kt/ScaffoldWithCustomSnackbar	ms4	stub: `SnackbarVisuals` (class in `androidx.compose.material3`) is not in th [SnackbarVisuals]; stub: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->ko ['snackbar']; stub: `SnackbarHostState.showSnackbar` takes an argument type (`visuals`: Sn [SnackbarHostState.showSnackbar]
+material3/ScaffoldSamples.kt/ScaffoldWithCustomSnackbar	compiles
 material3/ScaffoldSamples.kt/ScaffoldWithIndefiniteSnackbar	compiles
-material3/ScaffoldSamples.kt/ScaffoldWithMultilineSnackbar	ms4	stub: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->ko ['snackbar']
+material3/ScaffoldSamples.kt/ScaffoldWithMultilineSnackbar	compiles
 material3/ScaffoldSamples.kt/ScaffoldWithSimpleSnackbar	compiles
 material3/ScaffoldSamples.kt/SimpleScaffoldWithTopBar	compiles
-material3/SearchBarSamples.kt/DockedSearchBarScaffoldSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarDefaults.enterAlwaysSearchBarScrollBehavior`: the host makes [SearchBarDefaults.enterAlwaysSearchBarScrollBehavior]; stub: `SearchBarDefaults.InputField`: it is a composable that draws, not a v [SearchBarDefaults.InputField]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedDockedSearchBar` (composable function in `androidx.compose.ma [ExpandedDockedSearchBar]
-material3/SearchBarSamples.kt/FullScreenSearchBarScaffoldSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarDefaults.enterAlwaysSearchBarScrollBehavior`: the host makes [SearchBarDefaults.enterAlwaysSearchBarScrollBehavior]; stub: `SearchBarDefaults.InputField`: it is a composable that draws, not a v [SearchBarDefaults.InputField]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
-material3/SearchBarSamples.kt/SimpleSearchBarSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarDefaults.InputField`: it is a composable that draws, not a v [SearchBarDefaults.InputField]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `SearchBar` (composable function in `androidx.compose.material3`) is n [SearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
+material3/SearchBarSamples.kt/DockedSearchBarScaffoldSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarDefaults.enterAlwaysSearchBarScrollBehavior`: the host makes [SearchBarDefaults.enterAlwaysSearchBarScrollBehavior]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedDockedSearchBar` (composable function in `androidx.compose.ma [ExpandedDockedSearchBar]
+material3/SearchBarSamples.kt/FullScreenSearchBarScaffoldSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarDefaults.enterAlwaysSearchBarScrollBehavior`: the host makes [SearchBarDefaults.enterAlwaysSearchBarScrollBehavior]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
+material3/SearchBarSamples.kt/SimpleSearchBarSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `SearchBar` (composable function in `androidx.compose.material3`) is n [SearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
 material3/SegmentedButtonSamples.kt/SegmentedButtonMultiSelectSample	ms4	MS4-19 [BookmarkBorder, StarBorder]; stub: 'border': the generated API leaves it to the host's own default; it ca ['border']; stub: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a v [SegmentedButtonDefaults.Icon]
 material3/SegmentedButtonSamples.kt/SegmentedButtonSingleSelectSample	compiles
 material3/SliderSamples.kt/RangeSliderSample	jvm-only	uses java.* (guest code is JS)
@@ -543,17 +543,17 @@ material3/TimePickerSamples.kt/TimeInputSample	jvm-only	uses java.* (guest code 
 material3/TimePickerSamples.kt/TimePickerSample	jvm-only	uses java.* (guest code is JS)
 material3/TimePickerSamples.kt/TimePickerSwitchableSample	android-only	unresolved reference 'LocalConfiguration'.
 material3/TooltipSamples.kt/PlainTooltipSample	compiles
-material3/TooltipSamples.kt/PlainTooltipWithCaret	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
-material3/TooltipSamples.kt/PlainTooltipWithCaretBelowAnchor	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
-material3/TooltipSamples.kt/PlainTooltipWithCaretEndOfAnchor	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
-material3/TooltipSamples.kt/PlainTooltipWithCaretLeftOfAnchor	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
-material3/TooltipSamples.kt/PlainTooltipWithCaretRightOfAnchor	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
-material3/TooltipSamples.kt/PlainTooltipWithCaretStartOfAnchor	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
-material3/TooltipSamples.kt/PlainTooltipWithCustomCaret	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
+material3/TooltipSamples.kt/PlainTooltipWithCaret	compiles
+material3/TooltipSamples.kt/PlainTooltipWithCaretBelowAnchor	compiles
+material3/TooltipSamples.kt/PlainTooltipWithCaretEndOfAnchor	compiles
+material3/TooltipSamples.kt/PlainTooltipWithCaretLeftOfAnchor	compiles
+material3/TooltipSamples.kt/PlainTooltipWithCaretRightOfAnchor	compiles
+material3/TooltipSamples.kt/PlainTooltipWithCaretStartOfAnchor	compiles
+material3/TooltipSamples.kt/PlainTooltipWithCustomCaret	compiles
 material3/TooltipSamples.kt/PlainTooltipWithManualInvocationSample	compiles
 material3/TooltipSamples.kt/RichTooltipSample	compiles
-material3/TooltipSamples.kt/RichTooltipWithCaretSample	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
-material3/TooltipSamples.kt/RichTooltipWithCustomCaretSample	ms4	stub: `TooltipDefaults.caretShape`: the host makes it, by its name, and the  [TooltipDefaults.caretShape]
+material3/TooltipSamples.kt/RichTooltipWithCaretSample	compiles
+material3/TooltipSamples.kt/RichTooltipWithCustomCaretSample	compiles
 material3/TooltipSamples.kt/RichTooltipWithManualInvocationSample	compiles
 ui/AlignmentLineSample.kt/AlignmentLineSample	never	custom layout (measure in guest) [an, custom, layout, place]
 ui/AlphaSample.kt/AlphaSample	compiles

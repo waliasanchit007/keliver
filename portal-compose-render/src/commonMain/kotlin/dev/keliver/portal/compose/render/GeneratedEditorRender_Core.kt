@@ -109,6 +109,7 @@ import dev.keliver.compose.material3.NavigationRailItemDefaults
 import dev.keliver.compose.material3.OutlinedTextFieldDefaults
 import dev.keliver.compose.material3.ProgressIndicatorDefaults
 import dev.keliver.compose.material3.RadioButtonDefaults
+import dev.keliver.compose.material3.SearchBarDefaults.inputFieldColors
 import dev.keliver.compose.material3.SegmentedButton
 import dev.keliver.compose.material3.SegmentedButtonDefaults
 import dev.keliver.compose.material3.SliderDefaults

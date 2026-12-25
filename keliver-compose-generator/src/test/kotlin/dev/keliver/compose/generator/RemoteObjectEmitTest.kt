@@ -278,7 +278,7 @@ class RemoteObjectEmitTest {
         "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
         handWrittenMembers = members.toList(),
       )
-      return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(fq)) to builder.build()
+      return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf("$fq#<init>")) to builder.build()
     }
     val field = HandWrittenMember(fq, "currentSnackbarData", "app.Data?", "val data = Shown(remote, {tag}, {tag:data.dismiss()})\n\nval more = 1", "toJson(state)", null)
     val answer = HandWrittenMember(fq, "data.dismiss()", "kotlin.Unit", null, null, "onDismiss(state, args)")
@@ -464,7 +464,8 @@ class RemoteObjectEmitTest {
     // (it crosses), so the error stubs fall from 41 to 40.
     // §55: the same four members of the two date states: 79 observed, 15 setters, 36 stubs.
     // §45.9: `layoutInfo` of the two grids and of `PagerState` are observed JSON fields (`jsonFields`): 82 observed, 33 stubs.
-    assertEquals(listOf(82, 27, 7, 15, 33), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
+    // §58: `SnackbarHostState`'s `currentSnackbarData` and `showSnackbar(visuals)` are written by hand (`handWrittenMembers`): 31 stubs.
+    assertEquals(listOf(82, 27, 7, 15, 31), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
     // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState only holds two others (`stateHolders`, §58) and
     // MutableInteractionSource waits for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState

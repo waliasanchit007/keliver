@@ -23,7 +23,7 @@ private val builtins = setOf("Int", "Float", "Long", "Double", "String", "Boolea
 private val keywords = setOf("if", "else", "when", "while", "for", "return", "null", "true", "false", "this", "is", "in", "as")
 
 /** The imports a copied default expression needs: original (`androidx.…`) or mirrored (`dev.keliver.…`). */
-fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String> = buildSet {
+fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean, inObject: Boolean = true): Set<String> = buildSet {
   for (m in Regex("""(\.?)\b([A-Za-z_][A-Za-z0-9_]*)(\s*\()?""").findAll(expr)) {
     val afterDot = m.groupValues[1] == "."
     val id = m.groupValues[2]
@@ -37,8 +37,9 @@ fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String
       else -> "${decl.pkg}.$id"
     } ?: continue
     if (fq.startsWith("kotlin.")) continue
-    // A function of the declaration's own object (SourceReader): the guest writes the call inside its mirror of that object.
-    if (mirror && (decl.owner ?: decl.objectOwner)?.let { fq == "${decl.pkg}.$it.$id" } == true) continue
+    // A function of the declaration's own object (SourceReader): the guest writes the call inside its mirror of that object, the canvas
+    // ([inObject] false) outside it.
+    if (mirror && (decl.owner ?: decl.objectOwner.takeIf { inObject })?.let { fq == "${decl.pkg}.$it.$id" } == true) continue
     // The guest compiles against Compose's own runtime (`@Composable` in a default lambda), not a mirror of it.
     add(if (mirror && !fq.startsWith("androidx.compose.runtime.")) mirrorFq(fq) else fq)
   }
@@ -2544,7 +2545,7 @@ class Emitter(
             // Parenthesised: after `if (…)` a bare `{ … }` is a block, not the lambda.
             // A slot the node leaves out that has a default (a tab row's indicator) gets the stub's own default, as a compiled call would.
             val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && c.slotArg == SlotArg.NONE }
-            if (default != null) imports += expressionImports(default, d, mirror = true)
+            if (default != null) imports += expressionImports(default, d, mirror = true, inObject = false)
             args += "$n = ${when {
               // MS4-08: a slot the document does not have is one the screen left out (an explicit `null` does not ingest), so Compose's default.
               c.hostDefaultSlot -> "if (slots.has(\"$n\")) ($lambda) else ${TypeMap.SLOT_DEFAULT}"
@@ -2665,7 +2666,7 @@ class Emitter(
     // A per-frame lambda (MS4-51b) has no document value either: guest code.
     if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.isTextFieldValue(t) || TypeMap.perFrameOf(t) != null || (t.fq in TypeMap.remoteState && t.nullable) || t.fq in TypeMap.stateHolders) {
       if (default == null) return missing
-      imports += expressionImports(default, d, mirror = true)
+      imports += expressionImports(default, d, mirror = true, inObject = false)
       return "($default)"
     }
     val read = when {
@@ -2684,7 +2685,7 @@ class Emitter(
     return when {
       default == null -> if (t.nullable) read else "$read ?: $missing"
       else -> {
-        imports += expressionImports(default, d, mirror = true)
+        imports += expressionImports(default, d, mirror = true, inObject = false)
         // An integer literal default (`0`) of a Long or Double parameter: converted, so the two branches agree.
         // Only a numeric literal is converted: `null` (a nullable parameter's default) has no `toLong()`.
         val numeric = Regex("""-?\d[\d_]*(\.\d+)?[fFlL]?""").matches(default.trim())
