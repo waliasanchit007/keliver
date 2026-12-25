@@ -207,6 +207,7 @@ material3-overlays AlertDialog1.title place
 material3-overlays BasicAlertDialog1.content place
 material3-overlays BottomSheetScaffold1.content place
 material3-overlays BottomSheetScaffold1.sheetContent place
+material3-overlays BottomSheetScaffold1.sheetDragHandle place
 material3-overlays BottomSheetScaffold1.topBar place
 material3-overlays DockedSearchBar1.content place
 material3-overlays DockedSearchBar1.inputField place
@@ -217,6 +218,7 @@ material3-overlays DropdownMenuItem1.trailingIcon place
 material3-overlays ExposedDropdownMenuBox1.content place
 material3-overlays ExposedDropdownMenuBoxScopeExposedDropdownMenu1.content place
 material3-overlays ModalBottomSheet1.content place
+material3-overlays ModalBottomSheet1.dragHandle place
 material3-overlays SearchBar1.content place
 material3-overlays SearchBar1.inputField place
 material3-overlays TooltipBox1.content place
@@ -225,9 +227,13 @@ material3-overlays TooltipScopePlainTooltip1.content place
 material3-overlays TooltipScopeRichTooltip1.action place
 material3-overlays TooltipScopeRichTooltip1.text place
 material3-overlays TooltipScopeRichTooltip1.title place
+material3-pickers DatePicker1.headline place
+material3-pickers DatePicker1.title place
 material3-pickers DatePickerDialog1.confirmButton place
 material3-pickers DatePickerDialog1.content place
 material3-pickers DatePickerDialog1.dismissButton place
+material3-pickers DateRangePicker1.headline place
+material3-pickers DateRangePicker1.title place
 material3-pickers TimePickerDialog1.confirmButton place
 material3-pickers TimePickerDialog1.content place
 material3-pickers TimePickerDialog1.dismissButton place

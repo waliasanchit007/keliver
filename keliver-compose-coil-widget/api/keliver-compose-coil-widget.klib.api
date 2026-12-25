@@ -28,6 +28,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.coil.widget/GenAsyncImag
     abstract fun contentDescription(kotlin/String?) // dev.keliver.compose.coil.widget/GenAsyncImage2.contentDescription|contentDescription(kotlin.String?){}[0]
     abstract fun contentScale(dev.keliver.compose.ui.layout/ContentScale) // dev.keliver.compose.coil.widget/GenAsyncImage2.contentScale|contentScale(dev.keliver.compose.ui.layout.ContentScale){}[0]
     abstract fun error(dev.keliver.compose.ui.graphics.painter/Painter?) // dev.keliver.compose.coil.widget/GenAsyncImage2.error|error(dev.keliver.compose.ui.graphics.painter.Painter?){}[0]
+    abstract fun fallback(dev.keliver.compose.ui.graphics.painter/Painter?) // dev.keliver.compose.coil.widget/GenAsyncImage2.fallback|fallback(dev.keliver.compose.ui.graphics.painter.Painter?){}[0]
     abstract fun filterQuality(dev.keliver.compose.ui.graphics/FilterQuality?) // dev.keliver.compose.coil.widget/GenAsyncImage2.filterQuality|filterQuality(dev.keliver.compose.ui.graphics.FilterQuality?){}[0]
     abstract fun model(kotlin/String?) // dev.keliver.compose.coil.widget/GenAsyncImage2.model|model(kotlin.String?){}[0]
     abstract fun modelRequest(kotlin/Int?) // dev.keliver.compose.coil.widget/GenAsyncImage2.modelRequest|modelRequest(kotlin.Int?){}[0]

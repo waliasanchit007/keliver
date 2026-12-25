@@ -122,7 +122,7 @@ public class Typography internal constructor(
 }
 
 @KeliverGeneratedApi
-public object TypographyCodec: JsonCodec<Typography>("dev.keliver.compose.Typography") {
+public object TypographyCodec : JsonCodec<Typography>("dev.keliver.compose.Typography") {
   /** The host's own typography. */
   override fun harmless(): Typography = Typography.Host
 

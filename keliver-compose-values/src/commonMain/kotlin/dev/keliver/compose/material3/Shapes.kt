@@ -75,7 +75,7 @@ public class Shapes(
 }
 
 @KeliverGeneratedApi
-public object ShapesCodec: JsonCodec<Shapes>("dev.keliver.compose.Shapes") {
+public object ShapesCodec : JsonCodec<Shapes>("dev.keliver.compose.Shapes") {
   /** The host's own shapes. */
   override fun harmless(): Shapes = Shapes.Host
 
