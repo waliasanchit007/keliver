@@ -40,6 +40,12 @@ tap_run(){
     tap_retry_note "$1" "$EV/$1-tap.log"
     tap_run_once "$@"; rc=$?
   fi
+  # AddOne's own second try of the first tap (it opens the item) is never silent either.
+  if grep -q '^AddOne: RETRY' "$EV/$1-tap.log" 2>/dev/null; then
+    echo "==> $1: the first tap was made twice (it opened nothing within 10 s)"
+    echo "RETRY $1: the first tap was made twice" >> "$EV/ios.results"
+    [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "- ios.sh $1: the first tap was made twice (it opened nothing within 10 s)" >> "$GITHUB_STEP_SUMMARY"
+  fi
   return "$rc"
 }
 tap_run_once(){

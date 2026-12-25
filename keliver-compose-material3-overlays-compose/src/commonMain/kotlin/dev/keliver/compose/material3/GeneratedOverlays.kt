@@ -41,6 +41,7 @@ public fun ModalBottomSheet(
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
   scrimColor: dev.keliver.compose.ui.graphics.Color = BottomSheetDefaults.ScrimColor,
+  dragHandle: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
   contentWindowInsets: @androidx.compose.runtime.Composable () -> dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda,
   properties: dev.keliver.compose.material3.ModalBottomSheetProperties = ModalBottomSheetProperties(),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
@@ -67,6 +68,8 @@ public fun ModalBottomSheet(
     contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = tonalElevation,
     scrimColor = if (scrimColor == default_scrimColor) null else scrimColor.atThisPlace(here),
+    dragHandle = dev.keliver.compose.wire.placeSlot("ModalBottomSheet.dragHandle", dragHandle) { f -> windowBack.Content { f() } },
+    dragHandlePresent = if (dragHandle === dev.keliver.compose.wire.HostDefaultSlot) null else dragHandle != null,
     contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets(),
     properties = if (properties == default_properties) null else properties,
     content = dev.keliver.compose.wire.placeSlotIn("ModalBottomSheet.content", content) { f -> windowBack.Content { f(ColumnScopeInstanceOverlays) } },
@@ -75,25 +78,6 @@ public fun ModalBottomSheet(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun ModalBottomSheet(
-  onDismissRequest: () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  sheetState: dev.keliver.compose.material3.SheetState = rememberModalBottomSheetState(),
-  sheetMaxWidth: dev.keliver.compose.ui.unit.Dp = BottomSheetDefaults.SheetMaxWidth,
-  sheetGesturesEnabled: kotlin.Boolean = true,
-  shape: dev.keliver.compose.ui.graphics.Shape = BottomSheetDefaults.ExpandedShape,
-  containerColor: dev.keliver.compose.ui.graphics.Color = BottomSheetDefaults.ContainerColor,
-  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
-  scrimColor: dev.keliver.compose.ui.graphics.Color = BottomSheetDefaults.ScrimColor,
-  dragHandle: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  contentWindowInsets: @androidx.compose.runtime.Composable () -> dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda,
-  properties: dev.keliver.compose.material3.ModalBottomSheetProperties = ModalBottomSheetProperties(),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design standard bottom sheet scaffold](https://m3.material.io/components/bottom-sheets/overview) Standard bottom sheets co-exist with the screen’s main UI region and allow for simultaneously viewing and interacting with both regions. */
 @androidx.compose.runtime.Composable
@@ -107,6 +91,7 @@ public fun BottomSheetScaffold(
   sheetContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(sheetContainerColor),
   sheetTonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
   sheetShadowElevation: dev.keliver.compose.ui.unit.Dp = BottomSheetDefaults.Elevation,
+  sheetDragHandle: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
   sheetSwipeEnabled: kotlin.Boolean = true,
   topBar: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface,
@@ -134,6 +119,8 @@ public fun BottomSheetScaffold(
     sheetContentColor = if (sheetContentColor == default_sheetContentColor) null else sheetContentColor.atThisPlace(here),
     sheetTonalElevation = sheetTonalElevation,
     sheetShadowElevation = if (sheetShadowElevation == default_sheetShadowElevation) null else sheetShadowElevation,
+    sheetDragHandle = dev.keliver.compose.wire.placeSlot("BottomSheetScaffold.sheetDragHandle", sheetDragHandle) { f -> f() },
+    sheetDragHandlePresent = if (sheetDragHandle === dev.keliver.compose.wire.HostDefaultSlot) null else sheetDragHandle != null,
     sheetSwipeEnabled = sheetSwipeEnabled,
     topBar = dev.keliver.compose.wire.placeSlot("BottomSheetScaffold.topBar", topBar) { f -> f() },
     topBarPresent = topBar != null,
@@ -147,7 +134,7 @@ public fun BottomSheetScaffold(
   )
 }
 
-@Deprecated("Keliver: 'scaffoldState': a androidx.compose.material3.BottomSheetScaffoldState cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'sheetDragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'snackbarHost': `@Composable (androidx.compose.material3.SnackbarHostState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'scaffoldState': a androidx.compose.material3.BottomSheetScaffoldState cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'snackbarHost': `@Composable (androidx.compose.material3.SnackbarHostState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun BottomSheetScaffold(
   sheetContent: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
@@ -160,14 +147,14 @@ public fun BottomSheetScaffold(
   sheetContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(sheetContainerColor),
   sheetTonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
   sheetShadowElevation: dev.keliver.compose.ui.unit.Dp = BottomSheetDefaults.Elevation,
-  sheetDragHandle: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  sheetDragHandle: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = dev.keliver.compose.wire.HostDefaultSlot,
   sheetSwipeEnabled: kotlin.Boolean = true,
   topBar: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   snackbarHost: @androidx.compose.runtime.Composable (dev.keliver.compose.material3.SnackbarHostState) -> kotlin.Unit = TODO("unreachable"),
   containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface,
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'scaffoldState': a androidx.compose.material3.BottomSheetScaffoldState cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'sheetDragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'snackbarHost': `@Composable (androidx.compose.material3.SnackbarHostState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
+): Unit = throw UnsupportedOperationException("Keliver: 'scaffoldState': a androidx.compose.material3.BottomSheetScaffoldState cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'snackbarHost': `@Composable (androidx.compose.material3.SnackbarHostState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
 
 /** [Material Design basic dialog](https://m3.material.io/components/dialogs/overview) Dialogs provide important prompts in a user flow. */
 @androidx.compose.runtime.Composable

@@ -40,6 +40,15 @@
 // anything else fails the build, signed or not.
 // Without it (a development build) the manifest carries no sequence.
 //
+// CHANNEL AND REQUIREMENTS. The index's channels are not signed, so the manifest says
+// whom it is for too: with -Pkeliver.signedChannels=<names>, else
+// KELIVER_SIGNED_CHANNELS (`beta`, or `beta,stable`; keliver-publish and the relay pass
+// it), its signed metadata gets "keliver.channel", and "keliver.requires" gains
+// `channel`. Production hosts from Keliver 0.5.0 refuse a bundle signed for neither
+// their channel nor stable, and one that requires a check they do not know. To
+// require one yourself, put it in the build: zipline { metadata.put('keliver.requires',
+// '<name>') }; this block keeps what it finds there. Older hosts read neither field.
+//
 // REPUBLISH (W4.3, rollback). Hosts refuse a sequence below the highest they
 // have run, so older code goes out again as a new sequence:
 // `keliver-publish --republish <v>` copies published bundle v<v> to a scratch
@@ -109,6 +118,8 @@ def keliverSigningKeyFile = { ->
 }.memoize()
 def keliverPublishSequence = providers.gradleProperty('keliver.sequence')
   .orElse(providers.environmentVariable('KELIVER_PUBLISH_SEQUENCE'))
+def keliverSignedChannels = providers.gradleProperty('keliver.signedChannels')
+  .orElse(providers.environmentVariable('KELIVER_SIGNED_CHANNELS'))
 // NF2: the engine each QuickJS bytecode version is for. The default one (quickjs-2021) is written
 // by no key: a manifest that names no engine is for it.
 def keliverEngines = [1: 'quickjs-2021', 5: 'quickjs-2026']
@@ -155,6 +166,10 @@ def keliverSign = { File manifestFile, boolean keyRequired, String missing ->
   if (sequence != null && !(sequence ==~ /[1-9][0-9]{0,17}/)) {
     throw new GradleException("keliver: keliver.sequence must be a positive integer, not '${sequence}'")
   }
+  def channels = keliverSignedChannels.getOrNull()
+  if (channels != null && !(channels ==~ /[a-z0-9][a-z0-9-]{0,31}(,[a-z0-9][a-z0-9-]{0,31})*/)) {
+    throw new GradleException("keliver: keliver.signedChannels must be channel names (lower-case letters, digits and '-'), comma-separated, not '${channels}'")
+  }
   def key = keliverSigningKeyFile()
   if (key == null) {
     if (keyRequired) throw new GradleException("keliver: no signing key, so ${manifestFile} cannot be signed again")
@@ -185,6 +200,10 @@ def keliverSign = { File manifestFile, boolean keyRequired, String missing ->
   // NF2: before the manifest is changed, from the modules beside it (a re-sign finds what it found).
   def engine = keliverEngineOf(manifestFile.parentFile, manifest)
   def added = (sequence != null ? ['keliver.sequence': sequence] : [:]) + (engine != null ? ['keliver.engine': engine] : [:])
+  if (channels != null) {
+    def requires = (manifest.metadata['keliver.requires'] ?: '').split(',').findAll { it } + ['channel']
+    added += ['keliver.channel': channels, 'keliver.requires': requires.toSet().sort().join(',')]
+  }
   if (!added.isEmpty()) {
     // metadata is in the signed part of the manifest, so the signature below covers it.
     manifest = manifest.copy(manifest.unsigned, manifest.modules, manifest.mainModuleId, manifest.mainFunction,
@@ -193,10 +212,12 @@ def keliverSign = { File manifestFile, boolean keyRequired, String missing ->
   manifestFile.text = signer.sign(manifest).encodeJson()
   logger.lifecycle("keliver: signed ${manifestFile.name} with this app's portal-ed25519 key (${names[0]})" +
     (names.size() > 1 ? " and the next key (${names[1]})" : "") + (sequence != null ? ", for sequence ${sequence}" : "") +
+    (channels != null ? ", for channel ${channels}" : "") +
     (engine != null ? ", for engine ${engine}" : ""))
 }
 tasks.withType(app.cash.zipline.gradle.ZiplineCompileTask).configureEach { compileTask ->
   compileTask.inputs.property('keliverPublishSequence', keliverPublishSequence.orElse(''))
+  compileTask.inputs.property('keliverSignedChannels', keliverSignedChannels.orElse(''))
   compileTask.inputs.property('keliverSigningKeyId', providers.provider {
     def key = keliverSigningKeyFile()
     if (key == null) return 'unsigned'

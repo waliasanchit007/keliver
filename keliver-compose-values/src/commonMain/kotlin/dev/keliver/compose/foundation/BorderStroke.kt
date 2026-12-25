@@ -101,6 +101,14 @@ public class BorderStroke private constructor(
   }
 }
 
+/**
+ * MS4-08 (design §5, case 3): the value a chip's or an outlined toggle button's `border` has when the screen leaves it out: the host's
+ * own default (`AssistChipDefaults.assistChipBorder(enabled)`), which the guest cannot write. Never sent: the stub sends null for it, and
+ * [BorderStroke.ExplicitNull] for a screen's own `null`. No factory has the tag -1, so it equals no border a screen can make.
+ */
+@KeliverGeneratedApi
+public val HostDefaultBorderStroke: BorderStroke = BorderStroke.ofCall(DefaultsCall(-1))
+
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object BorderStrokeCodec : JsonCodec<BorderStroke>("dev.keliver.compose.BorderStroke") {
   /** A transparent border: width 0 alone would still draw Compose's hairline. */

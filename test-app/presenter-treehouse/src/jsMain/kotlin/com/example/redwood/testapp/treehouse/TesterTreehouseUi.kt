@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.treehouse.TreehouseUi
@@ -103,6 +104,22 @@ class TesterTreehouseUi(
           text = "features: " + LocalHostFeatures.current.sorted().joinToString(","),
           onClick = {
           },
+        )
+      }
+    },
+
+    /** Logs what it is told and the system's back, in the order the guest gets them. */
+    SystemBackTestLog {
+      @Composable
+      override fun Show(
+        changeContent: (Content) -> Unit,
+        log: (String) -> Unit,
+      ) {
+        BackHandler { log("back") }
+        TextInput(
+          text = "log",
+          customType = null,
+          onChange = { log(it) },
         )
       }
     },

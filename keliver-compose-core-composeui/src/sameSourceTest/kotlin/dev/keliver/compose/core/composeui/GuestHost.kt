@@ -109,21 +109,32 @@ internal class GuestOnHost(
 /**
  * The host's events on their way to the guest: every one is recorded in [sent]; while [hold] is
  * set they wait in a queue, as they wait on the guest's thread while it composes, until [release].
+ * A newer report replaces a waiting one by the rule of Treehouse's own queue (`SupersedingEvents`, internal there): it takes
+ * the newest waiting report with the same key off the queue and stands last, unless an event that is never replaced (a click) was
+ * sent after that one.
  */
 internal class EventTap {
   val sent = mutableListOf<dev.keliver.protocol.Event>()
   var hold = false
-  private val held = mutableListOf<dev.keliver.protocol.Event>()
+  private val held = mutableListOf<dev.keliver.protocol.host.UiEvent>()
   internal var deliver: (dev.keliver.protocol.Event) -> Unit = {}
 
-  internal fun send(event: dev.keliver.protocol.Event) {
-    sent += event
-    if (hold) held += event else deliver(event)
+  internal fun send(event: dev.keliver.protocol.host.UiEvent) {
+    sent += event.toProtocol()
+    if (hold) wait(event) else deliver(event.toProtocol())
+  }
+
+  private fun wait(event: dev.keliver.protocol.host.UiEvent) {
+    val key = event.supersedeKey
+    val at = if (key == null) -1 else held.indexOfLast { it.supersedeKey == key || it.supersedeKey == null }
+    val merged = if (at >= 0 && held[at].supersedeKey != null) event.superseding(held[at]) else null
+    if (merged != null) held.removeAt(at)
+    held += merged ?: event
   }
 
   /** Delivers the oldest queued event, if any, and keeps holding. */
   fun releaseOne() {
-    held.removeFirstOrNull()?.let(deliver)
+    held.removeFirstOrNull()?.let { deliver(it.toProtocol()) }
   }
 
   /** How many events wait. */
@@ -134,7 +145,7 @@ internal class EventTap {
     hold = false
     val queued = held.toList()
     held.clear()
-    queued.forEach(deliver)
+    queued.forEach { deliver(it.toProtocol()) }
   }
 }
 
@@ -188,7 +199,7 @@ internal fun guestOnHost(
     protocol = protocol,
     // The generated root alone: no legacy keliver-material system (MS4-01), core's renderers only.
     widgetSystem = coreWidgetSystem(fault),
-    eventSink = { event -> tap?.send(event.toProtocol()) ?: guestAdapter.sendEvent(event.toProtocol()) },
+    eventSink = { event -> tap?.send(event) ?: guestAdapter.sendEvent(event.toProtocol()) },
     leakDetector = LeakDetector.none(),
   )
   tap?.deliver = guestAdapter::sendEvent

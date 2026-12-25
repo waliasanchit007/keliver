@@ -113,32 +113,24 @@ class ScrollStateReportTest {
     assertEquals(r.lastScrolledBackward, state.lastScrolledBackward, "$where: lastScrolledBackward")
   }
 
-  /** One event per scrolled frame for the value; the flags only when one of them flips. */
-  @Test fun aReportSendsOneEventPerChangedFieldAndNothingForTheRest() {
-    val events = mutableListOf<Int>()
+  /** One report (its words, then the handle) with the fields that changed; the flags only when one of them flips. */
+  @Test fun aReportCarriesTheChangedFieldsOnly() {
+    val calls = mutableListOf<Int>()
     val sent = SentScrollFields()
-    val sink: (Int) -> Unit = { events += it }
-    fun report(value: Int, flags: Int) = scrollStateReportWords(
-      RemoteReport(
-        fields = mapOf(ScrollStateMembers.VALUE to JsonPrimitive(value), ScrollStateMembers.FLAGS to JsonPrimitive(flags)),
-      ),
-      handle = 3,
-      sent = sent,
-      sink = sink,
-    )
-    report(10, 2)
-    assertEquals(2, events.size)
-    report(11, 2)
-    report(12, 2)
-    assertEquals(4, events.size)
-    for (e in events) assertTrue(ScrollStateWords.isDirect(e) && ScrollStateWords.slotOf(e) == 3)
-    assertEquals(12, ScrollStateWords.valueOf(events.last()))
-    assertEquals(ScrollStateMembers.VALUE, ScrollStateWords.memberOf(events.last()))
-    assertEquals(
-      0xFFFFFF to (ScrollStateMembers.VIEWPORT_SIZE to 15),
-      ScrollStateWords.direct(ScrollStateMembers.VIEWPORT_SIZE, Int.MAX_VALUE, 15)
-        .let { ScrollStateWords.valueOf(it) to (ScrollStateWords.memberOf(it) to ScrollStateWords.slotOf(it)) },
-    )
+    val sink: (Int) -> Unit = { calls += it }
+    fun report(value: Int, flags: Int, handle: Int = 3): List<Int> {
+      calls.clear()
+      val fields = mapOf(ScrollStateMembers.VALUE to JsonPrimitive(value), ScrollStateMembers.FLAGS to JsonPrimitive(flags))
+      scrollStateReportWords(RemoteReport(fields = fields), handle, sent, sink)
+      return calls.toList()
+    }
+    fun word(member: Int, value: Int) = -1 - ScrollStateWords.field(member, value)
+    assertEquals(listOf(word(ScrollStateMembers.VALUE, 10), word(ScrollStateMembers.FLAGS, 2), 3), report(10, 2))
+    assertEquals(listOf(word(ScrollStateMembers.VALUE, 11), 3), report(11, 2))
+    assertEquals(emptyList(), report(11, 2))
+    assertEquals(listOf(word(ScrollStateMembers.FLAGS, 3), 3), report(11, 3))
+    assertEquals(3, report(11, 3, handle = 4).size, "a new handle is told every value")
+    assertEquals(emptyList(), report(12, 3, handle = -1), "no handle, nobody to tell")
   }
 
   private fun column(state: ScrollState): @androidx.compose.runtime.Composable () -> Unit = {
@@ -288,8 +280,8 @@ class ScrollStateReportTest {
     settle(guest)
     assertEquals(true, job.isCompleted)
     assertSame(state, "after the scroll")
-    // Six positions on the way and the one at the end; the flags twice (a scroll began, and ended).
-    assertEquals(9, tap.sent.size - events, "events of a two second scroll")
+    // Six positions on the way and the one at the end; the flags (a scroll began, and ended) travel with two of them.
+    assertEquals(7, tap.sent.size - events, "events of a two second scroll")
     assertEquals(batches, guest.wire.size, "the guest sent nothing back")
     assertEquals(composed, compositions, "and recomposed nothing")
     guest.close()

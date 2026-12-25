@@ -199,7 +199,7 @@ class RemoteObjectEmitTest {
     assertEquals("androidx.compose.material3.DrawerValue", lock.remotes.getValue("androidx.compose.material3.DrawerState").types.getValue("@init.initialValue"))
   }
 
-  /** Design §57: `confirmValueChange` is asked by the guest ahead, where the config says so; elsewhere it stays Compose's default. */
+  /** Design §58: `confirmValueChange` is asked by the guest ahead, where the config says so; elsewhere it stays Compose's default. */
   @Test fun aQuestionOfAnEnumIsAskedAhead() {
     val fq = "androidx.compose.material3.SheetState"
     val spec = "$fq#rememberModalBottomSheetState"

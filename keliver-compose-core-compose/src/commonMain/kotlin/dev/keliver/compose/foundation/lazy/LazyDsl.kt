@@ -638,7 +638,7 @@ private fun Items(intervals: ItemIntervals, range: IntRange, pins: IntArray, sta
     }
     val item = if (index in range) window[index] else window.outside(intervals, index)
     key(item.key ?: index) {
-      // An equal key twice has no state of its own: its row is drawn, and the host reports the key.
+      // An equal key twice has no state of its own: its row is drawn, and the host reports the repeat.
       Item(item.interval, item.local, item.wire, unkeyed = if (item.wire == null) index else -1, states = if (item.again) null else states)
     }
   }

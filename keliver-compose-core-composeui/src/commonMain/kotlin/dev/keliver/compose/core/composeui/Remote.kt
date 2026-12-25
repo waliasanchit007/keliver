@@ -228,7 +228,7 @@ public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDi
 
 /**
  * A state factory's `(E) -> Boolean` argument (`confirmValueChange`) on the host: it answers at once with what the guest said ahead
- * ([AskedAhead], design §57), yes for an entry the guest did not name, and tells the guest when it used an answer the guest wants to
+ * ([AskedAhead], design §58), yes for an entry the guest did not name, and tells the guest when it used an answer the guest wants to
  * know of. One lambda for the life of [wire]'s state: Compose makes a new state for a new one.
  */
 @Composable

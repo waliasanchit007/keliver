@@ -289,6 +289,10 @@ then, B0b). A section the skeleton failed to place by C1's apply is the late-sec
   the back's frame no longer pays, against 200 to 400 ms more for a fresh open. The host cannot show the shell for such a tap:
   the content is not at its declared epoch yet when the finger lifts, so the reveal is skipped and the list stays until the data.
   For this each entry's recomposer runs on a loop that can be run at once (`EntryLoop`).
+  **One case still drops at the tap** (2026-12-25): a coroutine of the visit calls `pop()` and then `navigate()` itself (a "next
+  item" button on `rememberCoroutineScope`). It is running while the check runs, so it cannot be told from a leak: the route
+  composes inline, and the drop is counted as a tap's (`Tap`, `maxTapReprepares`), not as a leak's. (The entry's dispatcher
+  says which coroutine is running: `HeldDispatcher.running`.)
 - **Unpark** is a bind of a parked entry. A parked **inline** entry binds in place as a single composition.
 - **Disposal** (memory trim, tap during preparation, leak at the park, a second entry of a kind, the controller
   leaving composition): sections, the presenter, the skeleton, each `EntryComposition.dispose()`.
@@ -386,8 +390,9 @@ an idle phone. A call is `slice` plus `emit` (that call's batch).
   a wall time is not. A kind that fails it "cannot be cut under 100 ms": its tests fail and in release it is not
   prepared.
 - *In release:* each call is timed on the guest's clock (millisecond resolution). A call over **2 × the limit**
-  is a strike; **two preparations in a row with a strike** mark the kind `tooSlow` for the session: no more preparation of
-  it, it opens the ordinary way, counted (`nav.prepareTooSlow`; the mark: its `marked` argument). Decided, 10.1 (Q6; two
+  is a strike; **two preparations in a row with a strike** mark the kind `tooSlow`: no more preparation of
+  it until the app next returns to the front (the limit is wall-clock time; with no host signal, for as long as the
+  controller lives), it opens the ordinary way, counted (`nav.prepareTooSlow`; the mark: its `marked` argument). Decided, 10.1 (Q6; two
   strikes since 2026-12-23).
 
 ### 3.2 One call per frame, and a tap during a preparation (gate B-3)
@@ -1091,6 +1096,10 @@ later wastes none of it (8.2).
   without one clears the strike; one that a tap, memory or the background drops half way neither adds nor clears; (3) two strikes in a
   row mark the kind for the session. A median of the last calls was considered and not taken: it needs three heavy preparations
   before it knows, and a tap may wait behind each.
+  **Amended 2026-12-25 (review of #589; ours, not the owner's): the mark does not outlive a return to the front.** The limit is
+  wall-clock time: a phone about twice as slow as the A12 would lose prepared screens at its second preparation, for as long as
+  the guest lives. A return to the front (the host's signal, so only under `KeliverNavIdle`) clears every mark and strike.
+  "For the session" in (3) and above means until then.
 - **Q7 (decided: keep 2 kinds, measure in B5).** `maxPreparedKinds` stays 2 because memory per prepared entry is
   unmeasured and the owner's 2026-12-05 rule defers size measurement to one run before 0.5.0.
 - **Q8 (decided: the section's own composition writes the epoch it read, in the same batch).** The host does not

@@ -581,6 +581,18 @@ PY
   [ "$rc" = 0 ] && [ "$engine" = none ] && ! grep -q 'for engine' "$DISP/build-seq.log" \
     && ok "NF2: a QuickJS 2021 build names no engine (hosts from before NF2 keep taking it)" \
     || bad "NF2: a QuickJS 2021 build's keliver.engine is '$engine'"
+  # Whom the bundle is for goes into the SIGNED metadata too, and a requirement the build names is kept.
+  cp "$APP/build.gradle" "$DISP/build.gradle.norequires"
+  printf '\nzipline { metadata.put("keliver.requires", "later-check") }\n' >> "$APP/build.gradle"
+  compile "$DISP/build-channel.log" KELIVER_TOOLS_BIN="$ROOT/scripts" KELIVER_PUBLISH_SEQUENCE=7 KELIVER_SIGNED_CHANNELS=beta,stable; rc=$?
+  cp "$DISP/build.gradle.norequires" "$APP/build.gradle"
+  meta="$(python3 -c 'import json,sys; m=json.load(open(sys.argv[1])).get("metadata",{}); print(m.get("keliver.channel"), m.get("keliver.requires"), m.get("keliver.sequence"))' "$MANIFEST" 2>/dev/null)"
+  [ "$rc" = 0 ] && [ "$(signature_of)" = signed:true ] && [ "$meta" = "beta,stable channel,later-check 7" ] \
+    && ok "KELIVER_SIGNED_CHANNELS=beta,stable: keliver.channel and keliver.requires (the build's own item kept) are in the signed metadata" \
+    || bad "signed channels: rc=$rc, signature $(signature_of), metadata '$meta'"
+  compile "$DISP/build-badchannel.log" KELIVER_TOOLS_BIN="$ROOT/scripts" KELIVER_SIGNED_CHANNELS=Beta; rc=$?
+  [ "$rc" != 0 ] && grep -q "keliver.signedChannels must be channel names" "$DISP/build-badchannel.log" \
+    && ok "a malformed signed channel fails the build" || bad "a malformed signed channel: rc=$rc"
   # NF2: a keliver.engine the modules' bytecode does not bear out fails the build.
   cp "$APP/build.gradle" "$DISP/build.gradle.noengine"
   printf '\nzipline { metadata.put("keliver.engine", "quickjs-2026") }\n' >> "$APP/build.gradle"

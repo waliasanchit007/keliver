@@ -72,6 +72,7 @@ public fun AsyncImage(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   placeholder: dev.keliver.compose.ui.graphics.painter.Painter? = null,
   error: dev.keliver.compose.ui.graphics.painter.Painter? = null,
+  fallback: dev.keliver.compose.ui.graphics.painter.Painter? = error,
   onLoading: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Loading) -> kotlin.Unit)? = null,
   onSuccess: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Success) -> kotlin.Unit)? = null,
   onError: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Error) -> kotlin.Unit)? = null,
@@ -83,6 +84,7 @@ public fun AsyncImage(
   clipToBounds: kotlin.Boolean = true,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_fallback = error
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
   val request_model = rememberRequest(dev.keliver.compose.internal.imageModel(model))
@@ -93,6 +95,7 @@ public fun AsyncImage(
     contentDescription = contentDescription,
     placeholder = placeholder?.atThisPlace(here),
     error = error?.atThisPlace(here),
+    fallback = if (fallback == default_fallback) null else (fallback?.atThisPlace(here) ?: dev.keliver.compose.ui.graphics.painter.Painter.ExplicitNull),
     onLoading = if (onLoading == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Loading>(request_model)?.let(onLoading) }),
     onSuccess = if (onSuccess == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Success>(request_model)?.let(onSuccess) }),
     onError = if (onError == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Error>(request_model)?.let(onError) }),
@@ -106,26 +109,6 @@ public fun AsyncImage(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'fallback': an explicit null for a parameter whose default is not null needs a wire marker this type lacks (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun AsyncImage(
-  model: kotlin.Any?,
-  contentDescription: kotlin.String?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  placeholder: dev.keliver.compose.ui.graphics.painter.Painter? = null,
-  error: dev.keliver.compose.ui.graphics.painter.Painter? = null,
-  fallback: dev.keliver.compose.ui.graphics.painter.Painter? = null,
-  onLoading: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Loading) -> kotlin.Unit)? = null,
-  onSuccess: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Success) -> kotlin.Unit)? = null,
-  onError: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Error) -> kotlin.Unit)? = null,
-  alignment: dev.keliver.compose.ui.Alignment = Alignment.Center,
-  contentScale: dev.keliver.compose.ui.layout.ContentScale = ContentScale.Fit,
-  alpha: kotlin.Float = DefaultAlpha,
-  colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null,
-  filterQuality: dev.keliver.compose.ui.graphics.FilterQuality = DefaultFilterQuality,
-  clipToBounds: kotlin.Boolean = true,
-): Unit = throw UnsupportedOperationException("Keliver: 'fallback': an explicit null for a parameter whose default is not null needs a wire marker this type lacks (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 @Deprecated("Keliver: `AsyncImage` (composable function in `coil3.compose`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

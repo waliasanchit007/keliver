@@ -28,9 +28,10 @@ class MainActivity : ComponentActivity() {
     keliver.apply {
       host = (application as ExistingApp).keliver
       contentDescription = "keliver-view"
-      // The host kit: a deep link's route (only its "tab" parameter reaches the guest), and
-      // the native view that takes the Keliver view's place when it closes or cannot show.
-      route = KeliverRoute.from(intent?.dataString, setOf("tab"))
+      // The host kit: the route of one of this app's own deep links (the manifest's existing://;
+      // only its "tab" parameter reaches the guest), and the native view that takes the Keliver
+      // view's place when it closes or cannot show.
+      route = KeliverRoute.from(intent?.dataString, setOf("tab"), allowedSchemes = setOf("existing"))
       onClose = {
         Log.d("ExistingApp", "keliver closed")
         replace(root, keliver, "Keliver closed")

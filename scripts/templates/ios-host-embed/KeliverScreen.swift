@@ -18,8 +18,9 @@ struct KeliverScreen: UIViewControllerRepresentable {
     /// (`[weak self]`).
     var onUnavailable: ((KeliverHostStateUnavailable) -> Void)? = nil
 
-    /// The guest's screen for this route (`KeliverRoute.companion.from(uri:allowedQueryKeys:)` keeps
-    /// only the query keys you allow). A new route needs a new screen: give this view a new `.id`.
+    /// The guest's screen for this route (`KeliverRoute.companion.from(uri:allowedQueryKeys:allowedSchemes:allowedHosts:)`
+    /// takes only links with your schemes and web hosts, and keeps only the query keys you allow).
+    /// A new route needs a new screen: give this view a new `.id`.
     var route: KeliverRoute? = nil
 
     /// Called on the main thread when the screen asks to close. nil pops the navigation stack

@@ -5,11 +5,11 @@
 package dev.keliver.compose.ui.semantics
 
 
-@Deprecated("Keliver: 'properties': `androidx.compose.ui.semantics.SemanticsPropertyReceiver.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'properties': `androidx.compose.ui.semantics.SemanticsPropertyReceiver.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Use Modifier.semantics { … } or clearAndSetSemantics { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.clearAndSetSemantics(properties: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'properties': `androidx.compose.ui.semantics.SemanticsPropertyReceiver.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'properties': `androidx.compose.ui.semantics.SemanticsPropertyReceiver.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Use Modifier.semantics { … } or clearAndSetSemantics { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.semantics(mergeDescendants: Any?, properties: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

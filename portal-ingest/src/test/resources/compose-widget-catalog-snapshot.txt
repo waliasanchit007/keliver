@@ -312,6 +312,7 @@ W dev.keliver.compose.material3.OutlinedIconToggleButton#55 [core] children even
   enabled: Bool (Boolean)
   shape: Shape (Shape)
   colors: Code (IconToggleButtonColors)
+  border: Code (BorderStroke)
   interactionSource: Code (Any)
   sample {checked=false}
 W dev.keliver.compose.material3.AssistChip#56 [core] children events=onClick
@@ -319,6 +320,7 @@ W dev.keliver.compose.material3.AssistChip#56 [core] children events=onClick
   shape: Shape (Shape)
   colors: Code (ChipColors)
   elevation: Code (ChipElevation)
+  border: Code (BorderStroke)
   interactionSource: Code (Any)
 W dev.keliver.compose.material3.ElevatedAssistChip#57 [core] children events=onClick
   enabled: Bool (Boolean)
@@ -333,6 +335,7 @@ W dev.keliver.compose.material3.FilterChip#58 [core] children events=onClick
   shape: Shape (Shape)
   colors: Code (SelectableChipColors)
   elevation: Code (SelectableChipElevation)
+  border: Code (BorderStroke)
   interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.ElevatedFilterChip#59 [core] children events=onClick
@@ -350,6 +353,7 @@ W dev.keliver.compose.material3.InputChip#60 [core] children events=onClick
   shape: Shape (Shape)
   colors: Code (SelectableChipColors)
   elevation: Code (SelectableChipElevation)
+  border: Code (BorderStroke)
   interactionSource: Code (Any)
   sample {selected=false}
 W dev.keliver.compose.material3.SuggestionChip#61 [core] children events=onClick
@@ -357,6 +361,7 @@ W dev.keliver.compose.material3.SuggestionChip#61 [core] children events=onClick
   shape: Shape (Shape)
   colors: Code (ChipColors)
   elevation: Code (ChipElevation)
+  border: Code (BorderStroke)
   interactionSource: Code (Any)
 W dev.keliver.compose.material3.ElevatedSuggestionChip#62 [core] children events=onClick
   enabled: Bool (Boolean)
@@ -891,6 +896,7 @@ W dev.keliver.coil3.compose.AsyncImage#2 [coil] events=onLoading,onSuccess,onErr
   contentDescription: Text (String)
   placeholder: Code (Painter)
   error: Code (Painter)
+  fallback: Code (Painter)
   alignment: Alignment (Alignment)
   contentScale: Code (ContentScale)
   alpha: Double (Float)
@@ -904,12 +910,12 @@ W dev.keliver.compose.material3.TimePicker#2 [material3-pickers]
   state: Code (TimePickerState)
   colors: Code (TimePickerColors)
   layoutType: Code (TimePickerLayoutType)
-W dev.keliver.compose.material3.DatePicker#3 [material3-pickers]
+W dev.keliver.compose.material3.DatePicker#3 [material3-pickers] children
   state: Code (DatePickerState)
   dateFormatter: Code (DatePickerFormatter)
   colors: Code (DatePickerColors)
   showModeToggle: Bool (Boolean)
-W dev.keliver.compose.material3.DateRangePicker#4 [material3-pickers]
+W dev.keliver.compose.material3.DateRangePicker#4 [material3-pickers] children
   state: Code (DateRangePickerState)
   dateFormatter: Code (DatePickerFormatter)
   colors: Code (DatePickerColors)
@@ -1139,10 +1145,10 @@ M weight#12 .weight scopes=dev.keliver.compose.foundation.layout.Row#3,dev.keliv
   fill: Bool (Boolean)
 M align#13 .align scopes=dev.keliver.compose.foundation.layout.Row#3,dev.keliver.compose.material3.Button#18,dev.keliver.compose.material3.TextButton#19,dev.keliver.compose.material3.OutlinedButton#20,dev.keliver.compose.material3.TopAppBar#23/slot:actions,dev.keliver.compose.material3.ElevatedButton#47,dev.keliver.compose.material3.FilledTonalButton#48,dev.keliver.compose.material3.Badge#64/slot:content,dev.keliver.compose.material3.ExtendedFloatingActionButton#70,dev.keliver.compose.material3.CenterAlignedTopAppBar#82/slot:actions,dev.keliver.compose.material3.MediumTopAppBar#83/slot:actions,dev.keliver.compose.material3.LargeTopAppBar#84/slot:actions,dev.keliver.compose.material3.BottomAppBar#85/slot:actions,dev.keliver.compose.material3.BottomAppBar#86,dev.keliver.compose.material3.NavigationBar#87,dev.keliver.compose.material3.SwipeToDismissBox#111/slot:backgroundContent,dev.keliver.compose.material3.SwipeToDismissBox#111/slot:content
   alignment: Alignment (Alignment.Vertical)
-M weight#14 .weight scopes=dev.keliver.compose.foundation.layout.Column#4,dev.keliver.compose.material3.Card#16,dev.keliver.compose.material3.Card#17,dev.keliver.compose.material3.ElevatedCard#43,dev.keliver.compose.material3.ElevatedCard#44,dev.keliver.compose.material3.OutlinedCard#45,dev.keliver.compose.material3.OutlinedCard#46,dev.keliver.compose.material3.NavigationRail#88/slot:header,dev.keliver.compose.material3.NavigationRail#88/slot:content,dev.keliver.compose.material3.Tab#93,dev.keliver.compose.material3.ModalDrawerSheet#103,dev.keliver.compose.material3.ModalDrawerSheet#104,dev.keliver.compose.material3.DismissibleDrawerSheet#105,dev.keliver.compose.material3.DismissibleDrawerSheet#106,dev.keliver.compose.material3.PermanentDrawerSheet#107,dev.keliver.compose.material3.DatePickerDialog#5/slot:content,dev.keliver.compose.material3.TimePickerDialog#6/slot:content,dev.keliver.compose.material3.ModalBottomSheet#1,dev.keliver.compose.material3.BottomSheetScaffold#2/slot:sheetContent,dev.keliver.compose.material3.DropdownMenu#5,dev.keliver.compose.material3.SearchBar#7/slot:content,dev.keliver.compose.material3.DockedSearchBar#8/slot:content,dev.keliver.compose.material3.ExposedDropdownMenu#13
+M weight#14 .weight scopes=dev.keliver.compose.foundation.layout.Column#4,dev.keliver.compose.material3.Card#16,dev.keliver.compose.material3.Card#17,dev.keliver.compose.material3.ElevatedCard#43,dev.keliver.compose.material3.ElevatedCard#44,dev.keliver.compose.material3.OutlinedCard#45,dev.keliver.compose.material3.OutlinedCard#46,dev.keliver.compose.material3.NavigationRail#88/slot:header,dev.keliver.compose.material3.NavigationRail#88/slot:content,dev.keliver.compose.material3.Tab#93,dev.keliver.compose.material3.ModalDrawerSheet#103,dev.keliver.compose.material3.ModalDrawerSheet#104,dev.keliver.compose.material3.DismissibleDrawerSheet#105,dev.keliver.compose.material3.DismissibleDrawerSheet#106,dev.keliver.compose.material3.PermanentDrawerSheet#107,dev.keliver.compose.material3.DatePickerDialog#5/slot:content,dev.keliver.compose.material3.TimePickerDialog#6/slot:content,dev.keliver.compose.material3.ModalBottomSheet#1/slot:content,dev.keliver.compose.material3.BottomSheetScaffold#2/slot:sheetContent,dev.keliver.compose.material3.DropdownMenu#5,dev.keliver.compose.material3.SearchBar#7/slot:content,dev.keliver.compose.material3.DockedSearchBar#8/slot:content,dev.keliver.compose.material3.ExposedDropdownMenu#13
   weight: Double (Float)
   fill: Bool (Boolean)
-M align#15 .align scopes=dev.keliver.compose.foundation.layout.Column#4,dev.keliver.compose.material3.Card#16,dev.keliver.compose.material3.Card#17,dev.keliver.compose.material3.ElevatedCard#43,dev.keliver.compose.material3.ElevatedCard#44,dev.keliver.compose.material3.OutlinedCard#45,dev.keliver.compose.material3.OutlinedCard#46,dev.keliver.compose.material3.NavigationRail#88/slot:header,dev.keliver.compose.material3.NavigationRail#88/slot:content,dev.keliver.compose.material3.Tab#93,dev.keliver.compose.material3.ModalDrawerSheet#103,dev.keliver.compose.material3.ModalDrawerSheet#104,dev.keliver.compose.material3.DismissibleDrawerSheet#105,dev.keliver.compose.material3.DismissibleDrawerSheet#106,dev.keliver.compose.material3.PermanentDrawerSheet#107,dev.keliver.compose.material3.DatePickerDialog#5/slot:content,dev.keliver.compose.material3.TimePickerDialog#6/slot:content,dev.keliver.compose.material3.ModalBottomSheet#1,dev.keliver.compose.material3.BottomSheetScaffold#2/slot:sheetContent,dev.keliver.compose.material3.DropdownMenu#5,dev.keliver.compose.material3.SearchBar#7/slot:content,dev.keliver.compose.material3.DockedSearchBar#8/slot:content,dev.keliver.compose.material3.ExposedDropdownMenu#13
+M align#15 .align scopes=dev.keliver.compose.foundation.layout.Column#4,dev.keliver.compose.material3.Card#16,dev.keliver.compose.material3.Card#17,dev.keliver.compose.material3.ElevatedCard#43,dev.keliver.compose.material3.ElevatedCard#44,dev.keliver.compose.material3.OutlinedCard#45,dev.keliver.compose.material3.OutlinedCard#46,dev.keliver.compose.material3.NavigationRail#88/slot:header,dev.keliver.compose.material3.NavigationRail#88/slot:content,dev.keliver.compose.material3.Tab#93,dev.keliver.compose.material3.ModalDrawerSheet#103,dev.keliver.compose.material3.ModalDrawerSheet#104,dev.keliver.compose.material3.DismissibleDrawerSheet#105,dev.keliver.compose.material3.DismissibleDrawerSheet#106,dev.keliver.compose.material3.PermanentDrawerSheet#107,dev.keliver.compose.material3.DatePickerDialog#5/slot:content,dev.keliver.compose.material3.TimePickerDialog#6/slot:content,dev.keliver.compose.material3.ModalBottomSheet#1/slot:content,dev.keliver.compose.material3.BottomSheetScaffold#2/slot:sheetContent,dev.keliver.compose.material3.DropdownMenu#5,dev.keliver.compose.material3.SearchBar#7/slot:content,dev.keliver.compose.material3.DockedSearchBar#8/slot:content,dev.keliver.compose.material3.ExposedDropdownMenu#13
   alignment: Alignment (Alignment.Horizontal)
 M align#16 .align scopes=dev.keliver.compose.foundation.layout.Box#1,dev.keliver.compose.material3.BadgedBox#65/slot:badge,dev.keliver.compose.material3.BadgedBox#65/slot:content,dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox#112/slot:indicator,dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox#112/slot:content
   alignment: Alignment (Alignment)

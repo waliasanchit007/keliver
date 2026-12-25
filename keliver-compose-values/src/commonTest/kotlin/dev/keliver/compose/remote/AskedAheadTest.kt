@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Design §57: a state's `confirmValueChange`, asked by the guest before the host needs the answer. */
+/** Design §58: a state's `confirmValueChange`, asked by the guest before the host needs the answer. */
 class AskedAheadTest {
   private enum class Place { Hidden, Half, Full }
 

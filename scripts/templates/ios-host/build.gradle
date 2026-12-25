@@ -52,6 +52,15 @@ def checkHostConfig = tasks.register('checkHostConfig') {
     if (next && next.equalsIgnoreCase(key)) {
       throw new GradleException("HostConfig.kt: PORTAL_NEXT_PUBLIC_KEY_HEX is PORTAL_PUBLIC_KEY_HEX again; it must be the NEXT key of a rotation, or empty.")
     }
+    // The development store's key, which only a debug binary trusts (docs/DEVICE_HOST.md); empty by default.
+    def debugKey = configValue('PORTAL_DEBUG_PUBLIC_KEY_HEX')
+    if (debugKey == null) {
+      throw new GradleException("HostConfig.kt has no PORTAL_DEBUG_PUBLIC_KEY_HEX line. Add " +
+        "`internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"\"` (empty: debug binaries trust this app's key).")
+    }
+    if (debugKey && !(debugKey ==~ /[0-9a-fA-F]{64}/)) {
+      throw new GradleException("HostConfig.kt: PORTAL_DEBUG_PUBLIC_KEY_HEX must be empty or a 64-hex-digit Ed25519 public key (the development store's keys/ed25519.pub).")
+    }
     if (server == null || !(server ==~ url)) {
       throw new GradleException("HostConfig.kt: BUNDLE_SERVER must be an http:// or https:// URL with no user@, query, fragment or '\$' (got '$server').")
     }
@@ -60,6 +69,14 @@ def checkHostConfig = tasks.register('checkHostConfig') {
     }
     if (channel == null || !(channel ==~ /[a-z0-9][a-z0-9-]{0,31}/)) {
       throw new GradleException("HostConfig.kt: CHANNEL must be lower-case letters, digits and '-', at most 32 (got '$channel').")
+    }
+    if (!(hostConfig.text =~ /const val MIN_SEQUENCE: Long = [0-9]{1,18}L?(?![0-9_L])/).find()) {
+      throw new GradleException("HostConfig.kt has no `internal const val MIN_SEQUENCE: Long = 0L` line in that form (a host scaffolded by " +
+        "tools 0.3.18 or earlier has none: add it). It is the lowest bundle sequence this build runs, 0 for none (docs/DEVICE_HOST.md, \"Rollback protection\").")
+    }
+    if (!(hostConfig.text =~ /const val BACKUP_GUEST_DATABASE: Boolean = (true|false)/).find()) {
+      throw new GradleException("HostConfig.kt has no `internal const val BACKUP_GUEST_DATABASE: Boolean = false` line in that form (a host scaffolded by " +
+        "tools 0.3.18 or earlier has none: add it). It says whether the guest's database may be in the app's backups.")
     }
     def report = configValue('REPORT_URL')
     if (report == null || (report && !(report ==~ url))) {
@@ -127,9 +144,24 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
     }
   }
 }
+// Every release framework says which bundles it runs: a minimum of 0 is never silent, nor what one too
+// high does. (A misspelled MIN_SEQUENCE does not compile, and checkHostConfig refuses its line.)
+def sayMinSequence = tasks.register('sayMinSequence') {
+  dependsOn(checkHostConfig)
+  doLast {
+    def m = (hostConfig.text =~ /const val MIN_SEQUENCE: Long = ([0-9]{1,18})/)
+    def lowest = m.find() ? m.group(1).toLong() : 0L
+    logger.lifecycle("keliver: this build runs bundles from sequence $lowest" +
+      (lowest ? "; a new install shows no bundle until one at $lowest or above is published (bundles/index.json names the newest)" : ''))
+    if (!lowest) {
+      logger.warn('keliver: warning: MIN_SEQUENCE is 0 (HostConfig.kt), so a new install runs any bundle your key ever signed, ' +
+        'one with a bug you have fixed since among them. For a store release, set it to the newest sequence you have published to every host (bundles/index.json).')
+    }
+  }
+}
 tasks.configureEach { t ->
   if (t.name.startsWith('compileKotlinIos')) t.dependsOn(checkHostConfig)
-  if (t.name ==~ /linkRelease.*Ios.*/) t.dependsOn(checkReleaseUrls)
+  if (t.name ==~ /linkRelease.*Ios.*/) t.dependsOn(checkReleaseUrls, sayMinSequence)
 }
 
 // The JVM target only runs the host kit's pure-Kotlin checks: no Compose, and no Zipline API

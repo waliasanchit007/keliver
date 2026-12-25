@@ -68,7 +68,10 @@ public enum class KeliverNavDiscardReason {
 public enum class KeliverNavDropReason {
   /**
    * A tap arrived during the preparation: the route was composed fresh, inline. (A tap right after a back is none of these: the
-   * kept entry is bound. Only when its content throws as it goes back to the shell is it dropped at the tap.)
+   * kept entry is bound. It is dropped at the tap only when the one who calls `navigate` is a coroutine of the visit before,
+   * which is still running and so cannot be told from a leaked one, or when its content throws as it goes back to the shell:
+   * that is an error of the screen like any other thrown while composing, which a host ends the session for. Such a
+   * coroutine is not reported as a leak, so a visit that navigates this way is prepared again, and dropped again, every time.)
    */
   Tap,
 
@@ -81,7 +84,7 @@ public enum class KeliverNavDropReason {
   /** [KeliverNavController.discardAll] when the app went to the background ([KeliverNavDiscardReason.Background]). */
   Background,
 
-  /** A call took more than twice the limit ([KeliverNavListener.prepareTooSlow]); a second preparation in a row that does so marks the kind for the session. */
+  /** A call took more than twice the limit ([KeliverNavListener.prepareTooSlow]); a second preparation in a row that does so marks the kind. */
   TooSlow,
 
   /** The park check found a coroutine of the visit still running, so the parked entry was not kept. */
@@ -116,8 +119,9 @@ public interface KeliverNavListener {
    * preparation does not stop the kind: its unfinished entry is dropped (a finished one is kept) and the kind is
    * prepared again under the usual policy (at the next quiet period); only two preparations in a row with a slow call
    * mark it. [marked] is true for the call that completes the mark: two preparations of [kind] in a row had a call over
-   * twice the limit, so [kind] is opened inline for the rest of the session. True at most once per kind; a call with
-   * [marked] false is "slow once".
+   * twice the limit, so [kind] is opened inline from now on. The mark does not have to last: under [KeliverNavIdle], on a
+   * host that sends its signals, the app's next return to the front removes it (otherwise it stays as long as the
+   * controller). True once per mark; a call with [marked] false is "slow once".
    */
   public fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) {}
 

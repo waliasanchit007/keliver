@@ -149,7 +149,8 @@ first.
   shipping new hosts before you can publish again.
 - **Only CI can publish.** Developers publish to their local relay with the
   store's own key. That key is a development identity unless you made it the
-  production key.
+  production key; a released app that trusts it runs any development bundle it
+  ever signed (`DEVICE_HOST.md`, "Give production a key of its own").
 
 ## If a key leaks
 

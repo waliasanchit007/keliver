@@ -163,6 +163,53 @@ Why not every combination: Kotlin can only use a default by leaving the argument
 text, so "pass it only when present" for n parameters is 2ⁿ call sites. Case 2 covers almost all
 of them with one call site.
 
+### 5.1 An explicit null is not the default: case 3 as built (MS4-08, `feat/ms4-08-null-params`)
+
+**The parameters.** Every nullable parameter of the product groups whose default is not `null` was listed; those whose explicit
+`null` did not cross are the scope, and nothing beyond them is built.
+
+| Function | Parameter | An explicit `null` before | Now |
+|---|---|---|---|
+| `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip`, `OutlinedIconToggleButton` | `border` | compile error (so was a value) | no border, as in Compose |
+| `DatePicker`, `DateRangePicker` | `title`, `headline` | compile error (so was a slot) | no title or headline |
+| `ModalBottomSheet` | `dragHandle` | compile error (so was a slot) | no handle |
+| `BottomSheetScaffold` | `sheetDragHandle` | compile error (so was a slot) | no handle |
+| coil's `AsyncImage` | `fallback` (default `error`) | compile error (so was a painter) | nothing is drawn without a model |
+| `KeyboardOptions.copy` | `autoCorrectEnabled` | **silently kept the receiver's value** | cleared |
+| `KeyboardOptions.copy` | `showKeyboardOnFocus` (its default IS `null`: `copy` does not keep it) | **silently kept the receiver's value**, also when left out | cleared in both cases |
+| `Button`, `ElevatedButton`, `FilledTonalButton`, `OutlinedButton`, `OutlinedIconButton`, the chips | `elevation`, `border` where the guest can write the default | crossed (`ExplicitNull`) | unchanged |
+| `animateItem` | the three specs | crossed (§36.2) | unchanged |
+| `DatePicker`, `DateRangePicker`; the lazy lists | `focusRequester`; `overscrollEffect` | compile error (so is a value: neither type crosses) | unchanged |
+| `clickable`, `combinedClickable`, `selectable`, `toggleable`, `triStateToggleable` | `role`, `onClickLabel`, `onLongClickLabel` | crossed (§46b); their default is `null`, so an explicit `null` is the default | unchanged |
+
+**How** (`splitHostOnlyDefaults` in `Plan.kt`). The guest's default becomes a stand-in no screen passes, so the three states are told
+apart where the stub is called; the wire says "left out" with a null, which is also what a bundle that never sends the field means
+(U67).
+
+- **A border**: `HostDefaultBorderStroke`, as `HostDefaultWindowInsets` is for insets (§46). It is sent as null and the host evaluates
+  Compose's own text (`AssistChipDefaults.assistChipBorder(enabled)`); a screen's `null` is `BorderStroke.ExplicitNull`.
+- **A slot**: `HostDefaultSlot`, and the slot's "present" flag is nullable: null left out, false an explicit `null`, true a slot. The
+  host's call is split (`when { p_titlePresent == null && p_headlinePresent == null -> DatePicker(…) … }`), because the default
+  names Compose's internals (`DatePickerTitlePadding`). A call site passes a slot or leaves it out for as long as it lives (a `null` is
+  passed), so a widget never moves from one branch to another and keeps its state. At most two slots per function; a third stops the
+  generator with the reason. In the lock the flag is `<slot>.passed`, not the two-state `<slot>.present`: a widget that already had
+  the old one keeps its tag reserved and gains the new one. That is a compatible append only where no released stub had the slot, so no
+  bundle ever sent the old flag: the date pickers' `title` and `headline`. Everywhere else the generator refuses the change, in both
+  directions (`changedSlotFlags`): an older bundle would say "I have this slot" with a flag the new host does not read.
+- **A painter** (`fallback`): the guest can write the default, so only the explicit `null` needed a form, `{"null":1}`
+  (`Painter.ExplicitNull`).
+- **A `Boolean?` of a recorded `copy`**: a Boolean has no stand-in, so the guest has an overload with it and one without
+  (`autoCorrectEnabled`). The wire is unchanged: absent, or JSON null, which the host's replay already read. Where Compose's default is a
+  literal `null` (`showKeyboardOnFocus`) the replay no longer puts the receiver's value in its place, and the guest reads back null.
+
+**What still differs from Compose.** `KeyboardOptions.copy(x, null)` with a positional literal `null` does not compile (it fits two
+of the overloads); name the argument. An app component with such a parameter is still refused by its plugin. In the visual editor a
+slot given `null` is raw code. The parameters whose default the guest cannot write and which are NOT nullable (`cursorBrush`,
+`flingBehavior`, `strokeCap`, `SegmentedButton`'s `border` and `icon`, …) are a compile error as before: there is no explicit null to tell apart.
+
+**Checked by** `ExplicitNullTest` (core-composeui's same-source set: left out, `null` and a value for each, and a `null` that becomes a
+slot while the picker lives), `CoilSameSourceTest`, `CallRecordsTest` and the generator's `HostOnlyDefaultsTest`.
+
 ## 6. Value codecs (written by hand, once)
 
 Each mirror type has one `@Serializable(with = …)` serializer (guest and host) and one host
@@ -620,7 +667,7 @@ a Gate B item. Results: [`GATE_A_VERDICT.md`](GATE_A_VERDICT.md).
 - **Modifiers.** A nullable modifier parameter is left out of the stub (Redwood's modifier
   serializers cannot take one); an expression default in a modifier travels as the value plus an
   `…IsDefault` flag rather than as `null`.
-- **Defaults.** Case 3 (§5, the presence split) is not implemented; no Gate A parameter needed it.
+- **Defaults.** Case 3 (§5, the presence split) was not implemented here; no Gate A parameter needed it. MS4-08 built it (§5.1).
 - **Error stubs for the rest of an included package (MS4-07, done for `core`).** A group's config
   lists `includePackages`; `ErrorStubs.kt` writes a stub for every public declaration of those
   packages that the group does not generate (functions, properties, classes; the members of a
@@ -1492,8 +1539,8 @@ the alpha.
   - A `*Defaults` function that returns Unit draws (`DatePickerDefaults.DatePickerTitle`). It is an error stub
     ("a composable that draws, not a value"), not a factory of `kotlin.Unit`.
   - A slot whose default the guest cannot write (`DatePicker`'s `title = { DatePickerDefaults.DatePickerTitle(…) }`)
-    is dropped: the generated function has no such parameter, the host draws Compose's default, and passing one is the
-    error stub with the reason. A guest's own title needs MS4-08's presence split.
+    was dropped: the generated function had no such parameter, the host drew Compose's default, and passing one was the
+    error stub with the reason. MS4-08's presence split carries it now (§5.1).
   - A factory default that names a member of its own owner (`yearSelectionSkeleton = YearMonthSkeleton`) is
     snapshotted (`"yMMMM"`), as a non-public token is.
   - Corpus: a factory call equal to the default is left out of the explicit sample (`colors = SwitchDefaults.colors()`),
@@ -1511,8 +1558,8 @@ the alpha.
   - `ExposedDropdownMenuBox` needs its scope too (MS4-17b).
   - `TopAppBarScrollBehavior` stays excluded (Gate B part b, nested scrolling): the app bars take no `scrollBehavior`
     yet, so the collapse-on-scroll gate is open.
-  - Not crossing yet: `SearchBarColors`, and `BottomSheetScaffold`'s `scaffoldState` (§57 has the whole list of what the overlay
-    widgets lack; the window properties and `WindowInsets` cross since §55 and level 6, `DropdownMenu`'s `offset` since §57).
+  - Not crossing yet: `SearchBarColors`, and `BottomSheetScaffold`'s `scaffoldState` (§58 has the whole list of what the overlay
+    widgets lack; the window properties and `WindowInsets` cross since §55 and level 6, `DropdownMenu`'s `offset` since §58).
 
 ## 30. MS4-17d: call records as a widget's own parameter (text-field input options)
 
@@ -1800,7 +1847,7 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   so a state created at `StartToEnd` reads it from the first frame. `confirmValueChange` and `positionalThreshold` (K13/K12)
   stay host-only: passing one is a compile error. §34's K13 rule (a semantics action answers `true`) does not carry over: a
   `confirmValueChange` that always said yes is no veto, so deciding the change in the guest stays the advice.
-  (A modal sheet's `confirmValueChange` crosses since §57, which can do this one too.)
+  (A modal sheet's `confirmValueChange` crosses since §58, which can do this one too.)
 
 (§33 is MS4-23's gate and §34 MS4-45's semantics; this remainder belongs to §32.)
 
@@ -3754,7 +3801,7 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   in one burst from the UI thread: word 0 the kind (0 a delta, 1 the drag started, 2 it stopped), then each float as **two 16-bit
   words, exact** (a delta; the start position's x and y; the release velocity), so the guest's callback sees the very sequence of
   floats Compose gave the host, to the bit (a test compares them against native Compose's own run). A delta is 4 sink calls, a
-  start 6, a stop 4. `ModifierWordsEventElement` carries it (`feature = null`: every host); like `onFocusChanged`, an element is
+  start 6, a stop 4 (since §57 one event each; a guest that is behind gets waiting deltas added up). `ModifierWordsEventElement` carries it (`feature = null`: every host); like `onFocusChanged`, an element is
   equal to its predecessor only for the same lambda instance, so a recomposed writer recomposes the widget's stub, not the wire.
   **No dedup:** unlike `HostWordsReport` (a size or position, sent once per change), equal consecutive deltas are all sent.
 - **`rememberDraggableState { delta -> … }`** is the guest's own object (`DraggableState`: `dispatchRawDelta` only; Compose's `drag
@@ -5126,12 +5173,12 @@ said (`ScrollStateWire.initial`), and `rememberScrollState` saves that position.
 the place's own state and its reports are keyed on the guest's id, so each comes back where it was and its values are sent again.
 
 **Fields.** `value`, `maxValue`, `viewportSize` and the flags (`canScrollForward`, `canScrollBackward`, `isScrollInProgress`, `lastScrolledForward`,
-`lastScrolledBackward`) are four fields, so a reader of a flag pays only when one flips. A changed field is **one** event on the modifier's event (`ScrollStateWords.direct`:
-a non-negative `Int` with bit 15 set, which no handle has, naming the element's slot, the field and the value), and 0 are sent for an unchanged field. The settled values
+`lastScrolledBackward`) are four fields, so a reader of a flag pays only when one flips. The fields that changed in a frame are the words of **one** report on the modifier's event (§57:
+`ScrollStateWords.field`, a word each); an unchanged field is not sent. The settled values
 are sent once the state is first shown, as soon as a scroll ends, every 300 ms while one runs, and 300 ms after any other change, so a first read in a handler is right. A two second scroll nobody
-watches is nine events: the value seven times and the flags when it starts and ends. A field a composition reads is observed for
+watches is seven events: the value in each, and the flags with two of them (it began, it ended). A field a composition reads is observed for
 the state's life. **A first read of an unwatched field during a scroll** answers the last value sent, at most 300 ms old; the KDoc
-says so. These events are superseded as list reports are (`GeneratedUiEvent`: the same widget, slot and field), so a click never waits behind a backlog of them.
+says so. A newer report replaces an undelivered one field by field (`ScrollStateFields`, §57), so a click never waits behind a backlog of them.
 
 **Commands.** `scrollTo`, `animateScrollTo(value, animationSpec)`, `scrollBy` and `animateScrollBy(value, animationSpec)` return when the host's call has, with
 what it consumed. `scrollBy` and `animateScrollBy` on lists, grids, the pager and `ScrollState` are one host command (`ScrollByMembers`), run on the real
@@ -5160,7 +5207,7 @@ command's consumed amount is compared after scripted scrolls.
    - **Also the gestures and `focusable`** (third review of #584): `draggable`, `anchoredDraggable` (its four overloads), `scrollable(ScrollState, …)` and `focusable(enabled, interactionSource)` give Compose's own modifier the host's source, so `collectIsDraggedAsState` and `collectIsFocusedAsState` work on them (`InteractionSourceTest.aDragIsReportedForEveryGestureModifier`, guest against native).
    - **The wire** is one modifier, `ExtraInteraction(onState, mask, ack, target)` (tag 523, extras level 10). `target` 0 is the element or widget itself: the modifier that directly follows it in the chain, or, when nothing follows, the widget (the guest puts a widget's own last, after the focus manager's and the platform commands' elements). 1 and 2 are kept for the start and end thumb of a `RangeSlider`. It is sent only while some composition reads the source, for the bits read (`mask`). The host sends the masked state (one payload word, then the handle) only when it changes, and then waits for `ack` (the number of reports the guest took) before the next: a guest that is behind gets the latest state and no queue, and a change that is over by then is dropped.
    - **A state never sticks.** An element that leaves the host's screen while the guest still composes it (a row of a lazy list's window) sends 0 if its last report was not 0, without waiting for an acknowledgement. An element that comes back finds `ack > 0` and tells its state as it is; an acknowledgement of a report it did not send (the 0 of the one that left arrived after its own press) makes it tell a non-zero state again, once per state, so two reporters of one element never answer each other for ever.
-   - **Cost.** A press is one report down and one up (two events each) and two guest updates for `ack`; a drag adds one report when it starts and none per move. A report recomposes the widget it is for and the readers, not the other widgets that share the source (a source above a list). A widget whose chain names no source pays a type check per element and no slot-table group.
+   - **Cost.** A press is one report down and one up (one event each, §57) and two guest updates for `ack`; a drag adds one report when it starts and none per move. A report recomposes the widget it is for and the readers, not the other widgets that share the source (a source above a list). A widget whose chain names no source pays a type check per element and no slot-table group.
    - **Difference from Compose: the state follows the host by one round trip** (a frame or two), and a change that is over before the guest took the previous report is not seen.
    - **Difference from Compose: a source given to several elements joins their states in the guest, not on the host.** The guest's state is right (pressed while ANY of them is), but each element has its own source on the host, so they do not draw each other's interactions: a `Switch` that shares its row's source does not grow its thumb, and draws no ripple, when the ROW is pressed. Write what the row's press should change from the guest's state.
    - `keliver-nav`'s `pressSignal` (`ExtraPress`, tag 501) is a Keliver extra and is unchanged: it cancels, but does not stay silent, when a child takes the press.
@@ -5518,9 +5565,35 @@ Two host readings had to change, because Compose lists the stuck header among th
 
 **Not done.** `contentType` is accepted and not sent, as for every item. A staggered grid has no `stickyHeader` in Compose either. The portal's editor does not write `stickyHeader` or `span` (its recognizer keeps such a block as code).
 
-## 57. The overlay widgets' last everyday parameters (`feat/sheet-parts`)
+## 57. A host report is one event, and only the newest position waits (`feat/host-reports-one-event`)
 
-**One raise: material3-overlays 7 to 8.** `ModalBottomSheet(properties = ModalBottomSheetProperties(…))`, `DropdownMenu(offset = DpOffset(…))` and `rememberModalBottomSheetState(confirmValueChange = { … })` were compile errors and are now Compose's own code.
+Built before the freeze because it is a form on the wire. A **host report** is what a host-side modifier tells the guest's lambda: words (each an `Int`, 0 or more) and then the lambda's handle, on the widget's `modifierEvent` (§41). Every word used to be an event, so a Zipline call, of its own: a `Modifier.onGloballyPositioned` in a scrolling column sent **1,260 calls in 60 frames** (`SizeCallbacksTest.sixtyScrolledFramesSendOneEventEach`), and a guest on a cheap phone fell behind the finger. It is now 60. A `ScrollState`'s fields (§45.9) travel the same way.
+
+1. **The wire form.** `Event(id, tag = -1000, args = [-1 - w0, -1 - w1, …, handle])`: the event's tag NEGATED, which no schema can have, means "this event, once per argument". The guest's adapters (`DefaultGuestProtocolAdapter`, and `FastGuestProtocolAdapter` in Zipline) call the widget's event once per argument, in order, with no guest frame between two calls, so nothing above them changed: the modifier chain's sink reads the words and the handle as it did (§41.3's generations included). Nothing in a lock changes: no widget, modifier, property or value form is new.
+2. **How it is made.** `EventReport.send(sink, words, handle, merge)` (keliver-widget, `@RedwoodCodegenApi`) calls the widget's callback as before; the host adapter's sink collects those calls and sends one event. A callback that is not the adapter's (a test's) still gets them one by one. In core-composeui every sender goes through one function, `report` (`HostReports.kt`), an interaction state (§46b) included.
+3. **What a newer report does to one the guest has not taken yet** (`EventReportMerge`, said where the report is sent). The host keeps at most one undelivered report per element of a chain (`UiEvent.supersedeKey`: the widget, the event, the handle with its generation).
+
+| Report | Rule |
+|---|---|
+| `onGloballyPositioned`, `onPlaced`, `onSizeChanged`, a recorded draw's size | the newest replaces the older |
+| a `ScrollState`'s fields, settled ones included | field by field: the newest of each |
+| `draggable`: a delta | added to a waiting one that goes the same way; never across a turn, a start or a stop |
+| `transformable`: a change | one change that stands for both: the zooms multiplied, the pans and the rotations added |
+| `anchoredDraggable`: the state's snapshot | the newest replaces the older, unless the settled value differs (each value it settled at arrives) or the older one carries an offset or a velocity the newer leaves out |
+| `draggable`'s start and stop, whether a transformation is in progress, `onVisibilityChanged`, focus, a semantics action, what a scroll command consumed, a command's acknowledgement | always delivered |
+
+   **Why deltas may be added.** Compose's `onDelta` is given a distance, not a promise of how many calls: Compose itself gives one delta for all the samples of a frame. Only deltas that go the same way are added, because the usual callback clamps (`(offset + delta).coerceIn(0f, max)`): two steps the same way end where their sum ends, a step past the end and back does not.
+
+   **Why a pinch's changes are, across a turn too.** The zoom is the ratio of two finger distances and the pan and the rotation are differences, so the product and the sums are what Compose itself gives for the two steps when its own thread was late for the first. The four numbers of a pinch jitter around "no change", so a rule that stops at a turn would hardly ever merge and the changes would pile up. What an author can see: a callback that clamps the scale, or that multiplies the pan by the scale, ends where native Compose ends after a slow frame, not where it ends after two quick ones.
+4. **Order.** The queue is §45.9's (`SupersedingEvents`, treehouse-host), which list reports use too: a merged report stands LAST, where the newer one would, and takes over the older one's task. So what arrives is what was sent, in the order it was sent, less the reports a later one said again. Compose reports a frame's size before its position, and the size arrives first, however long an older position has waited (`HostReportsTest.aSizeArrivesBeforeTheNewerPositionOfItsFrame`). An event that is never replaced (a click, a system back, and each "always delivered" report) closes the queue: what was reported before a click is delivered before it, what comes after stays after, and the click waits behind at most one report per element. One case differs: a size that still waits is dropped when the same element reports a newer one, even with another element's position waiting between the two, so that position's callback reads the size from before the dropped one and is not called again unless its own element moves. (Keeping both there would deliver two reports per element to a guest that is behind whenever two elements report in turn, and a third size would drop one all the same.)
+5. **An unknown form is harmless.** A guest reads a report only if every argument is an `Int`, the last one a handle (0 or more) and the others words (negative). Anything else is told to its mismatch handler (an unknown event, the negated tag) and left out whole, so no word of it is read into the next report. A kind the guest's modifier does not know (word 0 of a drag's, a transformation's or an anchored draggable's report, or a scroll field) is said once and left out. A guest from before this section does the first with every report: its generated widgets know no negative tag. A guest reads a report's words from the first and ignores those after the ones it knows, so a later host may append words. A command's acknowledgement is one word per command, its status 0 ran, 1 failed or 2 cancelled; 3 is not used, and a guest that gets it says so and takes the command as cancelled.
+6. **The cached first frame.** `FrameRecorder` reads the handle, the last argument: a `@HostReport` modifier's report is not input, a drag's or an accessibility action's is.
+
+**What an app author or a host developer must write that Compose does not have: nothing.** What an author can see: a guest that is behind gets fewer callbacks than native Compose would (the newest position, a sum of deltas, one change of a pinch); one that keeps up gets every one.
+
+## 58. The overlay widgets' last everyday parameters, and a question asked ahead (`feat/sheet-parts`)
+
+**One raise: material3-overlays 8 to 9.** `ModalBottomSheet(properties = ModalBottomSheetProperties(…))`, `DropdownMenu(offset = DpOffset(…))` and `rememberModalBottomSheetState(confirmValueChange = { … })` were compile errors and are now Compose's own code.
 
 1. **`ModalBottomSheetProperties`** is a values class with the constructor Compose has on every platform (`shouldDismissOnBackPress`, `shouldDismissOnClickOutside`; Android's `isAppearanceLight…Bars` are not in common code). As for a dialog (§55.2, §55.4), the wire holds only what differs from the default, and `windowBack` follows `shouldDismissOnBackPress`.
 2. **`DpOffset`** crosses as its two `Dp`s.
@@ -5529,11 +5602,10 @@ Two host readings had to change, because Compose lists the stuck header among th
    - **What differs from Compose.** (a) An answer is as old as the last message: a change of state and a swipe in the same frame may use the answer from before it. (b) What the question does besides Compose state (a call to a view model, a log line, a plain `var`) happens when it is asked ahead, not when the sheet moves, and not again when it does unless it also writes state. A question should read and write Compose state only.
    - **The config names each argument** (`askedAheadArguments`), so a lock moves only when its group says so. An argument that is not an `(Enum) -> Boolean` with the default `{ true }` fails the generation. `rememberSwipeToDismissBoxState(confirmValueChange)` and `rememberDrawerState(confirmStateChange)` have the same shape and need one line each, and a raise of the core lock.
 
-**What an overlay widget still lacks.** Uses are counted in Google's samples (`keliver-compose-google-samples/vendored`).
+**What an overlay widget still lacks.** Uses are counted in Google's samples (`keliver-compose-google-samples/vendored`). The drag handles cross since level 8 (§5.1).
 
 | Parameter | | Why, and the way |
 |---|---|---|
-| `ModalBottomSheet(dragHandle)`, `BottomSheetScaffold(sheetDragHandle)` | everyday | built in `feat/ms4-08-null-params`: a null that is not "left out" |
 | `BottomSheetScaffold(scaffoldState)`, `rememberBottomSheetScaffoldState`, `rememberStandardBottomSheetState` | everyday, 4 uses | more than half a day, below |
 | `BottomSheetScaffold(snackbarHost)` | everyday | with `scaffoldState`: the slot's argument is that state's `SnackbarHostState`. A snackbar of an outer `Scaffold` works today |
 | `SnackbarHost(snackbar)` with its `SnackbarData` | everyday, 2 samples | a slot whose argument is the host's (K7); core lock |

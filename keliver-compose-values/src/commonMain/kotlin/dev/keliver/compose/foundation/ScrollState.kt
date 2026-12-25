@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.spring
 import dev.keliver.compose.animation.core.wire
@@ -85,11 +86,9 @@ public object ScrollStateMembers {
 }
 
 /**
- * What a host sends of a scroll state: a modifier's event carries Ints. A field is sent as ONE event, [direct]: a
- * non-negative Int with bit 15 set, which no handle has (a chain has fewer than 32768 event slots), carrying the value, the
- * report element's slot and the field. It needs no handle event, and the host's queue replaces an undelivered one of the same
- * slot and field with the newer. What a command consumed, and a field whose slot does not fit, are words `payload * 8 + kind`
- * followed by the handle (never zero, which is the command acknowledgements' kind word). Pure, so the guest and the host share it.
+ * What a host sends of a scroll state: the words of a modifier's report (docs/COMPOSE_GENERATOR_DESIGN.md §57), one per field that
+ * changed and one per value a command consumed, each `payload * 8 + kind` (never zero, which is the command acknowledgements' kind
+ * word). Pure, so the guest and the host share it.
  */
 @KeliverGeneratedApi
 public object ScrollStateWords {
@@ -102,29 +101,8 @@ public object ScrollStateWords {
   private const val MAX_PAYLOAD = 0x0FFFFFFF
   private const val FRACTION = 256f
 
-  private const val DIRECT = 0x8000
-  private const val VALUE_BITS = 0xFFFFFF
-
-  /** The largest slot a [direct] event can name. */
-  public const val MAX_DIRECT_SLOT: Int = 15
-
-  /** The single event of field [member] with [value] (clamped to 24 bits) for the report element in [slot]. */
-  public fun direct(member: Int, value: Int, slot: Int): Int {
-    require(slot in 0..MAX_DIRECT_SLOT) { "slot $slot does not fit a direct event" }
-    val payload = value.coerceIn(0, VALUE_BITS) or (slot shl 24) or ((member - 1) shl 28)
-    return ((payload ushr 15) shl 16) or DIRECT or (payload and (DIRECT - 1))
-  }
-
-  /** Whether [event] is a [direct] one (a handle never is). */
-  public fun isDirect(event: Int): Boolean = event >= 0 && event and DIRECT != 0
-
-  private fun payloadOf(event: Int): Int = ((event ushr 16) shl 15) or (event and (DIRECT - 1))
-
-  public fun slotOf(event: Int): Int = (payloadOf(event) ushr 24) and MAX_DIRECT_SLOT
-
-  public fun memberOf(event: Int): Int = (payloadOf(event) ushr 28) + 1
-
-  public fun valueOf(event: Int): Int = payloadOf(event) and VALUE_BITS
+  /** The kind of [word]: two words of one kind say the same field, so the newer one replaces the older. */
+  public fun kindOf(word: Int): Int = word and 7
 
   /** The word of field [member] (`VALUE`, `MAX_VALUE`, `VIEWPORT_SIZE` or `FLAGS`) with [value]. */
   public fun field(member: Int, value: Int): Int = when (member) {
@@ -145,13 +123,16 @@ public object ScrollStateWords {
   /** Applies [word] to [fields]; returns the consumed pixels if it is a consumed word. */
   internal fun decode(word: Int, fields: MutableMap<Int, JsonElement>): Float? {
     val payload = word ushr 3
-    when (word and 7) {
+    when (kindOf(word)) {
       KIND_VALUE -> fields[ScrollStateMembers.VALUE] = JsonPrimitive(payload)
       KIND_FLAGS -> fields[ScrollStateMembers.FLAGS] = JsonPrimitive(payload)
       KIND_MAX -> fields[ScrollStateMembers.MAX_VALUE] = JsonPrimitive(payload)
       KIND_VIEWPORT -> fields[ScrollStateMembers.VIEWPORT_SIZE] = JsonPrimitive(payload)
       KIND_CONSUMED -> return payload / FRACTION
       KIND_CONSUMED_NEGATIVE -> return -(payload / FRACTION)
+      else -> AnimationMismatches.report(
+        "ScrollState: a report of kind ${kindOf(word)}, from a newer host, that this app does not know; it is left out",
+      )
     }
     return null
   }
@@ -234,12 +215,6 @@ public class ScrollState(public val initial: Int) {
   public val lastScrolledForward: Boolean get() = flags()?.let { it and ScrollStateMembers.LAST_SCROLLED_FORWARD != 0 } ?: false
 
   public val lastScrolledBackward: Boolean get() = flags()?.let { it and ScrollStateMembers.LAST_SCROLLED_BACKWARD != 0 } ?: false
-
-  /** One field's [ScrollStateWords.direct] event. */
-  @KeliverGeneratedApi
-  public fun onHostField(member: Int, value: Int) {
-    remote.onHostReport(dev.keliver.compose.remote.RemoteReport(fields = mapOf(member to JsonPrimitive(value))))
-  }
 
   /**
    * Scrolls the host's state to [value] (px, clamped by the host) and returns what it consumed once it has. While nothing shows

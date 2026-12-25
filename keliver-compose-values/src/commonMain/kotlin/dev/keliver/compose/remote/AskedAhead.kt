@@ -26,7 +26,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /**
  * A state's `(E) -> Boolean` argument (`confirmValueChange`), whose answer the host needs in the middle of a gesture and cannot wait
- * for (design §57). [entries] are few, so the guest asks [question] about each AHEAD and sends the answers with the state's
+ * for (design §58). [entries] are few, so the guest asks [question] about each AHEAD and sends the answers with the state's
  * arguments ([toWire]); they are asked again whenever a state that [question] read changes.
  *
  * [question] may write Compose state too (`if (dirty) { askFirst = true; false } else true`): asked ahead, its writes are thrown away;

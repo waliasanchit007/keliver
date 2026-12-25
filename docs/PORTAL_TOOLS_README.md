@@ -314,7 +314,7 @@ Java 17+. It reads and writes only the files you name.
 ### bin/keliver-publish (from 0.3.8)
 
 ```bash
-keliver-publish [app-dir] --out DIR [--public-key-file PATH] [--channel stable] [--skip-build] [--init]
+keliver-publish [app-dir] --out DIR [--public-key-file PATH] [--channel stable] [--signed-channels NAMES] [--skip-build] [--init]
 keliver-publish [app-dir] --out DIR [--public-key-file PATH] --republish VERSION [--channel NAME]
 keliver-publish [app-dir] --out DIR [--public-key-file PATH] --promote SEQUENCE --channel NAME
 keliver-publish [app-dir] --out DIR --set-rollout SEQUENCE --rollout PERCENT [--channel NAME]
@@ -351,7 +351,10 @@ channel (the scaffolders' `--channel`, default `stable`) and stable, so a beta
 host is never behind stable. `--promote SEQUENCE --channel stable` offers an
 already published bundle on stable too: a second index entry for the same
 `v<N>/`, with nothing built or signed and no private key. It refuses when
-that channel's hosts already take a higher sequence that asks no more of them.
+that channel's hosts already take a higher sequence that asks no more of them,
+and when the bundle was not signed for that channel: hosts hold a bundle to the
+signed `keliver.channel`, its `--channel` unless `--signed-channels beta,stable`
+names more. `--republish VERSION --channel stable` signs such a bundle again.
 
 Constraints, on the entry a publish, `--republish` or `--promote` writes:
 `--rollout PERCENT` (a staged rollout), `--min-host-version N` and

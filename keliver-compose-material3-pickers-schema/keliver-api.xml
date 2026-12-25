@@ -17,16 +17,24 @@
     <property tag="3" name="dateFormatter" type="dev.keliver.compose.material3.DatePickerFormatter?" />
     <property tag="4" name="colors" type="dev.keliver.compose.material3.DatePickerColors?" />
     <property tag="7" name="showModeToggle" type="kotlin.Boolean" />
+    <property tag="12" name="titlePresent" type="kotlin.Boolean?" />
+    <property tag="13" name="headlinePresent" type="kotlin.Boolean?" />
     <event tag="9" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="5" name="title" />
+    <children tag="6" name="headline" />
   </widget>
   <widget tag="4" type="dev.keliver.compose.material3pickers.GenDateRangePicker1">
     <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
     <property tag="3" name="dateFormatter" type="dev.keliver.compose.material3.DatePickerFormatter?" />
     <property tag="4" name="colors" type="dev.keliver.compose.material3.DatePickerColors?" />
     <property tag="7" name="showModeToggle" type="kotlin.Boolean" />
+    <property tag="12" name="titlePresent" type="kotlin.Boolean?" />
+    <property tag="13" name="headlinePresent" type="kotlin.Boolean?" />
     <event tag="9" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="5" name="title" />
+    <children tag="6" name="headline" />
   </widget>
   <widget tag="5" type="dev.keliver.compose.material3pickers.GenDatePickerDialog1">
     <property tag="5" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />

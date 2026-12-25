@@ -14,9 +14,9 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `DatePickerState` | remote object | full | 2 | as the state of DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester) |
 | `DateRangePickerState` | remote object | full | 2 | as the state of DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester) |
 | `TimePickerState` | remote object | full | 2 | as the state of TimeInput(state,modifier,colors) |
-| `DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)` | widget | full | 2 | not crossing (an error stub): title: (@Composable ()->kotlin.Unit)?; headline: (@Composable ()->kotlin.Unit)?; focusRequester: androidx.compose.ui.focus.FocusRequester? |
+| `DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)` | widget | full | 2 | not crossing (an error stub): focusRequester: androidx.compose.ui.focus.FocusRequester? |
 | `DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)` | widget | full | 2 |  |
-| `DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)` | widget | full | 2 | not crossing (an error stub): title: (@Composable ()->kotlin.Unit)?; headline: (@Composable ()->kotlin.Unit)?; focusRequester: androidx.compose.ui.focus.FocusRequester? |
+| `DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)` | widget | full | 2 | not crossing (an error stub): focusRequester: androidx.compose.ui.focus.FocusRequester? |
 | `TimeInput(state,modifier,colors)` | widget | full | 2 |  |
 | `TimePicker(state,modifier,colors,layoutType)` | widget | partial | 2 | no argument for: layoutType: androidx.compose.material3.TimePickerLayoutType |
 | `TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)` | widget | full | 2 |  |

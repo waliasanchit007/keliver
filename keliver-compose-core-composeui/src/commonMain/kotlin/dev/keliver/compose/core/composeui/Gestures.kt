@@ -58,6 +58,7 @@ import dev.keliver.compose.core.modifier.ExtraTransformable
 import dev.keliver.compose.foundation.gestures.PanAnswers
 import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
 import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.widget.EventReportMerge
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
 import kotlin.math.abs
@@ -76,8 +77,9 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * MS4-47 (docs/COMPOSE_GENERATOR_DESIGN.md §41): the host's half of `Modifier.draggable`. Compose's own `draggable` runs the
  * gesture; its deltas, its start and its stop are sent to the guest as payload words and then the handle (the
- * [ExtraDraggable] wire's `onEvent`), one burst from the UI thread: word 0 the kind (0 delta, 1 started, 2 stopped), then each
- * float as two 16-bit words (exact), so the guest's callback sees the very sequence of deltas Compose gave the host.
+ * [ExtraDraggable] wire's `onEvent`), one event (§57): word 0 the kind (0 delta, 1 started, 2 stopped), then each float as two
+ * 16-bit words (exact), so the guest's callback sees the very sequence of deltas Compose gave the host. A guest that is behind
+ * gets the deltas that wait together, and go the same way, as their sum ([DragDeltas]).
  * The host consumes nothing and moves nothing itself: a visual that follows the drag is the guest's state, one guest frame later.
  * [interaction]: the host's source for a guest `interactionSource` that is read (design §46b), here and in the two below.
  */
@@ -89,23 +91,21 @@ internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWid
   val send: (Int, FloatArray) -> Unit = { kind, values ->
     val receive = sink?.modifierEventSink
     if (receive != null && handle >= 0) {
-      receive(-1 - kind)
-      for (v in values) {
-        val bits = v.toRawBits()
-        receive(-1 - ((bits ushr 16) and 0xFFFF))
-        receive(-1 - (bits and 0xFFFF))
-      }
-      receive(handle)
+      val words = IntArray(1 + 2 * values.size)
+      words[0] = kind
+      for ((i, v) in values.withIndex()) words.putExact(1 + 2 * i, v)
+      // A start or a stop is never replaced, and like a click it closes what waits: no older report is changed behind it.
+      receive.report(words, handle, if (kind == DRAG_DELTA) DragDeltas else null)
     }
   }
-  val state = rememberDraggableState { delta -> send(KIND_DELTA, floatArrayOf(delta)) }
+  val state = rememberDraggableState { delta -> send(DRAG_DELTA, floatArrayOf(delta)) }
   val orientation = if (p.orientation == 1) Orientation.Horizontal else Orientation.Vertical
   val onStarted by rememberUpdatedState(p.onStarted)
   val onStopped by rememberUpdatedState(p.onStopped)
   val started: suspend kotlinx.coroutines.CoroutineScope.(androidx.compose.ui.geometry.Offset) -> Unit =
-    androidx.compose.runtime.remember { { position -> if (onStarted) send(KIND_STARTED, floatArrayOf(position.x, position.y)) } }
+    androidx.compose.runtime.remember { { position -> if (onStarted) send(DRAG_STARTED, floatArrayOf(position.x, position.y)) } }
   val stopped: suspend kotlinx.coroutines.CoroutineScope.(Float) -> Unit =
-    androidx.compose.runtime.remember { { velocity -> if (onStopped) send(KIND_STOPPED, floatArrayOf(velocity)) } }
+    androidx.compose.runtime.remember { { velocity -> if (onStopped) send(DRAG_STOPPED, floatArrayOf(velocity)) } }
   return draggable(
     state = state,
     orientation = orientation,
@@ -117,10 +117,6 @@ internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWid
     reverseDirection = p.reverseDirection,
   )
 }
-
-private const val KIND_DELTA = 0
-private const val KIND_STARTED = 1
-private const val KIND_STOPPED = 2
 
 /**
  * The connections the host made for guest code to name (Material's scroll behaviours: `scrollBehavior.nestedScrollConnection`),
@@ -194,31 +190,19 @@ internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: Genera
  * zoom, pan and rotation change reaches the guest as payload words (kind 0, then four floats of two 16-bit words each: exact) and
  * the handle; whether a transformation is in progress (kind 1, one word) is sent when it changes. Compose asks `canPan` at a
  * touch: the guest sent its answers in advance (§49), and they are read when asked, so new ones do not end a gesture.
+ * Changes a slow guest has not taken yet become one ([Transforms], §57).
  */
 @Composable
 internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: GeneratedWidget?): Modifier {
   val handle by rememberUpdatedState(p.onEvent)
   val sink by rememberUpdatedState(owner)
-  val send: (Int, IntArray) -> Unit = { kind, words ->
+  val send: (IntArray, EventReportMerge?) -> Unit = { words, merge ->
     val receive = sink?.modifierEventSink
-    if (receive != null && handle >= 0) {
-      receive(-1 - kind)
-      for (w in words) receive(-1 - w)
-      receive(handle)
-    }
+    if (receive != null && handle >= 0) receive.report(words, handle, merge)
   }
-  val state = rememberTransformableState { zoom, pan, rotation ->
-    val words = IntArray(8)
-    var i = 0
-    for (v in floatArrayOf(zoom, pan.x, pan.y, rotation)) {
-      val bits = v.toRawBits()
-      words[i++] = (bits ushr 16) and 0xFFFF
-      words[i++] = bits and 0xFFFF
-    }
-    send(0, words)
-  }
+  val state = rememberTransformableState { zoom, pan, rotation -> send(transformWords(zoom, pan.x, pan.y, rotation), Transforms) }
   LaunchedEffect(state) {
-    snapshotFlow { state.isTransformInProgress }.collect { send(1, intArrayOf(if (it) 1 else 0)) }
+    snapshotFlow { state.isTransformInProgress }.collect { send(intArrayOf(TRANSFORM_PROGRESS, if (it) 1 else 0), null) }
   }
   val answers by rememberUpdatedState(p.canPan)
   val canPan = remember<(Offset) -> Boolean> { { pan -> PanAnswers.answer(answers, pan) } }
@@ -279,21 +263,19 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
       val receive = sink?.modifierEventSink
       // Nothing to say before the anchors are set (the guest has no offset either).
       if (receive != null && handle >= 0 && s.anchored) {
-        val words = intArrayOf(
-          1,
-          s.current,
-          s.settled,
-          s.target,
-          (s.offset ushr 16) and 0xFFFF,
-          s.offset and 0xFFFF,
-          (s.velocity ushr 16) and 0xFFFF,
-          s.velocity and 0xFFFF,
-          if (s.animating) 1 else 0,
-          s.appliedAnchors,
-          s.flags,
-        )
-        for (w in words) receive(-1 - w)
-        receive(handle)
+        val words = IntArray(ANCHORED_WORDS)
+        words[ANCHORED_KIND] = 1
+        words[1] = s.current
+        words[ANCHORED_SETTLED] = s.settled
+        words[3] = s.target
+        words[4] = (s.offset ushr 16) and 0xFFFF
+        words[5] = s.offset and 0xFFFF
+        words[6] = (s.velocity ushr 16) and 0xFFFF
+        words[7] = s.velocity and 0xFFFF
+        words[8] = if (s.animating) 1 else 0
+        words[9] = s.appliedAnchors
+        words[ANCHORED_FLAGS] = s.flags
+        receive.report(words, handle, AnchoredSnapshots)
       }
     }
   }
@@ -407,13 +389,7 @@ private object AnchoredDraggableRemote : RemoteDispatcher<AnchoredDraggableState
 /** Command acknowledgements as the focus objects send them, behind the kind word 0 (the event also carries state snapshots). */
 private fun anchoredAcknowledge(handle: () -> Int, owner: () -> GeneratedWidget?): (RemoteReport) -> Unit = { report ->
   val sink = owner()?.modifierEventSink
-  if (sink != null && handle() >= 0 && (report.done.isNotEmpty() || report.failed.isNotEmpty() || report.cancelled.isNotEmpty())) {
-    sink(-1)
-    for (s in report.done.keys) sink(-1 - s * 4)
-    for (s in report.failed.keys) sink(-1 - (s * 4 + 1))
-    for (s in report.cancelled) sink(-1 - (s * 4 + 2))
-    sink(handle())
-  }
+  if (sink != null && handle() >= 0) acknowledgements(report, 0)?.let { sink.report(it, handle()) }
 }
 
 /** `Modifier.scrollable(ScrollState, …)` (MS4-47 slice 3, §41.2): Compose's own over the real state the wire makes, as `verticalScroll`'s. */

@@ -48,6 +48,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         sheetContentColor = sheetContentColor,
         sheetTonalElevation = sheetTonalElevation,
         sheetShadowElevation = sheetShadowElevation,
+        sheetDragHandle = if (slots.has("sheetDragHandle")) ({ slots.Render("sheetDragHandle", null) }) else dev.keliver.compose.wire.HostDefaultSlot,
         sheetSwipeEnabled = sheetSwipeEnabled,
         topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else null,
         containerColor = containerColor,

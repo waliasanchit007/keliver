@@ -77,10 +77,10 @@ animation/LookaheadAnimationVisualDebugSamples.kt/LookaheadAnimationVisualDebugg
 animation/SharedTransitionSamples.kt/DynamicallyEnableSharedElementsSample	ms4	MS4-12 [SpaceEvenly]; stub: `updateTransition` (composable function in `androidx.compose.animation [updateTransition]; stub: a `SharedContentConfig` decides `isEnabled` while Compose lays out, wh [a]; stub: `Transition.AnimatedContent` is not built: it would share another tran [Transition.AnimatedContent]
 animation/SharedTransitionSamples.kt/DynamicallyEnabledSharedElementInPagerSample	nopr	gesture state with guest callbacks (MS4-47) ['beyondViewportPageCount', PagerDefaults.flingBehavior]
 animation/SharedTransitionSamples.kt/ListToDetailSample	android-only	unresolved reference 'R'.
-animation/SharedTransitionSamples.kt/NestedSharedBoundsSample	ms4	stub: `sharedBounds` is built in MS4-48 slice 2. Use sharedElement for an el [sharedBounds]; stub: `skipToLookaheadSize` is built in MS4-48 slice 2 (design §42). [skipToLookaheadSize]; stub: `Icons.Outlined.Share` is not in the guest: the host draws an icon by  [Icons.Outlined.Share]; stub: `Icons.Outlined.Favorite` is not in the guest: the host draws an icon  [Icons.Outlined.Favorite]; stub: `Icons.Outlined.Create` is not in the guest: the host draws an icon by [Icons.Outlined.Create]
+animation/SharedTransitionSamples.kt/NestedSharedBoundsSample	ms4	stub: `sharedBounds` is not in the guest yet. Use sharedElement for an eleme [sharedBounds]; stub: `skipToLookaheadSize` is not in the guest yet. Leave it out (design §4 [skipToLookaheadSize]; stub: `Icons.Outlined.Share` is not in the guest: the host draws an icon by  [Icons.Outlined.Share]; stub: `Icons.Outlined.Favorite` is not in the guest: the host draws an icon  [Icons.Outlined.Favorite]; stub: `Icons.Outlined.Create` is not in the guest: the host draws an icon by [Icons.Outlined.Create]
 animation/SharedTransitionSamples.kt/SharedBoundsSample	android-only	no value passed for parameter 'resourcePath'.
 animation/SharedTransitionSamples.kt/SharedContentConfigSample	ms4	stub: a guest cannot implement SharedContentConfig, OverlayClip or Placehold [a]
-animation/SharedTransitionSamples.kt/SharedElementClipRevealSample	ms4	MS4-12 [SpaceEvenly]; stub: `sharedBounds` is built in MS4-48 slice 2. Use sharedElement for an el [sharedBounds]; stub: `clipToBounds` (modifier in `androidx.compose.ui.draw`) is not in the  [clipToBounds]; stub: `skipToLookaheadSize` is built in MS4-48 slice 2 (design §42). [skipToLookaheadSize]; stub: `skipToLookaheadPosition` is built in MS4-48 slice 2 (design §42). [skipToLookaheadPosition]
+animation/SharedTransitionSamples.kt/SharedElementClipRevealSample	ms4	MS4-12 [SpaceEvenly]; stub: `sharedBounds` is not in the guest yet. Use sharedElement for an eleme [sharedBounds]; stub: `clipToBounds` (modifier in `androidx.compose.ui.draw`) is not in the  [clipToBounds]; stub: `skipToLookaheadSize` is not in the guest yet. Leave it out (design §4 [skipToLookaheadSize]; stub: `skipToLookaheadPosition` is not in the guest yet. Leave it out (desig [skipToLookaheadPosition]
 animation/SharedTransitionSamples.kt/SharedElementInAnimatedContentSample	android-only	no value passed for parameter 'resourcePath'.
 animation/SharedTransitionSamples.kt/SharedElementWithFABInOverlaySample	android-only	no value passed for parameter 'resourcePath'.
 animation/SharedTransitionSamples.kt/SharedElementWithFlingSample	android-only	unresolved reference 'android'.
@@ -239,7 +239,7 @@ foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeTextRangeSetterSam
 foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeToggleBoldSample	ms4	G1 [ExpandPolicy]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldUndoSample	ms4	overloads/parameters: unresolved reference 'undoState' on receiver of type 'TextFieldState'.
 foundation/BasicTextFieldSamples.kt/BasicTextFieldWithStringSample	compiles
-foundation/BasicTextFieldSamples.kt/CreditCardSample	ms4	stub: `OffsetMapping` (class in `androidx.compose.ui.text.input`) is not in  [OffsetMapping]; stub: `TransformedText` (class in `androidx.compose.ui.text.input`) is not i [TransformedText]
+foundation/BasicTextFieldSamples.kt/CreditCardSample	ms4	stub: `OffsetMapping` (class in `androidx.compose.ui.text.input`) is not in  [OffsetMapping]; stub: a guest cannot implement VisualTransformation: the host calls filter w [a]; stub: `TransformedText` (class in `androidx.compose.ui.text.input`) is not i [TransformedText]
 foundation/BasicTextFieldSamples.kt/PlaceholderBasicTextFieldSample	compiles
 foundation/BasicTextFieldSamples.kt/TextFieldStateApplyOutputTransformation	never	per-keystroke guest code (#312: outside the mechanism) [toTextFieldBuffer]
 foundation/BasicTextFieldSamples.kt/TextFieldWithIconSample	compiles
@@ -293,18 +293,18 @@ foundation/LazyDslSamples.kt/AnimateItemSample	compiles
 foundation/LazyDslSamples.kt/LazyColumnSample	compiles
 foundation/LazyDslSamples.kt/LazyListCustomScrollUsingLazyLayoutScrollScopeSample	nopr	gesture state with guest callbacks (MS4-47) [LazyLayoutScrollScope]
 foundation/LazyDslSamples.kt/LazyRowSample	compiles
-foundation/LazyDslSamples.kt/StickyHeaderGridSample	ms4	stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
-foundation/LazyDslSamples.kt/StickyHeaderHeaderIndexSample	ms4	stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
-foundation/LazyDslSamples.kt/StickyHeaderListSample	ms4	stub: sticky headers are not in the generated API yet (Gate B, part b). Use  [sticky]
+foundation/LazyDslSamples.kt/StickyHeaderGridSample	compiles
+foundation/LazyDslSamples.kt/StickyHeaderHeaderIndexSample	compiles
+foundation/LazyDslSamples.kt/StickyHeaderListSample	compiles
 foundation/LazyDslSamples.kt/UsingListLayoutInfoForSideEffectSample	compiles
 foundation/LazyDslSamples.kt/UsingListScrollPositionForSideEffectSample	compiles
 foundation/LazyDslSamples.kt/UsingListScrollPositionInCompositionSample	compiles
 foundation/LazyGridSamples.kt/GridAnimateItemSample	compiles
 foundation/LazyGridSamples.kt/LazyGridCustomScrollUsingLazyLayoutScrollScopeSample	nopr	gesture state with guest callbacks (MS4-47) [LazyLayoutScrollScope]
 foundation/LazyGridSamples.kt/LazyHorizontalGridSample	compiles
-foundation/LazyGridSamples.kt/LazyHorizontalGridSpanSample	never	custom layout (measure in guest) [a]
+foundation/LazyGridSamples.kt/LazyHorizontalGridSpanSample	compiles
 foundation/LazyGridSamples.kt/LazyVerticalGridSample	compiles
-foundation/LazyGridSamples.kt/LazyVerticalGridSpanSample	never	custom layout (measure in guest) [a]
+foundation/LazyGridSamples.kt/LazyVerticalGridSpanSample	compiles
 foundation/LazyGridSamples.kt/UsingGridLayoutInfoForSideEffectSample	compiles
 foundation/LazyGridSamples.kt/UsingGridScrollPositionForSideEffectSample	compiles
 foundation/LazyGridSamples.kt/UsingGridScrollPositionInCompositionSample	compiles
@@ -313,10 +313,10 @@ foundation/LazyLayoutSamples.kt/LazyLayoutPrefetchStateSample	never	custom layou
 foundation/LazyLayoutSamples.kt/LazyLayoutSample	never	custom layout (measure in guest) [LazyLayout, LazyLayoutItemProvider, custom, layout, place]
 foundation/LazyLayoutSamples.kt/LazyLayoutScrollableSample	never	custom layout (measure in guest) [LazyLayout, LazyLayoutItemProvider, MeasureResult, custom, layout, measure, place]
 foundation/LazyStaggeredGridSamples.kt/LazyHorizontalStaggeredGridSample	compiles
-foundation/LazyStaggeredGridSamples.kt/LazyHorizontalStaggeredGridSpanSample	never	custom layout (measure in guest) [a]
+foundation/LazyStaggeredGridSamples.kt/LazyHorizontalStaggeredGridSpanSample	compiles
 foundation/LazyStaggeredGridSamples.kt/LazyStaggeredGridCustomScrollUsingLazyLayoutScrollScopeSample	nopr	gesture state with guest callbacks (MS4-47) [LazyLayoutScrollScope]
 foundation/LazyStaggeredGridSamples.kt/LazyVerticalStaggeredGridSample	compiles
-foundation/LazyStaggeredGridSamples.kt/LazyVerticalStaggeredGridSpanSample	never	custom layout (measure in guest) [a]
+foundation/LazyStaggeredGridSamples.kt/LazyVerticalStaggeredGridSpanSample	compiles
 foundation/LazyStaggeredGridSamples.kt/StaggeredGridAnimateItemSample	compiles
 foundation/MagnifierSamples.kt/MagnifierSample	android-only	unresolved reference 'android'.
 foundation/MutatorMutexSamples.kt/mutatorMutexStateObject	ms4	stub: `MutatorMutex` (class in `androidx.compose.foundation`) is not in the  [MutatorMutex]
