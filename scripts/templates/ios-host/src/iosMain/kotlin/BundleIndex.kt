@@ -137,7 +137,8 @@ internal const val MODULE_BUDGET_MILLIS = 90_000L
  * holds the app on its loading view for as long as all of them take, at every start. 60 s, not less:
  * what arrived stays in Zipline's cache, so a slow phone network gets a 2 MB bundle over about four
  * starts (more at 45 s), and nobody waits longer than this for the release they already have. With
- * nothing cached there is nothing to show instead, so only the files' own budgets hold.
+ * nothing cached there is nothing to show instead, so only the files' own budgets hold. The
+ * fall-back has this time again, for what of it is no longer cached ([ManifestPinningHttpClient.pinFallback]).
  */
 internal const val LOAD_BUDGET_MILLIS = 60_000L
 
@@ -852,10 +853,24 @@ internal class ManifestPinningHttpClient(
 
   /**
    * Hold the load about to start to [LOAD_BUDGET_MILLIS] in all: a good bundle is cached, and the
-   * host falls back to it when this load fails. Until [loadDone], or the next [pin] or [pinLocal].
+   * host falls back to it when this load fails. Until [loadDone], or the next [pin], [pinFallback]
+   * or [pinLocal].
    */
   fun limitLoad() {
     limit = LoadLimit(timeSource)
+  }
+
+  /**
+   * [pin] the fall-back to the last good bundle, with a deadline of its own ([LOAD_BUDGET_MILLIS]):
+   * the record says it ran here, not that its files are still in Zipline's cache (Zipline does not
+   * say which are), so what is missing comes from the network, most likely from the same server.
+   */
+  fun pinFallback(manifestUrl: String) {
+    pin(manifestUrl, null)
+    limitLoad()
+    // A manifest from the cache is no download, so the count to TOGETHER_MILLIS starts here; one
+    // from the network starts it again when it arrives.
+    limit?.manifestArrived()
   }
 
   /** The load came to its end: a later one (a restart after a crash) is not held to its time. */

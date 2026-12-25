@@ -1622,7 +1622,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         report("fell-back", detail = reason)
         Log.d(TAG, "the bundle did not load; falling back to the cached last good bundle (last loaded from $fallback)")
         freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)
-        ziplineHttp.pin(fallback, null)
+        ziplineHttp.pinFallback(fallback)
         // stop() then start(): after a failed first load the app is still
         // "starting", which restart() would leave alone.
         app.stop()

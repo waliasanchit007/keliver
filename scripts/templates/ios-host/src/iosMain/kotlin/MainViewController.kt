@@ -2020,7 +2020,7 @@ private fun createApp(
       Keliver.fellBack(reason)
       log("the bundle did not load; falling back to the cached last good bundle (last loaded from $fallback)")
       freshnessSwitch.current = AcceptCachedBundle(floor, crash, served, hostEngine)
-      pinning.pin(fallback, null)
+      pinning.pinFallback(fallback)
       // stop() then start(): after a failed first load the app is still
       // "starting", which restart() would leave alone.
       app.stop()

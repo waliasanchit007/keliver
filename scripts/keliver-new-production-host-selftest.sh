@@ -175,7 +175,7 @@ grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code =
   && grep -q 'if (arriving?.add(now - held) == false) throw IOException(loadTooLarge(url))' "${M%/*}/BundleDownloads.kt" \
   && grep -q 'withTimeoutOrNull(budget) { counted(url, requestHeaders) }' "${M%/*}/BundleIndex.kt" \
   && grep -q '^internal const val MAX_DOWNLOAD_BYTES = 8L shl 20$' "${M%/*}/BundleIndex.kt" && grep -q '^internal const val MAX_LOAD_BYTES = 16L shl 20$' "${M%/*}/BundleIndex.kt" \
-  && grep -q '^    if (fallback != null) ziplineHttp.limitLoad()$' "$M" && grep -q '^            ziplineHttp.loadDone()$' "$M" \
+  && grep -q '^    if (fallback != null) ziplineHttp.limitLoad()$' "$M" && grep -q '^        ziplineHttp.pinFallback(fallback)$' "$M" &&grep -q '^            ziplineHttp.loadDone()$' "$M" \
   && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "${M%/*}/BundleIndex.kt" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/BundleDownloadsTest.kt" ] \
   && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \

@@ -149,7 +149,37 @@ class BundleDownloadLimitsTest {
     assertEquals(1_000L + 2 * 80_000L, currentTime)
   }
 
-  /** What follows a load is not held to its time: the fall-back, a rollback, or a restart after a crash. */
+  /** The fall-back's files may be gone from the cache: what it fetches ends at a deadline of its own. */
+  @Test
+  fun theFallBackHasADeadlineOfItsOwn() = runTest(timeout = 10.seconds) {
+    val client = client(Late(80_000, v4)).apply { limitLoad() }
+    delay(LOAD_BUDGET_MILLIS) // the first load used all of its time
+    client.pinFallback(manifest)
+    assertFailsWith<IOException> { load(client, List(8) { "$module$it" }, mutableSetOf()) }
+    assertEquals(2 * LOAD_BUDGET_MILLIS, currentTime)
+  }
+
+  /** Its manifest may come from Zipline's cache, with no download: the modules still queue for a slow line. */
+  @Test
+  fun aFallBackWithACachedManifestStillKeepsWhatArrives() = runTest(timeout = 10.seconds) {
+    val sizes = List(4) { "$module$it" }.associateWith { 300_000 }
+    val cache = mutableSetOf<String>()
+    val client = client(SlowLine(12_000, sizes, v4)).apply { pinFallback(manifest) }
+    runCatching {
+      coroutineScope {
+        sizes.keys.forEach { url ->
+          launch {
+            client.download(url, emptyList())
+            cache += url
+          }
+        }
+      }
+    }
+    assertEquals(2, cache.size) // side by side for the whole time, not one of the four would arrive
+    assertEquals(LOAD_BUDGET_MILLIS, currentTime)
+  }
+
+  /** What follows a load is not held to its time: a later pin, a rollback, or a restart after a crash. */
   @Test
   fun theDeadlineIsOneLoadsOnly() = runTest(timeout = 10.seconds) {
     val ends = listOf<(ManifestPinningHttpClient) -> Unit>(

@@ -168,7 +168,7 @@ grep -q 'task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes), arrivin
   && grep -q '    if (arriving?.add(didReceiveData.length.toLong()) == false) {' "$K/IosHttp.kt" \
   && grep -q 'withTimeoutOrNull(budget) { counted(url, requestHeaders) }' "$K/BundleIndex.kt" \
   && grep -q '^internal const val MAX_DOWNLOAD_BYTES = 8L shl 20$' "$K/BundleIndex.kt" && grep -q '^internal const val MAX_LOAD_BYTES = 16L shl 20$' "$K/BundleIndex.kt" \
-  && grep -q '^  if (fallback != null) pinning.limitLoad()$' "$K/MainViewController.kt" && grep -q '^          pinning.loadDone()$' "$K/MainViewController.kt" \
+  && grep -q '^  if (fallback != null) pinning.limitLoad()$' "$K/MainViewController.kt" && grep -q '^      pinning.pinFallback(fallback)$' "$K/MainViewController.kt" &&grep -q '^          pinning.loadDone()$' "$K/MainViewController.kt" \
   && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "$K/BundleIndex.kt" \
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/BundleDownloadTest.kt" ] \
   && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \

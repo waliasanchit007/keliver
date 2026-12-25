@@ -689,6 +689,9 @@ its loading view; after 60 s the host shows the cached bundle. What arrived stay
 person on a slow connection gets the new bundle over a few starts: a 2 MB one at 12 KB/s in about
 four. For that, modules download side by side for the first 10 s only, and one at a time after
 that. With nothing cached there is nothing to show instead, and only the files' own times hold.
+The host's record of the good bundle does not say that its files are still in the cache, so the
+fall-back to it has 60 s of its own: what it has to fetch again must arrive within them, or the
+host says the bundle did not load, and what did arrive stays cached for the next try.
 
 **Rollback protection.** Every bundle `keliver-publish` or the relay publishes
 carries its sequence inside the signed manifest (`metadata.keliver.sequence`).

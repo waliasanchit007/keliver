@@ -165,3 +165,8 @@ Changes since:
   `ScreenClose.kt` ignores further closes for a second after `onClose` returned or threw and while the screen is
   stopped, not until the screen is next shown. `ScreenClose.kt` and `ScreenCloseTest.kt` move, `KeliverScreen.kt` in the
   two Android manifests and `MainViewController.kt` in the two iOS ones. Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.
+- All four, deliberately (end of #592). A debug build can trust the development store's key without changing the
+  release's: `build.gradle` (an optional `src/debug/keliver/portal_ed25519.pub`) and `KeliverHost.kt` on Android,
+  `HostConfig.kt` (`PORTAL_DEBUG_PUBLIC_KEY_HEX`, empty), `build.gradle` and `MainViewController.kt` on iOS. The
+  fall-back to the last good bundle has a deadline of its own (`BundleIndex.kt`, `pinFallback`). Rewritten with
+  the selftests' `--write-manifests`.
