@@ -6,7 +6,7 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 
 **Depend on:** `dev.keliver:keliver-compose-calls`. Always present.
 
-37 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
+33 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
 
 ## Values
 
@@ -340,28 +340,3 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 - `KeyboardType.Time`
 - `KeyboardType.Unspecified`
 - `KeyboardType.Uri`
-
-### `OffsetMapping`
-
-`import dev.keliver.calls.compose.ui.text.input.OffsetMapping`
-
-- `OffsetMapping.Identity`
-
-### `PasswordVisualTransformation`
-
-`import dev.keliver.compose.ui.text.input.PasswordVisualTransformation`
-
-- `PasswordVisualTransformation(mask: Char = …)`
-
-### `TransformedText`
-
-`import dev.keliver.calls.compose.ui.text.input.TransformedText`
-
-- `<TransformedText>.filter(text: AnnotatedString)`
-- `TransformedText(text: AnnotatedString, offsetMapping: OffsetMapping)`
-
-### `VisualTransformation`
-
-`import dev.keliver.compose.ui.text.input.VisualTransformation`
-
-- `VisualTransformation.None`

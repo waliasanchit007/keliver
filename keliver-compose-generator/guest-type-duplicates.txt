@@ -161,11 +161,9 @@ compose.ui.text.input.EditingBuffer stub
 compose.ui.text.input.FinishComposingTextCommand stub
 compose.ui.text.input.ImeOptions stub
 compose.ui.text.input.MoveCursorCommand stub
-compose.ui.text.input.OffsetMapping stub
 compose.ui.text.input.SetComposingRegionCommand stub
 compose.ui.text.input.SetComposingTextCommand stub
 compose.ui.text.input.SetSelectionCommand stub
-compose.ui.text.input.TransformedText stub
 compose.ui.text.style.BaselineShift values
 compose.ui.text.style.Hyphens values
 compose.ui.text.style.LineBreak values

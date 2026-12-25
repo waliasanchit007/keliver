@@ -142,18 +142,18 @@ class GeneratedComposeValuesTest {
       ),
       // MS4-17e (§30.2): a Char in a record travels as a one-character string; the bullet is spelled as its escape.
       Golden(
-        "dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation",
+        "dev.keliver.compose.ui.text.input.PasswordVisualTransformation",
         "PasswordVisualTransformation('*')",
         """{"call":641,"args":{"mask":"*"}}""",
         "PasswordVisualTransformation('*')",
-        setOf("dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation"),
+        setOf("dev.keliver.compose.ui.text.input.PasswordVisualTransformation"),
       ),
       Golden(
-        "dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation",
+        "dev.keliver.compose.ui.text.input.PasswordVisualTransformation",
         "PasswordVisualTransformation('\\u2022')",
         "{\"call\":641,\"args\":{\"mask\":\"\\u2022\"}}",
         "PasswordVisualTransformation('\\u2022')",
-        setOf("dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation"),
+        setOf("dev.keliver.compose.ui.text.input.PasswordVisualTransformation"),
       ),
       Golden(
         "dev.keliver.calls.compose.foundation.text.input.TextObfuscationMode",

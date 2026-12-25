@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 41,
+  "level": 42,
   "nextWidgetTag": 137,
   "nextModifierTag": 108,
   "widgets": {
@@ -692,7 +692,8 @@
         "cursorBrush": 15,
         "decorationBox": 16,
         "value.answered": 17,
-        "keyboardActions.event": 18
+        "keyboardActions.event": 18,
+        "visualTransformation.result": 19
       },
       "since": 36,
       "wire": {
@@ -710,7 +711,8 @@
         "cursorBrush": 36,
         "decorationBox": 36,
         "value.answered": 36,
-        "keyboardActions.event": 36
+        "keyboardActions.event": 36,
+        "visualTransformation.result": 42
       },
       "defaults": {
         "cursorBrush": "SolidColor(Color.Black)",
@@ -741,7 +743,8 @@
         "cursorBrush": 15,
         "decorationBox": 16,
         "value.answered": 17,
-        "keyboardActions.event": 18
+        "keyboardActions.event": 18,
+        "visualTransformation.result": 19
       },
       "since": 5,
       "wire": {
@@ -759,7 +762,8 @@
         "keyboardActions": 18,
         "visualTransformation": 18,
         "keyboardActions.event": 18,
-        "cursorBrush": 32
+        "cursorBrush": 32,
+        "visualTransformation.result": 42
       },
       "defaults": {
         "cursorBrush": "SolidColor(Color.Black)",
@@ -2834,7 +2838,8 @@
         "trailingIcon.present": 29,
         "prefix.present": 30,
         "suffix.present": 31,
-        "supportingText.present": 32
+        "supportingText.present": 32,
+        "visualTransformation.result": 33
       },
       "since": 36,
       "wire": {
@@ -2867,7 +2872,8 @@
         "trailingIcon.present": 36,
         "prefix.present": 36,
         "suffix.present": 36,
-        "supportingText.present": 36
+        "supportingText.present": 36,
+        "visualTransformation.result": 42
       },
       "defaults": {
         "colors": "OutlinedTextFieldDefaults.colors()",
@@ -2913,7 +2919,8 @@
         "suffix.present": 29,
         "supportingText.present": 30,
         "value.answered": 31,
-        "keyboardActions.event": 32
+        "keyboardActions.event": 32,
+        "visualTransformation.result": 33
       },
       "since": 12,
       "wire": {
@@ -2946,7 +2953,8 @@
         "visualTransformation": 18,
         "keyboardOptions": 18,
         "keyboardActions": 18,
-        "keyboardActions.event": 18
+        "keyboardActions.event": 18,
+        "visualTransformation.result": 42
       },
       "defaults": {
         "colors": "OutlinedTextFieldDefaults.colors()",
@@ -4045,7 +4053,8 @@
         "trailingIcon.present": 29,
         "prefix.present": 30,
         "suffix.present": 31,
-        "supportingText.present": 32
+        "supportingText.present": 32,
+        "visualTransformation.result": 33
       },
       "since": 36,
       "wire": {
@@ -4078,7 +4087,8 @@
         "trailingIcon.present": 36,
         "prefix.present": 36,
         "suffix.present": 36,
-        "supportingText.present": 36
+        "supportingText.present": 36,
+        "visualTransformation.result": 42
       },
       "defaults": {
         "colors": "TextFieldDefaults.colors()",
@@ -4124,7 +4134,8 @@
         "suffix.present": 29,
         "supportingText.present": 30,
         "value.answered": 31,
-        "keyboardActions.event": 32
+        "keyboardActions.event": 32,
+        "visualTransformation.result": 33
       },
       "since": 12,
       "wire": {
@@ -4157,7 +4168,8 @@
         "visualTransformation": 18,
         "keyboardOptions": 18,
         "keyboardActions": 18,
-        "keyboardActions.event": 18
+        "keyboardActions.event": 18,
+        "visualTransformation.result": 42
       },
       "defaults": {
         "colors": "TextFieldDefaults.colors()",

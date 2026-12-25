@@ -148,7 +148,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
 
 private val declaration = Regex(
   "^(?:@\\w+(?:\\([^)]*\\))?\\s+)*public\\s+(?:(?:value|data|sealed|enum|annotation|abstract|open|inline|operator|infix|const|suspend|fun)\\s+)*?" +
-    "(class|interface|object|typealias|fun|val|var)\\s+(?:<[^>]*>\\s*)?([A-Za-z_][\\w.]*)",
+    "(class|interface|object|typealias|fun(?!\\s+interface\\b)|val|var)\\s+(?:<[^>]*>\\s*)?([A-Za-z_][\\w.]*)",
 )
 
 /**

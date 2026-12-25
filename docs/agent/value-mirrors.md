@@ -425,6 +425,13 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `FontSynthesis` — class
 - `FontWeight` — class
 
+### `import dev.keliver.compose.ui.text.input.*`
+
+- `OffsetMapping` — interface
+- `PasswordVisualTransformation` — class
+- `TransformedText` — class
+- `interface` — function
+
 ### `import dev.keliver.compose.ui.text.intl.*`
 
 - `Locale` — class
