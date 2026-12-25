@@ -104,6 +104,11 @@ for r in nf par; do
   { cat "$T/ref-$r"; echo "KeliverHost: codeLoadSuccess modules=42 sequence=11 source=network"; } > "$T/ref-$r-loaded"
   refused_release "$T/ref-$r-loaded" "$U11" "$WHY" && case_bad "$r: it loaded" || case_ok
 done
+# As logcat prints it, and a parallel start whose confirmed cache failed and whose second try, from the network, ran.
+sed 's/^/12-26 03:22:11.001  2484  2484 D /' "$T/ref-par" > "$T/ref-logcat"
+refused_release "$T/ref-logcat" "$U11" "$WHY" && case_ok || case_bad "logcat: v11 refused"
+{ cat "$T/ref-par"; echo "KeliverHost: loading $U11 from the network"; echo "KeliverHost: codeLoadSuccess modules=42 sequence=11 source=network"; } > "$T/ref-retried"
+refused_release "$T/ref-retried" "$U11" "$WHY" && case_bad "parallel: the second try loaded v11" || case_ok
 grep -v "confirms" "$T/ref-par" > "$T/ref-par-alone"
 refused_release "$T/ref-par-alone" "$U11" "$WHY" && case_bad "parallel: no lookup named v11" || case_ok
 
