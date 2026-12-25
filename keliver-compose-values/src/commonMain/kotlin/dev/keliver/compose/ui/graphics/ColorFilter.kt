@@ -44,6 +44,7 @@ public class ColorFilter internal constructor(public val color: Color, public va
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object ColorFilterCodec : JsonCodec<ColorFilter>("dev.keliver.compose.ColorFilter") {
   /** No colour filter: `BlendMode.Dst` keeps the drawn pixels as they are, whatever the tint. */
   override fun harmless(): ColorFilter = ColorFilter(Color.Transparent, BlendMode.Dst)

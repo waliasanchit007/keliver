@@ -34,6 +34,7 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  * @form per-frame-layer v2
  */
+@KeliverGeneratedApi
 public object PerFrameLayerForm {
   public const val PREFIX: String = "Layer:"
 

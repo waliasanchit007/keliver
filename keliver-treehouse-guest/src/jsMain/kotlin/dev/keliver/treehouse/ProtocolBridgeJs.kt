@@ -36,6 +36,7 @@ import dev.keliver.protocol.guest.ProtocolWidget
 import dev.keliver.protocol.guest.ProtocolWidget.Companion.INVALID_INDEX
 import dev.keliver.protocol.guest.ProtocolWidgetChildren
 import dev.keliver.protocol.guest.ProtocolWidgetSystemFactory
+import dev.keliver.protocol.guest.orderBeforeParentsAreRemoved
 import dev.keliver.widget.WidgetSystem
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -210,7 +211,7 @@ internal class FastGuestProtocolAdapter(
     val childId = child.id.value
     val knownId = widgets.has(childId)
     if (child.removeIndex != INVALID_INDEX) {
-      check(hostSupportsRemoveDetach) { "Host v$hostVersion does not support widget re-attach" }
+      // Movable content. Every Keliver host takes a detach (KNOWN_BUGS U14): there is no host version to check.
       check(knownId) { "Attempted to re-attach unknown widget with ID $childId" }
       removed.delete(childId)
 
@@ -259,18 +260,37 @@ internal class FastGuestProtocolAdapter(
 
   override fun emitChanges() {
     if (changes.length > 0) {
+      val gone = mutableListOf<ProtocolWidget>()
       removed.forEach { id ->
         val widget = widgets[id]
           ?: throw IllegalStateException("Removed widget not present in map: $id")
         widgets.delete(id)
         widget.depthFirstWalk(childrenRemover)
+        gone += widget
       }
       removed.clear()
 
-      sendChanges(changesSinkService, arrayOf(changes))
+      sendChanges(changesSinkService, arrayOf(if (gone.isEmpty()) changes else inOrder(gone)))
       changes.clear()
     }
   }
+
+  /** The [changes], those to the children of a widget that is [gone] before the remove that took it away. */
+  private fun inOrder(gone: List<ProtocolWidget>): JsArray<Change> {
+    val late = mutableListOf<Int>()
+    for (index in 0 until changes.length) {
+      val type = changes[index].asDynamic()[0]
+      if ((type == "remove" || type == "move") && isGone(parentId(index))) late += index
+    }
+    val order = orderBeforeParentsAreRemoved(changes.length, late, gone, ::parentId) ?: return changes
+    val result = JsArray<Change>()
+    for (index in order) result.push(changes[index])
+    return result
+  }
+
+  private fun parentId(index: Int): Int = changes[index].asDynamic()[1].id.unsafeCast<Int>()
+
+  private fun isGone(id: Int) = id != Id.Root.value && !widgets.has(id)
 
   private val childrenRemover: ProtocolWidget.ChildrenVisitor =
     object : ProtocolWidget.ChildrenVisitor {

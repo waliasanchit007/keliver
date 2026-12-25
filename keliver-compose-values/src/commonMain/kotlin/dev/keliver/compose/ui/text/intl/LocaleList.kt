@@ -87,6 +87,7 @@ public class LocaleList(public val localeList: List<Locale>) : Collection<Locale
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object LocaleListCodec {
   public fun toJson(value: LocaleList): JsonElement = JsonArray(value.localeList.map { JsonPrimitive(it.languageTag) })
   public fun fromJson(json: JsonElement): LocaleList = LocaleList(json.jsonArray.map { Locale(it.jsonPrimitive.content) })

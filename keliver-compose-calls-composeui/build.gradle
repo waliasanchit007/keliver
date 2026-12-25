@@ -57,6 +57,8 @@ kotlin {
       languageSettings.optIn('androidx.compose.animation.ExperimentalAnimationApi')
       languageSettings.optIn('androidx.compose.ui.text.ExperimentalTextApi')
       languageSettings.optIn('androidx.compose.ui.graphics.ExperimentalGraphicsApi')
+      // The decoders read values with keliver-compose-values' codecs.
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
     }
   }
 }

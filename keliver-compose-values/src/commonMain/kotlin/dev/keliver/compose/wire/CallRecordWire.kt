@@ -37,6 +37,7 @@ public class CallRecordWire(public val json: JsonElement) {
   override fun hashCode(): Int = json.hashCode()
   override fun toString(): String = "CallRecordWire($json)"
 
+  @KeliverGeneratedApi
   public object Codec : JsonCodec<CallRecordWire>("dev.keliver.compose.wire.CallRecordWire") {
     override fun toJson(value: CallRecordWire): JsonElement = value.json
     override fun fromJson(json: JsonElement): CallRecordWire = CallRecordWire(json)

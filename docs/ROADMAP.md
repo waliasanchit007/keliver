@@ -701,7 +701,7 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
 
 ## P4 — Platform debt (tracked, not urgent)
 
-19. movableContent quarantined tests (KNOWN_BUGS U14).
+19. ~~movableContent quarantined tests (KNOWN_BUGS U14)~~: fixed in 0.5.0.
 20. U1: suspend Zipline fn returning `List<@Serializable>` hangs at bind — fix or
     document permanently in the shapes plugin lint.
 21. @Modifier lambdas broken on JS (widget @Property events only).

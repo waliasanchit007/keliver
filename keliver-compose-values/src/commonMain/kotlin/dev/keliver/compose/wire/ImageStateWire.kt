@@ -69,7 +69,8 @@ public class ImageStateWire(
     private val known = setOf(EMPTY, LOADING, SUCCESS, ERROR)
   }
 
-  public object Codec : JsonCodec<ImageStateWire>("dev.keliver.compose.wire.ImageStateWire") {
+  @KeliverGeneratedApi
+  public object Codec: JsonCodec<ImageStateWire>("dev.keliver.compose.wire.ImageStateWire") {
     override fun harmless(): ImageStateWire = ImageStateWire(UNKNOWN)
 
     override fun toJson(value: ImageStateWire): JsonElement = buildJsonObject {

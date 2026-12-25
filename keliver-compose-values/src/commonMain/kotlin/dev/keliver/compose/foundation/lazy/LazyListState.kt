@@ -416,6 +416,7 @@ public fun rememberLazyListState(
  * runs each once, even after a restore that kept the host's saved state but not the guest's.
  */
 @Immutable
+@KeliverGeneratedApi
 public class ScrollCommand(public val id: Int, public val index: Int, public val offset: Int, public val animated: Boolean) {
   override fun equals(other: Any?): Boolean =
     other is ScrollCommand && other.id == id && other.index == index && other.offset == offset && other.animated == animated
@@ -457,6 +458,7 @@ public class LazyListStateWire(
     "LazyListStateWire($initialIndex, $initialOffset, $command, state=$stateId, fields=$fields, turn=$turn, start=$startIndex, $startOffset)"
 }
 
+@KeliverGeneratedApi
 public object LazyListStateWireCodec : JsonCodec<LazyListStateWire>("dev.keliver.compose.LazyListState") {
   override fun harmless(): LazyListStateWire = LazyListStateWire(0, 0, null)
 

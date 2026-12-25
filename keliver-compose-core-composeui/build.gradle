@@ -110,6 +110,8 @@ kotlin {
     // public for generated code only (@RedwoodCodegenApi); core's own code uses them throughout.
     configureEach {
       languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
+      // The renderers and converters read the wire plumbing: codecs, commands.
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
     }
     // The same-source samples, harness and pixel tests (SameSourceTest), and NF1's host tests
     // (LazyScrollTest; OneStatePerWidgetTest and PressHostTest, which are JVM-only in the

@@ -73,6 +73,7 @@ public class Stroke(
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object DrawStyleCodec {
   public fun toJson(value: DrawStyle): JsonElement = when (value) {
     Fill -> JsonArray(listOf(JsonPrimitive("f")))

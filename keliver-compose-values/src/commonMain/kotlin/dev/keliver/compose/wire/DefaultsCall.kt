@@ -74,6 +74,7 @@ public abstract class DefaultsValue(public val call: DefaultsCall) {
 }
 
 /** The codec every [DefaultsValue] subclass uses. */
+@KeliverGeneratedApi
 public open class DefaultsValueCodec<T : DefaultsValue>(name: String, private val create: (DefaultsCall) -> T) : JsonCodec<T>(name) {
   override fun toJson(value: T): JsonElement = value.call.toJson()
   override fun fromJson(json: JsonElement): T = create(DefaultsCall.fromJson(json))

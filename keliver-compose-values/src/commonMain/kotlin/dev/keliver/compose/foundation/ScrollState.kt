@@ -332,6 +332,7 @@ public fun rememberScrollState(initial: Int = 0): ScrollState =
 
 /** A programmatic scroll; [id] grows by one per command (never 0), so the host runs each once. */
 @Immutable
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ScrollStateCommand(public val id: Int, public val value: Int, public val animated: Boolean) {
   override fun equals(other: Any?): Boolean = other is ScrollStateCommand && other.id == id && other.value == value && other.animated == animated
   override fun hashCode(): Int = id
@@ -351,6 +352,7 @@ public class ScrollStateWire(public val initial: Int, public val command: Scroll
   override fun toString(): String = "ScrollStateWire($initial, $command, state=$stateId)"
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object ScrollStateWireCodec : JsonCodec<ScrollStateWire>("dev.keliver.compose.ScrollState") {
   override fun harmless(): ScrollStateWire = ScrollStateWire(0, null)
 
@@ -373,6 +375,7 @@ public object ScrollStateWireCodec : JsonCodec<ScrollStateWire>("dev.keliver.com
 }
 
 /** The editor and the host read the initial offset of a guest [ScrollState] by this codec (its commands are not editable). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object ScrollStateCodec : JsonCodec<ScrollState>("dev.keliver.compose.ScrollState") {
   override fun harmless(): ScrollState = ScrollState(0)
 

@@ -106,6 +106,7 @@ public class PerFrameForm(
   /** Decodes the form for evaluation; throws [PerFrameFormException] for anything version 1 does not define. */
   public fun compile(): CompiledPerFrameForm = decode(json)
 
+  @KeliverGeneratedApi
   public object Codec : JsonCodec<PerFrameForm>("dev.keliver.compose.wire.PerFrameForm") {
     override fun toJson(value: PerFrameForm): JsonElement = value.json
     override fun fromJson(json: JsonElement): PerFrameForm = PerFrameForm(json)
@@ -299,6 +300,7 @@ public sealed class PerFrameComponent {
 }
 
 /** A decoded form: what a host evaluates each frame. */
+@KeliverGeneratedApi
 public class CompiledPerFrameForm(
   /** An animated input, or null (a remote input: [remote]; a constant form: both null). */
   public val input: PerFrameInput?,

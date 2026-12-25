@@ -44,15 +44,6 @@ public abstract class GuestProtocolAdapter(
   public abstract val json: Json
 
   /**
-   * Whether the host supports the detach parameter on
-   * [dev.keliver.protocol.ChildrenChange.Remove].
-   *
-   * TODO Remove when minimum-supported host version is 0.17 or higher.
-   */
-  @RedwoodCodegenApi
-  protected val hostSupportsRemoveDetach: Boolean = hostVersion >= RedwoodVersion("0.17.0-SNAPSHOT")
-
-  /**
    * The provider of factories of widgets which record property changes and whose children changes
    * are also recorded. You **must** attach returned widgets to [root] or the children of a widget
    * in the tree beneath [root] in order for it to be tracked.

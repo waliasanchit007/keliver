@@ -98,6 +98,7 @@ private object Rectangle : Shape() {
 
 @Stable public val RectangleShape: Shape = Rectangle
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object ShapeCodec : JsonCodec<Shape>("dev.keliver.compose.Shape") {
   override fun harmless(): Shape = RectangleShape
   override fun toJson(value: Shape): JsonElement = when (value) {

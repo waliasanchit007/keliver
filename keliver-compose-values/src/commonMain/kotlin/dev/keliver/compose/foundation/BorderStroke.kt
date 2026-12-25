@@ -89,6 +89,7 @@ public class BorderStroke private constructor(
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object BorderStrokeCodec : JsonCodec<BorderStroke>("dev.keliver.compose.BorderStroke") {
   /** A transparent border: width 0 alone would still draw Compose's hairline. */
   override fun harmless(): BorderStroke = BorderStroke(Dp(0f), Color.Transparent)

@@ -37,5 +37,11 @@ kotlin {
         implementation projects.keliverUiBasicTesting
       }
     }
+    jvmTest {
+      // Thousands of sessions: too long for a browser test's time limit.
+      if (rootProject.hasProperty('keliverWithTestApp')) {
+        kotlin.srcDir('src/appsJvmTest/kotlin')
+      }
+    }
   }
 }

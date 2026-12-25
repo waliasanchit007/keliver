@@ -59,6 +59,7 @@ import kotlinx.serialization.json.floatOrNull
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @JsonIgnoreUnknownKeys // Whatever Json reads it: a released app cannot be patched, and a later line may add a key.
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public data class RemoteCommand(
   val seq: Int,
   val member: Int,

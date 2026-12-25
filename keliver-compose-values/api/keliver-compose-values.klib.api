@@ -592,14 +592,33 @@ final class <#A: kotlin/Any?, #B: dev.keliver.compose.animation.core/AnimationVe
 }
 
 final class <#A: kotlin/Any?, #B: dev.keliver.compose.animation.core/AnimationVector> dev.keliver.compose.animation.core/AnimationResult { // dev.keliver.compose.animation.core/AnimationResult|null[0]
-    constructor <init>(#A, dev.keliver.compose.animation.core/AnimationEndReason) // dev.keliver.compose.animation.core/AnimationResult.<init>|<init>(1:0;dev.keliver.compose.animation.core.AnimationEndReason){}[0]
+    constructor <init>(dev.keliver.compose.animation.core/AnimationState<#A, #B>, dev.keliver.compose.animation.core/AnimationEndReason) // dev.keliver.compose.animation.core/AnimationResult.<init>|<init>(dev.keliver.compose.animation.core.AnimationState<1:0,1:1>;dev.keliver.compose.animation.core.AnimationEndReason){}[0]
 
     final val endReason // dev.keliver.compose.animation.core/AnimationResult.endReason|{}endReason[0]
         final fun <get-endReason>(): dev.keliver.compose.animation.core/AnimationEndReason // dev.keliver.compose.animation.core/AnimationResult.endReason.<get-endReason>|<get-endReason>(){}[0]
-    final val endValue // dev.keliver.compose.animation.core/AnimationResult.endValue|{}endValue[0]
-        final fun <get-endValue>(): #A // dev.keliver.compose.animation.core/AnimationResult.endValue.<get-endValue>|<get-endValue>(){}[0]
+    final val endState // dev.keliver.compose.animation.core/AnimationResult.endState|{}endState[0]
+        final fun <get-endState>(): dev.keliver.compose.animation.core/AnimationState<#A, #B> // dev.keliver.compose.animation.core/AnimationResult.endState.<get-endState>|<get-endState>(){}[0]
 
     final fun toString(): kotlin/String // dev.keliver.compose.animation.core/AnimationResult.toString|toString(){}[0]
+}
+
+final class <#A: kotlin/Any?, #B: dev.keliver.compose.animation.core/AnimationVector> dev.keliver.compose.animation.core/AnimationState : androidx.compose.runtime/State<#A> { // dev.keliver.compose.animation.core/AnimationState|null[0]
+    final val finishedTimeNanos // dev.keliver.compose.animation.core/AnimationState.finishedTimeNanos|{}finishedTimeNanos[0]
+        final fun <get-finishedTimeNanos>(): kotlin/Long // dev.keliver.compose.animation.core/AnimationState.finishedTimeNanos.<get-finishedTimeNanos>|<get-finishedTimeNanos>(){}[0]
+    final val isRunning // dev.keliver.compose.animation.core/AnimationState.isRunning|{}isRunning[0]
+        final fun <get-isRunning>(): kotlin/Boolean // dev.keliver.compose.animation.core/AnimationState.isRunning.<get-isRunning>|<get-isRunning>(){}[0]
+    final val lastFrameTimeNanos // dev.keliver.compose.animation.core/AnimationState.lastFrameTimeNanos|{}lastFrameTimeNanos[0]
+        final fun <get-lastFrameTimeNanos>(): kotlin/Long // dev.keliver.compose.animation.core/AnimationState.lastFrameTimeNanos.<get-lastFrameTimeNanos>|<get-lastFrameTimeNanos>(){}[0]
+    final val typeConverter // dev.keliver.compose.animation.core/AnimationState.typeConverter|{}typeConverter[0]
+        final fun <get-typeConverter>(): dev.keliver.compose.animation.core/TwoWayConverter<#A, #B> // dev.keliver.compose.animation.core/AnimationState.typeConverter.<get-typeConverter>|<get-typeConverter>(){}[0]
+    final val value // dev.keliver.compose.animation.core/AnimationState.value|{}value[0]
+        final fun <get-value>(): #A // dev.keliver.compose.animation.core/AnimationState.value.<get-value>|<get-value>(){}[0]
+    final val velocity // dev.keliver.compose.animation.core/AnimationState.velocity|{}velocity[0]
+        final fun <get-velocity>(): #A // dev.keliver.compose.animation.core/AnimationState.velocity.<get-velocity>|<get-velocity>(){}[0]
+    final val velocityVector // dev.keliver.compose.animation.core/AnimationState.velocityVector|{}velocityVector[0]
+        final fun <get-velocityVector>(): #B // dev.keliver.compose.animation.core/AnimationState.velocityVector.<get-velocityVector>|<get-velocityVector>(){}[0]
+
+    final fun toString(): kotlin/String // dev.keliver.compose.animation.core/AnimationState.toString|toString(){}[0]
 }
 
 final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/InfiniteRepeatableSpec : dev.keliver.compose.animation.core/AnimationSpec<#A> { // dev.keliver.compose.animation.core/InfiniteRepeatableSpec|null[0]
@@ -5688,6 +5707,7 @@ final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationResult$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationResult$stableprop|#static{}dev_keliver_compose_animation_core_AnimationResult$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationSpecWire$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationSpecWire$stableprop|#static{}dev_keliver_compose_animation_core_AnimationSpecWire$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationSpecWireCodec$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationSpecWireCodec$stableprop|#static{}dev_keliver_compose_animation_core_AnimationSpecWireCodec$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationState$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationState$stableprop|#static{}dev_keliver_compose_animation_core_AnimationState$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector$stableprop|#static{}dev_keliver_compose_animation_core_AnimationVector$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector1D$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector1D$stableprop|#static{}dev_keliver_compose_animation_core_AnimationVector1D$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector2D$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector2D$stableprop|#static{}dev_keliver_compose_animation_core_AnimationVector2D$stableprop[0]
@@ -6237,6 +6257,7 @@ final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationResult$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationResult$stableprop_getter|dev_keliver_compose_animation_core_AnimationResult$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationSpecWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationSpecWire$stableprop_getter|dev_keliver_compose_animation_core_AnimationSpecWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationSpecWireCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationSpecWireCodec$stableprop_getter|dev_keliver_compose_animation_core_AnimationSpecWireCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationState$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationState$stableprop_getter|dev_keliver_compose_animation_core_AnimationState$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector$stableprop_getter|dev_keliver_compose_animation_core_AnimationVector$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector1D$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector1D$stableprop_getter|dev_keliver_compose_animation_core_AnimationVector1D$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector2D$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector2D$stableprop_getter|dev_keliver_compose_animation_core_AnimationVector2D$stableprop_getter(){}[0]

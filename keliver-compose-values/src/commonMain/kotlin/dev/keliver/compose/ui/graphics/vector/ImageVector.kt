@@ -42,6 +42,7 @@ public class ImageVector(public val name: String) {
 @Composable
 public fun rememberVectorPainter(image: ImageVector): VectorPainter = remember(image) { VectorPainter.of(image) }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object ImageVectorCodec : JsonCodec<ImageVector>("dev.keliver.compose.ImageVector") {
   /** A name no icon group has: the host draws its placeholder and says so. */
   override fun harmless(): ImageVector = ImageVector("?unreadable")

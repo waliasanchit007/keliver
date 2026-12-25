@@ -47,6 +47,7 @@ public value class TextAlign internal constructor(public val value: Int) {
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object TextAlignCodec : JsonCodec<TextAlign>("dev.keliver.compose.TextAlign") {
   override fun harmless(): TextAlign = TextAlign.Start
   override fun toJson(value: TextAlign): JsonElement = JsonPrimitive(value.value)
@@ -71,6 +72,7 @@ public value class TextOverflow internal constructor(public val value: Int) {
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object TextOverflowCodec : JsonCodec<TextOverflow>("dev.keliver.compose.TextOverflow") {
   override fun harmless(): TextOverflow = TextOverflow.Clip
   override fun toJson(value: TextOverflow): JsonElement = JsonPrimitive(value.value)
@@ -95,6 +97,7 @@ public class TextDecoration internal constructor(public val mask: Int) {
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object TextDecorationCodec : JsonCodec<TextDecoration>("dev.keliver.compose.TextDecoration") {
   override fun harmless(): TextDecoration = TextDecoration.None
   override fun toJson(value: TextDecoration): JsonElement = JsonPrimitive(value.mask)

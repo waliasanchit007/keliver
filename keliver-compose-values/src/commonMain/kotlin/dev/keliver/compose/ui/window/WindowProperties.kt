@@ -96,7 +96,8 @@ public class PopupProperties internal constructor(
 public val HostDefaultPopupProperties: PopupProperties =
   PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true, clippingEnabled = true, hostDefault = true)
 
-public object DialogPropertiesCodec : JsonCodec<DialogProperties>("dev.keliver.compose.DialogProperties") {
+@KeliverGeneratedApi
+public object DialogPropertiesCodec: JsonCodec<DialogProperties>("dev.keliver.compose.DialogProperties") {
   override fun harmless(): DialogProperties = DialogProperties()
 
   override fun toJson(value: DialogProperties): JsonElement = flags(
@@ -111,7 +112,8 @@ public object DialogPropertiesCodec : JsonCodec<DialogProperties>("dev.keliver.c
   }
 }
 
-public object PopupPropertiesCodec : JsonCodec<PopupProperties>("dev.keliver.compose.PopupProperties") {
+@KeliverGeneratedApi
+public object PopupPropertiesCodec: JsonCodec<PopupProperties>("dev.keliver.compose.PopupProperties") {
   override fun harmless(): PopupProperties = PopupProperties()
 
   override fun toJson(value: PopupProperties): JsonElement = flags(

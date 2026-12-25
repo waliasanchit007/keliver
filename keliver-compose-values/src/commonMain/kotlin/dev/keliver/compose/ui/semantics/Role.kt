@@ -42,6 +42,7 @@ public value class Role internal constructor(public val value: Int) {
   }
 }
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object RoleCodec : JsonCodec<Role>("dev.keliver.compose.Role") {
   /** An int no role has: the host sets no role, so a screen reader says nothing it was not told. */
   override fun harmless(): Role = Role(-1)

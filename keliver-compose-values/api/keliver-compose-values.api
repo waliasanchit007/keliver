@@ -262,9 +262,9 @@ public final class dev/keliver/compose/animation/core/AnimationMismatches {
 
 public final class dev/keliver/compose/animation/core/AnimationResult {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/Object;Ldev/keliver/compose/animation/core/AnimationEndReason;)V
+	public fun <init> (Ldev/keliver/compose/animation/core/AnimationState;Ldev/keliver/compose/animation/core/AnimationEndReason;)V
 	public final fun getEndReason ()Ldev/keliver/compose/animation/core/AnimationEndReason;
-	public final fun getEndValue ()Ljava/lang/Object;
+	public final fun getEndState ()Ldev/keliver/compose/animation/core/AnimationState;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -318,6 +318,18 @@ public final class dev/keliver/compose/animation/core/AnimationSpecWireCodec : d
 	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/animation/core/AnimationSpecWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/animation/core/AnimationState : androidx/compose/runtime/State {
+	public static final field $stable I
+	public final fun getFinishedTimeNanos ()J
+	public final fun getLastFrameTimeNanos ()J
+	public final fun getTypeConverter ()Ldev/keliver/compose/animation/core/TwoWayConverter;
+	public fun getValue ()Ljava/lang/Object;
+	public final fun getVelocity ()Ljava/lang/Object;
+	public final fun getVelocityVector ()Ldev/keliver/compose/animation/core/AnimationVector;
+	public final fun isRunning ()Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract class dev/keliver/compose/animation/core/AnimationVector {

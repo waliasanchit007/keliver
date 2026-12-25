@@ -3495,82 +3495,37 @@ underlying stdlib-serializer codegen bug fixed (PR #64).
 
 ---
 
-### U14. `movableContentOf` reuse across different parents recreates nodes (2 quarantined ProtocolTest)
+### U14. `movableContentOf` moved to another parent ended the screen — FIXED in 0.5.0 (2 quarantined `ProtocolTest`s run again)
 
-**Symptom.** When `movableContentOf` content moves between *different* parent
-appliers (e.g. `Row` → `Column`), the moved widget is **recreated**
-(`Create` + `Remove(detach=false)`) instead of **moved**
-(`Remove(detach=true)` + re-`Add` of the same widget id). Two inherited Redwood
-tests in `dev.keliver.protocol.guest.ProtocolTest` assert the reuse path and
-fail: `movableContentSameRecomposition`, `multipleMovableContentButOnlyOneReused`.
-They are `@Ignore`-quarantined so CI stays green; see task #45.
+**Symptom.** When `movableContentOf` content moves to another parent in one recomposition (a `Row` on a wide window, a `Column` on a
+narrow one), the guest threw `Host v… does not support widget re-attach` while it applied the changes. An exception there ends the
+guest's composition, so the screen stopped. Two inherited Redwood tests in `dev.keliver.protocol.guest.ProtocolTest` assert the move and
+failed: `movableContentSameRecomposition`, `multipleMovableContentButOnlyOneReused`. They were ignored from 2026-05-31 until this fix.
 
-**First surfaced 2026-05-31**, when CI first actually executed the gated
-`-PkeliverWithTestApp` suite — the cloud runner never ran it (Actions billing),
-so the self-hosted-runner shift is what exposed it. Reproduces deterministically.
+**Cause: a version check that could never pass.** Redwood added the move to its protocol (`Remove(detach = true)`, then `Add` with the
+same id) in its version 0.17, and a guest refused to send it to a host older than that. Keliver kept the check and started its own version
+numbers at 0.1, so every Keliver host (0.4.1, 0.5.0) reported a version "older than 0.17" and was refused, although every one of them has the
+receiving half. The guest threw at the re-`Add`, before it marked the `Remove` as a detach: that is why a failed run's changes held only
+`Remove(detach = false)` and no `Add`.
 
-**Verified 2026-06-07** by un-quarantining both tests and running
-`./gradlew :keliver-protocol-guest:jvmTest -PkeliverWithTestApp --tests '*ProtocolTest'`
-(8 tests, 2 fail, deterministic). The captured wire for
-`multipleMovableContentButOnlyOneReused` is three `Remove(detach=false)` and
-*nothing else*, where the contract expects
-`Remove(false), Remove(detach=true), Remove(false), Add(sameId)` — i.e. every
-removal is a destroy and the surviving node is never re-attached. The reuse path
-never fires. The 6 other `ProtocolTest` cases pass, including
-`movableContentMultipleRecompositions` (which correctly expects `detach=false`).
+**What this entry said before, and why it was wrong.** From 2026-06-07 it blamed the Compose toolchain ("the runtime hands the adapter a
+freshly created node"), rated the bug low to moderate ("the UI still renders") and waited for a Compose upgrade. The upgrades of 2026-11-10
+(CMP 1.11.1) and 2026-12-16 (CMP 1.12.2) changed nothing. Both runs recorded the changes that were missing, and neither recorded the
+exception behind them.
 
-**Root cause: toolchain-version coupling, NOT a keliver code defect.** Three
-independent facts pin this down:
+**Fix.** The check is gone from both guest adapters (the JVM's and the JavaScript one that ships), with `hostSupportsRemoveDetach`. The
+moved widgets keep their ids, and what they remember stays with them. Tests: the two `ProtocolTest`s; the JavaScript adapter against the JVM's
+(`FastGuestProtocolAdapterTest.consistentWithDefaultGuestProtocolAdapterForAMovedWidget`); and through the generated widgets and renderers,
+`MovableContentTest`. State the HOST keeps for a moved widget (a scroll in progress, an animation) starts again in its new parent.
 
-1. The *identical* inherited tests are **enabled and passing on upstream
-   cashapp/redwood trunk** (added by [PR #2510](https://github.com/cashapp/redwood/pull/2510),
-   Jake Wharton's `detach` design, closing #1902). Same test, same protocol code,
-   different toolchain → different result. So it is not the test or the protocol
-   that is wrong.
-2. keliver's `NodeApplier` and `DefaultGuestProtocolAdapter` are upstream-
-   unchanged. An `Applier` only *executes* the ops the compose runtime emits — it
-   cannot turn a runtime `Create` back into a reuse. The divergence is therefore
-   *upstream of the Applier* (runtime/compiler), and **no Applier-side edit can
-   fix it** (an Applier audit against the contract found nothing to change).
-3. CMP 1.8.2 == androidx Compose 1.8.2 (JetBrains' fork carries platform patches,
-   not movable-content semantics). The genuine movable-content reuse fixes landed
-   in compose-runtime **1.9.x / 1.10.x** — *after* the pinned 1.8.2.
+**Two more causes, found in review and fixed with it.** Each made the host reject the update or move the wrong widget:
+- Two siblings that Compose removes in one call were written in reverse, so when only one of them moved, the other's id was kept.
+- When a `key(…)` row goes, others beside it stay, and movable content leaves it, Compose removes the row first and takes the content out
+  of it afterwards. The host has forgotten the row by then. The guest now sends such a change before the row's remove.
 
-Mechanically: `DefaultGuestProtocolAdapter.appendAdd` upgrades a prior `Remove`
-to `detach=true` only when the re-added child is the *same* `ProtocolWidget`
-instance (`removeIndex` set); on this toolchain the runtime hands it a freshly
-created node, so that signal never fires.
-
-**Severity: low-to-moderate.** The UI still renders; the only loss is node
-*identity* (and any host-side widget state bound to it — scroll offset, animation)
-on `movableContentOf` moves between *different* parents in a *single*
-recomposition. Multi-recomposition moves (content fully leaves the tree and
-returns) already recreate by design and pass.
-
-**Decision: keep quarantined; defer the fix to the next compose-toolchain bump.**
-The fix is a compose toolchain carrying the post-1.8.2 reuse fixes, which cascades
-into a Kotlin bump (Compose 1.9.x wants Kotlin 2.3.x) that the published `0.1.x`
-line — pinned around Kotlin 2.2.0 / KSP 2.2.0-2.0.2 / Zipline 1.26.0 for stability
-— deliberately avoids. Spending that churn to recover node identity on one rare
-UI pattern is not worth destabilizing the released line.
-
-**Tripwire.** Whenever keliver next bumps Kotlin/compose (for any reason), re-run
-the recipe above and drop the two `@Ignore`s if they pass — the toolchain cost is
-then already amortized. Tracked as task #45.
-
-**Re-run 2026-11-10 on the Kotlin 2.4.20 / CMP 1.11.1 upgrade (#222): still
-fails, identically.** The tripwire fired and disproved the toolchain theory above:
-with the post-1.8.2 runtime both tests fail as before, every removal a
-`Remove(detach=false)` and no re-`Add`. So a newer Compose runtime does **not** fix
-this. **The quarantine stays and the root cause is open again**; point 3 above and
-the "defer to the next compose-toolchain bump" decision no longer hold.
-
-**Re-run 2026-12-16 (C12 prep, main `a2436bd46`, Kotlin 2.4.21 / CMP 1.12.2): still
-fails, identically.** Both `@Ignore`s removed locally (not committed) and
-`:keliver-protocol-guest:jvmTest -PkeliverWithTestApp --tests '*ProtocolTest'` run: 8 tests,
-2 failed (the same two), every `Remove` `detach=false`, no re-`Add`. Output in
-[`docs/superpowers/evidence/c2-c12/c2-api-diff-2026-12-16.md`](superpowers/evidence/c2-c12/c2-api-diff-2026-12-16.md).
-The quarantine stays; the candidate repeats the run.
+`RandomMovesTest` (keliver-testing) found the second: 3000 fixed sessions of random moves, inserts and removes, where the host's tree must be
+plain Compose's after every frame and no id may leak. In 9 of them Compose's own runtime (1.12.2) throws an internal error with a plain tree,
+without Keliver.
 
 **Owner.** Keliver.
 
@@ -3813,6 +3768,8 @@ last index (a viewport of exactly 3 pages, or 16 rows or 16 cells in a grid; any
 **Fix (`LazyDsl.kt`, `LazyWindow`):** `onViewport` counts a report the loaded window does not cover (`uncoveredReports`, snapshot state), and `update` reads it, so exactly such a report recomposes the list and `loadRange` then loads what is shown. A covered
 report recomposes nothing (`FirstViewportReportTest.aCoveredReportSendsNoBatch`: a five-row list sends one batch), and only `onViewport` bumps the count, never `update`, so it cannot loop. No API changed (`apiCheck` is clean).
 The prototype's copy (`keliver-compose-gatea-compose`'s `LazyDsl.kt`, never on Maven Central) had the bug too; MS4-40 S5 deleted it.
+**Since 2026-12-24** the count is `LazyWindow.reports`: it also counts a report of another viewport, and it is the window's only snapshot state. The strategy's own fields are plain, so one row of scrolling is one pass and one new row (`LazyWindowScrollTest`);
+before, the strategy wrote state while the list composed and each step composed the list four times.
 
 **The Android harness** (`CorpusGoldenAndroidTest`) also changed, and is not the proof: it tells the guest its density and theme once, in the first composition (the theme snapshot is read from a first frame, the guest is created after it, the configuration is never set again), and a picture settles
 only when no event reached the guest and the guest sent no batch in the round; a row that hits the settle cap fails as "not settled". **Not yet confirmed on a device:** the dispatch of `corpus-golden.yml` on the PR's branch must show both pagers equal.

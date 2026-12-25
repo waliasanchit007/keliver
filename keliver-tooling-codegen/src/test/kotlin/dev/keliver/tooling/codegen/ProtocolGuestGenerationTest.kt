@@ -18,6 +18,7 @@ package dev.keliver.tooling.codegen
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.doesNotContain
+import assertk.assertions.isGreaterThan
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -88,6 +89,41 @@ class ProtocolGuestGenerationTest {
     val fileSpec = generateProtocolModifierSerializers(schema, schema)!!
     assertThat(fileSpec.toString()).contains("import kotlinx.serialization.builtins.serializer")
     assertThat(fileSpec.toString()).contains("Duration.serializer()")
+  }
+
+  object OrderScope
+
+  @Schema(
+    [
+      OrderNode::class,
+      RareModifier::class,
+      CommonModifier::class,
+    ],
+  )
+  interface OrderSchema
+
+  @Widget(1)
+  data class OrderNode(
+    @Property(1) val label: String,
+  )
+
+  @Modifier(40, OrderScope::class)
+  data class RareModifier(
+    val value: Int,
+  )
+
+  @Modifier(1, OrderScope::class)
+  data class CommonModifier(
+    val value: Int,
+  )
+
+  /** Every element a guest sends walks these checks: the first modifiers a schema got (the common ones) come first, wherever they are declared. */
+  @Test fun `modifier checks are in tag order`() {
+    val factory = generateProtocolWidgetSystemFactory(parseTestSchema(OrderSchema::class)).toString()
+    val common = factory.indexOf("CommonModifier ->")
+    val rare = factory.indexOf("RareModifier ->")
+    assertThat(common).isGreaterThan(-1)
+    assertThat(rare).isGreaterThan(common)
   }
 
   // --- U10: user @Serializable type modifiers keep the companion serializer ---

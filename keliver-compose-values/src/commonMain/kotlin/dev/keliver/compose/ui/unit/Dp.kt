@@ -89,6 +89,7 @@ public inline fun Dp.takeOrElse(block: () -> Dp): Dp = if (isSpecified) this els
 /** Compose's float interpolation (`androidx.compose.ui.util.lerp`): exact at both ends. */
 internal fun lerp(start: Float, stop: Float, fraction: Float): Float = (1 - fraction) * start + fraction * stop
 
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object DpCodec : JsonCodec<Dp>("dev.keliver.compose.Dp") {
   override fun harmless(): Dp = Dp(0f)
   override fun toJson(value: Dp): JsonElement = floatOrUnspecified(value.value)

@@ -68,6 +68,10 @@ kotlin {
         implementation libs.kotlinx.coroutines.test
       }
     }
+    // The inspector writes a document's values with the guest's codecs (EditorComposeValues.kt).
+    configureEach {
+      languageSettings.optIn('dev.keliver.compose.wire.KeliverGeneratedApi')
+    }
   }
 }
 

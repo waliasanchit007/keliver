@@ -21,6 +21,7 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.core.modifier.GenClickable1
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChangesSink
 import dev.keliver.protocol.ChildrenTag
@@ -180,6 +181,7 @@ internal class ProfileAdapter(
     if (timeCalls) stats.propertyMs += now() - start
   }
 
+  @OptIn(KeliverGeneratedApi::class)
   private fun <T> encodeDirect(serializer: KSerializer<T>, value: T): dynamic = when {
     value is String -> value
     value is Int -> value
@@ -285,7 +287,6 @@ internal class ProfileAdapter(
     val childId = child.id.value
     val knownId = widgets.has(childId)
     if (child.removeIndex != INVALID_INDEX) {
-      check(hostSupportsRemoveDetach) { "Host v$hostVersion does not support widget re-attach" }
       check(knownId) { "Attempted to re-attach unknown widget with ID $childId" }
       removed.delete(childId)
 
