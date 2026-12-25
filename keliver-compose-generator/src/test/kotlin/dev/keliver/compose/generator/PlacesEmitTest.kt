@@ -64,7 +64,7 @@ class PlacesEmitTest {
   @Test fun guestAndHostCountTheSameSlots() {
     val groups = listOf("keliver-compose-core", "keliver-compose-material3-overlays", "keliver-compose-material3-pickers", "keliver-compose-coil")
     val counted = groups.associateWith { group ->
-      val guest = generated("$group-compose").flatMap { Regex("placeSlot\\(\"[A-Za-z0-9.]*\\.([A-Za-z0-9]+)\"").findAll(it).map { m -> m.groupValues[1] }.toList() }
+      val guest = generated("$group-compose").flatMap { Regex("placeSlot(?:In)?\\(\"[A-Za-z0-9.]*\\.([A-Za-z0-9]+)\"").findAll(it).map { m -> m.groupValues[1] }.toList() }
       // Distinct by renderer: a renderer that draws a slot in one of two branches (TooltipBox) names it twice.
       val host = generated("$group-composeui").flatMap { Regex("this@(\\w+)\\.(\\w+)\\.RenderPlace\\(").findAll(it).map { m -> m.groupValues[1] to m.groupValues[2] }.toList() }
         .distinct().map { it.second }

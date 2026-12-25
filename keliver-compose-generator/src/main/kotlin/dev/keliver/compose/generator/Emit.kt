@@ -709,7 +709,8 @@ class Emitter(
           val body = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
           // Design §51: a place's lambda is made once for the content, so it may capture only that and what the stub remembers with no
           // key (`…Values`, `…Measurement`).
-          append(if (place != null) "    $n = dev.keliver.compose.wire.placeSlot(\"$place\", $n) { f -> $body },\n" else "    $n = { $body },\n")
+          val placeSlot = "dev.keliver.compose.wire.placeSlot${if (childScope(c.param.type) != null) "In" else ""}"
+          append(if (place != null) "    $n = $placeSlot(\"$place\", $n) { f -> $body },\n" else "    $n = { $body },\n")
           if (c.present) append("    ${n}Present = $n != null,\n")
           if (c.slotArg == SlotArg.PADDING) {
             append("    ${n}Padding = ${n}Values.handle,\n")

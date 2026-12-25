@@ -132,7 +132,10 @@ class PlacesTest {
     setContent { MaterialTheme { Column { host.root.Render(null) } } }
     for (i in contents.indices) {
       shown = i
-      host.pump()
+      repeat(2) {
+        waitForIdle()
+        host.pump()
+      }
       waitForIdle()
       onAllNodesWithText("first").assertCountEquals(if (i == 0 || i == 3) 2 else 0)
       onAllNodesWithText("second").assertCountEquals(if (i == 1) 2 else 0)

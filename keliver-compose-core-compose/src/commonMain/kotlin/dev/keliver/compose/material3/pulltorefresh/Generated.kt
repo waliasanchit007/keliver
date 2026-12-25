@@ -32,8 +32,8 @@ public fun PullToRefreshBox(
     state = stateWire,
     stateReport = state::onHostReport,
     contentAlignment = contentAlignment,
-    indicator = dev.keliver.compose.wire.placeSlot("PullToRefreshBox.indicator", indicator) { f -> f(BoxScopeInstance) },
-    content = dev.keliver.compose.wire.placeSlot("PullToRefreshBox.content", content) { f -> f(BoxScopeInstance) },
+    indicator = dev.keliver.compose.wire.placeSlotIn("PullToRefreshBox.indicator", indicator) { f -> f(BoxScopeInstance) },
+    content = dev.keliver.compose.wire.placeSlotIn("PullToRefreshBox.content", content) { f -> f(BoxScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )

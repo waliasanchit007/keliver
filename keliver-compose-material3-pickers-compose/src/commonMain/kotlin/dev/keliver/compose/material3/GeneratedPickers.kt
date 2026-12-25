@@ -158,7 +158,7 @@ public fun DatePickerDialog(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.DatePickerColors(it) },
-    content = dev.keliver.compose.wire.placeSlot("DatePickerDialog.content", content) { f -> f(ColumnScopeInstancePickers) },
+    content = dev.keliver.compose.wire.placeSlotIn("DatePickerDialog.content", content) { f -> f(ColumnScopeInstancePickers) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -205,7 +205,7 @@ public fun TimePickerDialog(
     dismissButtonPresent = dismissButton != null,
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
-    content = dev.keliver.compose.wire.placeSlot("TimePickerDialog.content", content) { f -> f(ColumnScopeInstancePickers) },
+    content = dev.keliver.compose.wire.placeSlotIn("TimePickerDialog.content", content) { f -> f(ColumnScopeInstancePickers) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )

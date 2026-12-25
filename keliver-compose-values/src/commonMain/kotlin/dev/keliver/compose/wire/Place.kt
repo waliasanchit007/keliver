@@ -222,39 +222,71 @@ public fun placeIn(here: Composer): Place = here.consume(LocalPlace)
 @KeliverGeneratedApi
 public inline fun <F> placeSlot(slot: String, content: F, crossinline call: @Composable (F & Any) -> Unit): @Composable () -> Unit {
   val parent = LocalPlace.current
-  return remember(parent) { PlacedSlot<F>(parent, slot) }.showing(content, call)
+  return remember(parent) { PlacedSlot<F, @Composable () -> Unit>(parent, slot, EmptySlot) }.showing(content, call)
 }
 
-/** What [placeSlot] remembers: the slot's place, which outlives a change of its content, and the lambda made for the content it has. */
+/** [placeSlot], for a slot whose content is called in a scope (a Card's `ColumnScope`): the node's children lambda takes the schema's marker. */
+@Composable
+@KeliverGeneratedApi
+public inline fun <F> placeSlotIn(slot: String, content: F, crossinline call: @Composable (F & Any) -> Unit): @Composable (Any?) -> Unit {
+  val parent = LocalPlace.current
+  return remember(parent) { PlacedSlot<F, @Composable (Any?) -> Unit>(parent, slot, EmptyScopedSlot) }.showingIn(content, call)
+}
+
+/**
+ * What [placeSlot] remembers: the slot's place, which outlives a change of its content, and [shown], the lambda made for the [content] it
+ * has ([empty] for none, which has no place either).
+ */
 @PublishedApi
-internal class PlacedSlot<F>(parent: Place, slot: String) {
-  @PublishedApi internal val provided: ProvidedValue<Place> = LocalPlace provides SlotPlace(parent, slot)
+internal class PlacedSlot<F, L>(private val parent: Place, private val slot: String, val empty: L) {
+  var content: F? = null
+  var shown: L = empty
+  private var provided: ProvidedValue<Place>? = null
 
-  @PublishedApi internal var content: F? = null
+  fun place(): ProvidedValue<Place> = provided ?: (LocalPlace provides SlotPlace(parent, slot)).also { provided = it }
+}
 
-  @PublishedApi internal var shown: @Composable () -> Unit = EmptySlot
+// Not composable functions: a lambda made in one is remembered by the composer and told of every call of the stub.
 
-  // Not a composable function: a lambda made in one is remembered by the composer, and told of every call of the stub.
-  inline fun showing(content: F, crossinline call: @Composable (F & Any) -> Unit): @Composable () -> Unit {
-    if (content !== this.content) {
-      this.content = content
-      shown = if (content == null) {
-        EmptySlot
-      } else {
-        {
-          currentComposer.startProvider(provided)
-          call(content)
-          currentComposer.endProvider()
-        }
+@PublishedApi
+internal inline fun <F> PlacedSlot<F, @Composable () -> Unit>.showing(content: F, crossinline call: @Composable (F & Any) -> Unit): @Composable () -> Unit {
+  if (content !== this.content) {
+    this.content = content
+    shown = if (content == null) {
+      empty
+    } else {
+      {
+        currentComposer.startProvider(place())
+        call(content)
+        currentComposer.endProvider()
       }
     }
-    return shown
   }
+  return shown
 }
 
-/** An optional slot that was given no content. */
+@PublishedApi
+internal inline fun <F> PlacedSlot<F, @Composable (Any?) -> Unit>.showingIn(content: F, crossinline call: @Composable (F & Any) -> Unit): @Composable (Any?) -> Unit {
+  if (content !== this.content) {
+    this.content = content
+    shown = if (content == null) {
+      empty
+    } else {
+      { _ ->
+        currentComposer.startProvider(place())
+        call(content)
+        currentComposer.endProvider()
+      }
+    }
+  }
+  return shown
+}
+
 @PublishedApi
 internal val EmptySlot: @Composable () -> Unit = {}
+
+@PublishedApi
+internal val EmptyScopedSlot: @Composable (Any?) -> Unit = {}
 
 /*
  * What a generated stub sends for a value that may be from another place. Each is the value itself when it is not such a value, or is

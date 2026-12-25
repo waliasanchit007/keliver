@@ -62,7 +62,7 @@ public fun ModalBottomSheet(
     tonalElevation = tonalElevation,
     scrimColor = if (scrimColor == default_scrimColor) null else scrimColor.atThisPlace(here),
     contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets(),
-    content = dev.keliver.compose.wire.placeSlot("ModalBottomSheet.content", content) { f -> f(ColumnScopeInstanceOverlays) },
+    content = dev.keliver.compose.wire.placeSlotIn("ModalBottomSheet.content", content) { f -> f(ColumnScopeInstanceOverlays) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -118,7 +118,7 @@ public fun BottomSheetScaffold(
   androidx.compose.runtime.SideEffect { contentValues.settle() }
   val here = androidx.compose.runtime.currentComposer
   GenBottomSheetScaffold1(
-    sheetContent = dev.keliver.compose.wire.placeSlot("BottomSheetScaffold.sheetContent", sheetContent) { f -> f(ColumnScopeInstanceOverlays) },
+    sheetContent = dev.keliver.compose.wire.placeSlotIn("BottomSheetScaffold.sheetContent", sheetContent) { f -> f(ColumnScopeInstanceOverlays) },
     sheetPeekHeight = if (sheetPeekHeight == default_sheetPeekHeight) null else sheetPeekHeight,
     sheetMaxWidth = if (sheetMaxWidth == default_sheetMaxWidth) null else sheetMaxWidth,
     sheetShape = if (sheetShape == default_sheetShape) null else sheetShape.atThisPlace(here),
@@ -281,7 +281,7 @@ public fun DropdownMenu(
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     border = border?.atThisPlace(here),
-    content = dev.keliver.compose.wire.placeSlot("DropdownMenu.content", content) { f -> f(ColumnScopeInstanceOverlays) },
+    content = dev.keliver.compose.wire.placeSlotIn("DropdownMenu.content", content) { f -> f(ColumnScopeInstanceOverlays) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -363,7 +363,7 @@ public fun SearchBar(
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = dev.keliver.compose.wire.placeSlot("SearchBar.content", content) { f -> f(ColumnScopeInstanceOverlays) },
+    content = dev.keliver.compose.wire.placeSlotIn("SearchBar.content", content) { f -> f(ColumnScopeInstanceOverlays) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -408,7 +408,7 @@ public fun DockedSearchBar(
     shape = if (shape == default_shape) null else shape.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
-    content = dev.keliver.compose.wire.placeSlot("DockedSearchBar.content", content) { f -> f(ColumnScopeInstanceOverlays) },
+    content = dev.keliver.compose.wire.placeSlotIn("DockedSearchBar.content", content) { f -> f(ColumnScopeInstanceOverlays) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -445,7 +445,7 @@ public fun TooltipBox(
   val stateWire = state.remote.bind()
   GenTooltipBox1(
     positionProvider = positionProvider,
-    tooltip = dev.keliver.compose.wire.placeSlot("TooltipBox.tooltip", tooltip) { f -> f(TooltipScopeInstanceOverlays) },
+    tooltip = dev.keliver.compose.wire.placeSlotIn("TooltipBox.tooltip", tooltip) { f -> f(TooltipScopeInstanceOverlays) },
     state = stateWire,
     stateReport = state::onHostReport,
     onDismissRequest = onDismissRequest,
@@ -550,7 +550,7 @@ public fun ExposedDropdownMenuBox(
   GenExposedDropdownMenuBox1(
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    content = dev.keliver.compose.wire.placeSlot("ExposedDropdownMenuBox.content", content) { f -> f(ExposedDropdownMenuBoxScopeInstance) },
+    content = dev.keliver.compose.wire.placeSlotIn("ExposedDropdownMenuBox.content", content) { f -> f(ExposedDropdownMenuBoxScopeInstance) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -611,7 +611,7 @@ public interface ExposedDropdownMenuBoxScope {
       tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
       shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
       border = border?.atThisPlace(here),
-      content = dev.keliver.compose.wire.placeSlot("ExposedDropdownMenu.content", content) { f -> f(ColumnScopeInstanceOverlays) },
+      content = dev.keliver.compose.wire.placeSlotIn("ExposedDropdownMenu.content", content) { f -> f(ColumnScopeInstanceOverlays) },
       modifierEvent = split.events,
       modifier = split.modifier,
     )

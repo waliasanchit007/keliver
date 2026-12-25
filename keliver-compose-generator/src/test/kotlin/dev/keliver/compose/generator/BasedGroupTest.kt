@@ -48,7 +48,7 @@ class BasedGroupTest {
   /** The base's `<Scope>Instance` is internal to core: the group implements the base's scope in a file-private object of its own. */
   @Test fun aSlotsScopeIsAFilePrivateObjectNamedWithTheGroupsSuffix() {
     assertTrue("private object ColumnScopeInstancePickers : dev.keliver.compose.foundation.layout.ColumnScope" in pickers, pickers)
-    assertTrue("ColumnScopeInstancePickers.content()" in pickers)
+    assertTrue("{ f -> f(ColumnScopeInstancePickers) }" in pickers)
     assertFalse("import dev.keliver.compose.foundation.layout.ColumnScopeInstance" in pickers)
   }
 
