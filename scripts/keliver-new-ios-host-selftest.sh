@@ -924,7 +924,7 @@ MV="${KF%/*}/MainViewController.kt"
 # HostHttp level 3, as in the Android host: how far a request is, for a guest that asks, and a held app's waits for its gate.
 [ -n "$PH" ] && grep -q '^    listener.reporting { counter -> guestExchange(request, counter) }$' "${KF%/*}/IosHttp.kt" \
   && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \
-  && grep -q '^    "keliver.hostHttp@3",$' "${KF%/*}/HostFeatures.kt" \
+  && grep -q '^    "keliver.hostHttp@3",$' "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
   && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/UrlSessionHostHttpProgressTest.kt" ] \
   && ! grep -rq 'executeWithProgress\|hostHttp@3' "$H/src" \
   && ok "HTTP progress: an app on 0.5.0 gets HostHttp level 3 in its iOS host, through a held app's gate too, and its test; the 0.4 line has none of it" \
