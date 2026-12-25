@@ -2158,6 +2158,12 @@ newer and goes first. The generator's `contentBack` list (`core.json`: the modal
 first composition has its own back first, because Material's handler comes after the content. It is not a window: its focus, its keyboard and what it saves are the screen's. `PermanentDrawerSheet` has no back of its
 own, so a handler inside it is one of the screen's, as before.
 
+Content that is not on show takes no back there (`ContentBack` asks what a window asks before it opens). And where a host goes back on its own
+(`LocalHostBackDispatcher`, a retained stack), the entry must not allow it while such a widget is open or a handler in a drawer's sheet is
+enabled: the host's callback would be the newest and pop the screen under an open drawer. So the guest's `WindowBack` tells the screen
+around it (`KeliverOwnBackDispatcher`, which keliver-nav's entries provide). A collapsed search bar tells nothing: Compose does not compose
+its content.
+
 No lock line changed; the only new thing on the wire is that hidden event on these four widgets. Compared with native Compose in one source
 (`SharedStateTest`: the same screen and steps on both, then the values the screen reads and every text's place), through the back dispatcher
 (`WindowBackTest`) and with one guest after another in one container (`GuestReplacedTest`).

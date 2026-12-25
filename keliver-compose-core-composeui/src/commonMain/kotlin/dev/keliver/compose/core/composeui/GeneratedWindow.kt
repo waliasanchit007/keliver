@@ -125,13 +125,15 @@ internal fun WindowSlot(content: @Composable () -> Unit) {
 /**
  * The content of a widget that is no window but takes back itself (a drawer's sheet, an expanded search bar), called INSIDE its slot. As in
  * [WindowSlot]: the guest's handlers in there ([onBack], its `windowBack` event, null while none is enabled) are newer than the widget's
- * own, so they are asked first, and every back of the content goes to the guest (KNOWN_BUGS U90).
+ * own, so they are asked first, and every back of the content goes to the guest (KNOWN_BUGS U90). Content that is not on show takes none, as
+ * no window opens there ([windowsMayOpen]).
  */
 @Composable
 @RedwoodCodegenApi
 public fun ContentBack(onBack: (() -> Unit)?, content: @Composable () -> Unit) {
   val newest by rememberUpdatedState(onBack)
-  WindowBackHandler(enabled = onBack != null, onBack = remember { { newest?.invoke() } })
+  val may = windowsMayOpen()
+  WindowBackHandler(enabled = onBack != null && may, onBack = remember { { newest?.invoke() } })
   CompositionLocalProvider(LocalHostBackDispatcher provides null, LocalRevealBackDispatcher provides null, content = content)
 }
 

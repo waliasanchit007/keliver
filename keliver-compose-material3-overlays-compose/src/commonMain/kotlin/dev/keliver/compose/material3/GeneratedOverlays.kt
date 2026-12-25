@@ -309,7 +309,7 @@ public fun SearchBar(
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
-  val windowBack = dev.keliver.compose.internal.rememberContentBack { onExpandedChange(false) }
+  val windowBack = dev.keliver.compose.internal.rememberContentBack(expanded) { onExpandedChange(false) }
   val here = androidx.compose.runtime.currentComposer
   GenSearchBar1(
     inputField = dev.keliver.compose.wire.placeSlot("SearchBar.inputField", inputField) { f -> f() },
@@ -345,7 +345,7 @@ public fun DockedSearchBar(
   val default_colors = SearchBarDefaults.colors()
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
-  val windowBack = dev.keliver.compose.internal.rememberContentBack { onExpandedChange(false) }
+  val windowBack = dev.keliver.compose.internal.rememberContentBack(expanded) { onExpandedChange(false) }
   val here = androidx.compose.runtime.currentComposer
   GenDockedSearchBar1(
     inputField = dev.keliver.compose.wire.placeSlot("DockedSearchBar.inputField", inputField) { f -> f() },

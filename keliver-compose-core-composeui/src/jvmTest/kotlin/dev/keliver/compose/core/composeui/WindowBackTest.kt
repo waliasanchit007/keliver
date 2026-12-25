@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, ExperimentalKeliverNavApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, ExperimentalKeliverNavApi::class, KeliverFrameWidgetApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -58,6 +58,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventHandler
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -94,6 +96,8 @@ import dev.keliver.nav.rememberKeliverNavController
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.compose.LocalContentShown
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -191,11 +195,36 @@ class WindowBackTest {
     return log
   }
 
-  /** [late]: what the guest composes after a press does not reach the host before the next one. */
+  /** A host's own back on the dispatcher the platform's handlers are on, as Android's activity has it: the newest enabled one takes a press. */
+  private class PlatformBack : HostBackDispatcher {
+    lateinit var dispatcher: NavigationEventDispatcher
+
+    /** The presses that went to a callback added here. */
+    var taken = 0
+      private set
+
+    override fun onBackPressed() = error("no press is passed on in these tests")
+
+    override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
+      val handler = object : NavigationEventHandler<NavigationEventInfo>(NavigationEventInfo.None, isBackEnabled = true) {
+        override fun onBackCompleted() {
+          taken++
+          onBackPressedCallback.handleOnBackPressed()
+        }
+      }
+      dispatcher.addHandler(handler)
+      return object : Cancellable {
+        override fun cancel() = handler.remove()
+      }
+    }
+  }
+
+  /** [late]: what the guest composes after a press does not reach the host before the next one. [covered]: something else is on show over it. */
   private fun guestLog(
     count: Int,
     late: Boolean = false,
     hostBack: HostBackDispatcher? = null,
+    covered: () -> Boolean = { false },
     shown: (() -> Unit)? = null,
     screen: @Composable (MutableList<String>) -> Unit,
   ): List<String> {
@@ -227,7 +256,12 @@ class WindowBackTest {
       shown,
     ) {
       NativeBack { screenBack.press() }
-      CompositionLocalProvider(LocalHostBackDispatcher provides hostBack, LocalRevealBackDispatcher provides hostBack) { host.root.Render(null) }
+      if (hostBack is PlatformBack) hostBack.dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
+      CompositionLocalProvider(
+        LocalHostBackDispatcher provides hostBack,
+        LocalRevealBackDispatcher provides hostBack,
+        LocalContentShown provides !covered(),
+      ) { host.root.Render(null) }
     }
     host.close()
     return log
@@ -829,5 +863,96 @@ class WindowBackTest {
       assertEquals(listOf("leaves three", "leaves two", "dismiss", "screen"), log, "retention: ${retention != null}")
       assertEquals(0, screens.adds, "nothing in the window listens on the screen's dispatcher")
     }
+  }
+
+  // -- content that takes back itself, and the host's own back ----------------------------------------------------------------
+
+  /** Content that is not on show (a stored picture still covers it, or the app it replaces does) takes no back: the press is not meant for it. */
+  @Test fun coveredContentTakesNoBack() {
+    fun presses(count: Int, covered: State<Boolean>, shown: (() -> Unit)? = null) = guestLog(count, covered = { covered.value }, shown = shown) { log ->
+      // Closed: an open drawer has a back of its own, Material's.
+      GuestModalDrawer(open = false, { log += it }) { GuestInside(log) }
+    }
+    assertEquals(listOf("screen"), presses(1, mutableStateOf(true)), "covered")
+    val covered = mutableStateOf(true)
+    assertEquals(listOf("inner", "outer", "screen"), presses(3, covered) { covered.value = false }, "on show again")
+  }
+
+  /**
+   * A retained stack whose host goes back on its own, on the dispatcher the platform's handlers are on. The host adds its callback when the
+   * entry says it may go back, as the newest: so an entry must not say so while something in it that takes back itself is open, or while a
+   * handler in there is enabled. [content] is on the second screen, which has a handler of its own that turns off before the presses.
+   */
+  private fun hostGoesBack(count: Int, host: PlatformBack, content: @Composable (MutableList<String>) -> Unit): List<String> {
+    val before = mutableStateOf(true)
+    return guestLog(count, hostBack = host, shown = { before.value = false }) { log ->
+      val nav = rememberKeliverNavController("home")
+      // Once "home" has been on show: the host keeps only what was, and goes back to nothing else.
+      LaunchedEffect(Unit) { nav.navigate("detail") }
+      var left by remember { mutableStateOf(false) }
+      LaunchedEffect(nav.current) { if (nav.current == "home" && left) log += "home" else left = nav.current == "detail" }
+      KeliverNavHost(nav, KeliverNavRetention(HostFrame)) { route ->
+        if (route == "detail") {
+          GuestBackHandler(before.value) { log += "before" }
+          content(log)
+        }
+      }
+    }
+  }
+
+  @Test fun theHostGoesBackOnlyAfterADrawersSheetHasHadItsBacks() {
+    val host = PlatformBack()
+    val log = hostGoesBack(4, host) { log -> GuestModalDrawer(open = true, { log += it }) { GuestInside(log) } }
+    assertEquals(listOf("inner", "outer", "closed", "home"), log)
+    assertEquals(1, host.taken, "the last one, without the guest")
+  }
+
+  @Test fun theHostGoesBackOnlyAfterASearchBarHasHadItsBacks() {
+    val host = PlatformBack()
+    val log = hostGoesBack(4, host) { log ->
+      var expanded by remember { mutableStateOf(true) }
+      GuestSearchBar(
+        inputField = { GuestText("query") },
+        expanded = expanded,
+        onExpandedChange = {
+          log += "collapsed"
+          expanded = it
+        },
+      ) { GuestInside(log) }
+    }
+    assertEquals(listOf("inner", "outer", "collapsed", "home"), log)
+    assertEquals(1, host.taken, "the last one, without the guest")
+  }
+
+  /** A search bar in a drawer's sheet: the screen hears of it through the sheet. */
+  @Test fun theHostGoesBackOnlyAfterASearchBarInASheet() {
+    val host = PlatformBack()
+    val log = hostGoesBack(2, host) { log ->
+      GuestModalDrawer(open = false, { log += it }) {
+        var expanded by remember { mutableStateOf(true) }
+        GuestText("inside")
+        GuestDockedSearchBar(
+          inputField = { GuestText("query") },
+          expanded = expanded,
+          onExpandedChange = {
+            log += "collapsed"
+            expanded = it
+          },
+        ) { GuestText("results") }
+      }
+    }
+    assertEquals(listOf("collapsed", "home"), log)
+    assertEquals(1, host.taken, "the second one, without the guest")
+  }
+
+  /** Compose does not compose a collapsed search bar's content, the guest does: a handler in there does not cost the host its own back. */
+  @Test fun aCollapsedSearchBarsHandlerLeavesTheHostItsBack() {
+    val host = PlatformBack()
+    val log = hostGoesBack(1, host) { log ->
+      GuestText("inside")
+      GuestSearchBar(inputField = { GuestText("query") }, expanded = false, onExpandedChange = {}) { GuestBackHandler { log += "in the bar" } }
+    }
+    assertEquals(listOf("home"), log)
+    assertEquals(1, host.taken, "without the guest")
   }
 }

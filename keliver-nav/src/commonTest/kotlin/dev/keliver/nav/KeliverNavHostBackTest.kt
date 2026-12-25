@@ -21,13 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposeNode
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ExperimentalKeliverBackApi
+import dev.keliver.compose.KeliverOwnBackDispatcher
 import dev.keliver.compose.LocalBackHandlersEnabled
 import dev.keliver.compose.LocalOnBackPressedDispatcher
 import dev.keliver.ui.Cancellable
@@ -248,6 +251,55 @@ class KeliverNavHostBackTest {
       harness.root.dump(),
     )
     harness.close()
+  }
+
+  /** An open drawer, an expanded search bar: the host asks it first, so it is no handler of the screen's, and the host must not go back. */
+  @Test
+  fun contentThatTakesBackItselfTurnsHostBackOffForItsEntry() = runTest {
+    for (nested in listOf(false, true)) {
+      val harness = Harness(this)
+      val nav = KeliverNavController<Route>(Route.Home)
+      var taken = 0
+      val own = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+          taken++
+        }
+      }
+      val takesBack: @Composable () -> Unit = {
+        val screen = LocalOnBackPressedDispatcher.current as KeliverOwnBackDispatcher
+        DisposableEffect(screen) {
+          val told = screen.addOwnBack(own)
+          onDispose { told.cancel() }
+        }
+        Leaf("own")
+      }
+      harness.setContent {
+        KeliverNavHost(nav, KeliverNavRetention(RecordingHostFrame, 2)) { route ->
+          when {
+            route == Route.Home -> Leaf("home")
+            nested -> KeliverNavHost(remember { KeliverNavController<Route>(Route.Home) }, KeliverNavRetention(RecordingHostFrame, 2)) { takesBack() }
+            else -> takesBack()
+          }
+        }
+      }
+      nav.navigate(Route.Detail(1))
+      harness.settle()
+      val hostBack = { harness.stack.children.last().hostBack }
+      assertEquals(true, hostBack(), "nested: $nested")
+      val onBack = harness.stack.onBack
+      own.isEnabled = true
+      // The host went back before it heard of it: the press was the content's.
+      onBack("0")
+      harness.settle()
+      assertEquals(1, taken, "nested: $nested")
+      assertEquals(listOf(Route.Home, Route.Detail(1)), nav.backstack, "nested: $nested")
+      assertEquals(false, hostBack(), "nested: $nested")
+      assertEquals(false, own in harness.dispatcher.callbacks, "it is not the platform's to call; nested: $nested")
+      own.isEnabled = false
+      harness.settle()
+      assertEquals(true, hostBack(), "nested: $nested")
+      harness.close()
+    }
   }
 
   @Test
