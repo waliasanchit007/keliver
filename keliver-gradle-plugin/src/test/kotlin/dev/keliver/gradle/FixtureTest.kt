@@ -352,6 +352,13 @@ class FixtureTest {
     assertThat(ComposeManifest.manifestValue(manifest.readText())).isEqualTo("10@19,100@2,extras@1,values@1")
   }
 
+  /** The guest's enums are registered as its bundle starts, a private one too, and dead-code elimination leaves that in a PRODUCTION compile. */
+  @Test fun aProductionBundleRegistersTheGuestsEnums() {
+    fixtureGradleRunner(composeFixture, "clean", ":compileProductionExecutableKotlinJsZipline").build()
+    val js = composeFixture.resolve("build/compileSync/js/main/productionExecutable").walk().filter { it.extension == "js" }
+    assertThat(js.count { "('example.guest.Tab', " in it.readText() }).isEqualTo(1)
+  }
+
   /** Review low 1: the fork's plugin ID (`dev.keliver.zipline`, what adopters apply) wires the metadata too. */
   @Test fun theForksPluginIdWiresTheManifestToo() {
     assertThat(composeValueAfter("-PziplineId=dev.keliver.zipline")).isEqualTo("10@19,100@2,extras@1,values@1")

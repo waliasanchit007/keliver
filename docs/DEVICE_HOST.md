@@ -1440,10 +1440,14 @@ their state by their order. The scaffolded host does both.
 **What is not saved, and how you learn of it** (`adb logcat -s KeliverHost`; your own host overrides `EventListener.guestStateNotSaved` and
 `guestStateNotRestored`):
 
-- A value with no `Saver`: an **enum**, or a class of the app's own. A native app's `Bundle` saves an enum (and a `Parcelable`) by its class's name; a guest
-  cannot find a class by its name. Write Compose's own `Saver`: `rememberSaveable(stateSaver = Saver({ it.name }, { Tab.valueOf(it) })) {
-  mutableStateOf(Tab.Home) }`. Every other value on the screen is saved. The guest's log says so once for each type as the screen first
-  appears, with this line to write, and the host's log again at a save. Both name the type (`Tab`), never a value.
+- A class of the app's own with no `Saver` (Compose on Android refuses it too, unless it is `Parcelable` or `Serializable`). Write
+  Compose's own `Saver`: `rememberSaveable(stateSaver = listSaver({ listOf(it.from) }, { Filter(it[0]) })) { mutableStateOf(Filter(1)) }`.
+  Every other value on the screen is saved. The guest's log says so once for each type as the screen first appears, with the line to
+  write, and the host's log again at a save. Both name the type (`Filter`), never a value.
+- An **enum** comes back with no `Saver`, alone or in a list, set, map or `Pair`, as on Android: `dev.keliver.compose-manifest`, which every
+  guest applies, compiles the module with a small compiler plugin that registers its enum classes, private ones too, and those of other
+  modules that it names. Two cases still need a `Saver`, and the same log says so: an enum of another module of yours that the
+  bundle's module never names (or apply the plugin to that module), and an app on another Kotlin release than Keliver's (the build warns).
 - A stack whose routes are not `@Serializable` (Navigation needs the same): it starts at its start route. The guest's log says so.
 - More than **128 KB** of one content: nothing of it is saved. Android passes an activity's whole saved state through a buffer of 1 MB
   that the process shares (half of it for this call) and ends the process when it does not fit; Google advises 50 KB. Save the id that

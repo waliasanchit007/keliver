@@ -44,22 +44,10 @@ import dev.keliver.nav.KeliverNavPrepare
 import dev.keliver.nav.KeliverNavRetention
 import dev.keliver.nav.core.CoreKeliverNavFrame
 import dev.keliver.nav.rememberKeliverNavController
-import dev.keliver.protocol.Change
-import dev.keliver.protocol.EventTag
-import dev.keliver.protocol.Id
-import dev.keliver.protocol.RedwoodVersion
-import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
 import dev.keliver.protocol.host.hostRedwoodVersion
-import dev.keliver.treehouse.AppLifecycle
-import dev.keliver.treehouse.CancellableService
-import dev.keliver.treehouse.OnBackPressedCallbackService
-import dev.keliver.treehouse.StandardAppLifecycle
 import dev.keliver.treehouse.StateSnapshot
-import dev.keliver.treehouse.TreehouseUi
-import dev.keliver.treehouse.ZiplineTreehouseUi
-import dev.keliver.treehouse.asZiplineTreehouseUi
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
@@ -78,7 +66,6 @@ import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.Json
 
 /**
  * What a list's rows saved, in the screen of a kind: saved in the kind's prepared composition, restored inline (nothing is prepared after
@@ -209,36 +196,8 @@ class SavedListTest {
     return read
   }
 
-  private fun guest(restored: StateSnapshot?, use: (SaveableStateRegistry) -> Unit): ZiplineTreehouseUi {
-    val screen = object : TreehouseUi {
-      @Composable
-      override fun Show() {
-        val registry = LocalSaveableStateRegistry.current!!
-        remember(registry) { registry.also(use) }
-      }
-    }
-    val lifecycle = StandardAppLifecycle(KeliverComposeProtocolWidgetSystemFactory, Json, UInt.MAX_VALUE).also { it.start(NoFrames) }
-    return screen.asZiplineTreehouseUi(lifecycle).also { it.start(Host(restored)) }
-  }
-
-  private class Host(override val stateSnapshot: StateSnapshot?) : ZiplineTreehouseUi.Host {
-    override val uiConfigurations = MutableStateFlow(UiConfiguration())
-
-    override fun sendChanges(changes: List<Change>) = Unit
-
-    override fun addOnBackPressedCallback(onBackPressedCallbackService: OnBackPressedCallbackService): CancellableService = error("unexpected")
-  }
-
-  private object NoFrames : AppLifecycle.Host {
-    override val hostProtocolVersion: RedwoodVersion get() = hostRedwoodVersion
-    override val hostFeatures: List<String> get() = emptyList()
-
-    override fun requestFrame() = Unit
-
-    override fun onUnknownEvent(widgetTag: WidgetTag, tag: EventTag) = error("unexpected")
-
-    override fun onUnknownEventNode(id: Id, tag: EventTag) = error("unexpected")
-
-    override fun handleUncaughtException(exception: Throwable) = throw exception
+  private fun guest(restored: StateSnapshot?, use: (SaveableStateRegistry) -> Unit) = savingGuest(restored) {
+    val registry = LocalSaveableStateRegistry.current!!
+    remember(registry) { registry.also(use) }
   }
 }

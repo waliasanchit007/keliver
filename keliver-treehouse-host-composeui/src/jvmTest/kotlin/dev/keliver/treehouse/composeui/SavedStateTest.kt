@@ -587,16 +587,16 @@ class SavedStateTest {
     }
   }
 
-  private enum class Tab { Home, Cart }
+  private class Basket(val size: Int)
 
-  /** The developer reads of an enum without a Saver as the screen first composes, not when a user has lost the tab. */
+  /** The developer reads of a class of the app's own without a Saver as the screen first composes, not when a user has lost the basket. */
   @Test
   fun aTypeThatCannotBeSavedIsReportedAtTheFirstComposition() {
     val screen = object : TreehouseUi {
       @Composable
       override fun Show() {
-        rememberSaveable { mutableStateOf(Tab.Home) }
-        rememberSaveable { mutableStateOf(Tab.Cart) }
+        rememberSaveable { mutableStateOf(Basket(1)) }
+        rememberSaveable { mutableStateOf(Basket(2)) }
         rememberSaveable { mutableStateOf("can be saved") }
       }
     }
@@ -609,8 +609,8 @@ class SavedStateTest {
       System.setOut(out)
     }
     val reports = log.toString("UTF-8").lines().filter { it.startsWith("Keliver: ") }
-    assertContains(reports.single(), "holds Tab")
-    assertContains(reports.single(), "Tab.valueOf(it)")
+    assertContains(reports.single(), "holds Basket")
+    assertContains(reports.single(), "Basket(…)")
   }
 
   @Test

@@ -147,6 +147,7 @@ test {
   dependsOn(':keliver-protocol-guest:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-protocol-host:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-runtime:publishAllPublicationsToLocalMavenRepository')
+  dependsOn(':keliver-saved-enums-compiler:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-schema:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-tooling-codegen:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-tooling-lint:publishAllPublicationsToLocalMavenRepository')
@@ -190,6 +191,7 @@ buildConfig {
 
   packageName('dev.keliver.gradle')
   buildConfigField("String", "redwoodVersion", "\"${project.version}\"")
+  buildConfigField("String", "KOTLIN_VERSION", "\"${libs.versions.kotlin.get()}\"")
   buildConfigField("String", "androidxCollectionCoordinates", "\"${libs.jetbrains.compose.collection.get()}\"")
 }
 
