@@ -261,7 +261,7 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
           (p.decl.kind != DeclKind.WIDGET && (it.kind == ParamKind.EVENT || it.defaultCase == DefaultCase.EXPRESSION))
       }
       if (bookkeeping) bookkeepingAnnotation()
-      if (p.decl.kind == DeclKind.WIDGET && requestParam(p.params) != null) neverCachedAnnotation()
+      if (p.decl.kind == DeclKind.WIDGET && (requestParam(p.params) ?: transformationParam(p.params)) != null) neverCachedAnnotation()
       val reports = p.decl.kind == DeclKind.WIDGET &&
         p.wire.any { c ->
           c.kind == ParamKind.LAZY ||

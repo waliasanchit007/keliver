@@ -167,7 +167,7 @@ private fun StringBuilder.notAJvmSection() {
   append("### Not a JVM\n\n")
   append("The guest is Kotlin/JS: no `java.*`, `String.format`, `SimpleDateFormat` or `NumberFormat`. Format in Kotlin, as `dollars()` in the example app does: ")
   append("`val cents = (price * 100).roundToLong()`, then `\"$\" + cents / 100 + \".\" + (cents % 100).toString().padStart(2, '0')` (prices of 0 or more). ")
-  append("For a text field that groups digits, format in `onValueChange`: a guest cannot implement `VisualTransformation`.\n\n")
+  append("For a text field that groups digits, write a `VisualTransformation` of your own, as in Compose, and keep the plain digits in the state.\n\n")
 }
 
 private fun StringBuilder.iconsSection() {

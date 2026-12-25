@@ -193,6 +193,10 @@ object TypeMap {
   val callRecord: MutableSet<String> = sortedSetOf()
   const val CALL_RECORD_WIRE = "dev.keliver.compose.wire.CallRecordWire"
 
+  /** An app's own one runs in the guest and its results cross ([transformationParam], design §58). */
+  const val VISUAL_TRANSFORMATION = "androidx.compose.ui.text.input.VisualTransformation"
+  const val TRANSFORMED_TEXT_WIRE = "dev.keliver.compose.wire.TransformedTextWire"
+
   /**
    * MS4-17d (design §30): a text field's IME-action handlers, guest code that cannot ride in a record. The widget's
    * parameter binds them (the guest's binder, here) and sends [ACTION_BINDING_WIRE] (which actions have a handler,

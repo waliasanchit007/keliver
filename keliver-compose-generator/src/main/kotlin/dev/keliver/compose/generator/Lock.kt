@@ -132,6 +132,9 @@ const val WINDOW_BACK_TAG = 1001
 /** The synthetic property that numbers a model's requests (`model.request`, §50): null, its default, when nobody asked for the states. */
 const val REQUEST_SUFFIX = ".request"
 
+/** What an app's own `VisualTransformation` gave (`visualTransformation.result`, §58): null, its default, for Compose's own ones. */
+const val RESULT_SUFFIX = ".result"
+
 class LockBuilder(
   private val old: Lock,
   /**
@@ -302,13 +305,15 @@ class LockBuilder(
       val newSynthetic = synthetic.filter { it !in existing.params }
       // A synthetic counter (`content.before`, `value.answered`, a report or event) an existing entry gains later: an older bundle
       // never sends it, and the schema declares it without a default (U67, the synthetic half). Refused here.
-      // Allowed: the one the schema gives a default, `null` ([REQUEST_SUFFIX]), and a list's report event (`content.scroll`,
+      // Allowed: those the schema gives a default, `null` ([REQUEST_SUFFIX], [RESULT_SUFFIX]), and a list's report event (`content.scroll`,
       // §45.9): an event is a nullable lambda the host sets only when the bundle sends it, so an older bundle leaves it null and the
       // host reports nothing.
       // §56: so are a list's sticky items and a grid's spans (texts whose default "" is none) and a grid's line report (an event).
       // MS4-08 (§5.1): so is a three-state slot flag: it is nullable, and null, which is what "never sent" reads as, means the screen
       // left the slot out. Not where the entry's bundles said it with the two-state flag, though: see [changedSlotFlags].
-      val refusedSynthetic = newSynthetic.filterNot { it.endsWith(REQUEST_SUFFIX) || it in LATE_SYNTHETIC || it.endsWith(Classified.PASSED_SUFFIX) }
+      val refusedSynthetic = newSynthetic.filterNot {
+        it.endsWith(REQUEST_SUFFIX) || it.endsWith(RESULT_SUFFIX) || it in LATE_SYNTHETIC || it.endsWith(Classified.PASSED_SUFFIX)
+      }
       if (refusedSynthetic.isNotEmpty()) {
         lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${refusedSynthetic.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
       }
