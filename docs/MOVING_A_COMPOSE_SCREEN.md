@@ -44,7 +44,8 @@ APIs.
   host's service with `KeliverHttp(Zipline.get().take<HostHttpProvider>("HostHttp"))` in
   `device/Main.kt`, and give the host your base URL (`--api-base-url`; an Android host keeps it as
   `keliver.apiBaseUrl`). The development host never calls a real API
-  ([Data over HTTP](AGENT_GUIDE.md#data-over-http)).
+  ([Data over HTTP](AGENT_GUIDE.md#data-over-http)). In place of Ktor's `onUpload` and `onDownload`, put
+  the call in `withRequestProgress(onUpload = { sent, total -> … }) { … }`.
 - **Java's library:** the guest is Kotlin/JS, so there is no `java.*`, `String.format` or `NumberFormat`.
   Format prices and dates in Kotlin ([Not a JVM](AGENT_GUIDE.md#not-a-jvm)).
 - **Native things** (share, open one of your app's screens, pick an address): a bridge. You write one
@@ -62,7 +63,14 @@ Some things that look like they need a change do not:
 
 - `Dialog` and `Popup` are in the core group and need no host flag (`AlertDialog`, `DropdownMenu` and
   sheets do: section 5). A `PopupPositionProvider` of your own does not compile.
-- `TextField` and `BasicTextField` take a `TextFieldValue`, as well as a `String`.
+- `TextField` and `BasicTextField` take a `TextFieldValue`, as well as a `String`, and a
+  `VisualTransformation` of your own (a card number in groups). The guest runs it several times per
+  keystroke, so it must be a pure function; after a paste its separators are right a moment later.
+- A sheet's `properties`, `confirmValueChange` and `scaffoldState`, `SearchBarDefaults.InputField` and a
+  snackbar look of your own (`SnackbarHost(state) { data -> … }`) are in the guest. Let
+  `confirmValueChange` only read and write Compose state: it is asked ahead, not when the user closes the
+  sheet. Do other work in `onDismissRequest`.
+- `RoundedCornerShape` and `CutCornerShape` take every corner form in dp and percent, not in pixels.
 - `stickyHeader` is in lazy lists and grids.
 - An enum in `rememberSaveable` needs no `Saver`. Two rare cases do, and the log names them
   ([what a screen saves](DEVICE_HOST.md#what-a-screen-saves-a-rotation-and-a-process-death-the-05-lines-hosts)).
