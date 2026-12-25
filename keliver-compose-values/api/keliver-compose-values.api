@@ -616,7 +616,7 @@ public abstract interface class dev/keliver/compose/foundation/Indication {
 
 public final class dev/keliver/compose/foundation/IndicationKt {
 	public static final fun getLocalIndication ()Landroidx/compose/runtime/CompositionLocal;
-	public static final fun indicationFromCall (Ljava/lang/String;)Ldev/keliver/compose/foundation/Indication;
+	public static final fun indicationFromCall-IeEIZAM (JLkotlin/jvm/functions/Function1;)Ldev/keliver/compose/foundation/Indication;
 	public static final fun indicationWire (Ldev/keliver/compose/foundation/Indication;)Ljava/lang/String;
 }
 
@@ -1920,7 +1920,7 @@ public final class dev/keliver/compose/material3/FloatingActionButtonElevation$C
 public final class dev/keliver/compose/material3/GuestThemeScope {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/GuestThemeScope;
-	public final fun Provide-v1gjFeE (Ldev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;ZLdev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public final fun Provide-gZC1-24 (ZLdev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;ZLdev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class dev/keliver/compose/material3/HostProvidedValue {
@@ -2413,6 +2413,12 @@ public final class dev/keliver/compose/material3/SliderDefaults {
 	public final fun colors-EZrg3h4 (JJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SliderColors;
 	public final fun getTickSize-2cwfqtY ()F
 	public final fun getTrackStopIndicatorSize-2cwfqtY ()F
+}
+
+public final class dev/keliver/compose/material3/SlotTextStyles {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/SlotTextStyles;
+	public final fun getSlots ()Ljava/util/Set;
 }
 
 public final class dev/keliver/compose/material3/SnackbarDefaults {
@@ -3160,6 +3166,7 @@ public final class dev/keliver/compose/ui/graphics/Color {
 	public static final fun getGreen-impl (J)F
 	public static final fun getRed-impl (J)F
 	public static final fun getReferenceName-impl (J)Ljava/lang/String;
+	public static final fun getUp-impl (J)I
 	public final fun getValue-s-VKNKU ()J
 	public fun hashCode ()I
 	public static fun hashCode-impl (J)I
@@ -3366,12 +3373,14 @@ public final class dev/keliver/compose/ui/graphics/ShapeKt {
 public final class dev/keliver/compose/ui/graphics/ShapeReference : dev/keliver/compose/foundation/shape/CornerBasedShape {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/graphics/ShapeReference$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ldev/keliver/compose/wire/Place;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBottomEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
 	public fun getBottomStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
 	public final fun getName ()Ljava/lang/String;
 	public fun getTopEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
 	public fun getTopStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
+	public final fun getUp ()I
 	public fun hashCode ()I
 	public final fun themeCorners ()Ldev/keliver/ui/ShapeSnapshot;
 	public fun toString ()Ljava/lang/String;
@@ -3712,6 +3721,7 @@ public final class dev/keliver/compose/ui/text/AnnotatedString : java/lang/CharS
 	public synthetic fun subSequence (II)Ljava/lang/CharSequence;
 	public fun toString ()Ljava/lang/String;
 	public final fun toWire (Ljava/util/List;)Ldev/keliver/compose/wire/AnnotatedStringWire;
+	public final fun toWire (Ljava/util/List;Ldev/keliver/compose/wire/Place;)Ldev/keliver/compose/wire/AnnotatedStringWire;
 }
 
 public final class dev/keliver/compose/ui/text/AnnotatedString$Builder : java/lang/Appendable {
@@ -4011,6 +4021,7 @@ public final class dev/keliver/compose/ui/text/TextStyle {
 	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Brush;FJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Brush;FJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/ParagraphStyle;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun copy-CwW2Ero (Ldev/keliver/compose/ui/graphics/Brush;FJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;)Ldev/keliver/compose/ui/text/TextStyle;
 	public static synthetic fun copy-CwW2Ero$default (Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/graphics/Brush;FJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun copy-nyp5jQ0 (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;)Ldev/keliver/compose/ui/text/TextStyle;
@@ -4043,6 +4054,7 @@ public final class dev/keliver/compose/ui/text/TextStyle {
 	public final fun getTextGeometricTransform ()Ldev/keliver/compose/ui/text/style/TextGeometricTransform;
 	public final fun getTextIndent ()Ldev/keliver/compose/ui/text/style/TextIndent;
 	public final fun getTextMotion ()Ldev/keliver/compose/ui/text/style/TextMotion;
+	public final fun getUp ()I
 	public final fun getWireProblems ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun merge (Ldev/keliver/compose/ui/text/ParagraphStyle;)Ldev/keliver/compose/ui/text/TextStyle;
@@ -4921,6 +4933,13 @@ public final class dev/keliver/compose/wire/CompiledPerFrameForm {
 	public final fun getRemote3 ()Ldev/keliver/compose/wire/PerFrameRemoteInput;
 }
 
+public final class dev/keliver/compose/wire/ComposableSingletons$PlaceKt {
+	public static final field INSTANCE Ldev/keliver/compose/wire/ComposableSingletons$PlaceKt;
+	public fun <init> ()V
+	public final fun getLambda$507622018$dev_keliver_keliver_compose_values ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$863347324$dev_keliver_keliver_compose_values ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class dev/keliver/compose/wire/DefaultsCall {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/wire/DefaultsCall$Companion;
@@ -4929,6 +4948,7 @@ public final class dev/keliver/compose/wire/DefaultsCall {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getArgs ()Ljava/util/Map;
 	public final fun getFactory ()I
+	public final fun getUp ()I
 	public fun hashCode ()I
 	public final fun isExplicitNull ()Z
 	public final fun toJson ()Lkotlinx/serialization/json/JsonElement;
@@ -5239,6 +5259,78 @@ public final class dev/keliver/compose/wire/PerFrameRemoteInput {
 	public final fun getObj ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/keliver/compose/wire/Place {
+	public static final field $stable I
+	public static final field UNKNOWN I
+}
+
+public final class dev/keliver/compose/wire/PlaceKt {
+	public static final fun at (Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/wire/Place;)Ldev/keliver/compose/foundation/BorderStroke;
+	public static final fun at (Ldev/keliver/compose/foundation/Indication;Ldev/keliver/compose/wire/Place;)Ldev/keliver/compose/foundation/Indication;
+	public static final fun at (Ldev/keliver/compose/ui/graphics/Brush;Ldev/keliver/compose/wire/Place;)Ldev/keliver/compose/ui/graphics/Brush;
+	public static final fun at (Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/wire/Place;)Ldev/keliver/compose/ui/graphics/ColorFilter;
+	public static final fun at (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/wire/Place;)Ldev/keliver/compose/ui/graphics/Shape;
+	public static final fun at (Ldev/keliver/compose/ui/graphics/painter/Painter;Ldev/keliver/compose/wire/Place;)Ldev/keliver/compose/ui/graphics/painter/Painter;
+	public static final fun at (Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/Place;)Ldev/keliver/compose/ui/text/TextStyle;
+	public static final fun at-IeEIZAM (JLdev/keliver/compose/wire/Place;)J
+	public static final fun atThisPlace (Ldev/keliver/compose/foundation/BorderStroke;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/foundation/BorderStroke;
+	public static final fun atThisPlace (Ldev/keliver/compose/material3/ColorScheme;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/material3/ColorScheme;
+	public static final fun atThisPlace (Ldev/keliver/compose/material3/Typography;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/material3/Typography;
+	public static final fun atThisPlace (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/ui/graphics/Brush;
+	public static final fun atThisPlace (Ldev/keliver/compose/ui/graphics/ColorFilter;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/ui/graphics/ColorFilter;
+	public static final fun atThisPlace (Ldev/keliver/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/ui/graphics/Shape;
+	public static final fun atThisPlace (Ldev/keliver/compose/ui/graphics/painter/Painter;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/ui/graphics/painter/Painter;
+	public static final fun atThisPlace (Ldev/keliver/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/ui/text/TextStyle;
+	public static final fun atThisPlace (Ldev/keliver/compose/wire/DefaultsValue;Landroidx/compose/runtime/Composer;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/wire/DefaultsValue;
+	public static final fun atThisPlace-IeEIZAM (JLandroidx/compose/runtime/Composer;)J
+	public static final fun callAtThisPlace (Ldev/keliver/compose/wire/DefaultsCall;Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/wire/DefaultsCall;
+	public static final fun currentPlace (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/wire/Place;
+	public static final fun defaultsCallHere (ILjava/util/Map;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/wire/DefaultsCall;
+	public static final fun defaultsColorHere (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)J
+	public static final fun defaultsShapeHere (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public static final fun getEmptyScopedSlot ()Lkotlin/jvm/functions/Function3;
+	public static final fun getEmptySlot ()Lkotlin/jvm/functions/Function2;
+	public static final fun getLocalPlace ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalTextStyleHere ()Ldev/keliver/compose/ui/text/TextStyle;
+	public static final fun isLocalTextStyle (Ldev/keliver/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;)Z
+	public static final fun isPlaced (Ldev/keliver/compose/foundation/BorderStroke;)Z
+	public static final fun isPlaced (Ldev/keliver/compose/foundation/Indication;)Z
+	public static final fun isPlaced (Ldev/keliver/compose/ui/graphics/Brush;)Z
+	public static final fun isPlaced (Ldev/keliver/compose/ui/graphics/ColorFilter;)Z
+	public static final fun isPlaced (Ldev/keliver/compose/ui/graphics/Shape;)Z
+	public static final fun isPlaced (Ldev/keliver/compose/ui/graphics/painter/Painter;)Z
+	public static final fun isPlaced (Ldev/keliver/compose/ui/text/TextStyle;)Z
+	public static final fun isPlaced-s8iZJM4 (J)Z
+	public static final fun placeIn (Landroidx/compose/runtime/Composer;)Ldev/keliver/compose/wire/Place;
+	public static final fun placeSlot (Ljava/lang/String;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function2;
+	public static final fun placeSlotIn (Ljava/lang/String;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function3;
+	public static final fun showing (Ldev/keliver/compose/wire/PlacedSlot;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)Lkotlin/jvm/functions/Function2;
+	public static final fun showingIn (Ldev/keliver/compose/wire/PlacedSlot;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)Lkotlin/jvm/functions/Function3;
+}
+
+public final class dev/keliver/compose/wire/PlacedSlot : dev/keliver/compose/wire/SlotPlace {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/wire/Place;Ljava/lang/String;Ljava/lang/Object;)V
+	public final fun getContent ()Ljava/lang/Object;
+	public final fun getEmpty ()Ljava/lang/Object;
+	public final fun getShown ()Ljava/lang/Object;
+	public final fun place ()Landroidx/compose/runtime/ProvidedValue;
+	public final fun setContent (Ljava/lang/Object;)V
+	public final fun setShown (Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/compose/wire/RecordingPlace {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/RecordingPlace;
+	public final fun getCurrent ()Ldev/keliver/compose/wire/Place;
+	public final fun recordIn (Ldev/keliver/compose/wire/Place;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
+public class dev/keliver/compose/wire/SlotPlace : dev/keliver/compose/wire/Place {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/wire/Place;Ljava/lang/String;)V
 }
 
 public final class dev/keliver/compose/wire/WireMismatches {

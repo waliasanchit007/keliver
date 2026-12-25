@@ -1665,6 +1665,7 @@ public final class dev/keliver/compose/internal/ModifierEventPairElement : dev/k
 public final class dev/keliver/compose/internal/ModifierEventsKt {
 	public static final fun imageModel (Ljava/lang/Object;)Ljava/lang/String;
 	public static final fun interactionReport (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)Ldev/keliver/Modifier;
+	public static final fun placedElement (ZLkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier$Element;
 	public static final fun rememberModifierEvents (Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/internal/SplitModifier;
 	public static final fun rememberRecordedBlock (ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/RecordedBlock;
 	public static final fun splitModifierEvents (Ldev/keliver/Modifier;)Ldev/keliver/compose/internal/SplitModifier;
@@ -1701,6 +1702,15 @@ public final class dev/keliver/compose/internal/ModifierInteractionElement : dev
 public abstract interface class dev/keliver/compose/internal/ModifierNeedsFeature {
 	public abstract fun getFeature ()Ljava/lang/String;
 	public abstract fun getWhat ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/internal/ModifierPlacedElement : dev/keliver/Modifier$UnscopedElement {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/Modifier$Element;Lkotlin/jvm/functions/Function1;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElement ()Ldev/keliver/Modifier$Element;
+	public final fun getResolve ()Lkotlin/jvm/functions/Function1;
+	public fun hashCode ()I
 }
 
 public final class dev/keliver/compose/internal/ModifierRecordedElement : dev/keliver/Modifier$UnscopedElement {
@@ -1755,6 +1765,7 @@ public final class dev/keliver/compose/internal/RecordedBlock {
 	public static final field $stable I
 	public fun <init> (Lkotlin/jvm/functions/Function2;Z)V
 	public final fun getJson ()Ljava/lang/String;
+	public final fun jsonIn (Ldev/keliver/compose/wire/Place;)Ljava/lang/String;
 	public final fun onSize (II)V
 	public final fun update (Lkotlin/jvm/functions/Function2;)V
 }

@@ -517,6 +517,8 @@ abstract class dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.w
     open fun toString(): kotlin/String // dev.keliver.compose.wire/DefaultsValue.toString|toString(){}[0]
 }
 
+abstract class dev.keliver.compose.wire/Place // dev.keliver.compose.wire/Place|null[0]
+
 final class <#A: kotlin/Any?, #B: dev.keliver.compose.animation.core/AnimationVector> dev.keliver.compose.animation.core/Animatable { // dev.keliver.compose.animation.core/Animatable|null[0]
     constructor <init>(#A, dev.keliver.compose.animation.core/TwoWayConverter<#A, #B>, #A? = ..., kotlin/String = ...) // dev.keliver.compose.animation.core/Animatable.<init>|<init>(1:0;dev.keliver.compose.animation.core.TwoWayConverter<1:0,1:1>;1:0?;kotlin.String){}[0]
 
@@ -548,6 +550,22 @@ final class <#A: kotlin/Any?, #B: dev.keliver.compose.animation.core/AnimationVe
         final fun <get-endValue>(): #A // dev.keliver.compose.animation.core/AnimationResult.endValue.<get-endValue>|<get-endValue>(){}[0]
 
     final fun toString(): kotlin/String // dev.keliver.compose.animation.core/AnimationResult.toString|toString(){}[0]
+}
+
+final class <#A: kotlin/Any?, #B: kotlin/Any?> dev.keliver.compose.wire/PlacedSlot : dev.keliver.compose.wire/SlotPlace { // dev.keliver.compose.wire/PlacedSlot|null[0]
+    constructor <init>(dev.keliver.compose.wire/Place, kotlin/String, #B) // dev.keliver.compose.wire/PlacedSlot.<init>|<init>(dev.keliver.compose.wire.Place;kotlin.String;1:1){}[0]
+
+    final val empty // dev.keliver.compose.wire/PlacedSlot.empty|{}empty[0]
+        final fun <get-empty>(): #B // dev.keliver.compose.wire/PlacedSlot.empty.<get-empty>|<get-empty>(){}[0]
+
+    final var content // dev.keliver.compose.wire/PlacedSlot.content|{}content[0]
+        final fun <get-content>(): #A? // dev.keliver.compose.wire/PlacedSlot.content.<get-content>|<get-content>(){}[0]
+        final fun <set-content>(#A?) // dev.keliver.compose.wire/PlacedSlot.content.<set-content>|<set-content>(1:0?){}[0]
+    final var shown // dev.keliver.compose.wire/PlacedSlot.shown|{}shown[0]
+        final fun <get-shown>(): #B // dev.keliver.compose.wire/PlacedSlot.shown.<get-shown>|<get-shown>(){}[0]
+        final fun <set-shown>(#B) // dev.keliver.compose.wire/PlacedSlot.shown.<set-shown>|<set-shown>(1:1){}[0]
+
+    final fun place(): androidx.compose.runtime/ProvidedValue<dev.keliver.compose.wire/Place> // dev.keliver.compose.wire/PlacedSlot.place|place(){}[0]
 }
 
 final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/InfiniteRepeatableSpec : dev.keliver.compose.animation.core/AnimationSpec<#A> { // dev.keliver.compose.animation.core/InfiniteRepeatableSpec|null[0]
@@ -2093,6 +2111,8 @@ final class dev.keliver.compose.ui.graphics/ShapeReference : dev.keliver.compose
         final fun <get-topEnd>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.ui.graphics/ShapeReference.topEnd.<get-topEnd>|<get-topEnd>(){}[0]
     final val topStart // dev.keliver.compose.ui.graphics/ShapeReference.topStart|{}topStart[0]
         final fun <get-topStart>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.ui.graphics/ShapeReference.topStart.<get-topStart>|<get-topStart>(){}[0]
+    final val up // dev.keliver.compose.ui.graphics/ShapeReference.up|{}up[0]
+        final fun <get-up>(): kotlin/Int // dev.keliver.compose.ui.graphics/ShapeReference.up.<get-up>|<get-up>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics/ShapeReference.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics/ShapeReference.hashCode|hashCode(){}[0]
@@ -2437,6 +2457,7 @@ final class dev.keliver.compose.ui.text/AnnotatedString : kotlin/CharSequence { 
     final fun subSequence(kotlin/Int, kotlin/Int): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text/AnnotatedString.subSequence|subSequence(kotlin.Int;kotlin.Int){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.ui.text/AnnotatedString.toString|toString(){}[0]
     final fun toWire(kotlin.collections/MutableList<dev.keliver.compose.ui.text/LinkAnnotation>): dev.keliver.compose.wire/AnnotatedStringWire // dev.keliver.compose.ui.text/AnnotatedString.toWire|toWire(kotlin.collections.MutableList<dev.keliver.compose.ui.text.LinkAnnotation>){}[0]
+    final fun toWire(kotlin.collections/MutableList<dev.keliver.compose.ui.text/LinkAnnotation>, dev.keliver.compose.wire/Place?): dev.keliver.compose.wire/AnnotatedStringWire // dev.keliver.compose.ui.text/AnnotatedString.toWire|toWire(kotlin.collections.MutableList<dev.keliver.compose.ui.text.LinkAnnotation>;dev.keliver.compose.wire.Place?){}[0]
 
     final class Builder : kotlin.text/Appendable { // dev.keliver.compose.ui.text/AnnotatedString.Builder|null[0]
         constructor <init>(kotlin/Int = ...) // dev.keliver.compose.ui.text/AnnotatedString.Builder.<init>|<init>(kotlin.Int){}[0]
@@ -2742,6 +2763,8 @@ final class dev.keliver.compose.ui.text/TextStyle { // dev.keliver.compose.ui.te
 
     final var reference // dev.keliver.compose.ui.text/TextStyle.reference|{}reference[0]
         final fun <get-reference>(): kotlin/String? // dev.keliver.compose.ui.text/TextStyle.reference.<get-reference>|<get-reference>(){}[0]
+    final var up // dev.keliver.compose.ui.text/TextStyle.up|{}up[0]
+        final fun <get-up>(): kotlin/Int // dev.keliver.compose.ui.text/TextStyle.up.<get-up>|<get-up>(){}[0]
     final var wireProblems // dev.keliver.compose.ui.text/TextStyle.wireProblems|{}wireProblems[0]
         final fun <get-wireProblems>(): kotlin.collections/List<kotlin/String> // dev.keliver.compose.ui.text/TextStyle.wireProblems.<get-wireProblems>|<get-wireProblems>(){}[0]
 
@@ -2970,6 +2993,8 @@ final class dev.keliver.compose.wire/DefaultsCall { // dev.keliver.compose.wire/
         final fun <get-factory>(): kotlin/Int // dev.keliver.compose.wire/DefaultsCall.factory.<get-factory>|<get-factory>(){}[0]
     final val isExplicitNull // dev.keliver.compose.wire/DefaultsCall.isExplicitNull|{}isExplicitNull[0]
         final fun <get-isExplicitNull>(): kotlin/Boolean // dev.keliver.compose.wire/DefaultsCall.isExplicitNull.<get-isExplicitNull>|<get-isExplicitNull>(){}[0]
+    final val up // dev.keliver.compose.wire/DefaultsCall.up|{}up[0]
+        final fun <get-up>(): kotlin/Int // dev.keliver.compose.wire/DefaultsCall.up.<get-up>|<get-up>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/DefaultsCall.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/DefaultsCall.hashCode|hashCode(){}[0]
@@ -3210,6 +3235,8 @@ final value class dev.keliver.compose.ui.graphics/Color { // dev.keliver.compose
         final fun <get-red>(): kotlin/Float // dev.keliver.compose.ui.graphics/Color.red.<get-red>|<get-red>(){}[0]
     final val referenceName // dev.keliver.compose.ui.graphics/Color.referenceName|{}referenceName[0]
         final fun <get-referenceName>(): kotlin/String? // dev.keliver.compose.ui.graphics/Color.referenceName.<get-referenceName>|<get-referenceName>(){}[0]
+    final val up // dev.keliver.compose.ui.graphics/Color.up|{}up[0]
+        final fun <get-up>(): kotlin/Int // dev.keliver.compose.ui.graphics/Color.up.<get-up>|<get-up>(){}[0]
     final val value // dev.keliver.compose.ui.graphics/Color.value|{}value[0]
         final fun <get-value>(): kotlin/ULong // dev.keliver.compose.ui.graphics/Color.value.<get-value>|<get-value>(){}[0]
 
@@ -3597,6 +3624,10 @@ open class <#A: dev.keliver.compose.wire/DefaultsValue> dev.keliver.compose.wire
     open fun fromJson(kotlinx.serialization.json/JsonElement): #A // dev.keliver.compose.wire/DefaultsValueCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     open fun harmless(): #A // dev.keliver.compose.wire/DefaultsValueCodec.harmless|harmless(){}[0]
     open fun toJson(#A): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/DefaultsValueCodec.toJson|toJson(1:0){}[0]
+}
+
+open class dev.keliver.compose.wire/SlotPlace : dev.keliver.compose.wire/Place { // dev.keliver.compose.wire/SlotPlace|null[0]
+    constructor <init>(dev.keliver.compose.wire/Place, kotlin/String) // dev.keliver.compose.wire/SlotPlace.<init>|<init>(dev.keliver.compose.wire.Place;kotlin.String){}[0]
 }
 
 sealed class dev.keliver.compose.animation.core/AnimationVector // dev.keliver.compose.animation.core/AnimationVector|null[0]
@@ -4451,7 +4482,7 @@ final object dev.keliver.compose.material3/FloatingActionButtonDefaults { // dev
 }
 
 final object dev.keliver.compose.material3/GuestThemeScope { // dev.keliver.compose.material3/GuestThemeScope|null[0]
-    final fun Provide(dev.keliver.compose.material3/ColorScheme?, dev.keliver.compose.material3/Typography?, dev.keliver.compose.material3/Shapes?, dev.keliver.compose.ui.graphics/Color?, dev.keliver.compose.ui.text/TextStyle?, kotlin/Boolean, dev.keliver.compose.ui.unit/Dp?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.compose.material3/GuestThemeScope.Provide|Provide(dev.keliver.compose.material3.ColorScheme?;dev.keliver.compose.material3.Typography?;dev.keliver.compose.material3.Shapes?;dev.keliver.compose.ui.graphics.Color?;dev.keliver.compose.ui.text.TextStyle?;kotlin.Boolean;dev.keliver.compose.ui.unit.Dp?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Provide(kotlin/Boolean, dev.keliver.compose.material3/ColorScheme?, dev.keliver.compose.material3/Typography?, dev.keliver.compose.material3/Shapes?, dev.keliver.compose.ui.graphics/Color?, dev.keliver.compose.ui.text/TextStyle?, kotlin/Boolean, dev.keliver.compose.ui.unit/Dp?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.compose.material3/GuestThemeScope.Provide|Provide(kotlin.Boolean;dev.keliver.compose.material3.ColorScheme?;dev.keliver.compose.material3.Typography?;dev.keliver.compose.material3.Shapes?;dev.keliver.compose.ui.graphics.Color?;dev.keliver.compose.ui.text.TextStyle?;kotlin.Boolean;dev.keliver.compose.ui.unit.Dp?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
 final object dev.keliver.compose.material3/IconButtonDefaults { // dev.keliver.compose.material3/IconButtonDefaults|null[0]
@@ -4696,6 +4727,11 @@ final object dev.keliver.compose.material3/SliderDefaults { // dev.keliver.compo
 
     final fun colors(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.material3/SliderColors // dev.keliver.compose.material3/SliderDefaults.colors|colors(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun colors(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int): dev.keliver.compose.material3/SliderColors // dev.keliver.compose.material3/SliderDefaults.colors|colors(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+}
+
+final object dev.keliver.compose.material3/SlotTextStyles { // dev.keliver.compose.material3/SlotTextStyles|null[0]
+    final val slots // dev.keliver.compose.material3/SlotTextStyles.slots|{}slots[0]
+        final fun <get-slots>(): kotlin.collections/Set<kotlin/String> // dev.keliver.compose.material3/SlotTextStyles.slots.<get-slots>|<get-slots>(){}[0]
 }
 
 final object dev.keliver.compose.material3/SnackbarDefaults { // dev.keliver.compose.material3/SnackbarDefaults|null[0]
@@ -5241,6 +5277,13 @@ final object dev.keliver.compose.wire/PerFrameLayerForm { // dev.keliver.compose
     final fun narrow(dev.keliver.compose.wire/PerFrameForm, kotlin.collections/List<kotlin/String>): dev.keliver.compose.wire/PerFrameForm? // dev.keliver.compose.wire/PerFrameLayerForm.narrow|narrow(dev.keliver.compose.wire.PerFrameForm;kotlin.collections.List<kotlin.String>){}[0]
 }
 
+final object dev.keliver.compose.wire/RecordingPlace { // dev.keliver.compose.wire/RecordingPlace|null[0]
+    final var current // dev.keliver.compose.wire/RecordingPlace.current|{}current[0]
+        final fun <get-current>(): dev.keliver.compose.wire/Place? // dev.keliver.compose.wire/RecordingPlace.current.<get-current>|<get-current>(){}[0]
+
+    final fun <#A1: kotlin/Any?> recordIn(dev.keliver.compose.wire/Place, kotlin/Function0<#A1>): #A1 // dev.keliver.compose.wire/RecordingPlace.recordIn|recordIn(dev.keliver.compose.wire.Place;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+}
+
 final object dev.keliver.compose.wire/WireMismatches { // dev.keliver.compose.wire/WireMismatches|null[0]
     final var sink // dev.keliver.compose.wire/WireMismatches.sink|{}sink[0]
         final fun <get-sink>(): kotlin/Function1<kotlin/String, kotlin/Unit> // dev.keliver.compose.wire/WireMismatches.sink.<get-sink>|<get-sink>(){}[0]
@@ -5511,6 +5554,7 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_ShapesCode
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors$stableprop|#static{}dev_keliver_compose_material3_SliderColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors_Codec$stableprop|#static{}dev_keliver_compose_material3_SliderColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SliderDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderDefaults$stableprop|#static{}dev_keliver_compose_material3_SliderDefaults$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_SlotTextStyles$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SlotTextStyles$stableprop|#static{}dev_keliver_compose_material3_SlotTextStyles$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarDefaults$stableprop|#static{}dev_keliver_compose_material3_SnackbarDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SuggestionChipDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SuggestionChipDefaults$stableprop|#static{}dev_keliver_compose_material3_SuggestionChipDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SwitchColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SwitchColors$stableprop|#static{}dev_keliver_compose_material3_SwitchColors$stableprop[0]
@@ -5687,6 +5731,14 @@ final val dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Horizontal
 final val dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop // dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop|#static{}dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop[0]
 final val dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop // dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop|#static{}dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop[0]
 final val dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop // dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop|#static{}dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop[0]
+final val dev.keliver.compose.wire/EmptyScopedSlot // dev.keliver.compose.wire/EmptyScopedSlot|{}EmptyScopedSlot[0]
+    final fun <get-EmptyScopedSlot>(): kotlin/Function3<kotlin/Any?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // dev.keliver.compose.wire/EmptyScopedSlot.<get-EmptyScopedSlot>|<get-EmptyScopedSlot>(){}[0]
+final val dev.keliver.compose.wire/EmptySlot // dev.keliver.compose.wire/EmptySlot|{}EmptySlot[0]
+    final fun <get-EmptySlot>(): kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // dev.keliver.compose.wire/EmptySlot.<get-EmptySlot>|<get-EmptySlot>(){}[0]
+final val dev.keliver.compose.wire/LocalPlace // dev.keliver.compose.wire/LocalPlace|{}LocalPlace[0]
+    final fun <get-LocalPlace>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.compose.wire/Place> // dev.keliver.compose.wire/LocalPlace.<get-LocalPlace>|<get-LocalPlace>(){}[0]
+final val dev.keliver.compose.wire/LocalTextStyleHere // dev.keliver.compose.wire/LocalTextStyleHere|{}LocalTextStyleHere[0]
+    final fun <get-LocalTextStyleHere>(): dev.keliver.compose.ui.text/TextStyle // dev.keliver.compose.wire/LocalTextStyleHere.<get-LocalTextStyleHere>|<get-LocalTextStyleHere>(){}[0]
 final val dev.keliver.compose.wire/WireJson // dev.keliver.compose.wire/WireJson|{}WireJson[0]
     final fun <get-WireJson>(): kotlinx.serialization.json/Json // dev.keliver.compose.wire/WireJson.<get-WireJson>|<get-WireJson>(){}[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire$stableprop|#static{}dev_keliver_compose_wire_AnnotatedStringWire$stableprop[0]
@@ -5720,7 +5772,25 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$s
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop|#static{}dev_keliver_compose_wire_PerFrameInput$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameLayerForm$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameLayerForm$stableprop|#static{}dev_keliver_compose_wire_PerFrameLayerForm$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop|#static{}dev_keliver_compose_wire_PerFrameRemoteInput$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_Place$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_Place$stableprop|#static{}dev_keliver_compose_wire_Place$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_RecordingPlace$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_RecordingPlace$stableprop|#static{}dev_keliver_compose_wire_RecordingPlace$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop|#static{}dev_keliver_compose_wire_WireMismatches$stableprop[0]
+final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.foundation.BorderStroke{}isPlaced[0]
+    final fun (dev.keliver.compose.foundation/BorderStroke).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.foundation.BorderStroke(){}[0]
+final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.foundation.Indication{}isPlaced[0]
+    final fun (dev.keliver.compose.foundation/Indication).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.foundation.Indication(){}[0]
+final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.ui.graphics.Brush{}isPlaced[0]
+    final fun (dev.keliver.compose.ui.graphics/Brush).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.ui.graphics.Brush(){}[0]
+final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.ui.graphics.ColorFilter{}isPlaced[0]
+    final fun (dev.keliver.compose.ui.graphics/ColorFilter).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.ui.graphics.ColorFilter(){}[0]
+final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.ui.graphics.Color{}isPlaced[0]
+    final fun (dev.keliver.compose.ui.graphics/Color).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.ui.graphics.Color(){}[0]
+final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.ui.graphics.Shape{}isPlaced[0]
+    final fun (dev.keliver.compose.ui.graphics/Shape).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.ui.graphics.Shape(){}[0]
+final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.ui.graphics.painter.Painter{}isPlaced[0]
+    final fun (dev.keliver.compose.ui.graphics.painter/Painter).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.ui.graphics.painter.Painter(){}[0]
+final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.ui.text.TextStyle{}isPlaced[0]
+    final fun (dev.keliver.compose.ui.text/TextStyle).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.ui.text.TextStyle(){}[0]
 
 final fun (dev.keliver.compose.animation.core/AnimationSpecWire).dev.keliver.compose.animation.core/decode(): dev.keliver.compose.animation.core/DecodedSpec // dev.keliver.compose.animation.core/decode|decode@dev.keliver.compose.animation.core.AnimationSpecWire(){}[0]
 final fun (dev.keliver.compose.animation.core/InfiniteTransition).dev.keliver.compose.animation.core/animateFloat(kotlin/Float, kotlin/Float, dev.keliver.compose.animation.core/InfiniteRepeatableSpec<kotlin/Float>, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<kotlin/Float> // dev.keliver.compose.animation.core/animateFloat|animateFloat@dev.keliver.compose.animation.core.InfiniteTransition(kotlin.Float;kotlin.Float;dev.keliver.compose.animation.core.InfiniteRepeatableSpec<kotlin.Float>;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -5742,9 +5812,27 @@ final fun (dev.keliver.compose.foundation.text.input/TextFieldBuffer).dev.kelive
 final fun (dev.keliver.compose.foundation.text.input/TextFieldState).dev.keliver.compose.foundation.text.input/clearText() // dev.keliver.compose.foundation.text.input/clearText|clearText@dev.keliver.compose.foundation.text.input.TextFieldState(){}[0]
 final fun (dev.keliver.compose.foundation.text.input/TextFieldState).dev.keliver.compose.foundation.text.input/setTextAndPlaceCursorAtEnd(kotlin/String) // dev.keliver.compose.foundation.text.input/setTextAndPlaceCursorAtEnd|setTextAndPlaceCursorAtEnd@dev.keliver.compose.foundation.text.input.TextFieldState(kotlin.String){}[0]
 final fun (dev.keliver.compose.foundation.text.input/TextFieldState).dev.keliver.compose.foundation.text.input/setTextAndSelectAll(kotlin/String) // dev.keliver.compose.foundation.text.input/setTextAndSelectAll|setTextAndSelectAll@dev.keliver.compose.foundation.text.input.TextFieldState(kotlin.String){}[0]
+final fun (dev.keliver.compose.foundation/BorderStroke).dev.keliver.compose.wire/at(dev.keliver.compose.wire/Place?): dev.keliver.compose.foundation/BorderStroke // dev.keliver.compose.wire/at|at@dev.keliver.compose.foundation.BorderStroke(dev.keliver.compose.wire.Place?){}[0]
+final fun (dev.keliver.compose.foundation/BorderStroke).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.foundation/BorderStroke // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.foundation.BorderStroke(androidx.compose.runtime.Composer){}[0]
+final fun (dev.keliver.compose.foundation/Indication).dev.keliver.compose.wire/at(dev.keliver.compose.wire/Place?): dev.keliver.compose.foundation/Indication // dev.keliver.compose.wire/at|at@dev.keliver.compose.foundation.Indication(dev.keliver.compose.wire.Place?){}[0]
 final fun (dev.keliver.compose.material3/ColorScheme).dev.keliver.compose.material3/contentColorFor(dev.keliver.compose.ui.graphics/Color): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/contentColorFor|contentColorFor@dev.keliver.compose.material3.ColorScheme(dev.keliver.compose.ui.graphics.Color){}[0]
+final fun (dev.keliver.compose.material3/ColorScheme).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.material3/ColorScheme // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.material3.ColorScheme(androidx.compose.runtime.Composer){}[0]
+final fun (dev.keliver.compose.material3/Typography).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.material3/Typography // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.material3.Typography(androidx.compose.runtime.Composer){}[0]
+final fun (dev.keliver.compose.ui.graphics.painter/Painter).dev.keliver.compose.wire/at(dev.keliver.compose.wire/Place?): dev.keliver.compose.ui.graphics.painter/Painter // dev.keliver.compose.wire/at|at@dev.keliver.compose.ui.graphics.painter.Painter(dev.keliver.compose.wire.Place?){}[0]
+final fun (dev.keliver.compose.ui.graphics.painter/Painter).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.ui.graphics.painter/Painter // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.ui.graphics.painter.Painter(androidx.compose.runtime.Composer){}[0]
+final fun (dev.keliver.compose.ui.graphics/Brush).dev.keliver.compose.wire/at(dev.keliver.compose.wire/Place?): dev.keliver.compose.ui.graphics/Brush // dev.keliver.compose.wire/at|at@dev.keliver.compose.ui.graphics.Brush(dev.keliver.compose.wire.Place?){}[0]
+final fun (dev.keliver.compose.ui.graphics/Brush).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.ui.graphics/Brush // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.ui.graphics.Brush(androidx.compose.runtime.Composer){}[0]
 final fun (dev.keliver.compose.ui.graphics/Color).dev.keliver.compose.ui.graphics/luminance(): kotlin/Float // dev.keliver.compose.ui.graphics/luminance|luminance@dev.keliver.compose.ui.graphics.Color(){}[0]
+final fun (dev.keliver.compose.ui.graphics/Color).dev.keliver.compose.wire/at(dev.keliver.compose.wire/Place?): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.wire/at|at@dev.keliver.compose.ui.graphics.Color(dev.keliver.compose.wire.Place?){}[0]
+final fun (dev.keliver.compose.ui.graphics/Color).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.ui.graphics.Color(androidx.compose.runtime.Composer){}[0]
+final fun (dev.keliver.compose.ui.graphics/ColorFilter).dev.keliver.compose.wire/at(dev.keliver.compose.wire/Place?): dev.keliver.compose.ui.graphics/ColorFilter // dev.keliver.compose.wire/at|at@dev.keliver.compose.ui.graphics.ColorFilter(dev.keliver.compose.wire.Place?){}[0]
+final fun (dev.keliver.compose.ui.graphics/ColorFilter).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.ui.graphics/ColorFilter // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.ui.graphics.ColorFilter(androidx.compose.runtime.Composer){}[0]
+final fun (dev.keliver.compose.ui.graphics/Shape).dev.keliver.compose.wire/at(dev.keliver.compose.wire/Place?): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.wire/at|at@dev.keliver.compose.ui.graphics.Shape(dev.keliver.compose.wire.Place?){}[0]
+final fun (dev.keliver.compose.ui.graphics/Shape).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.ui.graphics.Shape(androidx.compose.runtime.Composer){}[0]
 final fun (dev.keliver.compose.ui.text/TextRange).dev.keliver.compose.ui.text/coerceIn(kotlin/Int, kotlin/Int): dev.keliver.compose.ui.text/TextRange // dev.keliver.compose.ui.text/coerceIn|coerceIn@dev.keliver.compose.ui.text.TextRange(kotlin.Int;kotlin.Int){}[0]
+final fun (dev.keliver.compose.ui.text/TextStyle).dev.keliver.compose.wire/at(dev.keliver.compose.wire/Place?): dev.keliver.compose.ui.text/TextStyle // dev.keliver.compose.wire/at|at@dev.keliver.compose.ui.text.TextStyle(dev.keliver.compose.wire.Place?){}[0]
+final fun (dev.keliver.compose.ui.text/TextStyle).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer): dev.keliver.compose.ui.text/TextStyle // dev.keliver.compose.wire/atThisPlace|atThisPlace@dev.keliver.compose.ui.text.TextStyle(androidx.compose.runtime.Composer){}[0]
+final fun (dev.keliver.compose.ui.text/TextStyle).dev.keliver.compose.wire/isLocalTextStyle(androidx.compose.runtime/Composer): kotlin/Boolean // dev.keliver.compose.wire/isLocalTextStyle|isLocalTextStyle@dev.keliver.compose.ui.text.TextStyle(androidx.compose.runtime.Composer){}[0]
 final fun (dev.keliver.compose.wire/PerFrameComponent).dev.keliver.compose.wire/toJson(): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/toJson|toJson@dev.keliver.compose.wire.PerFrameComponent(){}[0]
 final fun (kotlin/CharSequence).dev.keliver.compose.ui.text/substring(dev.keliver.compose.ui.text/TextRange): kotlin/String // dev.keliver.compose.ui.text/substring|substring@kotlin.CharSequence(dev.keliver.compose.ui.text.TextRange){}[0]
 final fun (kotlin/Float).dev.keliver.compose.ui.unit/times(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/times|times@kotlin.Float(dev.keliver.compose.ui.unit.Dp){}[0]
@@ -5904,7 +5992,7 @@ final fun dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollSt
 final fun dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollStateCommand$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollStateCommand$stableprop_getter|dev_keliver_compose_foundation_ScrollStateCommand$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollStateWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollStateWire$stableprop_getter|dev_keliver_compose_foundation_ScrollStateWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollStateWireCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollStateWireCodec$stableprop_getter|dev_keliver_compose_foundation_ScrollStateWireCodec$stableprop_getter(){}[0]
-final fun dev.keliver.compose.foundation/indicationFromCall(kotlin/String): dev.keliver.compose.foundation/Indication // dev.keliver.compose.foundation/indicationFromCall|indicationFromCall(kotlin.String){}[0]
+final fun dev.keliver.compose.foundation/indicationFromCall(dev.keliver.compose.ui.graphics/Color, kotlin/Function1<dev.keliver.compose.ui.graphics/Color, kotlin/String>): dev.keliver.compose.foundation/Indication // dev.keliver.compose.foundation/indicationFromCall|indicationFromCall(dev.keliver.compose.ui.graphics.Color;kotlin.Function1<dev.keliver.compose.ui.graphics.Color,kotlin.String>){}[0]
 final fun dev.keliver.compose.foundation/indicationWire(dev.keliver.compose.foundation/Indication?): kotlin/String // dev.keliver.compose.foundation/indicationWire|indicationWire(dev.keliver.compose.foundation.Indication?){}[0]
 final fun dev.keliver.compose.foundation/rememberScrollState(kotlin/Int, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.foundation/ScrollState // dev.keliver.compose.foundation/rememberScrollState|rememberScrollState(kotlin.Int;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons$stableprop_getter|dev_keliver_compose_material_icons_Icons$stableprop_getter(){}[0]
@@ -6007,6 +6095,7 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ShapesCode
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors$stableprop_getter|dev_keliver_compose_material3_SliderColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderColors_Codec$stableprop_getter|dev_keliver_compose_material3_SliderColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SliderDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderDefaults$stableprop_getter|dev_keliver_compose_material3_SliderDefaults$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SlotTextStyles$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SlotTextStyles$stableprop_getter|dev_keliver_compose_material3_SlotTextStyles$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarDefaults$stableprop_getter|dev_keliver_compose_material3_SnackbarDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SuggestionChipDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SuggestionChipDefaults$stableprop_getter|dev_keliver_compose_material3_SuggestionChipDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SwitchColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SwitchColors$stableprop_getter|dev_keliver_compose_material3_SwitchColors$stableprop_getter(){}[0]
@@ -6170,6 +6259,11 @@ final fun dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Horizontal
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter|dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter|dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter|dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/callAtThisPlace(dev.keliver.compose.wire/DefaultsCall, androidx.compose.runtime/Composer): dev.keliver.compose.wire/DefaultsCall // dev.keliver.compose.wire/callAtThisPlace|callAtThisPlace(dev.keliver.compose.wire.DefaultsCall;androidx.compose.runtime.Composer){}[0]
+final fun dev.keliver.compose.wire/currentPlace(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.wire/Place // dev.keliver.compose.wire/currentPlace|currentPlace(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.keliver.compose.wire/defaultsCallHere(kotlin/Int, kotlin.collections/Map<kotlin/Int, kotlinx.serialization.json/JsonElement>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.wire/DefaultsCall // dev.keliver.compose.wire/defaultsCallHere|defaultsCallHere(kotlin.Int;kotlin.collections.Map<kotlin.Int,kotlinx.serialization.json.JsonElement>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.keliver.compose.wire/defaultsColorHere(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.wire/defaultsColorHere|defaultsColorHere(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.keliver.compose.wire/defaultsShapeHere(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.wire/defaultsShapeHere|defaultsShapeHere(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire$stableprop_getter|dev_keliver_compose_wire_AnnotatedStringWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop_getter|dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop_getter|dev_keliver_compose_wire_CallRecordWire$stableprop_getter(){}[0]
@@ -6201,16 +6295,24 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$s
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop_getter|dev_keliver_compose_wire_PerFrameInput$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameLayerForm$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameLayerForm$stableprop_getter|dev_keliver_compose_wire_PerFrameLayerForm$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter|dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_Place$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_Place$stableprop_getter|dev_keliver_compose_wire_Place$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_RecordingPlace$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_RecordingPlace$stableprop_getter|dev_keliver_compose_wire_RecordingPlace$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter|dev_keliver_compose_wire_WireMismatches$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/floatRangeWire(kotlin.ranges/ClosedFloatingPointRange<kotlin/Float>): dev.keliver.compose.wire/FloatRangeWire // dev.keliver.compose.wire/floatRangeWire|floatRangeWire(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameRemoteInput, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameRemoteInput;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(kotlin.collections/List<dev.keliver.compose.wire/PerFrameInput?>, kotlin.collections/List<dev.keliver.compose.wire/PerFrameRemoteInput?>, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(kotlin.collections.List<dev.keliver.compose.wire.PerFrameInput?>;kotlin.collections.List<dev.keliver.compose.wire.PerFrameRemoteInput?>;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
+final fun dev.keliver.compose.wire/placeIn(androidx.compose.runtime/Composer): dev.keliver.compose.wire/Place // dev.keliver.compose.wire/placeIn|placeIn(androidx.compose.runtime.Composer){}[0]
+final inline fun <#A: dev.keliver.compose.wire/DefaultsValue> (#A).dev.keliver.compose.wire/atThisPlace(androidx.compose.runtime/Composer, kotlin/Function1<dev.keliver.compose.wire/DefaultsCall, #A>): #A // dev.keliver.compose.wire/atThisPlace|atThisPlace@0:0(androidx.compose.runtime.Composer;kotlin.Function1<dev.keliver.compose.wire.DefaultsCall,0:0>){0§<dev.keliver.compose.wire.DefaultsValue>}[0]
 final inline fun <#A: kotlin/Any> (dev.keliver.compose.ui.text/AnnotatedString.Builder).dev.keliver.compose.ui.text/withAnnotation(kotlin/String, kotlin/String, kotlin/Function1<dev.keliver.compose.ui.text/AnnotatedString.Builder, #A>): #A // dev.keliver.compose.ui.text/withAnnotation|withAnnotation@dev.keliver.compose.ui.text.AnnotatedString.Builder(kotlin.String;kotlin.String;kotlin.Function1<dev.keliver.compose.ui.text.AnnotatedString.Builder,0:0>){0§<kotlin.Any>}[0]
 final inline fun <#A: kotlin/Any> (dev.keliver.compose.ui.text/AnnotatedString.Builder).dev.keliver.compose.ui.text/withLink(dev.keliver.compose.ui.text/LinkAnnotation, kotlin/Function1<dev.keliver.compose.ui.text/AnnotatedString.Builder, #A>): #A // dev.keliver.compose.ui.text/withLink|withLink@dev.keliver.compose.ui.text.AnnotatedString.Builder(dev.keliver.compose.ui.text.LinkAnnotation;kotlin.Function1<dev.keliver.compose.ui.text.AnnotatedString.Builder,0:0>){0§<kotlin.Any>}[0]
 final inline fun <#A: kotlin/Any> (dev.keliver.compose.ui.text/AnnotatedString.Builder).dev.keliver.compose.ui.text/withStyle(dev.keliver.compose.ui.text/ParagraphStyle, kotlin/Function1<dev.keliver.compose.ui.text/AnnotatedString.Builder, #A>): #A // dev.keliver.compose.ui.text/withStyle|withStyle@dev.keliver.compose.ui.text.AnnotatedString.Builder(dev.keliver.compose.ui.text.ParagraphStyle;kotlin.Function1<dev.keliver.compose.ui.text.AnnotatedString.Builder,0:0>){0§<kotlin.Any>}[0]
 final inline fun <#A: kotlin/Any> (dev.keliver.compose.ui.text/AnnotatedString.Builder).dev.keliver.compose.ui.text/withStyle(dev.keliver.compose.ui.text/SpanStyle, kotlin/Function1<dev.keliver.compose.ui.text/AnnotatedString.Builder, #A>): #A // dev.keliver.compose.ui.text/withStyle|withStyle@dev.keliver.compose.ui.text.AnnotatedString.Builder(dev.keliver.compose.ui.text.SpanStyle;kotlin.Function1<dev.keliver.compose.ui.text.AnnotatedString.Builder,0:0>){0§<kotlin.Any>}[0]
+final inline fun <#A: kotlin/Any?> (dev.keliver.compose.wire/PlacedSlot<#A, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>>).dev.keliver.compose.wire/showing(#A, crossinline kotlin/Function3<#A!!, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // dev.keliver.compose.wire/showing|showing@dev.keliver.compose.wire.PlacedSlot<0:0,kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>>(0:0;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> (dev.keliver.compose.wire/PlacedSlot<#A, kotlin/Function3<kotlin/Any?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>>).dev.keliver.compose.wire/showingIn(#A, crossinline kotlin/Function3<#A!!, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): kotlin/Function3<kotlin/Any?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // dev.keliver.compose.wire/showingIn|showingIn@dev.keliver.compose.wire.PlacedSlot<0:0,kotlin.Function3<kotlin.Any?,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>>(0:0;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> dev.keliver.compose.wire/placeSlot(kotlin/String, #A, crossinline kotlin/Function3<#A!!, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // dev.keliver.compose.wire/placeSlot|placeSlot(kotlin.String;0:0;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> dev.keliver.compose.wire/placeSlotIn(kotlin/String, #A, crossinline kotlin/Function3<#A!!, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function3<kotlin/Any?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // dev.keliver.compose.wire/placeSlotIn|placeSlotIn(kotlin.String;0:0;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any?>}[0]
 final inline fun <#A: reified kotlin/Any?> (dev.keliver.compose.wire/DefaultsCall).dev.keliver.compose.wire/arg(kotlin/Int): #A? // dev.keliver.compose.wire/arg|arg@dev.keliver.compose.wire.DefaultsCall(kotlin.Int){0§<kotlin.Any?>}[0]
 final inline fun <#A: reified kotlin/Any?> dev.keliver.compose.wire/defaultsArg(#A): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/defaultsArg|defaultsArg(0:0){0§<kotlin.Any?>}[0]
 final inline fun dev.keliver.compose.ui.text/buildAnnotatedString(kotlin/Function1<dev.keliver.compose.ui.text/AnnotatedString.Builder, kotlin/Unit>): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text/buildAnnotatedString|buildAnnotatedString(kotlin.Function1<dev.keliver.compose.ui.text.AnnotatedString.Builder,kotlin.Unit>){}[0]

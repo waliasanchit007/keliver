@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-calls-composeui>
+abstract interface dev.keliver.calls.composeui/OuterContentColor { // dev.keliver.calls.composeui/OuterContentColor|null[0]
+    abstract fun contentColor(kotlin/Int): androidx.compose.ui.graphics/Color? // dev.keliver.calls.composeui/OuterContentColor.contentColor|contentColor(kotlin.Int){}[0]
+}
+
 final object dev.keliver.calls.composeui.api/ComposeApi { // dev.keliver.calls.composeui.api/ComposeApi|null[0]
     final const val KEY // dev.keliver.calls.composeui.api/ComposeApi.KEY|{}KEY[0]
         final fun <get-KEY>(): kotlin/String // dev.keliver.calls.composeui.api/ComposeApi.KEY.<get-KEY>|<get-KEY>(){}[0]
@@ -24,8 +28,11 @@ final object dev.keliver.calls.composeui/ReplayContentColor { // dev.keliver.cal
     final var color // dev.keliver.calls.composeui/ReplayContentColor.color|{}color[0]
         final fun <get-color>(): androidx.compose.ui.graphics/Color // dev.keliver.calls.composeui/ReplayContentColor.color.<get-color>|<get-color>(){}[0]
         final fun <set-color>(androidx.compose.ui.graphics/Color) // dev.keliver.calls.composeui/ReplayContentColor.color.<set-color>|<set-color>(androidx.compose.ui.graphics.Color){}[0]
+    final var further // dev.keliver.calls.composeui/ReplayContentColor.further|{}further[0]
+        final fun <get-further>(): dev.keliver.calls.composeui/OuterContentColor? // dev.keliver.calls.composeui/ReplayContentColor.further.<get-further>|<get-further>(){}[0]
+        final fun <set-further>(dev.keliver.calls.composeui/OuterContentColor?) // dev.keliver.calls.composeui/ReplayContentColor.further.<set-further>|<set-further>(dev.keliver.calls.composeui.OuterContentColor?){}[0]
 
-    final inline fun <#A1: kotlin/Any?> provide(androidx.compose.ui.graphics/Color, kotlin/Function0<#A1>): #A1 // dev.keliver.calls.composeui/ReplayContentColor.provide|provide(androidx.compose.ui.graphics.Color;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: kotlin/Any?> provide(androidx.compose.ui.graphics/Color, dev.keliver.calls.composeui/OuterContentColor?, kotlin/Function0<#A1>): #A1 // dev.keliver.calls.composeui/ReplayContentColor.provide|provide(androidx.compose.ui.graphics.Color;dev.keliver.calls.composeui.OuterContentColor?;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
 }
 
 final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.calls.composeui/ScopeReplayMismatches|null[0]

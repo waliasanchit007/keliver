@@ -5051,7 +5051,7 @@ The host's part of the 500 Buttons is 12 to 14 ms, with 0 to 0.9 % more; so gues
 
 **Compile errors with their reason:** `providesDefault` and `providesComputed` on the three locals (the guest does not know the value they start from).
 
-**What an app author must write that Compose does not have: nothing.** Only the imports change, as everywhere.
+**What an app author must write that Compose does not have: nothing**, unless the typography uses a font file: a guest has none, so it names a family the host registered (`FontFamily.named("Brand")`, `docs/DEVICE_HOST.md`). Only the imports change, as everywhere.
 
 **Limits.**
 | Limit | Why |
