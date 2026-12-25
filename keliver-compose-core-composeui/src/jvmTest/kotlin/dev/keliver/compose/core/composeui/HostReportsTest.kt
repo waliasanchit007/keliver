@@ -61,6 +61,7 @@ import dev.keliver.compose.ui.layout.onVisibilityChanged as guestOnVisibilityCha
 import dev.keliver.compose.ui.layout.positionInRoot
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.protocol.Event
+import dev.keliver.widget.EventReport
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -134,6 +135,21 @@ class HostReportsTest {
     val report = RemoteReport(done = mapOf(1 to JsonNull, 2 to JsonNull), failed = mapOf(3 to "no"), cancelled = listOf(4))
     assertContentEquals(intArrayOf(4, 8, 13, 18), acknowledgements(report))
     assertContentEquals(intArrayOf(0, 4, 8, 13, 18), acknowledgements(report, 0))
+  }
+
+  @Test fun anInteractionStateIsOneReport() {
+    val reports = mutableListOf<List<Any>>()
+    val alone = mutableListOf<Int>()
+    lateinit var sink: (Int) -> Unit
+    sink = { value ->
+      if (!EventReport.take(alone, value, { events, _ -> reports += events })) alone += value
+    }
+    val reporter = InteractionReporter()
+    reporter.bind(sink, handle = 3, mask = 1, ack = 0)
+    reporter.state(1)
+    reporter.leave()
+    assertEquals(listOf(listOf<Any>(-2, 3), listOf<Any>(-1, 3)), reports)
+    assertEquals(emptyList(), alone)
   }
 
   // ---- the real host and guest, the guest too slow to take a report while the finger moves -----------------------------------

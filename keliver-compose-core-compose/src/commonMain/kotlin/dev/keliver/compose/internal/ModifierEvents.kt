@@ -289,7 +289,8 @@ public class ModifierWordsEventElement(
  * sends the chain binds [remote] ([rememberModifierEvents]), sends its wire through [factory] with the
  * handle of its acknowledgements, and re-sends it whenever the wire changes (a new command). The host
  * acknowledges a command by sending a payload word, then the handle: the word is the command's sequence
- * number times 4, plus 0 when it ran, 1 when it failed and 2 when it was cancelled. Equal when it is the same object: a new command is the stub's own read, not a new chain.
+ * number times 4, plus 0 when it ran, 1 when it failed and 2 when it was cancelled (3 is not used: a guest that gets it says
+ * so and takes the command as cancelled). Equal when it is the same object: a new command is the stub's own read, not a new chain.
  */
 public class ModifierRemoteElement(
   /** The host feature the element needs; null (MS4-47 slice 3: `anchoredDraggable`): every host, as [ModifierWordsEventElement]. */
@@ -738,6 +739,13 @@ private fun split(
           for (a in acks) {
             val seq = a shr 2
             when (a and 3) {
+              // Not used by any host yet. The command is over, the outcome unknown: cancelled, so no caller waits for ever.
+              3 -> {
+                AnimationMismatches.report(
+                  "${e.what}: an acknowledgement of status 3, from a newer host, that this app does not know; the command is taken as cancelled",
+                )
+                cancelled += seq
+              }
               1 -> {
                 val name = e.remote.memberOf(seq)?.let { m -> e.remote.memberNames?.invoke(m) }
                 failed[seq] = "the host could not run the command" + (if (name == null) "" else " `$name`") +
@@ -816,14 +824,8 @@ private fun split(
         }
       }
       is ModifierRecordedElement -> {
-        val recorded: () -> Unit = {
-          if (payload.size >= 2) {
-            val height = payload.removeAt(payload.size - 1)
-            val width = payload.removeAt(payload.size - 1)
-            e.block.onSize(width, height)
-          }
-          payload.clear()
-        }
+        // Words 0 and 1, never the last two: a later host may append words, and this reader is in released bundles.
+        val recorded = words { w -> if (w.size >= 2) e.block.onSize(w[0], w[1]) }
         val json = e.block.json
         elementSlot(recorded) { handle -> e.factory(json, handle) }
       }
