@@ -4809,7 +4809,7 @@ started at; there is no `since`: naming a form raises no level, and `keliver-loc
 values', keliver-nav's and core-compose's `commonMain`). Thirteen forms are named: `per-frame` v2 and `per-frame-layer` v2 (`PerFrameForm`, `PerFrameLayerForm`), `animation-spec` v1 (`AnimationSpecWire`),
 `animated-ref` v1 (`AnimatedRefCodec`), `enter-exit-transition` v1 (the codecs), `style-wire` v1 (`StyleWireCheck`: `SpanStyle`, `ParagraphStyle`, brushes), `annotated-string` v1 (`AnnotatedStringWire`),
 `keyboard-actions` v1 (`KeyboardActionsWire`), `call-record` v1 (`CallRecordWire`: `{"call":tag,"on":…,"args":{…}}`), `defaults-call` v1 (`DefaultsCall`: `{"f":n,"a":{…}}`),
-`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`). (Named since, by the change that added it: `lazy-runs` v1, §47.)
+`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`). (Named since, by the change that added it: `lazy-runs` v1, §56.)
 (The first version of this item named seven; the review found the other six, among them one whose module was outside `--forms-source`.)
 
 **The rule for what is a form, and what is left out.** A form is a grammar that a guest's hand-written code writes into a string or JSON property and a host parses, and that no lock lists the parts of. Left out:

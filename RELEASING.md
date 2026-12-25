@@ -67,7 +67,7 @@ wrappers (Gradle with Java 17; `docs/MS4_PLAN.md` for the device sessions).
 
 | # | Step | Who | Command / where | Worked when |
 |---|---|---|---|---|
-| P1 | Every "before the freeze" item is closed: done, moved to "after" with the owner's word, or dropped. Named today, open: MS4-08's nullable-modifier half and the call-record marker (only the constructors are marked) | A, then M | the search below the table | each hit is closed or has a dated ruling; the list, with each hit's state, is in the candidate report |
+| P1 | Every "before the freeze" item is closed: done, moved to "after" with the owner's word, or dropped. The two named here until 2026-12-25 are done: MS4-08's nullable half (#618) and the call-record marker (#625) | A, then M | the search below the table | each hit is closed or has a dated ruling; the list, with each hit's state, is in the candidate report |
 | P2 | KNOWN_BUGS **U58**: the `AnnotatedString` wire's shape is final (a later field is a new top-level key, design §38); nothing the guest needs is missing from it | M | read U58 and design §38 | the maintainer's line in the candidate report |
 | P3 | KNOWN_BUGS **U60**: the two constant-shape names (`PullToRefreshDefaults.shape`, `.indicatorShape`) cross the wire unversioned (harmless only before the freeze), and six `*Defaults` constants stay ERROR stubs: version the names or accept them for good | O (on the maintainer's recommendation) | design §39; `checkComposeApi` after the change | the ruling is dated in U60; if versioned, the lock and the dumps changed before P5 |
 | P4 | KNOWN_BUGS **U64 (4)** (a guest `collectIsDraggedAsState`): done (design §46b) | - | KNOWN_BUGS U64 | already met |

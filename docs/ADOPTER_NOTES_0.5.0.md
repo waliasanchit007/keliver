@@ -72,7 +72,8 @@ the CHANGELOG's "What you write that Compose does not have".
 - **What a screen saves.** `rememberSaveable` and the back stack survive a rotation and a process death on Android, as in
   Compose ([`DEVICE_HOST.md`](DEVICE_HOST.md), "What a screen saves"). Three things to know:
   - mark your routes `@Serializable`, as Navigation asks too, or the stack starts again;
-  - an **enum** needs a `Saver`; the guest's log prints the line to write;
+  - an **enum** needs nothing; a class of your own needs a `Saver`, and the guest's log says so, with the line to write,
+    as the screen first composes. `keliver.savedEnums=false` in `gradle.properties` turns the enum step off;
   - a function of your own that is generic in the route (`fun <R : Any> App(start: R)`) must be `inline` with a
     `reified R`, or pass `routeSerializer = …`; otherwise it does not compile.
 
@@ -85,8 +86,12 @@ the CHANGELOG's "What you write that Compose does not have".
   after 60 s unless it runs in `withRequestTimeout`; a body is at most 10 MiB each way ("What HostHttp carries").
 - **Values on the device.** `KeliverStorage`, at most 1 MiB for one value, stored as plain text ("Storage for guests").
 - **Anything else native.** There is no `Context`, `viewModel()` or Hilt in a guest. A bridge, one annotated interface,
-  calls your own native code. You wire it into the hosts by hand: no scaffolder does it yet, and no app's own host build
-  with a bridge has been tested ([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md), "Read this first").
+  calls your own native code. One line in `keliver.portal.json`, `"bridgeModules": [":bridge"]`, wires its module into both
+  0.5 hosts and the editor. By hand you still write the module, the guest's dependency on it and the
+  `KeliverBridgeBinding` with your class. No app's own host build with a real bridge has been tested
+  ([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md), "Read this first"). Haptics need no bridge: `LocalHapticFeedback` works.
+- **The phone's 24-hour setting** is `UiConfiguration.current.is24Hour`; a native app reads it from a `Context`.
+- **A date picker's `selectableDates`** is asked ahead of time: write the rule in a `remember`.
 
 ## 4. Your hosts
 
@@ -103,11 +108,16 @@ that the key exists, and commit the **public** key file the scaffolder copies.
    no flag: draw those as images.
 4. **If your app has accounts, call `session(id)`** before every `start()`, before a `recreate()` that replaces the
    activity, and at each sign-in, sign-out (`null`) and change of user. Without it, what one person typed could come back
-   for another. A screen already open at a change of user is yours to clear.
-5. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
-   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 4). Your app must build with the versions of section 1. The scaffolder's
-   message names Android Gradle Plugin 9.1.0, which is what the AndroidX libraries declare; use 9.1.1 or later, which is
-   the lowest that Android supports for compileSdk 37.
+   for another. A screen already open at a change of user is yours to clear. So are the guest's own SQL tables and
+   `KeliverStorage`, which `session(id)` does not separate: clear them at sign-out, or key them by person.
+5. **Before each store release, set the lowest bundle that build runs:** `keliver.minSequence` (Android) and `MIN_SEQUENCE`
+   (iOS), to the newest sequence you have published to everyone. It is 0, no minimum, until you set it: a new install then
+   runs any old bundle your key signed ([`DEVICE_HOST.md`](DEVICE_HOST.md), "The build's minimum").
+6. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 4). Your app must build with the versions of section 1; `--embed` warns
+   when it reads an Android Gradle Plugin older than 9.1.1, the lowest that Android supports for compileSdk 37.
+
+When a bundle does not load, **Try again** starts the screen clean: what it had saved is gone, on the same release too.
 
 No iPhone run of the 0.5 line is recorded; iOS is checked on the simulator.
 
@@ -181,7 +191,8 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
    `withRequestTimeout`.
 5. **Back:** `KeliverNavHost` pops on back by itself. Delete your own `BackHandler(enabled = nav.canPop) { nav.pop() }`,
    or keep it: one press pops once. A `BackHandler` that does something else must be inside a screen or after the host.
-6. **Saved state:** mark the routes `@Serializable` and give each enum in `rememberSaveable` a `Saver` (section 3).
+6. **Saved state:** mark the routes `@Serializable`, and give a class of your own in `rememberSaveable` a `Saver` (section 3).
+   An enum needs none.
 7. **The system bars:** a 0.4 host padded the root, a 0.5 host does not. Give each screen insets (section 3), or keep the
    padded root: `keliver.padRoot=true` in `host-android/gradle.properties`, and `const val PAD_ROOT: Boolean = true` in the
    iOS host's `HostConfig.kt`. With neither, content sits under the status and navigation bars. An embedded module
@@ -190,7 +201,15 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
    (an embedded host: its module) away. Scaffold again with the same `--application-id` / `--bundle-id` if you gave one,
    the same servers and key, `--overlays --pickers` (section 4) and the new channel of step 10 (`--channel`). Then carry
    your own changes over, signing included, and set `versionCode` (iOS `CURRENT_PROJECT_VERSION`) above what you shipped:
-   a new scaffold starts at 1. With another application id, the store update does not update the installed app.
+   a new scaffold starts at 1. With another application id, the store update does not update the installed app. In what you
+   carry over:
+   - `KeliverRoute.from` now takes `allowedSchemes` and `allowedHosts`; any other link gives null, and a debug build logs why;
+   - an app that bound a `"storage"` service of its own binds it under another name and copies its values once
+     ([`DEVICE_HOST.md`](DEVICE_HOST.md), "An app that bound its own storage"): the 0.5 host has its own store of that name;
+   - the guest's database is no longer in the phone's backup, unless you set `keliver.backupGuestDatabase=true` (iOS
+     `BACKUP_GUEST_DATABASE`). An older version of the app installed over the new one starts with an empty database;
+   - the Android host turns predictive back on, so from Android 14 the system no longer calls `Activity.onBackPressed()` or
+     a `KEYCODE_BACK` handler in it: use `OnBackPressedDispatcher` or `BackHandler`.
 9. **Accounts:** call `session(id)` (section 4). Only if your host was scaffolded from a checkout after tools 0.3.18:
    `session(id)` replaces its `discardPrefetched()`, which is deprecated but still works.
 10. **Publish to a new channel** and move users over host by host. Run `keliver-new-publish-target.sh` again (it replaces
@@ -199,6 +218,10 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
     `bundles/index.json`. The editor's Publish button takes no channel: it publishes to `stable`. Publish before you
     release the store update. A phone that takes the update while it is offline has no 0.5 bundle yet: it shows the
     "unavailable" screen until it is online.
+
+    A bundle is signed for the channel it is published to, and a 0.5 host refuses it on another, except that one signed for
+    `stable` runs everywhere. A beta you mean to promote needs `--signed-channels beta,stable`. A module over 8 MiB or a
+    bundle over 16 MiB is refused, by `keliver-publish` first.
 
 The 0.4 widget libraries (`keliver-material-*`, `keliver-layout-*`) are not published at 0.5.0; 0.4.1 stays on Maven
 Central.
@@ -230,9 +253,9 @@ The full list is the CHANGELOG's "What does not work, or works differently", and
 you are most likely to meet:
 
 - **Does not compile:** `Layout {}`, `Modifier.layout`, `pointerInput`, nested-scroll connections of your own, an
-  `inputTransformation` or a `VisualTransformation` of your own (format the text in `onValueChange`), sticky headers and
-  items that span grid columns, a `MaterialTheme(colorScheme = …) { }` inside a screen (the host's theme applies),
-  reading the clipboard.
+  `inputTransformation` or a `VisualTransformation` of your own (format the text in `onValueChange`), reading the
+  clipboard, `dynamicLightColorScheme` (leave the scheme out: the host's theme follows the wallpaper once its `DYNAMIC_COLOR` is on) and
+  `rememberAsyncImagePainter` (use `AsyncImage`). A literal `null` in `KeyboardOptions.copy` needs its argument's name.
 - **Is a moment late:** a text formatted in `onValueChange` shows first as typed, then formatted. A visual that follows a
   drag is at least one frame behind the finger, except an `AnchoredDraggableState`'s offset read in `Modifier.offset { … }`.
 - **Must stay simple:** `progress = { … }`, `offset { … }` and `graphicsLayer { … }` are read once and replayed on the
@@ -241,4 +264,18 @@ you are most likely to meet:
   data 224 ms after the tap; a native one took 28 ms ([`nf5-b5/BIND_GAP.md`](nf5-b5/BIND_GAP.md)).
 - **Makes the app larger.** On 2026-12-03 iOS grew by 10.71 MB and Android arm64 by 2.76 MB over 0.4.1, both over our own
   budget; the release has not been measured since.
-- **Is missing in the hosts:** a limit on a bundle's size, and a lowest bundle version for a store build.
+
+**Differs in silence.** Nothing fails and nothing is reported. Each is rare:
+
+| You write | What happens | Write instead |
+|---|---|---|
+| `remember { derivedStateOf { list.… } }` in a **prepared** screen | it goes on reading the previous item's list | `remember(list) { derivedStateOf { … } }` |
+| `rememberSaveable { … }` for what a person typed in a **prepared** screen | the next item shows the last one's text | `rememberSaveablePerVisit { … }` (opt-in) |
+| an icon of your own filled with `SolidColor(LocalContentColor.current)`, read outside a `Button` or `Card` and drawn inside it | it takes the inner colour | read the colour where the icon is drawn, or pass a fixed one |
+| `LocalContentColor.current.luminance()` inside a library's slot | it is the luminance of the colour around the screen; what is drawn is right | compute from the colour you gave the `Card` or `Button` |
+| the numbers of `LocalTextStyle.current` in a picker's title or a text field's label | they are the host theme's; what is drawn is right | take the numbers from the style you want, e.g. `MaterialTheme.typography.bodySmall` |
+| a `colorScheme` whose roles animate | the widgets change at once, with no cross-fade | animate the colour you pass to a widget |
+| a `BackHandler` in a `Popup` that is not focusable | the second of two quick back presses does nothing | `PopupProperties(focusable = true)` |
+| a list with more than 32 sticky headers | a fast fling can show placeholders for a moment | nothing; fewer headers avoid it |
+
+Lazy keys of different types with the same `toString()` (`1` and `"1"`) are refused, and that one is reported.

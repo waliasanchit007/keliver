@@ -1267,7 +1267,7 @@ their required checks pass (Standing constraints, below).
 | NF5 B4e: a reveal for screen readers, keyboards and focus, PR #551 | **merged 2026-12-22**, carried by #553 (`feb2cd67e`): pane title, focus to the exact field or nowhere, no cost without reveals; the phone checks wait for B4g. | PR #551 |
 | NF5 B4c: a tap on a marked row reveals the prepared screen, PR #552 | **merged 2026-12-22**, carried by #553 (`feb2cd67e`): extras level 7 (519, 520), `Modifier.revealsPrepared`, one task per click and reveal. | PR #552 |
 | The editor reads a row that reveals a prepared screen, PR #553 | **merged 2026-12-22** (`feb2cd67e`): the marker is one element of a chain; its text said the root `apiCheck` failed in four modules whose dumps #552 had not updated (check main). | PR #553 |
-| **Records fold, 2026-12-25: PR #386 and PRs #554 to #608 that are on `main`.** One row each, merge commit and date from `git log origin/main`; what each does is in CHANGELOG.md, "Pull requests #555 to #615". | see rows | |
+| **Records fold, 2026-12-25: PR #386 and PRs #554 to #608 that are on `main`.** One row each, merge commit and date from `git log origin/main`; what each does is in CHANGELOG.md, "Pull requests #555 to #625". | see rows | |
 | NF5 B1: the spike, tests and a bench, PR #386 | **merged 2026-12-20** (`f5239cf82`): no product code. | PR #386 |
 | NF5 B4f and what it carried, PRs #554, #556, #559 and #560 | **merged 2026-12-23** (`7081c81b9`, #560): both 0.5 host templates declare `keliver.nav.reveal@1`. | PR #560 |
 | NF5 B2: the kind tests, second part, PR #555 | **merged 2026-12-23** (`c130d471d`): `simple<Route, Route.Detail>(id)`. | PR #555 |
@@ -1303,6 +1303,8 @@ their required checks pass (Standing constraints, below).
 | The bridge guide and the compatibility rules, PR #606 | **merged 2026-12-24** (`c4e97739d`). | PR #606 |
 | What the editor reads, PR #607 | **merged 2026-12-25** (`7e8d56817`). | PR #607 |
 | Lows of the hosts, PR #608 | **merged 2026-12-25** (`7f5f6907e`). | PR #608 |
+| The hosts' bundle, PR #615 | carries #592, #596, #598, #599 and #602; each is on `main` when #615, or #624 which contains it, is. **Not run on a phone.** | PR #615 |
+| The widgets' bundle, PR #624 | carries #615 and, as merge commits, #580, #585, #593, #594, #597, #601, #603, #605, #609, #610, #612, #613, #614, #616, #617, #618, #619, #620, #621, #623 and #625; each is on `main` when #624 is. Levels: core 41, extras 13, values 6, overlays 8, pickers 4, coil 3, root 2. **Not run on a phone**; #613's gain is a Mac's. What the branches broke together and how it was fixed is in its text. | PR #624 |
 
 ## Next action
 

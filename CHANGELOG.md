@@ -40,8 +40,8 @@ the project has adopted Keliver").
   `Crossfade`), focus, accessibility semantics, gestures such as `draggable` and `anchoredDraggable`, and Coil images.
   The running log lists each one.
 - **Checked against real Compose.** The same screens are drawn once by real Compose and once from a guest through
-  the protocol, and the pixels and the accessibility trees are compared. Of Google's own 695 Compose samples, 245 compile
-  as guest code; 230 of those can be drawn by the test, and 229 match real Compose in every pixel and in the
+  the protocol, and the pixels and the accessibility trees are compared. Of Google's own 695 Compose samples, 252 compile
+  as guest code; 237 of those can be drawn by the test, and 236 match real Compose in every pixel and in the
   accessibility tree. The other one draws random values. This runs on the JVM, not on a phone
   (keliver-compose-google-samples/report.md, 2026-12-25). Of our own samples, on the Android emulator on 2026-12-22 (CI
   run 50932998597), 549 had equal accessibility trees and 507 had equal pixels; 42 overlays are not compared because they
@@ -67,7 +67,9 @@ the project has adopted Keliver").
 - **Signed delivery.** Bundles are signed, versioned and gated. Channels, staged rollout and a rollback floor are in
   tools 0.3.18. Each bundle lists the widget groups it needs; an app that lacks one keeps its current screens instead
   of loading one it cannot draw (#404). A first start on a bad connection is tried again, and the "unavailable" screen
-  has a "Try again" button (#565, #571). Crash rollback, start policies and prefetch are built but not yet in a
+  has a "Try again" button (#565, #571). A bundle is signed for its channel, a module over 8 MiB or a bundle over 16 MiB
+  is refused, and `keliver.minSequence` (iOS `MIN_SEQUENCE`) names the lowest bundle a store build runs: set it before
+  each store release, it is 0, no minimum, until you do (docs/DEVICE_HOST.md, "The build's minimum"; #592). Crash rollback, start policies and prefetch are built but not yet in a
   published tools release (see "Tools bundle" in the running log).
 - **Rules for later versions.** After 0.5.0 a new bundle and an installed host keep working together by written rules
   (docs/COMPATIBILITY_RULES.md, which also says which of them no test checks).
@@ -119,8 +121,8 @@ the detail):
 5. **Check back.** `KeliverNavHost` now pops on back by itself: delete your own
    `BackHandler(enabled = nav.canPop) { nav.pop() }`, or keep it, one press pops once. A `BackHandler` that does something
    else must be inside a screen or after the host (#604).
-6. **Check saved state.** Mark your routes `@Serializable`, or the stack starts again after a rotation, and give each
-   enum in `rememberSaveable` a `Saver` (#596).
+6. **Check saved state.** Mark your routes `@Serializable`, or the stack starts again after a rotation, and give a class
+   of your own in `rememberSaveable` a `Saver` (#596). An enum needs none (#623).
 7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
    is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
    `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a screen
@@ -130,15 +132,24 @@ the detail):
 8. **Scaffold the hosts again.** The scaffolders refuse to write over a host that is there, so move the old `host-android/`
    and `host-ios/` away first. Scaffold with the same `--application-id` / `--bundle-id` if you gave one, the same
    servers and key, `--overlays --pickers` and the new channel of step 10 (`--channel`), then carry your changes over,
-   and set `versionCode` (iOS `CURRENT_PROJECT_VERSION`) above what you shipped.
+   and set `versionCode` (iOS `CURRENT_PROJECT_VERSION`) above what you shipped. `KeliverRoute.from` now takes
+   `allowedSchemes` and `allowedHosts`; other links give null (#592). An app that bound a `"storage"` service of its own
+   binds it under another name and copies its values once (docs/DEVICE_HOST.md, "An app that bound its own storage"; #620).
+   The guest's database is no longer in the phone's backup unless you opt in, and an older version of the app installed
+   over the new one starts with an empty database (#592, #620). The Android host turns predictive back on: from Android 14
+   the system no longer calls `Activity.onBackPressed()` or a `KEYCODE_BACK` handler in it, so use
+   `OnBackPressedDispatcher` or `BackHandler` (#620).
 9. **If your app has accounts, call `session(id)`** before every `start()`, and at each sign-in, sign-out and change of
    user (`null`: signed out). Without it, one person's saved state could come back for another (docs/DEVICE_HOST.md,
-   "What a screen saves"). Only if your host was scaffolded from a checkout after tools 0.3.18: it replaces
+   "What a screen saves"). It does not separate the guest's own SQL and storage: clear those at sign-out, or key them by
+   person. Only if your host was scaffolded from a checkout after tools 0.3.18: it replaces
    `discardPrefetched()`, which is deprecated but still works.
 10. **Publish to a new channel** and move users over host by host. Run `keliver-new-publish-target.sh` again, then
    `keliver-publish --out <dir> --channel <new>`, where `<dir>` holds your live `bundles/index.json` (the editor's
    Publish button takes no channel). Publish before you release the store update. **A phone that takes the update while it
-   is offline has no 0.5 bundle yet** and shows the "unavailable" screen until it is online (#598).
+   is offline has no 0.5 bundle yet** and shows the "unavailable" screen until it is online (#598). A beta you mean to
+   promote needs `--signed-channels beta,stable`: a 0.5 host refuses a bundle signed for neither its channel nor stable
+   (#592).
 
 The reference app's port, `reference/inventory/app-0.5`, is the worked example.
 
@@ -188,8 +199,9 @@ wants that one thing:
 - `@OptIn(KeliverGuestClockedAnimation::class)` if you use `Animatable`; `@OptIn(KeliverExperimentalApi::class)` for
   `Shimmer`, `Modifier.pressSignal`, `ClipEntry.withPlainText` and a `drawText` without a measurer (#356, #338, #581,
   #576). `animate*AsState` needs no opt-in.
-- A `Saver` for an **enum** kept in `rememberSaveable`. Android saves one by its class name; a guest cannot. The log prints
-  the line to write (#596).
+- An enum in `rememberSaveable` needs nothing: the build registers it. `keliver.savedEnums=false` in
+  `gradle.properties` turns that off, and a build with a Kotlin compiler it does not fit goes on without it, with a
+  warning that names the switch (#623). A class of your own needs a `Saver`, as in Compose.
 - `FontFamily.named("Brand")` and `hostPainter("logo")` in place of `Font(R.font.…)` and `painterResource(…)`: a bundle
   carries no `res/` folder, so the host registers them by name (docs/MOVING_A_COMPOSE_SCREEN.md, section 4).
 - `UiConfiguration.current.is24Hour` for the phone's 24-hour setting, which a native app reads from a `Context` (#603).
@@ -200,12 +212,14 @@ wants that one thing:
 - To make a screen editable: events written as calls on a bindings object (`onClick = { b.refresh() }`). The compiler
   does not need it; the editor does (docs/ADOPTER_NOTES_0.5.0.md).
 - Prepared screens: `KeliverNavKind.simple`, `KeliverNavKinds`, `KeliverNavPrepare`, `Destination(route)`, the opt-in
-  `@ExperimentalKeliverNavApi`, optionally `paneTitle`, `rememberPerVisit`, `Modifier.revealsPrepared(kind)` on a row,
+  `@ExperimentalKeliverNavApi`, optionally `paneTitle`, `rememberPerVisit`, `rememberSaveablePerVisit` (for what a
+  person typed), `Modifier.revealsPrepared(kind)` on a row,
   `Modifier.revealBack()` in a loading look with its own back button, and `KeliverNavIdle`.
 - The cached first frame: `Modifier.cachedFrame(...)`, `cached()` and `notCached()`.
 - Retained back stack: `LaunchedOnReturn`, `LaunchedWhileVisible`, `LaunchedOnceShown`.
 - Your data and native code: `KeliverHttp` for your API (`HostHttpFailed`, `withRequestTimeout`), `KeliverStorage` for
-  values on the device, and a bridge, one annotated interface, for anything else native (docs/BRIDGES_HOWTO.md). There is
+  values on the device, and a bridge, one annotated interface, for anything else native, wired into the hosts and the
+  editor by one line, `"bridgeModules"` in `keliver.portal.json` (docs/BRIDGES_HOWTO.md; #620). There is
   no `Context`, `viewModel()` or Hilt in a guest.
 
 ### What does not work, or works differently
@@ -219,9 +233,7 @@ From docs/KNOWN_BUGS.md unless another source is named.
     than a `ScrollState`, an `Indication` or `InteractionSource` of your own;
   - text: `inputTransformation`, a `VisualTransformation` of your own (format the text in `onValueChange`), measuring text
     with `TextMeasurer.measure()`;
-  - lists: sticky headers and items that span grid columns;
-  - themes: a `MaterialTheme(colorScheme = …) { }` inside a screen. The host's theme applies, and
-    `MaterialTheme.colorScheme` reads it;
+  - themes and images: `dynamicLightColorScheme` and `dynamicDarkColorScheme`, `rememberAsyncImagePainter`;
   - windows: a snackbar layout of your own, a `PopupPositionProvider` of your own;
   - the phone: reading the clipboard, a `Context`;
   - Compose's experimental FlexBox, Grid and Style.
@@ -270,8 +282,8 @@ From docs/KNOWN_BUGS.md unless another source is named.
 - **No iPhone run of the 0.5 line is recorded.** iOS is checked on the simulator in CI. Not checked
   anywhere yet: whether the iOS keyboard moves a screen that also has `imePadding()` twice (docs/DEVICE_HOST.md, "Edge to
   edge").
-- **No limit on a bundle's size, and no lowest version for a store build.** Both are in a pull request that was open on
-  2026-12-25 (#592; the running log's last section).
+- **A few things differ in silence**, most of them in prepared screens and in themes inside a screen: the list, with what
+  to write instead, is in docs/ADOPTER_NOTES_0.5.0.md, "What is not in 0.5.0".
 
 ### The legacy widgets
 
@@ -286,8 +298,7 @@ decided.
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
-are in the groups below; #432 to #519 and #555 to #615 have a section each at the end of this log, and the pull requests
-still open on 2026-12-25 come after them. Docs-only pull requests (#524, #525, #527) have no entry.
+are in the groups below; #432 to #519 and #555 to #625 have a section each at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
@@ -682,7 +693,8 @@ New:
   `pendingCalls`, `discardAll(KeliverNavDiscardReason)`; `KeliverNavListener` (`prepareCall`, `preparedDropped`,
   `prepareTooSlow`, `parked`, `disposed`) with `KeliverNavDropReason`. The show effects of a kind are per visit:
   `LaunchedOnceShown` once per visit and never for the shell, `LaunchedOnReturn` never on a visit's first show,
-  `LaunchedWhileVisible` per visit. A call longer than twice the limit marks the kind `tooSlow` for the session (#545).
+  `LaunchedWhileVisible` per visit. A call longer than twice the limit marks the kind `tooSlow` (#545), until the app
+  returns to the front (#621).
 - keliver-nav (experimental): `KeliverNavIdle(ready, quietMillis = 300, maxReprepares = 3, maxWaitMillis = 1000,
   memoryHoldMillis = 60_000, maxTapReprepares = 10)`, an idle gate for prepared kinds, installed by one line
   (`controller.preparationGate = KeliverNavIdle(…)`), plus `KeliverNavListener.preparedAgain` and `reprepareStopped`.
@@ -1150,7 +1162,7 @@ and #502 (main repaired after merge skew), #466 (local-maven lows), #475 (a rela
 samples in the corpus), #499 (U73 was the corpus harness), #501 (U70 tests), #516 and #519 (the speed spike and the
 first sections step, test and bench code).
 
-### Pull requests #555 to #615 (merged from 2026-12-22)
+### Pull requests #555 to #625 (merged from 2026-12-22)
 
 Written from the pull request texts. The lock levels these pull requests name in their texts were renumbered when they
 were merged together; the current ones are in `keliver-compose-generator/*.lock.json`, and the freeze resets them.
@@ -1213,8 +1225,8 @@ State, back and navigation:
 
 - **What a screen saves survives on Android.** `rememberSaveable` and the stack of `rememberKeliverNavController` come back
   after a rotation and after the system ended the process, for the same release, the same person and the same route.
-  Routes must be `@Serializable` (otherwise the stack starts at its start route, and the log says so); an enum or a class
-  of your own needs a `Saver`. Limits: 128 KB for one content, 256 KB together. iOS does not keep it when it ends the
+  Routes must be `@Serializable` (otherwise the stack starts at its start route, and the log says so); a class of your
+  own needs a `Saver`, an enum does not (#623). Limits: 128 KB for one content, 256 KB together. iOS does not keep it when it ends the
   app, and nothing is kept across an update. New for a host of your own: `LocalGuestStateOwner`, `LocalGuestStateKey`,
   `EventListener.guestStateNotSaved` and `guestStateNotRestored`. A route type that is a type parameter needs
   `inline`/`reified` or `routeSerializer`. Not run on an emulator or a phone (#596; docs/DEVICE_HOST.md, "What a screen
@@ -1284,25 +1296,47 @@ the delivery plan), #566 (a rehearsal of the freeze), #569's locks and golden fi
 to `zipline-fork/`), #583 and #595 (nested test builds download nothing), #586 and #609 (tests), #588 (a sample that draws
 random values is not a drawing bug), #591 (the iOS templates compile locally in a minute).
 
-### Open on 2026-12-25: not in the code this changelog describes
+The last ones, merged through #624:
 
-These pull requests were open when this was written, and nothing above counts on them. When one merges, its entry moves
-into the section above and the summary's sentence about it changes.
-
-- **#592, bundle limits and signed rules.** A module over 8 MiB or a bundle over 16 MiB is refused, and a download ends
-  after 60 s. `keliver.minSequence` (Android) and `MIN_SEQUENCE` (iOS): the lowest bundle a store build runs. Signed
-  `keliver.channel` and `keliver.requires`, with `keliver-publish --signed-channels`. The guest's database leaves the
-  phone's backup. Release logs carry no addresses. **Breaks source:** `KeliverRoute.from` takes `allowedSchemes` and
-  `allowedHosts`.
-- **#605, themes in a screen:** `MaterialTheme(colorScheme, shapes, typography) { }`, `ProvideTextStyle`,
+- **Bundles: size, lowest version, channel (#592).** A host refuses a module over 8 MiB or a bundle over 16 MiB while it
+  arrives, and gives a manifest 20 s and a module 90 s; `keliver-publish` and the relay refuse to publish a larger one.
+  `keliver.minSequence` (Android) and `MIN_SEQUENCE` (iOS): the lowest bundle sequence a build runs, 0 until set, none in a
+  debug build. A bundle is signed for its channel (`keliver.channel`) and may name what its host must know
+  (`keliver.requires`); a host refuses one for another channel, and `keliver-publish --signed-channels` signs for several.
+  An optional public key that only debug builds trust, in place of the app's. The guest's database leaves the phone's backup
+  (`keliver.backupGuestDatabase`, `BACKUP_GUEST_DATABASE` put it back). A release build's log names no address and no
+  server's answer. **Breaks source:** `KeliverRoute.from` takes `allowedSchemes` and `allowedHosts`.
+- **Themes in a screen (#605).** `MaterialTheme(colorScheme, shapes, typography) { }`, `ProvideTextStyle`,
   `lightColorScheme`, `darkColorScheme`, and `CompositionLocalProvider` with `LocalContentColor`, `LocalTextStyle` and
-  `LocalMinimumInteractiveComponentSize`.
-- **#613, faster composition in the guest:** about 20% less guest time to open and 14 to 18% less for back, measured on a
-  Mac, not on a phone.
-- **#617, `stickyHeader`** in lists and grids, `GridItemSpan`, `maxLineSpan` and `StaggeredGridItemSpan`.
-- **#618, an explicit `null`** for `border` on chips and the outlined icon toggle button, `title` and `headline` on date
-  pickers, `dragHandle`, `sheetDragHandle` and `AsyncImage`'s `fallback`; `KeyboardOptions.copy` fixes.
-- **#616**, clearer compile messages and an example app in the agent guide; **#614**, tests for the compatibility rules.
+  `LocalMinimumInteractiveComponentSize`. A theme value read outside a `Button`, a `Card` or another slot and used inside
+  it is the outer one, as in Compose.
+- **Sticky headers and spans (#617).** `stickyHeader` in lists and grids; `GridItemSpan`, `maxLineSpan`,
+  `maxCurrentLineSpan` and `StaggeredGridItemSpan` (what still differs: KNOWN_BUGS U88).
+- **An explicit `null` (#618)** for `border` on the chips and `OutlinedIconToggleButton`, `title` and `headline` on the date
+  pickers, `dragHandle`, `sheetDragHandle` and `AsyncImage`'s `fallback`: left out it is Compose's default, `null` means
+  none. `KeyboardOptions.copy` clears `autoCorrectEnabled` and `showKeyboardOnFocus` as Compose does. **This also changes
+  what an older bundle shows on a new host.**
+- **An enum in `rememberSaveable` needs no `Saver` (#623)**, alone, nullable, or in a list, a set, a map or a `Pair`. The
+  `dev.keliver.compose-manifest` Gradle plugin applies a compiler step, the new `keliver-saved-enums-compiler`, to the
+  guest. A Kotlin 2.4.x newer than ours still builds, with a warning that names `keliver.savedEnums=false`, the switch that
+  turns the step off.
+- **Less guest time.** A widget whose modifier has no event no longer pays for events: about 20% less guest time to open a
+  screen and 14 to 18% less to go back, measured on a Mac, not on a phone (#613). Position, size and drag reports cross as
+  one event each, and a guest that is behind gets the newest position and the sum of the drags. **A host with this needs
+  guest bundles built with it** (#597).
+- **Bridges, back and the move from 0.4 (#620).** `"bridgeModules": [":bridge"]` in `keliver.portal.json` wires a bridge
+  module into both hosts and the editor. A host sends a back gesture's progress to a guest that registers for it
+  (`keliver.backGesture@1`); no guest does yet. A scaffolded 0.5 Android host turns predictive back on for Android 14 and
+  15. An app that is killed while the guest's database moves to its new place, or a full phone, loses nothing. The timing
+  build tells composing from encoding.
+- **Prepared screens.** A screen marked too slow to prepare is tried again after the app returns to the front, and `pop()`
+  then `navigate()` in one coroutine is no longer called a leak (#621). A list's row keeps what it saved for one visit
+  only (#624).
+- **A text field in a `Dialog`** moves the focus and the keyboard of its own window, not of the screen behind it. A second
+  quick back dismisses only a popup that is focusable (#624).
+- The report of two lazy items with one key names their indexes (#621). Compile messages say what to use today, and the
+  agent guide has an example app with its test (#616). The generated copies of Compose's values in `dev.keliver.calls.*`
+  that no screen names need `@OptIn(KeliverGeneratedApi::class)` (#625). #614 is tests for the compatibility rules.
 
 ## Keliver 0.4.1 - 2026-10-27
 
