@@ -125,8 +125,8 @@ class ErrorStubsTest {
   }
 
   private val layout = "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."
-  private val pointer = "raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."
-  private val gestures = "gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."
+  private val pointer = "raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch."
+  private val gestures = "gesture detectors read raw pointer events on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch."
   private val android = "and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."
   private val resources = "and a guest has none."
 
@@ -237,11 +237,19 @@ class ErrorStubsTest {
     for (s in core.errorStubs) {
       assertTrue(s.message.startsWith("Keliver: "), "${s.name}: ${s.message}")
       when (s.kind) {
-        "never" -> assertTrue(Regex("Use |use an app|Compose the generated|a generated bridge|host-owned|come in MS4-").containsMatchIn(s.message), "a never-by-design stub names the alternative: ${s.name}: ${s.message}")
+        "never" -> assertTrue(Regex("Use |use an app|Compose the generated|a generated bridge|host-owned").containsMatchIn(s.message), "a never-by-design stub names the alternative: ${s.name}: ${s.message}")
         "notYet" -> assertTrue("not yet" in s.message && "0.5.x" in s.message, "${s.name}: ${s.message}")
         "generic" -> assertTrue("is not in the generated API" in s.message, "${s.name}: ${s.message}")
       }
     }
+  }
+
+  /** A screen's author cannot look a plan's row up: a message says what to write today. Hand-written guest files count too. */
+  @Test fun noMessageNamesARowOfThePlan() {
+    val written = listOf(guestRoot, valuesRoot, callsRoot).flatMap { it.walkTopDown().filter { f -> f.extension == "kt" && !f.name.startsWith("Generated") }.map { f -> f.name to f.readText() } }
+    val row = Regex("""^(?!\s*(?://|/?\*)).*"[^"\n]*\bMS4-\d+[^"\n]*"""", RegexOption.MULTILINE)
+    val hits = (core.guest.toList() + written).flatMap { (file, text) -> row.findAll(text).map { "$file: ${it.value.trim().take(200)}" }.toList() }
+    assertEquals(emptyList(), hits.take(10), "messages that name a row of the plan (${hits.size})")
   }
 
   @Test fun noPublicNameOfAnIncludedPackageIsUnresolved() {

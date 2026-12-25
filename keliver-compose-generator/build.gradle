@@ -359,10 +359,10 @@ tasks.named('test') {
   def llmsFile = { String path -> new File(projectDir, path).canonicalFile }
   inputs.files(
     llmsConfig.groups.collectMany { g -> [g.editor, g.config, g.iconsConfig].findAll { it != null }.collect { llmsFile(it) } } +
-      [llmsFile(llmsConfig.workedScreen), rootProject.file('llms.txt'), rootProject.file('docs/AGENT_GUIDE.md')],
+      [llmsFile(llmsConfig.workedScreen), llmsFile(llmsConfig.appExample), llmsFile(llmsConfig.appTestExample), llmsFile(llmsConfig.appRetentionExample), rootProject.file('llms.txt'), rootProject.file('docs/AGENT_GUIDE.md')],
   ).withPropertyName('llmsInputsAndOutputs').withPathSensitivity(PathSensitivity.RELATIVE)
   llmsConfig.groups.each { g ->
-    (g.sources ?: []).eachWithIndex { src, i ->
+    ((g.sources ?: []) + (g.handWrittenSources ?: [])).eachWithIndex { src, i ->
       // A source is a directory, or one file.
       def f = llmsFile(src)
       inputs.files(f.isDirectory() ? fileTree(f) : files(f)).withPropertyName("llmsSources_${g.name.replace('-', '_')}_$i").withPathSensitivity(PathSensitivity.RELATIVE)

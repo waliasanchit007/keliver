@@ -12,6 +12,7 @@ redwoodBuild {
 }
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization' // The tests' only: main declares no @Serializable type.
 
 configurations {
   googleSamples { canBeConsumed = false }
@@ -195,6 +196,8 @@ kotlin {
         implementation projects.keliverNav
         // NF5 B2: KindEntryEpochTest runs keliver-nav's prepared screens on this container, through the stock core frame.
         implementation projects.keliverNavCoreFrame
+        // guide/AgentGuideApp.kt, the agent guide's app example, calls an API (its types are @Serializable: the plugin above).
+        implementation projects.keliverHttp
         // SemanticsWireJsonTest decodes a modifier with the Json Treehouse really uses (zipline.json).
         implementation libs.zipline
         // RemoteStubMessageTest compiles guest snippets that must fail with the stubs' messages.

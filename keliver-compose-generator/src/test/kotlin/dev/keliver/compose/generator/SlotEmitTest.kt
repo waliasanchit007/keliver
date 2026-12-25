@@ -157,7 +157,12 @@ class SlotEmitTest {
   @Test fun everyKindOfFunctionThatIsNotBuiltFailsWithItsOwnMessage() {
     fun message(type: TypeRef, name: String = "p") = slotMessage(name, type).orEmpty()
     val k12 = message(fn(composable = false, ret = TypeRef("kotlin.Float")), "progress")
-    assertTrue("K12" in k12 && "progress = 0.4f" in k12 && "MS4-51b" in k12, k12)
+    assertTrue("K12" in k12 && "progress = 0.4f" in k12 && "animateFloatAsState" in k12, k12)
+    // K10: the recorded modifier of the same family.
+    fun recorded(scope: String) = message(fn(composable = false, receiver = TypeRef(scope)))
+    assertTrue("Modifier.drawBehind" in recorded("androidx.compose.ui.graphics.drawscope.DrawScope"))
+    assertTrue("Modifier.semantics" in recorded("androidx.compose.ui.semantics.SemanticsPropertyReceiver"))
+    assertTrue("Modifier.graphicsLayer" in recorded("androidx.compose.ui.graphics.GraphicsLayerScope"))
     val k7 = message(fn(TypeRef("androidx.compose.material3.SliderState")), "thumb")
     assertTrue("K7" in k7 && "cannot choose a composable" in k7, k7)
     // K12's alternative is in the parameter's own type (review of #351, H2): not a Float for an offset.

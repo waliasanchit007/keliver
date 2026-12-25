@@ -21,7 +21,7 @@ import androidx.compose.ui.geometry.Rect
 import dev.keliver.compose.ui.unit.IntSize
 
 private const val SNAPSHOT =
-  "Keliver: the guest's LayoutCoordinates is a snapshot the host took when it called back (MS4-46), and the guest " +
+  "Keliver: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest " +
     "cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or " +
     "boundsInRoot(), boundsInWindow(), boundsInParent(), or measure in an app component."
 
