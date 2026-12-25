@@ -57,6 +57,16 @@ class GuestDatabaseTest {
     assertEquals("db" to "wal", notBackedUp.readText() to File(notBackedUp.path + "-wal").readText())
   }
 
+  /** The same, and then an earlier version of the app ran and left a journal of its own beside the database. */
+  @Test fun aJournalLeftByAnInterruptedMoveDoesNotStopTheNextOne() {
+    File(notBackedUp.path + "-journal").with("stale")
+    backedUp.with("db")
+    File(backedUp.path + "-journal").with("newer")
+    assertEquals(notBackedUp, guestDatabaseFile(notBackedUp, backedUp, backUp = false))
+    assertEquals("db" to "newer", notBackedUp.readText() to File(notBackedUp.path + "-journal").readText())
+    assertEquals(emptyList<String>(), backedUp.parentFile!!.list()!!.toList())
+  }
+
   @Test fun aDatabaseThatIsThereIsNeverReplaced() {
     notBackedUp.with("in use")
     backedUp.with("older")

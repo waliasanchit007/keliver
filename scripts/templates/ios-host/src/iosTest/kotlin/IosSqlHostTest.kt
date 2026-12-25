@@ -18,10 +18,14 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSNumber
+import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUUID
+import platform.Foundation.dataUsingEncoding
+import platform.Foundation.stringWithContentsOfFile
 
 /** The guest's database is out of the app's backups unless the app chose otherwise, and an earlier one moves there whole. */
 class IosSqlHostTest {
@@ -81,6 +85,24 @@ class IosSqlHostTest {
     assertTrue("portal-app.db-wal" in names(support), names(support).toString())
     assertEquals(listOf(SqlRow(listOf("kept"))), IosSqlHost(directory = support, backUp = false).read())
     assertEquals(listOf(NOT_BACKED_UP), names(support))
+  }
+
+  /** A move that was interrupted after the journal, then an earlier version of the app ran and left a journal of its own beside the database. */
+  @Test
+  fun aJournalLeftByAnInterruptedMoveDoesNotStopTheNextOne() {
+    @Suppress("CAST_NEVER_SUCCEEDS")
+    fun file(path: String, text: String) =
+      assertTrue(files.createFileAtPath(path, contents = (text as NSString).dataUsingEncoding(NSUTF8StringEncoding), attributes = null))
+    fun text(path: String) = NSString.stringWithContentsOfFile(path, encoding = NSUTF8StringEncoding, error = null)
+    files.createDirectoryAtPath(excluded, withIntermediateDirectories = true, attributes = null, error = null)
+    file("$excluded/portal-app.db-journal", "stale")
+    file("$support/portal-app.db", "db")
+    file("$support/portal-app.db-journal", "newer")
+    val said = mutableListOf<String>()
+    assertEquals("$excluded/portal-app.db", guestDatabasePath(support, "portal-app.db", backUp = false) { said += it })
+    assertEquals("db" to "newer", text("$excluded/portal-app.db") to text("$excluded/portal-app.db-journal"))
+    assertEquals(listOf(NOT_BACKED_UP), names(support))
+    assertEquals(emptyList<String>(), said)
   }
 
   @Test

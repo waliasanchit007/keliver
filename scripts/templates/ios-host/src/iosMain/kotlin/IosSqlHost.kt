@@ -37,6 +37,7 @@ import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
+import platform.posix.rename
 import keliver.sqlite3.SQLITE_DONE
 import keliver.sqlite3.SQLITE_NULL
 import keliver.sqlite3.SQLITE_OK
@@ -96,8 +97,10 @@ internal fun guestDatabasePath(
   // The database last: until it has moved, the next start finds it in the other place and goes on.
   for (suffix in listOf("-journal", "-wal", "-shm", "")) {
     if (!files.fileExistsAtPath(other + suffix)) continue
-    if (!files.moveItemAtPath(other + suffix, toPath = here + suffix, error = null)) {
-      moved.forEach { files.moveItemAtPath(here + it, toPath = other + it, error = null) }
+    // POSIX's rename replaces what is there, as Android's does and NSFileManager's move does not: a journal at the new place is from a
+    // move that was interrupted before an earlier version of the app ran again, and the one beside the database is newer.
+    if (rename(other + suffix, here + suffix) != 0) {
+      moved.forEach { rename(here + it, other + it) }
       log("the guest's database could not be moved: it stays where it was")
       return other
     }
