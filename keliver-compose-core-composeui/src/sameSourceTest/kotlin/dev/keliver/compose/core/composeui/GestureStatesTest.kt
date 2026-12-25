@@ -153,13 +153,14 @@ class GestureStatesTest {
     assertEquals(native, guest)
   }
 
-  @Test fun eachReportIsFewEventsOnTheModifierEventChannel() = runComposeUiTest {
+  @Test fun eachReportIsOneEventOnTheModifierEventChannel() = runComposeUiTest {
     val tap = EventTap()
     val guest = guestLog({ GuestDragRecorder(it) }, Offset(20f, 100f), Offset(180f, 100f), tap)
     val deltas = guest.count { it.startsWith("delta") }
-    // A delta: its kind and two words, then the handle. The start: the kind, four words, the handle. The stop: the kind, two words, the handle.
-    assertEquals(deltas * 4 + 6 + 4, tap.sent.size, "events: ${tap.sent.size}")
-    assertTrue(tap.sent.all { it.tag.value == 1000 }, "every report travels on the modifier-event channel")
+    assertEquals(deltas + 2, tap.sent.size, "one event a delta, the start and the stop")
+    // The start: the kind, four words, the handle. A delta and the stop: the kind, two words, the handle.
+    assertEquals(listOf(6) + List(deltas + 1) { 4 }, tap.sent.map { it.args.size })
+    assertTrue(tap.sent.all { it.tag.value == -1000 }, "every report travels on the modifier-event channel, its tag negated")
   }
 
   @Test fun theTextThatFollowsTheDragDrawsTheSameAsNative() = runComposeUiTest {

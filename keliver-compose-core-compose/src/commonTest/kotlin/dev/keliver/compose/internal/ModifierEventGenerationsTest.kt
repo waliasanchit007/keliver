@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraDraggableImpl
 import dev.keliver.compose.core.compose.ExtraInteractionImpl
 import dev.keliver.compose.core.compose.GenCombinedClickable1Impl
@@ -52,6 +53,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 
 private fun newRemote() = RemoteObject(id = "r", type = 1)
 
@@ -439,6 +441,31 @@ class ModifierEventGenerationsTest {
       h.settle()
       assertEquals(false, h.pressedNow)
     } finally {
+      h.close()
+    }
+  }
+
+  @Test fun anAcknowledgementOfAnUnknownStatusIsSaidAndTheCommandIsCancelled() = runTest {
+    val h = Harness(this)
+    val said = mutableListOf<String>()
+    val sink = AnimationMismatches.sink
+    AnimationMismatches.reset()
+    AnimationMismatches.sink = { said += it }
+    try {
+      h.chain = Chain.Remote
+      h.settle()
+      h.remote.send(1, JsonObject(emptyMap()))
+      h.settle()
+      val seq = h.remote.wire.commands.single().seq
+      // Kind 0 (acknowledgements), then the command's number with status 3.
+      h.hostSendsWords(h.handles().single(), 0, seq * 4 + 3)
+      h.settle()
+      assertEquals(false, h.remote.hasPending)
+      assertEquals(emptyList(), h.failures)
+      assertEquals(1, said.count { "status 3" in it }, said.toString())
+    } finally {
+      AnimationMismatches.sink = sink
+      AnimationMismatches.reset()
       h.close()
     }
   }

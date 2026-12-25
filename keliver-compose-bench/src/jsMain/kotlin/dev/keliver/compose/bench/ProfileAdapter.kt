@@ -37,6 +37,7 @@ import dev.keliver.protocol.guest.ProtocolWidget
 import dev.keliver.protocol.guest.ProtocolWidget.Companion.INVALID_INDEX
 import dev.keliver.protocol.guest.ProtocolWidgetChildren
 import dev.keliver.protocol.guest.ProtocolWidgetSystemFactory
+import dev.keliver.protocol.guest.receiveEvent
 import dev.keliver.widget.WidgetSystem
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -135,7 +136,8 @@ internal class ProfileAdapter(
   override fun sendEvent(event: Event) {
     val node = widgets[event.id.value]
     if (node != null) {
-      node.sendEvent(event)
+      // As the shipped adapter: a host report (a negated tag, §57) is unpacked, and its cost is in the reading.
+      node.receiveEvent(event, mismatchHandler)
     } else {
       mismatchHandler.onUnknownEventNode(event.id, event.tag)
     }

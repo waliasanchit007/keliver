@@ -101,11 +101,7 @@ internal fun Modifier.applyExtraSemantics(s: ExtraSemantics, owner: GeneratedWid
     }
     out.args()
     sink?.modifierEventSink?.let { send ->
-      if (handle >= 0) {
-        // The words, then the handle.
-        out.words.forEach { w -> send(-1 - w) }
-        send(handle)
-      }
+      if (handle >= 0) send.report(out.words.toIntArray(), handle)
     }
   }
   // K13: the accessibility service reads a scroll axis range's lambdas on the host, synchronously; they answer the numbers the

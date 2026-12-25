@@ -102,9 +102,6 @@ public interface FrameRecorderListener {
 /** The tag of a widget's `modifierEvent` property in every Keliver schema (`@Property(1000)`): modifiers' callbacks come back on it. */
 private const val MODIFIER_EVENT_TAG = 1000
 
-/** The bit of a modifier event that carries a field in one `Int` (`ScrollStateWords.direct`). */
-private const val ONE_EVENT_REPORT = 0x8000L
-
 /**
  * The generated `<Schema>FrameRules` (docs/SHOW_BEFORE_COMPUTE.md 2.4) in one value. The generated
  * object carries the lists under these names, so wiring is one call:
@@ -433,21 +430,23 @@ public class FrameRecorder(
     val protocol = event.toProtocol()
     val widgetTag = folder.widgetTagOf(protocol.id) ?: return false
     if (protocol.tag.value in reportEvents[widgetTag.value].orEmpty()) return true
-    return protocol.tag.value == MODIFIER_EVENT_TAG && isModifierReport(folder, protocol.id, protocol.args)
+    return when (protocol.tag.value) {
+      MODIFIER_EVENT_TAG -> isModifierReport(folder, protocol.id, protocol.args.singleOrNull())
+      // A report that crosses as one event (§57): the tag negated, the words and then the handle, which says whose it is.
+      -MODIFIER_EVENT_TAG -> isModifierReport(folder, protocol.id, protocol.args.lastOrNull())
+      else -> false
+    }
   }
 
   /**
    * MS4-36 slice 2: an event on a widget's modifier channel (`modifierEvent`, tag 1000 in every schema) is the host
-   * reporting a measurement when the node has a `@HostReport` modifier and the event is that modifier's handle, or one of
-   * the payload words the host sends before it (a word is sent as `-1 - w`, so it is negative; a handle is not). The
-   * handle of any other modifier on the node (a click) is input.
+   * reporting a measurement when the node has a `@HostReport` modifier and [arg] is that modifier's handle (a report's last
+   * argument, §57). The handle of any other modifier on the node (a click) is input.
    */
-  private fun isModifierReport(folder: ChangeFolder, id: Id, args: List<JsonElement>): Boolean {
-    val value = (args.singleOrNull() as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
+  private fun isModifierReport(folder: ChangeFolder, id: Id, arg: JsonElement?): Boolean {
+    val value = (arg as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
     val reporters = folder.modifierElementsOf(id).orEmpty().filter { it.tag.value in rules.reportModifierHandles }
     if (reporters.isEmpty()) return false
-    // A one-event field report (bit 15 set, which no handle has) is a report too.
-    if (value < 0 || value and ONE_EVENT_REPORT != 0L) return true
     return reporters.any { reporter ->
       val fields = reporter.value as? JsonObject ?: return@any false
       rules.reportModifierHandles.getValue(reporter.tag.value).any { name ->

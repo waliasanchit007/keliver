@@ -117,8 +117,8 @@ internal class SentScrollFields {
 }
 
 /**
- * The report as the guest's events ([ScrollStateWords]): each changed field as one event, then what was consumed and the acks
- * as words and the handle.
+ * The report as the guest's events ([ScrollStateWords], §57): the fields that changed as one event, whose newer values replace the
+ * undelivered ones ([ScrollStateFields]); then what the commands consumed and their acknowledgements, always delivered.
  */
 internal fun scrollStateReportWords(report: RemoteReport, handle: Int, sent: SentScrollFields, sink: (Int) -> Unit) {
   if (handle < 0) return
@@ -127,25 +127,17 @@ internal fun scrollStateReportWords(report: RemoteReport, handle: Int, sent: Sen
     sent.handle = handle
     sent.sink = sink
   }
-  val slot = handle and 0xFFFF
-  val words = ArrayList<Int>()
+  val fields = ArrayList<Int>()
   for ((tag, v) in report.fields + report.settled) {
     val value = (v as? JsonPrimitive)?.intOrNull ?: continue
-    if (sent.values.put(tag, value) == value) continue
-    if (slot <= ScrollStateWords.MAX_DIRECT_SLOT) sink(ScrollStateWords.direct(tag, value, slot)) else words += ScrollStateWords.field(tag, value)
+    if (sent.values.put(tag, value) != value) fields += ScrollStateWords.field(tag, value)
   }
-  for (v in report.done.values) (v as? JsonPrimitive)?.takeIf { it !is JsonNull }?.floatOrNull?.let { words += ScrollStateWords.consumed(it) }
-  if (words.isNotEmpty()) {
-    for (w in words) sink(-1 - w)
-    sink(handle)
+  if (fields.isNotEmpty()) sink.report(fields.toIntArray(), handle, ScrollStateFields)
+  val consumed = report.done.values.mapNotNull { v ->
+    (v as? JsonPrimitive)?.takeIf { it !is JsonNull }?.floatOrNull?.let(ScrollStateWords::consumed)
   }
-  if (report.done.isNotEmpty() || report.failed.isNotEmpty() || report.cancelled.isNotEmpty()) {
-    sink(-1)
-    for (s in report.done.keys) sink(-1 - s * 4)
-    for (s in report.failed.keys) sink(-1 - (s * 4 + 1))
-    for (s in report.cancelled) sink(-1 - (s * 4 + 2))
-    sink(handle)
-  }
+  if (consumed.isNotEmpty()) sink.report(consumed.toIntArray(), handle)
+  acknowledgements(report, 0)?.let { sink.report(it, handle) }
 }
 
 @Composable

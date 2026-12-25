@@ -675,7 +675,6 @@ public final class dev/keliver/compose/foundation/ScrollState {
 	public final fun getViewportSize ()I
 	public final fun getWire ()Ldev/keliver/compose/foundation/ScrollStateWire;
 	public final fun isScrollInProgress ()Z
-	public final fun onHostField (II)V
 	public final fun onHostWords ([I)V
 	public final fun reportsFromHost ()V
 	public final fun scroll (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -759,14 +758,9 @@ public final class dev/keliver/compose/foundation/ScrollStateWireCodec : dev/kel
 public final class dev/keliver/compose/foundation/ScrollStateWords {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/ScrollStateWords;
-	public static final field MAX_DIRECT_SLOT I
 	public final fun consumed (F)I
-	public final fun direct (III)I
 	public final fun field (II)I
-	public final fun isDirect (I)Z
-	public final fun memberOf (I)I
-	public final fun slotOf (I)I
-	public final fun valueOf (I)I
+	public final fun kindOf (I)I
 }
 
 public final class dev/keliver/compose/foundation/gestures/Orientation : java/lang/Enum {

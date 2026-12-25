@@ -40,7 +40,6 @@ import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
 import dev.keliver.compose.core.compose.ExtraInteractionImpl
 import dev.keliver.compose.core.compose.ExtraPlatformCommandsImpl
-import dev.keliver.compose.foundation.ScrollStateWords
 import dev.keliver.compose.foundation.interaction.InteractionSlot
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.foundation.interaction.readMask
@@ -264,6 +263,11 @@ public interface ModifierNeedsFeature {
   public val what: String
 }
 
+/** A report of [what] whose [kind] (its first word) only a newer host knows: said once, and left out (§57). */
+internal fun reportUnknownKind(what: String, kind: Int) {
+  AnimationMismatches.report("$what: a report of kind $kind, from a newer host, that this app does not know; it is left out")
+}
+
 /**
  * A lambda modifier whose host event carries values (MS4-44: `onFocusChanged`'s `FocusState`; MS4-46, K11:
  * `onSizeChanged`'s size, `onGloballyPositioned`'s coordinates, `onVisibilityChanged`'s visibility): the host
@@ -304,7 +308,8 @@ public class ModifierWordsEventElement(
  * sends the chain binds [remote] ([rememberModifierEvents]), sends its wire through [factory] with the
  * handle of its acknowledgements, and re-sends it whenever the wire changes (a new command). The host
  * acknowledges a command by sending a payload word, then the handle: the word is the command's sequence
- * number times 4, plus 0 when it ran, 1 when it failed and 2 when it was cancelled. Equal when it is the same object: a new command is the stub's own read, not a new chain.
+ * number times 4, plus 0 when it ran, 1 when it failed and 2 when it was cancelled (3 is not used: a guest that gets it says
+ * so and takes the command as cancelled). Equal when it is the same object: a new command is the stub's own read, not a new chain.
  */
 public class ModifierRemoteElement(
   /** The host feature the element needs; null (MS4-47 slice 3: `anchoredDraggable`): every host, as [ModifierWordsEventElement]. */
@@ -321,11 +326,6 @@ public class ModifierRemoteElement(
   public val onReport: ((IntArray) -> Unit)? = null,
   /** The element's own settings (`anchoredDraggable`'s orientation, enabled): equal settings, equal element, so a changed one is sent. */
   public val settings: Any? = null,
-  /**
-   * Told the field and value of a one-event report (`ScrollStateWords.direct`), which names the element by its slot and needs
-   * no handle event.
-   */
-  public val onDirect: ((member: Int, value: Int) -> Unit)? = null,
   // Last, so a trailing lambda is always the factory (review of #369).
   public val factory: (wire: RemoteObjectWire, handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement,
@@ -876,12 +876,7 @@ private fun split(
     take(w)
   }
 
-  // Slot -> the element's receiver of one-event reports.
-  val directs = HashMap<Int, (Int, Int) -> Unit>()
-
   fun remote(e: ModifierRemoteElement): Modifier.Element {
-    val index = lambdas.size
-    e.onDirect?.let { directs[index] = it }
     val handle = slot(
       // The object itself (identity): a new FocusRequester / AnchoredDraggableState at this index is a new element, so
       // an acknowledgement or report the old one was owed is dropped, not given to the new one.
@@ -901,6 +896,13 @@ private fun split(
           for (a in acks) {
             val seq = a shr 2
             when (a and 3) {
+              // Not used by any host yet. The command is over, the outcome unknown: cancelled, so no caller waits for ever.
+              3 -> {
+                AnimationMismatches.report(
+                  "${e.what}: an acknowledgement of status 3, from a newer host, that this app does not know; the command is taken as cancelled",
+                )
+                cancelled += seq
+              }
               1 -> {
                 val name = e.remote.memberOf(seq)?.let { m -> e.remote.memberNames?.invoke(m) }
                 failed[seq] = "the host could not run the command" + (if (name == null) "" else " `$name`") +
@@ -979,14 +981,8 @@ private fun split(
         }
       }
       is ModifierRecordedElement -> {
-        val recorded: () -> Unit = {
-          if (payload.size >= 2) {
-            val height = payload.removeAt(payload.size - 1)
-            val width = payload.removeAt(payload.size - 1)
-            e.block.onSize(width, height)
-          }
-          payload.clear()
-        }
+        // Words 0 and 1, never the last two: a later host may append words, and this reader is in released bundles.
+        val recorded = words { w -> if (w.size >= 2) e.block.onSize(w[0], w[1]) }
         val json = if (place == null) e.block.json else e.block.jsonIn(place)
         elementSlot(recorded) { handle -> e.factory(json, handle) }
       }
@@ -1013,9 +1009,6 @@ private fun split(
   return SplitModifier(out) { handle ->
     if (handle < 0) {
       payload += -1 - handle
-    } else if (ScrollStateWords.isDirect(handle)) {
-      val receiver = directs[ScrollStateWords.slotOf(handle)]
-      if (receiver != null) receiver(ScrollStateWords.memberOf(handle), ScrollStateWords.valueOf(handle)) else StaleModifierEvents.dropped++
     } else {
       // U64 (6): the handle is the slot's index and the generation of the element the HOST knew; another generation means the
       // element was replaced or removed after the host sent this (its payload words included), so the event is dropped, not delivered.

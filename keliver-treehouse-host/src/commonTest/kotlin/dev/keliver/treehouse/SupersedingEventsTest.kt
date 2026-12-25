@@ -127,33 +127,34 @@ class SupersedingEventsTest {
     assertEquals(listOf("list=1", "done(list,2)", "list=3", "done(list,4)", "list=6"), guest.delivered.map { it.second.toString() })
   }
 
-  /** A Compose modifier's one-event field report: an Int with bit 15 set on the `modifierEvent` tag (1000). */
-  @OptIn(RedwoodCodegenApi::class)
-  private fun field(event: Int): UiEvent =
-    GeneratedUiEvent(Id(7), EventTag(1000), Json, arrayOf<Any?>(event), arrayOf(Int.serializer() as SerializationStrategy<Any?>))
-
-  private fun UiEvent.value(): String = toProtocol().args.single().toString()
-
+  /**
+   * Compose reports a frame's size before its position, and a position callback that uses the stored size must not run before it: the
+   * newer position takes the older one's task, not its place in front of the size.
+   */
   @Test
-  fun aOneEventFieldReportIsReplacedByANewerOneOfItsFieldAndAClickWaitsBehindIt() {
+  fun aSizeArrivesBeforeThePositionOfItsFrame() {
     val guest = SlowGuest()
-    val value = 0x8000 // field 0 of slot 0; the value is in the low bits
-    val flags = 0x8000 or (1 shl 25) // another field of the same element
-    for (v in 1..30) guest.events.event(field(value or v))
-    guest.events.event(field(flags or 1))
-    for (v in 31..40) guest.events.event(field(value or v))
+    guest.events.event(Report("position", 1))
+    guest.events.event(Report("size", 2))
+    guest.events.event(Report("position", 2))
     guest.events.event(Click())
-    guest.events.event(field(value or 41))
+    guest.events.event(Report("position", 3))
+    guest.events.event(Report("size", 4))
+    guest.events.event(Report("position", 4))
     guest.advance(10_000)
-    assertEquals(
-      listOf("${flags or 1}", "${value or 40}", "click", "${value or 41}"),
-      guest.delivered.map { (_, e) -> if (e is Click) "click" else e.value() },
-    )
-    // A handle (bit 15 clear) and an Int of another tag are delivered every time.
-    val plain = SlowGuest()
-    repeat(3) { plain.events.event(field(5)) }
-    plain.advance(10_000)
-    assertEquals(3, plain.delivered.size)
+    assertEquals(listOf("size=2", "position=2", "click", "size=4", "position=4"), guest.delivered.map { it.second.toString() })
+  }
+
+  /** A modifier's handle alone (a click) on the `modifierEvent` tag (1000), as the generated host sends it. */
+  @OptIn(RedwoodCodegenApi::class)
+  @Test
+  fun aModifiersHandleAloneIsDeliveredEveryTime() {
+    val guest = SlowGuest()
+    repeat(3) {
+      guest.events.event(GeneratedUiEvent(Id(7), EventTag(1000), Json, arrayOf<Any?>(5), arrayOf(Int.serializer() as SerializationStrategy<Any?>)))
+    }
+    guest.advance(10_000)
+    assertEquals(3, guest.delivered.size)
   }
 
   /** A lazy list's viewport event as the generated host sends it: three Ints, the schema's `@Report`. */
