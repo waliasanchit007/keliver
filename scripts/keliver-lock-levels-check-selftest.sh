@@ -218,6 +218,42 @@ BASE="$(git -C "$R" rev-parse HEAD)"
 put core '{"group":"core","level":4,"modifiers":{"M":{"tag":1,"since":2,"wire":{"on":2,"value":2,"gap":2,"late":4},"defaults":{"on":"true","value":"0f","late":"1"}}},"remotes":{"S":{"tag":1,"since":3,"wire":{"now":3},"types":{"now":"kotlin.Int","@init.years":"kotlin.Int","@init.late":"kotlin.Int"},"defaults":{"@init.years":"9","@init.late":"1"}}}}'
 expect_pass "a new member with its default passes"
 
+# 11. Everything the base holds stays, under its tag. Two branches both took value tag 962; the hand-resolved conflict
+# renumbers the entry already on the base, with its level unchanged.
+value(){ printf '"%s":{"tag":%s,"since":%s,"wire":{"a":%s}}' "$1" "$2" "$3" "$3"; }
+put values "{\"level\":2,\"producers\":{$(value mine 962 2)}}"
+git -C "$R" add -A; git -C "$R" commit -q -m tag-base
+BASE="$(git -C "$R" rev-parse HEAD)"
+put values "{\"level\":3,\"producers\":{$(value mine 963 2),$(value theirs 962 3)}}"
+expect_refused "a renumbered entry is refused" "producers/mine/tag changed from tag 962 to 963"
+put values "{\"level\":3,\"producers\":{$(value theirs 962 3)}}"
+expect_refused "a hand-deleted entry is refused" "producers/mine is on the base and not in the head"
+put values "{\"level\":3,\"producers\":{$(value mine 962 2),$(value theirs 963 3)}}"
+expect_pass "the added entry taking the next tag passes"
+put values "{\"level\":2,\"producers\":{$(value mine 962 2)}}"
+# 11b. A parameter's tag, and a removal the head records in `moved` (another group's now), while the base is not frozen.
+owned(){ printf '{"group":"core","level":%s,%s"widgets":{%s}%s}' "$1" "$3" "$2" "${4:-}"; }
+W='"W":{"tag":1,"since":1,"params":{"a":1,"b":2},"wire":{"a":1}}'
+MOVED=',"moved":{"widget W":"other"}'
+put core "$(owned 3 "$W" '')"
+git -C "$R" add -A; git -C "$R" commit -q -m owned-base
+BASE="$(git -C "$R" rev-parse HEAD)"
+put core "$(owned 3 '"W":{"tag":1,"since":1,"params":{"a":1,"b":3},"wire":{"a":1}}' '')"
+expect_refused "a changed parameter tag is refused" "widgets/W/params/b changed from tag 2 to 3"
+put core "$(owned 3 '"W":{"tag":1,"since":1,"params":{"a":1},"wire":{"a":1}}' '')"
+expect_refused "a removed parameter is refused" "widgets/W/params/b is on the base and not in the head"
+put core "$(owned 3 '' '')"
+expect_refused "a removed widget is refused" "widgets/W is on the base and not in the head"
+put core "$(owned 3 '' '' "$MOVED")"
+expect_pass "a removal recorded in moved passes"
+put core "$(owned 3 "$W" '"frozen":true,')"
+git -C "$R" add -A; git -C "$R" commit -q -m owned-frozen
+BASE="$(git -C "$R" rev-parse HEAD)"
+put core "$(owned 3 '' '"frozen":true,' "$MOVED")"
+expect_refused "a move out of a frozen lock is refused" "widgets/W is on the base and not in the head"
+put core "$(owned 3 "$W" '')"
+expect_refused "a removed frozen flag is refused" "frozen is on the base and not in the head"
+
 echo "keliver-lock-levels-check-selftest: $pass passed, $fail failed"
 rm -rf "$RUN"
 [[ $fail -eq 0 ]]

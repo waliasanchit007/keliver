@@ -69,6 +69,7 @@ fun loadValuesConfig(file: File): ValuesConfig {
     sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     changedDefaults = changedDefaultsOf(o),
     screenTypes = o["screenTypes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    constantFields = o["constantFields"]?.jsonObject?.mapValues { c -> c.value.jsonObject.mapValues { it.value.jsonPrimitive.content } }.orEmpty(),
   )
 }
 

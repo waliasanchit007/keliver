@@ -54,7 +54,7 @@ public class ProgressBarRangeInfo @dev.keliver.calls.runtime.InternalCallApi con
   public val steps: kotlin.Int get() = readValues("ProgressBarRangeInfo.steps").let { v -> if (v.containsKey("steps")) v["steps"] as kotlin.Int else 0 }
   public companion object {
     /** `androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate`, recorded: the host makes the same call (lock tag 916). */
-    public val Indeterminate: dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo get() = dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo(dev.keliver.calls.runtime.CallRecord(916))
+    public val Indeterminate: dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo get() = dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo(dev.keliver.calls.runtime.CallRecord(916), fieldValues = mapOf<String, Any?>("current" to 0f, "range" to 0f..0f, "steps" to 0))
   }
 }
 

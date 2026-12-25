@@ -308,6 +308,41 @@ class ScreenNeedsNoOptInTest {
     """,
   )
 
+  private val wildcardImports = listOf(
+    "androidx.compose.ui.geometry.Offset",
+    "androidx.compose.ui.geometry.Rect",
+  ) + listOf(
+    "animation.core.*", "foundation.shape.*", "foundation.text.input.*", "foundation.text.selection.*", "material3.*", "ui.*", "ui.draw.*",
+    "ui.graphics.*", "ui.graphics.painter.*", "ui.graphics.shadow.Shadow", "ui.layout.*", "ui.text.AnnotatedString", "ui.text.font.*",
+    "ui.text.input.*", "ui.unit.*",
+  ).map { "dev.keliver.compose.$it" }
+
+  /** Under the same imports: the aliases of the call mirrors and every corner form in dp and percent resolve, stubs of their names or not. */
+  @Test fun aliasesAndCornerFormsUnderWildcardImports() = compiles(
+    wildcardImports.joinToString("\n") { "import $it" } + "\n" +
+      """
+      val matrix: Matrix = Matrix()
+      val blur: BlurEffect = BlurEffect(4f, 4f)
+      val moved: OffsetEffect = OffsetEffect(blur, Offset(1f, 1f))
+      val effect: RenderEffect = moved
+      val corners = listOf(
+        CutCornerShape(8.dp),
+        CutCornerShape(50),
+        CutCornerShape(CornerSize(8.dp)),
+        CutCornerShape(CornerSize(8.dp), CornerSize(0.dp), CornerSize(8.dp), CornerSize(0.dp)),
+        CutCornerShape(topStart = 8.dp),
+        CutCornerShape(8.dp, 0.dp, 8.dp, 0.dp),
+        CutCornerShape(topStartPercent = 10, bottomEndPercent = 20),
+        CutCornerShape(10, 0, 20, 0),
+        RoundedCornerShape(8.dp),
+        RoundedCornerShape(50),
+        RoundedCornerShape(topStart = 8.dp, bottomEnd = 4.dp),
+        RoundedCornerShape(topEndPercent = 30),
+        RoundedCornerShape(10, 20, 30, 40),
+      )
+      """.trimIndent(),
+  )
+
   /**
    * Design §58: a value the guest has no form of, written as Compose writes it, fails with a message that says what to write instead (the
    * second of each pair), never with only an "unresolved reference" or an error about arguments.
@@ -320,7 +355,7 @@ class ScreenNeedsNoOptInTest {
       "AbsoluteCutCornerShape(8.dp)" to "CutCornerShape",
       "RoundedCornerShape(8f)" to "RoundedCornerShape(8.dp)",
       "RoundedCornerShape(topStart = 8f, topEnd = 8f)" to "RoundedCornerShape(topStart = 8.dp)",
-      "CutCornerShape(topStart = 8.dp)" to "CornerSize(8.dp)",
+      "CutCornerShape(topStart = 8f)" to "CutCornerShape(topStart = 8.dp)",
       "CornerSize(8f)" to "CornerSize(8.dp)",
       "ShaderBrush(LinearGradientShader(Offset.Zero, Offset.Zero, listOf(Color.Red)))" to "Brush.linearGradient",
       "RadialGradientShader(Offset.Zero, 1f, listOf(Color.Red))" to "Brush.radialGradient",
@@ -356,15 +391,7 @@ class ScreenNeedsNoOptInTest {
       "PathEasing(1)" to "CubicBezierEasing",
       "keyframesWithSpline<Float> { durationMillis = 1 }" to "keyframes",
     )
-    val imports = listOf(
-      "androidx.compose.ui.geometry.Offset",
-      "androidx.compose.ui.geometry.Rect",
-    ) + listOf(
-      "animation.core.*", "foundation.shape.*", "foundation.text.input.*", "foundation.text.selection.*", "material3.*", "ui.*", "ui.draw.*",
-      "ui.graphics.*", "ui.graphics.painter.*", "ui.graphics.shadow.Shadow", "ui.layout.*", "ui.text.AnnotatedString", "ui.text.font.*",
-      "ui.text.input.*", "ui.unit.*",
-    ).map { "dev.keliver.compose.$it" }
-    val head = imports.map { "import $it" }
+    val head = wildcardImports.map { "import $it" }
     val (code, text) = compile((head + lines.withIndex().map { (i, l) -> "val v$i = ${l.first}" }).joinToString("\n"))
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     val silent = lines.withIndex().filter { (i, l) ->

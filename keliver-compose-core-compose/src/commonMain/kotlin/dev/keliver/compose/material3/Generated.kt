@@ -4389,11 +4389,11 @@ public fun CheckboxColors(checkedCheckmarkColor: Any?, uncheckedCheckmarkColor: 
 @dev.keliver.compose.KeliverErrorStub
 public fun ChipColors(containerColor: Any?, labelColor: Any?, leadingIconContentColor: Any?, trailingIconContentColor: Any?, disabledContainerColor: Any?, disabledLabelColor: Any?, disabledLeadingIconContentColor: Any?, disabledTrailingIconContentColor: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: a `IconButtonColors` is made by the component's defaults, from the theme the host draws with. Use IconButtonDefaults.iconButtonColors(…) or IconButtonDefaults.filledIconButtonColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: an `IconButtonColors` is made by the component's defaults, from the theme the host draws with. Use IconButtonDefaults.iconButtonColors(…) or IconButtonDefaults.filledIconButtonColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun IconButtonColors(containerColor: Any?, contentColor: Any?, disabledContainerColor: Any?, disabledContentColor: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: a `IconToggleButtonColors` is made by the component's defaults, from the theme the host draws with. Use IconButtonDefaults.iconToggleButtonColors(…) or IconButtonDefaults.filledIconToggleButtonColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: an `IconToggleButtonColors` is made by the component's defaults, from the theme the host draws with. Use IconButtonDefaults.iconToggleButtonColors(…) or IconButtonDefaults.filledIconToggleButtonColors(…), and name the colours you change.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun IconToggleButtonColors(containerColor: Any?, contentColor: Any?, disabledContainerColor: Any?, disabledContentColor: Any?, checkedContainerColor: Any?, checkedContentColor: Any?): Nothing = throw UnsupportedOperationException()
 

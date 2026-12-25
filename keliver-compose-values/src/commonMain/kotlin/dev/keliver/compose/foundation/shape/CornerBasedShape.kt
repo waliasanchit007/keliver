@@ -94,6 +94,19 @@ public fun RoundedCornerShape(
   bottomStart: Dp = 0.dp,
 ): RoundedCornerShape = RoundedCornerShape(CornerSize(topStart), CornerSize(topEnd), CornerSize(bottomEnd), CornerSize(bottomStart))
 
+@Stable
+public fun RoundedCornerShape(
+  topStartPercent: Int = 0,
+  topEndPercent: Int = 0,
+  bottomEndPercent: Int = 0,
+  bottomStartPercent: Int = 0,
+): RoundedCornerShape = RoundedCornerShape(
+  CornerSize(topStartPercent),
+  CornerSize(topEndPercent),
+  CornerSize(bottomEndPercent),
+  CornerSize(bottomStartPercent),
+)
+
 @Stable public val CircleShape: RoundedCornerShape = RoundedCornerShape(50)
 
 /** The guest mirror of `androidx.compose.foundation.shape.CutCornerShape`. */
@@ -105,6 +118,29 @@ public class CutCornerShape(
   bottomStart: CornerSize,
 ) : CornerBasedShape(topStart, topEnd, bottomEnd, bottomStart)
 
-@Stable public fun CutCornerShape(size: Dp): CutCornerShape = CornerSize(size).let { CutCornerShape(it, it, it, it) }
+@Stable public fun CutCornerShape(corner: CornerSize): CutCornerShape = CutCornerShape(corner, corner, corner, corner)
 
-@Stable public fun CutCornerShape(percent: Int): CutCornerShape = CornerSize(percent).let { CutCornerShape(it, it, it, it) }
+@Stable public fun CutCornerShape(size: Dp): CutCornerShape = CutCornerShape(CornerSize(size))
+
+@Stable public fun CutCornerShape(percent: Int): CutCornerShape = CutCornerShape(CornerSize(percent))
+
+@Stable
+public fun CutCornerShape(
+  topStart: Dp = 0.dp,
+  topEnd: Dp = 0.dp,
+  bottomEnd: Dp = 0.dp,
+  bottomStart: Dp = 0.dp,
+): CutCornerShape = CutCornerShape(CornerSize(topStart), CornerSize(topEnd), CornerSize(bottomEnd), CornerSize(bottomStart))
+
+@Stable
+public fun CutCornerShape(
+  topStartPercent: Int = 0,
+  topEndPercent: Int = 0,
+  bottomEndPercent: Int = 0,
+  bottomStartPercent: Int = 0,
+): CutCornerShape = CutCornerShape(
+  CornerSize(topStartPercent),
+  CornerSize(topEndPercent),
+  CornerSize(bottomEndPercent),
+  CornerSize(bottomStartPercent),
+)

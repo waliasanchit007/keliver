@@ -279,6 +279,10 @@ class CallRecordsTest {
     assertEquals(HostProgressBarRangeInfo(0.5f, 0f..1f), replay(ProgressBarRangeInfo(0.5f, 0f..1f)))
     assertEquals(HostProgressBarRangeInfo(0.1f, 0.1f..6.3f, 4), replay(ProgressBarRangeInfo(0.1f, 0.1f..6.3f, steps = 4)))
     assertEquals(HostProgressBarRangeInfo.Indeterminate, replay(ProgressBarRangeInfo.Indeterminate))
+    // The constant's fields read in the guest as Compose's own do.
+    val guest = ProgressBarRangeInfo.Indeterminate
+    val host = HostProgressBarRangeInfo.Indeterminate
+    assertEquals(Triple(host.current, host.range, host.steps), Triple(guest.current, guest.range, guest.steps))
   }
 
   /**

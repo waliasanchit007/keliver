@@ -99,6 +99,9 @@
     "androidx.compose.ui.graphics.BlurEffect(radiusX:Float,radiusY:Float,edgeTreatment:TileMode)"
   ],
   "screenTypes": {},
+  "constantFields": {
+    "androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate": {"current": "0f", "range": "0f..0f", "steps": "0"}
+  },
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"
   ],
