@@ -156,8 +156,13 @@ class SavedValuesTest {
     assertSame(Tab.Home, assertIs<SnapshotMutableState<*>>(back(mutableStateOf<Tab?>(Tab.Home))).value)
     assertNull(assertIs<SnapshotMutableState<*>>(back(mutableStateOf<Tab?>(null))).value)
     val values = listOf(
-      Tab.Cart, listOf(Tab.Cart, Tab.Home), setOf(Tab.Home, Tab.Cart), mapOf(Tab.Home to 1, Tab.Cart to 2), mapOf("a" to listOf(Tab.Cart)),
-      1 to Tab.Cart, Triple(Tab.Home, null, Sort.Name),
+      Tab.Cart,
+      listOf(Tab.Cart, Tab.Home),
+      setOf(Tab.Home, Tab.Cart),
+      mapOf(Tab.Home to 1, Tab.Cart to 2),
+      mapOf("a" to listOf(Tab.Cart)),
+      1 to Tab.Cart,
+      Triple(Tab.Home, null, Sort.Name),
     )
     for (value in values) {
       assertNull(SavedValues.unsavable(value))

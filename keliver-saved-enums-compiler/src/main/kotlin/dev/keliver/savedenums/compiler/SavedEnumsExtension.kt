@@ -39,7 +39,6 @@ import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
-import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrMemberAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
@@ -95,11 +94,11 @@ internal class SavedEnumsExtension : IrGenerationExtension {
     val eager = finder.findClass(EAGER_INITIALIZATION)?.owner?.constructors?.singleOrNull()?.symbol ?: return
 
     val enums = moduleFragment.files.associateWith(::EnumsOf)
-    val done = enums.values.flatMapTo(mutableSetOf()) { it.declared }
+    val declared = enums.values.flatMapTo(mutableSetOf()) { it.declared }
     for ((file, of) in enums) {
-      // A library's enum is registered once, by the first file that names it.
-      val named = of.named.filter { done.add(it) }
-      (of.declared + named).forEachIndexed { index, enum -> file.register(index, enum, register, eager, pluginContext) }
+      // Every file that names a library's enum registers it: an incremental compile sees the changed files alone, so no file can rely on
+      // another's registration. The guest takes the first of equal ones.
+      (of.declared + (of.named - declared)).forEachIndexed { index, enum -> file.register(index, enum, register, eager, pluginContext) }
     }
   }
 
@@ -192,5 +191,6 @@ internal class SavedEnumsExtension : IrGenerationExtension {
 
   private companion object {
     val REGISTER = CallableId(FqName("dev.keliver.treehouse"), Name.identifier("registerSavedEnum"))
-    val EAGER_INITIALIZATION = ClassId.topLevel(FqName("kotlin.js.EagerInitialization"))  }
+    val EAGER_INITIALIZATION = ClassId.topLevel(FqName("kotlin.js.EagerInitialization"))
+  }
 }

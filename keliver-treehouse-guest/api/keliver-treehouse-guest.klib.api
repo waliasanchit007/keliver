@@ -20,3 +20,4 @@ final class dev.keliver.treehouse/StandardAppLifecycle : dev.keliver.treehouse/A
 }
 
 final fun (dev.keliver.treehouse/TreehouseUi).dev.keliver.treehouse/asZiplineTreehouseUi(dev.keliver.treehouse/StandardAppLifecycle): dev.keliver.treehouse/ZiplineTreehouseUi // dev.keliver.treehouse/asZiplineTreehouseUi|asZiplineTreehouseUi@dev.keliver.treehouse.TreehouseUi(dev.keliver.treehouse.StandardAppLifecycle){}[0]
+final fun dev.keliver.treehouse/registerSavedEnum(kotlin/String, kotlin/Function0<kotlin/Array<out kotlin/Enum<*>>>): kotlin/Boolean // dev.keliver.treehouse/registerSavedEnum|registerSavedEnum(kotlin.String;kotlin.Function0<kotlin.Array<out|kotlin.Enum<*>>>){}[0]
