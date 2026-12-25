@@ -1,6 +1,7 @@
 package @@PACKAGE@@
 
 import java.io.Closeable
+import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -64,17 +65,17 @@ private val SIDECARS = listOf("-journal", "-wal", "-shm")
  * setting. So the database is always beside its own journals: they are copied, not moved, and the ones
  * at [from] go only once the database has. Until its rename, what is at [to] is a leftover, and the next
  * move begins by deleting it: SQLite would roll the database back, or forward, by a journal of another time.
- * A process that has the database open at [from] keeps it there: [lock] refuses the rename.
+ * A process that has the database open at [from] keeps it there: [lock] refuses the rename. One that
+ * used it there during the copy and has ended since leaves other journals than were copied, or none: then
+ * the copies are of another time too, and the database stays for the next start to move.
  */
 private fun moveDatabase(from: File, to: File, disk: MoveDisk, lock: MoveLock): Boolean {
   if (!deleteSidecars(to, disk)) return false
   val moved = try {
-    for (suffix in SIDECARS - "-shm") {
-      val sidecar = File(from.path + suffix)
-      if (sidecar.exists()) disk.copy(sidecar, File(to.path + suffix))
-    }
+    val journals = (SIDECARS - "-shm").map { File(from.path + it) to File(to.path + it) }
+    for ((journal, copy) in journals) if (journal.exists()) disk.copy(journal, copy)
     to.parentFile?.let(disk::syncFolder)
-    lock.renaming { disk.rename(from, to) }
+    lock.renaming { journals.all { (journal, copy) -> same(journal, copy) } && disk.rename(from, to) }
   } catch (_: IOException) {
     false // A full disk, most likely.
   }
@@ -95,6 +96,25 @@ private fun finishMove(from: File, to: File, disk: MoveDisk) {
   to.parentFile?.let(disk::syncFolder)
   from.parentFile?.let(disk::syncFolder)
   deleteSidecars(from, disk)
+}
+
+/** Whether both files hold the same, or neither is there. */
+private fun same(one: File, two: File): Boolean {
+  if (one.exists() != two.exists() || one.length() != two.length()) return false
+  if (!one.exists()) return true
+  return one.inputStream().use { first ->
+    DataInputStream(two.inputStream()).use { second ->
+      val expected = ByteArray(64 * 1024)
+      val found = ByteArray(expected.size)
+      while (true) {
+        val count = first.read(expected)
+        if (count < 0) break
+        second.readFully(found, 0, count)
+        for (i in 0 until count) if (expected[i] != found[i]) return false
+      }
+      true
+    }
+  }
 }
 
 private fun sidecars(database: File): List<File> = SIDECARS.map { File(database.path + it) }.filter { it.exists() }

@@ -15,7 +15,7 @@ b0d02f05ff7f3551095decf7cc419a00b824e0c1e152ffa979d16ec74f5f85be  ./src/main/kot
 d490c30eae957bb66113bfd5bd7672df4e1796f61b6a69d063770bab1a673a40  ./src/main/kotlin/com/example/demo/host/CrashRollback.kt
 aa89f477d89c0b4b810e5978e54d60427a0455993f045e950d380e310b984e30  ./src/main/kotlin/com/example/demo/host/ExternalLinkPolicy.kt
 411486f7cbd5ff0426db8a0ccaafd6aa45aed76e43b0c89f9db3eeeb5f65812b  ./src/main/kotlin/com/example/demo/host/GuestContract.kt
-fcd4816a8e94e3de4b54b1f0b26d958dfd58a44b5e1c3537b699c925b32474c7  ./src/main/kotlin/com/example/demo/host/GuestDatabase.kt
+f893a585c9bd91bd98dbb365985f2794938499f8ef395e016f8e66094bbad200  ./src/main/kotlin/com/example/demo/host/GuestDatabase.kt
 745f873cd6cc48663365d4391a6290ef6ec674bc23f57c6405bab3242349ef6f  ./src/main/kotlin/com/example/demo/host/HostFeatures.kt
 d49af96bd55252eac27c3f9e730d15f237ef8773682a280e775118e9531a1147  ./src/main/kotlin/com/example/demo/host/HostPrefetch.kt
 62f2013d0d9f021e4eb16d71f88427c9c715b8b69a519d80dacf1db6120e2190  ./src/main/kotlin/com/example/demo/host/KeliverHost.kt

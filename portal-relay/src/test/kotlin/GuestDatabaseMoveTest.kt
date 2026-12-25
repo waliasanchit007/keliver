@@ -481,6 +481,40 @@ class GuestDatabaseMoveTest {
     }
   }
 
+  /**
+   * One process copies the journals and stops for long (Android freezes an app in the background); another waits, uses the database where
+   * it is, and has ended when the first goes on. The copies are of an earlier time: beside the database as it is now they would damage it.
+   */
+  @Test fun aDatabaseUsedDuringTheMoveDoesNotGoBesideTheOldCopies() {
+    for ((kind, files) in left) {
+      for (killedToo in listOf(false, true)) {
+        val where = "$kind, killedToo=$killedToo"
+        val install = Install(files, backUp = false)
+        val disk = object : MoveDisk() {
+          var used = false
+
+          override fun syncFolder(folder: File) {
+            if (used) return
+            used = true
+            val time = AtomicLong()
+            install.newLock(time::get, pause = { time.addAndGet(500_000_000) }).use { assertEquals(install.from, install.start(it), where) }
+            assertEquals(lastCommit(COMMITTED), install.from.holds(), where)
+            if (killedToo) {
+              for (suffix in SUFFIXES) File(install.from.path + suffix).delete()
+              killed(if ("WAL" in kind) "WAL" else "DELETE", "later").writeTo(install.from)
+            } else {
+              install.from.sql { run("UPDATE t SET v = 'later'") }
+            }
+          }
+        }
+        assertEquals(install.from, install.start(disk = disk), where)
+        assertEquals(emptyList(), install.sidecars(install.to), where)
+        assertEquals(install.to, install.start(), where)
+        assertEquals(lastCommit("later"), install.to.holds(), where)
+      }
+    }
+  }
+
   @Test fun twoProcessesStartAtTheSameMoment() {
     OtherProcess("").use { other ->
       repeat(RACES) { race ->
