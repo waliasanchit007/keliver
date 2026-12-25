@@ -318,21 +318,22 @@ class LlmsTest {
     val values = obj(
       """
       {"types": {
-        "androidx.compose.animation.ContentTransform": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.ContentTransform", "interface": false,
+        "androidx.compose.animation.ContentTransform": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.ContentTransform", "import": "dev.keliver.calls.compose.animation.ContentTransform", "interface": false,
           "producers": [{"tag": 1, "key": "androidx.compose.animation.ContentTransform#<init>(a:Float)", "call": "ctor", "params": [{"name": "a", "type": "Float", "optional": false, "vararg": false}]}]},
-        "androidx.compose.animation.EnterTransition": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.EnterTransition", "interface": true,
+        "androidx.compose.animation.EnterTransition": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.EnterTransition", "import": "dev.keliver.calls.compose.animation.EnterTransition", "interface": true,
           "producers": [
             {"tag": 2, "key": "androidx.compose.animation.slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>)", "call": "package_fn", "params": []},
             {"tag": 5, "key": "androidx.compose.animation.unveilIn(animationSpec:FiniteAnimationSpec<Color>,initialColor:Color)", "call": "package_fn",
              "params": [{"name": "initialColor", "type": "Color", "optional": true, "vararg": false}]},
             {"tag": 3, "key": "androidx.compose.animation.EnterTransition.Companion#None", "call": "static", "params": []},
             {"tag": 4, "key": "androidx.compose.animation.EnterTransition#plus(enter:EnterTransition)", "call": "member", "params": [{"name": "enter", "type": "EnterTransition", "optional": false, "vararg": false}]}]},
-        "androidx.compose.ui.layout.HorizontalAlignmentLine": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine", "interface": false,
+        "androidx.compose.ui.layout.HorizontalAlignmentLine": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine", "import": "dev.keliver.compose.ui.layout.HorizontalAlignmentLine", "interface": false,
           "producers": [{"tag": 6, "key": "androidx.compose.ui.layout.FirstBaseline", "call": "package_prop", "params": []}]},
-        "androidx.compose.ui.text.font.Font": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.text.font.Font", "interface": true,
+        "androidx.compose.ui.text.font.Font": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.text.font.Font", "import": "dev.keliver.calls.compose.ui.text.font.Font", "interface": true,
           "producers": [{"tag": 7, "key": "androidx.compose.ui.text.font.Font(resId:Int)", "call": "package_fn", "params": []}]},
-        "androidx.compose.foundation.Indication": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.Indication", "interface": true, "producers": []},
-        "androidx.compose.foundation.layout.FlexBoxConfig": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "interface": false, "producers": []}}}
+        "androidx.compose.ui.text.TextStyle": {"kind": "call-record", "guest": "dev.keliver.calls.compose.ui.text.TextStyle", "interface": false, "producers": []},
+        "androidx.compose.foundation.Indication": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.Indication", "import": "dev.keliver.calls.compose.foundation.Indication", "interface": true, "producers": []},
+        "androidx.compose.foundation.layout.FlexBoxConfig": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "import": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "interface": false, "producers": []}}}
       """.trimIndent(),
     )
     val config = obj(
@@ -348,6 +349,9 @@ class LlmsTest {
     )
     val page = llmsFiles(LlmsInput("D", "d", groups, screen, setOf("dev.keliver.compose.ui.Modifier"))).getValue("docs/agent/values.md")
     assertTrue("ContentTransform" in page, page)
+    // The import is the one a screen writes, and a record that has none (it has Keliver's marker) is not offered.
+    assertTrue("`import dev.keliver.compose.ui.layout.HorizontalAlignmentLine`" in page, page)
+    assertFalse("### `TextStyle`" in page, page)
     // A stubbed FUNCTION with a type's name (making a line of one's own) says nothing about the type's values; a property has no `()`.
     assertTrue("### `HorizontalAlignmentLine`" in page && "- `FirstBaseline`\n" in page, page)
     assertFalse("Indication" in page || "FlexBoxConfig" in page || "`Font" in page, page)

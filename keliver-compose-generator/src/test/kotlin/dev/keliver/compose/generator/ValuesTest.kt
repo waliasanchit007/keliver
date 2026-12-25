@@ -78,6 +78,50 @@ class ValuesTest {
     return text.substring(start, text.indexOf("\n}\n", start))
   }
 
+  // ---------------------------------------------------------------- the marker
+
+  /** Whether the declaration that starts with [declaration] has Keliver's marker on the line before it. */
+  private fun marked(text: String, declaration: String): Boolean {
+    val at = text.indexOf("\n$declaration")
+    assertTrue(at >= 0, "no `$declaration`")
+    return text.substring(0, at).endsWith("\n$GENERATED_API")
+  }
+
+  /** A screen writes `dev.keliver.compose`'s types, so a copy no screen reaches has the marker, and what makes it at the top level too. */
+  @Test fun aCopyNoScreenReachesHasTheMarker() {
+    val text = first.guest.getValue("dev/keliver/calls/compose/ui/text/GeneratedCalls.kt")
+    assertTrue(marked(text, "public class TextStyle "), "TextStyle")
+    val animation = first.guest.getValue("dev/keliver/calls/compose/animation/GeneratedCalls.kt")
+    assertTrue(marked(animation, "public interface EnterTransition "), "EnterTransition")
+    assertTrue(marked(animation, "public fun fadeIn("), "fadeIn makes an EnterTransition")
+  }
+
+  /** The marker's error comes with a type in reach, not only with its name: all a screen reaches is open, or a screen needs an opt-in. */
+  @Test fun whatAScreenReachesHasNoMarker() {
+    val open = first.report.screenTypes
+    assertEquals(emptyList(), (config.widgetAliases + config.screenTypes.keys).filter { it !in open }, "the types a screen names")
+    // Reached from them: what a producer takes, a subtype, what a member returns.
+    for (fq in listOf("androidx.compose.ui.geometry.CornerRadius", "androidx.compose.ui.graphics.BlurEffect", "androidx.compose.ui.text.input.TransformedText")) {
+      assertTrue(fq in open, fq)
+    }
+    for (fq in open.keys) {
+      val name = fq.substringAfterLast('.')
+      val text = first.guest.getValue("dev/keliver/calls/" + fq.removePrefix("androidx.").substringBeforeLast('.').replace('.', '/') + "/GeneratedCalls.kt")
+      val declaration = Regex("""\npublic (?:class|interface) $name """).find(text)?.value?.removePrefix("\n") ?: error("no $name")
+      assertFalse(marked(text, declaration), fq)
+      for (line in text.lines().filter { it.startsWith("public fun $name(") }.distinct()) assertFalse(marked(text, line), "$fq: $line")
+    }
+    val line = first.guest.getValue("dev/keliver/calls/compose/ui/layout/GeneratedCalls.kt")
+    assertFalse(marked(line, "public val FirstBaseline:"), "FirstBaseline makes a line a screen names")
+  }
+
+  /** The agent page offers what has an `import`: the widget API's name where it has one. */
+  @Test fun theEditorDataGivesTheImportOfWhatAScreenNames() {
+    assertTrue("\"import\": \"dev.keliver.compose.ui.text.input.ImeAction\"" in first.editor)
+    assertTrue("\"import\": \"dev.keliver.calls.compose.ui.graphics.Matrix\"" in first.editor)
+    assertFalse("\"import\": \"dev.keliver.calls.compose.ui.text.TextStyle\"" in first.editor)
+  }
+
   // ---------------------------------------------------------------- H2
 
   @Test fun hostOwnedStateClassesGetNoProducer() {

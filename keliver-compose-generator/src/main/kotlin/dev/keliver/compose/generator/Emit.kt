@@ -511,7 +511,8 @@ class Emitter(
       buildString {
         append(header(config.group))
         append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"unused\", \"DEPRECATION\", \"UNREACHABLE_CODE\")\n")
-        if (pkg in generatedApiPkgs) append("@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n")
+        // `callRecordWire` takes a `CallRecorded`, which is the generated API's.
+        if (pkg in generatedApiPkgs || ".callRecordWire(" in sb) append("@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n")
         append("\n")
         append("package $pkg\n\n")
         importsByPkg[pkg].orEmpty().filter { it.substringBeforeLast('.') != pkg }
@@ -2070,8 +2071,8 @@ class Emitter(
       buildString {
         append(header(config.group))
         append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"unused\")\n")
-        // The members that keep the place they are read in (design §51).
-        if (listOf("wire.defaultsCallHere(", "wire.defaultsColorHere(", "wire.defaultsShapeHere(").any { it in sb }) append("@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n")
+        // The members that keep the place they are read in (design §51), and a call record's encoder.
+        if (listOf("wire.defaultsCallHere(", "wire.defaultsColorHere(", "wire.defaultsShapeHere(", ".callRecordWire(").any { it in sb }) append("@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n")
         append("\npackage $pkg\n\n")
         importsByPkg[pkg].orEmpty().filter { it.substringBeforeLast('.') != pkg }.forEach { append("import $it\n") }
         append('\n').append(sb.toString().trimEnd()).append('\n')

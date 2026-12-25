@@ -18,6 +18,7 @@ internal fun annotatedStringWire(value: dev.keliver.compose.ui.text.AnnotatedStr
 internal val NotPassedAnnotatedString: dev.keliver.compose.ui.text.AnnotatedString = dev.keliver.compose.ui.text.AnnotatedString("")
 
 /** Guest mirror of `androidx.compose.ui.text.Bullet`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Bullet @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val shape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("Bullet.shape")["shape"] as dev.keliver.calls.compose.ui.graphics.Shape)
@@ -66,6 +67,7 @@ public class Bullet @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 }
 
 /** Guest mirror of `androidx.compose.ui.text.ParagraphStyle`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ParagraphStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign get() = readValues("ParagraphStyle.textAlign").let { v -> if (v.containsKey("textAlign")) v["textAlign"] as dev.keliver.calls.compose.ui.text.style.TextAlign else dev.keliver.calls.compose.ui.text.style.TextAlign.Unspecified }
@@ -152,6 +154,7 @@ public class ParagraphStyle @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.ui.text.Placeholder`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Placeholder @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val width: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Placeholder.width")["width"] as dev.keliver.compose.ui.unit.TextUnit)
@@ -179,6 +182,7 @@ public class Placeholder @dev.keliver.calls.runtime.InternalCallApi constructor(
 }
 
 /** Guest mirror of `androidx.compose.ui.text.PlaceholderVerticalAlign`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class PlaceholderVerticalAlign @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#AboveBaseline`, recorded: the host makes the same call (lock tag 510). */
@@ -199,6 +203,7 @@ public class PlaceholderVerticalAlign @dev.keliver.calls.runtime.InternalCallApi
 }
 
 /** Guest mirror of `androidx.compose.ui.text.SpanStyle`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SpanStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val fontSize: dev.keliver.compose.ui.unit.TextUnit get() = readValues("SpanStyle.fontSize").let { v -> if (v.containsKey("fontSize")) v["fontSize"] as dev.keliver.compose.ui.unit.TextUnit else dev.keliver.compose.ui.unit.TextUnit.Unspecified }
@@ -348,12 +353,14 @@ public class SpanStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.ui.text.StringAnnotation`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class StringAnnotation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val value: kotlin.String get() = (readValues("StringAnnotation.value")["value"] as kotlin.String)
 }
 
 /** Guest mirror of `androidx.compose.ui.text.TextGranularity`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextGranularity @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.text.TextGranularity.Companion#Character`, recorded: the host makes the same call (lock tag 524). */
@@ -364,6 +371,7 @@ public class TextGranularity @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.ui.text.TextInclusionStrategy`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface TextInclusionStrategy : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
     /** `androidx.compose.ui.text.TextInclusionStrategy.Companion#AnyOverlap`, recorded: the host makes the same call (lock tag 526). */
@@ -378,6 +386,7 @@ public interface TextInclusionStrategy : dev.keliver.calls.runtime.CallRecorded 
 internal class TextInclusionStrategyCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), TextInclusionStrategy
 
 /** Guest mirror of `androidx.compose.ui.text.TextLinkStyles`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextLinkStyles @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val style: dev.keliver.calls.compose.ui.text.SpanStyle? get() = readValues("TextLinkStyles.style").let { v -> if (v.containsKey("style")) v["style"] as dev.keliver.calls.compose.ui.text.SpanStyle? else null }
@@ -406,6 +415,7 @@ internal fun textRangeWire(value: dev.keliver.compose.ui.text.TextRange): kotlin
 internal val NotPassedTextRange: dev.keliver.compose.ui.text.TextRange = dev.keliver.compose.ui.text.TextRange(0, 0)
 
 /** Guest mirror of `androidx.compose.ui.text.TextStyle`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.platformStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -741,22 +751,26 @@ public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.ui.text.TtsAnnotation`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface TtsAnnotation : dev.keliver.calls.runtime.CallRecorded {
 }
 
 /** Guest mirror of `androidx.compose.ui.text.UrlAnnotation`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class UrlAnnotation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val url: kotlin.String get() = (readValues("UrlAnnotation.url")["url"] as kotlin.String)
 }
 
 /** Guest mirror of `androidx.compose.ui.text.VerbatimTtsAnnotation`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class VerbatimTtsAnnotation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.TtsAnnotation {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val verbatim: kotlin.String get() = (readValues("VerbatimTtsAnnotation.verbatim")["verbatim"] as kotlin.String)
 }
 
 /** `androidx.compose.ui.text.Bullet#<init>(shape:Shape,width:TextUnit,height:TextUnit,padding:TextUnit,brush:Brush?,alpha:Float,drawStyle:DrawStyle)`, recorded: the host makes the same call (lock tag 501). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Bullet(
   shape: dev.keliver.calls.compose.ui.graphics.Shape,
   width: dev.keliver.compose.ui.unit.TextUnit,
@@ -782,6 +796,7 @@ public fun Bullet(
 )
 
 /** `androidx.compose.ui.text.ParagraphStyle#<init>(textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformParagraphStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 504). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ParagraphStyle(
   textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign? = null,
   textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection? = null,
@@ -809,6 +824,7 @@ public fun ParagraphStyle(
 )
 
 /** `androidx.compose.ui.text.Placeholder#<init>(width:TextUnit,height:TextUnit,placeholderVerticalAlign:PlaceholderVerticalAlign)`, recorded: the host makes the same call (lock tag 508). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Placeholder(
   width: dev.keliver.compose.ui.unit.TextUnit,
   height: dev.keliver.compose.ui.unit.TextUnit,
@@ -826,6 +842,7 @@ public fun Placeholder(
 )
 
 /** `androidx.compose.ui.text.SpanStyle#<init>(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)`, recorded: the host makes the same call (lock tag 517). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SpanStyle(
   brush: dev.keliver.calls.compose.ui.graphics.Brush?,
   alpha: kotlin.Float? = null,
@@ -867,6 +884,7 @@ public fun SpanStyle(
 )
 
 /** `androidx.compose.ui.text.SpanStyle#<init>(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)`, recorded: the host makes the same call (lock tag 518). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SpanStyle(
   color: dev.keliver.compose.ui.graphics.Color? = null,
   fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
@@ -906,6 +924,7 @@ public fun SpanStyle(
 )
 
 /** `androidx.compose.ui.text.StringAnnotation#<init>(value:String)`, recorded: the host makes the same call (lock tag 523). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun StringAnnotation(
   value: kotlin.String,
 ): dev.keliver.calls.compose.ui.text.StringAnnotation = dev.keliver.calls.compose.ui.text.StringAnnotation(
@@ -919,6 +938,7 @@ public fun StringAnnotation(
 )
 
 /** `androidx.compose.ui.text.TextLinkStyles#<init>(style:SpanStyle?,focusedStyle:SpanStyle?,hoveredStyle:SpanStyle?,pressedStyle:SpanStyle?)`, recorded: the host makes the same call (lock tag 529). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TextLinkStyles(
   style: dev.keliver.calls.compose.ui.text.SpanStyle? = null,
   focusedStyle: dev.keliver.calls.compose.ui.text.SpanStyle? = null,
@@ -938,6 +958,7 @@ public fun TextLinkStyles(
 )
 
 /** `androidx.compose.ui.text.TextStyle#<init>(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 533). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TextStyle(
   brush: dev.keliver.calls.compose.ui.graphics.Brush?,
   alpha: kotlin.Float? = null,
@@ -995,6 +1016,7 @@ public fun TextStyle(
 )
 
 /** `androidx.compose.ui.text.TextStyle#<init>(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 534). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TextStyle(
   color: dev.keliver.compose.ui.graphics.Color? = null,
   fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
@@ -1050,6 +1072,7 @@ public fun TextStyle(
 )
 
 /** `androidx.compose.ui.text.UrlAnnotation#<init>(url:String)`, recorded: the host makes the same call (lock tag 547). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun UrlAnnotation(
   url: kotlin.String,
 ): dev.keliver.calls.compose.ui.text.UrlAnnotation = dev.keliver.calls.compose.ui.text.UrlAnnotation(
@@ -1063,6 +1086,7 @@ public fun UrlAnnotation(
 )
 
 /** `androidx.compose.ui.text.VerbatimTtsAnnotation#<init>(verbatim:String)`, recorded: the host makes the same call (lock tag 548). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun VerbatimTtsAnnotation(
   verbatim: kotlin.String,
 ): dev.keliver.calls.compose.ui.text.VerbatimTtsAnnotation = dev.keliver.calls.compose.ui.text.VerbatimTtsAnnotation(
@@ -1076,6 +1100,7 @@ public fun VerbatimTtsAnnotation(
 )
 
 /** `androidx.compose.ui.text.lerp(start:ParagraphStyle,stop:ParagraphStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 653). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.ParagraphStyle,
   stop: dev.keliver.calls.compose.ui.text.ParagraphStyle,
@@ -1092,6 +1117,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.text.lerp(start:SpanStyle,stop:SpanStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 654). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.SpanStyle,
   stop: dev.keliver.calls.compose.ui.text.SpanStyle,
@@ -1108,6 +1134,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.text.lerp(start:TextStyle,stop:TextStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 655). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.TextStyle,
   stop: dev.keliver.calls.compose.ui.text.TextStyle,
@@ -1124,6 +1151,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.text.resolveDefaults(style:TextStyle,direction:LayoutDirection)`, recorded: the host makes the same call (lock tag 656). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun resolveDefaults(
   style: dev.keliver.calls.compose.ui.text.TextStyle,
   direction: dev.keliver.calls.compose.ui.unit.LayoutDirection,

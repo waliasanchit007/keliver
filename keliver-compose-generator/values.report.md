@@ -5,6 +5,48 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - 226 mirrored types, 718 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
 - 324 readable constructor-backed properties; 190 property error stubs (computed by Compose on the host)
 
+## What a screen names (37)
+
+The mirrored types without `@KeliverGeneratedApi`. Every other one has the marker, as its top-level producers have: a screen uses `dev.keliver.compose`'s own type of that name.
+
+- `androidx.compose.foundation.text.KeyboardOptions`: a parameter of the widget API
+- `androidx.compose.foundation.text.input.TextObfuscationMode`: a parameter of the widget API
+- `androidx.compose.material3.ExposedDropdownMenuAnchorType`: a parameter of the widget API
+- `androidx.compose.material3.FabPosition`: a parameter of the widget API
+- `androidx.compose.material3.NavigationItemIconPosition`: a parameter of the widget API
+- `androidx.compose.material3.TooltipAnchorPosition`: a parameter of the widget API
+- `androidx.compose.ui.autofill.ContentDataType`: a parameter of the widget API
+- `androidx.compose.ui.autofill.ContentType`: a parameter of the widget API
+- `androidx.compose.ui.geometry.CornerRadius`: `RoundRect` makes it
+- `androidx.compose.ui.geometry.RoundRect`: `Path.addRoundRect` takes it
+- `androidx.compose.ui.graphics.BlurEffect`: a `RenderEffect`
+- `androidx.compose.ui.graphics.ClipOp`: a parameter of the widget API
+- `androidx.compose.ui.graphics.CompositingStrategy`: a parameter of the widget API
+- `androidx.compose.ui.graphics.LayerOutsets`: a parameter of the widget API
+- `androidx.compose.ui.graphics.Matrix`: `Path.transform` and `DrawTransform.transform` take it
+- `androidx.compose.ui.graphics.OffsetEffect`: a `RenderEffect`
+- `androidx.compose.ui.graphics.PaintingStyle`: a parameter of the widget API
+- `androidx.compose.ui.graphics.PathOperation`: a parameter of the widget API
+- `androidx.compose.ui.graphics.PointMode`: a parameter of the widget API
+- `androidx.compose.ui.graphics.RenderEffect`: `graphicsLayer { renderEffect = … }` takes it
+- `androidx.compose.ui.graphics.TileMode`: `BlurEffect` takes it
+- `androidx.compose.ui.graphics.TransformOrigin`: a parameter of the widget API
+- `androidx.compose.ui.graphics.VertexMode`: a parameter of the widget API
+- `androidx.compose.ui.layout.AlignmentLine`: a parameter of the widget API
+- `androidx.compose.ui.layout.HorizontalAlignmentLine`: a parameter of the widget API
+- `androidx.compose.ui.semantics.CollectionInfo`: a parameter of the widget API
+- `androidx.compose.ui.semantics.CollectionItemInfo`: a parameter of the widget API
+- `androidx.compose.ui.semantics.InputTextSuggestionState`: a parameter of the widget API
+- `androidx.compose.ui.semantics.LiveRegionMode`: a parameter of the widget API
+- `androidx.compose.ui.semantics.ProgressBarRangeInfo`: a parameter of the widget API
+- `androidx.compose.ui.text.input.ImeAction`: a parameter of the widget API
+- `androidx.compose.ui.text.input.KeyboardCapitalization`: a parameter of the widget API
+- `androidx.compose.ui.text.input.KeyboardType`: a parameter of the widget API
+- `androidx.compose.ui.text.input.OffsetMapping`: `TransformedText` takes it
+- `androidx.compose.ui.text.input.PasswordVisualTransformation`: a parameter of the widget API
+- `androidx.compose.ui.text.input.TransformedText`: `PasswordVisualTransformation` makes it
+- `androidx.compose.ui.text.input.VisualTransformation`: a parameter of the widget API
+
 ## Does not cross
 
 ### a required parameter's type has no mirror (2)

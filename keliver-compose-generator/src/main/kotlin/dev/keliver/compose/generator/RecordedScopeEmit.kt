@@ -213,10 +213,13 @@ class RecordedScopeEmitter(
       fq in hand -> hand.getValue(fq).guest
       fq in ADOPTED_GUEST_TYPES -> ADOPTED_GUEST_TYPES.getValue(fq)
       fq in SCOPE_VALUE_TYPES -> SCOPE_VALUE_TYPES.getValue(fq).guest
-      else -> guestFq(fq)
+      else -> guestFq(fq).also { if (fq !in builders && fq !in calls.report.screenTypes) marked += fq }
     }
     return if (t.isNullable || forceNullable) "$base?" else base
   }
+
+  /** The types the scopes' members take or return that have Keliver's marker: a screen that calls one would need an opt-in. */
+  private val marked = sortedSetOf<String>()
 
   private fun hostType(t: KmType): String {
     val fq = fqOf(t)!!
@@ -818,6 +821,7 @@ class RecordedScopeEmitter(
     hostFile.append(host)
     val hostPath = cfg.hostPackage.replace('.', '/') + "/$GENERATED_SCOPE_REPLAY"
 
+    require(marked.isEmpty()) { "screens name these types in a recorded scope's calls: list them in values.json's screenTypes, with the reason: $marked" }
     val scopesLock = lockScopes.toSortedMap()
     val lock = calls.lock.copy(
       level = if (appended) maxOf(calls.lock.level, newLevel) else calls.lock.level,

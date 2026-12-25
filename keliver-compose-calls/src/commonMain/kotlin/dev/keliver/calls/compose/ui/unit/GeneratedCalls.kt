@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.ui.unit
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.unit.Constraints`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.minWidth` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -137,6 +138,7 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.DpOffset`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DpOffset @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val packedValue: kotlin.Long get() = (readValues("DpOffset.packedValue")["packedValue"] as kotlin.Long)
@@ -194,6 +196,7 @@ public class DpOffset @dev.keliver.calls.runtime.InternalCallApi constructor(cal
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.DpRect`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DpRect @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpRect.left` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -228,6 +231,7 @@ public class DpRect @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.DpSize`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DpSize @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpSize.width` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -330,6 +334,7 @@ public class DpSize @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.IntOffset`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class IntOffset @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val packedValue: kotlin.Long get() = (readValues("IntOffset.packedValue")["packedValue"] as kotlin.Long)
@@ -433,6 +438,7 @@ public class IntOffset @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.IntRect`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val left: kotlin.Int get() = (readValues("IntRect.left")["left"] as kotlin.Int)
@@ -575,6 +581,7 @@ public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.IntSize`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class IntSize @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntSize.packedValue` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -616,6 +623,7 @@ public class IntSize @dev.keliver.calls.runtime.InternalCallApi constructor(call
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.LayoutDirection`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class LayoutDirection @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.unit.LayoutDirection#Ltr`, recorded: the host makes the same call (lock tag 764). */
@@ -626,6 +634,7 @@ public class LayoutDirection @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.TextUnitType`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class TextUnitType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.ui.unit.TextUnitType.Companion#Em`, recorded: the host makes the same call (lock tag 767). */
@@ -638,6 +647,7 @@ public class TextUnitType @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.Velocity`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class Velocity @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Velocity.x` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -736,6 +746,7 @@ public class Velocity @dev.keliver.calls.runtime.InternalCallApi constructor(cal
 }
 
 /** `androidx.compose.ui.unit.Constraints#<init>(value:Long)`, recorded: the host makes the same call (lock tag 710). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Constraints(
   value: kotlin.Long,
 ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
@@ -748,6 +759,7 @@ public fun Constraints(
 )
 
 /** `androidx.compose.ui.unit.DpOffset#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 718). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DpOffset(
   packedValue: kotlin.Long,
 ): dev.keliver.calls.compose.ui.unit.DpOffset = dev.keliver.calls.compose.ui.unit.DpOffset(
@@ -761,6 +773,7 @@ public fun DpOffset(
 )
 
 /** `androidx.compose.ui.unit.DpOffset(x:Dp,y:Dp)`, recorded: the host makes the same call (lock tag 722). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DpOffset(
   x: dev.keliver.compose.ui.unit.Dp,
   y: dev.keliver.compose.ui.unit.Dp,
@@ -775,6 +788,7 @@ public fun DpOffset(
 )
 
 /** `androidx.compose.ui.unit.DpRect#<init>(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 725). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DpRect(
   left: dev.keliver.compose.ui.unit.Dp,
   top: dev.keliver.compose.ui.unit.Dp,
@@ -793,6 +807,7 @@ public fun DpRect(
 )
 
 /** `androidx.compose.ui.unit.DpRect#<init>(origin:DpOffset,size:DpSize)`, recorded: the host makes the same call (lock tag 726). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DpRect(
   origin: dev.keliver.calls.compose.ui.unit.DpOffset,
   size: dev.keliver.calls.compose.ui.unit.DpSize,
@@ -807,6 +822,7 @@ public fun DpRect(
 )
 
 /** `androidx.compose.ui.unit.DpSize(width:Dp,height:Dp)`, recorded: the host makes the same call (lock tag 735). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DpSize(
   width: dev.keliver.compose.ui.unit.Dp,
   height: dev.keliver.compose.ui.unit.Dp,
@@ -821,6 +837,7 @@ public fun DpSize(
 )
 
 /** `androidx.compose.ui.unit.IntOffset#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 738). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IntOffset(
   packedValue: kotlin.Long,
 ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
@@ -834,6 +851,7 @@ public fun IntOffset(
 )
 
 /** `androidx.compose.ui.unit.IntOffset(x:Int,y:Int)`, recorded: the host makes the same call (lock tag 746). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IntOffset(
   x: kotlin.Int,
   y: kotlin.Int,
@@ -848,6 +866,7 @@ public fun IntOffset(
 )
 
 /** `androidx.compose.ui.unit.IntRect#<init>(left:Int,top:Int,right:Int,bottom:Int)`, recorded: the host makes the same call (lock tag 749). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IntRect(
   left: kotlin.Int,
   top: kotlin.Int,
@@ -867,6 +886,7 @@ public fun IntRect(
 )
 
 /** `androidx.compose.ui.unit.IntRect(center:IntOffset,radius:Int)`, recorded: the host makes the same call (lock tag 756). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IntRect(
   center: dev.keliver.calls.compose.ui.unit.IntOffset,
   radius: kotlin.Int,
@@ -881,6 +901,7 @@ public fun IntRect(
 )
 
 /** `androidx.compose.ui.unit.IntRect(offset:IntOffset,size:IntSize)`, recorded: the host makes the same call (lock tag 757). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IntRect(
   offset: dev.keliver.calls.compose.ui.unit.IntOffset,
   size: dev.keliver.calls.compose.ui.unit.IntSize,
@@ -895,6 +916,7 @@ public fun IntRect(
 )
 
 /** `androidx.compose.ui.unit.IntRect(topLeft:IntOffset,bottomRight:IntOffset)`, recorded: the host makes the same call (lock tag 758). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IntRect(
   topLeft: dev.keliver.calls.compose.ui.unit.IntOffset,
   bottomRight: dev.keliver.calls.compose.ui.unit.IntOffset,
@@ -909,6 +931,7 @@ public fun IntRect(
 )
 
 /** `androidx.compose.ui.unit.IntSize(width:Int,height:Int)`, recorded: the host makes the same call (lock tag 762). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun IntSize(
   width: kotlin.Int,
   height: kotlin.Int,
@@ -923,6 +946,7 @@ public fun IntSize(
 )
 
 /** `androidx.compose.ui.unit.TextUnitType#<init>(type:Long)`, recorded: the host makes the same call (lock tag 766). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun TextUnitType(
   type: kotlin.Long,
 ): dev.keliver.calls.compose.ui.unit.TextUnitType = dev.keliver.calls.compose.ui.unit.TextUnitType(
@@ -935,6 +959,7 @@ public fun TextUnitType(
 )
 
 /** `androidx.compose.ui.unit.Velocity(x:Float,y:Float)`, recorded: the host makes the same call (lock tag 777). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun Velocity(
   x: kotlin.Float,
   y: kotlin.Float,
@@ -949,6 +974,7 @@ public fun Velocity(
 )
 
 /** `androidx.compose.ui.unit.lerp(start:DpOffset,stop:DpOffset,fraction:Float)`, recorded: the host makes the same call (lock tag 779). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.unit.DpOffset,
   stop: dev.keliver.calls.compose.ui.unit.DpOffset,
@@ -965,6 +991,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.unit.lerp(start:DpSize,stop:DpSize,fraction:Float)`, recorded: the host makes the same call (lock tag 780). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.unit.DpSize,
   stop: dev.keliver.calls.compose.ui.unit.DpSize,
@@ -981,6 +1008,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.unit.lerp(start:IntOffset,stop:IntOffset,fraction:Float)`, recorded: the host makes the same call (lock tag 781). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.unit.IntOffset,
   stop: dev.keliver.calls.compose.ui.unit.IntOffset,
@@ -997,6 +1025,7 @@ public fun lerp(
 )
 
 /** `androidx.compose.ui.unit.lerp(start:IntRect,stop:IntRect,fraction:Float)`, recorded: the host makes the same call (lock tag 782). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun lerp(
   start: dev.keliver.calls.compose.ui.unit.IntRect,
   stop: dev.keliver.calls.compose.ui.unit.IntRect,

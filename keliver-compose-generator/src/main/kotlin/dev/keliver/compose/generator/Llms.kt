@@ -575,11 +575,9 @@ private fun unsupportedMatchers(input: LlmsInput): List<Regex> =
       (c["typeMessages"] as? JsonObject)?.keys.orEmpty()
   }.distinct().map { glob -> Regex(glob.split('*').joinToString(".*") { Regex.escape(it) } + "(\\..*)?") }
 
-/** Recorded types that no parameter takes any more, a value class of the same name having replaced each (design §54). */
-private val replacedRecords = setOf("androidx.compose.ui.graphics.PathFillType")
-
 private fun StringBuilder.valuesBody(g: LlmsGroup, input: LlmsInput) {
-  val all = (g.editor?.get("types") as? JsonObject)?.entries.orEmpty().filter { it.key !in replacedRecords }.sortedBy { it.key }
+  // A record without an `import` is Keliver's own copy of a type (it has the marker): the screen writes the one on the mirrors page.
+  val all = (g.editor?.get("types") as? JsonObject)?.entries.orEmpty().filter { "import" in it.value.jsonObject }.sortedBy { it.key }
   // A type that Compose has but a group's config declares unsupported (`Indication`, `Flex*`) is not offered here, or this page
   // would say a screen may construct what the core page says does not compile.
   val unsupported = unsupportedMatchers(input)
@@ -598,7 +596,7 @@ private fun StringBuilder.valuesBody(g: LlmsGroup, input: LlmsInput) {
     val o = v.jsonObject
     val owner = simple(fq)
     append("### `").append(owner).append("`\n\n")
-    append("`import ").append(o.getValue("guest").jsonPrimitive.content).append("`\n\n")
+    append("`import ").append(o.getValue("import").jsonPrimitive.content).append("`\n\n")
     val producers = o.objs("producers").map { p ->
       val key = p.getValue("key").jsonPrimitive.content
       val member = key.substringAfter('#').substringBefore('(')

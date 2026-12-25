@@ -7,6 +7,7 @@ package dev.keliver.calls.compose.animation
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.animation.ContentTransform`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ContentTransform @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val targetContentEnter: dev.keliver.calls.compose.animation.EnterTransition get() = (readValues("ContentTransform.targetContentEnter")["targetContentEnter"] as dev.keliver.calls.compose.animation.EnterTransition)
@@ -21,6 +22,7 @@ public class ContentTransform @dev.keliver.calls.runtime.InternalCallApi constru
 }
 
 /** Guest mirror of `androidx.compose.animation.EnterExitState`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class EnterExitState @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
     /** `androidx.compose.animation.EnterExitState#PostExit`, recorded: the host makes the same call (lock tag 2). */
@@ -33,6 +35,7 @@ public class EnterExitState @dev.keliver.calls.runtime.InternalCallApi construct
 }
 
 /** Guest mirror of `androidx.compose.animation.EnterTransition`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface EnterTransition : dev.keliver.calls.runtime.CallRecorded {
   /** `androidx.compose.animation.EnterTransition#plus(enter:EnterTransition)` on a recorded value: the call carries the receiver (lock tag 5). */
   public operator fun plus(
@@ -55,6 +58,7 @@ public interface EnterTransition : dev.keliver.calls.runtime.CallRecorded {
 internal class EnterTransitionCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), EnterTransition
 
 /** Guest mirror of `androidx.compose.animation.ExitTransition`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface ExitTransition : dev.keliver.calls.runtime.CallRecorded {
   /** `androidx.compose.animation.ExitTransition#plus(exit:ExitTransition)` on a recorded value: the call carries the receiver (lock tag 7). */
   public operator fun plus(
@@ -77,14 +81,17 @@ public interface ExitTransition : dev.keliver.calls.runtime.CallRecorded {
 internal class ExitTransitionCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), ExitTransition
 
 /** Guest mirror of `androidx.compose.animation.MutableContentTransform`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class MutableContentTransform @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
 }
 
 /** Guest mirror of `androidx.compose.animation.MutableTransform`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class MutableTransform @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
 }
 
 /** Guest mirror of `androidx.compose.animation.SizeTransform`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface SizeTransform : dev.keliver.calls.runtime.CallRecorded {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SizeTransform.clip` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -97,6 +104,7 @@ internal class SizeTransformCall(call: dev.keliver.calls.runtime.CallRecord, fie
 internal val NotPassedSizeTransform: SizeTransform = SizeTransformCall(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** `androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)`, recorded: the host makes the same call (lock tag 1). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ContentTransform(
   targetContentEnter: dev.keliver.calls.compose.animation.EnterTransition,
   initialContentExit: dev.keliver.calls.compose.animation.ExitTransition,
@@ -116,6 +124,7 @@ public fun ContentTransform(
 )
 
 /** `androidx.compose.animation.MutableContentTransform(initialVeilMatchParentSize:Boolean,targetVeilMatchParentSize:Boolean,initialOffsetVelocityProvider:Function0<Offset>?,targetOffsetVelocityProvider:Function0<Offset>?,block:Function1<MutableContentTransform,Unit>)`, recorded: the host makes the same call (lock tag 9). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun MutableContentTransform(
   initialVeilMatchParentSize: kotlin.Boolean? = null,
   targetVeilMatchParentSize: kotlin.Boolean? = null,
@@ -130,6 +139,7 @@ public fun MutableContentTransform(
 )
 
 /** `androidx.compose.animation.MutableTransform#<init>(veilMatchParentSize:Boolean,offsetVelocityProvider:Function0<Offset>?,block:Function2<TransformScope,IntSize,Unit>?)`, recorded: the host makes the same call (lock tag 10). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun MutableTransform(
   veilMatchParentSize: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.MutableTransform = dev.keliver.calls.compose.animation.MutableTransform(
@@ -142,6 +152,7 @@ public fun MutableTransform(
 )
 
 /** `androidx.compose.animation.SizeTransform(clip:Boolean,sizeAnimationSpec:Function2<IntSize,IntSize,FiniteAnimationSpec<IntSize>>)`, recorded: the host makes the same call (lock tag 11). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SizeTransform(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.SizeTransform = dev.keliver.calls.compose.animation.SizeTransformCall(
@@ -154,6 +165,7 @@ public fun SizeTransform(
 )
 
 /** `androidx.compose.animation.expandHorizontally(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment.Horizontal,clip:Boolean,initialWidth:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 64). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun expandHorizontally(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
@@ -166,6 +178,7 @@ public fun expandHorizontally(
 )
 
 /** `androidx.compose.animation.expandIn(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment,clip:Boolean,initialSize:Function1<IntSize,IntSize>)`, recorded: the host makes the same call (lock tag 65). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun expandIn(
   expandFrom: dev.keliver.calls.compose.ui.Alignment? = null,
   clip: kotlin.Boolean? = null,
@@ -180,6 +193,7 @@ public fun expandIn(
 )
 
 /** `androidx.compose.animation.expandVertically(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment.Vertical,clip:Boolean,initialHeight:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 66). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun expandVertically(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
@@ -192,6 +206,7 @@ public fun expandVertically(
 )
 
 /** `androidx.compose.animation.fadeIn(animationSpec:FiniteAnimationSpec<Float>,initialAlpha:Float)`, recorded: the host makes the same call (lock tag 67). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun fadeIn(
   initialAlpha: kotlin.Float? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
@@ -204,6 +219,7 @@ public fun fadeIn(
 )
 
 /** `androidx.compose.animation.fadeOut(animationSpec:FiniteAnimationSpec<Float>,targetAlpha:Float)`, recorded: the host makes the same call (lock tag 68). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun fadeOut(
   targetAlpha: kotlin.Float? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
@@ -216,6 +232,7 @@ public fun fadeOut(
 )
 
 /** `androidx.compose.animation.scaleIn(animationSpec:FiniteAnimationSpec<Float>,initialScale:Float,transformOrigin:TransformOrigin)`, recorded: the host makes the same call (lock tag 69). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun scaleIn(
   initialScale: kotlin.Float? = null,
   transformOrigin: dev.keliver.calls.compose.ui.graphics.TransformOrigin? = null,
@@ -230,6 +247,7 @@ public fun scaleIn(
 )
 
 /** `androidx.compose.animation.scaleOut(animationSpec:FiniteAnimationSpec<Float>,targetScale:Float,transformOrigin:TransformOrigin)`, recorded: the host makes the same call (lock tag 70). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun scaleOut(
   targetScale: kotlin.Float? = null,
   transformOrigin: dev.keliver.calls.compose.ui.graphics.TransformOrigin? = null,
@@ -244,6 +262,7 @@ public fun scaleOut(
 )
 
 /** `androidx.compose.animation.shrinkHorizontally(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment.Horizontal,clip:Boolean,targetWidth:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 71). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun shrinkHorizontally(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
@@ -256,6 +275,7 @@ public fun shrinkHorizontally(
 )
 
 /** `androidx.compose.animation.shrinkOut(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment,clip:Boolean,targetSize:Function1<IntSize,IntSize>)`, recorded: the host makes the same call (lock tag 72). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun shrinkOut(
   shrinkTowards: dev.keliver.calls.compose.ui.Alignment? = null,
   clip: kotlin.Boolean? = null,
@@ -270,6 +290,7 @@ public fun shrinkOut(
 )
 
 /** `androidx.compose.animation.shrinkVertically(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment.Vertical,clip:Boolean,targetHeight:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 73). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun shrinkVertically(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
@@ -282,6 +303,7 @@ public fun shrinkVertically(
 )
 
 /** `androidx.compose.animation.slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 74). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun slideInHorizontally(
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
@@ -292,6 +314,7 @@ public fun slideInHorizontally(
 )
 
 /** `androidx.compose.animation.slideInVertically(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetY:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 75). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun slideInVertically(
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
@@ -302,6 +325,7 @@ public fun slideInVertically(
 )
 
 /** `androidx.compose.animation.slideOutHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,targetOffsetX:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 76). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun slideOutHorizontally(
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
@@ -312,6 +336,7 @@ public fun slideOutHorizontally(
 )
 
 /** `androidx.compose.animation.slideOutVertically(animationSpec:FiniteAnimationSpec<IntOffset>,targetOffsetY:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 77). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun slideOutVertically(
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
@@ -322,6 +347,7 @@ public fun slideOutVertically(
 )
 
 /** `androidx.compose.animation.unveilIn(animationSpec:FiniteAnimationSpec<Color>,initialColor:Color,matchParentSize:Boolean)`, recorded: the host makes the same call (lock tag 78). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun unveilIn(
   initialColor: dev.keliver.compose.ui.graphics.Color? = null,
   matchParentSize: kotlin.Boolean? = null,
@@ -336,6 +362,7 @@ public fun unveilIn(
 )
 
 /** `androidx.compose.animation.veilOut(animationSpec:FiniteAnimationSpec<Color>,targetColor:Color,matchParentSize:Boolean)`, recorded: the host makes the same call (lock tag 79). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun veilOut(
   targetColor: dev.keliver.compose.ui.graphics.Color? = null,
   matchParentSize: kotlin.Boolean? = null,

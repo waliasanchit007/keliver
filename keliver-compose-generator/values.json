@@ -93,6 +93,11 @@
     "androidx.compose.ui.text.input.VisualTransformation"
   ],
   "widgetAliasSkip": [],
+  "screenTypes": {
+    "androidx.compose.ui.geometry.RoundRect": "`Path.addRoundRect` takes it",
+    "androidx.compose.ui.graphics.Matrix": "`Path.transform` and `DrawTransform.transform` take it",
+    "androidx.compose.ui.graphics.RenderEffect": "`graphicsLayer { renderEffect = … }` takes it"
+  },
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"
   ],

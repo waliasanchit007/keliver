@@ -83,6 +83,11 @@ class ValuesConfig(
   val defaultOverrides: Map<String, String> = emptyMap(),
   /** `<lock key>#<parameter>` to Compose's new text, where that is the recorded default written differently ([Config.sameDefaults]). */
   val sameDefaults: Map<String, String> = emptyMap(),
+  /**
+   * Mirrored types a screen names though no widget alias has them (`Matrix`, which `Path.transform` takes), each with the reason: with
+   * [widgetAliases], the types that do not get Keliver's marker ([CallRecordEmitter.screenTypes]).
+   */
+  val screenTypes: Map<String, String> = emptyMap(),
 ) {
   internal val defaultsRecord = DefaultsRecord(sameDefaults)
   private val appliedOverrides = mutableSetOf<String>()
@@ -100,6 +105,9 @@ class ValuesConfig(
 /** The values' file of widget-API aliases (MS4-17d), in each `dev.keliver.compose.…` package that has one. */
 const val GENERATED_CALL_ALIASES = "GeneratedCallAliases.kt"
 
+/** The marker of what only generated code and Keliver's runtime name (keliver-compose-values): an error in a screen. */
+const val GENERATED_API = "@dev.keliver.compose.wire.KeliverGeneratedApi"
+
 /** What one generation produced and what it left out, for the PR body and the tests. */
 class ValuesReport(
   val types: Int,
@@ -111,6 +119,8 @@ class ValuesReport(
   val rejected: Map<String, List<String>>,
   /** Lock entries Compose hid whose replay goes through the visible successor. */
   val aliases: Int = 0,
+  /** The mirrored types without Keliver's marker, each with why a screen reaches it ([CallRecordEmitter.screenTypes]). */
+  val screenTypes: Map<String, String> = emptyMap(),
 ) {
   /** The report as a checked-in file (values.report.md): what crosses, and why the rest does not. */
   fun text(): String = buildString {
@@ -120,6 +130,12 @@ class ValuesReport(
     appendLine()
     appendLine("- $types mirrored types, $producers producers (constructors, factories, constants), $members receiver members, $aliases hidden overloads kept through their successors")
     appendLine("- $readableProperties readable constructor-backed properties; $propertyStubs property error stubs (computed by Compose on the host)")
+    appendLine()
+    appendLine("## What a screen names (${screenTypes.size})")
+    appendLine()
+    appendLine("The mirrored types without `@KeliverGeneratedApi`. Every other one has the marker, as its top-level producers have: a screen uses `dev.keliver.compose`'s own type of that name.")
+    appendLine()
+    for ((type, why) in screenTypes.toSortedMap()) appendLine("- `$type`: $why")
     appendLine()
     appendLine("## Does not cross")
     for ((reason, what) in rejected.toSortedMap()) {
@@ -750,6 +766,42 @@ class CallRecordEmitter(
     }
   }
 
+  /**
+   * The mirrored types a screen reaches, each with why. They, and what makes them, go without [GENERATED_API]: the compiler asks for a
+   * marker's opt-in where a call's receiver, result or parameter TYPE has it, so one marked type in reach would be an opt-in in a screen.
+   *
+   * The roots are the types the widget API has an alias of and [ValuesConfig.screenTypes] (which the recorded scopes' members are checked
+   * against, [RecordedScopeEmitter]). From a type a screen reaches its subtypes (they are passed for it), and what its producers, companion
+   * and members (its supertypes' too) take and return. A supertype is named by none of these, only its members are called.
+   */
+  private fun screenTypes(types: Set<String>, order: List<Cand>): Map<String, String> {
+    val unknown = cfg.screenTypes.keys.filter { it !in types || it in cfg.widgetAliases }
+    require(unknown.isEmpty()) { "screenTypes: not mirrored, or a widget alias already: ${unknown.sorted()}" }
+    val reached = linkedMapOf<String, String>()
+    val todo = ArrayDeque<String>()
+    fun reach(fq: String, why: String) {
+      if (fq in types && fq !in ADOPTED_GUEST_TYPES && reached.putIfAbsent(fq, why) == null) todo += fq
+    }
+    fun reach(t: KmType, why: String) {
+      fqOf(t)?.let { reach(it, why) }
+      for (a in t.arguments) a.type?.let { reach(it, why) }
+    }
+    for (fq in cfg.widgetAliases) reach(fq, "a parameter of the widget API")
+    for ((fq, why) in cfg.screenTypes) reach(fq, why)
+    while (todo.isNotEmpty()) {
+      val fq = todo.removeFirst()
+      val supers = index.allSupertypes(fq)
+      for (t in types) if (fq in index.allSupertypes(t)) reach(t, "a `${simpleOf(fq)}`")
+      for (c in order) {
+        if (c.returns != fq && c.typeFq != fq && !(c.kind == Kind.MEMBER && c.typeFq in supers)) continue
+        reach(c.returns, "`${simpleOf(fq)}` makes it")
+        for (p in c.params) if (supported(p.valueType)) reach(p.valueType, "`${simpleOf(fq)}` takes it")
+      }
+    }
+    for (fq in reached.keys.toList()) for (s in index.allSupertypes(fq)) if (s in types && s !in reached) reached[s] = "a supertype of `${simpleOf(fq)}`"
+    return reached
+  }
+
   private fun emit(admitted: List<Cand>, types: Set<String>, aliases: Map<String, Cand>): ValuesOutput {
     val lockBuilder = ValuesLockBuilder(oldLock, cfg.defaultsRecord)
     // Sorted so a regeneration with the same inputs is byte-identical.
@@ -804,6 +856,8 @@ class CallRecordEmitter(
     val guest = linkedMapOf<String, StringBuilder>()
     fun file(pkg: String) = guest.getOrPut(pkg) { StringBuilder() }
     val byType = order.groupBy { it.typeFq }
+    val screenTypes = screenTypes(types, order)
+    fun marker(fq: String) = if (fq in screenTypes) "" else "$GENERATED_API\n"
 
     for (fq in types.sorted()) {
       if (fq in ADOPTED_GUEST_TYPES) {
@@ -817,6 +871,7 @@ class CallRecordEmitter(
       val out = file(packageOf(fq))
       val superList = (if (abstract) listOf("dev.keliver.calls.runtime.CallRecorded") else listOf("dev.keliver.calls.runtime.CallValue(call, fieldValues)")) + supers.map(::guestFq)
       out.appendLine("/** Guest mirror of `$fq`: a recorded call the host replays (MS4-42, call records). */")
+      out.append(marker(fq))
       if (abstract) {
         out.appendLine("public interface $name : ${superList.joinToString()} {")
       } else {
@@ -871,7 +926,7 @@ class CallRecordEmitter(
     // Constructors and top-level producers: top-level functions named as Compose names them.
     for (c in order.filter { (it.kind == Kind.CTOR || it.kind == Kind.PACKAGE_FN || it.kind == Kind.PACKAGE_PROP) && it.returns !in ADOPTED_GUEST_TYPES }) {
       val pkg = if (c.kind == Kind.CTOR) packageOf(c.returns) else c.pkg
-      file(pkg).append(producerFun(c, entries.getValue(c).tag, "", readable, ::abstractMirror)).appendLine()
+      file(pkg).append(producerFun(c, entries.getValue(c).tag, "", readable, ::abstractMirror, marker(c.returns))).appendLine()
     }
 
     val guestFiles = guest.mapKeys { (pkg, _) -> guestPkg(pkg).replace('.', '/') + "/GeneratedCalls.kt" }.mapValues { (path, body) ->
@@ -922,6 +977,7 @@ class CallRecordEmitter(
       propertyStubs = stubCount,
       rejected = rejected + (if (unreachableNull.isEmpty()) emptyMap() else mapOf("crosses, but an explicit null cannot be told from not passed (no per-type sentinel)" to unreachableNull.toList())),
       aliases = aliases.size,
+      screenTypes = screenTypes,
     )
     val hostPath = cfg.hostPackage.replace('.', '/') + "/GeneratedReplay.kt"
     val editorModel = EditorValuesModel(
@@ -931,6 +987,7 @@ class CallRecordEmitter(
           fqName = fq,
           guestName = ADOPTED_GUEST_TYPES[fq] ?: guestFq(fq),
           isInterface = abstractMirror(fq),
+          screenImport = if (fq in cfg.widgetAliases) "dev.keliver.compose." + fq.removePrefix("androidx.compose.") else guestFq(fq).takeIf { fq in screenTypes },
           producers = order.filter { it.returns == fq }.map { c ->
             EditorValueProducer(
               tag = entries.getValue(c).tag,
@@ -1016,12 +1073,12 @@ class CallRecordEmitter(
     }
   }
 
-  /** A top-level or companion producer in the guest. */
-  private fun producerFun(c: Cand, tag: Int, indent: String, readable: Map<String, Map<String, String>>, abstractMirror: (String) -> Boolean): String {
+  /** A top-level or companion producer in the guest; [marker] is the line before a top-level one's declaration. */
+  private fun producerFun(c: Cand, tag: Int, indent: String, readable: Map<String, Map<String, String>>, abstractMirror: (String) -> Boolean, marker: String = ""): String {
     val type = guestFq(c.returns)
     val simpleReturn = simpleOf(c.returns)
     val carrier = if (abstractMirror(c.returns)) "${guestPkg(packageOf(c.returns))}.${simpleReturn}Call" else type
-    val kdoc = "$indent/** `${c.key}`, recorded: the host makes the same call (lock tag $tag). */\n"
+    val kdoc = "$indent/** `${c.key}`, recorded: the host makes the same call (lock tag $tag). */\n$marker"
     if (c.isProperty) return kdoc + "${indent}public val ${c.name}: $type get() = $carrier(dev.keliver.calls.runtime.CallRecord($tag))\n"
     val name = if (c.kind == Kind.CTOR) simpleReturn else c.name
     val g = guestParams(c)
@@ -1175,9 +1232,8 @@ class CallRecordEmitter(
   private fun editor(model: EditorValuesModel): String {
     val typeObjects = model.types.associate { type ->
       JsonObject(
-        mapOf(
-          "kind" to JsonPrimitive("call-record"),
-          "guest" to JsonPrimitive(type.guestName),
+        // `import`: what a screen writes to name the type; a type only generated code names has none.
+        mapOf("kind" to JsonPrimitive("call-record"), "guest" to JsonPrimitive(type.guestName)) + (type.screenImport?.let { mapOf("import" to JsonPrimitive(it)) }.orEmpty()) + mapOf(
           "interface" to JsonPrimitive(type.isInterface),
           "producers" to JsonArray(
             type.producers.map { producer ->

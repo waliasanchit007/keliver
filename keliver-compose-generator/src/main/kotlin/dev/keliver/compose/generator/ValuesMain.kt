@@ -67,6 +67,7 @@ fun loadValuesConfig(file: File): ValuesConfig {
     widgetAliasSkip = strings("widgetAliasSkip").toSet(),
     defaultOverrides = o["defaultOverrides"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    screenTypes = o["screenTypes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
   )
 }
 
@@ -97,7 +98,7 @@ fun runValues(args: List<String>): ValuesRun {
     calls
   } else {
     val r = calls.report
-    val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases)
+    val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases, r.screenTypes)
     ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, calls.editorValues, scopes.lock, report, calls.mirrored, calls.lateFieldProblems + scopes.lateFieldProblems)
   }
   // Design §45: the form grammar the sources name (`--forms-source`, with `--forms-root` the repository), else the old lock's forms as they were.

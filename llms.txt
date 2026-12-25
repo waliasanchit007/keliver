@@ -14,7 +14,7 @@ Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms
 ## Widgets, modifiers and values
 
 - [Core: layout, text, Material 3, animation, lazy lists](docs/agent/core.md): Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, animation, and the modifiers that go with them.
-- [Values: the Compose types a screen constructs](docs/agent/values.md): Transitions, strokes and the other Compose value types a widget or modifier takes, constructed as in Compose.
+- [Values: the Compose types a screen constructs](docs/agent/values.md): Keyboard options, semantics values, clip modes and the other Compose value types a widget, modifier or draw call takes that are not value mirrors, constructed as in Compose.
 - [Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme](docs/agent/value-mirrors.md): The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.
 - [Icons: Material icons (core set)](docs/agent/icons-core.md): The Material icons of material-icons-core, used as in Compose (`Icons.Filled.Home`).
 

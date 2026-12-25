@@ -106,7 +106,7 @@ fun TapRoot() {
 Each group has a page listing every widget and modifier with its parameters (type, default, slot), a one-sentence summary, the import to use and any `@OptIn` it needs. Groups marked *separate dependency* are optional dependencies (a host built without one cannot show a screen that uses it).
 
 - [Core: layout, text, Material 3, animation, lazy lists](agent/core.md): Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, animation, and the modifiers that go with them.
-- [Values: the Compose types a screen constructs](agent/values.md): Transitions, strokes and the other Compose value types a widget or modifier takes, constructed as in Compose.
+- [Values: the Compose types a screen constructs](agent/values.md): Keyboard options, semantics values, clip modes and the other Compose value types a widget, modifier or draw call takes that are not value mirrors, constructed as in Compose.
 - [Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme](agent/value-mirrors.md): The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.
 - [Icons: Material icons (core set)](agent/icons-core.md): The Material icons of material-icons-core, used as in Compose (`Icons.Filled.Home`).
 - [Coil: AsyncImage](agent/coil.md) (separate dependency): `AsyncImage`, which loads an image from a URL (Coil 3).

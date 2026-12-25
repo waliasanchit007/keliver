@@ -17,7 +17,7 @@
     {
       "name": "values",
       "title": "Values: the Compose types a screen constructs",
-      "summary": "Transitions, strokes and the other Compose value types a widget or modifier takes, constructed as in Compose.",
+      "summary": "Keyboard options, semantics values, clip modes and the other Compose value types a widget, modifier or draw call takes that are not value mirrors, constructed as in Compose.",
       "kind": "values",
       "optional": false,
       "artifacts": ["dev.keliver:keliver-compose-calls"],

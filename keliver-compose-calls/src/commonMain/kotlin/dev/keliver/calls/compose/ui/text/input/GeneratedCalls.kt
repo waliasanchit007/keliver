@@ -7,10 +7,12 @@ package dev.keliver.calls.compose.ui.text.input
 import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.text.input.BackspaceCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class BackspaceCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.CommitTextCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class CommitTextCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `CommitTextCommand.annotatedString` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -23,10 +25,12 @@ public class CommitTextCommand @dev.keliver.calls.runtime.InternalCallApi constr
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.DeleteAllCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DeleteAllCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.DeleteSurroundingTextCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DeleteSurroundingTextCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val lengthBeforeCursor: kotlin.Int get() = (readValues("DeleteSurroundingTextCommand.lengthBeforeCursor")["lengthBeforeCursor"] as kotlin.Int)
@@ -35,6 +39,7 @@ public class DeleteSurroundingTextCommand @dev.keliver.calls.runtime.InternalCal
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.DeleteSurroundingTextInCodePointsCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class DeleteSurroundingTextInCodePointsCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val lengthBeforeCursor: kotlin.Int get() = (readValues("DeleteSurroundingTextInCodePointsCommand.lengthBeforeCursor")["lengthBeforeCursor"] as kotlin.Int)
@@ -43,14 +48,17 @@ public class DeleteSurroundingTextInCodePointsCommand @dev.keliver.calls.runtime
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.EditCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface EditCommand : dev.keliver.calls.runtime.CallRecorded {
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.EditingBuffer`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class EditingBuffer @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.FinishComposingTextCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class FinishComposingTextCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
 }
 
@@ -79,6 +87,7 @@ public class ImeAction @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.ImeOptions`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class ImeOptions @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val singleLine: kotlin.Boolean get() = readValues("ImeOptions.singleLine").let { v -> if (v.containsKey("singleLine")) v["singleLine"] as kotlin.Boolean else false }
@@ -198,6 +207,7 @@ public class KeyboardType @dev.keliver.calls.runtime.InternalCallApi constructor
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.MoveCursorCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class MoveCursorCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val amount: kotlin.Int get() = (readValues("MoveCursorCommand.amount")["amount"] as kotlin.Int)
@@ -221,6 +231,7 @@ public class PasswordVisualTransformation @dev.keliver.calls.runtime.InternalCal
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.SetComposingRegionCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SetComposingRegionCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val start: kotlin.Int get() = (readValues("SetComposingRegionCommand.start")["start"] as kotlin.Int)
@@ -229,6 +240,7 @@ public class SetComposingRegionCommand @dev.keliver.calls.runtime.InternalCallAp
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.SetComposingTextCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SetComposingTextCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
   @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SetComposingTextCommand.annotatedString` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -241,6 +253,7 @@ public class SetComposingTextCommand @dev.keliver.calls.runtime.InternalCallApi 
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.SetSelectionCommand`: a recorded call the host replays (MS4-42, call records). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class SetSelectionCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val start: kotlin.Int get() = (readValues("SetSelectionCommand.start")["start"] as kotlin.Int)
@@ -279,6 +292,7 @@ public interface VisualTransformation : dev.keliver.calls.runtime.CallRecorded {
 internal class VisualTransformationCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), VisualTransformation
 
 /** `androidx.compose.ui.text.input.BackspaceCommand#<init>()`, recorded: the host makes the same call (lock tag 588). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun BackspaceCommand(
 ): dev.keliver.calls.compose.ui.text.input.BackspaceCommand = dev.keliver.calls.compose.ui.text.input.BackspaceCommand(
   dev.keliver.calls.runtime.CallRecord(
@@ -289,6 +303,7 @@ public fun BackspaceCommand(
 )
 
 /** `androidx.compose.ui.text.input.CommitTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 589). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CommitTextCommand(
   annotatedString: dev.keliver.compose.ui.text.AnnotatedString,
   newCursorPosition: kotlin.Int,
@@ -304,6 +319,7 @@ public fun CommitTextCommand(
 )
 
 /** `androidx.compose.ui.text.input.CommitTextCommand#<init>(text:String,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 590). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun CommitTextCommand(
   text: kotlin.String,
   newCursorPosition: kotlin.Int,
@@ -319,6 +335,7 @@ public fun CommitTextCommand(
 )
 
 /** `androidx.compose.ui.text.input.DeleteAllCommand#<init>()`, recorded: the host makes the same call (lock tag 591). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DeleteAllCommand(
 ): dev.keliver.calls.compose.ui.text.input.DeleteAllCommand = dev.keliver.calls.compose.ui.text.input.DeleteAllCommand(
   dev.keliver.calls.runtime.CallRecord(
@@ -329,6 +346,7 @@ public fun DeleteAllCommand(
 )
 
 /** `androidx.compose.ui.text.input.DeleteSurroundingTextCommand#<init>(lengthBeforeCursor:Int,lengthAfterCursor:Int)`, recorded: the host makes the same call (lock tag 592). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DeleteSurroundingTextCommand(
   lengthBeforeCursor: kotlin.Int,
   lengthAfterCursor: kotlin.Int,
@@ -344,6 +362,7 @@ public fun DeleteSurroundingTextCommand(
 )
 
 /** `androidx.compose.ui.text.input.DeleteSurroundingTextInCodePointsCommand#<init>(lengthBeforeCursor:Int,lengthAfterCursor:Int)`, recorded: the host makes the same call (lock tag 593). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun DeleteSurroundingTextInCodePointsCommand(
   lengthBeforeCursor: kotlin.Int,
   lengthAfterCursor: kotlin.Int,
@@ -359,6 +378,7 @@ public fun DeleteSurroundingTextInCodePointsCommand(
 )
 
 /** `androidx.compose.ui.text.input.EditingBuffer#<init>(text:AnnotatedString,selection:TextRange)`, recorded: the host makes the same call (lock tag 594). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun EditingBuffer(
   text: dev.keliver.compose.ui.text.AnnotatedString,
   selection: dev.keliver.compose.ui.text.TextRange,
@@ -373,6 +393,7 @@ public fun EditingBuffer(
 )
 
 /** `androidx.compose.ui.text.input.FinishComposingTextCommand#<init>()`, recorded: the host makes the same call (lock tag 595). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun FinishComposingTextCommand(
 ): dev.keliver.calls.compose.ui.text.input.FinishComposingTextCommand = dev.keliver.calls.compose.ui.text.input.FinishComposingTextCommand(
   dev.keliver.calls.runtime.CallRecord(
@@ -383,6 +404,7 @@ public fun FinishComposingTextCommand(
 )
 
 /** `androidx.compose.ui.text.input.ImeOptions#<init>(singleLine:Boolean,capitalization:KeyboardCapitalization,autoCorrect:Boolean,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,hintLocales:LocaleList)`, recorded: the host makes the same call (lock tag 605). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun ImeOptions(
   singleLine: kotlin.Boolean? = null,
   capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
@@ -404,6 +426,7 @@ public fun ImeOptions(
 )
 
 /** `androidx.compose.ui.text.input.MoveCursorCommand#<init>(amount:Int)`, recorded: the host makes the same call (lock tag 639). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun MoveCursorCommand(
   amount: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.MoveCursorCommand = dev.keliver.calls.compose.ui.text.input.MoveCursorCommand(
@@ -429,6 +452,7 @@ public fun PasswordVisualTransformation(
 )
 
 /** `androidx.compose.ui.text.input.SetComposingRegionCommand#<init>(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 642). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SetComposingRegionCommand(
   start: kotlin.Int,
   end: kotlin.Int,
@@ -444,6 +468,7 @@ public fun SetComposingRegionCommand(
 )
 
 /** `androidx.compose.ui.text.input.SetComposingTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 643). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SetComposingTextCommand(
   annotatedString: dev.keliver.compose.ui.text.AnnotatedString,
   newCursorPosition: kotlin.Int,
@@ -459,6 +484,7 @@ public fun SetComposingTextCommand(
 )
 
 /** `androidx.compose.ui.text.input.SetComposingTextCommand#<init>(text:String,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 644). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SetComposingTextCommand(
   text: kotlin.String,
   newCursorPosition: kotlin.Int,
@@ -474,6 +500,7 @@ public fun SetComposingTextCommand(
 )
 
 /** `androidx.compose.ui.text.input.SetSelectionCommand#<init>(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 645). */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public fun SetSelectionCommand(
   start: kotlin.Int,
   end: kotlin.Int,
