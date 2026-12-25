@@ -94,10 +94,12 @@ abstract class <#A: dev.keliver.treehouse/AppService> dev.keliver.treehouse/Keli
 }
 
 final class dev.keliver.treehouse/StateSnapshot { // dev.keliver.treehouse/StateSnapshot|null[0]
-    constructor <init>(kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/Any?>>) // dev.keliver.treehouse/StateSnapshot.<init>|<init>(kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.Any?>>){}[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String> = ...) // dev.keliver.treehouse/StateSnapshot.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
 
     final val content // dev.keliver.treehouse/StateSnapshot.content|{}content[0]
-        final fun <get-content>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/Any?>> // dev.keliver.treehouse/StateSnapshot.content.<get-content>|<get-content>(){}[0]
+        final fun <get-content>(): kotlin/String // dev.keliver.treehouse/StateSnapshot.content.<get-content>|<get-content>(){}[0]
+    final val notSaved // dev.keliver.treehouse/StateSnapshot.notSaved|{}notSaved[0]
+        final fun <get-notSaved>(): kotlin.collections/List<kotlin/String> // dev.keliver.treehouse/StateSnapshot.notSaved.<get-notSaved>|<get-notSaved>(){}[0]
 
     final value class Id { // dev.keliver.treehouse/StateSnapshot.Id|null[0]
         constructor <init>(kotlin/String?) // dev.keliver.treehouse/StateSnapshot.Id.<init>|<init>(kotlin.String?){}[0]
@@ -138,8 +140,5 @@ final class dev.keliver.treehouse/StateSnapshot { // dev.keliver.treehouse/State
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.treehouse/StateSnapshot> // dev.keliver.treehouse/StateSnapshot.Companion.serializer|serializer(){}[0]
     }
 }
-
-final val dev.keliver.treehouse/SaveableStateSerializersModule // dev.keliver.treehouse/SaveableStateSerializersModule|{}SaveableStateSerializersModule[0]
-    final fun <get-SaveableStateSerializersModule>(): kotlinx.serialization.modules/SerializersModule // dev.keliver.treehouse/SaveableStateSerializersModule.<get-SaveableStateSerializersModule>|<get-SaveableStateSerializersModule>(){}[0]
 
 final fun <#A: dev.keliver.treehouse/AppService> dev.keliver.treehouse/keliverReturningFunction(kotlin/String, kotlin/String, kotlin.collections/List<kotlinx.serialization/KSerializer<*>> = ..., kotlinx.serialization/KSerializer<*>, kotlin/Function1<#A, kotlin/Any?>): app.cash.zipline/ZiplineFunction<#A> // dev.keliver.treehouse/keliverReturningFunction|keliverReturningFunction(kotlin.String;kotlin.String;kotlin.collections.List<kotlinx.serialization.KSerializer<*>>;kotlinx.serialization.KSerializer<*>;kotlin.Function1<0:0,kotlin.Any?>){0§<dev.keliver.treehouse.AppService>}[0]

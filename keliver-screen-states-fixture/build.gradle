@@ -42,6 +42,8 @@ kotlin {
         // the HostHttp the presenters take.
         implementation projects.keliverHttpReplayDebug
         implementation projects.keliverHttp
+        // LocalOnBackPressedDispatcher, which KeliverNavHost needs in the test's bare composition.
+        implementation projects.keliverCompose
         implementation libs.kotlinx.coroutines.test
       }
     }

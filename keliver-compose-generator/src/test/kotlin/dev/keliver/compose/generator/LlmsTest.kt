@@ -173,6 +173,8 @@ class LlmsTest {
       ## Start here
 
       - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules
+      - [0.5 quick start](docs/QUICKSTART_0.5.md): a new app, a second screen, your API, your hosts
+      - [Moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md): imports, `viewModel()` and Hilt, navigation and back, icons
       - [Notes for a new adopter (0.5.0)](docs/ADOPTER_NOTES_0.5.0.md): what this release is, what a first app needs, Google's samples as examples
 
       ## Widgets, modifiers and values
@@ -198,6 +200,9 @@ class LlmsTest {
     assertTrue("```kotlin\n$screen\n```" in guide, guide)
     assertTrue("(agent/extra.md) (separate dependency)" in guide, guide)
     assertTrue("older widget grammar" in guide, "the guide warns that SCREEN_ARCHITECTURE's UI examples are the legacy grammar")
+    for (said in listOf("dev.keliver:keliver-nav", "pops on back", "dev.keliver:keliver-http", "`viewModel()`", "MOVING_A_COMPOSE_SCREEN.md", "`--overlays --pickers`")) {
+      assertTrue(said in guide, "the guide says: $said")
+    }
     assertTrue("`Icons.AutoMirrored.Filled.ArrowBack`" in files.getValue("docs/agent/icons-demo.md"))
   }
 

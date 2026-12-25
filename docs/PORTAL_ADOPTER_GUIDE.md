@@ -3,6 +3,11 @@
 For teams using the **`keliver-portal-tools` package** on their own app. Every
 command here comes from that package or from your app's Gradle wrapper.
 
+**This guide is the 0.4 line** (tools 0.3.18, libraries 0.4.1) except where it says 0.5. Keliver 0.5
+(**0.5.0, not yet published**) needs the tools release that follows 0.5.0; tools 0.3.18 makes only 0.4
+apps. Start a 0.5 app at the
+[0.5 quick start](https://github.com/waliasanchit007/keliver/blob/main/docs/QUICKSTART_0.5.md).
+
 > Contributors working inside the Keliver repository itself want
 > [`PORTAL_USAGE.md`](PORTAL_USAGE.md) instead. That guide drives Keliver's own
 > dev script, its own app module and its own Gradle tasks — none of which exist
@@ -342,6 +347,10 @@ The generic host above is development-only and refuses production. Two
 commands, each run once, give your app signed publishing and its own production
 host. Both ship in the tools bundle from **0.3.6** on.
 
+On the 0.5 line, scaffold every host with `--overlays --pickers` unless you are
+sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets
+or date pickers until you ship a store update.
+
 ```bash
 $KP/keliver-new-device-target.sh       # if you have not already: the bundle's entry point
 $KP/keliver-new-publish-target.sh      # publishTask/publishOutput + the signing block
@@ -531,7 +540,9 @@ same host Kotlin as `host-android/`. Then, in your app:
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`. The
   module requests them without versions, so your build applies them. Zipline
   1.22.0's compiler plugin needs **Kotlin 2.2.0**, so your app must build with
-  it;
+  it. **For a 0.5 host (0.5.0, not yet published)** your Android app must build
+  with Kotlin 2.4.21, AGP 9.1.0 or later, compileSdk 37 and the
+  `dev.keliver.zipline` plugin 1.28.0-keliver.2 (not `app.cash.zipline`);
 - your app's `build.gradle`: `implementation project(':keliver-host')`;
 - your `Application`: `val keliver by lazy { KeliverHost.create(this) }`. Make
   one host per process: a second `create()` for the same key throws;
@@ -695,9 +706,13 @@ republishing has no `keliverResign`: run `keliver-new-publish-target.sh` to
 replace it.
 
 **Channels.** `--channel beta` publishes to beta only: hosts scaffolded with
-`--channel beta` take it (plus everything on stable); stable hosts don't. When
-it is ready for everyone, promote it. Nothing is built or signed, so this step
-needs no private key (only the app's `keliver.portal.json` and the public key):
+`--channel beta` take it (plus everything on stable); stable hosts don't. The
+bundle is signed for its channel, and hosts refuse one signed for another, so a
+beta you mean to promote is signed for both: `--channel beta --signed-channels
+beta,stable`. When it is ready for everyone, promote it. Nothing is built or
+signed, so this step needs no private key (only the app's `keliver.portal.json`
+and the public key). For a beta signed for beta only, `--republish <v> --channel
+stable` signs the same code for everyone instead, with the key:
 
 ```bash
 $KP/keliver-publish . --out site --promote 7 --channel stable --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
@@ -726,6 +741,9 @@ so a restored install keeps its bucket.
 whose version (Android `versionCode`, iOS `CFBundleVersion`) is in range. Use
 them for code that needs a newer host. Hosts scaffolded before these
 constraints skip any entry that has them.
+
+Before your first `keliver-publish --init`, clear the app's data on every phone that ran bundles
+from your relay, or it will refuse the new ones (the relay's sequence is higher than 1).
 
 A first publish, by hand:
 
@@ -783,6 +801,9 @@ secret. `KELIVER_SIGNING_KEY_FILE` is read by the signing block that
 by 0.3.6 or 0.3.7 don't know this variable (nor the publish sequence, nor
 `keliverResign`): run `keliver-new-publish-target.sh` again. It replaces exactly
 either of those blocks and changes nothing else.
+
+**Back up `keys/ed25519.priv` from your store before you ship:** installed apps
+accept only bundles signed with a key they already trust.
 
 Exit status:
 - 0: published.

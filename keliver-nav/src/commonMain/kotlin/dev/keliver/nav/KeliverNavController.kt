@@ -21,12 +21,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import dev.keliver.nav.entry.KindController
 import dev.keliver.nav.entry.KindEntry
 import dev.keliver.nav.entry.RevealEngine
+import kotlin.reflect.typeOf
+import kotlinx.serialization.KSerializer
 
 /**
  * Guest-side typed navigation controller. Owns a back stack of routes
@@ -63,8 +64,10 @@ import dev.keliver.nav.entry.RevealEngine
  * ```
  */
 @Stable
-public class KeliverNavController<R : Any> internal constructor(initialRoute: R) {
-  private var nextId: Long = 0L
+public class KeliverNavController<R : Any> internal constructor(private var nextId: Long, restored: List<NavEntry<R>>) {
+  internal constructor(initialRoute: R) : this(1L, listOf(NavEntry(0L, initialRoute)))
+
+  internal val nextIdToSave: Long get() = nextId
 
   internal fun nextEntryId(): Long = nextId++
 
@@ -73,7 +76,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
 
   // Backing list — Compose-observable; reads recompose, writes trigger
   // recomposition of every reader of `current` / `backstack` / `canPop`.
-  internal val entries = mutableStateListOf(NavEntry(nextId++, initialRoute))
+  internal val entries = mutableStateListOf<NavEntry<R>>().apply { addAll(restored) }
 
   /** The route at the top of the stack — what [KeliverNavHost] is rendering. */
   public val current: R get() = entries.last().route
@@ -180,11 +183,8 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
 
   /**
    * Pops the top entry. Returns `true` if a pop happened, `false` if
-   * already at the root (no-op). System-back integration typically does:
-   *
-   * ```
-   * BackHandler(enabled = nav.canPop) { nav.pop() }
-   * ```
+   * already at the root (no-op). [KeliverNavHost] already calls it on a system back press; call it
+   * from a back button of your own.
    */
   public fun pop(): Boolean {
     prepared = null
@@ -347,8 +347,21 @@ internal class NavResult(val value: Any?)
  * Compose factory — remembers a [KeliverNavController] across
  * recompositions. The controller's identity stays stable for the
  * lifetime of the surrounding `@Composable`.
+ *
+ * Saved as Navigation's own `NavController` is (`rememberSaveable`): after a rotation or a process death on Android the
+ * stack comes back, and with it what every screen on it saved. As there, the routes must be `@Serializable`: the sealed
+ * type and every route. A stack whose routes are not starts again at [start], and the guest's log says so.
+ *
+ * Not saved: a result not yet received ([KeliverNavController.popWithResult]), and a screen that is only prepared.
  */
 @Composable
-public fun <R : Any> rememberKeliverNavController(start: R): KeliverNavController<R> {
-  return remember { KeliverNavController(start) }
-}
+public inline fun <reified R : Any> rememberKeliverNavController(start: R): KeliverNavController<R> =
+  rememberSavedKeliverNavController(start, { routeSerializerOrNull(typeOf<R>()) })
+
+/**
+ * [rememberKeliverNavController] for code that does not know its route type at compile time (a generic one), or whose
+ * routes need a serializer of their own. With [routeSerializer] null the stack is not saved.
+ */
+@Composable
+public fun <R : Any> rememberKeliverNavController(start: R, routeSerializer: KSerializer<R>?): KeliverNavController<R> =
+  rememberSavedKeliverNavController(start, { routeSerializer }, report = null)

@@ -168,6 +168,30 @@ public open class EventListener {
   }
 
   /**
+   * Invoked when the platform gave back a guest's saved state (`rememberSaveable`: after a rotation or
+   * a process death) and the guest starts clean instead, because the state is not its own: [reason]
+   * says what differs (the release, the person signed in, the format). That is right when an update
+   * arrived or somebody else signed in in between, so it is for a debug host to show.
+   *
+   * [reason] is for a developer: it holds no saved value and no session id. On the UI thread.
+   */
+  public open fun guestStateNotRestored(
+    reason: String,
+  ) {
+  }
+
+  /**
+   * Invoked when the platform asked for a guest's saved state and all of it, or the values [reason]
+   * names by type, could not be saved: it is over the size limit, the guest did not answer in time, or
+   * a value has no `Saver`. After a rotation the screen starts those from their initial values, so an
+   * app wants to know. Holds no saved value. On the UI thread.
+   */
+  public open fun guestStateNotSaved(
+    reason: String,
+  ) {
+  }
+
+  /**
    * Invoked when an event is received on a widget that no longer exists.
    *
    * This is a normal artifact of the asynchronous event processing used by Treehouse. For example,

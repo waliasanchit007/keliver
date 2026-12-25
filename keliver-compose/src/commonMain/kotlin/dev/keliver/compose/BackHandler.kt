@@ -33,7 +33,10 @@ import dev.keliver.ui.OnBackPressedDispatcher
 
 public val LocalOnBackPressedDispatcher: ProvidableCompositionLocal<OnBackPressedDispatcher> =
   staticCompositionLocalOf {
-    throw AssertionError("OnBackPressedDispatcher was not provided!")
+    throw AssertionError(
+      "No LocalOnBackPressedDispatcher in this composition, so BackHandler (and KeliverNavHost, which " +
+        "has one) cannot run. A Keliver guest provides it; in a test, compose with TestRedwoodComposition.",
+    )
   }
 
 public val OnBackPressedDispatcher.Companion.current: OnBackPressedDispatcher

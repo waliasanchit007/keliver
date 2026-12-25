@@ -17,6 +17,7 @@ import dev.keliver.compose.FrameContent
 import dev.keliver.compose.cachedFrame
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.asHostHttp
 import dev.keliver.nav.ExperimentalKeliverNavApi
@@ -106,7 +107,7 @@ private class ThreewayAppServiceImpl : ThreewayAppService {
  * The host's HTTP, as an adopter's guest takes it (D13: the guest owns the endpoint, the types and
  * the parsing; the host supplies the app's client). Taken once and never closed.
  */
-private val hostHttp: HostHttp by lazy { Zipline.get().take<HostHttpProvider>("HostHttp").asHostHttp() }
+private val hostHttp: HostHttp by lazy { Zipline.get().take<HostHttpProvider>(HOST_HTTP_SERVICE).asHostHttp() }
 
 private val threewayHost: ThreewayHost by lazy { Zipline.get().take<ThreewayHost>("threewayHost") }
 

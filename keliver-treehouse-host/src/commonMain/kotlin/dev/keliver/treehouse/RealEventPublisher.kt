@@ -29,7 +29,7 @@ import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.host.ProtocolMismatchHandler
 import kotlin.concurrent.Volatile
 
-@OptIn(KeliverSchemaMismatchApi::class)
+@OptIn(KeliverSchemaMismatchApi::class, KeliverGuestStateApi::class)
 internal class RealEventPublisher(
   listener: EventListener,
   private val onZiplineClosed: (Zipline) -> Unit = {},
@@ -40,6 +40,11 @@ internal class RealEventPublisher(
    */
   @Volatile
   private var listener: EventListener? = listener
+
+  /** Set on the Zipline dispatcher when the code has loaded; read on the UI dispatcher when a content starts it. */
+  @Volatile
+  override var guestBundle: GuestBundle? = null
+    private set
 
   override val ziplineEventListener: app.cash.zipline.EventListener = ZiplineEventListener()
 
@@ -66,6 +71,7 @@ internal class RealEventPublisher(
       zipline: Zipline,
       startValue: Any?,
     ) {
+      guestBundle = manifest.guestBundle()
       listener!!.codeLoadSuccess(manifest, zipline, startValue)
     }
 
@@ -239,6 +245,15 @@ internal class RealEventPublisher(
   override fun onUncaughtException(exception: Throwable) {
     // After close() the listener has been told codeUnloaded(): nothing more is told.
     listener?.uncaughtException(exception)
+  }
+
+  // After close() there is nobody to tell.
+  override fun guestStateNotRestored(reason: String) {
+    listener?.guestStateNotRestored(reason)
+  }
+
+  override fun guestStateNotSaved(reason: String) {
+    listener?.guestStateNotSaved(reason)
   }
 
   override fun close() {

@@ -23,6 +23,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -235,6 +236,20 @@ class FrameHandOffTest {
       },
       onSwap = swaps,
     )
+  }
+
+  /** A new release composed beneath the one on show (an update swap) stays hidden when its own frame goes. */
+  @Test fun contentHiddenFromOutsideStaysNotShownAfterTheSwap() = runComposeUiTest {
+    val state = FrameHandOff(nowMillis = { now })
+    val shown = mutableListOf<Boolean>()
+    setContent {
+      CompositionLocalProvider(LocalContentShown provides false) { Screen(state, shown, mutableListOf()) {} }
+    }
+    waitForIdle()
+    runOnUiThread { state.discarded() }
+    waitForIdle()
+    onAllNodesWithTag("frame").assertCountEquals(0)
+    assertThat(shown.last()).isFalse()
   }
 
   @Test fun theLiveTreeIsComposedBeneathTheFrameHiddenAndWithBackOffThenShownAtTheSwap() = runComposeUiTest {

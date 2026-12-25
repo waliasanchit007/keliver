@@ -9,6 +9,7 @@ import app.cash.zipline.Zipline
 import dev.keliver.capabilities.HostHttp
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
+import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.asHostHttp
 import dev.keliver.sample.threeway.ThreewayAppService
@@ -55,7 +56,7 @@ private class CoreAppService : ThreewayAppService {
 private val counts = KindCounts()
 
 /** The host's HTTP, as an adopter's guest takes it: taken once, never closed. */
-private val hostHttp: HostHttp by lazy { Zipline.get().take<HostHttpProvider>("HostHttp").asHostHttp() }
+private val hostHttp: HostHttp by lazy { Zipline.get().take<HostHttpProvider>(HOST_HTTP_SERVICE).asHostHttp() }
 
 private val threewayHost: ThreewayHost by lazy { Zipline.get().take<ThreewayHost>("threewayHost") }
 

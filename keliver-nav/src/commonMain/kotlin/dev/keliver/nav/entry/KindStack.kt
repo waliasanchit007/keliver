@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.ExperimentalKeliverBackApi
@@ -31,6 +32,7 @@ import dev.keliver.compose.KeliverScreenPresence
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.LocalHostSignals
 import dev.keliver.compose.LocalKeliverScreenPresence
+import dev.keliver.nav.BoundStateRegistry
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavDiscardReason
 import dev.keliver.nav.KeliverNavDropReason
@@ -39,6 +41,7 @@ import dev.keliver.nav.KeliverNavEntryState
 import dev.keliver.nav.KeliverNavIdle
 import dev.keliver.nav.KeliverNavKindFrame
 import dev.keliver.nav.KindPlan
+import dev.keliver.nav.KindScreen
 import dev.keliver.nav.LocalKeliverNavEntryLifecycle
 import dev.keliver.nav.LocalKeliverNavEntryShows
 import dev.keliver.nav.LocalKeliverNavEntryVisit
@@ -144,11 +147,15 @@ internal fun <R : Any> KindContent(
   if (entry.parkPending && route == null) SideEffect { controller.parkComposed(entry, who) }
   env.frame.EntryContent {
     env.stateHolder.SaveableStateProvider(entry.nav.id) {
+      // The entry's own registry, given again below: the main composition's locals carry the one of the whole back stack.
+      val entryRegistry = LocalSaveableStateRegistry.current
+      val boundRegistry = remember(entryRegistry) { entryRegistry?.let { BoundStateRegistry(it) { entry.route != null } } }
       val body: @Composable () -> Unit = {
         // A kind's shows are counted per VISIT, and its show effects belong to the visit (S4).
         val enclosing = LocalKeliverScreenPresence.current
         val presence = remember(enclosing, entry) { KindPresence(enclosing, entry) }
         CompositionLocalProvider(
+          LocalSaveableStateRegistry provides boundRegistry,
           LocalKeliverScreenPresence provides presence,
           LocalKeliverNavEntryShows provides entry.contentShows,
           LocalKeliverNavEntryVisit provides entry.contentVisit,
@@ -180,7 +187,7 @@ private class KindPresence(private val enclosing: KeliverScreenPresence?, privat
 @Composable
 private fun <R : Any> KindBody(entry: KindEntry<R>, route: Any?) {
   when (val plan = entry.kind.plan) {
-    is KindPlan.Simple -> (plan as KindPlan.Simple<Any?>).content(route)
+    is KindPlan.Simple -> KindScreen(route, (plan as KindPlan.Simple<Any?>).content)
   }
 }
 

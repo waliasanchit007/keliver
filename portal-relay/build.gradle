@@ -42,6 +42,10 @@ tasks.withType(Test).configureEach {
   // MS4-53 slice 4: E2EGeneratedFixtureTest reads the editor E2E suite's generated fixture (declared, same reason).
   systemProperty('keliver.e2e.generatedFixture', rootProject.file('editor-e2e/fixture-generated').absolutePath)
   inputs.dir(rootProject.file('editor-e2e/fixture-generated')).withPropertyName('e2eGeneratedFixture').withPathSensitivity(PathSensitivity.RELATIVE)
+  // IosHostSourceTest reads the iOS sources of the host libraries (declared, same reason).
+  ['keliver-treehouse-host', 'keliver-treehouse-host-composeui', 'keliver-compose'].each { module ->
+    inputs.dir(rootProject.file("$module/src/iosMain")).withPropertyName("iosMain-$module").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
 }
 
 dependencies {
@@ -63,6 +67,8 @@ dependencies {
   // hand-rolled check. Test-only.
   testImplementation libs.zipline.loader
   testImplementation libs.kotlin.test.junit
+  // The hosts' download time limits, on virtual time (BundleDownloadLimitsTest).
+  testImplementation libs.kotlinx.coroutines.test
   // ED3: decode the relay's own QR codes with an independent decoder. Test-only.
   testImplementation 'com.google.zxing:core:3.5.3'
   // NF5 H0: Keliver's host feature names (KeliverHostFeatures), which the host templates declare.
@@ -73,6 +79,12 @@ dependencies {
   testImplementation projects.keliverComposeCallsComposeui
   testImplementation projects.keliverComposeMaterial3PickersComposeui
   testImplementation projects.keliverComposeMaterial3OverlaysComposeui
+  // The 0.5 Android host's HTTP and storage services (hostHttpTestSource below), over a local server and a real SQLite. Test-only.
+  testImplementation projects.keliverHttp
+  testImplementation projects.keliverStorage
+  testImplementation projects.portalSql
+  testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1' // libs.okhttp's version
+  testImplementation 'org.xerial:sqlite-jdbc:3.49.1.0'
 }
 
 // W3: keliver-publish, the relay's publish without the relay. Its start script
@@ -119,9 +131,24 @@ def hostTemplateTestSource = tasks.register('hostTemplateTestSource', Copy) {
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/CrashRollbackTest.kt'))
   // NF2: the hosts' engine gate (in BundleIndex.kt) and its tests; EngineGateTest holds the publisher to it.
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/EngineGateTest.kt'))
+  // The limit on what the bundle server may send (Android's client) and its tests, on a real socket.
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/BundleDownloads.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/test/kotlin/BundleDownloadsTest.kt'))
+  // Where the guest's database is kept (Android) and its tests, on real files.
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/GuestDatabase.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/test/kotlin/GuestDatabaseTest.kt'))
+  // Which links become routes (KeliverRoute.kt, both hosts) and its vectors.
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/KeliverRoute.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/test/kotlin/KeliverRouteTest.kt'))
   // The start policy's decision (StartPolicy.kt, both hosts) and its tests.
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/StartPolicy.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/StartPolicyTest.kt'))
+  // A guest's close of its screen (ScreenClose.kt, both hosts) and its tests.
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/ScreenClose.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/test/kotlin/ScreenCloseTest.kt'))
+  // The iOS host's own pure Kotlin: whether a screen is on show (crash rollback's marker) and its tests.
+  from(rootProject.file('scripts/templates/ios-host/src/commonMain/kotlin/ScreenSignals.kt'))
+  from(rootProject.file('scripts/templates/ios-host/src/jvmTest/kotlin/ScreenSignalsTest.kt'))
   // ED3: the debug link's check (src/debug; both hosts' debug builds use it) and its vectors;
   // DeviceProxyTest holds the relay's links to what that check accepts.
   from(rootProject.file('scripts/templates/production-host/src/debug/kotlin/DebugBundleLink.kt'))
@@ -183,6 +210,44 @@ def legacyHostTestSource = tasks.register('legacyHostTestSource', Copy) {
   into layout.buildDirectory.dir('generated/legacyHost/kotlin')
 }
 sourceSets.test.kotlin.srcDir(legacyHostTestSource)
+
+// The 0.5 line's HTTP and storage services as the scaffolder writes them into an Android host: the shared files with the line's
+// edits applied (as scripts/keliver-line-edits.py does), and the hosts' own tests of them, the shared ones included, so the edits
+// keep what those hold. HostHttpTemplateStubs.kt and AndroidLogStub.kt stand in for the rest of the host.
+def hostHttpTestSource = tasks.register('hostHttpTestSource') {
+  def templates = rootProject.file('scripts/templates/production-host/src')
+  def output = layout.buildDirectory.dir('generated/hostHttp/kotlin')
+  inputs.dir(templates).withPropertyName('templates').withPathSensitivity(PathSensitivity.RELATIVE)
+  outputs.dir(output)
+  doLast {
+    def out = output.get().asFile
+    out.deleteDir()
+    out.mkdirs()
+    ['main/kotlin/OkHttpHostHttp.kt', 'main/kotlin/RequestPolicy.kt', 'main/kotlin/HostPrefetch.kt', 'line-0.5/kotlin/SqlHostStorage.kt',
+     'test/kotlin/AppClientHostHttpTest.kt', 'test/kotlin/RequestPolicyTest.kt', 'test/kotlin/HostPrefetchTest.kt',
+     'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt'].each { path ->
+      def source = new File(templates, path)
+      def text = source.getText('UTF-8')
+      def edits = new File(templates, "line-0.5/patches/${source.name}.edits")
+      if (edits.exists()) {
+        (edits.getText('UTF-8') =~ /(?ms)^@@@FIND\n(.*?)\n@@@WITH\n(.*?)\n@@@END$/).each { block ->
+          if (text.split(java.util.regex.Pattern.quote(block[1]), -1).length != 2) {
+            throw new GradleException("${edits.name}: not exactly once in ${source.name}:\n${block[1]}")
+          }
+          text = text.replace(block[1], block[2])
+        }
+      }
+      if (source.name == 'AppClientHostHttpTest.kt') {
+        // Its last test is KeliverConfig's own check (KeliverHost.kt, which needs Android): only the scaffolded host's build runs it.
+        def cut = text.indexOf('  @Test fun anAppsClientNeedsAPolicy()')
+        if (cut < 0 || text.indexOf('@Test', cut + 10) >= 0) throw new GradleException("${source.name}: anAppsClientNeedsAPolicy is not its last test")
+        text = text.substring(0, cut).stripTrailing() + '\n}\n'
+      }
+      new File(out, source.name).setText(text.replace('@@PACKAGE@@', 'hosthttptemplate'), 'UTF-8')
+    }
+  }
+}
+sourceSets.test.kotlin.srcDir(hostHttpTestSource)
 
 // MS4-28: an app's generated @ScreenState registry (keliver.portal.json screenStateRegistry):
 // the main class ScreenStateRegistryKt (ScreenStateRegistryFile.kt's @file:JvmName), the command

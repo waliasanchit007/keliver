@@ -174,8 +174,9 @@ are `dev.keliver.<pkg>.<Recipe>`.
 
 **What counts as legacy.** A file is converted only through its legacy imports: a `Modifier` chain is legacy only in a
 file that imports `dev.keliver.Modifier`, a widget only through an explicit import of a legacy package. So a second
-run changes nothing (`MigratorTest.runningTheToolTwice…`), and a plain Compose file in the same directory is left
-alone. A **star import** of a legacy package, an **aliased** one, and a **fully qualified** legacy name are not
+run changes nothing (`MigratorTest.runningTheToolTwice…`). A **Jetpack Compose file** (`androidx.compose.` imports
+other than `androidx.compose.runtime.*`) is left as it is and REPORTED once (exit 2): it is not this tool's input, and
+it does not compile in a guest as it stands ([moving a Compose screen](MOVING_A_COMPOSE_SCREEN.md)). A **star import** of a legacy package, an **aliased** one, and a **fully qualified** legacy name are not
 resolved: each is REPORTED (exit 2), never a silent no-op.
 
 **What it refuses (it reports, and leaves the call as written).** Exit status 2 when anything was reported; the report

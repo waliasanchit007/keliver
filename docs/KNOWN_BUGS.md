@@ -3591,6 +3591,13 @@ invariant (cache is under `Library/Caches`, not the sandbox root) rather than th
 itself. **Consumers** that shipped the `cacheName = "Library/Caches/<name>"` workaround
 must revert to a plain `cacheName` when adopting this build, or the platform's new
 `Library/Caches` prefix will double into a non-writable path.
+**Since 0.5.0** the directory is `<sandbox>/Library/Application Support/<name>`, excluded from backup: iOS may delete
+`Library/Caches` while the app is not running, and an app opened offline then had no bundle. An existing cache is moved
+there once, when the host first makes its cache; a start that cannot move it (a full disk) uses it where it is, and the next
+start tries again. **An app updated from 0.4.x to 0.5 while offline shows the unavailable screen all the same, by design**
+(Android too): the kept bundle was compiled for 0.4's engine (QuickJS 2021), which 0.5's (QuickJS 2026) does not run, so the
+host does not start it (`lastGoodForEngine`, `BundleIndex.kt`). The first lookup that gets an answer loads a bundle for the new
+engine, and from then on the app opens offline again.
 
 Original report retained below for context.
 

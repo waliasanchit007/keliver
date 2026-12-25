@@ -57,10 +57,10 @@ import dev.keliver.treehouse.TreehouseContentSource
  * REPLACE this screen there with what it replaced (your web page or native
  * screen, with the route you were showing): finish or pop it, don't stack the
  * fallback over it, or going back to it calls [onUnavailable] again. After
- * "no bundle" a screen composed later looks up again (the state is Loading
- * meanwhile), and so does this one when it comes back to the front (so an
- * [onUnavailable] fallback is called again on each return to a screen still
- * showing "no bundle"), or on the default [unavailable]'s Try again. An app
+ * "no bundle" or "not loaded" a screen composed later looks up again (the
+ * state is Loading meanwhile), and so does this one when it comes back to the
+ * front (so an [onUnavailable] fallback is called again on each return to a
+ * screen still showing it), or on the default [unavailable]'s Try again. An app
  * that draws its own [unavailable] screen calls [KeliverHost.start] from its own
  * button to look again. [unavailable] is drawn until the app navigates, or instead
  * when there is no [onUnavailable].
@@ -191,16 +191,20 @@ private fun AppContent(
   // K1's routes and close: a new route is a new content source, so the guest launches it
   // (TreehouseContent rebinds). Without onClose, closing finishes the activity (not a back
   // press: the guest's own back handlers, a NavHost's or a sheet's would take that).
-  // A close asked for after this content went (a reply that came late) closes nothing.
-  val active = remember(route) { java.util.concurrent.atomic.AtomicBoolean(true) }
-  DisposableEffect(active) { onDispose { active.set(false) } }
+  // One close at a time, none after it went (ScreenClose.kt).
   val latestOnClose by rememberUpdatedState(onClose)
+  val closer = remember(route) { ScreenClose(kotlin.time.TimeSource.Monotonic) { latestOnClose() } }
+  DisposableEffect(closer) { onDispose { closer.gone() } }
+  androidx.lifecycle.compose.LifecycleStartEffect(closer) {
+    closer.shown()
+    onStopOrDispose { closer.hidden() }
+  }
   val treehouseApp = app
   val contentSource = remember(app, route) {
     object : TreehouseContentSource<PortalPresenter> {
       // first-frame, in debug and benchmark builds only (M0); the UI itself elsewhere.
       override fun get(app: PortalPresenter) =
-        KeliverTiming.firstFrame(host.launch(app, treehouseApp, route) { if (active.get()) latestOnClose() })
+        KeliverTiming.firstFrame(host.launch(app, treehouseApp, route) { closer.ask() })
     }
   }
   val latestFirstChanges by rememberUpdatedState(onFirstChanges)
@@ -341,9 +345,10 @@ fun DefaultLoading(host: KeliverHost) {
  */
 @Composable
 fun DefaultUnavailable(host: KeliverHost, state: KeliverHostState.Unavailable) {
-  // "No bundle" (the lookup failed and nothing is cached) is the one state a tap can change: the
-  // host looks up again (Loading meanwhile), as a screen opened later or brought back to the front does.
-  val tryAgain = if (state.outcome == "no-bundle") ({ host.start() }) else null
+  // "No bundle" (the lookup failed and nothing is cached) and "not loaded" (the bundle did not
+  // arrive) are the states a tap can change: the host tries again (Loading meanwhile), as a screen
+  // opened later or brought back to the front does.
+  val tryAgain = if (state.canTryAgain) ({ host.start() }) else null
   if (host.showsDeveloperText) MessageScreen(state.title, state.message, tryAgain)
   else if (tryAgain != null) MessageScreen("Not available", "Check your connection and try again.", tryAgain)
   else MessageScreen("Not available", "This screen can't be shown right now. Please try again later.")

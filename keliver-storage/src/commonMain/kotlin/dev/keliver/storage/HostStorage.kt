@@ -18,12 +18,32 @@ package dev.keliver.storage
 import app.cash.zipline.ZiplineService
 
 /**
+ * The name [HostStorage] is bound under, on the host and in the guest:
+ * `zipline.bind<HostStorage>(HOST_STORAGE_SERVICE, …)` and
+ * `zipline.take<HostStorage>(HOST_STORAGE_SERVICE)`.
+ */
+public const val HOST_STORAGE_SERVICE: String = "storage"
+
+/**
+ * The capability's name: a bundle whose `capabilities.txt` lists it is offered only to hosts that bind [HostStorage].
+ * A guest that can do without storage checks the host feature `keliver.hostStorage@1` instead.
+ */
+public const val HOST_STORAGE_CAPABILITY: String = "HostStorage@1"
+
+/**
+ * The largest value [HostStorage.set] keeps, in bytes of UTF-8: 1 MiB. Android reads a database row into a window of 2 MiB,
+ * so a larger value could be written and never read again. Keliver's hosts refuse one, on Android and on iOS.
+ */
+public const val HOST_STORAGE_MAX_VALUE_BYTES: Int = 1024 * 1024
+
+/**
  * Generic string key/value storage exposed by the host to the guest.
- * The host implements this once with its preferred backend
- * (`DataStore<Preferences>` on Android, `NSUserDefaults` on iOS, a
- * file-backed JSON blob, an SQLite key/value table, etc.) and binds a
- * single `"storage"` service. Guests then persist any JSON-serializable
- * value through [KeliverStorage].
+ * The production hosts Keliver scaffolds bind it from 0.5.0 on, in the same
+ * database as the guest's SQL. Any other host implements it once with its
+ * preferred backend (`DataStore<Preferences>` on Android, `NSUserDefaults` on
+ * iOS, a file-backed JSON blob, an SQLite key/value table, etc.) and binds a
+ * single [HOST_STORAGE_SERVICE] service. Guests then persist any
+ * JSON-serializable value through [KeliverStorage].
  *
  * Reference adapter (Android `DataStore<Preferences>`) — copy / paste:
  *
@@ -51,7 +71,7 @@ import app.cash.zipline.ZiplineService
  * Bind it the standard way:
  *
  * ```
- * zipline.bind<HostStorage>("storage", retain(DataStoreHostStorage(dataStore)))
+ * zipline.bind<HostStorage>(HOST_STORAGE_SERVICE, retain(DataStoreHostStorage(dataStore)))
  * ```
  *
  * Encryption, migrations, and key-namespacing all stay in the host
@@ -63,7 +83,9 @@ public interface HostStorage : ZiplineService {
 
   /**
    * Stores [value] under [key]. Passing `null` removes the entry, matching
-   * the [KeliverStorage.remove] convention.
+   * the [KeliverStorage.remove] convention. A value over
+   * [HOST_STORAGE_MAX_VALUE_BYTES] is refused with an error, and what was
+   * stored under [key] stays.
    */
   public suspend fun set(key: String, value: String?)
 

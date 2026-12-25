@@ -20,6 +20,8 @@ kotlin {
         api projects.keliverProtocolGuest
         api projects.keliverTreehouse
         api projects.keliverTreehouseGuestCompose
+        // Where the guest's service libraries (keliver-http) read the host's features from.
+        implementation projects.keliverCapabilities
       }
     }
     commonTest {

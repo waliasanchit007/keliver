@@ -32,6 +32,7 @@ def bundleServer = setting('keliver.bundleServer', '')
 def apiBaseUrl = setting('keliver.apiBaseUrl', '')
 def reportUrl = setting('keliver.reportUrl', '')
 def channel = setting('keliver.channel', 'stable')
+def minSequence = setting('keliver.minSequence', '')
 def updates = setting('keliver.updates', '')
 def startPolicy = setting('keliver.startPolicy', '')
 def startPolicyOverride = setting('keliver.startPolicyOverride', '')
@@ -54,6 +55,22 @@ if (reportUrl && !(reportUrl ==~ reportUrlPattern)) {
 }
 if (!(channel ==~ /[a-z0-9][a-z0-9-]{0,31}/)) {
   throw new GradleException("keliver.channel must be lower-case letters, digits and '-', at most 32 (got '$channel').")
+}
+// The lowest bundle sequence this build runs (docs/DEVICE_HOST.md, "Rollback protection"); empty is 0, none.
+if (minSequence && !(minSequence ==~ /[0-9]{1,18}/)) {
+  throw new GradleException("keliver.minSequence must be a bundle sequence, 0 or empty (got '$minSequence').")
+}
+// A misspelled name would set nothing, and this build would run any older bundle: refused.
+def almostMinSequence = (keliverProps.stringPropertyNames() + providers.gradlePropertiesPrefixedBy('keliver').get().keySet()).findAll {
+  it != 'keliver.minSequence' && it.replaceAll('[^A-Za-z]', '').toLowerCase() ==~ /keliver(min.*s.*q|m.*sequen).*/
+}
+if (almostMinSequence) {
+  throw new GradleException("${almostMinSequence.join(', ')}: did you mean keliver.minSequence? Nothing reads that name, so this build would have no lowest bundle sequence.")
+}
+// Whether the guest's database may be in the app's backups; empty is no.
+def backupGuestDatabase = setting('keliver.backupGuestDatabase', '')
+if (backupGuestDatabase && !(backupGuestDatabase in ['true', 'false'])) {
+  throw new GradleException("keliver.backupGuestDatabase must be true, false or empty (got '$backupGuestDatabase').")
 }
 // Empty (the default): live in DEBUG builds, so a bundle published while you
 // work shows in the open app (and on-resume against a server without
@@ -85,6 +102,14 @@ def portalKeyLines = portalKey.isFile() ? portalKey.readLines().collect { it.tri
 def portalKeysOk = portalKeyLines.size() in 1..2 && portalKeyLines.every { it ==~ /[0-9a-f]{64}/ } &&
   portalKeyLines.toSet().size() == portalKeyLines.size()
 
+// Optional, for a host whose key above is a production key of its own (docs/DEVICE_HOST.md):
+// the development store's PUBLIC key, which this module's DEBUG variant alone trusts instead, to
+// run your relay's bundles. Outside assets, so it is not packaged; read and checked as the key above.
+def debugPortalKey = file('src/debug/keliver/portal_ed25519.pub')
+def debugKeyLines = debugPortalKey.isFile() ? debugPortalKey.readLines().collect { it.trim().toLowerCase() }.findAll { it } : []
+def debugKeysOk = debugKeyLines.size() in 1..2 && debugKeyLines.every { it ==~ /[0-9a-f]{64}/ } &&
+  debugKeyLines.toSet().size() == debugKeyLines.size()
+
 android {
   namespace '@@PACKAGE@@'
   compileSdk @@COMPILE_SDK@@
@@ -95,16 +120,28 @@ android {
     buildConfigField 'String', 'KELIVER_API_BASE_URL', "\"${apiBaseUrl.replaceAll('/+$', '')}\""
     buildConfigField 'String', 'KELIVER_REPORT_URL', "\"${reportUrl}\""
     buildConfigField 'String', 'KELIVER_CHANNEL', "\"${channel}\""
+    buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', "${(minSequence ?: '0').toLong()}L"
+    buildConfigField 'boolean', 'KELIVER_BACKUP_GUEST_DATABASE', backupGuestDatabase ?: 'false'
     buildConfigField 'String', 'KELIVER_UPDATES', "\"${updatesOutsideDebug ?: 'next-launch'}\""
     buildConfigField 'String', 'KELIVER_START_POLICY', "\"${startPolicy}\""
     buildConfigField 'String', 'KELIVER_START_POLICY_OVERRIDE', "\"${startPolicyOverride}\""
     buildConfigField 'String', 'KELIVER_PUBLIC_KEY_HEX', "\"${portalKeysOk ? portalKeyLines[0] : ''}\""
     buildConfigField 'String', 'KELIVER_NEXT_PUBLIC_KEY_HEX', "\"${portalKeysOk && portalKeyLines.size() == 2 ? portalKeyLines[1] : ''}\""
+    buildConfigField 'boolean', 'KELIVER_DEBUG_KEY', 'false'
   }
   buildTypes {
     // Your app's debug build uses this module's debug variant (and a build type
     // of yours that falls back to debug does too).
-    debug { buildConfigField 'String', 'KELIVER_UPDATES', "\"${updates ?: 'live'}\"" }
+    debug { buildConfigField 'String', 'KELIVER_UPDATES', "\"${updates ?: 'live'}\""
+      // No minimum: a development relay numbers its bundles from 1.
+      buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', '0L'
+      // With src/debug/keliver/portal_ed25519.pub, its key(s) and not the app's.
+      if (debugPortalKey.isFile()) {
+        buildConfigField 'String', 'KELIVER_PUBLIC_KEY_HEX', "\"${debugKeysOk ? debugKeyLines[0] : ''}\""
+        buildConfigField 'String', 'KELIVER_NEXT_PUBLIC_KEY_HEX', "\"${debugKeysOk && debugKeyLines.size() == 2 ? debugKeyLines[1] : ''}\""
+        buildConfigField 'boolean', 'KELIVER_DEBUG_KEY', 'true'
+      }
+    }
     // For measuring (M0): your app's own benchmark build type (release settings,
     // never shipped) takes this variant, which has the timing marks.
     benchmark { initWith release }
@@ -126,18 +163,22 @@ android.buildTypes.configureEach { bt ->
 // one fails the BUILD, not just a launch on someone's device.
 def checkPortalKey = tasks.register('checkPortalKey') {
   inputs.file(portalKey)
+  inputs.files(debugPortalKey) // optional
   doLast {
-    def lines = portalKey.readLines().collect { it.trim() }.findAll { it }
-    if (lines.isEmpty() || !lines.every { it ==~ /[0-9a-fA-F]{64}/ }) {
-      throw new GradleException("$portalKey is not a 64-hex-digit Ed25519 public key on each line. Re-run " +
-        "keliver-new-production-host.sh --embed, or copy your portal store's keys/ed25519.pub there.")
-    }
-    if (lines.size() > 2) {
-      throw new GradleException("$portalKey holds ${lines.size()} keys; a host trusts at most two (this app's key, " +
-        "and the next one during a rotation: docs/KEY_ROTATION.md).")
-    }
-    if (lines.size() == 2 && lines[0].equalsIgnoreCase(lines[1])) {
-      throw new GradleException("$portalKey lists the same key twice; the second line is the NEXT key of a rotation.")
+    // The debug build type's file, when there is one, is checked in the same way.
+    (debugPortalKey.exists() ? [portalKey, debugPortalKey] : [portalKey]).each { keyFile ->
+      def lines = keyFile.readLines().collect { it.trim() }.findAll { it }
+      if (lines.isEmpty() || !lines.every { it ==~ /[0-9a-fA-F]{64}/ }) {
+        throw new GradleException("$keyFile is not a 64-hex-digit Ed25519 public key on each line. Re-run " +
+          "keliver-new-production-host.sh --embed, or copy your portal store's keys/ed25519.pub there.")
+      }
+      if (lines.size() > 2) {
+        throw new GradleException("$keyFile holds ${lines.size()} keys; a host trusts at most two (this app's key, " +
+          "and the next one during a rotation: docs/KEY_ROTATION.md).")
+      }
+      if (lines.size() == 2 && lines[0].equalsIgnoreCase(lines[1])) {
+        throw new GradleException("$keyFile lists the same key twice; the second line is the NEXT key of a rotation.")
+      }
     }
   }
 }
@@ -153,11 +194,23 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
     }
   }
 }
+// Every such build says which bundles it runs: a minimum of 0 is never silent, nor what one too high does.
+def sayMinSequence = tasks.register('sayMinSequence') {
+  def lowest = (minSequence ?: '0').toLong()
+  doLast {
+    logger.lifecycle("keliver: this build runs bundles from sequence $lowest" +
+      (lowest ? "; a new install shows no bundle until one at $lowest or above is published (bundles/index.json names the newest)" : ''))
+    if (!lowest) {
+      logger.warn('keliver: warning: keliver.minSequence is 0 (keliver.properties), so a new install runs any bundle your key ever signed, ' +
+        'one with a bug you have fixed since among them. For a store release, set it to the newest sequence you have published to every host (bundles/index.json).')
+    }
+  }
+}
 androidComponents {
   onVariants(selector().all()) { variant ->
     if (variant.buildType != 'debug') {
       def pre = "pre${variant.name.capitalize()}Build"
-      tasks.configureEach { t -> if (t.name == pre) t.dependsOn checkReleaseUrls }
+      tasks.configureEach { t -> if (t.name == pre) t.dependsOn checkReleaseUrls, sayMinSequence }
     }
   }
 }

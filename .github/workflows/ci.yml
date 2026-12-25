@@ -745,6 +745,8 @@ jobs:
       # loads an image through Coil's ktor3 fetcher (compiled against an older Ktor than iOS
       # resolves; Kotlin/Native reports a missing symbol only when it is reached) and sends a
       # request through the real Darwin engine.
+      # keliver-treehouse-host runs its display link and storage tests, keliver-treehouse-host-composeui
+      # the back swipe's against a real navigation controller.
       # PLAN B (see linux-build's comment): add `:keliver-runtime:compileKotlinIosArm64 klibApiCheck`.
       - name: Test (iOS simulator)
         env:
@@ -760,6 +762,10 @@ jobs:
           :keliver-compose-core-composeui:iosSimulatorArm64Test
           :keliver-compose-calls-composeui:iosSimulatorArm64Test
           :keliver-image:iosSimulatorArm64Test
+          :keliver-treehouse-host-composeui:iosSimulatorArm64Test
+          :keliver-treehouse-host:iosSimulatorArm64Test
+          --tests '*DisplayLinkRunLoopTest'
+          --tests '*IosTreehousePlatformTest'
           -DRELEASE_SIGNING_ENABLED=false
 
       # Save the Kotlin/Native caches restored before the build (see there): from main only, so

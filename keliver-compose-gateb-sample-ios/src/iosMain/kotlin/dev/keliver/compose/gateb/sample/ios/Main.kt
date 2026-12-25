@@ -24,6 +24,7 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.toCValues
 import kotlinx.cinterop.toKString
+import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -92,13 +93,14 @@ internal class AppDelegate @OverrideInit constructor() :
     val launch = launchArguments()
     log("launch mode=${launch.mode} sample=${launch.sample} manifest=${launch.manifestUrl}")
     if (launch.mode == "clear-cache") {
-      // Empties the guest's Zipline cache (Library/Caches/gateb), so the next guest launch starts
-      // as a fresh install's would: the device script's empty-cache series.
-      val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
-      val dir = "$caches/gateb"
-      val existed = NSFileManager.defaultManager.fileExistsAtPath(dir)
-      val removed = !existed || NSFileManager.defaultManager.removeItemAtPath(dir, null)
-      log("cache cleared existed=$existed removed=$removed")
+      // Empties the guest's Zipline cache (Library/Application Support/gateb, and Library/Caches/gateb, where it was until
+      // 0.5.0 and from where the host would move it), so the next guest launch starts as a fresh install's would: the device
+      // script's empty-cache series.
+      val dirs = listOf(NSApplicationSupportDirectory, NSCachesDirectory)
+        .map { "${NSSearchPathForDirectoriesInDomains(it, NSUserDomainMask, true).first()}/gateb" }
+        .filter { NSFileManager.defaultManager.fileExistsAtPath(it) }
+      val removed = dirs.all { NSFileManager.defaultManager.removeItemAtPath(it, null) }
+      log("cache cleared existed=${dirs.isNotEmpty()} removed=$removed")
     }
     appWindow = UIWindow(frame = UIScreen.mainScreen.bounds).apply {
       rootViewController = if (launch.mode == "clear-cache") UIViewController() else sampleViewController(launch)

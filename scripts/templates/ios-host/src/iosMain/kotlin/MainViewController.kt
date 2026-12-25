@@ -48,9 +48,10 @@
  * runs: a newer bundle is picked up on the next process start. A start that
  * created nothing ("No bundle") is retried by the next screen; a first load
  * that fails falls back to the cached last good bundle, or shows "Bundle did
- * not load", and the next update check (a live event, a return to the
- * foreground with on-resume or live updates, or the app's own checkForUpdate)
- * then looks up and loads again in the same process.
+ * not load"; the next screen, a return to the front, Try again, or the next
+ * update check (a live event, a return to the foreground with on-resume or
+ * live updates, or the app's own checkForUpdate) then looks up and loads again
+ * in the same process.
  *
  * Updates (W5): checkForUpdate() looks up again and, after a network start,
  * applies a newer bundle in place (Zipline loads it while the old code runs; a
@@ -135,6 +136,7 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -148,7 +150,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonObject
@@ -293,12 +294,12 @@ public sealed interface KeliverHostState {
    * The host cannot show a screen. [outcome] is the report's (W6): `no-bundle` (the lookup failed
    * and nothing is cached; the next screen to open looks again), `refused` (the build's key or
    * bundle server is unusable), `not-loaded` (the bundle did not load, and no last good one did
-   * either; the next update check loads again) or `crash-rollback` (WS6: the bundle was set aside
-   * for failing on this install, and none proved healthy here before it; the next screen to open
-   * looks for a newer one). [reason] is the report's fixed category. [title] and [message] say what happened for
-   * a developer: they can name addresses and paths, so a release binary's screen does not show
-   * them. [attempt] numbers these in the process from 1, so the same failure on a retry is a new
-   * state; compare [outcome] and [reason], not whole states.
+   * either; the next screen to open, or the next update check, loads again) or `crash-rollback`
+   * (WS6: the bundle was set aside for failing on this install, and none proved healthy here before
+   * it; the next screen to open looks for a newer one). [reason] is the report's fixed category.
+   * [title] and [message] say what happened for a developer: they can name addresses and paths, so a
+   * release binary's screen does not show them. [attempt] numbers these in the process from 1, so
+   * the same failure on a retry is a new state; compare [outcome] and [reason], not whole states.
    */
   public data class Unavailable(
     val outcome: String,
@@ -306,7 +307,13 @@ public sealed interface KeliverHostState {
     val title: String,
     val message: String,
     val attempt: Int,
-  ) : KeliverHostState
+  ) : KeliverHostState {
+    /**
+     * Whether another try can change it, so that the default screen offers Try again and a return to the front tries by itself:
+     * the network or the server failed ("no bundle"), or the bundle did not arrive whole ("not loaded").
+     */
+    internal val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"
+  }
 
   /** The bundle is running; screens show it. */
   public class Running internal constructor(internal val app: TreehouseApp<PortalPresenter>) : KeliverHostState
@@ -327,7 +334,7 @@ public data class KeliverUpdateCheck(val outcome: String, val sequence: Long, va
  * [source] is "network", "cache" or ""; [sequence] -1 when there is none;
  * [hostVersion] -1 when CFBundleVersion is not an integer. [reason] is a fixed
  * category (sha256-mismatch, below-floor, set-aside, bridge-missing, bridge-shape,
- * bridge-bind, engine, signature, lookup-failed, network, config, exception, other; for
+ * bridge-bind, channel, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, other; for
  * crash-rollback what runs instead: previous-good, newer-bundle or app-view; for
  * schema-mismatch, schema-mismatch, with the tag in [detail]); [detail] is
  * the full message, for the app only: it can hold addresses, paths or URLs, so
@@ -399,7 +406,7 @@ internal class Session(
     failedSha256 = failedUrl?.let(pinning::pinnedSha256)
     failedReason = reportReason("not-loaded", reason)
     unloadable = "rollback refused:" in reason || "bridge refused:" in reason || "engine refused:" in reason ||
-      "compose refused:" in reason || SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
+      "compose refused:" in reason || "channel refused:" in reason || "requires refused:" in reason || SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
   }
 
   /**
@@ -424,6 +431,10 @@ internal class LookupContext(
  * the bundle once; [viewController] makes a screen that shows it.
  */
 public object Keliver {
+  init {
+    if (debugBinary) KeliverRoute.onDropped = { log(it) }
+  }
+
   private val mutableState = MutableStateFlow<KeliverHostState>(KeliverHostState.Loading)
 
   /** What screens show (K2). Main thread. */
@@ -597,7 +608,7 @@ public object Keliver {
   private fun setState(s: KeliverHostState) {
     mutableState.value = s
     // The app's handler must not take the host down with it.
-    runCatching { onStateChange?.invoke(s) }.onFailure { log("onStateChange threw: ${it.message}") }
+    runCatching { onStateChange?.invoke(s) }.onFailure { log("onStateChange threw: ${failureForLog(it, debugBinary)}") }
   }
 
   /** The host cannot show a screen: says so on [state] (W6's [outcome] and its reason) and reports it. Main thread. */
@@ -664,6 +675,7 @@ public object Keliver {
       crashWindow?.cancel()
       crashWindow = null
       guard.windowClosed(sequence)
+      log("crash rollback: sequence $sequence is off show before it proved healthy: ending the app now counts nothing")
     }
   }
 
@@ -736,20 +748,20 @@ public object Keliver {
     if (outcome == "no-bundle") { if (reportedNoBundle) return; reportedNoBundle = true }
     val r = KeliverReport(installId(), CHANNEL, hostVersion() ?: -1, sequence ?: -1, source, outcome, reportReason(outcome, detail), detail.take(300))
     // The app's handler must not take the host down with it.
-    runCatching { onReport?.invoke(r) }.onFailure { log("onReport threw: ${it.message}") }
+    runCatching { onReport?.invoke(r) }.onFailure { log("onReport threw: ${failureForLog(it, debugBinary)}") }
     if (REPORT_URL.isEmpty()) return
     // Not the URL: it is the app's.
     log("report: $outcome sequence=${sequence ?: "none"} reason=${r.reason.ifEmpty { "-" }}")
     appScope.launch {
       runCatching { send(reportSession, postJsonRequest(REPORT_URL, r.toJson(), timeoutSeconds = 10.0)) }
-        .onFailure { log("report not sent: ${it.message}") }
+        .onFailure { log("report not sent: ${loadFailureForLog(it, debugBinary)}") }
     }
   }
   private var reportedNoBundle = false
 
   /** Hands [event] to [onUpdateEvent]; the app's handler must not take the host down with it. */
   private fun emit(event: KeliverUpdateEvent) {
-    runCatching { onUpdateEvent?.invoke(event) }.onFailure { log("onUpdateEvent threw: ${it.message}") }
+    runCatching { onUpdateEvent?.invoke(event) }.onFailure { log("onUpdateEvent threw: ${failureForLog(it, debugBinary)}") }
   }
 
   /** One image loader for every screen. */
@@ -760,7 +772,8 @@ public object Keliver {
   }
 
   /**
-   * Looks up and loads the bundle, once per process; later calls do nothing. From any thread: it
+   * Looks up and loads the bundle, once per process; later calls do nothing, except after "no
+   * bundle" or "not loaded", when the next call tries again. From any thread: it
    * runs on the main one. Call it early, in your App's init() (NF4; the template does). Until a
    * scene is in the foreground it waits, and the host starts when one enters it, the app becomes
    * active, or a Keliver screen is made while a scene is in the foreground (UiStart.kt: StartGate):
@@ -773,8 +786,25 @@ public object Keliver {
       dispatch_async(dispatch_get_main_queue()) { start() }
       return
     }
-    if (started) return
+    if (started) return tryNotLoadedAgain()
     startGate.run(::startNow)
+  }
+
+  /** A later [start] after "not loaded" ([loadNotLoadedAgain], StartPolicy.kt). Loading before it returns. Main thread. */
+  private fun tryNotLoadedAgain() {
+    val s = session ?: return
+    appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+      loadNotLoadedAgain<KeliverHostState, KeliverHostState.Unavailable>(
+        notLoaded = { s.notLoaded },
+        state = { mutableState.value },
+        setState = { setState(it) },
+        loading = KeliverHostState.Loading,
+        failure = { state -> (state as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } },
+        nextAttempt = { it.copy(attempt = ++unavailableAttempts) },
+        onThrown = { log("trying again: ${loadFailureForLog(it, debugBinary)}") },
+        loadAgain = { loadAgain(s) },
+      )
+    }
   }
 
   /** [start], once the process starts toward a screen. Main thread. */
@@ -809,7 +839,7 @@ public object Keliver {
         is HostState.Message -> {
           if (s.retry) {
             started = false
-            lookAgainOnReturn.watch() // "No bundle": the app's return to the front looks again (idempotent)
+            tryAgainOnReturn.watch() // "No bundle": the app's return to the front looks again (idempotent)
           }
           unavailable(s.outcome ?: if (s.retry) "no-bundle" else "refused", s.title, s.text, detail = s.text, sequence = s.sequence, report = s.report)
         }
@@ -922,7 +952,7 @@ public object Keliver {
     val p = pending ?: return
     pending = null
     failedUpdates += p.url // not tried again in this process
-    log("update failed: sequence ${p.sequence} did not load ($reason); the running bundle stays")
+    log("update failed: sequence ${p.sequence} did not load${reasonForLog(reason, debugBinary)}; the running bundle stays")
     emit(KeliverUpdateEvent("failed", p.sequence, reason))
     report("update-failed", p.sequence, "network", reason)
   }
@@ -1061,24 +1091,24 @@ public object Keliver {
   // Each also opens or closes a new bundle's crash window (WS6).
   private fun screenShown() {
     screensShown++
-    // "No bundle": a screen that comes back to the front looks again, as one made later does (the first screen's own start is not
-    // this: the state is Loading then). The app's own return to the front does the same ([lookAgainOnReturn]).
-    lookAgainAfterNoBundle()
+    // "No bundle" or "not loaded": a screen that comes back to the front tries again, as one made later does (the first screen's
+    // own start is not this: the state is Loading then). The app's own return to the front does the same ([tryAgainOnReturn]).
+    tryAgainIfUnavailable()
     syncLiveListener()
     crash?.screens(true) // WS6: code still loading has its marker set only while a screen shows
     syncCrashWindow()
   }
 
   /**
-   * The app back in the foreground after "No bundle": looks up again. Through UIKit's own notifications, not only the Compose
-   * lifecycle ([screenShown]): the first answer on iOS (an app returning from the background) must not depend on which of them
-   * a hosted view controller reports (see [AppBackground]). Watched from the first "No bundle" on. Main thread.
+   * The app back in the foreground after "No bundle" or "not loaded": tries again. Through UIKit's own notifications, not only the
+   * Compose lifecycle ([screenShown]): the first answer on iOS (an app returning from the background) must not depend on which of
+   * them a hosted view controller reports (see [AppBackground]). Watched from the first such failure on. Main thread.
    */
-  private val lookAgainOnReturn = ForegroundReturns { lookAgainAfterNoBundle() }
+  private val tryAgainOnReturn = ForegroundReturns { tryAgainIfUnavailable() }
 
-  /** Starts the lookup again when the state is "No bundle" (nothing was created); [start] does nothing while one runs. Main thread. */
-  internal fun lookAgainAfterNoBundle() {
-    if ((mutableState.value as? KeliverHostState.Unavailable)?.outcome == NO_BUNDLE_OUTCOME) start()
+  /** Tries again when the state is one another try can change; [start] does nothing while one runs. Main thread. */
+  private fun tryAgainIfUnavailable() {
+    if ((mutableState.value as? KeliverHostState.Unavailable)?.canTryAgain == true) start()
   }
 
   private fun screenHidden() {
@@ -1198,6 +1228,7 @@ public object Keliver {
       log(detail)
       unavailable(CRASH_ROLLBACK_OUTCOME, "Set aside", detail.take(300), detail = detail, sequence = step.sequence)
     } else {
+      tryAgainOnReturn.watch() // the app's return to the front tries again (idempotent)
       unavailable("not-loaded", "Bundle did not load", reason.take(300), detail = reason)
     }
   }
@@ -1213,8 +1244,8 @@ public object Keliver {
    * [viewController], and [onUnavailable] (K2): called on the main thread each time this screen
    * shows an [KeliverHostState.Unavailable] state. Replace the Keliver screen there with what it
    * replaced (your web page or native screen, with the route you were showing): dismiss or pop it
-   * rather than stacking the fallback over it. After "no bundle", a screen created later looks up
-   * again (Loading meanwhile).
+   * rather than stacking the fallback over it. After "no bundle" or "not loaded", a screen created
+   * later tries again (Loading meanwhile).
    */
   public fun viewController(safeArea: Boolean, onUnavailable: ((KeliverHostState.Unavailable) -> Unit)?): UIViewController =
     viewController(safeArea, onUnavailable, route = null, onClose = null)
@@ -1296,7 +1327,7 @@ public object Keliver {
     // Zipline calls in on its own dispatcher; the app's onClose runs on the main thread, and a
     // throw there must not end the process.
     override fun closeScreen() {
-      appScope.launch { runCatching(close).onFailure { log("onClose threw: ${it.message}") } }
+      appScope.launch { runCatching(close).onFailure { log("onClose threw: ${failureForLog(it, debugBinary)}") } }
     }
   }
 
@@ -1314,23 +1345,22 @@ public object Keliver {
     LaunchedEffect(Unit) { start() }
     // Live updates (UPDATES = "live", debug builds): the host listens for publishes while a
     // screen is on show. The composition outlives that (a tab not selected, a screen pushed over
-    // it), so this follows the view controller's lifecycle, as Android's KeliverScreen does.
+    // it), so this follows the view controller's lifecycle, as Android's KeliverScreen does, and
+    // UIKit's own word that the app left and came back (ScreenSignals.kt: crash rollback's marker
+    // must not stay set in an app the user left).
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-      var shown = false
+      val onShow = ScreenOnShow(onShown = { screenShown() }, onHidden = { screenHidden() })
       val observer = LifecycleEventObserver { _, event ->
-        if (event == Lifecycle.Event.ON_START && !shown) {
-          shown = true
-          screenShown()
-        } else if (event == Lifecycle.Event.ON_STOP && shown) {
-          shown = false
-          screenHidden()
-        }
+        if (event == Lifecycle.Event.ON_START) onShow.started() else if (event == Lifecycle.Event.ON_STOP) onShow.stopped()
       }
+      val background = AppBackgroundWatch(onBackground = { onShow.appInBackground() }, onForeground = { onShow.appInForeground() })
       lifecycle.addObserver(observer)
+      background.start()
       onDispose {
         lifecycle.removeObserver(observer)
-        if (shown) screenHidden()
+        background.stop()
+        onShow.stopped()
       }
     }
     val current by mutableState.collectAsState()
@@ -1342,7 +1372,7 @@ public object Keliver {
         // Still the state? A screen created on an old "no bundle" restarts the host just before
         // this runs (the start() effect is earlier), and must not act on that failure.
         LaunchedEffect(s) {
-          if (mutableState.value == s) runCatching { onUnavailable?.invoke(s) }.onFailure { log("onUnavailable threw: ${it.message}") }
+          if (mutableState.value == s) runCatching { onUnavailable?.invoke(s) }.onFailure { log("onUnavailable threw: ${failureForLog(it, debugBinary)}") }
         }
         UnavailableScreen(s, safeArea)
       }
@@ -1395,10 +1425,18 @@ public object Keliver {
     }
     val widgetSystem = remember { lineWidgetSystem(imageLoader) }
     val treehouseApp = app
+    // One close at a time, none after it went (ScreenClose.kt). ([close] is this view
+    // controller's, fixed for its life.)
+    val closer = remember { ScreenClose(kotlin.time.TimeSource.Monotonic, close) }
+    DisposableEffect(closer) { onDispose { closer.gone() } }
+    androidx.lifecycle.compose.LifecycleStartEffect(closer) {
+      closer.shown()
+      onStopOrDispose { closer.hidden() }
+    }
     val contentSource = remember(app) {
       object : TreehouseContentSource<PortalPresenter> {
         // first-frame, in Debug and Benchmark builds only (M0); the UI itself elsewhere.
-        override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route, close))
+        override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route) { closer.ask() })
       }
     }
     val latestFirstChanges by rememberUpdatedState(onFirstChanges)
@@ -1413,9 +1451,10 @@ public object Keliver {
         if (!failureWidgets.loadingShown) latestFirstChanges()
       }
     }
-    // Hidden: out of hardware-keyboard reach too (focus does not move into it). (Back: Treehouse's
-    // iOS back dispatcher registers nothing, so a hidden guest's back handlers never run here; from
-    // the 0.5 line its back is also gated off until it is shown, as on Android: NF5 H0, KeliverLine.kt.)
+    // Hidden: out of hardware-keyboard reach too (focus does not move into it). (Back: from the 0.5
+    // line a swipe from the leading edge is the guest's while it has a back handler enabled, and a
+    // hidden guest's is gated off until it is shown, as on Android: NF5 H0, KeliverLine.kt. On the
+    // 0.4 line Treehouse's iOS back dispatcher registers nothing.)
     Box(
       if (hidden) {
         Modifier.focusProperties {
@@ -1451,16 +1490,14 @@ public object Keliver {
 /** A screen the host cannot show: the host's own text only when [Keliver.showsDeveloperText]. */
 @Composable
 private fun UnavailableScreen(s: KeliverHostState.Unavailable, safeArea: Boolean) {
-  // "No bundle" (the lookup failed and nothing is cached) is the one state a tap can change: the host looks up again (Loading
-  // meanwhile), as a screen made later or brought back to the front does. The same texts and button as Android's default screen.
-  val tryAgain = if (s.outcome == NO_BUNDLE_OUTCOME) ({ Keliver.start() }) else null
+  // "No bundle" (the lookup failed and nothing is cached) and "not loaded" (the bundle did not arrive) are the states a tap can
+  // change: the host tries again (Loading meanwhile), as a screen made later or brought back to the front does. The same texts
+  // and button as Android's default screen.
+  val tryAgain = if (s.canTryAgain) ({ Keliver.start() }) else null
   if (Keliver.showsDeveloperText) MessageScreen(s.title, s.message, safeArea, tryAgain)
   else if (tryAgain != null) MessageScreen("Not available", "Check your connection and try again.", safeArea, tryAgain)
   else MessageScreen("Not available", "This screen can't be shown right now. Please try again later.", safeArea)
 }
-
-/** The state's outcome when the lookup failed and nothing is cached or kept ([HostState.Message] with `retry`). */
-internal const val NO_BUNDLE_OUTCOME = "no-bundle"
 
 /**
  * What a screen shows in place of the guest's content while code loads, and once the code it showed
@@ -1508,7 +1545,7 @@ private class ScreenFailedWidgets(
 
   @Composable
   private fun Failed(f: KeliverHostState.Unavailable) {
-    LaunchedEffect(f) { runCatching { onUnavailable()?.invoke(f) }.onFailure { log("onUnavailable threw: ${it.message}") } }
+    LaunchedEffect(f) { runCatching { onUnavailable()?.invoke(f) }.onFailure { log("onUnavailable threw: ${failureForLog(it, debugBinary)}") } }
     UnavailableScreen(f, safeArea)
   }
 }
@@ -1552,9 +1589,18 @@ internal fun debugCheckForUpdateName(): String = "${NSBundle.mainBundle.bundleId
 /** The view controller your Xcode app shows (MainViewControllerKt.MainViewController()): Keliver's screen. */
 public fun MainViewController(): UIViewController = Keliver.viewController()
 
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
 private suspend fun startHost(): HostState {
+  // A debug binary with PORTAL_DEBUG_PUBLIC_KEY_HEX set trusts that key instead of the app's two.
+  // Nothing else reads it, so a release binary does not contain it.
+  val debugKey = if (kotlin.native.Platform.isDebugBinary) PORTAL_DEBUG_PUBLIC_KEY_HEX else ""
   // Decided BEFORE any fetch: no valid key, no network, no bundle.
-  val trust = decideProductionTrust(PORTAL_PUBLIC_KEY_HEX, PORTAL_NEXT_PUBLIC_KEY_HEX)
+  val trust = if (debugKey.isEmpty()) {
+    decideProductionTrust(PORTAL_PUBLIC_KEY_HEX, PORTAL_NEXT_PUBLIC_KEY_HEX)
+  } else {
+    log("a debug binary: it trusts PORTAL_DEBUG_PUBLIC_KEY_HEX (HostConfig.kt), not this app's key")
+    decideProductionTrust(debugKey)
+  }
   if (trust is ProductionTrust.Refused) {
     log("refusing to load: ${trust.message}")
     return HostState.Message("Refusing to load", trust.message)
@@ -1581,10 +1627,15 @@ private suspend fun startHost(): HostState {
   // Set once a bundle has loaded from the network; only on the CURRENT server's origin.
   // NF2: and only one this host's engine loaded (an app update to another engine keeps the old
   // cache, which it would refuse): otherwise nothing is cached, and the start is network-first.
-  val lastGood = lastGoodForEngine(
-    NSUserDefaults.standardUserDefaults.stringForKey(lastGoodKey(trust))?.takeIf { server.owns(it) },
-    NSUserDefaults.standardUserDefaults.stringForKey(lastGoodEngineKey(trust)),
-    hostEngine,
+  // Nor one this build is too new for (MIN_SEQUENCE is above everything this install ran).
+  val lastGood = lastGoodForMinimum(
+    lastGoodForEngine(
+      NSUserDefaults.standardUserDefaults.stringForKey(lastGoodKey(trust))?.takeIf { server.owns(it) },
+      NSUserDefaults.standardUserDefaults.stringForKey(lastGoodEngineKey(trust)),
+      hostEngine,
+    ) { log(it) },
+    floorOf(trust),
+    hostAudience.minSequence,
   ) { log(it) }
   // Read when each manifest arrives, not once here: a restart after a crash must
   // see a floor raised since the host started.
@@ -1691,7 +1742,7 @@ private suspend fun startHost(): HostState {
   }
   // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here. Known before the lookup: with
   // nothing cached and no kept rollback bundle a stalled request is asked again (nothingCached); with either, nothing waits.
-  val back = keptForEngine(crash.rollbackTo(floor()), hostEngine) { log(it) }
+  val back = keptForEngine(crash.rollbackTo(floor()), hostEngine, hostAudience) { log(it) }
   val latest = lookupBundle(server, capabilities, facts, cacheName(trust), nothingCached = lastGood == null && back == null)
   return when {
     latest != null -> {
@@ -1762,7 +1813,7 @@ private suspend fun lookupBundle(
   val asked = askAgain(
     nothingCached, LOOKUP_BUDGET_MILLIS, { started.elapsedNow().inWholeMilliseconds }, { delay(it) }, { false }, { lookupStalled(it) },
     onAskAgain = { attempt, pause, e ->
-      log("bundle lookup: no answer from ${server.base} (${e.message}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
+      log("bundle lookup: no answer from ${server.base} (${loadFailureForLog(e, debugBinary)}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
     },
   ) {
     sendBounded(getRequest("${server.base}/bundles/index.json", timeoutSeconds = requestSeconds), MAX_INDEX_BYTES, timeout = -deadline.elapsedNow())
@@ -1780,11 +1831,11 @@ private suspend fun lookupBundle(
   }
   recordStartOverride(cacheName, body.utf8())
   val pick = pickFromIndex(body.utf8(), capabilities, channel = CHANNEL, facts = facts).getOrElse {
-    log("bundle index: ${it.message}")
+    log("bundle index: ${loadFailureForLog(it, debugBinary)}")
     return@runCatching null
   }
   val url = server.resolveSameOrigin("${server.base}/bundles/${pick.manifestPath}") ?: run {
-    log("refusing a manifest URL off the bundle server's origin: ${pick.manifestPath}")
+    log("refusing a manifest URL off the bundle server's origin${answerForLog(": ", pick.manifestPath, debugBinary)}")
     return@runCatching null
   }
   Lookup(
@@ -1793,23 +1844,23 @@ private suspend fun lookupBundle(
     "index sequence ${pick.sequence}, channel ${pick.channel} (host: $CHANNEL), host version ${facts.hostVersion}, manifest sha256 ${pick.manifestSha256.take(12)}…",
     pick.sequence,
   ).also { recordSeen(cacheName, it.sequence) }
-}.onFailure { log("bundle lookup failed: ${it.message}") }.getOrNull()
+}.onFailure { log("bundle lookup failed: ${loadFailureForLog(it, debugBinary)}") }.getOrNull()
 
 /** The relay's /bundles/latest, for relays that serve no index. */
 private suspend fun legacyLatest(server: BundleServer, capabilities: List<String>, deadline: TimeMark): Lookup? {
   val lookup = "${server.base}/bundles/latest?widgetVersion=$HOST_WIDGET_VERSION&caps=${percentEncode(capabilities.joinToString(","))}"
   val (status, body) = sendBounded(getRequest(lookup, timeoutSeconds = 10.0), MAX_INDEX_BYTES, timeout = -deadline.elapsedNow())
   if (status !in 200 until 300) {
-    log("bundle lookup: HTTP $status (${body.utf8()})")
+    log("bundle lookup: HTTP $status${answerForLog(" (", body.utf8(), debugBinary, ")")}")
     return null
   }
-  val path = Json.parseToJsonElement(body.utf8()).jsonObject["manifestUrl"]?.jsonPrimitive?.content
+  val path = parseServed(body.utf8()).jsonObject["manifestUrl"]?.jsonPrimitive?.content
   if (path == null) {
-    log("no compatible bundle (${body.utf8()})")
+    log("no compatible bundle${answerForLog(" (", body.utf8(), debugBinary, ")")}")
     return null
   }
   val url = server.resolveSameOrigin(path) ?: run {
-    log("refusing a manifest URL off the bundle server's origin: $path")
+    log("refusing a manifest URL off the bundle server's origin${answerForLog(": ", path, debugBinary)}")
     return null
   }
   return Lookup(url, null, "relay bundles/latest")
@@ -1831,7 +1882,7 @@ private class AppParts(
   val served = Keliver.served
   // The manifest held to the index's sha256 (when there is one), to the rollback floor, and not
   // set aside (WS6).
-  val pinning = ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine) { served }
+  val pinning = ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience) { served }
   val factory = TreehouseAppFactory(
     httpClient = pinning,
     // Each key under its own name, and the first under portal-ed25519 too (W8,
@@ -1946,7 +1997,7 @@ private fun createApp(
   // A code load failed (main thread; for a PARALLEL start's first load, once released).
   fun codeLoadFailed(reason: String, step: CrashStep) {
     // WS6: set aside before anything ran: back to the bundle that proved healthy here.
-    val back = if (step is CrashStep.SetAside && !Keliver.hasLoaded()) keptForEngine(crash.rollbackTo(floor()), hostEngine) { log(it) } else null
+    val back = if (step is CrashStep.SetAside && !Keliver.hasLoaded()) keptForEngine(crash.rollbackTo(floor()), hostEngine, hostAudience) { log(it) } else null
     if (Keliver.hasLoaded()) {
       Keliver.updateFailed(reason, step) // the running bundle stays: Zipline only swaps on success
     } else if (back != null) {
@@ -1957,7 +2008,7 @@ private fun createApp(
       // the network, held to the index's sha256, as network-first loads it (once).
       val (url, sha256) = checkNotNull(retryFromNetwork)
       retryFromNetwork = null
-      log("start policy: parallel: the cached release did not load ($reason); loading $url from the network, as network-first would")
+      log("start policy: parallel: the cached release did not load${reasonForLog(reason, debugBinary)}; loading $url from the network, as network-first would")
       freshnessSwitch.current = DefaultFreshnessCheckerNotFresh
       pinning.pin(url, sha256)
       app.stop()
@@ -1969,7 +2020,7 @@ private fun createApp(
       Keliver.fellBack(reason)
       log("the bundle did not load; falling back to the cached last good bundle (last loaded from $fallback)")
       freshnessSwitch.current = AcceptCachedBundle(floor, crash, served, hostEngine)
-      pinning.pin(fallback, null)
+      pinning.pinFallback(fallback)
       // stop() then start(): after a failed first load the app is still
       // "starting", which restart() would leave alone.
       app.stop()
@@ -1992,6 +2043,7 @@ private fun createApp(
       onReady = { sequence -> crash.loadStarting(sequence) },
       onSuccess = { sequence, url ->
         fence.run {
+          pinning.loadDone()
           KeliverTiming.mark("code")
           // WS6: kept (as it loaded from the network) to come back to once it proves healthy.
           crash.loaded(sequence, url, url?.let(pinning::servedManifest))
@@ -2029,7 +2081,7 @@ private fun createApp(
           Keliver.crashLog(step)
           Keliver.resetCrashWindow(Keliver.loadedSequence(), failed = true)
           if (step !is CrashStep.SetAside) return@launch
-          val back = keptForEngine(crash.rollbackTo(floor()), hostEngine) { log(it) }
+          val back = keptForEngine(crash.rollbackTo(floor()), hostEngine, hostAudience) { log(it) }
           if (back != null) {
             Keliver.reportSetAside(step, crashGoingBackTo(back.sequence))
             rollBack(back)
@@ -2088,6 +2140,8 @@ private fun createApp(
   val thisSession = Session(
     app, pinning, flow, lookup, fromCache = freshness is AcceptCachedBundle, reload = reload, loadInNewApp = loadInNewApp, fence = fence,
   )
+  // With a good bundle to fall back to, the whole load has one deadline (LOAD_BUDGET_MILLIS).
+  if (fallback != null) pinning.limitLoad()
   if (held == null) {
     KeliverTiming.watch(app) // the memory profile reads its QuickJS heap (M5); Debug and Benchmark builds only
     Keliver.attach(thisSession)
@@ -2132,6 +2186,13 @@ private class SwitchableFreshness(@Volatile var current: FreshnessChecker) : Fre
 internal val hostEngine: String by lazy { engineOfQuickJsVersion(app.cash.zipline.QuickJs.version) }
 
 /**
+ * What every signed manifest is held to, whatever the index said: this build's channel and lowest
+ * sequence (HostConfig.kt). A debug build has no lowest: a development relay numbers its bundles from 1.
+ */
+private val hostAudience: BundleAudience
+  get() = BundleAudience(CHANNEL, if (debugBinary) 0 else MIN_SEQUENCE)
+
+/**
  * Used only when the lookup failed, or a load failed and the host falls back to
  * the last good bundle (W5): accept the bundle Zipline pinned, whatever
  * its age, unless it is below the rollback floor. Zipline hands it over after
@@ -2149,8 +2210,9 @@ private class AcceptCachedBundle(
     // too, and the bundle crash rollback goes back to may be below the floor (cachedBundleProblem).
     // NF2: and a bundle for another engine (a host updated to another engine keeps its old cache).
     // MS4-23's generated-API levels too: a generated group (or level) it lacks (cachedManifestProblem).
-    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine) ?: return true
-    log("cached bundle refused: $problem")
+    // And whom it is for: an app updated to another channel, or past the cached bundle's sequence.
+    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience) ?: return true
+    log("cached bundle refused: ${refusalForLog(problem, debugBinary)}")
     return false
   }
 }
@@ -2287,7 +2349,7 @@ private class LoggingEventListener(
     if (fence.live) onSkipped()
   }
   override fun codeLoadFailed(exception: Exception, startValue: Any?) {
-    log("codeLoadFailed: ${exception.message}")
+    log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")
     // Counted only when its code failed (CodeLoadProgress): a download, the network, the floor or
     // the signature is not the bundle's.
     val theBundles = progress.failureIsTheBundles(exception) { it is okio.IOException }
@@ -2301,10 +2363,10 @@ private class LoggingEventListener(
   override fun uncaughtException(exception: Throwable) {
     // A replaced app's close, sent after its Zipline closed: noise, not a crash (LoadFence.isLateClose).
     if (fence.isLateClose(exception)) {
-      log("a replaced app's late close is ignored: ${exception.message}")
+      log("a replaced app's late close is ignored: ${failureForLog(exception, debugBinary)}")
       return
     }
-    log("uncaughtException: ${exception.message}")
+    log("uncaughtException: ${failureForLog(exception, debugBinary)}")
     fence.run { onUncaught(count { crash.failed(sequence, CrashKind.EXCEPTION) }) }
   }
   // The memory profile (M5): QuickJS before any code loads. Debug and Benchmark builds only.
@@ -2314,8 +2376,15 @@ private class LoggingEventListener(
   override fun callEnd(call: ZiplineCall, result: CallResult, startValue: Any?) = KeliverTiming.callEnd(call, startValue)
 }
 
-/** stdout, which `xcrun simctl launch --console-pty` captures: one write a line (consoleLine). */
-private fun log(message: String) = consoleLine("$TAG: $message")
+/** A DEBUG binary: its log lines may carry an exception's own text ([failureForLog]), and it has no lowest sequence. */
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+private val debugBinary: Boolean get() = kotlin.native.Platform.isDebugBinary
+
+/**
+ * stdout, which `xcrun simctl launch --console-pty` captures: one write a line (consoleLine). In a
+ * release build no line names a URL ([urlsForLog]).
+ */
+private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")
 
 @Composable
 private fun MessageScreen(title: String, message: String?, safeArea: Boolean = true, tryAgain: (() -> Unit)? = null) {

@@ -1,6 +1,7 @@
 The 0.5 line's edits to KeliverHost.kt (NF5 A5: the cached first frame's calls into the host's own start; docs/DEVICE_HOST.md). Applied by
 scripts/keliver-line-edits.py to the template's shared file before substitution; the 0.4 line has no such file, so its host is unchanged.
 Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the scaffolder refuses.
+The blocks that name storage and HostHttp are the 0.5 line's services: storage bound beside SQL, level 2 of the HTTP service advertised.
 
 @@@FIND
 @file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class)
@@ -13,15 +14,60 @@ Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the
 @@@WITH
   private val sqlHost by lazy { AndroidSqlHost(this.context) }
 
+  /** Guests' key-value storage, in the same database (SqlHostStorage.kt). */
+  private val hostStorage by lazy { SqlHostStorage(sqlHost) }
+
   /** NF5 A5: the cached first frame's store, made on first use and only while [HostFeatures.cachedFrames] is on (KeliverPlatformFrames.kt); null otherwise. */
   private val frameStore by lazy { if (HostFeatures.cachedFrames) platformFrameStore(this.context) else null }
 @@@END
 
 @@@FIND
-    if (!started.compareAndSet(false, true)) return
+      if (apiBase != null) add(dev.keliver.capabilities.HOST_HTTP_CAPABILITY)
+@@@WITH
+      if (apiBase != null) {
+        add(dev.keliver.capabilities.HOST_HTTP_CAPABILITY)
+        add(dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2)
+      }
+      add(dev.keliver.storage.HOST_STORAGE_CAPABILITY)
+@@@END
+
+A screen opened without a route can close itself too.
+
+@@@FIND
+   * [onClose] (called on the main thread); without a route, or for a guest from before K1
+   * (Zipline says it has no such function), `launch()` as before.
+@@@WITH
+   * [onClose] (called on the main thread). Without a route the guest gets an empty one, so that
+   * its screen can close itself too. For a guest from before K1 (Zipline says it has no such
+   * function), `launch()`.
+@@@END
+
+@@@FIND
+    if (route == null || (code != null && code === noRouteCode)) return app.launch()
+    return try {
+      app.launchRoute(route.encode(), ScreenHost(onClose))
+@@@WITH
+    if (code != null && code === noRouteCode) return app.launch()
+    return try {
+      app.launchRoute(route?.encode().orEmpty(), ScreenHost(onClose))
+@@@END
+
+@@@FIND
+        zipline.bind<HostSqlDriver>("HostSqlDriver", sqlHost)
+@@@WITH
+        zipline.bind<HostSqlDriver>("HostSqlDriver", sqlHost)
+        zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)
+@@@END
+
+@@@FIND
+          zipline.bind<HostHttpProvider>("HostHttp", if (held)
+@@@WITH
+          zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, if (held)
+@@@END
+
+@@@FIND
     // A retried start (after "no bundle") is loading again: a screen must not act on the old failure.
 @@@WITH
-    if (!started.compareAndSet(false, true)) return
     // NF5 A5: nothing of an earlier start's cached-frame state (mode, lookup, loaded release) carries into this one.
     KeliverCachedFrames.beginStart()
     // A retried start (after "no bundle") is loading again: a screen must not act on the old failure.
@@ -104,9 +150,11 @@ Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the
    * replaces `discardPrefetched()` (NF5's decision 3): a change of account drops every prefetched response not taken yet
    * (KeliverConfig.prefetch; HostPrefetch.kt), so a screen never gets an answer fetched for another session (a request other than a
    * GET through HostHttp does the same by itself), and, while the cached first frame is on (HostFeatures.cachedFrames), deletes the
-   * frames of any other session before it returns. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until the
+   * frames of any other session before it returns. What a screen saves with the activity (`rememberSaveable`, the back stack) comes back
+   * only to the account it was saved for. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until the
    * cached first frame has been told, it draws and records nothing (fail closed). Call it before `start()`: a first call after
-   * `start()` means no saved frame is recorded or shown in that process (until a `start()` that makes a new guest). From any thread.
+   * `start()` means no saved frame is recorded or shown in that process (until a `start()` that makes a new guest), and the screens
+   * open at that moment are not saved (nobody said whose they are). Before `recreate()`, when the person changes. From any thread.
    */
   fun session(id: String?) {
     // KeliverCachedFrames.session (KeliverLine.kt) never throws; it says whether the prefetched responses go: on the first call too.
@@ -143,6 +191,23 @@ Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the
       // NF5 A5: a load from the cache reports no URL (nothing recorded): its identity is the record's sha256 with this manifest's own sequence and digest.
       if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)
     }
+@@@END
+
+@@@FIND
+  // WS6: the manifest verified; its modules download next, and then evaluate.
+@@@WITH
+  // What a screen saves (docs/DEVICE_HOST.md, "What a screen saves"). Not saved: in every build, because a person loses what they typed;
+  // the reason holds sizes and types, never a value.
+  override fun guestStateNotSaved(reason: String) {
+    Log.w(TAG, "a screen's state was not saved: $reason")
+  }
+
+  // Not restored: right after an update or a change of user, so for a developer only.
+  override fun guestStateNotRestored(reason: String) {
+    if (BuildConfig.DEBUG) Log.d(TAG, "a screen starts without its saved state: $reason")
+  }
+
+  // WS6: the manifest verified; its modules download next, and then evaluate.
 @@@END
 
 @@@FIND

@@ -7,6 +7,7 @@ package dev.keliver.sample.guest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.cash.zipline.Zipline
+import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.KeliverHttp
 import dev.keliver.sample.schema.compose.Column
@@ -32,9 +33,9 @@ import kotlinx.serialization.json.Json
  */
 public fun main() {
   val zipline = Zipline.get()
-  // Take the host's generic HTTP transport (bound as "http"). Tolerant of
+  // Take the host's generic HTTP transport. Tolerant of
   // absence so the same bundle still runs on a host that didn't bind it.
-  HttpBridge.provider = runCatching { zipline.take<HostHttpProvider>("http") }.getOrNull()
+  HttpBridge.provider = runCatching { zipline.take<HostHttpProvider>(HOST_HTTP_SERVICE) }.getOrNull()
   FavoritesBridge.store = runCatching { zipline.take<HostFavoritesStore>("favorites") }.getOrNull()
   zipline.bind<SampleAppService>("app", SampleAppServiceImpl())
 }

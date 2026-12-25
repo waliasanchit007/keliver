@@ -156,7 +156,7 @@ internal class HttpReplayService(
     if (!SAFE_REPLAY_NAME.matches(session)) {
       return failure(fixtureSet, request, 400, "invalid replay session")
     }
-    if ((request.body?.encodeToByteArray()?.size ?: 0) > MAX_HTTP_BODY_BYTES) {
+    if (HttpFixtureMatcher.isBodyTooLarge(request)) {
       return failure(fixtureSet, request, 413, "request body exceeds 1 MiB")
     }
 

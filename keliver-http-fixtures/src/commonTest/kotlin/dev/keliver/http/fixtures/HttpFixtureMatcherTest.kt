@@ -17,7 +17,10 @@ package dev.keliver.http.fixtures
 
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HostHttpResponse
+import dev.keliver.capabilities.HttpPair
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -368,6 +371,80 @@ class HttpFixtureMatcherTest {
     assertEquals(null, HttpFixtureRedaction.sensitiveFormKey("a=1&nickname=b"))
     // A malformed escape is kept as written.
     assertEquals("pass%7word", HttpFixtureRedaction.sensitiveFormKey("pass%7word=x", additionalKeys = setOf("pass%7word")))
+  }
+
+  @Test fun repeatedQueryNamesAndHeadersAreMatchedInOrder() {
+    fun tags(vararg values: String) = HostHttpRequest.of(
+      "GET",
+      "/items",
+      query = values.map { "tag" to it } + ("a" to "1"),
+      headers = values.map { "accept" to it },
+    )
+    val matcher = accepts(set(entry(tags("new", "sale"), "ok")))
+    assertEquals("ok", matcher.body(tags("new", "sale"), 0))
+    assertEquals("no matching request", matcher.miss(tags("sale", "new")))
+    assertEquals("no matching request", matcher.miss(tags("new")))
+    // Only a header differs.
+    assertEquals("no matching request", matcher.miss(tags("new", "sale").copy(repeatedHeaders = emptyList())))
+    // Written either way, one value per name is the same request.
+    val once = accepts(set(entry(request(query = mapOf("tag" to "new")), "ok")))
+    assertEquals("ok", once.body(HostHttpRequest("GET", "/profile", repeatedQuery = listOf(HttpPair("tag", "new"))), 0))
+  }
+
+  @Test fun bytesMatchByteForByteAndNeverAText() {
+    val png = byteArrayOf(-119, 80, 78, 71, 0, -1)
+    val matcher = accepts(set(entry(HostHttpRequest.of("POST", "/photos", body = png), "ok")))
+    assertEquals("ok", matcher.body(HostHttpRequest.of("POST", "/photos", body = png.copyOf()), 0))
+    assertEquals("no matching request", matcher.miss(HostHttpRequest.of("POST", "/photos", body = png.copyOf(5))))
+    assertEquals("no matching request", matcher.miss(HostHttpRequest("POST", "/photos")))
+  }
+
+  @Test fun theAnswerComesInTheFormTheRequestAskedFor() {
+    val png = byteArrayOf(-119, 80, 78, 71, 0, -1)
+    val textRequest = request(path = "/text")
+    val bytesRequest = request(path = "/bytes")
+    val matcher = accepts(
+      set(
+        entry(textRequest, "héllo"),
+        HttpFixtureEntry(bytesRequest, HostHttpResponse(200, "", bodyBase64 = Base64.encode(png))),
+      ),
+    )
+    fun answer(request: HostHttpRequest) = assertIs<HttpFixtureSelection.Match>(matcher.select(request, 0)).response
+    assertEquals(HostHttpResponse(200, "héllo"), answer(textRequest))
+    val asBytes = answer(textRequest.copy(wantsBytes = true))
+    assertEquals("", asBytes.body)
+    assertEquals("héllo", asBytes.bytes().decodeToString())
+    assertContentEquals(png, answer(bytesRequest.copy(wantsBytes = true)).bytes())
+    assertEquals(null, answer(bytesRequest).bodyBase64)
+  }
+
+  @Test fun theNewFieldsAreValidatedAsTheOldOnesAre() {
+    fun bytes(text: String) = Base64.encode(text.encodeToByteArray())
+    fun answer(base64: String, body: String = "") =
+      set(HttpFixtureEntry(request(), HostHttpResponse(200, body, bodyBase64 = base64)))
+    val r = request(method = "POST")
+    rejects("sensitive query key 'token'") {
+      set(entry(r.copy(repeatedQuery = listOf(HttpPair("token", "a"))), "ok"))
+    }
+    accepts(set(entry(r.copy(repeatedQuery = listOf(HttpPair("token", "<redacted>"))), "ok")))
+    rejects("request contains forbidden header 'Cookie'") {
+      set(entry(r.copy(repeatedHeaders = listOf(HttpPair("Cookie", "a"))), "ok"))
+    }
+    rejects("response contains forbidden header 'set-cookie'") {
+      set(HttpFixtureEntry(r, HostHttpResponse(200, "", repeatedHeaders = listOf(HttpPair("set-cookie", "a=1")))))
+    }
+    // Base64 does not hide a sensitive value.
+    rejects("sensitive JSON key 'token'") { set(entry(r.copy(bodyBase64 = bytes("""{"token":"t"}""")), "ok")) }
+    rejects("sensitive key 'password'") { set(entry(r.copy(bodyBase64 = bytes("password=x")), "ok")) }
+    rejects("sensitive JSON key 'email'") { answer(bytes("""{"email":"a@example.com"}""")) }
+    rejects("request body is not valid Base64") { set(entry(r.copy(bodyBase64 = "a?b="), "ok")) }
+    rejects("response has a text body and a Base64 body") { answer(bytes("a"), body = "a") }
+    val limit = Base64.encode(ByteArray(HttpFixtureMatcher.MAX_BODY_BYTES))
+    val over = Base64.encode(ByteArray(HttpFixtureMatcher.MAX_BODY_BYTES + 1))
+    accepts(answer(limit))
+    rejects("response body exceeds 1 MiB") { answer(over) }
+    assertEquals(false, HttpFixtureMatcher.isBodyTooLarge(r.copy(bodyBase64 = limit)))
+    assertTrue(HttpFixtureMatcher.isBodyTooLarge(r.copy(bodyBase64 = over)))
   }
 
   @Test fun onlyObjectsAndArraysAreJsonContainers() {

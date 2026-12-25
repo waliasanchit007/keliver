@@ -18,6 +18,8 @@ package dev.keliver.http.fixtures
 import dev.drewhamilton.poko.Poko
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HostHttpResponse
+import dev.keliver.capabilities.HttpPair
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -85,19 +87,21 @@ public sealed interface HttpFixtureSelection {
 /**
  * The exact-match rules, identical wherever fixtures replay (relay preview or a debug host).
  *
- * A request matches on its normalised key: upper-cased method, path, query sorted by key,
- * the lower-cased [HttpFixtureSet.matchHeaders] only, and the body. Sensitive query
- * values and JSON keys (the built-in pattern plus [HttpFixtureSet.redactedKeys]) are
- * redacted exactly as recording redacted them, and a JSON body is
- * compared re-encoded (whitespace ignored, key order kept); any other body is compared
- * byte for byte and is never redacted.
+ * A request matches on its normalised key: upper-cased method, path, query sorted by key
+ * (a repeated key's values in the order sent), the lower-cased [HttpFixtureSet.matchHeaders]
+ * only, and the body. Sensitive query values and JSON keys (the built-in pattern plus
+ * [HttpFixtureSet.redactedKeys]) are redacted exactly as recording redacted them, and a
+ * JSON text body is compared re-encoded (whitespace ignored, key order kept); any other
+ * body, bytes ([HostHttpRequest.bodyBase64]) included, is compared byte for byte and is
+ * never redacted. A body of bytes never matches a text one.
  *
  * Construction validates the set and throws [IllegalArgumentException] on a bad one:
  * `formatVersion` 1, at least one entry, unique and non-sensitive match headers, relative
  * request paths, no [HttpFixtureRedaction.sensitiveHeaders] in a request or a response,
  * sensitive query values and JSON keys (at any depth) already redacted, no form-encoded
  * request body with a sensitive key ([HttpFixtureRedaction.sensitiveFormKey]), bodies of at most
- * [MAX_BODY_BYTES] UTF-8 bytes without control characters other than tab, LF and CR, and
+ * [MAX_BODY_BYTES] bytes, text without control characters other than tab, LF and CR, bytes in
+ * valid Base64 that do not hide text with one of those sensitive keys, and
  * `reuse = true` only on the last of a request's duplicates. It does not check the dates.
  *
  * Stateless: the caller owns cursors (per session, per [requestKey]) and passes the index.
@@ -126,9 +130,9 @@ public class HttpFixtureMatcher(set: HttpFixtureSet) {
    * to a digest, so don't parse it, show it or store it across versions.
    */
   public fun requestKey(request: HostHttpRequest): String {
-    val headers = request.headers.entries.associate { it.key.lowercase() to it.value }
-    val query = request.query.mapValues { (key, value) ->
-      if (HttpFixtureRedaction.isSensitiveKey(key, redactedKeys)) REDACTED else value
+    val headers = request.allHeaders().groupBy({ it.name.lowercase() }, { it.value })
+    val query = request.allQuery().map { (key, value) ->
+      key to if (HttpFixtureRedaction.isSensitiveKey(key, redactedKeys)) REDACTED else value
     }
     val body = request.body?.let { HttpFixtureRedaction.redactJson(it, redactedKeys) }.orEmpty()
     return buildString {
@@ -136,22 +140,33 @@ public class HttpFixtureMatcher(set: HttpFixtureSet) {
       append('\n')
       append(request.path)
       append('\n')
-      append(query.entries.sortedBy { it.key }.joinToString("&") { "${it.key}=${it.value}" })
+      // The sort is stable: a name's own values keep the order they were sent in.
+      append(query.sortedBy { it.first }.joinToString("&") { "${it.first}=${it.second}" })
       append('\n')
-      append(matchHeaders.sorted().joinToString("&") { "$it=${headers[it].orEmpty()}" })
+      append(matchHeaders.sorted().joinToString("&") { "$it=${headers[it].orEmpty().joinToString(", ")}" })
       append('\n')
       append(body)
+      request.bodyBase64?.let {
+        append("\nbytes ")
+        append(it)
+      }
     }
   }
 
-  /** The response at cursor [index] for [request]'s key, or a miss. */
+  /**
+   * The response at cursor [index] for [request]'s key, or a miss. It comes in the form the
+   * request asked for ([HostHttpRequest.wantsBytes]), whichever way the fixture holds the body.
+   */
   public fun select(request: HostHttpRequest, index: Int): HttpFixtureSelection {
     val candidates = entriesByKey[requestKey(request)]
       ?: return HttpFixtureSelection.Miss("no matching request")
     val entry = candidates.getOrNull(index)
       ?: candidates.lastOrNull()?.takeIf { it.reuse }
       ?: return HttpFixtureSelection.Miss("matching response sequence exhausted")
-    return HttpFixtureSelection.Match(entry.response, if (entry.reuse) index else index + 1)
+    return HttpFixtureSelection.Match(
+      entry.response.inFormOf(request),
+      if (entry.reuse) index else index + 1,
+    )
   }
 
   private fun validate(set: HttpFixtureSet) {
@@ -169,8 +184,13 @@ public class HttpFixtureMatcher(set: HttpFixtureSet) {
     /** The status a replay miss answers with ("424-style"). */
     public const val MISS_STATUS: Int = 424
 
-    /** Largest request or response body a fixture may hold, in UTF-8 bytes (1 MiB). */
+    /** Largest request or response body a fixture may hold, in bytes (1 MiB; a text body counts in UTF-8). */
     public const val MAX_BODY_BYTES: Int = 1024 * 1024
+
+    /** True when [request]'s body, text or bytes, is over [MAX_BODY_BYTES], so that no fixture can match it. */
+    public fun isBodyTooLarge(request: HostHttpRequest): Boolean =
+      (request.body?.let(::utf8Length) ?: 0) > MAX_BODY_BYTES ||
+        (request.bodyBase64?.let(::base64Length) ?: 0) > MAX_BODY_BYTES
   }
 }
 
@@ -295,9 +315,6 @@ private fun formDecode(text: String): String {
   return out.decodeToString(0, n)
 }
 
-private fun contentType(headers: Map<String, String>): String? =
-  headers.entries.firstOrNull { it.key.equals("content-type", ignoreCase = true) }?.value
-
 /**
  * [body] parsed, when it is a JSON object or array. Only a body whose first
  * non-whitespace character is `{` or `[` is parsed at all: kotlinx's tree parser also
@@ -343,26 +360,65 @@ private fun validateEntry(entry: HttpFixtureEntry, redactedKeys: Set<String>) {
   require(request.path.startsWith('/') && "://" !in request.path) {
     "request path must be relative: ${request.path}"
   }
-  validateHeaders(request.headers, "request")
-  validateHeaders(entry.response.headers, "response")
-  request.query.forEach { (key, value) ->
+  val response = entry.response
+  validateHeaders(request.allHeaders(), "request")
+  validateHeaders(response.headers.toHttpPairs() + response.repeatedHeaders, "response")
+  request.allQuery().forEach { (key, value) ->
     require(!HttpFixtureRedaction.isSensitiveKey(key, redactedKeys) || value == REDACTED) {
       "sensitive query key '$key' must be redacted"
     }
   }
   request.body?.let { body ->
     validateBody(body, "request", redactedKeys)
-    val formKey = HttpFixtureRedaction.sensitiveFormKey(body, contentType(request.headers), redactedKeys)
-    require(formKey == null) {
-      "form-encoded request body has sensitive key '$formKey' (form bodies are not redacted)"
-    }
+    validateForm(body, request, redactedKeys)
   }
-  validateBody(entry.response.body, "response", redactedKeys)
+  request.bodyBase64?.let { encoded ->
+    validateBytes(encoded, "request", redactedKeys)?.let { validateForm(it, request, redactedKeys) }
+  }
+  validateBody(response.body, "response", redactedKeys)
+  response.bodyBase64?.let {
+    require(response.body.isEmpty()) { "response has a text body and a Base64 body" }
+    validateBytes(it, "response", redactedKeys)
+  }
 }
 
-private fun validateHeaders(headers: Map<String, String>, scope: String) {
-  val sensitive = headers.keys.firstOrNull { it.lowercase() in HttpFixtureRedaction.sensitiveHeaders }
+private fun validateHeaders(headers: List<HttpPair>, scope: String) {
+  val sensitive = headers.firstOrNull { it.name.lowercase() in HttpFixtureRedaction.sensitiveHeaders }?.name
   require(sensitive == null) { "$scope contains forbidden header '$sensitive'" }
+}
+
+private fun validateForm(body: String, request: HostHttpRequest, redactedKeys: Set<String>) {
+  val contentType = request.allHeaders().firstOrNull { it.name.equals("content-type", ignoreCase = true) }?.value
+  val formKey = HttpFixtureRedaction.sensitiveFormKey(body, contentType, redactedKeys)
+  require(formKey == null) {
+    "form-encoded request body has sensitive key '$formKey' (form bodies are not redacted)"
+  }
+}
+
+/** Returns the text the bytes are, if they are text: a sensitive value must not pass because it is in Base64. */
+private fun validateBytes(encoded: String, scope: String, redactedKeys: Set<String>): String? {
+  require(base64Length(encoded) <= HttpFixtureMatcher.MAX_BODY_BYTES) { "$scope body exceeds 1 MiB" }
+  val bytes = requireNotNull(runCatching { Base64.decode(encoded) }.getOrNull()) { "$scope body is not valid Base64" }
+  val text = runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrNull() ?: return null
+  jsonContainer(text)?.let { requireNoSensitiveJson(it, redactedKeys) }
+  return text
+}
+
+/** The number of bytes [encoded] holds, without decoding it. */
+private fun base64Length(encoded: String): Int =
+  encoded.length / 4 * 3 - encoded.takeLast(2).count { it == '=' }
+
+private fun Map<String, String>.toHttpPairs(): List<HttpPair> = map { (name, value) -> HttpPair(name, value) }
+
+private fun HostHttpRequest.allHeaders(): List<HttpPair> = headers.toHttpPairs() + repeatedHeaders
+
+private fun HostHttpRequest.allQuery(): List<HttpPair> = query.toHttpPairs() + repeatedQuery
+
+/** Bytes to a request that asked for bytes, text to one that did not, as a host answers. */
+private fun HostHttpResponse.inFormOf(request: HostHttpRequest): HostHttpResponse = when {
+  request.wantsBytes == (bodyBase64 != null) -> this
+  request.wantsBytes -> copy(body = "", bodyBase64 = Base64.encode(bytes()))
+  else -> copy(body = text(), bodyBase64 = null)
 }
 
 private fun validateBody(body: String, scope: String, redactedKeys: Set<String>) {

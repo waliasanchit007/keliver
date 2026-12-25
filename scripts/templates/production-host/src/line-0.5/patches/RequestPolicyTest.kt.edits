@@ -1,0 +1,11 @@
+The 0.5 line's edit to RequestPolicyTest.kt (Android): the host refuses with a kind, in an exception of its own (HostHttpFailed; the 0.4
+line's is an IllegalArgumentException).
+
+@@@FIND
+    } catch (e: IllegalArgumentException) {
+      assertTrue(e.message, "not a plain relative path" in e.message.orEmpty())
+@@@WITH
+    } catch (e: dev.keliver.capabilities.HostHttpFailed) {
+      assertEquals(dev.keliver.capabilities.HostHttpFailureKind.Refused, e.kind)
+      assertTrue(e.message, "not a plain relative path" in e.message.orEmpty())
+@@@END

@@ -13,12 +13,16 @@
  */
 package @@PACKAGE@@
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.OnBackPressedCallback as AndroidOnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher as AndroidOnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import dev.keliver.compose.core.composeui.HostBackDispatcher
 import dev.keliver.compose.core.composeui.LocalRevealBackDispatcher
 import dev.keliver.ui.Cancellable
@@ -53,6 +57,19 @@ internal class ActivityHostBackDispatcher(private val delegate: AndroidOnBackPre
 
 /** Android tells a screen reader a screen changed by the pane title the container puts on the bound screen (B4e): nothing to post. */
 internal fun platformScreenChanged() = Unit
+
+/**
+ * The pane title of content that replaced another at an update swap (KeliverLine.kt's KeliverSwapContent): the activity's own
+ * title, the app's name in the user's language unless the activity names itself otherwise. TalkBack reads it as the pane appears.
+ */
+@Composable
+internal fun platformSwapPaneTitle(): String? {
+  val context = LocalContext.current
+  var around: Context? = context
+  while (around != null && around !is Activity) around = (around as? ContextWrapper)?.baseContext
+  return (around as? Activity)?.title?.toString()?.takeIf { it.isNotBlank() }
+    ?: context.applicationInfo.loadLabel(context.packageManager).toString()
+}
 
 /** The activity's lifecycle (KeliverReveal.kt's own observer) is the background signal on Android: nothing more is watched. */
 @androidx.compose.runtime.Composable

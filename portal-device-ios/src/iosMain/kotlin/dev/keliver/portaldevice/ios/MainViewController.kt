@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class)
+@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.portaldevice.ios
 
@@ -29,6 +29,7 @@ import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
 import coil3.ImageLoader
 import coil3.PlatformContext
+import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
@@ -160,6 +161,7 @@ private fun initializeTreehouseApp(): TreehouseApp<PortalPresenter> {
         val caps = listOf(
           dev.keliver.portal.sql.HOST_SQL_CAPABILITY,
           dev.keliver.capabilities.HOST_HTTP_CAPABILITY,
+          dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2,
         ).joinToString(",").replace("@", "%40")
         val body = httpGet("$PORTAL_SERVER/bundles/latest?widgetVersion=1&caps=$caps")
         val path = Regex("\"manifestUrl\":\"([^\"]+)\"").find(body)?.groupValues?.get(1)
@@ -178,12 +180,16 @@ private fun initializeTreehouseApp(): TreehouseApp<PortalPresenter> {
     override val manifestUrl = manifestFlow.filterNotNull()
     override val serializersModule = EmptySerializersModule()
 
+    // The relay's replay reads every field of a request (bytes, repeated names).
+    override val hostFeatures: Set<String>
+      get() = setOf(dev.keliver.capabilities.HOST_HTTP_FEATURE_2)
+
     override suspend fun bindServices(treehouseApp: TreehouseApp<PortalPresenter>, zipline: Zipline) {
       zipline.bind<HostApi>("HostApi", IosHostApi())
       // M7/M9: the data-layer capability so the compiled screen's presenter has
       // its data layer on iOS too (parity with the Android host).
       zipline.bind<dev.keliver.portal.sql.HostSqlDriver>("HostSqlDriver", IosSqlHost())
-      zipline.bind<HostHttpProvider>("HostHttp", IosReplayHttpHost())
+      zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, IosReplayHttpHost())
     }
 
     override fun create(zipline: Zipline): PortalPresenter = zipline.take("PortalPresenter")

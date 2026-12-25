@@ -6,6 +6,11 @@ your own, the adopter path is
 [PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md); for the app architecture,
 see [SCREEN_ARCHITECTURE.md](SCREEN_ARCHITECTURE.md).)
 
+**This page is the 0.4 line** (published: libraries 0.4.1, tools 0.3.18). For the 0.5 line
+(**0.5.0, not yet published**), screens written in Jetpack Compose's own API, start at the
+[0.5 quick start](QUICKSTART_0.5.md) and
+[moving a Compose screen](MOVING_A_COMPOSE_SCREEN.md).
+
 ## See it before you install anything
 
 **▶ [The Keliver Portal playground](http://keliver.me/keliver/)** — the real
@@ -167,6 +172,7 @@ app, **[PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md)**; inside this repo
 
 ## Where to go next
 
+- **[QUICKSTART_0.5.md](QUICKSTART_0.5.md)** and **[MOVING_A_COMPOSE_SCREEN.md](MOVING_A_COMPOSE_SCREEN.md)** — the 0.5 line.
 - **[SCREEN_ARCHITECTURE.md](SCREEN_ARCHITECTURE.md)** — the app architecture (read this before your second screen).
 - **[PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md)** — your own app on the tools bundle: scaffold, edit, devices, publishing, production hosts.
 - **[PORTAL_USAGE.md](PORTAL_USAGE.md)** — the same loop inside this repo, for contributors.

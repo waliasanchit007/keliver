@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The host's own words (Keliver's 0.5 line). Word them otherwise by editing this file; translate them by adding
+  the same names in values-<language> (values-hi, values-fr, ...). A second definition in this host's own values/
+  is a duplicate resource and does not build.
+-->
+<resources>
+  <!-- Said and shown while a screen loads, and said by TalkBack while the saved first frame of a screen is up. -->
+  <string name="keliver_loading">Loading…</string>
+</resources>

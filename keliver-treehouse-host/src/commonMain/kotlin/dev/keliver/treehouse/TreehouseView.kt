@@ -35,6 +35,13 @@ public interface TreehouseView<W : Any> : RedwoodView<W> {
   @KeliverFrameFoldApi
   public val frameTap: FrameTap? get() = null
 
+  /**
+   * Keeps this view's guest's saved state in the platform's own (`TreehouseContent` does); null (the default) keeps it by
+   * [stateSnapshotId] in the app's [StateStore].
+   */
+  @KeliverGuestStateApi
+  public val guestState: GuestStateKeeper? get() = null
+
   @ObjCName("TreehouseViewReadyForContentChangeListener", exact = true)
   public fun interface ReadyForContentChangeListener<W : Any> {
     /** Called when [TreehouseView.readyForContent] has changed. */

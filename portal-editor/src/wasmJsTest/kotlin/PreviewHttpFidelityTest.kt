@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import dev.keliver.capabilities.HOST_HTTP_CAPABILITY
+import dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2
 import dev.keliver.portal.render.PreviewPersona
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -49,6 +50,12 @@ class PreviewHttpFidelityTest {
 
     assertTrue(status.real)
     assertEquals("replay: profile (2 exchanges)", status.note)
+
+    val level2 = PreviewCapabilities.statusOf(
+      HOST_HTTP_CAPABILITY_2,
+      PreviewPersona("researcher", httpFixtureSet = "profile"),
+    )
+    assertEquals(status.copy(name = HOST_HTTP_CAPABILITY_2), level2)
   }
 
   @Test fun missingFixtureIsReducedFidelity() {

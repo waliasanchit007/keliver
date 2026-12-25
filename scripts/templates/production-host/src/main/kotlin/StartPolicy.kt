@@ -256,6 +256,30 @@ internal inline fun <T> askAgain(
 }
 
 /**
+ * A later start() after "not loaded" (the lookup named a bundle and it could not load): looks up and loads again ([loadAgain]),
+ * [loading] meanwhile. When that loads nothing (no answer, or the index still names a bundle that cannot load) the state goes back
+ * to the failure, as a new attempt ([nextAttempt]) and not reported a second time. It does nothing unless the host's code is
+ * [notLoaded] and the state is a [failure] the user can try again; so a second call while the first one loads does nothing. What
+ * [loadAgain] throws goes to [onThrown], which logs it as the host's other failures (loadFailureForLog). Main thread.
+ */
+internal suspend fun <S, F : S> loadNotLoadedAgain(
+  notLoaded: () -> Boolean,
+  state: () -> S,
+  setState: (S) -> Unit,
+  loading: S,
+  failure: (S) -> F?,
+  nextAttempt: (F) -> F,
+  onThrown: (Throwable) -> Unit,
+  loadAgain: suspend () -> Unit,
+) {
+  if (!notLoaded()) return
+  val failed = failure(state()) ?: return
+  setState(loading)
+  runCatching { loadAgain() }.onFailure(onThrown)
+  if (state() == loading && notLoaded()) setState(nextAttempt(failed))
+}
+
+/**
  * One TreehouseApp's code loads, as the host sees them (a PARALLEL start's cached load, and an
  * update after a start from the cache, each load in an app of their own):
  * - LIVE: the host's app; its events act at once.

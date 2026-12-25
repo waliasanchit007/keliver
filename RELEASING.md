@@ -103,6 +103,7 @@ Bump `KELIVER_VERSION` first (A: the Libraries section, steps 1–2, on the cand
 | C11 | Speed on phones: the A12 on the charger (open, back, cold start, scrolling, the tap) and the iPhone 13 | A (the A12), O (the iPhone signing; simulator-only iOS evidence needs the owner's acceptance) | `THREE_WAY_BENCHMARK.md`; `keliver-gateb-ios-device.sh` | no worse than the 2026-11-26 reference; power state recorded |
 | C12 | U14's tripwire | A | re-run the two ignored `ProtocolTest`s | the result written down in KNOWN_BUGS U14 |
 | C13 | Docs: `docs-check` clean; CHANGELOG's 0.5.0 section complete for a new adopter | A writes the PR-body block, M edits CHANGELOG | `scripts/docs-check.sh` | exit 0 |
+| C13a | The front pages say what is published: every "0.5.0, not yet published" and "needs the tools release that follows 0.5.0" still true, or listed to change at R-time | A writes, M merges | `README.md`, `docs/QUICKSTART_0.5.md`, `docs/GETTING_STARTED.md`, `docs/PORTAL_ADOPTER_GUIDE.md`, `docs/PORTAL_TOOLS_README.md`, `docs/DEVICE_HOST.md`, `docs/MOVING_A_COMPOSE_SCREEN.md` | each page read against the release |
 | C14 | NF5 (A): A-1…A-8 | A | NF5's A6 on the A12 and the iOS simulator; CI host tests | each gate passes |
 | C15 | NF5 (B): B-1…B-10 | A runs, O rules on a miss of B-1 or B-2 | NF5's B5 | each gate passes, or the owner's ruling is dated |
 | C16 | Item 2's M4 split | A | one emulator run reading `KeliverTrace.composed()` | the split reported |
