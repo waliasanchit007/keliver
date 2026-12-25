@@ -146,7 +146,6 @@ class BackGestureHostTest {
       log += "cancelled"
     }
   }
-
 }
 
 /** Shows [ui] in a real [TreehouseAppContent] and runs [test] with the one back callback it registered with the platform. */
