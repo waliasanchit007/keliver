@@ -96,12 +96,12 @@ jobs:
       - run: bash scripts/docs-check.sh --base "${{ github.event.pull_request.base.sha }}"
       # No build file, script or workflow names a Gradle module that settings.gradle lacks.
       - run: bash scripts/keliver-module-names-check-selftest.sh
-      # Pinned actions, `permissions:`, caller text out of commands, wrapper checksums
-      # (docs/CI_RUNNER_SETUP.md); and the two checks the publishing workflows run.
-      - run: bash scripts/keliver-workflow-guard-selftest.sh
-      - run: bash scripts/keliver-workflow-guard.sh
+      # The two checks the publishing workflows run; then pinned actions, `permissions:`,
+      # caller text out of commands and wrapper checksums (docs/CI_RUNNER_SETUP.md).
       - run: bash scripts/keliver-release-ref-check-selftest.sh
       - run: bash scripts/keliver-central-manifest-selftest.sh
+      - run: bash scripts/keliver-workflow-guard-selftest.sh
+      - run: bash scripts/keliver-workflow-guard.sh
 
   # Everything that does not need a Mac (CI R1, 2026-12-15): publishing, the freshness guards, the
   # API checks, the JVM, Android, JS and wasm tests, the test-app fixture and the shell self-tests.
