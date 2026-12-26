@@ -133,6 +133,8 @@ cp scripts/keliver-new-screen.sh scripts/keliver-new-component.sh scripts/kelive
 # NF2: sourced by keliver-init and those scaffolders (which Zipline an app's Keliver version needs);
 # not a command, so not executable.
 cp scripts/keliver-runtime-line.sh "$STAGE/bin/"
+# Sourced by the two host scaffolders: which key a host trusts. Not executable either.
+cp scripts/keliver-production-key.sh "$STAGE/bin/"
 # MS4-32 slice 3: what the scaffolders know about an app's own components (key 100): the publish target's guest
 # side and the host scaffolders' host side call it, one implementation. A script they run, not a command.
 cp scripts/keliver-app-components.py "$STAGE/bin/"

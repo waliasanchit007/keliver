@@ -203,7 +203,10 @@ cp "$W3/index.good" "$W3/site/bundles/index.json"
 # keliverResign signs the copy for sequence 3 (key from KELIVER_SIGNING_KEY_FILE,
 # nothing compiled), and it is published as v3. The host, whose floor is 2,
 # runs it: the screen reads "Depot" again, and the floor rises to 3.
-w3_publish republish-v1 --republish 1 && grep -q "republished v1 as v3 (sequence 3" "$EV/w3-publish-republish-v1.log" \
+# A newer keliver-publish also wants the sequence v1 was published as; the published tools' own may not know the flag.
+W3_EXPECT=""; if "$W3_PUBLISH" --help 2>&1 | grep -- '--expect-sequence' > /dev/null; then W3_EXPECT="--expect-sequence 1"; fi
+# shellcheck disable=SC2086
+w3_publish republish-v1 --republish 1 $W3_EXPECT && grep -q "republished v1 as v3 (sequence 3" "$EV/w3-publish-republish-v1.log" \
   && ok "S10: $(grep -o 'republished v1 as v3 ([^)]*)' "$EV/w3-publish-republish-v1.log"), by the app's keliverResign" \
   || { bad "S10: republish v1"; tail -20 "$EV/w3-publish-republish-v1.log"; }
 grep -q "Task :compile" "$EV/w3-publish-republish-v1.log" && bad "S10: the republish compiled" || ok "S10: the republish compiled nothing"

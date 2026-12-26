@@ -118,8 +118,9 @@ cp -R "$FIXTURE" "$WORK/app"
 node -e '
   const fs = require("fs"), f = process.argv[1];
   const c = JSON.parse(fs.readFileSync(f, "utf8")); c.port = +process.argv[2];
+  c.editorPort = +process.argv[3]; // the relay answers a web page only from the editor (EditorOrigins.kt)
   fs.writeFileSync(f, JSON.stringify(c, null, 2) + "\n");
-' "$WORK/app/keliver.portal.json" "$RELAY_PORT"
+' "$WORK/app/keliver.portal.json" "$RELAY_PORT" "$EDITOR_PORT"
 mkdir -p "$WORK/store"
 
 echo "editor-e2e: relay :$RELAY_PORT on $WORK/app, editor :$EDITOR_PORT from $EDITOR_DIST"

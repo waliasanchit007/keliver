@@ -90,6 +90,7 @@ on:
     paths:
       - "scripts/keliver-new-ios-host.sh"
       - "scripts/keliver-runtime-line.sh"
+      - "scripts/keliver-production-key.sh"
       - "scripts/keliver-app-components.py"
       - "scripts/keliver-app-components-fixture.sh"
       - "scripts/keliver-new-ios-host-selftest.sh"
@@ -141,6 +142,7 @@ on:
     paths:
       - "scripts/keliver-new-ios-host.sh"
       - "scripts/keliver-runtime-line.sh"
+      - "scripts/keliver-production-key.sh"
       - "scripts/keliver-app-components.py"
       - "scripts/keliver-app-components-fixture.sh"
       - "scripts/keliver-new-ios-host-selftest.sh"
