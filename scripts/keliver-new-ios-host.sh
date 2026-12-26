@@ -371,6 +371,9 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// This app\'s name, as its bundles are signed for it: "appName" in keliver.portal.json, which must be the\n// same. A bundle signed for another app is refused, so two apps that share a signing key do not run each\n// other\'s; one that names no app is not. Empty: the name is not looked at.\ninternal const val APP_NAME: String = "'"$APP_NAME"'"'
   LINE_CONFIG_CHECKS=$'\n    def appName = configValue(\'APP_NAME\')\n    if (appName == null || (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/))) {\n      throw new GradleException("HostConfig.kt: APP_NAME must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }'
 fi
+# The line's own settings of the framework (the 0.5 line: a smaller release build). The 0.4 line has none, and its output is unchanged.
+LINE_FRAMEWORK=""; [ ! -f "$LINE_SRC/../ios-framework" ] || LINE_FRAMEWORK="$(cat "$LINE_SRC/../ios-framework")"
+[ "$KELIVER_LINE" = 0.4 ] || [ -n "$LINE_FRAMEWORK" ] || fail "the $KELIVER_LINE line's framework settings are missing ($LINE_SRC/../ios-framework)."
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
@@ -378,11 +381,11 @@ subst() { # <src> <dst>
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" \
     "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" \
-    "$MIN_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" "$LINE_CONFIG_CHECKS" <<'PY'
+    "$MIN_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" "$LINE_CONFIG_CHECKS" "$LINE_FRAMEWORK" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
     coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed, \
-    min_sequence, sequence_check, sequence_note, config_checks = sys.argv[1:34]
+    min_sequence, sequence_check, sequence_note, config_checks, framework = sys.argv[1:35]
 s = open(src, encoding='utf-8').read()
 # The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
 # placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
@@ -391,6 +394,8 @@ s = re.sub(r'(?m)^([ \t]*)@@LINE_COMMON_DEPENDENCIES@@\n',
                m.group(1), m.group(1),
                ''.join(m.group(1) + '    ' + d + '\n' for d in common_deps.splitlines()), m.group(1), m.group(1)))
            if common_deps else '', s)
+# The line's framework settings, at the placeholder's indent; a line without any loses the placeholder's whole line.
+s = re.sub(r'(?m)^([ \t]*)@@LINE_FRAMEWORK@@\n', lambda m: ''.join(m.group(1) + d + '\n' for d in framework.splitlines()), s)
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
            lambda m: '\n'.join(m.group(1) + d for d in image_deps.splitlines()), s)
@@ -403,6 +408,8 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'KEY_HEX': key.lower(),
              'PRODUCT_NAME': product, 'PKG_PATH': pkgpath, 'CHANNEL': channel,
              'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
+             # Linking the 0.5 line's release framework needs more than 4 GB once a host has every group (docs/DEVICE_HOST.md, "App size").
+             'LINK_HEAP': '6g' if framework else '4g',
              'LINE_HOST_CONFIG': host_config, 'ROOT_SAFE_AREA': root_safe_area, 'HOST_SCREEN_ALWAYS': host_screen,
              'MIN_SEQUENCE': min_sequence, 'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
              'LINE_CONFIG_CHECKS': config_checks,
