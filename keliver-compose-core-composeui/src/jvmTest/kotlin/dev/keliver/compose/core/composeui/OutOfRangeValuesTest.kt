@@ -20,13 +20,16 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VectorizedAnimationSpec
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.InfiniteRepeatableSpec
@@ -355,6 +358,38 @@ class OutOfRangeValuesTest {
       } catch (e: Throwable) {
         thrown += "$name: ${e::class.simpleName}: ${e.message?.take(100)}"
       }
+    }
+    assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
+  }
+
+  /** The smallest cell is still a pixel on a screen of low density (0.75 is Android's `ldpi`). */
+  @Test fun aGridOfTinyCellsIsDrawnAtALowDensity() {
+    val thrown = mutableListOf<String>()
+    val sink = GeneratedMismatches.sink
+    GeneratedMismatches.sink = {}
+    try {
+      for ((name, content) in cases.filter { "tiny" in it.first }) {
+        try {
+          runComposeUiTest {
+            val host = guestOnHost { content() }
+            try {
+              setContent {
+                CompositionLocalProvider(LocalDensity provides Density(0.75f)) { MaterialTheme { host.root.Render(null) } }
+              }
+              waitForIdle()
+              host.pump()
+              waitForIdle()
+            } finally {
+              host.close()
+            }
+          }
+        } catch (e: Throwable) {
+          thrown += "$name: ${e::class.simpleName}: ${e.message?.take(100)}"
+        }
+      }
+    } finally {
+      GeneratedMismatches.sink = sink
+      GeneratedMismatches.reset()
     }
     assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
   }

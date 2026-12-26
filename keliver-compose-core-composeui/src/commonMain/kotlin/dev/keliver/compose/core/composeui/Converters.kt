@@ -466,8 +466,8 @@ internal fun dev.keliver.compose.foundation.lazy.grid.GridCells.toCompose(): and
 /** The most cells to a grid's line, far over what a screen shows: Compose makes an array of them while it measures. */
 private const val MAX_CELLS = 10_000
 
-/** The smallest cell: one pixel at density 1. Compose divides the line by the size in whole pixels. */
-private val MIN_CELL = Dp(0.5f)
+/** The smallest cell: at least one pixel at every density from 0.5 up. Compose divides the line by the size in whole pixels, rounded. */
+private val MIN_CELL = Dp(1f)
 
 private fun limitedCells(count: Int): Int {
   if (count in 1..MAX_CELLS) return count
