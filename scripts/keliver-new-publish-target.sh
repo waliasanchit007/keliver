@@ -245,7 +245,8 @@ if [ -z "$UPGRADED" ]; then
 fi
 say_no_app_name() {
   echo "    note: keliver.portal.json sets no \"appName\", so bundles do not say which app they are for."
-  echo "    To say it, add \"appName\": \"<rootProject.name of settings.gradle>\" (docs/DEVICE_HOST.md, The signed app)."
+  echo "    To say it, add \"appName\" with the name your installed hosts carry (keliver.appName on Android, APP_NAME in"
+  echo "    HostConfig.kt), or rootProject.name of settings.gradle if no 0.5 host exists yet (docs/DEVICE_HOST.md, The signed app)."
 }
 
 # MS4-32 R1 (design §33.1, KNOWN_BUGS U50): from Keliver 0.5.0 the guest applies dev.keliver.compose-manifest, which

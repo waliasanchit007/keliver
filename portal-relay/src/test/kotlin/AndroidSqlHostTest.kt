@@ -20,6 +20,7 @@ import dev.keliver.portal.sql.SqlStatement
 import java.io.File
 import java.nio.file.Files
 import java.sql.DriverManager
+import java.sql.SQLException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,12 +50,67 @@ class AndroidSqlHostTest {
 
   @Test fun theAppsOtherDatabasesAreNotOpened(): Unit = runBlocking {
     val copy = File(root, "copy.db")
-    for (sql in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
+    for (sql in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "/**/ \u000BATTACH '$other' AS other", "PRAGMA \u000Bsoft_heap_limit=0", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
       val refused = assertFailsWith<IllegalArgumentException>(sql) { host.execute(sql, emptyList()) }
       assertTrue(refused.message!!.startsWith("HostSqlDriver refused: "), refused.message)
     }
     assertEquals(listOf<String?>("main"), first("SELECT name FROM pragma_database_list"))
     assertFalse(copy.exists())
+  }
+
+  /**
+   * Whatever SQLite itself runs as one of the refused statements, the check refuses: each statement with every
+   * control character, comment and mark, one or two of them, in place of `~`, run on a SQLite without the check.
+   * The twin of this table is in IosSqlHostTest.kt.
+   */
+  @Test fun whateverSqliteRunsAsARefusedStatementIsRefused() {
+    val single = (1..32).map { it.toChar().toString() } + listOf("\u007F", "\uFEFF", "/**/", "-- x\n", ";")
+    val gaps = single + single.flatMap { a -> single.map { b -> a + b } }
+    val attach = "ATTACH ':memory:' AS other"
+    val detach = "DETACH other"
+    // The statement, what must run before it, and what undoes it.
+    val table = listOf(
+      Triple("~$attach", null, detach),
+      Triple("ATTACH~':memory:'~AS other", null, detach),
+      Triple("~$detach", attach, null),
+      Triple("DETACH~other", attach, null),
+      Triple("~VACUUM", null, null),
+      Triple("VACUUM~main", null, null),
+      Triple("~PRAGMA soft_heap_limit=0", null, null),
+      Triple("PRAGMA~soft_heap_limit=0", null, null),
+      Triple("PRAGMA~main~.~soft_heap_limit=0", null, null),
+      Triple("PRAGMA~\"soft_heap_limit\"~(0)", null, null),
+      Triple("~EXPLAIN $attach", null, null),
+      Triple("EXPLAIN~$attach", null, null),
+      Triple("EXPLAIN~QUERY~PLAN~VACUUM", null, null),
+    )
+    DriverManager.getConnection("jdbc:sqlite::memory:").use { database ->
+      fun runs(sql: String) = try {
+        database.prepareStatement(sql).use { it.execute() }
+        true
+      } catch (_: SQLException) {
+        false
+      }
+      val allowed = mutableListOf<String>()
+      for ((statement, before, after) in table) {
+        var ran = 0
+        // Inside a statement `;` ends it, and what is left is another one.
+        for (gap in if (statement.startsWith("~")) gaps else gaps.filter { ';' !in it }) {
+          val sql = statement.replace("~", gap)
+          if (before != null) check(runs(before))
+          if (runs(sql)) {
+            ran++
+            if (guestSqlRefusal(sql) == null) allowed += sql
+            if (after != null) check(runs(after))
+          } else if (before != null) {
+            check(runs(detach))
+          }
+        }
+        // At least each pair that begins with one of the five spaces and goes on with one of the seven.
+        assertTrue(ran >= 35, "SQLite ran only $ran forms of $statement")
+      }
+      assertEquals(emptyList(), allowed.map { sql -> sql.map { if (it in ' '..'~') "$it" else "<${it.code}>" }.joinToString("") })
+    }
   }
 
   @Test fun aBatchWithOneRefusedStatementRunsNothing(): Unit = runBlocking {

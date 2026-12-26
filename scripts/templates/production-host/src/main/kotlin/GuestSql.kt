@@ -82,7 +82,7 @@ private class SqlWords(val sql: String) {
     return (sql.getOrNull(at) == '.').also { if (it) at++ }
   }
 
-  /** What SQLite skips: its five spaces, a byte order mark, comments, and before the first word `;`. */
+  /** What SQLite skips: white space, a byte order mark, comments, and before the first word `;`. */
   private fun skip(semicolons: Boolean = false) {
     while (at < sql.length) {
       when {
@@ -97,6 +97,10 @@ private class SqlWords(val sql: String) {
   private fun Char.isWordPart() = this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9' || this == '_' || this == '$' || code >= 0x80
 
   private companion object {
-    const val SPACES = " \t\n\u000C\r\uFEFF"
+    /**
+     * Every character that SQLite reads as white space at any place, taken as white space at every place: SQLite
+     * itself does not begin white space with a vertical tab, and refuses such a statement.
+     */
+    const val SPACES = " \t\n\u000B\u000C\r\uFEFF"
   }
 }

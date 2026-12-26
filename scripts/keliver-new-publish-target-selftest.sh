@@ -386,8 +386,17 @@ s = open(p).read()
 i = s.index('// ---------------------------------------------------------------------------\n// keliver: PUBLISH SIGNING')
 open(p, 'w').write(s[:i] + legacy)
 PY
+# Nor did those tools write an appName.
+python3 - "$DISP/wired318/keliver.portal.json" <<'PY'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p)); del c['appName']
+open(p, 'w').write(json.dumps(c, indent=2) + '\n')
+PY
 cp "$DISP/wired318/build.gradle" "$DISP/wired318.before"
 out="$( cd "$DISP/wired318" && "$SCAFFOLD" 2>&1 )"; rc=$?
+printf '%s' "$out" | grepq -qF 'add "appName" with the name your installed hosts carry (keliver.appName on Android, APP_NAME in' \
+  && ok "an upgraded app without an appName is told to use the name its installed hosts carry" \
+  || bad "the note about a missing appName: $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
 if [ "$rc" = 0 ] && printf '%s' "$out" | grepq -q '(signing-0.3.18) was replaced by the current one' \
    && ! printf '%s' "$out" | grepq -q 'U31' \
    && python3 - "$DISP/wired318.before" "$DISP/wired318/build.gradle" "$LEGACY318" "$ROOT/scripts/templates/publish/signing.gradle" <<'PY'

@@ -727,7 +727,9 @@ of these fails the load, so the host falls back to the last good bundle like aft
 download (reported as `too-large` or `network`). `keliver-publish` and the relay refuse to publish a
 bundle over those sizes. The downloads share no cookies, credentials or disk cache with the rest of
 your app: on iOS they have a session of their own (`bundleSession` in `IosHttp.kt`), and on Android the
-host's OkHttp client has none of the three.
+host's OkHttp client has none of the three. A URL protocol that your iOS app registers for the whole
+process (`NSURLProtocol.registerClass`, as some pinning and stubbing libraries do) does not see these
+downloads: that session does not use it.
 An index or a manifest nested deeper than 64 levels (`MAX_JSON_DEPTH`; theirs take 5) is refused
 before it is parsed (`malformed`): the parser may recurse once per level, and an app that ran out of
 stack there would end at every start.
@@ -969,6 +971,8 @@ refuses a bundle that names another app, on the network and from its cache (`app
 refused: …`, reported as `app`).
 - **Keep `appName` once an app is installed**, also when you rename the Gradle
   project: installed hosts refuse every bundle signed under another name.
+- When you add `appName` yourself, use the name your installed hosts carry
+  (`keliver.appName` / `APP_NAME`), or `rootProject.name` if no 0.5 host exists yet.
 - Two apps with the same `appName` are not told apart: give each its own.
 - A bundle that names no app runs as before (an older signing block, or no
   `appName`), and so does any bundle on a host that knows no name (an empty

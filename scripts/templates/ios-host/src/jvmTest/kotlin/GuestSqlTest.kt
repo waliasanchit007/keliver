@@ -26,13 +26,20 @@ class GuestSqlTest {
   }
 
   @Test fun whatSqliteSkipsIsSkipped() {
-    for (skipped in listOf(" ", "\t\n\u000C\r ", ";", " ; ;\n", "\uFEFF", "-- a note\n", "/* a note */", "/**/", "/* -- */", "-- /*\n", "/* ; * / */;--\n\uFEFF ")) {
+    for (skipped in listOf(" ", "\t\n\u000C\r ", ";", " ; ;\n", "\uFEFF", "-- a note\n", "/* a note */", "/**/", "/* -- */", "-- /*\n", "/* ; * / */;--\n\uFEFF ", "/**/ \u000B", "; \u000B", "-- x\n\u000B")) {
       assertRefused("ATTACH", "${skipped}ATTACH 'other.db' AS other")
       assertNull(guestSqlRefusal("${skipped}SELECT 1"), skipped)
     }
     // Android's SQLiteProgram trims every character up to the space before SQLite sees the text.
     assertRefused("ATTACH", "\u0000\u0001\u000B ATTACH 'other.db' AS other")
     assertRefused("ATTACH", "ATTACH/**/'other.db' AS other")
+    // White space is the same at every place.
+    for (space in " \t\n\u000B\u000C\r\uFEFF") {
+      assertRefused("ATTACH", "; ${space}ATTACH 'other.db' AS other")
+      assertRefused("VACUUM", "EXPLAIN ${space}QUERY ${space}PLAN ${space}VACUUM")
+      assertRefused("PRAGMA soft_heap_limit", "PRAGMA ${space}main ${space}. ${space}soft_heap_limit = 1")
+      assertRefused("PRAGMA soft_heap_limit", "PRAGMA ${space}\"soft_heap_limit\" = 1")
+    }
   }
 
   /** SQLite prepares what it explains, and a pragma may act as it is prepared. */
