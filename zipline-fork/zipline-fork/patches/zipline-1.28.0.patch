@@ -2396,6 +2396,779 @@ index 52dfedf..1e0f5e9 100644
 +    else -> "$ziplineGroup:$artifactId:$ziplineVersion"
    }
  }
+diff --git a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineCache.kt b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineCache.kt
+index 710a51a..76dd09b 100644
+--- a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineCache.kt
++++ b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineCache.kt
+@@ -12,6 +12,9 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (a stored manifest that can't be
++ * used is deleted).
+  */
+ package app.cash.zipline.loader
+ 
+@@ -219,7 +222,10 @@ class ZiplineCache private constructor(
+     database.pinsQueries.delete_pin(applicationName, fileId)
+   }
+ 
+-  /** Returns null if there is no pinned manifest. */
++  /**
++   * Returns null if there is no pinned manifest. One that can't be decoded is reported and deleted;
++   * the cache itself stays in use.
++   */
+   internal fun getPinnedManifest(applicationName: String, nowEpochMs: Long): LoadedManifest? {
+     if (hasWriteFailures || closed) return null // This cache is broken.
+ 
+@@ -228,7 +234,13 @@ class ZiplineCache private constructor(
+         .selectPinnedManifest(applicationName)
+         .executeAsOneOrNull() ?: return null
+       val manifestBytes = read(manifestFile, nowEpochMs) ?: return null
+-      return LoadedManifest(manifestBytes, manifestFile.fresh_at_epoch_ms!!)
++      return try {
++        LoadedManifest(manifestBytes, manifestFile.fresh_at_epoch_ms!!)
++      } catch (e: Exception) {
++        loaderEventListener.cacheStorageFailed(applicationName, e)
++        deleteManifest(applicationName, manifestFile)
++        null
++      }
+     } catch (e: Exception) {
+       hasWriteFailures = true // Mark this cache as broken.
+       loaderEventListener.cacheStorageFailed(applicationName, e)
+@@ -236,6 +248,30 @@ class ZiplineCache private constructor(
+     }
+   }
+ 
++  /**
++   * Deletes a manifest that can't be used, and makes all files of [applicationName] open to pruning.
++   * Unpinning isn't enough: [getPinnedManifest] also returns a manifest that has no pin.
++   */
++  internal fun removeManifest(applicationName: String, loadedManifest: LoadedManifest) {
++    if (hasWriteFailures || closed) return // This cache is broken.
++
++    try {
++      val manifestFile = getOrNull(loadedManifest.manifestBytes.sha256()) ?: return
++      deleteManifest(applicationName, manifestFile)
++    } catch (e: Exception) {
++      hasWriteFailures = true // Mark this cache as broken.
++      loaderEventListener.cacheStorageFailed(applicationName, e)
++    }
++  }
++
++  private fun deleteManifest(applicationName: String, manifestFile: Files) {
++    fileSystem.delete(path(manifestFile))
++    database.transaction {
++      database.pinsQueries.delete_application_pins(applicationName)
++      database.filesQueries.delete(manifestFile.id)
++    }
++  }
++
+   /** Pins manifest and unpins all other files and manifests */
+   internal fun pinManifest(
+     applicationName: String,
+diff --git a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineLoader.kt b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineLoader.kt
+index bca2e37..0015095 100644
+--- a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineLoader.kt
++++ b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineLoader.kt
+@@ -12,6 +12,9 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (a local manifest that can't be
++ * read or doesn't verify is a failed load, not an exception out of the flow).
+  */
+ package app.cash.zipline.loader
+ 
+@@ -394,6 +397,9 @@ class ZiplineLoader internal constructor(
+    * Loads the locally-cached or embedded application if it is fresh, and returns its manifest.
+    * This returns null if there is no cached or embedded application, if that application is not
+    * fresh, or if loading it fails.
++   *
++   * A cached or embedded manifest that can't be read or doesn't verify is an application load that
++   * failed, for the event listener only: the returned flow goes on as if there was no such manifest.
+    */
+   private suspend fun ProducerScope<LoadResult>.loadFromLocal(
+     now: Long,
+@@ -402,18 +408,17 @@ class ZiplineLoader internal constructor(
+     serializersModule: SerializersModule,
+     initializer: suspend (Zipline) -> Unit,
+   ): ZiplineManifest? {
+-    val eventListener = eventListenerFactory.create(applicationName, null)
+-
+-    val loadedManifest = loadCachedOrEmbeddedManifest(applicationName, eventListener, now)
++    val (loadedManifest, eventListener) = loadCachedOrEmbeddedManifest(applicationName, now)
+       ?: return null
+ 
+     val startValue = eventListener.applicationLoadStart(applicationName, null)
+-    if (!freshnessChecker.isFresh(loadedManifest.manifest, loadedManifest.freshAtEpochMs)) {
+-      eventListener.applicationLoadSkippedNotFresh(applicationName, null, startValue)
+-      return null
+-    }
+ 
+     try {
++      if (!freshnessChecker.isFresh(loadedManifest.manifest, loadedManifest.freshAtEpochMs)) {
++        eventListener.applicationLoadSkippedNotFresh(applicationName, null, startValue)
++        return null
++      }
++
+       eventListener.manifestReady(applicationName, null, loadedManifest.manifest)
+ 
+       val zipline = loadFromManifest(
+@@ -663,28 +668,62 @@ class ZiplineLoader internal constructor(
+     }
+   }
+ 
++  /**
++   * Returns the freshest local manifest that verifies, and the event listener for its load.
++   *
++   * Each manifest that can't be used is reported as a failed load, to an event listener of its own.
++   * If it's the cached one it is also removed from the cache, so that it isn't met again.
++   */
+   private suspend fun loadCachedOrEmbeddedManifest(
+     applicationName: String,
+-    eventListener: EventListener,
+     nowEpochMs: Long,
+-  ): LoadedManifest? {
+-    val pinnedManifest = cachingFetcher?.loadPinnedManifest(applicationName, nowEpochMs)
+-    val embeddedManifest = embeddedFetcher?.loadEmbeddedManifest(applicationName)
++  ): Pair<LoadedManifest, EventListener>? {
++    var nextEventListener: EventListener? = eventListenerFactory.create(applicationName, null)
+ 
+-    // If both are available, pick the freshest of the two
+-    val result = if (pinnedManifest != null && embeddedManifest != null) {
+-      maxOf(pinnedManifest, embeddedManifest, LoadedManifestComparator)
+-    } else {
+-      pinnedManifest ?: embeddedManifest ?: return null
++    fun takeEventListener(): EventListener {
++      val result = nextEventListener ?: eventListenerFactory.create(applicationName, null)
++      nextEventListener = null
++      return result
+     }
+ 
+-    // Defend against changes to the locally-cached copy.
+-    val verifiedKey = manifestVerifier.verify(result.manifestBytes, result.manifest)
+-    if (verifiedKey != null) {
+-      eventListener.manifestVerified(applicationName, null, result.manifest, verifiedKey)
++    fun reportFailure(exception: Exception) {
++      val eventListener = takeEventListener()
++      val startValue = eventListener.applicationLoadStart(applicationName, null)
++      eventListener.applicationLoadFailed(applicationName, null, exception, startValue)
+     }
+ 
+-    return result
++    val pinnedManifest = cachingFetcher?.loadPinnedManifest(applicationName, nowEpochMs)
++    val embeddedManifest = try {
++      embeddedFetcher?.loadEmbeddedManifest(applicationName)
++    } catch (e: Exception) {
++      reportFailure(e)
++      null
++    }
++
++    // If both are available, prefer the freshest of the two.
++    val candidates = listOfNotNull(pinnedManifest, embeddedManifest)
++      .sortedWith(LoadedManifestComparator.reversed())
++
++    for (candidate in candidates) {
++      // Defend against changes to the locally-cached copy.
++      val verifiedKey = try {
++        manifestVerifier.verify(candidate.manifestBytes, candidate.manifest)
++      } catch (e: Exception) {
++        reportFailure(e)
++        if (candidate === pinnedManifest) {
++          cachingFetcher.removeManifest(applicationName, candidate)
++        }
++        continue
++      }
++
++      val eventListener = takeEventListener()
++      if (verifiedKey != null) {
++        eventListener.manifestVerified(applicationName, null, candidate.manifest, verifiedKey)
++      }
++      return candidate to eventListener
++    }
++
++    return null
+   }
+ 
+   private suspend fun fetchManifestFromNetwork(
+diff --git a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/internal/fetcher/FsCachingFetcher.kt b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/internal/fetcher/FsCachingFetcher.kt
+index 0181a9d..d968327 100644
+--- a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/internal/fetcher/FsCachingFetcher.kt
++++ b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/internal/fetcher/FsCachingFetcher.kt
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (removeManifest).
+  */
+ package app.cash.zipline.loader.internal.fetcher
+ 
+@@ -78,6 +80,13 @@ internal class FsCachingFetcher(
+     }
+   }
+ 
++  /** Deletes [loadedManifest] because it can't be used. */
++  suspend fun removeManifest(applicationName: String, loadedManifest: LoadedManifest) {
++    return withContext(cacheDispatcher) {
++      cache.removeManifest(applicationName, loadedManifest)
++    }
++  }
++
+   /**
+    * Updates freshAt timestamp for manifests that in later network fetch is still the freshest.
+    */
+diff --git a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/DamagedLocalCopyTest.kt b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/DamagedLocalCopyTest.kt
+new file mode 100644
+index 0000000..9ed8093
+--- /dev/null
++++ b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/DamagedLocalCopyTest.kt
+@@ -0,0 +1,329 @@
++/*
++ * Copyright (C) 2026 Keliver contributors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package app.cash.zipline.loader
++
++import app.cash.zipline.ZiplineManifest
++import app.cash.zipline.loader.internal.fetcher.LoadedManifest
++import app.cash.zipline.loader.internal.getApplicationManifestFileName
++import app.cash.zipline.loader.testing.LoaderTestFixtures
++import app.cash.zipline.loader.testing.LoaderTestFixtures.Companion.ALPHA_URL
++import app.cash.zipline.loader.testing.LoaderTestFixtures.Companion.BRAVO_URL
++import app.cash.zipline.loader.testing.LoaderTestFixtures.Companion.MANIFEST_URL
++import app.cash.zipline.loader.testing.SampleKeys
++import app.cash.zipline.testing.LoggingEventListener
++import app.cash.zipline.testing.systemFileSystem
++import kotlin.test.AfterTest
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++import kotlinx.coroutines.flow.emptyFlow
++import kotlinx.coroutines.flow.flowOf
++import kotlinx.coroutines.flow.toList
++import kotlinx.coroutines.runBlocking
++import okio.ByteString
++import okio.ByteString.Companion.encodeUtf8
++import okio.Path
++
++/**
++ * Keliver's fork, 1.28.0-keliver.3: a local copy that cannot be used is a failed load like any
++ * other. It is reported, it is not met again, what else is there is used, and it never runs.
++ */
++@Suppress("UnstableApiUsage")
++class DamagedLocalCopyTest {
++  private val eventListener = LoggingEventListener()
++  private val tester = LoaderTester(
++    eventListenerFactory = eventListener,
++    manifestVerifier = ManifestVerifier.Builder()
++      .addEd25519("key1", SampleKeys.key1Public)
++      .build(),
++  )
++  private val testFixtures = LoaderTestFixtures()
++
++  private val rightKey = ManifestSigner.Builder().addEd25519("key1", SampleKeys.key1Private).build()
++  private val wrongKey = ManifestSigner.Builder().addEd25519("key1", SampleKeys.key2Private).build()
++
++  private val doesNotVerify =
++    "applicationLoadFailed test java.lang.IllegalStateException: manifest signature for key key1 did not verify!"
++      .withoutPackages()
++
++  @BeforeTest
++  fun setUp() {
++    tester.beforeTest()
++  }
++
++  @AfterTest
++  fun tearDown() {
++    tester.afterTest()
++  }
++
++  @Test
++  fun storedDoesNotVerify_networkIsUsed() = runBlocking {
++    seedNetwork()
++    seedStored(wrongKey.sign(testFixtures.manifest))
++
++    assertLoads(load(network = true), fromNetwork = true)
++    val events = applicationEvents()
++    assertEquals(
++      listOf(
++        "applicationLoadStart test null",
++        doesNotVerify,
++        "applicationLoadStart test $MANIFEST_URL",
++        "applicationLoadSuccess test $MANIFEST_URL",
++      ),
++      events,
++    )
++    assertEquals(listOf(), tester.cacheFailures)
++
++    // The next start uses what the network gave, also with no network.
++    tester.restart()
++    assertLoads(load(network = false), fromNetwork = false)
++    assertEquals(
++      listOf("applicationLoadStart test null", "applicationLoadSuccess test null"),
++      applicationEvents(),
++    )
++  }
++
++  @Test
++  fun storedDoesNotVerify_loadOnceUsesTheNetwork() = runBlocking {
++    seedNetwork()
++    seedStored(wrongKey.sign(testFixtures.manifest))
++
++    val result = tester.loader.loadOnce("test", FakeFreshnessCheckerFresh, MANIFEST_URL)
++    assertLoads(listOf(result), fromNetwork = true)
++  }
++
++  @Test
++  fun storedDoesNotVerify_localOnlyEndsWithoutAResult() = runBlocking {
++    seedStored(wrongKey.sign(testFixtures.manifest))
++    assertEquals(1, tester.cache.countFiles())
++
++    assertEquals(listOf(), load(network = false))
++    val events = eventListener.takeAll().map { it.withoutPackages() }
++    assertEquals(listOf("applicationLoadStart test null", doesNotVerify), events)
++    assertEquals(0, tester.cache.countFiles())
++    assertEquals(0, tester.cache.countPins())
++
++    // The next start does not meet it again.
++    tester.restart()
++    assertEquals(listOf(), load(network = false))
++    assertEquals(listOf(), eventListener.takeAll())
++  }
++
++  @Test
++  fun storedDoesNotVerify_embeddedIsUsed() = runBlocking {
++    seedStored(wrongKey.sign(testFixtures.manifest), freshAtEpochMs = 200L)
++    seedEmbedded(rightKey.sign(testFixtures.manifest.copy(freshAtEpochMs = 100L)))
++
++    assertLoads(load(network = false), fromNetwork = false)
++    assertEquals(
++      listOf(
++        "applicationLoadStart test null",
++        doesNotVerify,
++        "applicationLoadStart test null",
++        "applicationLoadSuccess test null",
++      ),
++      applicationEvents(),
++    )
++  }
++
++  @Test
++  fun embeddedDoesNotVerify_storedIsUsed() = runBlocking {
++    seedNetwork()
++    assertLoads(load(network = true), fromNetwork = true)
++    eventListener.takeAll()
++    seedEmbedded(wrongKey.sign(testFixtures.manifest.copy(freshAtEpochMs = 9_999L)))
++
++    assertLoads(load(network = false), fromNetwork = false)
++    assertEquals(
++      listOf(
++        "applicationLoadStart test null",
++        doesNotVerify,
++        "applicationLoadStart test null",
++        "applicationLoadSuccess test null",
++      ),
++      applicationEvents(),
++    )
++  }
++
++  @Test
++  fun neitherVerifies_networkIsUsed() = runBlocking {
++    seedNetwork()
++    seedStored(wrongKey.sign(testFixtures.manifest))
++    seedEmbedded(testFixtures.manifest.copy(freshAtEpochMs = 100L)) // Not signed at all.
++
++    assertLoads(load(network = true), fromNetwork = true)
++    val events = applicationEvents()
++    assertEquals(2, events.count { it.startsWith("applicationLoadFailed test ") }, "$events")
++  }
++
++  @Test
++  fun embeddedIsNotJson_networkIsUsed() = runBlocking {
++    seedNetwork()
++    write(tester.embeddedDir / getApplicationManifestFileName("test"), "{\"modules".encodeUtf8())
++
++    assertLoads(load(network = true), fromNetwork = true)
++    val events = applicationEvents()
++    assertEquals("applicationLoadStart test null", events[0])
++    assertTrue(events[1].startsWith("applicationLoadFailed test "), "$events")
++  }
++
++  @Test
++  fun embeddedIsNotJson_storedIsUsed() = runBlocking {
++    seedNetwork()
++    assertLoads(load(network = true), fromNetwork = true)
++    write(tester.embeddedDir / getApplicationManifestFileName("test"), "{\"modules".encodeUtf8())
++
++    assertLoads(load(network = false), fromNetwork = false)
++  }
++
++  /** The file has the hash it was stored with, but this version cannot read it. */
++  @Test
++  fun storedIsNotJson_networkIsUsedAndTheCacheStaysInUse() = runBlocking {
++    seedNetwork()
++    tester.cache.pinManifest(
++      applicationName = "test",
++      loadedManifest = LoadedManifest("{\"modules".encodeUtf8(), testFixtures.manifest, 100L),
++      nowEpochMs = tester.nowMillis,
++    )
++
++    assertLoads(load(network = true), fromNetwork = true)
++    assertEquals(1, tester.cacheFailures.size, "${tester.cacheFailures}")
++
++    // What the network gave was stored: the next start needs no network.
++    tester.restart()
++    assertLoads(load(network = false), fromNetwork = false)
++    assertEquals(1, tester.cacheFailures.size, "${tester.cacheFailures}")
++  }
++
++  @Test
++  fun storedFileIsMissing() = runBlocking {
++    storedFilesChange { systemFileSystem.delete(it) }
++  }
++
++  @Test
++  fun storedFileIsShort() = runBlocking {
++    storedFilesChange { path ->
++      val bytes = systemFileSystem.read(path) { readByteString() }
++      write(path, bytes.substring(0, bytes.size / 2))
++    }
++  }
++
++  @Test
++  fun storedFileIsEmpty() = runBlocking {
++    storedFilesChange { write(it, ByteString.EMPTY) }
++  }
++
++  @Test
++  fun databaseIsGoneButTheFilesStay() = runBlocking {
++    seedNetwork()
++    assertLoads(load(network = true), fromNetwork = true)
++    tester.afterTest()
++    for (path in systemFileSystem.list(tester.cacheDir)) {
++      if (path.name.startsWith("zipline.db")) systemFileSystem.delete(path)
++    }
++    tester.open()
++
++    assertEquals(listOf(), load(network = false))
++    assertLoads(load(network = true), fromNetwork = true)
++    assertLoads(load(network = false), fromNetwork = false)
++  }
++
++  @Test
++  fun databaseCannotBeOpened() = runBlocking {
++    seedNetwork()
++    assertLoads(load(network = true), fromNetwork = true)
++    tester.afterTest()
++    for (path in systemFileSystem.list(tester.cacheDir)) {
++      if (path.name.startsWith("zipline.db")) systemFileSystem.delete(path)
++    }
++    write(tester.cacheDir / "zipline.db", "this is no database ".repeat(1_000).encodeUtf8())
++    tester.open()
++
++    assertEquals(listOf(), load(network = false))
++    assertLoads(load(network = true), fromNetwork = true)
++  }
++
++  /** Changes every stored file, and expects the loads that follow to do without them. */
++  private suspend fun storedFilesChange(change: (Path) -> Unit) {
++    seedNetwork()
++    assertLoads(load(network = true), fromNetwork = true)
++    systemFileSystem.list(tester.cacheDir)
++      .filter { it.name.startsWith("entry-") }
++      .also { assertEquals(3, it.size) }
++      .forEach(change)
++    tester.restart()
++
++    assertEquals(listOf(), load(network = false))
++    assertLoads(load(network = true), fromNetwork = true)
++    tester.restart()
++    assertLoads(load(network = false), fromNetwork = false)
++    assertEquals(listOf(), tester.cacheFailures)
++  }
++
++  private fun seedNetwork() {
++    tester.httpClient.filePathToByteString = mapOf(
++      MANIFEST_URL to rightKey.sign(testFixtures.manifest).encodeJson().encodeUtf8(),
++      ALPHA_URL to testFixtures.alphaByteString,
++      BRAVO_URL to testFixtures.bravoByteString,
++    )
++  }
++
++  private fun seedStored(manifest: ZiplineManifest, freshAtEpochMs: Long = 100L) {
++    tester.cache.pinManifest(
++      applicationName = "test",
++      loadedManifest = LoadedManifest(manifest.encodeJson().encodeUtf8(), manifest, freshAtEpochMs),
++      nowEpochMs = tester.nowMillis,
++    )
++  }
++
++  private fun seedEmbedded(manifest: ZiplineManifest) {
++    write(
++      tester.embeddedDir / getApplicationManifestFileName("test"),
++      manifest.encodeJson().encodeUtf8(),
++    )
++    write(tester.embeddedDir / testFixtures.alphaSha256Hex, testFixtures.alphaByteString)
++    write(tester.embeddedDir / testFixtures.bravoSha256Hex, testFixtures.bravoByteString)
++  }
++
++  private fun write(path: Path, content: ByteString) {
++    systemFileSystem.write(path) { write(content) }
++  }
++
++  private suspend fun load(network: Boolean): List<LoadResult> = tester.loader.load(
++    applicationName = "test",
++    freshnessChecker = FakeFreshnessCheckerFresh,
++    manifestUrlFlow = if (network) flowOf(MANIFEST_URL) else emptyFlow(),
++  ).toList()
++
++  /** One application was loaded, and it is one whose signature verified. */
++  private fun assertLoads(results: List<LoadResult>, fromNetwork: Boolean) {
++    val success = results.single() as LoadResult.Success
++    success.zipline.close()
++    rightKey.sign(testFixtures.manifest).let {
++      assertEquals(it.signatures, success.manifest.signatures)
++      assertEquals(it.modules, success.manifest.modules)
++    }
++    if (fromNetwork) assertEquals(tester.nowMillis, success.freshAtEpochMs)
++  }
++
++  private fun applicationEvents() = eventListener.takeAll()
++    .filter { it.startsWith("applicationLoad") }
++    .map { it.withoutPackages() }
++
++  /** Exceptions print their package on some platforms only. */
++  private fun String.withoutPackages() = replace("java.lang.", "").replace("kotlin.", "")
++}
+diff --git a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/LoadMemoryLimitTest.kt b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/LoadMemoryLimitTest.kt
+new file mode 100644
+index 0000000..61fefe0
+--- /dev/null
++++ b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/LoadMemoryLimitTest.kt
+@@ -0,0 +1,104 @@
++/*
++ * Copyright (C) 2026 Keliver contributors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package app.cash.zipline.loader
++
++import app.cash.zipline.EventListener
++import app.cash.zipline.Zipline
++import app.cash.zipline.ZiplineManifest
++import app.cash.zipline.loader.testing.LoaderTestFixtures
++import kotlin.test.AfterTest
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++import kotlinx.coroutines.runBlocking
++import okio.ByteString.Companion.encodeUtf8
++
++/**
++ * Keliver's fork, 1.28.0-keliver.3: modules that fill the engine's memory limit while they load are
++ * a failed load. The loader closes that engine itself.
++ */
++@Suppress("UnstableApiUsage")
++class LoadMemoryLimitTest {
++  private var bytesLeft = 0L
++  private var closedCount = 0
++
++  private val tester = LoaderTester(
++    eventListenerFactory = { _, _ ->
++      object : EventListener() {
++        override fun ziplineCreated(zipline: Zipline) {
++          val quickJs = zipline.quickJs
++          quickJs.memoryLimit = quickJs.memoryUsage.memoryAllocatedSize + bytesLeft
++        }
++
++        override fun ziplineClosed(zipline: Zipline) {
++          closedCount++
++        }
++      }
++    },
++  )
++
++  @BeforeTest
++  fun setUp() {
++    tester.beforeTest()
++  }
++
++  @AfterTest
++  fun tearDown() {
++    tester.afterTest()
++  }
++
++  @Test
++  fun moduleFillsTheMemory(): Unit = runBlocking {
++    val js = """
++      var kept = [];
++      var registry = new FinalizationRegistry(function(id) { kept.length; });
++      for (var i = 0; ; i++) {
++        var o = { i: i, list: [i], f: function() { return o; } };
++        registry.register(o, i);
++        try {
++          kept.push(o, new Error('error ' + i), 'text ' + i);
++        } catch (e) {
++          kept.push(String(e));
++        }
++      }
++    """.trimIndent()
++    val module = LoaderTestFixtures().createZiplineFile(js, "full.js")
++    val manifest = ZiplineManifest.create(
++      modules = mapOf("full" to ZiplineManifest.Module("full.zipline", module.sha256())),
++      mainFunction = "zipline.ziplineMain",
++    )
++    tester.httpClient.filePathToByteString = mapOf(
++      MANIFEST_URL to manifest.encodeJson().encodeUtf8(),
++      "https://example.com/files/full.zipline" to module,
++    )
++
++    for (i in 0 until STEPS) {
++      bytesLeft = i * STEP_BYTES
++      val result = tester.loader.loadOnce("test", DefaultFreshnessCheckerNotFresh, MANIFEST_URL)
++      assertTrue(result is LoadResult.Failure, "step $i")
++      assertEquals(i + 1, closedCount)
++    }
++  }
++
++  private companion object {
++    const val MANIFEST_URL = LoaderTestFixtures.MANIFEST_URL
++
++    /** Small steps, so that each load is out of memory in another place. */
++    const val STEP_BYTES = 104L
++    const val STEPS = 400
++  }
++}
+diff --git a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/LoaderTester.kt b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/LoaderTester.kt
+index 95b0c69..cafe7b4 100644
+--- a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/LoaderTester.kt
++++ b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/LoaderTester.kt
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (the cache can be opened again).
+  */
+ package app.cash.zipline.loader
+ 
+@@ -54,7 +56,10 @@ class LoaderTester(
+   val embeddedDir = tempDir / "embedded"
+   private var testFixtures = LoaderTestFixtures()
+ 
+-  private val cacheDir = tempDir / "cache"
++  val cacheDir = tempDir / "cache"
++
++  /** What the cache reported to its [LoaderEventListener]. */
++  val cacheFailures = mutableListOf<Exception>()
+ 
+   private val baseUrl = "https://example.com/files"
+ 
+@@ -70,10 +75,25 @@ class LoaderTester(
+   fun beforeTest() {
+     systemFileSystem.createDirectories(tempDir, mustCreate = true)
+     systemFileSystem.createDirectories(embeddedDir, mustCreate = true)
++    open()
++  }
++
++  /** What the next start of the app does: a new cache on the same files, and a new loader. */
++  fun restart() {
++    cache.close()
++    open()
++  }
++
++  fun open() {
+     cache = testZiplineCache(
+       fileSystem = systemFileSystem,
+       directory = cacheDir,
+       maxSizeInBytes = cacheMaxSizeInBytes.toLong(),
++      loaderEventListener = object : LoaderEventListener() {
++        override fun cacheStorageFailed(applicationName: String?, e: Exception) {
++          cacheFailures += e
++        }
++      },
+     )
+     loader = testZiplineLoader(
+       dispatcher = dispatcher,
+diff --git a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/loaderTestsCommon.kt b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/loaderTestsCommon.kt
+index 746b60e..e9ff2e4 100644
+--- a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/loaderTestsCommon.kt
++++ b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/loaderTestsCommon.kt
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (a test cache's event listener).
+  */
+ package app.cash.zipline.loader
+ 
+@@ -48,12 +50,13 @@ fun testZiplineCache(
+   fileSystem: FileSystem,
+   directory: Path,
+   maxSizeInBytes: Long,
++  loaderEventListener: LoaderEventListener = LoaderEventListener.None,
+ ): ZiplineCache = ZiplineCache(
+   sqlDriverFactory = testSqlDriverFactory(),
+   fileSystem = fileSystem,
+   directory = directory,
+   maxSizeInBytes = maxSizeInBytes,
+-  loaderEventListener = LoaderEventListener.None,
++  loaderEventListener = loaderEventListener,
+ )
+ 
+ internal expect fun testSqlDriverFactory(): SqlDriverFactory
+diff --git a/zipline/api/android/zipline.api b/zipline/api/android/zipline.api
+index 49ccf89..c57a4bf 100644
+--- a/zipline/api/android/zipline.api
++++ b/zipline/api/android/zipline.api
+@@ -34,6 +34,7 @@ public abstract class app/cash/zipline/EventListener {
+ 	public fun downloadEnd (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+ 	public fun downloadFailed (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Exception;Ljava/lang/Object;)V
+ 	public fun downloadStart (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
++	public fun guestLog (Lapp/cash/zipline/Zipline;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+ 	public fun initializerEnd (Lapp/cash/zipline/Zipline;Ljava/lang/String;Ljava/lang/Object;)V
+ 	public fun initializerStart (Lapp/cash/zipline/Zipline;Ljava/lang/String;)Ljava/lang/Object;
+ 	public fun mainFunctionEnd (Lapp/cash/zipline/Zipline;Ljava/lang/String;Ljava/lang/Object;)V
+diff --git a/zipline/api/jvm/zipline.api b/zipline/api/jvm/zipline.api
+index 49ccf89..c57a4bf 100644
+--- a/zipline/api/jvm/zipline.api
++++ b/zipline/api/jvm/zipline.api
+@@ -34,6 +34,7 @@ public abstract class app/cash/zipline/EventListener {
+ 	public fun downloadEnd (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+ 	public fun downloadFailed (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Exception;Ljava/lang/Object;)V
+ 	public fun downloadStart (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
++	public fun guestLog (Lapp/cash/zipline/Zipline;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+ 	public fun initializerEnd (Lapp/cash/zipline/Zipline;Ljava/lang/String;Ljava/lang/Object;)V
+ 	public fun initializerStart (Lapp/cash/zipline/Zipline;Ljava/lang/String;)Ljava/lang/Object;
+ 	public fun mainFunctionEnd (Lapp/cash/zipline/Zipline;Ljava/lang/String;Ljava/lang/Object;)V
 diff --git a/zipline/build.gradle.kts b/zipline/build.gradle.kts
 index 0f029ed..3a7c4bf 100644
 --- a/zipline/build.gradle.kts
@@ -2439,7 +3212,7 @@ index 1cf1c56..8711292 100644
    });
  
 diff --git a/zipline/native/Context.cpp b/zipline/native/Context.cpp
-index 4c82811..51cdff3 100644
+index 4c82811..1a97abe 100644
 --- a/zipline/native/Context.cpp
 +++ b/zipline/native/Context.cpp
 @@ -12,6 +12,11 @@
@@ -2449,8 +3222,8 @@ index 4c82811..51cdff3 100644
 + *
 + * Modified by the Keliver fork of Zipline, 2026: QuickJS 2026-06-04 (strings as ropes, BigInt,
 + * compiling without function source text); 1.28.0-keliver.3: strings handed to Java are freed, array
-+ * results are limited, an exception of the interrupt handler reaches the caller, and failed
-+ * conversions and allocations are checked.
++ * results are limited, an exception of the interrupt handler reaches the caller, failed conversions
++ * and allocations are checked, and compiling is not subject to the memory limit.
   */
  #include "Context.h"
  #include <cstring>
@@ -2519,7 +3292,7 @@ index 4c82811..51cdff3 100644
    const auto bufferLength = env->GetArrayLength(byteCode);
    const auto flags = JS_READ_OBJ_BYTECODE | JS_READ_OBJ_REFERENCE | JS_EVAL_FLAG_STRICT;
    auto obj = JS_ReadObject(jsContext, reinterpret_cast<const uint8_t*>(buffer), bufferLength, flags);
-@@ -163,9 +202,20 @@ jobject Context::execute(JNIEnv* env, jbyteArray byteCode) {
+@@ -163,9 +202,29 @@ jobject Context::execute(JNIEnv* env, jbyteArray byteCode) {
  
  jbyteArray Context::compile(JNIEnv* env, jstring source, jstring file) {
    const auto sourceCode = env->GetStringUTFChars(source, 0);
@@ -2535,12 +3308,27 @@ index 4c82811..51cdff3 100644
 +  // most of a Kotlin/JS bundle's bytes. Compile without it, as before; lines and columns stay.
 +  const int stripFlags = JS_GetStripInfo(jsRuntime);
 +  JS_SetStripInfo(jsRuntime, stripFlags | JS_STRIP_SOURCE);
++  // The memory limit is the guest's; the engine's compiler does not survive reaching it.
++  JSSuspendedLimits limits;
++  JS_SuspendLimits(jsRuntime, &limits);
    auto compiled = JS_Eval(jsContextForCompiling, sourceCode, strlen(sourceCode), fileName, JS_EVAL_FLAG_COMPILE_ONLY | JS_EVAL_FLAG_STRICT);
 +  JS_SetStripInfo(jsRuntime, stripFlags);
++  size_t bufferLength = 0;
++  uint8_t* buffer = nullptr;
++  if (!JS_IsException(compiled)) {
++    buffer = JS_WriteObject(jsContextForCompiling, &bufferLength, compiled, JS_WRITE_OBJ_BYTECODE | JS_WRITE_OBJ_REFERENCE);
++  }
++  JS_RestoreLimits(jsRuntime, &limits);
  
    env->ReleaseStringUTFChars(file, fileName);
    env->ReleaseStringUTFChars(source, sourceCode);
-@@ -183,7 +233,7 @@ jbyteArray Context::compile(JNIEnv* env, jstring source, jstring file) {
+@@ -177,13 +236,10 @@ jbyteArray Context::compile(JNIEnv* env, jstring source, jstring file) {
+     return nullptr;
+   }
+ 
+-  size_t bufferLength = 0;
+-  auto buffer = JS_WriteObject(jsContextForCompiling, &bufferLength, compiled, JS_WRITE_OBJ_BYTECODE | JS_WRITE_OBJ_REFERENCE);
+-
    auto result = buffer && bufferLength > 0 ? env->NewByteArray(bufferLength) : nullptr;
    if (result) {
      env->SetByteArrayRegion(result, 0, bufferLength, reinterpret_cast<const jbyte*>(buffer));
@@ -2549,7 +3337,7 @@ index 4c82811..51cdff3 100644
      throwJsException(env, compiled);
    }
  
-@@ -339,6 +389,65 @@ void Context::setOutboundCallChannel(JNIEnv* env, jstring name, jobject callChan
+@@ -339,6 +395,65 @@ void Context::setOutboundCallChannel(JNIEnv* env, jstring name, jobject callChan
  
  jobject
  Context::toJavaObject(JNIEnv* env, const JSValueConst& value, bool throwOnUnsupportedType) {
@@ -2615,7 +3403,7 @@ index 4c82811..51cdff3 100644
    jobject result;
    switch (JS_VALUE_GET_NORM_TAG(value)) {
      case JS_TAG_EXCEPTION: {
-@@ -347,8 +456,46 @@ Context::toJavaObject(JNIEnv* env, const JSValueConst& value, bool throwOnUnsupp
+@@ -347,8 +462,46 @@ Context::toJavaObject(JNIEnv* env, const JSValueConst& value, bool throwOnUnsupp
        break;
      }
  
@@ -2663,7 +3451,7 @@ index 4c82811..51cdff3 100644
        break;
      }
  
-@@ -378,29 +525,22 @@ Context::toJavaObject(JNIEnv* env, const JSValueConst& value, bool throwOnUnsupp
+@@ -378,29 +531,22 @@ Context::toJavaObject(JNIEnv* env, const JSValueConst& value, bool throwOnUnsupp
        result = nullptr;
        break;
  
@@ -2704,7 +3492,7 @@ index 4c82811..51cdff3 100644
        }
        result = nullptr;
        break;
-@@ -411,21 +551,39 @@ Context::toJavaObject(JNIEnv* env, const JSValueConst& value, bool throwOnUnsupp
+@@ -411,21 +557,39 @@ Context::toJavaObject(JNIEnv* env, const JSValueConst& value, bool throwOnUnsupp
  void Context::throwJsException(JNIEnv* env, const JSValue& value) const {
    JSValue exceptionValue = JS_GetException(jsContext);
  
@@ -2748,7 +3536,7 @@ index 4c82811..51cdff3 100644
    jobject exception;
    if (cause) {
      exception = env->NewLocalRef(cause);
-@@ -448,15 +606,28 @@ void Context::throwJsException(JNIEnv* env, const JSValue& value) const {
+@@ -448,15 +612,28 @@ void Context::throwJsException(JNIEnv* env, const JSValue& value) const {
    env->DeleteLocalRef(stack);
    env->DeleteLocalRef(message);
  
@@ -2781,7 +3569,7 @@ index 4c82811..51cdff3 100644
    return JS_ThrowInternalError(jsContext, "Java Exception");
  }
  
-@@ -483,34 +654,65 @@ JNIEnv* Context::getEnv() const {
+@@ -483,34 +660,65 @@ JNIEnv* Context::getEnv() const {
  /*
   * Converts `string` to UTF-8. Prefer this over `GetStringUTFChars()` for any string that might
   * contain non-ASCII characters because that function returns modified UTF-8.
@@ -3170,20 +3958,21 @@ index ba1d5b9..9205e67 100644
    return jsContext;
  }
 diff --git a/zipline/native/common/finalization-registry.c b/zipline/native/common/finalization-registry.c
-index c8456b1..085dbb7 100644
+index c8456b1..be5ec80 100644
 --- a/zipline/native/common/finalization-registry.c
 +++ b/zipline/native/common/finalization-registry.c
-@@ -12,6 +12,9 @@
+@@ -12,6 +12,10 @@
   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   * See the License for the specific language governing permissions and
   * limitations under the License.
 + *
 + * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (failed allocations are checked,
-+ * what a callback returns or throws is freed, and a callback that has run is forgotten).
++ * what a callback returns or throws is freed, a callback that has run is forgotten, and an exception
++ * under way stays the one that is pending).
   */
  #include "../quickjs/quickjs.h"
  #include "finalization-registry.h"
-@@ -54,6 +57,7 @@ typedef struct FinalizerOpaque {
+@@ -54,17 +58,34 @@ typedef struct FinalizerOpaque {
   */
  static void jsFinalizerCollected(JSRuntime* jsRuntime, JSValue val) {
    FinalizerOpaque* finalizerOpaque = (FinalizerOpaque*)JS_GetOpaque(val, finalizerClassId);
@@ -3191,17 +3980,23 @@ index c8456b1..085dbb7 100644
    JSContext* jsContext = finalizerOpaque->jsContext;
    JSValue global = JS_GetGlobalObject(jsContext);
  
-@@ -64,7 +68,20 @@ static void jsFinalizerCollected(JSRuntime* jsRuntime, JSValue val) {
-     JSValueConst arguments[1];
-     arguments[0] = JS_NewInt32(jsContext, finalizerOpaque->id);
- 
--    JS_Invoke(jsContext, global, enqueueFinalizerName, 1, arguments);
+   // Don't dereference the global object if QuickJS is shutting down.
+   if (JS_IsLiveObject(jsRuntime, global)) {
 +    // This runs while the engine frees a value, possibly because an exception is on its way out:
 +    // that one stays pending. Nobody could catch what the callback throws, so it is dropped.
 +    const int hadException = JS_HasException(jsContext);
 +    JSValue pendingException = hadException ? JS_GetException(jsContext) : JS_UNDEFINED;
 +
-+    JSValue result = JS_Invoke(jsContext, global, enqueueFinalizerName, 1, arguments);
+     const JSAtom enqueueFinalizerName = JS_NewAtom(jsContext, "app_cash_zipline_enqueueFinalizer");
+ 
+     JSValueConst arguments[1];
+     arguments[0] = JS_NewInt32(jsContext, finalizerOpaque->id);
+ 
+-    JS_Invoke(jsContext, global, enqueueFinalizerName, 1, arguments);
++    // Without memory even for the name, the callback can't be called.
++    JSValue result = enqueueFinalizerName == JS_ATOM_NULL
++      ? JS_EXCEPTION
++      : JS_Invoke(jsContext, global, enqueueFinalizerName, 1, arguments);
 +    if (JS_IsException(result)) {
 +      JS_FreeValue(jsContext, JS_GetException(jsContext));
 +    }
@@ -3213,7 +4008,7 @@ index c8456b1..085dbb7 100644
  
      JS_SetOpaque(val, NULL);
      JS_FreeValue(jsContext, arguments[0]);
-@@ -102,6 +119,10 @@ static JSValue jsNewFinalizer(JSContext* jsContext, JSValueConst this_val, int a
+@@ -102,6 +123,10 @@ static JSValue jsNewFinalizer(JSContext* jsContext, JSValueConst this_val, int a
    }
  
    FinalizerOpaque* finalizerOpaque = malloc(sizeof(FinalizerOpaque));
@@ -3224,7 +4019,7 @@ index c8456b1..085dbb7 100644
    finalizerOpaque->jsContext = jsContext;
    finalizerOpaque->id = id;
    JS_SetOpaque(result, finalizerOpaque);
-@@ -208,6 +229,7 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
+@@ -208,6 +233,7 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
      "\n"
      "function app_cash_zipline_enqueueFinalizer(id) {\n"
      "  const f = FinalizationRegistry.idToFunction[id];\n"
@@ -3232,7 +4027,7 @@ index c8456b1..085dbb7 100644
      "  f();\n"
      "}\n";
    if (compileAndExecuteJs(jsContext, jsContextForCompiling, bootstrapJs) < 0) {
-@@ -228,8 +250,10 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
+@@ -228,8 +254,10 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
    const JSAtom newFinalizerName = JS_NewAtom(jsContext, "app_cash_zipline_newFinalizer");
    JSValue newFinalizerFunction = JS_NewCFunction(jsContext, jsNewFinalizer,
                                                   "app_cash_zipline_newFinalizer", 1);
@@ -3245,6 +4040,93 @@ index c8456b1..085dbb7 100644
      result = -1;
    }
    JS_FreeAtom(jsContext, newFinalizerName);
+diff --git a/zipline/src/hostMain/kotlin/app/cash/zipline/EventListener.kt b/zipline/src/hostMain/kotlin/app/cash/zipline/EventListener.kt
+index 9a1c757..76f6315 100644
+--- a/zipline/src/hostMain/kotlin/app/cash/zipline/EventListener.kt
++++ b/zipline/src/hostMain/kotlin/app/cash/zipline/EventListener.kt
+@@ -12,9 +12,13 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (guestLog).
+  */
+ package app.cash.zipline
+ 
++import app.cash.zipline.internal.log
++
+ /**
+  * Listener for metrics and debugging.
+  *
+@@ -59,6 +63,17 @@ abstract class EventListener {
+   open fun serviceLeaked(zipline: Zipline, name: String) {
+   }
+ 
++  /**
++   * Invoked when the guest prints something, with `console.log()`, `println()` or similar. The base
++   * function writes it to the platform's log, in release builds also. Override this without calling
++   * the base function to drop the guest's output or to send it elsewhere.
++   *
++   * @param level the name of the `console` function, like `log`, `info`, `warn` or `error`.
++   */
++  open fun guestLog(zipline: Zipline, level: String, message: String, throwable: Throwable?) {
++    log(level, message, throwable)
++  }
++
+   /**
+    * Invoked when an application load starts.
+    *
+diff --git a/zipline/src/hostMain/kotlin/app/cash/zipline/QuickJs.kt b/zipline/src/hostMain/kotlin/app/cash/zipline/QuickJs.kt
+index b01de0b..d6fb7d8 100644
+--- a/zipline/src/hostMain/kotlin/app/cash/zipline/QuickJs.kt
++++ b/zipline/src/hostMain/kotlin/app/cash/zipline/QuickJs.kt
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (what memoryLimit limits).
+  */
+ package app.cash.zipline
+ 
+@@ -46,7 +48,13 @@ expect class QuickJs : AutoCloseable {
+   /** Memory usage statistics for the JavaScript engine. */
+   val memoryUsage: MemoryUsage
+ 
+-  /** Default is -1. Use -1 for no limit. */
++  /**
++   * Default is -1. Use -1 for no limit.
++   *
++   * An allocation that would exceed the limit fails in the script that needs it. [compile], and the
++   * compiling that [evaluate] does, are not limited, though the memory they use counts afterwards.
++   * An engine that reached its limit can be closed like any other.
++   */
+   var memoryLimit: Long
+ 
+   /** Default is 256 KiB. Use -1 to disable automatic GC. */
+diff --git a/zipline/src/hostMain/kotlin/app/cash/zipline/internal/RealHostService.kt b/zipline/src/hostMain/kotlin/app/cash/zipline/internal/RealHostService.kt
+index 115f8d6..880ef8a 100644
+--- a/zipline/src/hostMain/kotlin/app/cash/zipline/internal/RealHostService.kt
++++ b/zipline/src/hostMain/kotlin/app/cash/zipline/internal/RealHostService.kt
+@@ -12,6 +12,9 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (the event listener gets what the
++ * guest prints).
+  */
+ package app.cash.zipline.internal
+ 
+@@ -39,7 +42,7 @@ internal class RealHostService(
+   }
+ 
+   override fun log(level: String, message: String, throwable: Throwable?) {
+-    app.cash.zipline.internal.log(level, message, throwable)
++    eventListener.guestLog(zipline, level, message, throwable)
+   }
+ 
+   override fun serviceLeaked(name: String) {
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/BigIntOpsTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/BigIntOpsTest.kt
 new file mode 100644
 index 0000000..385c03e
@@ -3323,6 +4205,169 @@ index 0000000..385c03e
 +  }
 +
 +  private fun read(path: Path): String = systemFileSystem.read(path) { readUtf8() }
++}
+diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt
+new file mode 100644
+index 0000000..4c2f3e8
+--- /dev/null
++++ b/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt
+@@ -0,0 +1,157 @@
++/*
++ * Copyright (C) 2026 Keliver contributors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package app.cash.zipline
++
++import app.cash.zipline.internal.bridge.CallChannel
++import app.cash.zipline.internal.bridge.INBOUND_CHANNEL_NAME
++import app.cash.zipline.internal.bridge.OUTBOUND_CHANNEL_NAME
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/**
++ * Keliver's fork, 1.28.0-keliver.3: an engine that reached its memory limit can always be closed.
++ * QuickJS aborts the process on close if an object is left, so each `close()` here is an assertion:
++ * nothing that ran out of memory may have kept a reference.
++ */
++class MemoryLimitTest {
++  /** Fills the memory with what is freed in different ways, and keeps all of it. */
++  private val fill = """
++    var kept = [];
++    function fill() {
++      var registry = new FinalizationRegistry(function(id) { kept.length; });
++      for (var i = 0; ; i++) {
++        var o = { i: i, text: 'text ' + i, list: [i, [i]], f: function() { return o; } };
++        o.self = o;
++        registry.register(o, i);
++        kept.push(o, new Map([[o, i]]), new WeakRef(o), Symbol('s' + i), 2n ** 70n + BigInt(i));
++        kept.push(Promise.resolve(o).then(o.f), JSON.parse('{"a":[1,{"b":"c"}]}'), /a(b)+/.exec('abb'));
++        kept.push(new Error('error ' + i), new Uint8Array(100), (function*() { yield o; })(), new Proxy(o, {}));
++        kept.push((async function() { await o; })(), class { static x = i; }, 'a'.repeat(200) + i);
++      }
++    }
++  """.trimIndent()
++
++  private class EchoChannel : CallChannel {
++    var calls = 0
++
++    override fun call(callJson: String): String {
++      calls++
++      return "echo $callJson"
++    }
++
++    override fun disconnect(instanceName: String): Boolean {
++      calls++
++      return true
++    }
++  }
++
++  /** Runs [block] with [bytes] more memory than the engine uses now, then closes the engine. */
++  private fun fillAndClose(bytes: Long, bootstrap: String, block: (QuickJs) -> Unit): Boolean {
++    val quickJs = QuickJs.create()
++    var threw = false
++    try {
++      quickJs.initOutboundChannel(EchoChannel())
++      quickJs.evaluate(bootstrap)
++      quickJs.memoryLimit = quickJs.memoryUsage.memoryAllocatedSize + bytes
++      try {
++        block(quickJs)
++      } catch (_: Exception) {
++        threw = true
++      }
++    } finally {
++      quickJs.close()
++    }
++    return threw
++  }
++
++  @Test fun filledDuringACall() {
++    val bootstrap = """
++      $fill
++      globalThis.$INBOUND_CHANNEL_NAME = {
++        call: function(json) { globalThis.$OUTBOUND_CHANNEL_NAME.call(json); fill(); },
++        disconnect: function(name) { fill(); },
++      };
++    """.trimIndent()
++    for (i in 0 until STEPS) {
++      val threw = fillAndClose(i * STEP_BYTES, bootstrap) { quickJs ->
++        quickJs.getInboundChannel().call("{\"text\":\"${"x".repeat(300)}\"}")
++      }
++      assertTrue(threw, "step $i")
++    }
++  }
++
++  @Test fun filledInsideACaughtException() {
++    val bootstrap = """
++      $fill
++      globalThis.$INBOUND_CHANNEL_NAME = {
++        call: function(json) {
++          try {
++            fill();
++          } catch (e) {
++            // Nothing is left for these, whatever they are.
++            try { kept.push(String(e) + e.stack); } catch (e2) { kept[0] = e2; }
++            try { globalThis.$OUTBOUND_CHANNEL_NAME.call(json + kept.length); } catch (e3) { kept[1] = e3; }
++            try { fill(); } catch (e4) { throw e4; }
++          }
++        },
++        disconnect: function(name) { return true; },
++      };
++    """.trimIndent()
++    for (i in 0 until STEPS) {
++      fillAndClose(i * STEP_BYTES, bootstrap) { quickJs ->
++        quickJs.getInboundChannel().call("{\"text\":\"${"x".repeat(300)}\"}")
++      }
++    }
++  }
++
++  @Test fun filledWhileCodeLoads() {
++    val compiler = QuickJs.create()
++    val bytecode = compiler.compile("$fill\nfill();", "module.js")
++    compiler.close()
++    for (i in 0 until STEPS) {
++      assertTrue(fillAndClose(i * STEP_BYTES, "") { it.execute(bytecode) }, "step $i")
++    }
++  }
++
++  @Test fun filledWhileCodeCompiles() {
++    for (i in 0 until STEPS) {
++      assertTrue(fillAndClose(i * STEP_BYTES, "") { it.evaluate("$fill\nfill();") }, "step $i")
++    }
++  }
++
++  @Test fun worksAgainWithAHigherLimit() {
++    val quickJs = QuickJs.create()
++    try {
++      quickJs.evaluate(fill)
++      quickJs.memoryLimit = quickJs.memoryUsage.memoryAllocatedSize + 100_000
++      try {
++        quickJs.evaluate("fill()")
++      } catch (_: QuickJsException) {
++      }
++      quickJs.memoryLimit = -1L
++      assertEquals(42, quickJs.evaluate("kept = null; 6 * 7"))
++    } finally {
++      quickJs.close()
++    }
++  }
++
++  private companion object {
++    /** Small steps, so that each run is out of memory in another place. */
++    const val STEP_BYTES = 104L
++    const val STEPS = 1000
++  }
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJs2026InboundChannelTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJs2026InboundChannelTest.kt
 new file mode 100644
@@ -4305,12 +5350,71 @@ index 3dc6fff..d7fdfdd 100644
          )
        }
      }
+diff --git a/zipline/src/jvmTest/kotlin/app/cash/zipline/ConsoleTest.kt b/zipline/src/jvmTest/kotlin/app/cash/zipline/ConsoleTest.kt
+index a789fb7..af561e6 100644
+--- a/zipline/src/jvmTest/kotlin/app/cash/zipline/ConsoleTest.kt
++++ b/zipline/src/jvmTest/kotlin/app/cash/zipline/ConsoleTest.kt
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (eventListenerReplacesTheLog).
+  */
+ package app.cash.zipline
+ 
+@@ -149,6 +151,45 @@ class ConsoleTest {
+     assertNull(takeLogMessage())
+   }
+ 
++  /** Keliver's fork: a host may redirect what the guest prints. */
++  @Test fun eventListenerReplacesTheLog() = runTest(dispatcher) {
++    val printed = mutableListOf<String>()
++    val eventListener = object : EventListener() {
++      override fun guestLog(
++        zipline: Zipline,
++        level: String,
++        message: String,
++        throwable: Throwable?,
++      ) {
++        printed += "$level: $message ${throwable != null}"
++      }
++    }
++    val quietZipline = Zipline.create(dispatcher, eventListener = eventListener)
++    try {
++      quietZipline.loadTestingJs()
++      quietZipline.quickJs.evaluate("testing.app.cash.zipline.testing.initZipline()")
++      quietZipline.quickJs.evaluate("testing.app.cash.zipline.testing.consoleLogAllLevels()")
++      quietZipline.quickJs.evaluate(
++        "console.error('with an exception', new Error('boom'))",
++      )
++    } finally {
++      quietZipline.close()
++    }
++
++    assertEquals(
++      listOf(
++        "info: 1. this is message 1 of 5. Its level is 'info'. false",
++        "log: 2. this message has level 'log'. false",
++        "warn: 3. this message has level 'warn'. false",
++        "error: 4. this message has level 'error'. false",
++        "info: 5. this is the last message false",
++        "error: with an exception true",
++      ),
++      printed,
++    )
++    assertNull(takeLogMessage())
++  }
++
+   private fun takeLogMessage(): String? {
+     val record = logRecords.tryReceive().getOrNull() ?: return null
+     return "${record.level}: ${record.message}"
 diff --git a/zipline/src/jvmTest/kotlin/app/cash/zipline/NativeMemoryTest.kt b/zipline/src/jvmTest/kotlin/app/cash/zipline/NativeMemoryTest.kt
 new file mode 100644
-index 0000000..14f9f08
+index 0000000..9921623
 --- /dev/null
 +++ b/zipline/src/jvmTest/kotlin/app/cash/zipline/NativeMemoryTest.kt
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,92 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -4330,6 +5434,7 @@ index 0000000..14f9f08
 +
 +import java.lang.management.ManagementFactory
 +import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
 +import kotlin.test.assertTrue
 +import org.junit.Assume.assumeTrue
 +import org.junit.Test
@@ -4361,6 +5466,28 @@ index 0000000..14f9f08
 +      println("NativeMemoryTest: ${growth / MIB} MiB more resident memory after 100,000 strings of 4,000 bytes")
 +      assertTrue(growth < 150 * MIB, "resident memory grew by ${growth / MIB} MiB")
 +    }
++  }
++
++  /** Kept, each engine's 32 MiB would be 960 MiB. */
++  @Test fun enginesClosedAtTheirMemoryLimitGiveItBack() {
++    assumeTrue(residentBytes() != null)
++
++    fun fillAndClose() {
++      QuickJs.create().use { quickJs ->
++        quickJs.memoryLimit = 32 * MIB
++        assertFailsWith<QuickJsException> {
++          quickJs.evaluate("var kept = []; for (var i = 0; ; i++) kept.push(new Array(1000).fill(i));")
++        }
++      }
++    }
++
++    repeat(5) { fillAndClose() }
++    val before = residentBytes()!!
++    repeat(30) { fillAndClose() }
++    val growth = residentBytes()!! - before
++
++    println("NativeMemoryTest: ${growth / MIB} MiB more resident memory after 30 engines at a limit of 32 MiB")
++    assertTrue(growth < 150 * MIB, "resident memory grew by ${growth / MIB} MiB")
 +  }
 +
 +  /** This process's resident memory, or null where `ps` cannot tell. */
@@ -4563,7 +5690,7 @@ index 0d924e9..4c9e8e2 100644
    }
  }
 diff --git a/zipline/src/nativeMain/kotlin/app/cash/zipline/QuickJs.kt b/zipline/src/nativeMain/kotlin/app/cash/zipline/QuickJs.kt
-index 026bb0c..60c6b63 100644
+index 026bb0c..a4e530f 100644
 --- a/zipline/src/nativeMain/kotlin/app/cash/zipline/QuickJs.kt
 +++ b/zipline/src/nativeMain/kotlin/app/cash/zipline/QuickJs.kt
 @@ -12,6 +12,11 @@
@@ -4574,11 +5701,19 @@ index 026bb0c..60c6b63 100644
 + * Modified by the Keliver fork of Zipline, 2026: QuickJS 2026-06-04 (strings as ropes, BigInt, a
 + * result now checked, compiling without function source text); 1.28.0-keliver.3: an exception of the
 + * host's outbound channel or interrupt handler does not leave a function C calls, array results are
-+ * limited, and what describes an exception is freed.
++ * limited, what describes an exception is freed, and compiling is not subject to the memory limit.
   */
  @file:OptIn(ExperimentalNativeApi::class, ExperimentalForeignApi::class)
  
-@@ -44,6 +49,7 @@ import app.cash.zipline.quickjs.JS_GetPropertyStr
+@@ -26,6 +31,7 @@ import app.cash.zipline.quickjs.JSClassIDVar
+ import app.cash.zipline.quickjs.JSContext
+ import app.cash.zipline.quickjs.JSMemoryUsage
+ import app.cash.zipline.quickjs.JSRuntime
++import app.cash.zipline.quickjs.JSSuspendedLimits
+ import app.cash.zipline.quickjs.JSValue
+ import app.cash.zipline.quickjs.JS_AddGlobalThisGc
+ import app.cash.zipline.quickjs.JS_ComputeMemoryUsage
+@@ -44,6 +50,7 @@ import app.cash.zipline.quickjs.JS_GetPropertyStr
  import app.cash.zipline.quickjs.JS_GetPropertyUint32
  import app.cash.zipline.quickjs.JS_GetRuntime
  import app.cash.zipline.quickjs.JS_GetRuntimeOpaque
@@ -4586,19 +5721,22 @@ index 026bb0c..60c6b63 100644
  import app.cash.zipline.quickjs.JS_HasProperty
  import app.cash.zipline.quickjs.JS_IsArray
  import app.cash.zipline.quickjs.JS_IsException
-@@ -61,6 +67,7 @@ import app.cash.zipline.quickjs.JS_READ_OBJ_REFERENCE
+@@ -60,7 +67,9 @@ import app.cash.zipline.quickjs.JS_READ_OBJ_BYTECODE
+ import app.cash.zipline.quickjs.JS_READ_OBJ_REFERENCE
  import app.cash.zipline.quickjs.JS_ReadObject
  import app.cash.zipline.quickjs.JS_ResolveModule
++import app.cash.zipline.quickjs.JS_RestoreLimits
  import app.cash.zipline.quickjs.JS_RunGC
 +import app.cash.zipline.quickjs.JS_STRIP_SOURCE
  import app.cash.zipline.quickjs.JS_SetGCThreshold
  import app.cash.zipline.quickjs.JS_SetInterruptHandler
  import app.cash.zipline.quickjs.JS_SetMaxStackSize
-@@ -68,22 +75,30 @@ import app.cash.zipline.quickjs.JS_SetMemoryLimit
+@@ -68,22 +77,31 @@ import app.cash.zipline.quickjs.JS_SetMemoryLimit
  import app.cash.zipline.quickjs.JS_SetProperty
  import app.cash.zipline.quickjs.JS_SetPropertyFunctionList
  import app.cash.zipline.quickjs.JS_SetRuntimeOpaque
 +import app.cash.zipline.quickjs.JS_SetStripInfo
++import app.cash.zipline.quickjs.JS_SuspendLimits
 +import app.cash.zipline.quickjs.JS_TAG_BIG_INT
  import app.cash.zipline.quickjs.JS_TAG_BOOL
  import app.cash.zipline.quickjs.JS_TAG_EXCEPTION
@@ -4625,7 +5763,7 @@ index 026bb0c..60c6b63 100644
  import app.cash.zipline.quickjs.JsValueArrayToInstanceRef
  import app.cash.zipline.quickjs.JsValueGetBool
  import app.cash.zipline.quickjs.JsValueGetFloat64
-@@ -98,6 +113,7 @@ import kotlinx.cinterop.CPointer
+@@ -98,6 +116,7 @@ import kotlinx.cinterop.CPointer
  import kotlinx.cinterop.CValue
  import kotlinx.cinterop.CValuesRef
  import kotlinx.cinterop.ExperimentalForeignApi
@@ -4633,7 +5771,7 @@ index 026bb0c..60c6b63 100644
  import kotlinx.cinterop.StableRef
  import kotlinx.cinterop.UByteVar
  import kotlinx.cinterop.alloc
-@@ -164,6 +180,13 @@ actual class QuickJs private constructor(
+@@ -164,6 +183,13 @@ actual class QuickJs private constructor(
    private var outboundChannel: CallChannel? = null
    private var functionList: CArrayPointer<JSCFunctionListEntry>? = null
  
@@ -4647,7 +5785,7 @@ index 026bb0c..60c6b63 100644
    internal fun jsInterruptHandler(runtime: CPointer<JSRuntime>?): Int {
      val interruptHandler = interruptHandler ?: return 0
  
-@@ -172,7 +195,7 @@ actual class QuickJs private constructor(
+@@ -172,7 +198,7 @@ actual class QuickJs private constructor(
      val result = try {
        interruptHandler.poll()
      } catch (t: Throwable) {
@@ -4656,9 +5794,25 @@ index 026bb0c..60c6b63 100644
        true // Halt JS.
      } finally {
        // Restore handler.
-@@ -264,6 +287,10 @@ actual class QuickJs private constructor(
+@@ -263,7 +289,26 @@ actual class QuickJs private constructor(
+   actual fun compile(sourceCode: String, fileName: String): ByteArray {
      checkNotClosed()
  
++    // The memory limit is the guest's; the engine's compiler does not survive reaching it.
++    val result = memScoped {
++      val limits = alloc<JSSuspendedLimits>()
++      JS_SuspendLimits(runtime, limits.ptr)
++      try {
++        compileOrNull(sourceCode, fileName)
++      } finally {
++        JS_RestoreLimits(runtime, limits.ptr)
++      }
++    }
++    return result ?: throwJsException()
++  }
++
++  /** Returns null if a JavaScript exception is pending. */
++  private fun compileOrNull(sourceCode: String, fileName: String): ByteArray? {
      val sourceCodeUtf8 = sourceCode.utf8
 +    // Keliver fork: compile without each function's source text, which QuickJS 2026 would write
 +    // into the bytecode (2021 did not); see Context::compile on JNI.
@@ -4667,15 +5821,29 @@ index 026bb0c..60c6b63 100644
      val compiled = JS_Eval(
        contextForCompiling,
        sourceCodeUtf8,
-@@ -272,6 +299,7 @@ actual class QuickJs private constructor(
+@@ -272,10 +317,9 @@ actual class QuickJs private constructor(
        fileName.utf8,
        JS_EVAL_FLAG_COMPILE_ONLY or JS_EVAL_FLAG_STRICT,
      )
+-    if (JS_IsException(compiled) != 0) {
+-      throwJsException()
+-    }
+-    val result = memScoped {
 +    JS_SetStripInfo(runtime, stripFlags)
-     if (JS_IsException(compiled) != 0) {
-       throwJsException()
++    if (JS_IsException(compiled) != 0) return null
++    return memScoped {
+       val bufferLengthVar = alloc<size_tVar>()
+       val buffer = JS_WriteObject(
+         contextForCompiling,
+@@ -296,7 +340,6 @@ actual class QuickJs private constructor(
+ 
+       result
      }
-@@ -321,9 +349,11 @@ actual class QuickJs private constructor(
+-    return result ?: throwJsException()
+   }
+ 
+   actual fun execute(bytecode: ByteArray): Any? {
+@@ -321,9 +364,11 @@ actual class QuickJs private constructor(
        JS_FreeValue(context, value)
        throwJsException()
      }
@@ -4690,7 +5858,7 @@ index 026bb0c..60c6b63 100644
    }
  
    internal actual fun initOutboundChannel(outboundChannel: CallChannel) {
-@@ -358,7 +388,10 @@ actual class QuickJs private constructor(
+@@ -358,7 +403,10 @@ actual class QuickJs private constructor(
          JsCallFunction(staticCFunction(::outboundCall)),
          JsDisconnectFunction(staticCFunction(::outboundDisconnect)),
        )
@@ -4702,7 +5870,7 @@ index 026bb0c..60c6b63 100644
      } finally {
        JS_FreeAtom(context, propertyName)
        JS_FreeValue(context, globalThis)
-@@ -367,18 +400,39 @@ actual class QuickJs private constructor(
+@@ -367,18 +415,39 @@ actual class QuickJs private constructor(
      this.outboundChannel = outboundChannel
    }
  
@@ -4722,15 +5890,6 @@ index 026bb0c..60c6b63 100644
 +    return hostExceptionsToJs {
 +      outboundChannel!!.disconnect(stringArgument(argv, "disconnect")).toJsValue()
 +    }
-+  }
-+
-+  /** The guest may have passed nothing: the engine then pads [argv] with undefined. */
-+  private fun stringArgument(argv: CArrayPointer<JSValue>, function: String): String {
-+    val argument = JsValueArrayToInstanceRef(argv, 0)
-+    require(JsValueGetNormTag(argument).let { it == JS_TAG_STRING || it == JS_TAG_STRING_ROPE }) {
-+      "the argument of an outbound $function must be a string"
-+    }
-+    return argument.toKotlinInstanceOrNull() as String
    }
  
 -  internal fun jsOutboundDisconnect(argc: Int, argv: CArrayPointer<JSValue>): CValue<JSValue> {
@@ -4738,6 +5897,15 @@ index 026bb0c..60c6b63 100644
 -    val arg0 = JsValueArrayToInstanceRef(argv, 0).toKotlinInstanceOrNull() as String
 -    val result = outboundChannel!!.disconnect(arg0)
 -    return result.toJsValue()
++  /** The guest may have passed nothing: the engine then pads [argv] with undefined. */
++  private fun stringArgument(argv: CArrayPointer<JSValue>, function: String): String {
++    val argument = JsValueArrayToInstanceRef(argv, 0)
++    require(JsValueGetNormTag(argument).let { it == JS_TAG_STRING || it == JS_TAG_STRING_ROPE }) {
++      "the argument of an outbound $function must be a string"
++    }
++    return argument.toKotlinInstanceOrNull() as String
++  }
++
 +  /**
 +   * Runs [block], which C code called. A Kotlin exception must not go through C code: that ends the
 +   * process. JavaScript gets an exception instead, with the message it gets on JNI.
@@ -4752,7 +5920,7 @@ index 026bb0c..60c6b63 100644
    }
  
    internal actual fun getInboundChannel(): CallChannel {
-@@ -419,33 +473,119 @@ actual class QuickJs private constructor(
+@@ -419,33 +488,119 @@ actual class QuickJs private constructor(
    private fun throwJsException(): Nothing {
      val exceptionValue = JS_GetException(context)
  
@@ -4880,7 +6048,7 @@ index 026bb0c..60c6b63 100644
        JS_TAG_BOOL -> JsValueGetBool(this) != 0
  
        JS_TAG_INT -> JsValueGetInt(this)
-@@ -455,19 +595,14 @@ actual class QuickJs private constructor(
+@@ -455,19 +610,14 @@ actual class QuickJs private constructor(
        JS_TAG_NULL, JS_TAG_UNDEFINED -> null
  
        JS_TAG_OBJECT -> {
@@ -4908,7 +6076,7 @@ index 026bb0c..60c6b63 100644
          }
        }
  
-@@ -480,6 +615,12 @@ actual class QuickJs private constructor(
+@@ -480,6 +630,12 @@ actual class QuickJs private constructor(
    }
  }
  
@@ -4921,7 +6089,7 @@ index 026bb0c..60c6b63 100644
  internal fun jsInterruptHandlerGlobal(runtime: CPointer<JSRuntime>?, opaque: COpaquePointer?): Int {
    val quickJs = opaque!!.asStableRef<QuickJs>().get()
    return quickJs.jsInterruptHandler(runtime)
-@@ -493,12 +634,7 @@ internal fun outboundCall(
+@@ -493,12 +649,7 @@ internal fun outboundCall(
    argv: CArrayPointer<JSValue>,
  ): CValue<JSValue> {
    val quickJs = JS_GetRuntimeOpaque(JS_GetRuntime(context))!!.asStableRef<QuickJs>().get()
@@ -4935,7 +6103,7 @@ index 026bb0c..60c6b63 100644
  }
  
  @Suppress("UNUSED_PARAMETER") // API shape mandated by QuickJs.
-@@ -509,10 +645,5 @@ internal fun outboundDisconnect(
+@@ -509,10 +660,5 @@ internal fun outboundDisconnect(
    argv: CArrayPointer<JSValue>,
  ): CValue<JSValue> {
    val quickJs = JS_GetRuntimeOpaque(JS_GetRuntime(context))!!.asStableRef<QuickJs>().get()
