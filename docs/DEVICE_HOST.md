@@ -1776,6 +1776,15 @@ crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and
   bytes as for the rest. A prefetched answer (`KeliverPrefetch`) is text, so a level 2 request never takes one.
 - **The name** is `HOST_HTTP_SERVICE` (`"HostHttp"`, `dev.keliver.http`) in the hosts, in guests and in your own host.
 
+### The guest's SQL
+
+A guest gets one database, its own, and opens no other file. Both hosts (Android and iOS, embedded ones too) refuse, before anything
+runs, a statement that is `ATTACH`, `DETACH` or `VACUUM` (`VACUUM INTO` too), and the pragmas `temp_store_directory`,
+`data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`. A batch with such a statement runs none of its
+statements. The call fails with a message that begins with `HostSqlDriver refused:` and says what to do instead. Tables, columns and
+texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
+The check is `GuestSql.kt`, the same file in both hosts.
+
 ### Storage for guests (the 0.5 line's hosts)
 
 The 0.5 line's hosts also bind `HostStorage` (`keliver-storage`), under `HOST_STORAGE_SERVICE` (`"storage"`), and declare
@@ -2029,7 +2038,8 @@ signed channel and requirements are held to as there.
 
 **The guest's database** (`HostSqlDriver`) is in Application Support, in a directory
 excluded from iCloud and computer backups; `BACKUP_GUEST_DATABASE = true` in
-`HostConfig.kt` puts it where the app's backups reach (§4, "Backups").
+`HostConfig.kt` puts it where the app's backups reach (§4, "Backups"). The guest's SQL
+stays in it, as on Android (§2, "The guest's SQL").
 
 **Crash rollback** is as on Android (§2, "Crash rollback"), with
 `CRASH_THRESHOLD` and `CRASH_WINDOW_MILLIS` in `HostConfig.kt` and its ledger in

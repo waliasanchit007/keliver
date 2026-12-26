@@ -187,3 +187,7 @@ Changes since:
   that was stopped (`GuestDatabase.kt`, `IosSqlHost.kt`, `IosSqlHostTest.kt`). Rewritten with `--write-manifests`.
 - `ios.sha256` and `ios-embed.sha256`, deliberately (#624): a test only. `IosSqlHostTest.kt` makes Apple's SQLite write a part of the
   killed app's open transaction, which it had not. Rewritten with `--write-manifests`.
+- All four, deliberately (the hosts' hardening before 0.5.0): the guest's SQL stays in its own database. The new `GuestSql.kt`, the
+  same file on both hosts, is called by `AndroidSqlHost.kt` and `IosSqlHost.kt` before a statement runs; its tests are
+  `GuestSqlTest.kt` (the Android library module carries none) and, on iOS, `IosSqlHostTest.kt`. A 0.4.x app's host gets it because
+  the host Kotlin is one source for every line. Rewritten with `--write-manifests`.

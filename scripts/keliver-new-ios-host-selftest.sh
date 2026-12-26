@@ -197,6 +197,15 @@ grep -q '^internal const val BACKUP_GUEST_DATABASE: Boolean = false$' "$K/HostCo
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt" ] \
   && ok "the guest's database is kept out of backups unless BACKUP_GUEST_DATABASE says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
+# The guest's SQL stays in that database: checked before a statement runs, and a batch before its transaction; SQLite's own limit beside it.
+SQLK="$H/src/commonMain/kotlin/com/example/demo/host/GuestSql.kt"
+grep -A3 '^  override suspend fun execute(' "$K/IosSqlHost.kt" | grepq -q '^      checkGuestSql(sql)$' \
+  && grep -A3 '^  override suspend fun executeBatch(' "$K/IosSqlHost.kt" | grepq -q '^      statements.forEach { checkGuestSql(it.sql) }' \
+  && grep -q 'sqlite3_limit(out.value, SQLITE_LIMIT_ATTACHED, 0)$' "$K/IosSqlHost.kt" \
+  && cmp -s "$SQLK" <(sed 's/@@PACKAGE@@/com.example.demo.host/' "$ROOT/scripts/templates/production-host/src/main/kotlin/GuestSql.kt") \
+  && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/GuestSqlTest.kt" ] \
+  && ok "the guest's SQL is held to its own database, alone and in a batch, by the Android host's check; its tests are scaffolded" \
+  || bad "the guest's SQL is not held to its own database"
 # A release log names a guest's exception, never its text; a refused bundle's category; and no URL or server's answer.
 grep -q '^private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")$' "$K/MainViewController.kt" \
   && grep -q 'log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
@@ -777,7 +786,7 @@ if [ "$BUILD" = 1 ]; then
     [ "$rc" = 0 ] && [ "${n:-0}" -ge 2 ] && ok "NF4: the prefetch's race tests pass on the simulator ($n, 1,000 runs each: never two sends)" \
       || bad "NF4: the prefetch's race tests failed (rc=$rc, ${n:-no} passed)"
     n="$(cat "$H"/build/test-results/iosSimulatorArm64Test/TEST-*IosSqlHostTest.xml 2>/dev/null | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)".*failures="0" errors="0".*/\1/p' | head -1)"
-    [ "$rc" = 0 ] && [ "${n:-0}" -ge 12 ] && ok "the guest database's simulator tests pass ($n: its move, stopped after every step, keeps the last commit)" \
+    [ "$rc" = 0 ] && [ "${n:-0}" -ge 13 ] && ok "the guest database's simulator tests pass ($n: its move, stopped after every step, keeps the last commit; the app's other databases are not opened)" \
       || bad "the guest database's simulator tests failed (rc=$rc, ${n:-no} passed)"
     # A release framework refuses http:// — the check exists, fails here, and is wired to every release link.
     ( cd "$APP" && ./gradlew --console=plain -p host-ios checkReleaseUrls > "$DISP/release-urls.log" 2>&1 ); rc=$?

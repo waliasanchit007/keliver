@@ -5,6 +5,7 @@ package @@PACKAGE@@
 import cnames.structs.sqlite3
 import cnames.structs.sqlite3_stmt
 import dev.keliver.portal.sql.SqlRow
+import dev.keliver.portal.sql.SqlStatement
 import keliver.sqlite3.SQLITE_DONE
 import keliver.sqlite3.SQLITE_OK
 import keliver.sqlite3.SQLITE_ROW
@@ -18,6 +19,7 @@ import keliver.sqlite3.sqlite3_step
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -156,6 +158,26 @@ class IosSqlHostTest {
     IosSqlHost(directory = support, backUp = false).write("kept")
     guestDatabasePath(support, "portal-app.db", backUp = false) { said += it }
     assertEquals(emptyList<String>(), said)
+  }
+
+  /** The guest's SQL opens no other database file of the app and writes none. Keliver's AndroidSqlHostTest is the Android host's twin. */
+  @Test
+  fun theAppsOtherDatabasesAreNotOpened() {
+    val other = newFolder() + "/other.db"
+    sql(other, "CREATE TABLE theirs(v TEXT)")
+    val copy = "$other-copy"
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.write("kept")
+    for (text in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
+      val refused = assertFailsWith<IllegalArgumentException>(text) { runBlocking { host.execute(text, emptyList()) } }
+      assertTrue(refused.message!!.startsWith("HostSqlDriver refused: "), refused.message)
+    }
+    assertFailsWith<IllegalArgumentException> {
+      runBlocking { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')"), SqlStatement("ATTACH '$other' AS other"))) }
+    }
+    assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
+    assertEquals(listOf("main"), runBlocking { host.execute("SELECT name FROM pragma_database_list", emptyList()) }.rows.map { it.values.single() })
+    assertFalse(files.fileExistsAtPath(copy))
   }
 
   // The move, stopped after every step, on real files that a killed app left. Keliver's GuestDatabaseMoveTest is the Android host's twin.

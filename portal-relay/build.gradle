@@ -148,6 +148,10 @@ def hostTemplateTestSource = tasks.register('hostTemplateTestSource', Copy) {
   // Where the guest's database is kept (Android) and its tests, on real files.
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/GuestDatabase.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/GuestDatabaseTest.kt'))
+  // What the guest's SQL may not do (GuestSql.kt, both hosts), its tests, and the Android host's executor (AndroidSqlHostTest).
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/GuestSql.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/test/kotlin/GuestSqlTest.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/AndroidSqlHost.kt'))
   // Which links become routes (KeliverRoute.kt, both hosts) and its vectors.
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/KeliverRoute.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/KeliverRouteTest.kt'))

@@ -1,7 +1,8 @@
 /*
  * The Android side of Keliver's data-layer wire (HostSqlDriver): ONE dumb SQLite executor.
  * The guest owns schema/queries/migrations (they ship OTA in the bundle);
- * this class never knows what tables exist. The file is kept out of backups and device
+ * this class never knows what tables exist. It serves that one database: a statement that
+ * reaches past it is refused (GuestSql.kt). The file is kept out of backups and device
  * transfers unless keliver.backupGuestDatabase says otherwise (GuestDatabase.kt).
  */
 package @@PACKAGE@@
@@ -32,6 +33,7 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
   )
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows = withContext(Dispatchers.IO) {
+    checkGuestSql(sql)
     val trimmed = sql.trim()
     if (trimmed.startsWith("SELECT", ignoreCase = true) || trimmed.startsWith("PRAGMA", ignoreCase = true)) {
       db.rawQuery(sql, args.map { it ?: "" }.toTypedArray()).use { c ->
@@ -56,6 +58,7 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
   }
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = withContext(Dispatchers.IO) {
+    statements.forEach { checkGuestSql(it.sql) } // All of them, before any of them runs.
     var affected = 0L
     db.beginTransaction()
     try {

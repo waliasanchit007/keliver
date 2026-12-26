@@ -221,6 +221,12 @@ grep -q '^keliver.backupGuestDatabase=$' "$H/gradle.properties" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestDatabaseTest.kt" ] \
   && ok "the guest's database is kept out of backups unless keliver.backupGuestDatabase says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
+# The guest's SQL stays in that database: checked before a statement runs, and a batch before its transaction.
+grep -A1 '^  override suspend fun execute(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    checkGuestSql(sql)$' \
+  && grep -A1 '^  override suspend fun executeBatch(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    statements.forEach { checkGuestSql(it.sql) }' \
+  && grep -q '^internal fun checkGuestSql(sql: String) {$' "${M%/*}/GuestSql.kt" && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestSqlTest.kt" ] \
+  && ok "the guest's SQL is held to its own database, alone and in a batch; the check's tests are scaffolded" \
+  || bad "the guest's SQL is not held to its own database"
 # A release log names a guest's exception, never its text or its stack; a refused bundle's category; and no URL or
 # server's answer: KeliverHost.kt logs through its own Log, never android.util.Log.
 grep -q '^  private fun line(text: String) = urlsForLog(text, BuildConfig.DEBUG)$' "$M" && ! grep -q '^import android.util.Log$' "$M" \
@@ -680,7 +686,7 @@ grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"
 [ ! -e "$LK/HostApp.kt" ] && [ ! -e "$LK/MainActivity.kt" ] && ok "no app shell (HostApp, MainActivity) in the library" || bad "the library carries the app shell"
-same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt OkHttpHostHttp.kt GuestContract.kt; do
+same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt GuestSql.kt OkHttpHostHttp.kt GuestContract.kt; do
   cmp -s "$LK/$f" "$H/src/main/kotlin/com/example/demo/host/$f" || { same=0; bad "$f differs between the library and the standalone host"; }
 done
 [ "$same" = 1 ] && ok "the host Kotlin is byte-identical in the library and the standalone host (one set of sources)"
