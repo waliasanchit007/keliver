@@ -418,7 +418,9 @@ What the swap does and does not promise:
   the host's adds anything for it. If the Keliver screen sits in a `UINavigationController` (SwiftUI's `NavigationStack` is one), the guest's back comes first and the
   navigation controller's own pop, iOS 26's swipe from anywhere in the content included, waits; with
   no guest handler enabled, the swipe is the navigation controller's again. The screen does not
-  follow the finger.
+  follow the finger. Compose's own rules on iOS hold in a Keliver screen too (compared on an iPhone with the same screen in
+  Compose alone): a dialog and a modal sheet do not close on the swipe, a drawer closes even when the swipe is cancelled, and
+  with the keyboard open the swipe leaves the screen instead of closing the keyboard.
 - **Predictive back** (Android, the 0.5 line). A Compose app's `NavHost` draws the previous screen under
   the finger while a back gesture runs. `KeliverNavHost` does not in 0.5.0: it pops when the finger lifts,
   and nothing of it moves before that. The system needs Android 15, or Android 14 with the developer

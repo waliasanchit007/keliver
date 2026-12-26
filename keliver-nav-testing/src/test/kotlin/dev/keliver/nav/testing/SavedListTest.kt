@@ -22,8 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.Snapshot
@@ -49,7 +47,6 @@ import dev.keliver.nav.rememberKeliverNavController
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
 import dev.keliver.protocol.host.hostRedwoodVersion
-import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
@@ -227,25 +224,5 @@ class SavedListTest {
       assertEquals("about 8", typed.getValue("row 60").value)
       saved = kept(next.end())
     }
-  }
-
-  /** [values] saved by a guest as Treehouse asks for them, and read by the next one. */
-  private fun throughTheHost(values: Map<String, List<Any?>>): Map<String, List<Any?>> {
-    val saving = guest(null) { registry ->
-      for ((key, list) in values) for (value in list) registry.registerProvider(key) { value }
-    }
-    val snapshot = checkNotNull(saving.snapshotState())
-    saving.close()
-    assertEquals(emptyList(), snapshot.notSaved)
-    val read = mutableMapOf<String, List<Any?>>()
-    guest(snapshot) { registry ->
-      for ((key, list) in values) read[key] = list.map { registry.consumeRestored(key) }
-    }.close()
-    return read
-  }
-
-  private fun guest(restored: StateSnapshot?, use: (SaveableStateRegistry) -> Unit) = savingGuest(restored) {
-    val registry = LocalSaveableStateRegistry.current!!
-    remember(registry) { registry.also(use) }
   }
 }
