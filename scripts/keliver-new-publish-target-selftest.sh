@@ -190,8 +190,29 @@ import json, sys
 before, after = (json.load(open(p)) for p in sys.argv[1:3])
 assert after.pop('publishTask') == ':compileProductionExecutableKotlinJsZipline'
 assert after.pop('publishOutput') == 'build/zipline/Production'
+after.pop('appName', None)
 assert after == before, (after, before)
 PY
+PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APP/settings.gradle")"
+[ -n "$PROJECT" ] && grep -q "\"appName\": \"$PROJECT\"" "$APP/keliver.portal.json" \
+  && printf '%s' "$out" | grepq -q "app name             $PROJECT " \
+  && ok "keliver.portal.json gains appName ($PROJECT, rootProject.name), and the output says so" \
+  || bad "appName is not rootProject.name ('$PROJECT'): $(grep appName "$APP/keliver.portal.json")"
+make_app named device
+python3 - "$DISP/named/keliver.portal.json" <<'PY'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p)); c['appName'] = 'own.name-1'
+open(p, 'w').write(json.dumps(c, indent=2) + '\n')
+PY
+( cd "$DISP/named" && "$SCAFFOLD" > /dev/null 2>&1 ) && grep -q '"appName": "own.name-1"' "$DISP/named/keliver.portal.json" \
+  && ok "an appName already set is kept" || bad "an appName already set was changed"
+make_app badname device
+python3 - "$DISP/badname/keliver.portal.json" <<'PY'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p)); c['appName'] = 'two words'
+open(p, 'w').write(json.dumps(c, indent=2) + '\n')
+PY
+refuses "a malformed appName" 'sets "appName": "two words", which must be letters' "$DISP/badname"
 printf '%s' "$out" | grepq -q 'publishTask :compileProductionExecutableKotlinJsZipline, publishOutput build/zipline/Production' \
   && ok "the Production bundle is the default, and the output says so" || bad "the output does not name the Production pair"
 
@@ -576,6 +597,21 @@ PY
   [ "$rc" = 0 ] && [ "$got" = signed:true ] && [ "$seq" = 7 ] \
     && ok "KELIVER_PUBLISH_SEQUENCE=7: metadata keliver.sequence is \"7\" and the signature over it verifies" \
     || bad "a publish sequence: rc=$rc, signature $got, sequence '$seq'"
+  # The app the bundle is for: appName, in the signed metadata; a malformed one fails; without one, no field.
+  app_meta() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("metadata",{}).get("keliver.app","none"))' "$MANIFEST" 2>/dev/null; }
+  [ "$rc" = 0 ] && [ "$(app_meta)" = "$PROJECT" ] && grep -q "for app $PROJECT" "$DISP/build-seq.log" \
+    && ok "the signed metadata names the app: keliver.app is $PROJECT" || bad "keliver.app is '$(app_meta)' (want $PROJECT)"
+  cp "$APP/keliver.portal.json" "$DISP/portal.json.named"
+  sed 's/"appName": "[^"]*"/"appName": "two words"/' "$DISP/portal.json.named" > "$APP/keliver.portal.json"
+  compile "$DISP/build-badapp.log" KELIVER_TOOLS_BIN="$ROOT/scripts" KELIVER_PUBLISH_SEQUENCE=7; rc=$?
+  [ "$rc" != 0 ] && grep -q "appName in .* must be letters, digits" "$DISP/build-badapp.log" \
+    && ok "a malformed appName fails the build" || bad "a malformed appName: rc=$rc"
+  sed 's/"appName": "[^"]*"/"appName": null/' "$DISP/portal.json.named" > "$APP/keliver.portal.json"
+  compile "$DISP/build-noapp.log" KELIVER_TOOLS_BIN="$ROOT/scripts" KELIVER_PUBLISH_SEQUENCE=7; rc=$?
+  [ "$rc" = 0 ] && [ "$(signature_of)" = signed:true ] && [ "$(app_meta)" = none ] \
+    && ok "without an appName the bundle names no app" || bad "without an appName: rc=$rc, keliver.app '$(app_meta)'"
+  cp "$DISP/portal.json.named" "$APP/keliver.portal.json"
+  compile "$DISP/build-seq.log" KELIVER_TOOLS_BIN="$ROOT/scripts" KELIVER_PUBLISH_SEQUENCE=7; rc=$?
   # NF2: Zipline 1.28.0 compiles QuickJS 2021 bytecode (version 1), the default engine, which no key names.
   engine="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("metadata",{}).get("keliver.engine","none"))' "$MANIFEST" 2>/dev/null)"
   [ "$rc" = 0 ] && [ "$engine" = none ] && ! grep -q 'for engine' "$DISP/build-seq.log" \

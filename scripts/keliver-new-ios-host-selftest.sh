@@ -197,6 +197,15 @@ grep -q '^internal const val BACKUP_GUEST_DATABASE: Boolean = false$' "$K/HostCo
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt" ] \
   && ok "the guest's database is kept out of backups unless BACKUP_GUEST_DATABASE says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
+# The guest's SQL stays in that database: checked before a statement runs, and a batch before its transaction; SQLite's own limit beside it.
+SQLK="$H/src/commonMain/kotlin/com/example/demo/host/GuestSql.kt"
+grep -A3 '^  override suspend fun execute(' "$K/IosSqlHost.kt" | grepq -q '^      checkGuestSql(sql)$' \
+  && grep -A3 '^  override suspend fun executeBatch(' "$K/IosSqlHost.kt" | grepq -q '^      statements.forEach { checkGuestSql(it.sql) }' \
+  && grep -q 'sqlite3_limit(out.value, SQLITE_LIMIT_ATTACHED, 0)$' "$K/IosSqlHost.kt" \
+  && cmp -s "$SQLK" <(sed 's/@@PACKAGE@@/com.example.demo.host/' "$ROOT/scripts/templates/production-host/src/main/kotlin/GuestSql.kt") \
+  && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/GuestSqlTest.kt" ] \
+  && ok "the guest's SQL is held to its own database, alone and in a batch, by the Android host's check; its tests are scaffolded" \
+  || bad "the guest's SQL is not held to its own database"
 # A release log names a guest's exception, never its text; a refused bundle's category; and no URL or server's answer.
 grep -q '^private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")$' "$K/MainViewController.kt" \
   && grep -q 'log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
@@ -777,7 +786,7 @@ if [ "$BUILD" = 1 ]; then
     [ "$rc" = 0 ] && [ "${n:-0}" -ge 2 ] && ok "NF4: the prefetch's race tests pass on the simulator ($n, 1,000 runs each: never two sends)" \
       || bad "NF4: the prefetch's race tests failed (rc=$rc, ${n:-no} passed)"
     n="$(cat "$H"/build/test-results/iosSimulatorArm64Test/TEST-*IosSqlHostTest.xml 2>/dev/null | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)".*failures="0" errors="0".*/\1/p' | head -1)"
-    [ "$rc" = 0 ] && [ "${n:-0}" -ge 12 ] && ok "the guest database's simulator tests pass ($n: its move, stopped after every step, keeps the last commit)" \
+    [ "$rc" = 0 ] && [ "${n:-0}" -ge 13 ] && ok "the guest database's simulator tests pass ($n: its move, stopped after every step, keeps the last commit; the app's other databases are not opened)" \
       || bad "the guest database's simulator tests failed (rc=$rc, ${n:-no} passed)"
     # A release framework refuses http:// — the check exists, fails here, and is wired to every release link.
     ( cd "$APP" && ./gradlew --console=plain -p host-ios checkReleaseUrls > "$DISP/release-urls.log" 2>&1 ); rc=$?
@@ -985,6 +994,56 @@ grep -qx 'internal const val PAD_ROOT: Boolean = false' "$IH/HostConfig.kt" \
   && grep -q 'if (safeArea || HOST_SCREENS_KEEP_CLEAR)' "$IH/MainViewController.kt" \
   && ok "edge to edge: an app on 0.5.0 gets an iOS host with no root padding, the PAD_ROOT switch and padded host screens" \
   || bad "edge to edge: the generated iOS host of an app on 0.5.0"
+# The lowest sequence starts at 1 on this line, and a release framework at 0 needs the opt-out; the 0.4 host is as it was.
+grep -qx 'internal const val MIN_SEQUENCE: Long = 1L' "$IH/HostConfig.kt" && grep -qx 'internal const val ALLOW_ANY_SEQUENCE: Boolean = false' "$IH/HostConfig.kt" \
+  && grep -q "if (!lowest && !anySequence) {" "$HF" && ! grep -rq 'ALLOW_ANY_SEQUENCE' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
+  && ok "lowest sequence: the iOS host of an app on 0.5.0 starts at 1 and its release framework refuses 0 without ALLOW_ANY_SEQUENCE" \
+  || bad "lowest sequence: the generated iOS host of an app on 0.5.0"
+# The app's own name (keliver.app): rootProject.name here, as keliver.portal.json sets no appName; the 0.4 host carries none.
+PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APPF/settings.gradle")"
+[ -n "$PROJECT" ] && grep -qx "internal const val APP_NAME: String = \"$PROJECT\"" "$IH/HostConfig.kt" \
+  && grep -q 'app = APP_NAME.ifEmpty { null }' "$IH/MainViewController.kt" && grep -q "def appName = configValue('APP_NAME')" "$HF" \
+  && ! grep -rqw 'APP_NAME\|def appName' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
+  && ok "signed app: the iOS host of an app on 0.5.0 carries its name ($PROJECT) and checks it; the 0.4 host is as it was" \
+  || bad "signed app: the generated iOS host of an app on 0.5.0 (project '$PROJECT')"
+# bundles/latest names no manifest hash: only a debug binary asks it. The 0.4 host is as it was.
+latest="$(grep -A9 'status == 404' "$IH/MainViewController.kt")"
+stop="$(grep -n 'if (!debugBinary) {' <<< "$latest" | cut -d: -f1)"; none="$(grep -n 'return@runCatching null' <<< "$latest" | cut -d: -f1)"
+asks="$(grep -n 'return@runCatching legacyLatest(' <<< "$latest" | cut -d: -f1)"
+[ -n "$stop" ] && [ -n "$none" ] && [ -n "$asks" ] && [ "$stop" -lt "$none" ] && [ "$none" -lt "$asks" ] && grep -q 'Publish with keliver-publish' <<< "$latest" \
+  && grep -A3 'status == 404' "$K/MainViewController.kt" | grepq -q 'return@runCatching legacyLatest(' \
+  && ok "no index: the iOS host of an app on 0.5.0 asks bundles/latest in a debug binary only; the 0.4 host is as it was" \
+  || bad "no index: the generated iOS host of an app on 0.5.0: $latest"
+if [ "$BUILD" = 1 ]; then
+  # By Gradle: the host's own check block, in a build with nothing else in it.
+  SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
+  { echo "def hostConfig = file('HostConfig.kt')"; echo "def checkHostConfig = tasks.register('checkHostConfig')"
+    sed -n "/^def sayMinSequence = /,/^}/p" "$HF"; } > "$SEQ/build.gradle"
+  say_sequence() { # <minimum> <any>
+    sed -e "s/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = $1L/" -e "s/ ALLOW_ANY_SEQUENCE: Boolean = false/ ALLOW_ANY_SEQUENCE: Boolean = $2/" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+    ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
+  }
+  say_sequence 1 false; one=$?; grep -q 'warning: MIN_SEQUENCE is still 1' "$DISP/say-sequence.log" || one=warning
+  say_sequence 42 false; more=$?; ! grep -q 'warning:' "$DISP/say-sequence.log" || more=warning
+  say_sequence 0 false; none=$?; grep -q 'Write `internal const val MIN_SEQUENCE: Long = 1L`' "$DISP/say-sequence.log" || none=message
+  say_sequence 0 true; any=$?; grep -q 'warning: MIN_SEQUENCE is 0' "$DISP/say-sequence.log" || any=warning
+  [ "$one $more $none $any" = "0 0 1 0" ] \
+    && ok "lowest sequence, run: 1 builds and warns, 42 builds, 0 fails, 0 with ALLOW_ANY_SEQUENCE builds and warns" \
+    || bad "lowest sequence, run: 1: $one, 42: $more, 0: $none, opt-out: $any"
+  say_policy() { # <API base>
+    sed -e 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 42L/' -e "s|\\(const val API_BASE_URL: String = \\)\"[^\"]*\"|\\1\"$1\"|" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+    ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
+  }
+  say_policy https://api.example.com/v1; api=$?
+  grep -qF 'note: without a requestPolicy (Keliver.shared) a guest may call every path under https://api.example.com/v1' "$DISP/say-sequence.log" || api=note
+  say_policy ''; noapi=$?; ! grep -q 'requestPolicy' "$DISP/say-sequence.log" || noapi=note
+  [ "$api $noapi" = "0 0" ] && ok "request policy, run: a release build with an API base says what a guest may call without one; with none it says nothing" \
+    || bad "request policy, run: with an API base: $api, without: $noapi"
+fi
+grep -q 'note: without a requestPolicy (Keliver.shared)' "$HF" && ! grep -q 'without a requestPolicy' "$H/build.gradle" \
+  && ok "request policy: the 0.5 iOS host says it in a release build; the 0.4 host is as it was" || bad "request policy: the iOS hosts' release builds"
+grep -q 'session: NSURLSession = bundleSession' "$IH/IosHttp.kt" && ! grep -q 'NSURLSession.sharedSession' "$IH/IosHttp.kt" \
+  && ok "bundle downloads: a session of their own, not the app's shared one" || bad "bundle downloads: IosHttp.kt uses the app's shared session"
 APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"

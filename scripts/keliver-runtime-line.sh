@@ -60,6 +60,13 @@
 #   keliver_compose_groups_write <keliver.portal.json>
 # (after keliver_compose_groups_check said `write`) sets composeGroups in the file (indent 2, key order
 # kept), through a temporary file and a rename. Returns 1 when it cannot.
+#
+#   keliver_app_name <app root>
+# prints the app's own name, as its bundles are signed for it (keliver.app) and its 0.5 hosts check it:
+# "appName" in keliver.portal.json, where keliver-new-publish-target.sh writes it once, so that renaming the
+# Gradle project later changes neither; without one, rootProject.name, which is what would be written there.
+# Prints nothing when that is no name of this form (letters, digits, '.', '_' and '-', at most 64, a letter or
+# digit first). Returns 1, printing the value, for an appName that is not.
 
 # The toolchain of each line: one row per key, one column per line, the lines named in the LINE row
 # (oldest first; KELIVER_LINES is read from it). A line is a <major>.<minor>, and every Keliver
@@ -267,5 +274,24 @@ keliver_version_at_least() {
     [ "$h" -gt "$w" ] && return 0
     [ "$h" -lt "$w" ] && return 1
   done
+  return 0
+}
+
+keliver_app_name() {
+  local app="${1:-}" name="" f re='^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+  name="$(python3 -c 'import json, sys
+v = json.load(open(sys.argv[1], encoding="utf-8")).get("appName")
+print("" if v is None else v if isinstance(v, str) and v else json.dumps(v) + " (no text)")' "$app/keliver.portal.json" 2>/dev/null || true)"
+  if [ -n "$name" ]; then
+    printf '%s\n' "$name"
+    [[ "$name" =~ $re ]] || return 1
+    return 0
+  fi
+  for f in "$app/settings.gradle" "$app/settings.gradle.kts"; do
+    [ -f "$f" ] || continue
+    name="$( { sed -n "s/^[[:space:]]*rootProject\.name[[:space:]]*=[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$f" || true; } | head -1)"
+    [ -n "$name" ] && break
+  done
+  if [[ "$name" =~ $re ]]; then printf '%s\n' "$name"; fi
   return 0
 }

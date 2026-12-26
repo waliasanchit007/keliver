@@ -538,6 +538,15 @@ class BundleIndexTest {
       File("../scripts/templates/production-host/src/test/kotlin/ScreenCloseTest.kt").readText(),
       File("../scripts/templates/ios-host/src/jvmTest/kotlin/ScreenCloseTest.kt").readText(),
     )
+    // What the guest's SQL may not do, and its tests, the same on both.
+    assertEquals(
+      File("../scripts/templates/production-host/src/main/kotlin/GuestSql.kt").readText(),
+      File("../scripts/templates/ios-host/src/commonMain/kotlin/GuestSql.kt").readText(),
+    )
+    assertEquals(
+      File("../scripts/templates/production-host/src/test/kotlin/GuestSqlTest.kt").readText(),
+      File("../scripts/templates/ios-host/src/jvmTest/kotlin/GuestSqlTest.kt").readText(),
+    )
     // A held app's calls out (HostHttp, the bridges' context), the same on both.
     assertEquals(
       File("../scripts/templates/production-host/src/main/kotlin/CallGates.kt").readText(),

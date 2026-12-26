@@ -18,6 +18,8 @@
 #   1. keliver.portal.json: "publishTask": ":compileProductionExecutableKotlinJsZipline"
 #                           "publishOutput": "build/zipline/Production"
 #      (--development: the Development pair instead, unminified, for debugging)
+#      and, when it writes them, "appName": rootProject.name, unless it is set: the
+#      name every bundle is signed for and a 0.5 host checks (keliver.app)
 #   2. build.gradle: a signing block appended at the END. It signs the
 #      compiled manifest with keys/ed25519.priv of the store
 #      keliver-store-path.sh resolves for this app, in the Gradle process, after
@@ -59,7 +61,7 @@ HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    -h|--help) sed -n '2,49p' "$SELF"; exit 0 ;;
+    -h|--help) sed -n '2,51p' "$SELF"; exit 0 ;;
     --development) VARIANT=development ;;
     *)         echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -94,6 +96,16 @@ trap 'rm -rf "$STAGE"' EXIT
 cat > "$STAGE/plan.py" <<'PY'
 import json, os, re, shutil, sys
 app, block_path, stage, task, output, legacy_dir, explicit = sys.argv[1:8]
+# The app's name when keliver.portal.json sets no appName yet: rootProject.name, read as
+# keliver_app_name (keliver-runtime-line.sh) reads it, so a host scaffolded earlier carries the same.
+project = ''
+for name in ('settings.gradle', 'settings.gradle.kts'):
+    path = os.path.join(app, name)
+    m = re.search(r"""(?m)^[ \t]*rootProject\.name[ \t]*=[ \t]*['"]([^'"]*)['"]""",
+                  open(path, encoding='utf-8').read()) if os.path.isfile(path) else None
+    if m and m.group(1):
+        project = m.group(1)
+        break
 KNOWN = {
     (':compileProductionExecutableKotlinJsZipline', 'build/zipline/Production'),
     (':compileDevelopmentExecutableKotlinJsZipline', 'build/zipline/Development'),
@@ -188,11 +200,20 @@ for key, want in (('publishTask', task), ('publishOutput', output)):
         fail(f'keliver.portal.json already sets "{key}": "{have}". This writes "{want}"; '
              f"remove yours first if that is what you want.{hint}")
 
+name_ok = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}').fullmatch
+if cfg.get('appName') is not None and not (isinstance(cfg['appName'], str) and name_ok(cfg['appName'])):
+    fail(f'keliver.portal.json sets "appName": {json.dumps(cfg["appName"])}, which must be letters, digits, ".", "_" and "-" '
+         '(a letter or digit first, at most 64).')
+
 changes = []
 if cfg.get('publishTask') != task or cfg.get('publishOutput') != output:
     cfg['publishTask'] = task
     cfg['publishOutput'] = output
+    if cfg.get('appName') is None and name_ok(project):
+        cfg['appName'] = project
     changes.append('keliver.portal.json')
+with open(os.path.join(stage, 'appname'), 'w', encoding='utf-8') as f:
+    f.write((cfg.get('appName') or '') + '\n')
 with open(os.path.join(stage, 'keliver.portal.json'), 'w', encoding='utf-8') as f:
     f.write(json.dumps(cfg, indent=2, ensure_ascii=False) + '\n')
 
@@ -220,7 +241,12 @@ esac
 # upgrade swaps the signing block only and never reads them.
 if [ -z "$UPGRADED" ]; then
   read -r PUBLISH_TASK PUBLISH_OUTPUT < "$STAGE/variant" || fail "validation wrote no publish settings."
+  read -r APP_NAME < "$STAGE/appname" || fail "validation wrote no app name."
 fi
+say_no_app_name() {
+  echo "    note: keliver.portal.json sets no \"appName\", so bundles do not say which app they are for."
+  echo "    To say it, add \"appName\": \"<rootProject.name of settings.gradle>\" (docs/DEVICE_HOST.md, The signed app)."
+}
 
 # MS4-32 R1 (design §33.1, KNOWN_BUGS U50): from Keliver 0.5.0 the guest applies dev.keliver.compose-manifest, which
 # writes the generated groups' levels (keliver.compose) into the manifest the signing block signs, and an app with
@@ -320,6 +346,7 @@ done
 if [ -n "$UPGRADED" ] && [ "$UPGRADED" != signing-0.3.6.gradle ]; then
   echo "==> the signing block in $APP/build.gradle (${UPGRADED%.gradle}) was replaced by the current one"
   echo "    Nothing else was changed. The next /publish builds with the new block (no restart needed)."
+  grep -q '"appName"' "$APP/keliver.portal.json" || say_no_app_name
   exit 0
 fi
 if [ -n "$UPGRADED" ]; then
@@ -332,11 +359,17 @@ if [ -n "$UPGRADED" ]; then
   echo "    (keep $APP/.gradle/keliver-store-path: it binds this app to its store)."
   echo "    If other local users, CI logs or a cached .gradle/ could have read the key,"
   echo "    treat it as exposed. The next /publish builds with the new block (no restart needed)."
+  grep -q '"appName"' "$APP/keliver.portal.json" || say_no_app_name
   exit 0
 fi
 echo "==> publishing wired for $APP"
 echo "    keliver.portal.json  publishTask $PUBLISH_TASK, publishOutput $PUBLISH_OUTPUT"
 echo "    build.gradle         signing block appended"
+if [ -n "$APP_NAME" ]; then
+  echo "    app name             $APP_NAME (appName: signed into every bundle; keep it once an app is installed)"
+else
+  say_no_app_name
+fi
 echo
 echo "Next:"
 RELAY_PORT="$(python3 -c 'import json,sys;p=json.load(open(sys.argv[1])).get("port",8077);print(p if isinstance(p,int) and not isinstance(p,bool) else 8077)' "$APP/keliver.portal.json" 2>/dev/null || echo 8077)"

@@ -192,8 +192,8 @@ To change one, read the old name too and move what is there, as the database and
 | `keliver-frames`, files `*.klvf` that begin with `KLVF` and a version byte (1) | saved first frames: Android `noBackupFilesDir`, iOS `Library/Caches` | one start without a frame; another format raises the version |
 | `keliver-state 1`, under the key `dev.keliver.guestState` | the guest's state in the activity's saved state | what a screen had saved; another format raises the number |
 | `bundles/index.json`, `bundles/latest`, `bundles/events` | what a host asks its bundle server for | every server already set up |
-| `keliver.sequence`, `keliver.channel`, `keliver.requires`, `keliver.engine`, `keliver.bridges`, `keliver.compose` | a manifest's signed metadata | the check each one is for |
-| `sequence`, `channel`, `bridges`, `engine`, `compose` | the items of `keliver.requires`: the checks a host says it makes | every bundle that requires the item: the hosts refuse it |
+| `keliver.sequence`, `keliver.channel`, `keliver.requires`, `keliver.engine`, `keliver.bridges`, `keliver.compose`, `keliver.app` | a manifest's signed metadata | the check each one is for |
+| `sequence`, `channel`, `bridges`, `engine`, `compose`, `app` | the items of `keliver.requires`: the checks a host says it makes | every bundle that requires the item: the hosts refuse it |
 | `keliver-ed25519-<16 hex>` (the public key's first digits), `portal-ed25519` (always last) | the signatures of a manifest, each found by its key's name ([`KEY_ROTATION.md`](KEY_ROTATION.md)) | every new bundle: installed hosts refuse it |
 | `format`, `entries`, `startPolicy`; of an entry `sequence`, `channel`, `constraints`, `widgetVersion`, `capabilities`, `manifest`, `manifestSha256` | the fields of `index.json` that a host reads | every new bundle: installed hosts find none (`startPolicy`: the release owner's override) |
 | `rollout`, `minHostVersion`, `maxHostVersion`, `bridges` (`min`, `shape`), `engine`, `compose`, `requires` | an entry's `constraints` | the entry: a host skips one with a constraint it does not know |

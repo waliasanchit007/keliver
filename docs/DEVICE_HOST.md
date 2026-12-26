@@ -116,7 +116,10 @@ from then on:
   the file `keliver-publish` writes, so any static server or CDN works; the
   relay serves it too. Only when the index is a 404 — a relay from tools 0.3.7
   or earlier — does the host ask the relay's
-  `GET /bundles/latest?widgetVersion=&caps=` instead. (Hosts scaffolded before
+  `GET /bundles/latest?widgetVersion=&caps=` instead, and on the 0.5 line only a
+  debug build does: that answer names no hash for the manifest, so any other build
+  logs that `bundles/index.json` is missing and loads nothing from that server
+  (a cached bundle still starts). (Hosts scaffolded before
   this change know only `/bundles/latest`, so they need the relay.) Optionally, `--api-base-url`, which gives guests the
   `HostHttp` capability over real HTTP, confined to that base (no `..`, no
   redirects, no guest `Host` header). Both live in
@@ -629,7 +632,7 @@ that opens (on Android also by a screen that comes back to the front).
 - **Reasons**, a fixed set: `sha256-mismatch`, `below-floor`, `set-aside`
   (WS6), `bridge-missing` and `bridge-shape` (B4, below), `bridge-bind` (B5,
   below), `compose-missing` and `compose-legacy` (the 0.5 line's generated API), `engine`,
-  `too-large`, `malformed`, `channel` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
+  `too-large`, `malformed`, `channel`, `app` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
   `screen-failed`), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. A relay older than the host refuses an
@@ -722,7 +725,9 @@ together, counted after decompression and refused while they arrive (`MAX_MANIFE
 16 MiB of memory, or 32 MiB for the moment in which finished files are copied. A download past any
 of these fails the load, so the host falls back to the last good bundle like after any failed
 download (reported as `too-large` or `network`). `keliver-publish` and the relay refuse to publish a
-bundle over those sizes.
+bundle over those sizes. The downloads share no cookies, credentials or disk cache with the rest of
+your app: on iOS they have a session of their own (`bundleSession` in `IosHttp.kt`), and on Android the
+host's OkHttp client has none of the three.
 An index or a manifest nested deeper than 64 levels (`MAX_JSON_DEPTH`; theirs take 5) is refused
 before it is parsed (`malformed`): the parser may recurse once per level, and an app that ran out of
 stack there would end at every start.
@@ -760,17 +765,26 @@ runs at all: `keliver.minSequence` (Android, `gradle.properties` or
 `keliver.properties`; `KeliverConfig.minSequence` in code) and `MIN_SEQUENCE`
 (iOS, `HostConfig.kt`). **Set it before each store release**, to the newest
 sequence every host may take (`bundles/index.json`: an entry on `stable` with no
-rollout). It is 0, no minimum, until you do. It holds everywhere, crash
+rollout). It holds everywhere, crash
 rollback's own copy included; an app updated past what it has cached starts from
 the network. It is refused as `rollback refused: …` and reported as `below-floor`.
 A minimum above every published sequence shows no bundle, so never set one ahead.
-Every non-debug build prints the sequence it runs bundles from and warns at 0,
+Every non-debug build prints the sequence it runs bundles from,
 and a misspelled `keliver.minSequence` fails the build.
 A debug build has no minimum (a development relay numbers its bundles from 1), so
 try yours in a release build.
 
-**Not protected:** an install of a build with no minimum whose floor is still 0
-accepts any bundle your key signed.
+A host scaffolded for Keliver 0.5 starts at 1: a bundle with no signed sequence is
+refused from your first release on (`keliver-publish` and the relay's publish always
+sign one). Its non-debug build warns while the minimum is still 1, and **fails** at 0
+or empty, saying what to write. To allow any bundle all the same, for bundles
+with no sequence, or because your code sets `KeliverConfig.minSequence` itself (the build
+cannot see that), write `keliver.allowAnySequence=true` (Android, beside
+`keliver.minSequence`) or `ALLOW_ANY_SEQUENCE = true` (iOS, `HostConfig.kt`); the
+build then only warns. A host for Keliver 0.4 starts at 0, no minimum, and warns.
+
+**Not protected:** at 1, a new install runs any bundle your key signed with a sequence;
+with no minimum, any bundle your key signed.
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest
@@ -945,11 +959,28 @@ publish what you mean to promote with `--channel beta --signed-channels beta,sta
 or, if you did not, `--republish <version> --channel stable` signs the same code again.
 Signing for both also lets the server offer it to everyone before you promote it.
 
+**The signed app** (hosts scaffolded for Keliver 0.5.0 and later). One signing key may
+serve two of your apps, so the manifest also names the app it is for: `keliver.app`,
+the `appName` of `keliver.portal.json`. `keliver-new-publish-target.sh` writes that
+setting once, from `rootProject.name`, and the signing block signs it into every
+compile; both host scaffolders copy it into the host (`keliver.appName` on Android,
+`APP_NAME` in `HostConfig.kt`; `rootProject.name` while no `appName` is set). A host
+refuses a bundle that names another app, on the network and from its cache (`app
+refused: …`, reported as `app`).
+- **Keep `appName` once an app is installed**, also when you rename the Gradle
+  project: installed hosts refuse every bundle signed under another name.
+- Two apps with the same `appName` are not told apart: give each its own.
+- A bundle that names no app runs as before (an older signing block, or no
+  `appName`), and so does any bundle on a host that knows no name (an empty
+  setting, the 0.4 line). To refuse those pairs too, add `app` to
+  `keliver.requires` (below): then the bundle must name an app and the host must know its own.
+- `--republish` and `--promote` keep the name the bundle was signed with.
+
 **What a bundle requires of its host.** `keliver.requires`, also signed, lists names
 of checks a host must know: a host refuses a bundle that names one it does not
 (`requires refused: …`, reported as `requires`), so a check added after your app
 shipped is never silently skipped by the installs that lack it. This host knows the
-fields it enforces, `sequence`, `channel`, `bridges`, `engine` and `compose`; the
+fields it enforces, `sequence`, `channel`, `bridges`, `engine`, `compose` and `app`; the
 signing block writes `channel`. To require something your own host kit adds, put
 the name in the guest's build (`zipline { metadata.put('keliver.requires', '<name>') }`)
 and in `HOST_REQUIREMENTS` (`BundleIndex.kt`, both hosts). The publisher copies any
@@ -1776,6 +1807,15 @@ crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and
   bytes as for the rest. A prefetched answer (`KeliverPrefetch`) is text, so a level 2 request never takes one.
 - **The name** is `HOST_HTTP_SERVICE` (`"HostHttp"`, `dev.keliver.http`) in the hosts, in guests and in your own host.
 
+### The guest's SQL
+
+A guest gets one database, its own, and opens no other file. Both hosts (Android and iOS, embedded ones too) refuse, before anything
+runs, a statement that is `ATTACH`, `DETACH` or `VACUUM` (`VACUUM INTO` too), and the pragmas `temp_store_directory`,
+`data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`. A batch with such a statement runs none of its
+statements. The call fails with a message that begins with `HostSqlDriver refused:` and says what to do instead. Tables, columns and
+texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
+The check is `GuestSql.kt`, the same file in both hosts.
+
 ### Storage for guests (the 0.5 line's hosts)
 
 The 0.5 line's hosts also bind `HostStorage` (`keliver-storage`), under `HOST_STORAGE_SERVICE` (`"storage"`), and declare
@@ -2029,7 +2069,8 @@ signed channel and requirements are held to as there.
 
 **The guest's database** (`HostSqlDriver`) is in Application Support, in a directory
 excluded from iCloud and computer backups; `BACKUP_GUEST_DATABASE = true` in
-`HostConfig.kt` puts it where the app's backups reach (§4, "Backups").
+`HostConfig.kt` puts it where the app's backups reach (§4, "Backups"). The guest's SQL
+stays in it, as on Android (§2, "The guest's SQL").
 
 **Crash rollback** is as on Android (§2, "Crash rollback"), with
 `CRASH_THRESHOLD` and `CRASH_WINDOW_MILLIS` in `HostConfig.kt` and its ledger in
@@ -2171,7 +2212,9 @@ for byte):
   text: look for "HostHttp refused: " in it (the reference app's
   `device/Main.kt` does, for X11).
   Without a policy every path under the API base is allowed, as before: an
-  app embedding Keliver screens should set one. Redirects are never followed
+  app embedding Keliver screens should set one. (On the 0.5 line a release
+  build with an API base prints a note about it, set or not: the policy is
+  code, which the build does not see.) Redirects are never followed
   and the method-override and path-override headers (`X-HTTP-Method-Override`,
   `X-Original-URL` and kin) are dropped either way (the path-override ones from
   0.3.15). From 0.3.15 the URL is also checked again after your client's
@@ -2291,7 +2334,13 @@ for byte):
   other place, or one from before you changed the switch, is moved at the next start.
   If both places have one, the host uses the one for the switch, keeps the other as it
   is, and logs that once per start.
-  The Android standalone host sets `allowBackup="false"`; a library can't, so if your
+  The Android standalone host sets `allowBackup="false"`, and on the 0.5 line names data
+  extraction rules (`src/main/res/xml/keliver_transfer.xml`), because from Android 12 on
+  `allowBackup` does not stop a move from phone to phone: the host's preferences stay
+  behind, and the guest's database with them unless `keliver.backupGuestDatabase=true`.
+  Your own files still move; add an `<exclude>` for any that must not. Its activity also
+  has an empty `taskAffinity`, so no other app's activity is placed in your app's task.
+  A library can't set these, so if your
   app allows backups, also exclude the host's shared preferences (`keliver-host.xml`:
   the floor and the install id) with `dataExtractionRules` and
   `fullBackupContent`, or a restored device starts with another device's floor
@@ -2379,7 +2428,7 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   dropped, and from tools 0.3.16 the path-override ones
   (`X-Original-URL` and kin) too. Not restricted: the query string and other
   headers. Without a policy every path under the API base is allowed, as
-  before. It is pure Kotlin, so its tests run on the JVM:
+  before, so set one; a 0.5 release build with an API base prints a note about it, set or not. It is pure Kotlin, so its tests run on the JVM:
   `./gradlew -p host-ios jvmTest`.
 - **`requestHeaders`** (B2, from tools 0.3.16): your app's
   credentials for guests' HostHttp requests, in place of Android's own
