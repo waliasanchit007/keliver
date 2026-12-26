@@ -349,9 +349,9 @@ class BundleAudienceTest {
       f.writeText(signer.sign(ZiplineManifest.decodeJson(next.toString())).encodeJson())
       0
     }
-    refused("differs from the original's") { republishStatic(site, 1, publicHex, resign = resign("bank")) }
-    refused("differs from the original's") { republishStatic(site, 1, publicHex, resign = resign(null)) }
-    assertEquals(2L, republishStatic(site, 1, publicHex, resign = resign("shop")).sequence)
+    refused("differs from the original's") { republishStatic(site, 1, 1, publicHex, resign = resign("bank")) }
+    refused("differs from the original's") { republishStatic(site, 1, 1, publicHex, resign = resign(null)) }
+    assertEquals(2L, republishStatic(site, 1, 1, publicHex, resign = resign("shop")).sequence)
     // Every host that reads the requirement makes the check, so the entry does not repeat it: an older host skips a constraint it does not know.
     assertTrue(entries().none { "constraints" in it }, entries().toString())
   }
