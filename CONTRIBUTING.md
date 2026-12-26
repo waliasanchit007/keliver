@@ -85,9 +85,11 @@ other. [RELEASING.md](./RELEASING.md) has the canonical steps.
    `./gradlew publishToMavenLocal -PkeliverVersion=X.Y.Z -DRELEASE_SIGNING_ENABLED=false`
    and `apiCheck`.
 3. Tag `vX.Y.Z` and push the tag.
-4. `GH_REPO=waliasanchit007/keliver gh workflow run publish-maven-central.yml -f ref=vX.Y.Z`
-   (it refuses a tag that does not match `KELIVER_VERSION`). A `v*` tag also
-   fires `publish.yml`.
+4. `GH_REPO=waliasanchit007/keliver gh workflow run publish-maven-central.yml -f ref=vX.Y.Z -f confirm_version=X.Y.Z`
+   (it refuses a tag that is not on main or does not match `KELIVER_VERSION`).
+   The upload is held for review: compare it and press Publish
+   ([`docs/MAVEN_CENTRAL_SETUP.md`](./docs/MAVEN_CENTRAL_SETUP.md), Step 4b). A
+   `v*` tag also fires `publish.yml`.
 
 **Tools bundle** (`keliver-portal-tools-X.Y.Z.zip`, a GitHub release asset):
 
