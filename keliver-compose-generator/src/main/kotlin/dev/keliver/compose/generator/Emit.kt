@@ -1797,6 +1797,8 @@ class Emitter(
       revealsClicks && n == "navigationIcon" && topBarClass.matches(cls) -> "RevealNavigationIcon { $plain }"
       // Inside the slot, so newer than the widget's own back handler, as the content's handlers are in Compose (U90).
       n == "content" && hasContentBack(p) -> "ContentBack(p_windowBack) { $plain }"
+      // The box is no window, but Compose opens its tooltip in a popup: a shared element in it must know.
+      n == "tooltip" && p.called.any { it.param.type.fq == TypeMap.TOOLTIP_STATE } -> "InItsOwnWindow { $plain }"
       else -> plain
     }
     val lambda = when (c.slotArg) {
