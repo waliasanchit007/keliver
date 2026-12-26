@@ -192,3 +192,4 @@ Changes since:
   `GuestSqlTest.kt` (the Android library module carries none) and, on iOS, `IosSqlHostTest.kt`. A 0.4.x app's host gets it because
   the host Kotlin is one source for every line. Rewritten with `--write-manifests`.
 - All four, deliberately (the same hardening): `BundleIndex.kt`, the same file on both hosts, knows the signed `keliver.app` and the `app` item of `keliver.requires`, and `KeliverHost.kt` and `MainViewController.kt` name the refusal. A 0.4.x host carries no name of its own, so it takes every bundle it took before; one that requires `app` it refuses, as it did. Rewritten with `--write-manifests`.
+- `ios.sha256` and `ios-embed.sha256`, deliberately (the same hardening): bundle downloads have a URL session of their own (`IosHttp.kt`), which keeps no cookies, credentials or cache and uses none of the app's; the limits and deadlines are as they were. Test: `BundleDownloadTest.kt`. Rewritten with `--write-manifests`.

@@ -14,6 +14,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okio.ByteString.Companion.encodeUtf8
 import okio.IOException
+import platform.Foundation.NSHTTPCookie
+import platform.Foundation.NSHTTPCookieDomain
+import platform.Foundation.NSHTTPCookieName
+import platform.Foundation.NSHTTPCookiePath
+import platform.Foundation.NSHTTPCookieStorage
+import platform.Foundation.NSHTTPCookieValue
 
 /**
  * The bundle server decides what Zipline's downloads receive, and Zipline checks a file only once all
@@ -82,6 +88,29 @@ class BundleDownloadTest {
     server.respond = { "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" }
     val e = assertFailsWith<IOException> { runBlocking { client(1024).download(url, emptyList()) } }
     assertTrue("HTTP 404" in e.message!!, e.message)
+  }
+
+  /** A download sends none of the app's cookies, keeps none of the server's, and answers nothing from a disk cache. */
+  @Test
+  fun aDownloadSharesNoCookieAndNoCacheWithTheApp() {
+    val app = NSHTTPCookieStorage.sharedHTTPCookieStorage
+    val cookie = NSHTTPCookie.cookieWithProperties(
+      mapOf(NSHTTPCookieName to "app", NSHTTPCookieValue to "session", NSHTTPCookieDomain to "127.0.0.1", NSHTTPCookiePath to "/"),
+    )!!
+    app.setCookie(cookie)
+    fun kept() = app.cookies.orEmpty().map { (it as NSHTTPCookie).name }
+    assertTrue("app" in kept())
+    try {
+      server.respond = {
+        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\nCache-Control: public, max-age=600\r\nSet-Cookie: server=1; Path=/\r\n\r\nok"
+      }
+      repeat(2) { assertEquals("ok", runBlocking { NSURLSessionZiplineHttpClient().download(url, emptyList()) }.utf8()) }
+      assertEquals(2, server.requests.size, "the second answer came from a cache")
+      assertTrue(server.requests.none { "\ncookie:" in it.lowercase() }, "a cookie was sent: ${server.requests}")
+      assertTrue("server" !in kept(), "the server's cookie was kept: ${kept()}")
+    } finally {
+      app.deleteCookie(cookie)
+    }
   }
 
   /** The 0.4 line's parser calls itself once per level: parsed, these would end the test process. */
