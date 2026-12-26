@@ -159,13 +159,27 @@ class HostHttpLevelTest {
   @Test fun aBodyOverTheLimitIsNotSent() = runTest {
     val provider = Provider()
     val http = KeliverHttp(provider)
-    // Two bytes each in UTF-8, so the limit is over at half as many characters.
-    val text = "\u00e9".repeat(HOST_HTTP_MAX_BODY_BYTES / 2)
+    val text = "x".repeat(HOST_HTTP_MAX_BODY_BYTES)
     http.requestRaw(HttpRequest("POST", "/a", body = text))
     val refused = assertFailsWith<HostHttpFailed> { http.requestRaw(HttpRequest("POST", "/a", body = text + "x")) }
     assertEquals(HostHttpFailureKind.TooLarge, refused.kind)
-    assertEquals("HostHttp tooLarge: the POST was not sent: the body is 10485761 bytes, over the limit of 10485760", refused.message)
+    assertEquals(
+      "HostHttp tooLarge: the POST was not sent: the body is at least 10485761 bytes, over the limit of 10485760",
+      refused.message,
+    )
     assertEquals(1, provider.received.size)
+  }
+
+  /** Two bytes each in UTF-8. Only encoding the text tells, which would hold the guest's screen, so the host is asked. */
+  @Test fun aTextThatOnlyItsEncodingTakesOverTheLimitIsRefusedByTheHost() = runTest {
+    val text = "\u00e9".repeat(HOST_HTTP_MAX_BODY_BYTES / 2)
+    val provider = Provider { request -> throw ZiplineException(request.servingRefusal()!!.stackTraceToString()) }
+    val refused = assertFailsWith<HostHttpFailed> {
+      KeliverHttp(provider).requestRaw(HttpRequest("POST", "/a", body = text + "x"))
+    }
+    assertEquals(HostHttpFailureKind.TooLarge, refused.kind)
+    assertEquals("HostHttp tooLarge: the body is 10485761 bytes, over the limit of 10485760", refused.message)
+    assertEquals(null, HttpRequest("POST", "/a", body = text).servingRefusal())
   }
 
   /** As Zipline does: a host's exception reaches the guest as the text of its stack trace. */
