@@ -295,20 +295,26 @@ refused "republishing a version the index has no entry for" "no entry for v9" \
   RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 9
 refused "republishing v1 checked against another key" "does not verify" \
   RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/foreign.pub" --republish 1
-[ ! -s "$APP/gradlew.calls" ] && ok "neither refusal ran a re-sign" || bad "a refused republish ran: $(cat "$APP/gradlew.calls")"
+refused "republishing v1 as another sequence than it was signed for" "v1 is signed for sequence 1, not 2" \
+  RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 --expect-sequence 2
+RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 --channel stable > "$WORK/ask.log" 2>&1; rc=$?
+[ "$rc" = 2 ] && grep -q "signed sequence  1" "$WORK/ask.log" && grep -q "mainFunction" "$WORK/ask.log" && grep -q "created  " "$WORK/ask.log" \
+  && grep -q -- "--republish 1 --expect-sequence 1" "$WORK/ask.log" && [ "$(snapshot "$SITE")" = "$BEFORE" ] \
+  && ok "--republish 1 without its sequence: shows what v1 holds and what to run, exit 2, nothing written" || { bad "--republish without --expect-sequence: exit $rc"; cat "$WORK/ask.log"; }
+[ ! -s "$APP/gradlew.calls" ] && ok "no refusal ran a re-sign" || bad "a refused republish ran: $(cat "$APP/gradlew.calls")"
 refused "a re-sign that signs the old sequence again" "signed for sequence 1, but this publish is sequence 4" \
-  RESIGN_FIXTURE="$WORK/fx/one-s1" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1
-FAIL_BUILD=1 RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 > "$WORK/r.log" 2>&1; rc=$?
+  RESIGN_FIXTURE="$WORK/fx/one-s1" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 --expect-sequence 1
+FAIL_BUILD=1 RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 --expect-sequence 1 > "$WORK/r.log" 2>&1; rc=$?
 [ "$rc" = 3 ] && grep -q "the re-sign failed" "$WORK/r.log" && grep -q "keliver-new-publish-target.sh" "$WORK/r.log" \
   && [ "$(snapshot "$SITE")" = "$BEFORE" ] && ok "a failed re-sign: exit 3, names the scaffolder upgrade, site byte-identical" \
   || { bad "a failed re-sign: exit $rc"; tail -3 "$WORK/r.log"; }
 : > "$APP/gradlew.calls"
 mv "$APP/gradlew" "$APP/gradlew.off"
-RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 > "$WORK/r.log" 2>&1; rc=$?
+RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 --expect-sequence 1 > "$WORK/r.log" 2>&1; rc=$?
 mv "$APP/gradlew.off" "$APP/gradlew"
 [ "$rc" = 3 ] && grep -q "could not run" "$WORK/r.log" && [ "$(snapshot "$SITE")" = "$BEFORE" ] \
   && ok "no ./gradlew to run the re-sign: exit 3 (a failed build, not an I/O error), site byte-identical" || bad "no gradlew: exit $rc"
-RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 > "$WORK/rp.log" 2>&1; rc=$?
+RESIGN_FIXTURE="$WORK/fx/one-s4" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub" --republish 1 --expect-sequence 1 > "$WORK/rp.log" 2>&1; rc=$?
 [ "$rc" = 0 ] && grep -q "republished v1 as v4 (sequence 4, channel stable)" "$WORK/rp.log" \
   && ok "v1 republished: $(grep -o 'republished v1 as v4 ([^)]*)' "$WORK/rp.log")" || { bad "republish: exit $rc"; cat "$WORK/rp.log"; }
 grep -qx "task=keliverResign -Pkeliver.sequence=4 -Pkeliver.signedChannels=stable toolsBin=$TOOLS/bin" "$APP/gradlew.calls" \
@@ -403,7 +409,10 @@ for o in $("$RELAY_HOME/bin/keliver-publish-jvm" --help 2>/dev/null | grep -oE -
 done
 [ "$n" -ge 15 ] && [ -z "$unknown" ] && ok "the wrapper knows all $n options of the JVM entry point" || bad "the wrapper does not know:$unknown (of $n options)"
 
-# 11. --skip-build --sign (docs/KEY_ROTATION.md, "Signing outside the build"): an unsigned output, a site
+"$PUBLISH" --help > "$WORK/h.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && ! grep -q '^[^#]' "$WORK/h.log" && grep -q "entry names may be left" "$WORK/h.log" && ok "--help prints the whole header and nothing else" || { bad "--help: exit $rc"; tail -2 "$WORK/h.log"; }
+
+# 11. --inspect, then --skip-build --sign (docs/KEY_ROTATION.md, "Signing outside the build"): an unsigned output, a site
 # and a throwaway key of its own. No build runs, and the output stays as the build left it.
 KEYS="$WORK/sign-key"; SIGNED="$WORK/signed-site"
 rm -rf "$KEYS" "$SIGNED" "$APP/build/zipline/Development"
@@ -411,15 +420,26 @@ cp -R "$WORK/fx/unsigned" "$APP/build/zipline/Development"
 "$PUBLISH" --new-signing-key "$KEYS" > "$WORK/k.log" 2>&1
 grep -q -- "--production-key $KEYS/ed25519.pub" "$WORK/k.log" && ok "--new-signing-key names the scaffolders' --production-key" || { bad "--new-signing-key"; cat "$WORK/k.log"; }
 BEFORE="$(snapshot "$APP/build")"; : > "$APP/gradlew.calls"
+MANIFEST="$(sha256 "$APP/build/zipline/Development/manifest.zipline.json" | cut -d' ' -f1)"
+"$PUBLISH" "$APP" --inspect > "$WORK/i.log" 2>&1; rc=$?
+APPROVED="$(sed -n 's/^--approved-manifest //p' "$WORK/i.log")"
+[ "$rc" = 0 ] && [ "$APPROVED" = "$MANIFEST" ] && grep -q "mainFunction" "$WORK/i.log" && grep -q "metadata keliver.requires  " "$WORK/i.log" \
+  && [ ! -s "$APP/gradlew.calls" ] && [ "$(snapshot "$APP/build")" = "$BEFORE" ] \
+  && ok "--inspect: the hashes and the metadata to approve, with no key and no --out" || { bad "--inspect: exit $rc"; cat "$WORK/i.log"; }
+KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --public-key-file "$KEYS/ed25519.pub" > "$WORK/s3.log" 2>&1; rc=$?
+[ "$rc" = 2 ] && grep -q -- "--sign needs --approved-manifest" "$WORK/s3.log" && [ ! -e "$SIGNED" ] && ok "--sign without the approved manifest: exit 2" || { bad "--sign without --approved-manifest: exit $rc"; cat "$WORK/s3.log"; }
+KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --approved-manifest "$(printf 'other' | shasum -a 256 | cut -d' ' -f1)" \
+  --public-key-file "$KEYS/ed25519.pub" > "$WORK/s4.log" 2>&1; rc=$?
+[ "$rc" = 4 ] && grep -q "was approved: this is not the build" "$WORK/s4.log" && [ ! -e "$SIGNED" ] && ok "--sign with another approved manifest: refused (exit 4)" || { bad "--sign with another approved manifest: exit $rc"; cat "$WORK/s4.log"; }
 "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --public-key-file "$KEYS/ed25519.pub" > "$WORK/s0.log" 2>&1; rc=$?
 [ "$rc" = 2 ] && grep -q KELIVER_SIGNING_KEY_FILE "$WORK/s0.log" && [ ! -e "$SIGNED" ] && ok "--sign without a signing key file: exit 2" || bad "--sign without a key: exit $rc"
-KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --public-key-file "$WORK/fx/one.pub" > "$WORK/s1.log" 2>&1; rc=$?
+KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --approved-manifest "$APPROVED" --public-key-file "$WORK/fx/one.pub" > "$WORK/s1.log" 2>&1; rc=$?
 [ "$rc" = 4 ] && grep -q "not in the public key file" "$WORK/s1.log" && [ ! -e "$SIGNED" ] && ok "--sign with a key the hosts do not trust: refused (exit 4)" || { bad "--sign with another key: exit $rc"; cat "$WORK/s1.log"; }
-KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --public-key-file "$KEYS/ed25519.pub" > "$WORK/s2.log" 2>&1; rc=$?
-[ "$rc" = 0 ] && [ -f "$SIGNED/bundles/v1/manifest.zipline.json" ] && grep -q "$(sha256 "$APP/build/zipline/Development/manifest.zipline.json" | cut -d' ' -f1)" "$WORK/s2.log" \
+KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --approved-manifest "$APPROVED" --public-key-file "$KEYS/ed25519.pub" > "$WORK/s2.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ -f "$SIGNED/bundles/v1/manifest.zipline.json" ] && grep -q "$MANIFEST" "$WORK/s2.log" && grep -q "metadata keliver.requires  " "$WORK/s2.log" \
   && [ ! -s "$APP/gradlew.calls" ] && [ "$(snapshot "$APP/build")" = "$BEFORE" ] \
   && ok "--skip-build --sign: signed and published, no build ran, the output unchanged" || { bad "--sign: exit $rc"; cat "$WORK/s2.log"; }
-if grep -qF -f "$KEYS/ed25519.priv" "$WORK/k.log" "$WORK/s1.log" "$WORK/s2.log"; then bad "the private key was printed"; else ok "the private key is in no output"; fi
+if grep -qF -f "$KEYS/ed25519.priv" "$WORK/k.log" "$WORK/i.log" "$WORK/s1.log" "$WORK/s2.log" "$WORK/s3.log" "$WORK/s4.log"; then bad "the private key was printed"; else ok "the private key is in no output"; fi
 
 echo "keliver-publish self-test: passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

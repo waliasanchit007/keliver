@@ -718,7 +718,12 @@ It ships in the tools bundle from **0.3.8** on, as `$KP/keliver-publish`
   before the build), with the entry to repair: restore `index.json` from your
   last publish, or set the entry back to the number the message gives, upload
   it, and publish again. The check needs the newest bundle's manifest (1 MiB at
-  most), which the download above already has.
+  most), which the download above already has. A version far above what your
+  publishes can have reached, in the index or as a `v<N>/`, is refused the same way.
+- **After restoring a server from a backup, compare the sequence.** If the index and the
+  newest `v<N>/` are both old, nothing in them says so: `keliver-publish` signs a sequence
+  your phones have already passed, and they ignore that release. The sequence it prints
+  must be above the one in the log of your last publish.
 - **`--init` only for the very first publish, run once by hand.** Never let CI
   add it, for instance because a download failed: that is exactly the case it
   exists to stop. A restarted sequence would also sit below every host's
@@ -734,8 +739,14 @@ they have run, so serving an older index, or an older `v<N>/` as newest, makes
 them show no bundle. To go back to v`<N>`'s code, republish it:
 
 ```bash
-KELIVER_SIGNING_KEY_FILE=... $KP/keliver-publish . --out site --republish 3 --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
+KELIVER_SIGNING_KEY_FILE=... $KP/keliver-publish . --out site --republish 3 --expect-sequence 3 --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
 ```
+
+`--expect-sequence` is the sequence `v3` was published as: the log of that publish
+says `published v3 (sequence 3, …)`. No signature covers a version number, so this is
+what ties the command to the code you mean; a bundle signed for another sequence is
+refused. Leave it out and the command shows what `v3/` holds (signed sequence, channel,
+app, when it was created) and the command to run, and publishes nothing.
 
 It copies `v3/`'s modules unchanged into the next `v<M>/` and has your app's
 `keliverResign` task (in the same signing block, with the same key) sign the
@@ -757,8 +768,8 @@ bundle is signed for its channel, and hosts refuse one signed for another, so a
 beta you mean to promote is signed for both: `--channel beta --signed-channels
 beta,stable`. When it is ready for everyone, promote it. Nothing is built or
 signed, so this step needs no private key (only the app's `keliver.portal.json`
-and the public key). For a beta signed for beta only, `--republish <v> --channel
-stable` signs the same code for everyone instead, with the key:
+and the public key). For a beta signed for beta only, `--republish <v>
+--expect-sequence <n> --channel stable` signs the same code for everyone instead, with the key:
 
 ```bash
 $KP/keliver-publish . --out site --promote 7 --channel stable --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
@@ -806,9 +817,9 @@ order.
 The job below is the short way: one job builds, signs and uploads, so everything
 your Gradle build runs (plugins and dependencies included) runs beside the signing
 key and the bucket's credentials. **For an app with users, split it:** build in a job
-that has neither, then sign and upload in a second one, behind a reviewer, with
-`keliver-publish --skip-build --sign`.
-[`KEY_ROTATION.md`](KEY_ROTATION.md), "Signing outside the build", has the two jobs.
+that has neither, show what it made with `keliver-publish --inspect`, then sign and upload
+exactly that in a last job, behind a reviewer, with `keliver-publish --skip-build --sign`.
+[`KEY_ROTATION.md`](KEY_ROTATION.md), "Signing outside the build", has the three jobs.
 
 ```yaml
 concurrency: keliver-publish            # never two publishes at once

@@ -96,15 +96,21 @@ class ManifestSigningTest {
     signingKeys: File? = file("signing.priv", first.seedHex),
     publicKeys: File = file("hosts.pub", first.publicHex),
     sign: Boolean = true,
+    // As whoever looked at the output approved it; null leaves the option out.
+    approved: String? = sha256Hex(File(output, "manifest.zipline.json").readBytes()),
   ): Int {
+    val args = listOf(app.path, "--out", site.path, "--public-key-file", publicKeys.path) +
+      (if (sign) listOf("--skip-build", "--sign") + (approved?.let { listOf("--approved-manifest", it) } ?: emptyList()) else emptyList()) + extra
+    return run(args, signingKeys)
+  }
+
+  private fun run(args: List<String>, signingKeys: File? = null): Int {
     val bytes = ByteArrayOutputStream()
     val (out, err) = System.out to System.err
     val capture = PrintStream(bytes, true)
     System.setOut(capture)
     System.setErr(capture)
     try {
-      val args = listOf(app.path, "--out", site.path, "--public-key-file", publicKeys.path) +
-        (if (sign) listOf("--skip-build", "--sign") else emptyList()) + extra
       return KeliverPublish.run(args, null, signingKeyFileEnv = signingKeys?.path) { _, _, _ -> error("a build ran") }
     } finally {
       System.setOut(out)
@@ -217,13 +223,68 @@ class ManifestSigningTest {
     assertRefused(publish("--init"), "../m0.zipline")
     unsignedOutput("one", 1)
     File(output, "m0.zipline").appendText("changed")
-    assertRefused(publish("--init"), "signed manifest says")
+    assertRefused(publish("--init"), "but the manifest says")
+    assertEquals(4, run(listOf(app.path, "--inspect")), log)
+  }
+
+  /** What `--inspect` printed as the approval of what it showed. */
+  private fun approval() = log.lines().single { it.startsWith("--approved-manifest ") }.removePrefix("--approved-manifest ")
+
+  @Test
+  fun inspectShowsWhatWillBeSignedWithoutAKey() {
+    unsignedOutput("one", 5, 5, metadata = ""","metadata":{"keliver.requires":"bridges","keliver.bridges":"Shop@2","note":"a\n--approved-manifest 0\u001b[2K\u202e"}""")
+    val manifest = File(output, "manifest.zipline.json")
+    val before = manifest.readText()
+    assertEquals(0, run(listOf(app.path, "--inspect")), log)
+    assertEquals(sha256Hex(before.encodeToByteArray()), approval())
+    for (line in listOf(
+      "  ${sha256Hex(File(output, "m1.zipline").readBytes())}  \"m1.zipline\"",
+      "  mainFunction  \"zipline.ziplineMain\"",
+      "  mainModuleId  \"./m0.js\"",
+      "  metadata keliver.requires  \"bridges\"",
+      "  metadata keliver.bridges  \"Shop@2\"",
+      "  metadata keliver.compose  none",
+      "  metadata keliver.engine  none",
+      // A value is one quoted line, whatever it holds.
+      "  metadata note  \"a\\n--approved-manifest 0\\u001b[2K\\u202e\"",
+      "  engine of the modules  quickjs-2026",
+    )) {
+      assertTrue(line in log.lines(), "'$line' is not a line of: $log")
+    }
+    assertEquals(before, manifest.readText())
+    assertFalse(site.exists())
+    // The key's job prints the same before it publishes.
+    val shown = log.lines().filter { it.startsWith("  ") }
+    assertEquals(0, publish("--init", approved = approval()), log)
+    assertTrue(log.lines().containsAll(shown), log)
+  }
+
+  @Test
+  fun onlyTheApprovedManifestIsSigned() {
+    unsignedOutput("one")
+    assertEquals(0, run(listOf(app.path, "--inspect")), log)
+    val approved = approval()
+    unsignedOutput("two")
+    assertRefused(publish("--init", approved = approved), "but $approved was approved")
+    assertRefused(publish("--init", approved = null), "--sign needs --approved-manifest", "--inspect")
+    assertRefused(publish("--init", approved = "$approved,$approved"), "names 2 manifest(s)")
+    assertRefused(publish("--init", approved = "abc"), "--approved-manifest needs the sha256")
+    unsignedOutput("one")
+    assertEquals(0, publish("--init", approved = approved), log)
   }
 
   @Test
   fun signGoesWithSkipBuildAndNothingElse() {
     unsignedOutput("one")
-    for (args in listOf(listOf("--sign"), listOf("--sign", "--republish", "1"), listOf("--sign", "--skip-build", "--set-rollout", "1", "--rollout", "5"), listOf("--sign", "--promote", "1", "--channel", "beta"))) {
+    val hash = "0".repeat(64)
+    for (args in listOf(
+      listOf("--sign", "--approved-manifest", hash),
+      listOf("--sign", "--republish", "1"),
+      listOf("--sign", "--skip-build", "--set-rollout", "1", "--rollout", "5"),
+      listOf("--sign", "--promote", "1", "--channel", "beta"),
+      listOf("--skip-build", "--approved-manifest", hash),
+      listOf("--inspect"),
+    )) {
       assertEquals(2, publish(*args.toTypedArray(), sign = false), "$args: $log")
     }
     // Without --sign an unsigned output is refused, as before.

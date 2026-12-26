@@ -16,6 +16,8 @@
 import java.io.File
 import java.nio.file.Files
 import kotlin.system.exitProcess
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -23,7 +25,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * static or CDN bundle server (W3, docs/DELIVERY_PLAN.md).
  *
  *   keliver-publish [app-dir] --out <dir> --public-key-file <file> [--channel stable] [--skip-build] [--init]
- *   keliver-publish [app-dir] --out <dir> --public-key-file <file> --republish <version> [--channel <name>]
+ *   keliver-publish [app-dir] --inspect
+ *   keliver-publish [app-dir] --out <dir> --public-key-file <file> --republish <version> --expect-sequence <n> [--channel <name>]
  *   keliver-publish [app-dir] --out <dir> --public-key-file <file> --promote <sequence> --channel <name>
  *   keliver-publish [app-dir] --out <dir> --set-rollout <sequence> --rollout <percent> [--channel <name>]
  *
@@ -42,10 +45,14 @@ import kotlinx.serialization.json.JsonPrimitive
  * `--skip-build --sign` is the one that reads the private key here (KELIVER_SIGNING_KEY_FILE): it
  * signs a copy of the UNSIGNED output a build without the key left, then publishes it. So the job
  * with the key runs neither Gradle nor the app's code (ManifestSigning.kt; docs/KEY_ROTATION.md,
- * "Signing outside the build").
+ * "Signing outside the build"). It signs only the output whose manifest has the
+ * `--approved-manifest` sha256. `--inspect` prints that sha256 with everything the signature will
+ * cover, for the person who approves it; it needs no key and no `--out`, and changes nothing.
  *
- * `--republish <version>` is a rollback (W4.3): hosts refuse a sequence below
+ * `--republish <version> --expect-sequence <n>` is a rollback (W4.3): hosts refuse a sequence below
  * the highest they have run, so older code goes out again as a NEW sequence.
+ * No signature covers a version, so the person names the sequence that release was published as;
+ * without it the command prints what v<version> holds and exits 2.
  * v<version>'s modules are copied unchanged, the app's `keliverResign` task
  * (from the same signing block, holding the same key) signs the copy for the
  * next sequence, and it is published as a new `v<N>/` with the original's
@@ -63,7 +70,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * channels a bundle is for (`keliver.channel`: its `--channel`), which hosts hold it
  * to, so a promotion to another one needs the bundle signed for it from the start:
  * `--channel beta --signed-channels beta,stable`. Without that,
- * `--republish <version> --channel stable` signs the same code for stable.
+ * `--republish <version> --expect-sequence <n> --channel stable` signs the same code for stable.
  *
  * Constraints (W4.5) on the entry a publish, republish or promotion writes:
  * `--rollout <percent>` (a staged rollout), `--min-host-version <n>` and
@@ -96,10 +103,11 @@ import kotlinx.serialization.json.JsonPrimitive
 object KeliverPublish {
   private const val USAGE =
     "usage: keliver-publish [app-dir] --out <dir> (--public-key-file <file> | KELIVER_PUBLIC_KEY_HEX) " +
-      "[--channel stable] [--signed-channels <names>] [--skip-build [--sign]] [--init] [--republish <version> | --promote <sequence> --channel <name>] " +
+      "[--channel stable] [--signed-channels <names>] [--skip-build [--sign --approved-manifest <sha256>]] [--init] " +
+      "[--republish <version> --expect-sequence <n> | --promote <sequence> --channel <name>] " +
       "[--rollout <percent>] [--min-host-version <n>] [--max-host-version <n>] [--accept-key-change] | " +
       "--set-rollout <sequence> --rollout <percent> | --set-start-policy <network-first|parallel|cache-first|default> [--channel <name>] | " +
-      "--new-signing-key <dir>"
+      "[app-dir] --inspect | --new-signing-key <dir>"
 
   @JvmStatic
   fun main(args: Array<String>) {
@@ -121,6 +129,9 @@ object KeliverPublish {
     var channel: String? = null
     var signedChannels: List<String>? = null
     var republish: Int? = null
+    var expectSequence: Long? = null
+    var approvedManifests: List<String>? = null
+    var inspect = false
     var promote: Long? = null
     var setRollout: Long? = null
     var setStartPolicy: String? = null
@@ -142,6 +153,11 @@ object KeliverPublish {
           ?: return usage("--signed-channels needs channel names, comma-separated (beta,stable)")
         "--republish" -> republish = it.nextOrNull()?.removePrefix("v")?.takeIf { v -> v.matches(Regex("[1-9][0-9]{0,8}")) }?.toInt()
           ?: return usage("--republish needs a published version number (v<N>'s N)")
+        "--expect-sequence" -> expectSequence = it.nextOrNull()?.takeIf { v -> v.matches(Regex("[1-9][0-9]{0,17}")) }?.toLong()
+          ?: return usage("--expect-sequence needs the sequence that version was published as")
+        "--approved-manifest" -> approvedManifests = it.nextOrNull()?.lowercase()?.split(',')?.takeIf { l -> l.all { h -> h.matches(Regex("[0-9a-f]{64}")) } }
+          ?: return usage("--approved-manifest needs the sha256 --inspect printed (comma-separated when there is one per engine)")
+        "--inspect" -> inspect = true
         "--promote" -> promote = it.nextOrNull()?.takeIf { v -> v.matches(Regex("[1-9][0-9]{0,17}")) }?.toLong()
           ?: return usage("--promote needs a published sequence number")
         "--set-rollout" -> setRollout = it.nextOrNull()?.takeIf { v -> v.matches(Regex("[1-9][0-9]{0,17}")) }?.toLong()
@@ -176,6 +192,14 @@ object KeliverPublish {
       return 0
     }
     val repoDir = File(app ?: ".").absoluteFile.normalize()
+    if (inspect) {
+      if (args.size != (if (app == null) 1 else 2)) return usage("--inspect [app-dir] takes nothing else: it only reads the finished build's output")
+      if (!repoDir.isDirectory) return usage("no such app directory: $repoDir")
+      val config = runCatching { loadPortalConfig(repoDir) }.getOrElse { e ->
+        return refuse("could not read ${File(repoDir, "keliver.portal.json")}: ${e.message}")
+      }
+      return runInspect(releaseTargets(config).map { (task, output) -> task to File(repoDir, output) })
+    }
     if (out.isNullOrBlank()) return usage("--out is required (a directory; it is never the current one by default)")
     if (keyFile != null && keyFile.isBlank()) return usage("--public-key-file needs a file")
     if (!repoDir.isDirectory) return usage("no such app directory: $repoDir")
@@ -185,6 +209,11 @@ object KeliverPublish {
     if (sign && signingKeyFileEnv.isNullOrBlank()) {
       return usage("--sign needs KELIVER_SIGNING_KEY_FILE, naming a file that holds the private key (never print it)")
     }
+    if (sign && approvedManifests == null) {
+      return usage("--sign needs --approved-manifest <sha256>, the manifest that was looked at: --inspect prints it with what the build made (docs/KEY_ROTATION.md, \"Signing outside the build\")")
+    }
+    if (approvedManifests != null && !sign) return usage("--approved-manifest goes with --sign: nothing else signs a finished output")
+    if (expectSequence != null && republish == null) return usage("--expect-sequence goes with --republish: it is the sequence that version was published as")
     if (republish != null && (init || skipBuild)) {
       return usage("--republish re-signs a bundle already in the live index: it takes neither --init nor --skip-build")
     }
@@ -223,7 +252,8 @@ object KeliverPublish {
     }
 
     if (promote != null) return runPromote(File(out), promote, channel!!, publicKeyHex, constraints)
-    if (republish != null) return runRepublish(repoDir, File(out), republish, publicKeyHex, channel, constraints, resign, acceptKeyChange, signedChannels)
+    if (republish != null && expectSequence == null) return showBeforeRepublish(File(out), republish, publicKeyHex)
+    if (republish != null) return runRepublish(repoDir, File(out), republish, expectSequence!!, publicKeyHex, channel, constraints, resign, acceptKeyChange, signedChannels)
 
     // Checked again under the lock; this only spares a build that could not be published.
     if (!init && !File(File(out, "bundles"), INDEX_FILE).exists()) {
@@ -244,8 +274,7 @@ object KeliverPublish {
       return refuse(e.message.orEmpty(), e.aboutSigning)
     }
 
-    // NF2: the bundle, then one more per engine in engineTargets, all for this one release.
-    val targets = listOf(config.publishTask to config.publishOutput) + config.engineTargets.map { t -> t.publishTask to t.publishOutput }
+    val targets = releaseTargets(config)
     val signFor = signedChannels ?: listOf(channel ?: DEFAULT_CHANNEL)
     for ((task, _) in targets) {
       if (sign) {
@@ -271,7 +300,7 @@ object KeliverPublish {
     val outputs = targets.map { (_, output) -> File(repoDir, output) }
     val scratch = if (sign) Files.createTempDirectory("keliver-sign").toFile() else null
     val results = try {
-      val signed = scratch?.let { signOutputs(outputs, it, File(signingKeyFileEnv!!), publicKeyHex, sequence, signFor) }
+      val signed = scratch?.let { signOutputs(outputs, approvedManifests!!, it, File(signingKeyFileEnv!!), publicKeyHex, sequence, signFor) }
       publishStaticVariants(
         (signed ?: outputs).map { output -> PublishVariant(output) },
         File(out),
@@ -310,16 +339,73 @@ object KeliverPublish {
     return 0
   }
 
-  /** `--sign`: a signed copy of each output in [scratch]; prints what was signed, to compare with the build's log. */
-  private fun signOutputs(outputs: List<File>, scratch: File, keyFile: File, publicKeyHex: String, sequence: Long, channels: List<String>): List<File> {
-    val keys = readSigningKeys(keyFile, publicKeyHex)
-    return outputs.mapIndexed { i, output ->
-      val signed = signOutput(output, File(scratch, "$i"), keys, sequence, channels)
-      println("keliver-publish: signed $output with ${keys.joinToString(" and ") { k -> keySignatureName(k.publicKeyHex) }}")
-      println("  ${signed.unsignedSha256}  manifest.zipline.json (as the build wrote it)")
-      signed.modules.forEach { (url, sha256) -> println("  $sha256  $url") }
-      signed.dir
+  /** `--sign`: a signed copy in [scratch] of each output, all of them the [approved] ones; prints what was signed, as `--inspect` did. */
+  private fun signOutputs(outputs: List<File>, approved: List<String>, scratch: File, keyFile: File, publicKeyHex: String, sequence: Long, channels: List<String>): List<File> {
+    if (approved.size != outputs.size) {
+      throw PublishRefused("--approved-manifest names ${approved.size} manifest(s), but a release of this app has ${outputs.size}: pass the line --inspect prints")
     }
+    val read = outputs.mapIndexed { i, output ->
+      readUnsignedOutput(output).also {
+        if (it.sha256 != approved[i]) {
+          throw PublishRefused(
+            "the manifest in $output has sha256 ${it.sha256}, but ${approved[i]} was approved: this is not the build that was looked at. " +
+              "Run --inspect on this output and have it approved, or fetch the approved build's output again",
+          )
+        }
+      }
+    }
+    val keys = readSigningKeys(keyFile, publicKeyHex)
+    return read.mapIndexed { i, output ->
+      val signed = File(scratch, "$i")
+      signOutput(output, signed, keys, sequence, channels)
+      println("keliver-publish: signed ${outputs[i]} with ${keys.joinToString(" and ") { k -> keySignatureName(k.publicKeyHex) }}")
+      output.lines().forEach { line -> println("  $line") }
+      signed
+    }
+  }
+
+  /** `--inspect`: what each output of a finished build is, for whoever approves it, and the `--approved-manifest` that lets `--sign` sign it. */
+  private fun runInspect(targets: List<Pair<String, File>>): Int {
+    val read = try {
+      targets.map { (_, output) -> readUnsignedOutput(output) }
+    } catch (e: PublishRefused) {
+      return refuse(e.message.orEmpty())
+    } catch (e: java.io.IOException) {
+      return refuse("could not read the build's output: $e")
+    }
+    for ((i, output) in read.withIndex()) {
+      println("keliver-publish: the output of ${shown(targets[i].first)}, unsigned:")
+      output.lines().forEach { line -> println("  $line") }
+    }
+    println("keliver-publish: nothing was signed or published. --sign signs exactly this with:")
+    println("--approved-manifest ${read.joinToString(",") { output -> output.sha256 }}")
+    return 0
+  }
+
+  /** `--republish` without the sequence: what v[version] holds, for the person to compare with their publish log, and what to run. */
+  private fun showBeforeRepublish(out: File, version: Int, publicKeyHex: String): Int {
+    val bundle = try {
+      publishedBundle(out, version, publicKeyHex)
+    } catch (e: PublishRefused) {
+      return refuse(e.message.orEmpty(), e.aboutSigning)
+    }
+    val root = Json.parseToJsonElement(bundle.manifestJson) as JsonObject
+    val sequence = signedSequenceText(bundle.manifestJson)
+    fun entryValues(field: String) = bundle.entries.map { e -> e[field]?.let(::shown) ?: "none" }.distinct().joinToString(" and ")
+    System.err.println("keliver-publish: --republish needs the sequence v$version was published as. v$version holds:")
+    System.err.println("  signed sequence  $sequence")
+    System.err.println("  signed channel  ${signedAudience(bundle.manifestJson).channels?.joinToString(" and ") ?: "none"}")
+    signedFieldLines(root, except = setOf(SEQUENCE_METADATA_KEY, CHANNEL_METADATA_KEY)).forEach { line -> System.err.println("  $line") }
+    System.err.println("  signed by  ${checkSignatures(bundle.manifestJson, publicKeyHex, authenticOnly = true).signers.joinToString(" and ", transform = ::keySignatureName)}")
+    System.err.println("  on channel  ${entryValues("channel")} (from index.json, not signed)")
+    System.err.println("  created  ${entryValues("createdAt")} (from index.json, not signed)")
+    System.err.println(
+      "  A version is not signed, so compare the sequence with the log of the publish you want to go back to (\"published v$version (sequence …\"). " +
+        "If it is that one, run the same command with:\n" +
+        "    --republish $version --expect-sequence $sequence\n" +
+        "  Nothing was published.",
+    )
+    return 2
   }
 
   /** NF2: ", engine <id>" for an entry for an engine other than DEFAULT_ENGINE; "" otherwise. */
@@ -330,6 +416,7 @@ object KeliverPublish {
     repoDir: File,
     out: File,
     version: Int,
+    expectSequence: Long,
     publicKeyHex: String,
     channel: String?,
     constraints: Constraints,
@@ -341,6 +428,7 @@ object KeliverPublish {
       republishStatic(
         out,
         version,
+        expectSequence,
         publicKeyHex,
         channel,
         constraints = constraints,
@@ -439,6 +527,10 @@ object KeliverPublish {
     println("keliver-publish: index ${File(File(out, "bundles"), INDEX_FILE)}")
     return 0
   }
+
+  /** NF2: a release's compile tasks and their outputs: the bundle, then one more per engine in engineTargets. */
+  private fun releaseTargets(config: PortalConfig): List<Pair<String, String>> =
+    listOf(config.publishTask to config.publishOutput) + config.engineTargets.map { t -> t.publishTask to t.publishOutput }
 
   /** What the app's signing block writes into the manifest's signed metadata: the sequence, and the channels it is for. */
   internal fun signingProperties(sequence: Long, channels: List<String>): Array<String> =

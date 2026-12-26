@@ -108,5 +108,5 @@ plugin 1.28.0-keliver.2.
   bundle still refuses older ones; [the build's minimum](DEVICE_HOST.md)).
 - Back up `keys/ed25519.priv` from your store: installed apps accept only bundles signed with a key
   they already trust.
-- To roll back, run `keliver-publish --out <dir> --republish <version>` and upload the result; never
-  serve an older `index.json`.
+- To roll back, run `keliver-publish --out <dir> --republish <version>`: it shows what that version
+  holds and the command that publishes it again. Upload the result; never serve an older `index.json`.

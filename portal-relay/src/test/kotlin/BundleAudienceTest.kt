@@ -260,7 +260,7 @@ class BundleAudienceTest {
     refused("signed for channel beta, so hosts on stable would refuse it") { publishStatic(beta, site, publicHex, init = true) }
     publishStatic(beta, site, publicHex, channel = "beta", init = true)
     // Promotion signs nothing, so it cannot widen what was signed.
-    refused("--republish <version> --channel stable") { promoteStatic(site, 1, "stable", publicHex) }
+    refused("--republish <version> --expect-sequence <its sequence> --channel stable") { promoteStatic(site, 1, "stable", publicHex) }
     val both = output("both", "keliver.sequence" to "2", "keliver.channel" to "beta,stable", "keliver.requires" to "channel")
     publishStatic(both, site, publicHex, channel = "beta")
     val promoted = promoteStatic(site, 2, "stable", publicHex).entry
@@ -293,11 +293,11 @@ class BundleAudienceTest {
       f.writeText(signer.sign(ZiplineManifest.decodeJson(next.toString())).encodeJson())
       0
     }
-    refused("no longer names channel") { republishStatic(site, 1, publicHex, resign = resign(dropRequires = true)) }
-    assertEquals(2L, republishStatic(site, 1, publicHex, resign = resign()).sequence)
-    assertEquals(3L, republishStatic(site, 1, publicHex, channel = "stable", resign = resign()).sequence)
-    republishStatic(site, 1, publicHex, signedChannels = listOf("beta", "stable"), resign = resign())
-    republishStatic(site, 4, publicHex, resign = resign()) // keeps what v4 was signed for
+    refused("no longer names channel") { republishStatic(site, 1, 1, publicHex, resign = resign(dropRequires = true)) }
+    assertEquals(2L, republishStatic(site, 1, 1, publicHex, resign = resign()).sequence)
+    assertEquals(3L, republishStatic(site, 1, 1, publicHex, channel = "stable", resign = resign()).sequence)
+    republishStatic(site, 1, 1, publicHex, signedChannels = listOf("beta", "stable"), resign = resign())
+    republishStatic(site, 4, 4, publicHex, resign = resign()) // keeps what v4 was signed for
     assertEquals(
       listOf(listOf("beta"), listOf("beta"), listOf("stable"), listOf("beta", "stable"), listOf("beta", "stable")),
       asked,

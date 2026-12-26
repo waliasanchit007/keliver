@@ -162,11 +162,15 @@ credentials. Three parts keep them apart:
 
 1. **Build**, without the key and without cloud credentials. With no key the
    compile task leaves its output unsigned, which is what this job hands on.
-2. **Review.** The next job belongs to a protected environment, so it waits for a
-   person, and only it can read the key. The build's log shows each file's sha256.
+2. **Show**, in a job without the key that runs no app code either: `keliver-publish
+   --inspect` puts in the run's summary the sha256 of the manifest and of each module, and
+   every field that will be signed: the main function, and what the bundle asks of a host
+   (`requires`, bridges, Compose level, engine).
 3. **Sign and publish** in a clean job: no Gradle and no app code, only the
    tools bundle, the live `bundles/`, the checked-in `keliver.portal.json`,
-   `capabilities.txt` and public key file, and the build's output.
+   `capabilities.txt` and public key file, and the build's output. It belongs to a
+   protected environment, so it waits for a person, who reads that summary first, and only
+   it can read the key. It signs the manifest that was shown and refuses any other.
 
 ```yaml
 concurrency: keliver-publish            # never two publishes at once
@@ -178,12 +182,25 @@ jobs:
       - uses: actions/checkout@v4
       # ... JDK 17
       - run: ./gradlew <your publishTask, from keliver.portal.json>
-      - name: What the reviewer compares
-        run: cd build/zipline/Production && sha256sum manifest.zipline.json *.zipline
       - uses: actions/upload-artifact@v4
         with: { name: unsigned-bundle, path: build/zipline/Production, if-no-files-found: error }   # your publishOutput
-  publish:
+  show:                                 # no key, no app code: what the reviewer reads before approving
     needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      manifest: ${{ steps.inspect.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@v4       # for keliver.portal.json
+      # ... JDK 17, keliver-portal-tools as $KP (check its sha256); no Gradle, no cache
+      - uses: actions/download-artifact@v4
+        with: { name: unsigned-bundle, path: build/zipline/Production }
+      - id: inspect
+        run: |
+          $KP/keliver-publish . --inspect > inspect.txt
+          { echo '```'; cat inspect.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "manifest=$(sed -n 's/^--approved-manifest //p' inspect.txt)" >> "$GITHUB_OUTPUT"
+  publish:
+    needs: show
     environment: production             # required reviewers; KELIVER_SIGNING_KEY is this environment's secret
     runs-on: ubuntu-latest
     steps:
@@ -202,20 +219,24 @@ jobs:
           trap 'rm -f "$RUNNER_TEMP/keliver.priv"' EXIT
           printf '%s' "$KELIVER_SIGNING_KEY" > "$RUNNER_TEMP/keliver.priv"
           KELIVER_SIGNING_KEY_FILE="$RUNNER_TEMP/keliver.priv" $KP/keliver-publish . --out site \
-            --skip-build --sign --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
+            --skip-build --sign --approved-manifest "$APPROVED" \
+            --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
         env:
+          APPROVED: ${{ needs.show.outputs.manifest }}
           KELIVER_SIGNING_KEY: ${{ secrets.KELIVER_SIGNING_KEY }}
       # ... upload v<N>/, then index.json, as in the adopter guide
 ```
 
-With `engineTargets`, build and hand on each target's output, each at its own path.
+With `engineTargets`, build and hand on each target's output, each at its own path;
+`--inspect` shows them all and prints one sha256 per output, comma-separated.
 
 **What `--sign` does.** It copies the manifest and the modules it names (nothing
 else in the artifact), writes the next sequence, the channels and the engine into
 the copy's metadata, as the app's signing block would, and signs it with one key or,
 during a rotation, two. Then every check of a normal publish runs on the result. It
-prints the sha256 of the manifest the build wrote and of each module: compare them
-with the build's log. It refuses:
+prints what `--inspect` printed, again. It refuses:
+- a manifest other than the one `--approved-manifest` names (it is required), so an
+  artifact replaced after the review is not signed;
 - an output that already carries a signature (the build had a key);
 - a signing key that the public key file does not list;
 - a module the manifest names that is not in the artifact, or is not the file
@@ -224,7 +245,8 @@ with the build's log. It refuses:
 **What it does not do.** It does not say that the code is good. A build that was
 tampered with is signed like any other if the reviewer approves it: the split keeps
 the key and the credentials away from the build, and the review is what stands
-between a bad build and your users. Build from a protected branch.
+between a bad build and your users. The metadata says what a bundle asks of a host, not what its
+code does. Build from a protected branch.
 
 **What is missing:**
 - **A key service.** `--sign` reads the key from a file, so the clean job holds it
@@ -236,7 +258,7 @@ between a bad build and your users. Build from a protected branch.
   rollback needs the key beside the app's build. Run it in the reviewed job, from the
   protected branch.
 - **A signed statement of where a build came from** (provenance), which the clean job
-  could check instead of a person comparing hashes.
+  could check instead of a person reading the summary.
 
 ## If a key leaks
 

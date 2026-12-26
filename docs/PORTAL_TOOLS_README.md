@@ -318,8 +318,9 @@ Java 17+. It reads and writes only the files you name.
 ### bin/keliver-publish (from 0.3.8)
 
 ```bash
-keliver-publish [app-dir] --out DIR [--public-key-file PATH] [--channel stable] [--signed-channels NAMES] [--skip-build [--sign]] [--init]
-keliver-publish [app-dir] --out DIR [--public-key-file PATH] --republish VERSION [--channel NAME]
+keliver-publish [app-dir] --out DIR [--public-key-file PATH] [--channel stable] [--signed-channels NAMES] [--skip-build [--sign --approved-manifest SHA256]] [--init]
+keliver-publish [app-dir] --inspect
+keliver-publish [app-dir] --out DIR [--public-key-file PATH] --republish VERSION --expect-sequence N [--channel NAME]
 keliver-publish [app-dir] --out DIR [--public-key-file PATH] --promote SEQUENCE --channel NAME
 keliver-publish [app-dir] --out DIR --set-rollout SEQUENCE --rollout PERCENT [--channel NAME]
 ```
@@ -348,10 +349,15 @@ signing block reads it; nothing prints it.
 `KELIVER_SIGNING_KEY_FILE`, and publishes it, without Gradle and without any of the
 app's code: the job that holds the key need not be the one that builds
 (`KEY_ROTATION.md`, "Signing outside the build"). It signs a copy of the manifest and
-of the modules it names, and prints their sha256. It refuses an output that is
-already signed, and a key the public key file does not list.
+of the modules it names, and prints their sha256 and the metadata it signs. It refuses
+an output that is already signed, a key the public key file does not list, and any
+manifest but the one `--approved-manifest` names. `--inspect` prints that sha256 with
+the same list, for the person who approves it: no key, no `--out`, nothing changed.
 
-`--republish VERSION` is a rollback. Hosts refuse a sequence below the highest
+`--republish VERSION --expect-sequence N` is a rollback. `N` is the sequence `vVERSION`
+was published as (that publish's log says it): no signature covers a version, so a
+bundle signed for another sequence is refused. Without it the command shows what
+`vVERSION` holds and the command to run, and exits 2. Hosts refuse a sequence below the highest
 they have run, so older code goes out again as a new sequence: `vVERSION/`'s
 modules are copied unchanged, the app's `keliverResign` task signs the copy for
 the next sequence, and it becomes the next `v<N>/` and index entry
@@ -365,7 +371,8 @@ already published bundle on stable too: a second index entry for the same
 that channel's hosts already take a higher sequence that asks no more of them,
 and when the bundle was not signed for that channel: hosts hold a bundle to the
 signed `keliver.channel`, its `--channel` unless `--signed-channels beta,stable`
-names more. `--republish VERSION --channel stable` signs such a bundle again.
+names more. `--republish VERSION --expect-sequence N --channel stable` signs
+such a bundle again.
 
 Constraints, on the entry a publish, `--republish` or `--promote` writes:
 `--rollout PERCENT` (a staged rollout), `--min-host-version N` and

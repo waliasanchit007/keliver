@@ -72,41 +72,23 @@ internal fun readSigningKeys(file: File, publicKeysText: String): List<SigningKe
   }
 }
 
-/** What [signOutput] signed: the [unsignedSha256] of the manifest the build wrote, and each module's sha256 by its url. */
-internal class SignedOutput(val dir: File, val unsignedSha256: String, val modules: Map<String, String>)
-
 /**
- * Copies the manifest in [output] and the modules it names into [into], and signs that copy with
- * [keys] for [sequence] and [channels]. [output] stays as it is, and nothing else in it is taken.
+ * Writes the modules of [output] and its manifest into [into], signed with [keys] for [sequence]
+ * and [channels]. What is signed is [output] as it was read, whatever its directory holds by now.
  */
-internal fun signOutput(output: File, into: File, keys: List<SigningKey>, sequence: Long, channels: List<String>): SignedOutput {
-  val manifestFile = fileInside(output, "manifest.zipline.json") ?: throw PublishRefused("no manifest.zipline.json in $output: did the build's output reach this job?")
-  bundleSizeProblem(output)?.let { throw PublishRefused(it) }
-  val bytes = manifestFile.readBytes()
-  val root = runCatching { Json.parseToJsonElement(bytes.decodeToString()) as JsonObject }.getOrElse { throw PublishRefused("$manifestFile is not a JSON object") }
-  val unsigned = (root["unsigned"] as? JsonObject).orEmpty()
-  if ((unsigned["signatures"] as? JsonObject).orEmpty().isNotEmpty()) {
-    throw PublishRefused("$manifestFile is already signed. --sign signs the output of a build that has no key; publish a signed one with --skip-build alone")
-  }
-  signedAudience(bytes.decodeToString()).problem?.let { throw PublishRefused(it) }
-
+internal fun signOutput(output: UnsignedOutput, into: File, keys: List<SigningKey>, sequence: Long, channels: List<String>) {
   into.mkdirs()
-  val modules = (root["modules"] as? JsonObject ?: throw PublishRefused("the manifest has no modules")).entries.associate { (id, m) ->
-    val url = ((m as? JsonObject)?.get("url") as? JsonPrimitive)?.content ?: throw PublishRefused("module $id has no url")
-    val file = url.takeIf { u -> !u.startsWith("/") && u.split('/').none { it == ".." } }?.let { fileInside(output, it) }
-      ?: throw PublishRefused("module $id: $url is not a file in $output")
-    val copy = File(into, url).apply { parentFile.mkdirs() }
-    copy.writeBytes(file.readBytes())
-    url to sha256Hex(copy.readBytes())
-  }
+  for ((url, bytes) in output.modules) File(into, url).apply { parentFile.mkdirs() }.writeBytes(bytes)
 
+  val root = output.root
+  val unsigned = (root["unsigned"] as? JsonObject).orEmpty()
   val metadata = (root["metadata"] as? JsonObject).orEmpty()
-  val requires = signedAudience(bytes.decodeToString()).requires + "channel"
+  val requires = signedAudience(root.toString()).requires + "channel"
   val added = mapOf(
     SEQUENCE_METADATA_KEY to sequence.toString(),
     CHANNEL_METADATA_KEY to channels.joinToString(","),
     REQUIRES_METADATA_KEY to requires.toSortedSet().joinToString(","),
-  ) + listOfNotNull(engineOf(into, modules.keys)?.takeIf { ENGINE_METADATA_KEY !in metadata }?.let { ENGINE_METADATA_KEY to it })
+  ) + listOfNotNull(output.engine?.takeIf { ENGINE_METADATA_KEY !in metadata }?.let { ENGINE_METADATA_KEY to it })
   val signedPart = JsonObject(root - "unsigned" + ("metadata" to JsonObject(metadata + added.mapValues { JsonPrimitive(it.value) })))
   val payload = Json.encodeToString(JsonElement.serializer(), signedPart).encodeToByteArray()
   // Each key under its own name, then the first one again as portal-ed25519, last (PublishSignature.kt).
@@ -114,15 +96,4 @@ internal fun signOutput(output: File, into: File, keys: List<SigningKey>, sequen
     (PORTAL_SIGNING_KEY_NAME to JsonPrimitive(keys.first().sign(payload)))
   val signed = JsonObject(mapOf("unsigned" to JsonObject(unsigned + ("signatures" to JsonObject(signatures)))) + signedPart)
   File(into, "manifest.zipline.json").writeText(Json.encodeToString(JsonElement.serializer(), signed))
-  return SignedOutput(into, sha256Hex(bytes), modules)
-}
-
-/** The engine the modules in [dir] were compiled for, or null for [DEFAULT_ENGINE], which a manifest does not name. */
-private fun engineOf(dir: File, urls: Set<String>): String? {
-  val versions = urls.mapNotNull { ziplineBytecodeVersion(File(dir, it).readBytes()) }.toSortedSet()
-  if (versions.size > 1) throw PublishRefused("the modules hold QuickJS bytecode of versions $versions: compiled by two engines")
-  val version = versions.firstOrNull() ?: return null
-  val engine = ENGINE_BYTECODE_VERSIONS.entries.firstOrNull { it.value == version }?.key
-    ?: throw PublishRefused("the modules hold QuickJS bytecode version $version, which no engine this tool publishes for compiles")
-  return engine.takeIf { it != DEFAULT_ENGINE }
 }

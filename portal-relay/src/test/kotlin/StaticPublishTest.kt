@@ -350,7 +350,7 @@ class StaticPublishTest {
       publishStatic(output("next2", seq = 999_999_999_999_999_991), site, app.publicHex, acceptKeyChange = true)
     }
     assertRefusedAndNothingWritten("v2's signed manifest says 2") {
-      republishStatic(site, 1, app.publicHex) { _, _, _ -> error("re-signed") }
+      republishStatic(site, 1, 1, app.publicHex) { _, _, _ -> error("re-signed") }
     }
     setIndexSequence(2, 3) // by one is as wrong
     assertRefusedAndNothingWritten("v2's signed manifest says 2") { publishStatic(output("n4", seq = 4), site, app.publicHex) }
@@ -418,7 +418,7 @@ class StaticPublishTest {
     twoPublished()
     setIndexSequence(2, 500)
     val before = snapshot()
-    for (extra in listOf(emptyList(), listOf("--accept-key-change"), listOf("--republish", "1"))) {
+    for (extra in listOf(emptyList(), listOf("--accept-key-change"), listOf("--republish", "1", "--expect-sequence", "1"))) {
       val code = KeliverPublish.run(
         listOf(appDir.path, "--out", site.path) + extra,
         app.publicHex,
@@ -430,7 +430,99 @@ class StaticPublishTest {
     assertEquals(before, snapshot())
   }
 
+  /** An app for keliver-publish's command line, whose build and re-sign must never run. */
+  private fun refusingCli(vararg args: String): Pair<Int, String> {
+    val appDir = File(tmp, "refusing").apply { mkdirs() }
+    File(appDir, "keliver.portal.json").writeText("""{"screensDir":"s","publishTask":":t","publishOutput":"build/z"}""")
+    val bytes = java.io.ByteArrayOutputStream()
+    val (out, err) = System.out to System.err
+    val capture = java.io.PrintStream(bytes, true)
+    System.setOut(capture)
+    System.setErr(capture)
+    val code = try {
+      KeliverPublish.run(
+        listOf(appDir.path, "--out", site.path) + args,
+        app.publicHex,
+        { _, _, _ -> error("re-signed") },
+        build = { _, _, _ -> error("built") },
+      )
+    } finally {
+      System.setOut(out)
+      System.setErr(err)
+    }
+    return code to bytes.toString(Charsets.UTF_8)
+  }
+
+  /** A version is as unsigned as the index: one no publisher reached is refused before the build, naming what to repair. */
+  @Test
+  fun aVersionFarAboveThePublishedOnesIsRefusedBeforeTheBuild() {
+    twoPublished()
+    val good = File(bundles, INDEX_FILE).readText()
+    for (version in listOf(999_999_999, 999_999_998, 50_000)) {
+      editEntries(1) { JsonObject(it + ("version" to JsonPrimitive(version))) }
+      for (extra in listOf(emptyList(), listOf("--accept-key-change"))) {
+        val before = snapshot()
+        val (code, log) = refusingCli(*extra.toTypedArray())
+        assertEquals(4, code, log)
+        assertTrue("the entry for v$version" in log && "Restore index.json from your last publish" in log, log)
+        assertEquals(before, snapshot())
+      }
+      File(bundles, INDEX_FILE).writeText(good)
+
+      val dir = File(bundles, "v$version").apply { mkdirs() }
+      val (code, log) = refusingCli()
+      assertEquals(4, code, log)
+      assertTrue("the directory $dir" in log && "delete it" in log, log)
+      // The unnumbered manifest of an old bundle does not lift the sequence to its directory's number either.
+      output("old$version", seq = null).copyRecursively(dir)
+      editEntries(1) { JsonObject(it + mapOf("version" to JsonPrimitive(version), "sequence" to JsonPrimitive(version))) }
+      val (raised, why) = refusingCli()
+      assertEquals(4, raised, why)
+      assertTrue("v$version" in why, why)
+      dir.deleteRecursively()
+      File(bundles, INDEX_FILE).writeText(good)
+    }
+    // Numbers an unfinished publish used up are no reason to refuse.
+    File(bundles, "v40").mkdirs()
+    assertEquals(41 to 3L, publishStatic(output("three", seq = 3), site, app.publicHex).let { it.version to it.sequence })
+  }
+
   // --- A republish or a promotion takes the bundle its entry names --------------
+
+  /** v[a] and v[b] trade places, directory and index entry both: every unsigned name still agrees. */
+  private fun swapBundles(a: Int, b: Int) {
+    val held = File(tmp, "held")
+    assertTrue(File(bundles, "v$a").renameTo(held) && File(bundles, "v$b").renameTo(File(bundles, "v$a")) && held.renameTo(File(bundles, "v$b")))
+    val byVersion = entries().associateBy { it["version"]!!.jsonPrimitive.int }
+    for ((version, other) in listOf(a to b, b to a)) {
+      editEntries(version) { e -> JsonObject(e + listOf("sequence", "manifestSha256").associateWith { byVersion.getValue(other)[it]!! }) }
+    }
+  }
+
+  @Test
+  fun aRepublishTakesTheSignedSequenceFromThePerson() {
+    twoPublished()
+    publishStatic(output("three", seq = 3), site, app.publicHex)
+    val before = snapshot()
+    // Without it: what the bundle is, and what to run. Nothing is signed.
+    val (code, log) = refusingCli("--republish", "1")
+    assertEquals(2, code, log)
+    for (part in listOf("signed sequence  1", "signed channel", "zipline.ziplineMain", "created", "--republish 1 --expect-sequence 1")) assertTrue(part in log, "'$part' is not in: $log")
+    val (wrong, why) = refusingCli("--republish", "1", "--expect-sequence", "2")
+    assertEquals(4, wrong, why)
+    assertTrue("v1 is signed for sequence 1, not 2" in why, why)
+    assertEquals(before, snapshot())
+
+    swapBundles(1, 3)
+    val swapped = snapshot()
+    val (refused, reason) = refusingCli("--republish", "1", "--expect-sequence", "1")
+    assertEquals(4, refused, reason)
+    assertTrue("v1 is signed for sequence 3, not 1" in reason, reason)
+    val (asked, shown) = refusingCli("--republish", "1")
+    assertEquals(2, asked, shown)
+    assertTrue("signed sequence  3" in shown, shown)
+    assertEquals(swapped, snapshot())
+  }
 
   /** v[version]'s directory, and its entry's sha256, replaced by [bundle]: what a server could offer in its place. */
   private fun replaceBundle(version: Int, bundle: File) {
@@ -448,11 +540,11 @@ class StaticPublishTest {
     val neverCalled: (File, Long, List<String>) -> Int = { _, _, _ -> error("re-signed") }
     replaceBundle(2, output("other", seq = 1))
     assertRefusedAndNothingWritten("v2's manifest is signed for sequence 1, but its index entry says 2") {
-      republishStatic(site, 2, app.publicHex, resign = neverCalled)
+      republishStatic(site, 2, 2, app.publicHex, resign = neverCalled)
     }
     replaceBundle(2, output("unnumbered", seq = null))
     assertRefusedAndNothingWritten("v2's manifest carries no signed $SEQUENCE_METADATA_KEY") {
-      republishStatic(site, 2, app.publicHex, resign = neverCalled)
+      republishStatic(site, 2, 2, app.publicHex, resign = neverCalled)
     }
   }
 
@@ -577,7 +669,7 @@ class StaticPublishTest {
   fun aRepublishIsTheOlderCodeAtTheNextSequence() {
     twoPublished()
     var scratch: File? = null
-    val p = republishStatic(site, 1, app.publicHex, now = Instant.parse("2026-10-09T08:00:00Z")) { dir, seq, channels ->
+    val p = republishStatic(site, 1, 1, app.publicHex, now = Instant.parse("2026-10-09T08:00:00Z")) { dir, seq, channels ->
       scratch = dir
       assertEquals(3L to listOf("stable"), seq to channels)
       resign()(dir, seq, channels)
@@ -608,32 +700,32 @@ class StaticPublishTest {
   @Test
   fun aRepublishKeepsTheOriginalsChannelUnlessGivenOne() {
     publishStatic(output("one"), site, app.publicHex, channel = "beta", init = true)
-    assertEquals("beta", republishStatic(site, 1, app.publicHex, resign = resign()).entry["channel"]!!.jsonPrimitive.content)
-    assertEquals("stable", republishStatic(site, 1, app.publicHex, channel = "stable", resign = resign()).entry["channel"]!!.jsonPrimitive.content)
+    assertEquals("beta", republishStatic(site, 1, 1, app.publicHex, resign = resign()).entry["channel"]!!.jsonPrimitive.content)
+    assertEquals("stable", republishStatic(site, 1, 1, app.publicHex, channel = "stable", resign = resign()).entry["channel"]!!.jsonPrimitive.content)
     assertEquals(listOf(1L, 2L, 3L), entries().map { it["sequence"]!!.jsonPrimitive.content.toLong() })
   }
 
   @Test
   fun aRepublishIsRefusedBeforeSigningWhenTheSourceIsNotAPublishedBundle() {
     val neverCalled: (File, Long, List<String>) -> Int = { _, _, _ -> error("re-signed") }
-    assertRefusedAndNothingWritten("index.json to republish from") { republishStatic(site, 1, app.publicHex, resign = neverCalled) }
+    assertRefusedAndNothingWritten("index.json to republish from") { republishStatic(site, 1, 1, app.publicHex, resign = neverCalled) }
     twoPublished()
-    assertRefusedAndNothingWritten("no entry for v9") { republishStatic(site, 9, app.publicHex, resign = neverCalled) }
+    assertRefusedAndNothingWritten("no entry for v9") { republishStatic(site, 9, 9, app.publicHex, resign = neverCalled) }
     output("leftover").copyRecursively(File(bundles, "v7")) // a publish that did not finish
-    assertRefusedAndNothingWritten("no entry for v7") { republishStatic(site, 7, app.publicHex, resign = neverCalled) }
+    assertRefusedAndNothingWritten("no entry for v7") { republishStatic(site, 7, 7, app.publicHex, resign = neverCalled) }
     // Checked against another app's key.
-    assertRefusedAndNothingWritten("does not verify") { republishStatic(site, 1, key().publicHex, resign = neverCalled) }
-    assertTrue(assertFailsWith<PublishRefused> { republishStatic(site, 1, key().publicHex, resign = neverCalled) }.aboutSigning)
-    assertRefusedAndNothingWritten("channel 'Beta'") { republishStatic(site, 1, app.publicHex, channel = "Beta", resign = neverCalled) }
+    assertRefusedAndNothingWritten("does not verify") { republishStatic(site, 1, 1, key().publicHex, resign = neverCalled) }
+    assertTrue(assertFailsWith<PublishRefused> { republishStatic(site, 1, 1, key().publicHex, resign = neverCalled) }.aboutSigning)
+    assertRefusedAndNothingWritten("channel 'Beta'") { republishStatic(site, 1, 1, app.publicHex, channel = "Beta", resign = neverCalled) }
     // A v1 directory that is not what the index names.
     val m = File(bundles, "v1/manifest.zipline.json")
     val good = m.readText()
     m.writeText(good + "\n")
-    assertRefusedAndNothingWritten("is not the manifest the index entry for v1 names") { republishStatic(site, 1, app.publicHex, resign = neverCalled) }
+    assertRefusedAndNothingWritten("is not the manifest the index entry for v1 names") { republishStatic(site, 1, 1, app.publicHex, resign = neverCalled) }
     m.writeText(good)
     // A module that is not the signed one.
     File(bundles, "v1/lib.zipline").appendText("x")
-    assertRefusedAndNothingWritten("signed manifest says") { republishStatic(site, 1, app.publicHex, resign = neverCalled) }
+    assertRefusedAndNothingWritten("signed manifest says") { republishStatic(site, 1, 1, app.publicHex, resign = neverCalled) }
   }
 
   /** Rewrites v1's index entry with [change]: what a hand edit, or a later tool, may leave there. */
@@ -649,7 +741,7 @@ class StaticPublishTest {
     val gate = JsonObject(mapOf("minHostVersion" to JsonPrimitive(4)))
     editFirstEntry { JsonObject(it + ("constraints" to gate)) }
     // Hosts that skip the original (a constraint they don't know, or one they fail) skip the republish too.
-    assertEquals(gate, republishStatic(site, 1, app.publicHex, resign = resign()).entry["constraints"])
+    assertEquals(gate, republishStatic(site, 1, 1, app.publicHex, resign = resign()).entry["constraints"])
   }
 
   @Test
@@ -665,7 +757,7 @@ class StaticPublishTest {
       { e: JsonObject -> JsonObject(e + ("constraints" to JsonPrimitive("x"))) } to "constraints that are not an object",
     )) {
       editFirstEntry(change)
-      assertRefusedAndNothingWritten(why) { republishStatic(site, 1, app.publicHex, resign = neverCalled) }
+      assertRefusedAndNothingWritten(why) { republishStatic(site, 1, 1, app.publicHex, resign = neverCalled) }
       File(bundles, INDEX_FILE).writeText(good)
     }
   }
@@ -675,14 +767,14 @@ class StaticPublishTest {
     twoPublished()
     var scratch: File? = null
     assertFailsWith<BuildFailed> {
-      republishStatic(site, 1, app.publicHex) { dir, _, _ ->
+      republishStatic(site, 1, 1, app.publicHex) { dir, _, _ ->
         scratch = dir
         1
       }
     }
     assertFalse(scratch!!.exists())
     assertFailsWith<PublishRefused> {
-      republishStatic(site, 1, app.publicHex) { dir, seq, channels ->
+      republishStatic(site, 1, 1, app.publicHex) { dir, seq, channels ->
         scratch = dir
         resign(signFor = 1)(dir, seq, channels)
       }
@@ -694,12 +786,12 @@ class StaticPublishTest {
   fun aRepublishThatLosesTheRaceSaysToRunItAgain() {
     twoPublished()
     val e = assertFailsWith<PublishRefused> {
-      republishStatic(site, 1, app.publicHex) { dir, seq, channels ->
+      republishStatic(site, 1, 1, app.publicHex) { dir, seq, channels ->
         publishStatic(output("early", seq = 3), site, app.publicHex) // another publish takes 3 meanwhile
         resign()(dir, seq, channels)
       }
     }
-    assertTrue("Run --republish 1 again" in e.message!!, e.message)
+    assertTrue("Run the same --republish 1 command again" in e.message!!, e.message)
     assertEquals(listOf(1L, 2L, 3L), entries().map { it["sequence"]!!.jsonPrimitive.content.toLong() })
   }
 
@@ -707,20 +799,20 @@ class StaticPublishTest {
   fun aReSignThatChangesMoreThanTheSequenceOrSignsAnotherIsRefused() {
     twoPublished()
     assertRefusedAndNothingWritten("modules differs") {
-      republishStatic(site, 1, app.publicHex, resign = resign { JsonObject(it + ("modules" to JsonObject(it["modules"]!!.jsonObject - "./lib.js"))) })
+      republishStatic(site, 1, 1, app.publicHex, resign = resign { JsonObject(it + ("modules" to JsonObject(it["modules"]!!.jsonObject - "./lib.js"))) })
     }
     assertRefusedAndNothingWritten("mainFunction differs") {
-      republishStatic(site, 1, app.publicHex, resign = resign { JsonObject(it + ("mainFunction" to JsonPrimitive("other.main"))) })
+      republishStatic(site, 1, 1, app.publicHex, resign = resign { JsonObject(it + ("mainFunction" to JsonPrimitive("other.main"))) })
     }
     assertRefusedAndNothingWritten("metadata differs") {
-      republishStatic(site, 1, app.publicHex, resign = resign { JsonObject(it + ("metadata" to JsonObject(it["metadata"]!!.jsonObject + ("extra" to JsonPrimitive("1"))))) })
+      republishStatic(site, 1, 1, app.publicHex, resign = resign { JsonObject(it + ("metadata" to JsonObject(it["metadata"]!!.jsonObject + ("extra" to JsonPrimitive("1"))))) })
     }
     assertRefusedAndNothingWritten("signed for sequence 1, but this publish is sequence 3") {
-      republishStatic(site, 1, app.publicHex, resign = resign(signFor = 1))
+      republishStatic(site, 1, 1, app.publicHex, resign = resign(signFor = 1))
     }
-    assertRefusedAndNothingWritten("does not verify") { republishStatic(site, 1, app.publicHex, resign = resign(by = key())) }
+    assertRefusedAndNothingWritten("does not verify") { republishStatic(site, 1, 1, app.publicHex, resign = resign(by = key())) }
     val before = snapshot()
-    assertEquals(7, assertFailsWith<BuildFailed> { republishStatic(site, 1, app.publicHex) { _, _, _ -> 7 } }.exitCode)
+    assertEquals(7, assertFailsWith<BuildFailed> { republishStatic(site, 1, 1, app.publicHex) { _, _, _ -> 7 } }.exitCode)
     assertEquals(before, snapshot())
   }
 
@@ -742,15 +834,18 @@ class StaticPublishTest {
       listOf("--republish", "0"),
       listOf("--republish", "1", "--init"),
       listOf("--republish", "1", "--skip-build"),
+      listOf("--republish", "1", "--expect-sequence"),
+      listOf("--republish", "1", "--expect-sequence", "0"),
+      listOf("--expect-sequence", "1"),
     )) {
       assertEquals(2, run(*bad.toTypedArray()), bad.toString())
     }
     assertEquals(4, run("--republish", "9"))
-    assertEquals(3, run("--republish", "1") { _, _, _ -> 1 })
+    assertEquals(3, run("--republish", "1", "--expect-sequence", "1") { _, _, _ -> 1 })
     var asked: Triple<File, File, Long>? = null
     assertEquals(
       0,
-      run("--republish", "v1") { repo, dir, seq ->
+      run("--republish", "v1", "--expect-sequence", "1") { repo, dir, seq ->
         asked = Triple(repo, dir, seq)
         resign()(dir, seq, listOf("stable"))
       },
@@ -881,9 +976,9 @@ class StaticPublishTest {
     publishStatic(output("one"), site, app.publicHex, channel = "beta", init = true)
     promoteStatic(site, 1, "stable", app.publicHex)
     assertRefusedAndNothingWritten("is on channels beta, stable") {
-      republishStatic(site, 1, app.publicHex) { _, _, _ -> error("re-signed") }
+      republishStatic(site, 1, 1, app.publicHex) { _, _, _ -> error("re-signed") }
     }
-    assertEquals("stable", republishStatic(site, 1, app.publicHex, channel = "stable", resign = resign()).entry["channel"]!!.jsonPrimitive.content)
+    assertEquals("stable", republishStatic(site, 1, 1, app.publicHex, channel = "stable", resign = resign()).entry["channel"]!!.jsonPrimitive.content)
   }
 
   @Test
@@ -918,7 +1013,7 @@ class StaticPublishTest {
   fun aRepublishOrPromotionSetsConstraintsOnTopOfTheCopiedOnes() {
     publishStatic(output("one"), site, app.publicHex, channel = "beta", init = true, constraints = Constraints(minHostVersion = 2))
     // Signed for both, so that the promotion below, which signs nothing, may offer it on stable.
-    val r = republishStatic(site, 1, app.publicHex, constraints = Constraints(rollout = 5), signedChannels = listOf("beta", "stable"), resign = resign())
+    val r = republishStatic(site, 1, 1, app.publicHex, constraints = Constraints(rollout = 5), signedChannels = listOf("beta", "stable"), resign = resign())
     assertEquals(JsonObject(mapOf("minHostVersion" to JsonPrimitive(2), "rollout" to JsonPrimitive(5))), r.entry["constraints"])
     val p = promoteStatic(site, 2, "stable", app.publicHex, constraints = Constraints(rollout = 50))
     assertEquals(JsonObject(mapOf("minHostVersion" to JsonPrimitive(2), "rollout" to JsonPrimitive(50))), p.entry["constraints"])
@@ -960,7 +1055,7 @@ class StaticPublishTest {
     publishStatic(output("one"), site, app.publicHex, channel = "beta", init = true, constraints = Constraints(minHostVersion = 50, maxHostVersion = 90))
     for (c in listOf(Constraints(minHostVersion = 1), Constraints(maxHostVersion = 999))) {
       assertRefusedAndNothingWritten("hosts") { promoteStatic(site, 1, "stable", app.publicHex, constraints = c) }
-      assertRefusedAndNothingWritten("hosts") { republishStatic(site, 1, app.publicHex, constraints = c) { _, _, _ -> error("re-signed") } }
+      assertRefusedAndNothingWritten("hosts") { republishStatic(site, 1, 1, app.publicHex, constraints = c) { _, _, _ -> error("re-signed") } }
     }
     // Narrowing is fine.
     val p = promoteStatic(site, 1, "stable", app.publicHex, constraints = Constraints(minHostVersion = 60))
@@ -971,8 +1066,8 @@ class StaticPublishTest {
   fun aRepublishDoesNotCopyTheRolloutANewSequenceDrawsNewBuckets() {
     publishStatic(output("one"), site, app.publicHex, init = true, constraints = Constraints(rollout = 10, minHostVersion = 2))
     publishStatic(output("two", seq = 2), site, app.publicHex)
-    assertEquals(JsonObject(mapOf("minHostVersion" to JsonPrimitive(2))), republishStatic(site, 1, app.publicHex, resign = resign()).entry["constraints"])
-    assertEquals(5, republishStatic(site, 1, app.publicHex, constraints = Constraints(rollout = 5), resign = resign()).entry["constraints"]!!.jsonObject["rollout"]!!.jsonPrimitive.int)
+    assertEquals(JsonObject(mapOf("minHostVersion" to JsonPrimitive(2))), republishStatic(site, 1, 1, app.publicHex, resign = resign()).entry["constraints"])
+    assertEquals(5, republishStatic(site, 1, 1, app.publicHex, constraints = Constraints(rollout = 5), resign = resign()).entry["constraints"]!!.jsonObject["rollout"]!!.jsonPrimitive.int)
   }
 
   @Test
@@ -1124,7 +1219,7 @@ class StaticPublishTest {
     val stripped = JsonObject(index() + ("entries" to JsonArray(entries().map { JsonObject(it - "constraints") })))
     File(bundles, INDEX_FILE).writeText(stripped.toString())
     assertNull(entries().single()["constraints"])
-    val republished = republishStatic(site, 1, app.publicHex, resign = resign()).entry
+    val republished = republishStatic(site, 1, 1, app.publicHex, resign = resign()).entry
     assertEquals(Json.parseToJsonElement("""{"ShopActions":{"min":2}}"""), bridgesOf(republished))
     val promoted = promoteStatic(site, 1, "beta", app.publicHex).entry
     assertEquals(Json.parseToJsonElement("""{"ShopActions":{"min":2}}"""), bridgesOf(promoted))
@@ -1214,7 +1309,7 @@ class StaticPublishTest {
     // An entry edited to need less than its manifest says, as a careless hand edit would.
     val edited = entries().map { JsonObject(it + ("constraints" to Json.parseToJsonElement("""{"minHostVersion":3,"compose":{"10":1}}"""))) }
     File(bundles, INDEX_FILE).writeText(JsonObject(index() + ("entries" to JsonArray(edited))).toString())
-    val republished = republishStatic(site, 1, app.publicHex, resign = resign()).entry
+    val republished = republishStatic(site, 1, 1, app.publicHex, resign = resign()).entry
     assertEquals(Json.parseToJsonElement("""{"10":19}"""), composeOf(republished))
     val promoted = promoteStatic(site, 1, "beta", app.publicHex).entry
     assertEquals(Json.parseToJsonElement("""{"minHostVersion":3,"compose":{"10":19}}"""), promoted["constraints"])

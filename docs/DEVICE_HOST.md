@@ -825,8 +825,8 @@ keeps the signing key off developers' machines:
   saying so. Release builds are unchanged.
 
 **Rolling back** is therefore publishing again, never serving an older index:
-`keliver-publish --republish <v>` publishes v`<v>`'s unchanged modules as a new
-`v<N>/` at the next sequence, signed by the app's `keliverResign` task. Hosts
+`keliver-publish --republish <v> --expect-sequence <n>` (`<n>`: the sequence v`<v>`
+was published as) publishes v`<v>`'s unchanged modules as a new `v<N>/` at the next sequence, signed by the app's `keliverResign` task. Hosts
 take it because it is newer.
 
 **Crash rollback** (WS6, both hosts; `CrashRollback.kt`, the same file in each).
@@ -951,7 +951,7 @@ before: one from an older signing block (`keliver-publish` warns; run
 `keliver-new-publish-target.sh` to replace the block) or from a development build.
 Promotion signs nothing, so it can only offer a bundle where it was signed for:
 publish what you mean to promote with `--channel beta --signed-channels beta,stable`,
-or, if you did not, `--republish <version> --channel stable` signs the same code again.
+or, if you did not, `--republish <version> --expect-sequence <n> --channel stable` signs the same code again.
 Signing for both also lets the server offer it to everyone before you promote it.
 
 **What a bundle requires of its host.** `keliver.requires`, also signed, lists names
