@@ -2004,6 +2004,11 @@ For development, `Info.plist` gets an App Transport Security exception only
 for the `http://` hosts you scaffolded with. There is none for `https://`, and
 none in a release build.
 
+**App size** (0.5 hosts; unreleased, tools after 0.3.18). The release framework is built with Kotlin/Native's `smallBinary`
+option (`build.gradle`, in `t.binaries.framework`). For an app of three small screens it took about 7 MB off the installed size
+and 2 MB off the download, and the first frame came as soon as without it (25 launches of each, in turn, on an iOS 26
+simulator). Kotlin calls the option experimental. Without the line the host builds as it did before. A debug build is not changed.
+
 **Measured** on iOS simulators (the evidence is in the Keliver repository,
 `docs/superpowers/evidence/ios-host-*`, and its `ios-host.yml` CI runs):
 - signed v1 loads;

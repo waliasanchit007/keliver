@@ -120,7 +120,7 @@ fi
 
 # 4. the iOS host templates: what the scaffolder writes from, and the iOS source sets of the libraries a host uses
 # (the prototypes', the size harness's and the test modules' are not among them).
-ios_templates='^scripts/(keliver-(new-ios-host|ios-template-compile|runtime-line|app-wrapper)\.sh|keliver-line-edits\.py|templates/(ios-host|ios-host-embed|app-wrapper)/|templates/production-host/src/(line-[^/]+/(kotlin|ios|ios-timing|ios-notiming|groups|patches|dependencies)|main/kotlin/ReleaseIdentity\.kt|debug/kotlin/DebugBundleLink\.kt))'
+ios_templates='^scripts/(keliver-(new-ios-host|ios-template-compile|runtime-line|app-wrapper)\.sh|keliver-line-edits\.py|templates/(ios-host|ios-host-embed|app-wrapper)/|templates/production-host/src/(line-[^/]+/(kotlin|ios|ios-timing|ios-notiming|ios-framework|groups|patches|dependencies)|main/kotlin/ReleaseIdentity\.kt|debug/kotlin/DebugBundleLink\.kt))'
 ios_libraries="$(grep -E '^keliver-[^/]+/src/(ios|apple|native)[A-Za-z0-9]*Main/' <<<"$changed" \
   | grep -Ev '^keliver-(compose-(gateb|size)-|snapshot-testing/|[^/]*-shared-test/)' || true)"
 if grep -Eq "$ios_templates" <<<"$changed" || [ -n "$ios_libraries" ]; then

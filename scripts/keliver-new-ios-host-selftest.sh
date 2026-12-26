@@ -882,10 +882,14 @@ KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
   && ok "NF5 H0: an app on 0.5.0 gets the 0.5 line's KeliverLine.kt and HostFeatures.kt in its iOS host" \
   || bad "NF5 H0: the iOS host's KeliverLine.kt or HostFeatures.kt of an app on 0.5.0"
+# C9: the 0.5 line's release framework is optimized for size, in both kinds of host (E5 below); the 0.4 line's manifests show it has no such line.
+small_line() { grep -qxF "      if (buildType == org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.RELEASE) binaryOption('smallBinary', 'true')" "$1"; }
+small_line "$HF" && ok "C9: a 0.5 iOS host's release framework is built with smallBinary" || bad "C9: no smallBinary line in the 0.5 iOS host's build.gradle"
 # An embedded iOS host leaves the app's own Coil image loader alone, as the Android one does; nothing else of its Kotlin differs.
 EX5="$DISP/existing-ios-0.5"; mkdir -p "$EX5/MyApp.xcodeproj"; printf 'PRODUCT_NAME = "MyApp";\n' > "$EX5/MyApp.xcodeproj/project.pbxproj"
 out="$( cd "$APPF" && "$SCAFFOLD" --embed --into "$EX5" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
 E5="$EX5/keliver-host-ios"
+small_line "$E5/build.gradle" && ok "C9: an embedded one too" || bad "C9: no smallBinary line in the embedded 0.5 iOS host's build.gradle"
 [ "$rc" = 0 ] && grep -q '^private val OWNS_COIL_SINGLETON: Boolean = false$' "$E5/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt" \
   && [ "$(diff -r "$APPF/host-ios/src" "$E5/src" | grep '^[<>]')" = "$(printf '< private val OWNS_COIL_SINGLETON: Boolean = true\n> private val OWNS_COIL_SINGLETON: Boolean = false')" ] \
   && ok "an iOS --embed host on 0.5.0 leaves the app's Coil singleton alone, and is otherwise the standalone host's Kotlin" \

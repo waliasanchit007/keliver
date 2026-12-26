@@ -1,0 +1,3 @@
+// The release build's code optimized for size: about 7 MB less, and no slower start (docs/DEVICE_HOST.md, "App size").
+// Kotlin calls the option experimental; without this line the build works as before.
+if (buildType == org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.RELEASE) binaryOption('smallBinary', 'true')
