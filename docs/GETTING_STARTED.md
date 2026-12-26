@@ -177,6 +177,7 @@ app, **[PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md)**; inside this repo
 - **[QUICKSTART_0.5.md](QUICKSTART_0.5.md)** and **[MOVING_A_COMPOSE_SCREEN.md](MOVING_A_COMPOSE_SCREEN.md)** — the 0.5 line.
 - **[SCREEN_ARCHITECTURE.md](SCREEN_ARCHITECTURE.md)** — the app architecture (read this before your second screen).
 - **[BRIDGES_HOWTO.md](BRIDGES_HOWTO.md)** — how a screen calls your app's own native code (0.5.0).
+- **[COMPATIBILITY_RULES.md](COMPATIBILITY_RULES.md)** — what may never change once your hosts are in the stores (from 0.5.0).
 - **[PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md)** — your own app on the tools bundle: scaffold, edit, devices, publishing, production hosts.
 - **[PORTAL_USAGE.md](PORTAL_USAGE.md)** — the same loop inside this repo, for contributors.
 - **[USAGE.md](USAGE.md)** — the older, pre-portal integration guide: its setup steps are historical, but its runtime/Zipline silent-failure material still applies.

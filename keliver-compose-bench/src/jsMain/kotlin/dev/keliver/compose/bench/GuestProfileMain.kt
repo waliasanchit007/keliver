@@ -398,6 +398,20 @@ internal class ProfileRun(
     return result("first", start)
   }
 
+  /**
+   * The app's first screen while its data loads: setContent and the first batch, what `ZiplineTreehouseUi.start` runs. On a new
+   * engine this holds what the guest builds once (docs/GUEST_PROFILE.md, "The first screen's one-time work").
+   */
+  fun loading(): StepResult {
+    reset()
+    val start = now()
+    composition.setContent {
+      CompositionLocalProvider(LocalHostFeatures provides emptySet()) { ThreewayApp(api, NoMarks, null) }
+    }
+    adapter.emitChanges()
+    return result("loading", start)
+  }
+
   /** MS4-20d: whether the opening screen's animated values are on screen (set by `open`, cleared by `back`). */
   private val openValuesOn = androidx.compose.runtime.mutableStateOf(false)
 
@@ -840,6 +854,7 @@ private fun command(c: String): String {
     // MS4-51b slice 2b: the per-frame probe in this engine (`perframe:<case>,probe|verify`; `perframe:names` lists the cases).
     "perframe" -> if (arg == "names") PerFrameProbeProfile.names() else PerFrameProbeProfile.run(arg)
     "first" -> current!!.first().toJson()
+    "loading" -> current!!.loading().toJson()
     // MS4-20b: `rowsFirst:200,animated` or `rowsFirst:200,plain`, then `rowsFlip` per iteration.
     "rowsFirst" -> current!!.rowsFirst(arg.substringBefore(',').toInt(), arg.substringAfter(',')).toJson()
     "rowsFlip" -> current!!.rowsFlip().toJson()
@@ -878,6 +893,15 @@ fun main() {
   val items = (a["items"] ?: "20").toInt()
   val warmup = (a["warmup"] ?: "3").toInt()
   val iterations = (a["iterations"] ?: "30").toInt()
+  if (a["loading"] == "1") {
+    // The loading screen on this new engine, then again in a second run of the app: the difference is one-time work.
+    repeat(2) { i ->
+      command("init:mode=kotlinx,items=$items")
+      println("LOADING_NODE run=${i + 1} ${command("loading")}")
+    }
+    command("close")
+    return
+  }
   a["b1shell"]?.let { shell ->
     // NF5 B1 speed spike (docs/nf5-b1/SPEED.md): `b1shell=simple|heavy|list|full[,b1mode=none]`
     // composes that shell hidden, in one go, `warmup + iterations` times, for a Node CPU profile.

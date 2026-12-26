@@ -172,8 +172,8 @@ percentages, which the replication does not reproduce, are withdrawn):
   `start`/`end` (`compositeKeyHashCode`) and in androidx.collection's `LongArray` metadata
   (`IntObjectMap.get`, `MutableIntSet.remove`): 5-6% of a shell and they are inside the runtime. We
   can only call fewer groups (that is `fast`, `flat`, fewer rows).
-- **Serializer lookups (5% of a shell)**: `serializers-once.patch` (GUEST_PROFILE.md measured 5-7%
-  on a back). Not re-measured here (it patches the library).
+- **Serializer lookups (5% of a shell)**: not avoided in this spike. Since 2026-12-26 the generator
+  shares them (GUEST_PROFILE.md, "The first screen's one-time work"). Not re-measured here.
 
 ## Part 2: slices that respect a budget
 

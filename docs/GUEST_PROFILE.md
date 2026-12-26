@@ -1550,6 +1550,44 @@ difference between two rounds of one build.
 The three core builds sent the same batches (hash and bytes) for the first screen, the first open and the first back, on both
 details. Not measured: a phone. The bench tool (`compareBundles`, `-PbenchGroup`) is on the branch `spike/core-cost`.
 
+## The first screen's one-time work (2026-12-26)
+
+The A12's cold start until data showed was 0.32 s slower on 0.5.0's `main` (`cc835bad3`) than on November's build (2,098 against
+1,776 ms, medians of 20). About half of it was one step: from "the code is loaded" to "the first batch is sent" (the loading
+screen, 10 widgets) took 292 ms instead of 152. Afterwards the same screen is cheap, so the step held work done once.
+
+`loading=1` composes that screen on a new engine (`run=1`), then again (`run=2`: the same work without what is built once), in
+Node without its JIT:
+
+```
+node --jitless --no-lazy guest-profile.js loading=1
+```
+
+| | `run=1` | `run=2` |
+|---|---|---|
+| before | 10.7 ms | 3.7 ms |
+| after | 6.1 ms | 3.9 ms |
+
+**The cause was one generated file.** `modifierSerializers.kt` held a property with an initializer for each modifier, and Kotlin/JS
+runs all of a file's initializers when the first of them is read. So the first `Modifier` element of an app's first screen built the
+serializers of all 132 modifiers in the core group: 4.4 of the 10.7 ms. The file grew with the group, and so did every app's
+start. Each serializer is now built when its modifier is first sent, for 15 KB more bytecode in the module. The
+batch is the same (6,783 bytes, the same hash). Everything else built once in this step is below 0.25 ms per file. On the A12 the
+step went from 307 to 176 ms (medians of 16 launches in two interleaved rounds, the same in both).
+
+**One lookup of each serializer, not one for each widget.** Every widget looked up the serializers of all its properties when it was
+created (twelve for a `Text`), and Kotlin/JS caches none of them. November's `serializers-once.patch` ("Cheap code fixes") put
+them in a companion, which ignored the adapter's `Json`, so it was not shipped. The generator now writes one class of serializers
+for a schema; the widgets of an adapter share one instance, and a type is looked up in the adapter's own `Json` when it is first
+sent. QuickJS on the Mac, the two builds run alternately four times, 30 iterations each, medians of the four:
+
+| | first list | open | back |
+|---|---|---|---|
+| each widget its own | 53.8 ms | 11.7 ms | 48.7 ms |
+| shared | 46.4 ms (−14%) | 10.7 ms (−9%) | 43.7 ms (−10%) |
+
+All batches are the same by hash, and the module's bytecode is 4.6 KB smaller (245,640 → 241,016 bytes).
+
 ## How to rerun it
 
 ```
@@ -1582,7 +1620,7 @@ details. Not measured: a phone. The bench tool (`compareBundles`, `-PbenchGroup`
   "-PprofileArgs=cycles=100,gcEvery=10,label=growth" -PprofileOut=<scratch>/out   # add retain=1, probeEvals=10
 # variants that need a library patch (apply, run, then `git checkout` the library):
 #   10-row window:        sample/threeway-guest/experiments/lazy-window-10.patch
-#   serializers once:     keliver-compose-bench/experiments/serializers-once.patch (codegen)
+#   serializers once:     no patch any more: the generator does it since 2026-12-26 ("The first screen's one-time work")
 #   Long as BigInt:       -PprofileBigInt (Node, the 2026 qjs below, or profileQuickJs on NF2's fork)
 # (b2) NF2's Zipline fork ("NF2: the Zipline fork, step 1"): build it, publish it to a scratch repo, run
 bash scripts/zipline-fork.sh all <work>     # clone the tag, verify, patch, JNI library, qjs, asUintN check
