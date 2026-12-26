@@ -667,7 +667,12 @@ public object Keliver {
       log("crash rollback: sequence $sequence is on trial: shown; it proves healthy after ${CRASH_WINDOW_MILLIS} ms on show with no failure")
       crashWindow = appScope.launch {
         delay(CRASH_WINDOW_MILLIS.milliseconds)
-        if (codeSequence == sequence && guard.healthy(sequence)) {
+        // A task on the guest's thread: it runs once the guest's code has returned, or was ended (then its failure is here first).
+        val proved = guard.healthyOnceItAnswers(
+          sequence, guestAnswers = { session?.run { withContext(app.dispatchers.zipline) {} } },
+          stillRuns = { codeSequence == sequence && !codeFailed },
+        )
+        if (proved) {
           log("crash rollback: sequence $sequence proved healthy on this install (${CRASH_WINDOW_MILLIS} ms on show, no failure)")
         }
       }
