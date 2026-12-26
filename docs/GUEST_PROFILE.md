@@ -1512,6 +1512,30 @@ difference between two rounds of one build.
 The three core builds sent the same batches (hash and bytes) for the first screen, the first open and the first back, on both
 details. Not measured: a phone. The bench tool (`compareBundles`, `-PbenchGroup`) is on the branch `spike/core-cost`.
 
+## The first screen's one-time work (2026-12-26)
+
+The A12's cold start until data showed was 0.32 s slower on 0.5.0's `main` (`cc835bad3`) than on November's build (2,098 against
+1,776 ms, medians of 20). About half of it was one step: from "the code is loaded" to "the first batch is sent" (the loading
+screen, 10 widgets) took 292 ms instead of 152. Afterwards the same screen is cheap, so the step held work done once.
+
+`loading=1` composes that screen on a new engine, then again (Node, no JIT; the second line is the same work without what is
+built once):
+
+```
+node --jitless --no-lazy guest-profile.js loading=1
+```
+
+| | first time | again |
+|---|---|---|
+| before | 10.7 ms | 3.7 ms |
+| after | 6.1 ms | 3.9 ms |
+
+**The cause was one generated file.** `modifierSerializers.kt` held a property with an initializer for each modifier, and Kotlin/JS
+runs all of a file's initializers when the first of them is read. So the first `Modifier` element of an app's first screen built the
+serializers of all 132 modifiers in the core group: 4.4 of the 10.7 ms. The file grew with the group, and so did every app's
+start. Each serializer is now built when its modifier is first sent, for 15 KB more bytecode in the module (226 → 241 KB). The
+batch is the same (6,783 bytes, the same hash). Everything else built once in this step is below 0.25 ms per file.
+
 ## How to rerun it
 
 ```

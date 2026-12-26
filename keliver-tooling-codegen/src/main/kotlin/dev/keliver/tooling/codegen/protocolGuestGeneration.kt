@@ -461,7 +461,12 @@ internal fun generateProtocolWidget(
 }
 
 /*
-internal val GrowTagAndSerializer: Pair<ModifierTag, SerializationStrategy<Grow>?> =
+private var builtGrowTagAndSerializer: Pair<ModifierTag, SerializationStrategy<Grow>?>? = null
+
+internal val GrowTagAndSerializer: Pair<ModifierTag, SerializationStrategy<Grow>?>
+  get() = builtGrowTagAndSerializer ?: newGrowTagAndSerializer().also { builtGrowTagAndSerializer = it }
+
+private fun newGrowTagAndSerializer(): Pair<ModifierTag, SerializationStrategy<Grow>?> =
     ModifierTag(1_000_001) to object : SerializationStrategy<Grow> {
   override val descriptor =
     buildClassSerialDescriptor("dev.keliver.layout.Grow") {
@@ -478,6 +483,10 @@ internal val GrowTagAndSerializer: Pair<ModifierTag, SerializationStrategy<Grow>
     throw AssertionError()
   }
 }
+
+Built when its modifier is first sent, not by the property's initializer: Kotlin/JS runs all of a file's initializers
+when the first of them is read, so the first element of an app's first screen built the serializer of every modifier in
+the schema (132 in the core group: about 40% of that screen's composition).
 */
 internal fun generateProtocolModifierSerializers(
   generatingSchema: ProtocolSchema,
@@ -689,21 +698,33 @@ internal fun generateProtocolModifierSerializers(
         null
       }
 
+      val tagAndSerializerType = Stdlib.Pair.parameterizedBy(
+        Protocol.ModifierTag,
+        serializationStrategyType.copy(nullable = true),
+      )
+      // Two threads that send a modifier first at once (a JVM guest; JavaScript has one) build it twice: either will do.
+      val name = serializerTagAndSerializer.simpleName
+      val built = "built$name"
       addProperty(
-        PropertySpec.builder(
-          name = serializerTagAndSerializer.simpleName,
-          type = Stdlib.Pair.parameterizedBy(
-            Protocol.ModifierTag,
-            serializationStrategyType.copy(nullable = true),
-          ),
-          INTERNAL,
-        )
-          .initializer(
-            "%T(%L) to %L",
-            Protocol.ModifierTag,
-            modifier.tag,
-            serializationStrategyValue,
+        PropertySpec.builder(built, tagAndSerializerType.copy(nullable = true), PRIVATE)
+          .mutable()
+          .initializer("null")
+          .build(),
+      )
+      addProperty(
+        PropertySpec.builder(name, tagAndSerializerType, INTERNAL)
+          .getter(
+            FunSpec.getterBuilder()
+              .addStatement("return %1N ?: %2N().also·{ %1N = it }", built, "new$name")
+              .build(),
           )
+          .build(),
+      )
+      addFunction(
+        FunSpec.builder("new$name")
+          .addModifiers(PRIVATE)
+          .returns(tagAndSerializerType)
+          .addCode("return %L\n", CodeBlock.of("%T(%L) to %L", Protocol.ModifierTag, modifier.tag, serializationStrategyValue))
           .build(),
       )
     }

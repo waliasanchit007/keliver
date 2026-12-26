@@ -18,7 +18,9 @@ package dev.keliver.tooling.codegen
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.doesNotContain
+import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
+import com.squareup.kotlinpoet.PropertySpec
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -124,6 +126,26 @@ class ProtocolGuestGenerationTest {
     val rare = factory.indexOf("RareModifier ->")
     assertThat(common).isGreaterThan(-1)
     assertThat(rare).isGreaterThan(common)
+  }
+
+  /**
+   * Kotlin/JS runs every initializer of a file when the first of its properties is read: a property with an initializer for each
+   * modifier made an app's first screen build the serializers of the whole schema. Each is built when its modifier is first sent.
+   */
+  @Test fun `a modifier's serializer is built only when that modifier is sent`() {
+    val schema = parseTestSchema(OrderSchema::class).schema
+
+    val fileSpec = generateProtocolModifierSerializers(schema, schema)!!
+    val initializers = fileSpec.members.filterIsInstance<PropertySpec>()
+      .associate { it.name.replace("ProtocolGuestGenerationTest", "") to it.initializer?.toString() }
+    assertThat(initializers).isEqualTo(
+      mapOf(
+        "builtRareModifierTagAndSerializer" to "null",
+        "RareModifierTagAndSerializer" to null,
+        "builtCommonModifierTagAndSerializer" to "null",
+        "CommonModifierTagAndSerializer" to null,
+      ),
+    )
   }
 
   // --- U10: user @Serializable type modifiers keep the companion serializer ---
