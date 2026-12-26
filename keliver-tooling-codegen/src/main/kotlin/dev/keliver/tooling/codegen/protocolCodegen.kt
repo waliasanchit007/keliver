@@ -38,10 +38,12 @@ internal fun ProtocolSchemaSet.generateFileSpecs(type: ProtocolCodegenType): Lis
       Guest -> {
         add(generateProtocolWidgetSystemFactory(this@generateFileSpecs))
         for (dependency in all) {
+          val serializerIds = dependency.serializerIds()
           add(generateProtocolWidgetFactory(schema, dependency))
+          add(generateProtocolSerializers(schema, dependency, serializerIds))
           generateProtocolModifierSerializers(schema, dependency)?.let { add(it) }
           for (widget in dependency.widgets) {
-            add(generateProtocolWidget(schema, dependency, widget))
+            add(generateProtocolWidget(schema, dependency, widget, serializerIds))
           }
         }
       }

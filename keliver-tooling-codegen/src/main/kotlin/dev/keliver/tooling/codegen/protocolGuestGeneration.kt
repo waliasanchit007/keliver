@@ -116,18 +116,20 @@ internal class ProtocolExampleWidgetFactory(
   private val guestAdapter: GuestProtocolAdapter,
   private val mismatchHandler: ProtocolMismatchHandler,
 ) : ExampleWidgetFactory<Unit> {
+  private val serializers: ProtocolExampleSerializers = ProtocolExampleSerializers(guestAdapter)
+
   override fun Box(): Box<Unit> {
-    val widget = ProtocolExampleBox(guestAdapter, json, mismatchHandler)
+    val widget = ProtocolExampleBox(guestAdapter, mismatchHandler, serializers)
     guestAdapter.appendCreate(widget.id, widget.tag)
     return widget
   }
   override fun Text(): Text<Unit> {
-    return ProtocolExampleText(guestAdapter, json, mismatchHandler)
+    val widget = ProtocolExampleText(guestAdapter, mismatchHandler, serializers)
     guestAdapter.appendCreate(widget.id, widget.tag)
     return widget
   }
   override fun Button(): Button<Unit> {
-    val widget = ProtocolExampleButton(guestAdapter, json, mismatchHandler)
+    val widget = ProtocolExampleButton(guestAdapter, mismatchHandler, serializers)
     guestAdapter.appendCreate(widget.id, widget.tag)
     return widget
   }
@@ -161,6 +163,11 @@ internal fun generateProtocolWidgetFactory(
             .initializer("mismatchHandler")
             .build(),
         )
+        .addProperty(
+          PropertySpec.builder("serializers", generatingSchema.protocolSerializersType(widgetSchema), PRIVATE)
+            .initializer("%T(guestAdapter)", generatingSchema.protocolSerializersType(widgetSchema))
+            .build(),
+        )
         .apply {
           for (widget in widgetSchema.widgets) {
             addFunction(
@@ -168,7 +175,7 @@ internal fun generateProtocolWidgetFactory(
                 .addModifiers(OVERRIDE)
                 .returns(widgetSchema.widgetType(widget).parameterizedBy(protocolViewType))
                 .addStatement(
-                  "val widget = %T(guestAdapter, mismatchHandler)",
+                  "val widget = %T(guestAdapter, mismatchHandler, serializers)",
                   generatingSchema.protocolWidgetType(widget, widgetSchema),
                 )
                 .addStatement("guestAdapter.appendCreate(widget.id, widget.tag)")
@@ -191,19 +198,98 @@ internal fun generateProtocolWidgetFactory(
   }
 }
 
+/** The type of each property and event argument of [this] schema's widgets, with its number in the generated serializers. */
+internal fun ProtocolSchema.serializerIds(): Map<TypeName, Int> {
+  val result = mutableMapOf<TypeName, Int>()
+  for (trait in widgets.flatMap { it.traits }) {
+    when (trait) {
+      // Work around https://github.com/Kotlin/kotlinx.serialization/issues/2713: a UInt is sent without a serializer.
+      is ProtocolProperty -> trait.type.asTypeName().let { if (it != U_INT) result.getOrPut(it) { result.size } }
+      is ProtocolEvent -> for (parameter in trait.parameters) result.getOrPut(parameter.type.asTypeName()) { result.size }
+      is ProtocolChildren -> {}
+    }
+  }
+  return result
+}
+
+/*
+internal class ProtocolExampleSerializers(
+  private val guestAdapter: GuestProtocolAdapter,
+) {
+  private var built_0: KSerializer<String?>? = null
+
+  val serializer_0: KSerializer<String?>
+    get() = built_0 ?: guestAdapter.json.serializersModule.serializer<String?>().also { built_0 = it }
+}
+*/
+/**
+ * The widgets' serializers, one set for each [ProtocolGuest.GuestProtocolAdapter]. Kotlin/JS looks a serializer up by its type each time
+ * it is asked (it caches nothing), and a widget asked for each of its properties' serializers when it was created. Now a type is looked
+ * up when it is first sent, once for all the widgets that share an adapter, and so its `Json`, contextual serializers included.
+ */
+internal fun generateProtocolSerializers(
+  generatingSchema: ProtocolSchema,
+  widgetSchema: ProtocolSchema,
+  serializerIds: Map<TypeName, Int> = widgetSchema.serializerIds(),
+): FileSpec {
+  val type = generatingSchema.protocolSerializersType(widgetSchema)
+  return buildFileSpec(type) {
+    addAnnotation(suppressDeprecations)
+    addType(
+      TypeSpec.classBuilder(type)
+        .addModifiers(INTERNAL)
+        .addAnnotation(Redwood.RedwoodCodegenApi)
+        .primaryConstructor(
+          FunSpec.constructorBuilder()
+            .addParameter("guestAdapter", ProtocolGuest.GuestProtocolAdapter)
+            .build(),
+        )
+        .addProperty(
+          PropertySpec.builder("guestAdapter", ProtocolGuest.GuestProtocolAdapter, PRIVATE)
+            .initializer("guestAdapter")
+            .build(),
+        )
+        .apply {
+          for ((typeName, id) in serializerIds) {
+            val serializerType = KotlinxSerialization.KSerializer.parameterizedBy(typeName)
+            addProperty(
+              PropertySpec.builder("built_$id", serializerType.copy(nullable = true), PRIVATE)
+                .mutable()
+                .initializer("null")
+                .build(),
+            )
+            addProperty(
+              PropertySpec.builder("serializer_$id", serializerType)
+                .getter(
+                  FunSpec.getterBuilder()
+                    .addStatement(
+                      "return built_%1L ?: guestAdapter.json.serializersModule.%2M<%3T>().also { built_%1L = it }",
+                      id,
+                      KotlinxSerialization.serializer,
+                      typeName,
+                    )
+                    .build(),
+                )
+                .build(),
+            )
+          }
+        }
+        .build(),
+    )
+  }
+}
+
 /*
 internal class ProtocolButton(
   private val guestAdapter: GuestProtocolAdapter,
   private val mismatchHandler: ProtocolMismatchHandler,
+  private val serializers: ProtocolExampleSerializers,
 ) : ProtocolWidget, Button<Unit> {
   public override val id: Id = guestAdapter.nextId()
   public override val tag: WidgetTag get() = WidgetTag(3)
   public override var removeIndex: Int = INVALID_INDEX
 
   private var onClick: (() -> Unit)? = null
-
-  private val serializer_0: KSerializer<String?> = guestAdapter.json.serializersModule.serializer()
-  private val serializer_1: KSerializer<Boolean> = guestAdapter.json.serializersModule.serializer()
 
   override var modifier: Modifier
     get() = throw AssertionError()
@@ -212,7 +298,7 @@ internal class ProtocolButton(
     }
 
   override fun text(text: String?) {
-    this.guestAdapter.appendPropertyChange(this.id, WidgetTag(3), PropertyTag(1), serializer_0, text)
+    this.guestAdapter.appendPropertyChange(this.id, WidgetTag(3), PropertyTag(1), serializers.serializer_0, text)
   }
 
   override fun onClick(onClick: (() -> Unit)?) {
@@ -238,6 +324,7 @@ internal fun generateProtocolWidget(
   generatingSchema: ProtocolSchema,
   widgetSchema: ProtocolSchema,
   widget: ProtocolWidget,
+  serializerIds: Map<TypeName, Int> = widgetSchema.serializerIds(),
 ): FileSpec {
   val type = generatingSchema.protocolWidgetType(widget, widgetSchema)
   val widgetName = widgetSchema.widgetType(widget)
@@ -253,6 +340,7 @@ internal fun generateProtocolWidget(
           FunSpec.constructorBuilder()
             .addParameter("guestAdapter", ProtocolGuest.GuestProtocolAdapter)
             .addParameter("mismatchHandler", ProtocolGuest.ProtocolMismatchHandler)
+            .addParameter("serializers", generatingSchema.protocolSerializersType(widgetSchema))
             .build(),
         )
         .addProperty(
@@ -263,6 +351,11 @@ internal fun generateProtocolWidget(
         .addProperty(
           PropertySpec.builder("mismatchHandler", ProtocolGuest.ProtocolMismatchHandler, PRIVATE)
             .initializer("mismatchHandler")
+            .build(),
+        )
+        .addProperty(
+          PropertySpec.builder("serializers", generatingSchema.protocolSerializersType(widgetSchema), PRIVATE)
+            .initializer("serializers")
             .build(),
         )
         .addProperty(
@@ -286,9 +379,6 @@ internal fun generateProtocolWidget(
             .build(),
         )
         .apply {
-          var nextSerializerId = 0
-          val serializerIds = mutableMapOf<TypeName, Int>()
-
           for (trait in widget.traits) {
             when (trait) {
               is ProtocolProperty -> {
@@ -309,16 +399,13 @@ internal fun generateProtocolWidget(
                           trait.name,
                         )
                       } else {
-                        val serializerId = serializerIds.computeIfAbsent(traitTypeName) {
-                          nextSerializerId++
-                        }
                         addStatement(
-                          "this.guestAdapter.appendPropertyChange(this.id, %T(%L), %T(%L), serializer_%L, %N)",
+                          "this.guestAdapter.appendPropertyChange(this.id, %T(%L), %T(%L), serializers.serializer_%L, %N)",
                           Protocol.WidgetTag,
                           widget.tag,
                           Protocol.PropertyTag,
                           trait.tag,
-                          serializerId,
+                          serializerIds.getValue(traitTypeName),
                           trait.name,
                         )
                       }
@@ -391,13 +478,9 @@ internal fun generateProtocolWidget(
                 for (event in widget.traits.filterIsInstance<ProtocolEvent>()) {
                   val arguments = mutableListOf<CodeBlock>()
                   for ((index, parameter) in event.parameters.withIndex()) {
-                    val parameterType = parameter.type.asTypeName()
-                    val serializerId = serializerIds.computeIfAbsent(parameterType) {
-                      nextSerializerId++
-                    }
                     arguments += CodeBlock.of(
-                      "guestAdapter.json.decodeFromJsonElement(serializer_%L, event.args[%L])",
-                      serializerId,
+                      "guestAdapter.json.decodeFromJsonElement(serializers.serializer_%L, event.args[%L])",
+                      serializerIds.getValue(parameter.type.asTypeName()),
                       index,
                     )
                   }
@@ -413,18 +496,6 @@ internal fun generateProtocolWidget(
               .endControlFlow()
               .build(),
           )
-
-          for ((typeName, id) in serializerIds) {
-            addProperty(
-              PropertySpec.builder(
-                "serializer_$id",
-                KotlinxSerialization.KSerializer.parameterizedBy(typeName),
-              )
-                .addModifiers(PRIVATE)
-                .initializer("guestAdapter.json.serializersModule.%M()", KotlinxSerialization.serializer)
-                .build(),
-            )
-          }
         }
         .addProperty(
           PropertySpec.builder("modifier", Redwood.Modifier, OVERRIDE)
@@ -784,6 +855,10 @@ internal fun modifierTagAndSerializationStrategy(
 
 private fun Schema.protocolWidgetFactoryType(otherSchema: Schema): ClassName {
   return ClassName(guestProtocolPackage(otherSchema), "Protocol${type.flatName}WidgetFactory")
+}
+
+private fun Schema.protocolSerializersType(otherSchema: Schema): ClassName {
+  return ClassName(guestProtocolPackage(otherSchema), "Protocol${type.flatName}Serializers")
 }
 
 private fun Schema.protocolWidgetType(widget: Widget, widgetSchema: Schema): ClassName {

@@ -156,6 +156,49 @@ class ProtocolGuestGenerationTest {
     assertThat(fileSpec.toString()).contains("ModifierTag(2) to null")
   }
 
+  @Schema([ManyNode::class, OtherNode::class])
+  interface SharedTypesSchema
+
+  @Widget(1)
+  data class ManyNode(
+    @Property(1) val label: String,
+    @Property(2) val hint: String,
+    @Property(3) val count: UInt,
+    @Property(4) val onChange: (String, Boolean) -> Unit,
+  )
+
+  @Widget(2)
+  data class OtherNode(
+    @Property(1) val label: String,
+    @Property(2) val size: Int?,
+  )
+
+  /**
+   * Kotlin/JS caches no serializer it looks up by type: a lookup in each widget's constructor was 5-7% of the guest's work on a screen.
+   * All widgets of an adapter share one lookup for each type, made when the type is first sent, in the adapter's own `Json`.
+   */
+  @Test fun `widgets share one lookup of each type's serializer`() {
+    val schema = parseTestSchema(SharedTypesSchema::class).schema
+
+    val serializers = generateProtocolSerializers(schema, schema).toString()
+    // String, Boolean (an event's) and Int?; a UInt is sent without a serializer.
+    assertThat(Regex("get\\(\\) = built_\\d \\?: .*").findAll(serializers).map { it.value }.toList()).isEqualTo(
+      listOf("String", "Boolean", "Int?").mapIndexed { id, type ->
+        "get() = built_$id ?: guestAdapter.json.serializersModule.serializer<$type>().also { built_$id = it }"
+      },
+    )
+
+    val (many, other) = schema.widgets.map { generateProtocolWidget(schema, schema, it).toString() }
+    assertThat(many + other).doesNotContain("serializersModule")
+    assertThat(many).contains("PropertyTag(1), serializers.serializer_0, label)")
+    assertThat(many).contains("PropertyTag(2), serializers.serializer_0, hint)")
+    assertThat(many).contains("decodeFromJsonElement(serializers.serializer_1, event.args[1])")
+    assertThat(other).contains("PropertyTag(1), serializers.serializer_0, label)")
+    assertThat(other).contains("PropertyTag(2), serializers.serializer_2, size)")
+    // One set for each adapter.
+    assertThat(generateProtocolWidgetFactory(schema, schema).toString()).contains("Serializers(guestAdapter)")
+  }
+
   // --- U10: user @Serializable type modifiers keep the companion serializer ---
 
   object EnumScope
