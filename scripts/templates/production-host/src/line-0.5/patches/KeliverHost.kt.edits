@@ -52,6 +52,14 @@ A screen opened without a route can close itself too.
       app.launchRoute(route?.encode().orEmpty(), ScreenHost(onClose))
 @@@END
 
+The guest is told of the HTTP service exactly when bindServices binds it, below.
+
+@@@FIND
+    val spec = object : KeliverSpec<PortalPresenter>() {
+@@@WITH
+    val spec = object : KeliverSpec<PortalPresenter>(httpBound = apiBase != null) {
+@@@END
+
 @@@FIND
         zipline.bind<HostSqlDriver>("HostSqlDriver", sqlHost)
 @@@WITH

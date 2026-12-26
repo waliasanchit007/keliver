@@ -1391,7 +1391,9 @@ answer.header("ETag")                // whatever the case; the names in `headers
 answer.headerValues("Set-Cookie")    // each cookie, where the host hands cookies back
 ```
 
-- **They need a host from 0.5.0 on** (host feature `keliver.hostHttp@2`). An
+- **They need a host from 0.5.0 on** (host feature `keliver.hostHttp@2`, which
+  Keliver's hosts declare while their API base is set: `keliver.apiBaseUrl` on
+  Android, `API_BASE_URL` in `HostConfig.kt` on iOS). An
   older host would drop these fields without a word, so the guest does not
   send the request: it throws `HostHttpFailed` (kind `Refused`), whose message
   names the field and the feature. A bundle that cannot do without them says so for
@@ -1578,6 +1580,9 @@ on Android and iOS: a table named `keliver_storage` in the guest's own SQL datab
 kept, deleted and backed up (or not) as that database is. They declare the host
 feature `keliver.hostStorage@1`; a bundle that cannot do without storage lists
 `HostStorage@1` in its `capabilities.txt`. The 0.4 line's hosts do not bind it.
+The SQL database has a feature too, `keliver.hostSql@1`
+(`KeliverHostFeatures.HOST_SQL_1`), beside the capability `HostSqlDriver@1`; a
+0.4 host binds the database but declares no feature.
 A value is at most 1 MiB of UTF-8 (`HOST_STORAGE_MAX_VALUE_BYTES`); `set` fails
 with a message that says so, and the old value stays.
 

@@ -67,10 +67,10 @@ def syncInventoryPort = tasks.register('syncInventoryPort', Sync) {
   }
   into inventoryPort
 }
-sourceSets.test.kotlin.srcDir(inventoryPort)
+// The task, not its directory: whatever reads the test sources (the compiler, Android lint's analysis) then runs it first.
+sourceSets.test.kotlin.srcDir(syncInventoryPort)
 // Files the tests read with File(): declared, so that a change to one reruns them (an undeclared input is UP-TO-DATE).
 tasks.withType(Test).configureEach {
   inputs.file(rootProject.file('docs/nf5-b2/S1_USAGE.md')).withPropertyName('usageDoc')
   inputs.file(rootProject.file('reference/inventory/app-0.5/components/src/commonMain/kotlin/legacy/recipes/StyledText.kt')).withPropertyName('realStyledText')
 }
-tasks.matching { it.name == 'compileTestKotlin' }.configureEach { dependsOn syncInventoryPort }

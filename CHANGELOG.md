@@ -306,7 +306,7 @@ decided.
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
-are in the groups below; #432 to #519 and #555 to #631 have a section each at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
+are in the groups below; #432 to #519 and #555 to #638 have a section each at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
@@ -1170,7 +1170,7 @@ and #502 (main repaired after merge skew), #466 (local-maven lows), #475 (a rela
 samples in the corpus), #499 (U73 was the corpus harness), #501 (U70 tests), #516 and #519 (the speed spike and the
 first sections step, test and bench code).
 
-### Pull requests #555 to #631 (merged from 2026-12-22)
+### Pull requests #555 to #638 (merged from 2026-12-22)
 
 Written from the pull request texts. The lock levels these pull requests name in their texts were renumbered when they
 were merged together; the current ones are in `keliver-compose-generator/*.lock.json`, and the freeze resets them.
@@ -1383,6 +1383,18 @@ After #624 (#622, #626 and #628 have not been run on a phone):
   KNOWN_BUGS U90.
 - **A screen that is kept but not on show takes no back (#631).** Go on from a screen with its drawer or its search bar open:
   back on the next screen is that screen's own.
+- **An app inside another app's screen gets its back right (#633, #635).** When a host widget shows a second app with
+  `TreehouseContent`, that app takes no back, and on iOS no back swipe, while the screen around it is covered. It has it again
+  once the screen is on show, without starting again. The same holds for a `BackHandler` in `RedwoodContent` on Android. Rare
+  cases that are left are in KNOWN_BUGS U90.
+- **`fillParentMaxWidth`, `fillParentMaxHeight` and `fillParentMaxSize` apply where you write them (#637),** as in Compose:
+  `padding(8.dp).fillParentMaxWidth()` in a lazy list's item is as wide as the list. They work on a widget nested in the item
+  too. The host applies them, so a bundle that was built earlier also draws this way on a new host.
+- **A 0.5 host says that it has HTTP only when its API base is set (#636),** and a request that fails without one names the
+  setting. A host that binds an `HostHttp` of its own without an API base passes `httpBound = true`. New host feature:
+  `keliver.hostSql@1`, for the guest's own database.
+- **An iOS host made with `--embed` leaves your app's Coil image loader alone (#636).** Before, it replaced the loader, and the
+  app lost its image cache and its login headers.
 
 ## Keliver 0.4.1 - 2026-10-27
 

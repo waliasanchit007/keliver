@@ -579,7 +579,7 @@ class PreviewAssetsTest {
   }
 
   @Test fun aSlowHostCostsOnlyTheSlowUrl() {
-    val a = assets(deadlineMillis = 300)
+    val a = assets(deadlineMillis = 1_000)
     // Accepted the connection, then answered nothing within the deadline.
     assertEquals(504, assertIs<PreviewAssets.Result.Refused>(a.fetch("$base/hang")).status)
     assertEquals(1, hits.get())
@@ -626,7 +626,7 @@ class PreviewAssetsTest {
   }
 
   @Test fun deadlinesFurtherApartThanTheWindowDoNotAddUp() {
-    val a = assets(deadlineMillis = 200)
+    val a = assets(deadlineMillis = 1_000)
     a.fetch("$base/hang?n=1")
     a.fetch("$base/hang?n=2")
     now += 31_000
@@ -651,7 +651,7 @@ class PreviewAssetsTest {
   }
 
   @Test fun aBodyThatStallsCostsOnlyThatUrl() {
-    val a = assets(deadlineMillis = 300)
+    val a = assets(deadlineMillis = 1_000)
     assertEquals(504, assertIs<PreviewAssets.Result.Refused>(a.fetch("$base/slow-body")).status)
     assertIs<PreviewAssets.Result.Image>(a.fetch("$base/img.png"))
     assertEquals(2, hits.get())

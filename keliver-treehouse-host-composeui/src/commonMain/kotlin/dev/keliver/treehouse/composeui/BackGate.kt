@@ -39,13 +39,26 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * between would be lost. So a callback is registered with [delegate] before anything can change it
  * (it starts disabled, and neither [open] nor its guest reaches it yet), and only then joined to
  * both and synced.
+ *
+ * [delegate] changes when the content's platform dispatcher does (`CoveredBack` on Android gives covered content one that nothing
+ * dispatches to): [moveTo] takes the callbacks along, and the guest keeps this object.
  */
 @OptIn(ExperimentalAtomicApi::class)
 internal class BackGate(
-  private val delegate: OnBackPressedDispatcher,
+  delegate: OnBackPressedDispatcher,
   open: Boolean,
 ) : OnBackPressedDispatcher {
+  /** Written on the UI thread with [registrations] held. */
+  @Volatile
+  private var delegate: OnBackPressedDispatcher = delegate
+
   private val gated = AtomicReference(emptyList<GatedCallback>())
+
+  /**
+   * Held while a callback is registered with [delegate] or moved to another one, so that each is registered with the current one,
+   * once. Taken before [lock], never while that is held, and never held while calling into the guest.
+   */
+  private val registrations = BackGateLock()
 
   /**
    * Held while one callback's enabled state is decided and written to [delegate]'s callback. That
@@ -63,23 +76,49 @@ internal class BackGate(
       for (callback in gated.load()) callback.sync()
     }
 
+  /**
+   * The platform's dispatcher is [dispatcher] from now on. Every callback goes to it, as the newest there and in the order the guest
+   * registered them, enabled as it was. A gesture that one of them follows is cancelled for it. Nothing when it is the same one. UI thread.
+   */
+  fun moveTo(dispatcher: OnBackPressedDispatcher) {
+    if (dispatcher === delegate) return
+    // Only a callback that follows a gesture tells its guest. Before the lock: the platform cancels the gesture of a callback that is
+    // removed, which would call the guest with the lock held.
+    for (callback in gated.load()) callback.handleOnBackCancelled()
+    registrations.withLock {
+      delegate = dispatcher
+      val callbacks = gated.load()
+      for (callback in callbacks) callback.unregister()
+      for (callback in callbacks) {
+        callback.register(dispatcher)
+        callback.sync()
+      }
+    }
+  }
+
   override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
     val callback = GatedCallback(onBackPressedCallback)
-    // 1. With the platform first: it reads the callback's state (disabled) and attaches its
-    //    listener while nothing else can change that state.
-    val registration = delegate.addCallback(callback)
-    // 2. Then the guest's changes reach it, and (once it is in the list) [open]'s do.
-    onBackPressedCallback.enabledChangedCallback = callback.onGuestChanged
-    update { it + callback }
+    registrations.withLock {
+      // 1. With the platform first: it reads the callback's state (disabled) and attaches its
+      //    listener while nothing else can change that state.
+      callback.register(delegate)
+      // 2. Then the guest's changes reach it, and (once it is in the list) [open]'s do.
+      onBackPressedCallback.enabledChangedCallback = callback.onGuestChanged
+      update { it + callback }
+    }
     // 3. This sync covers any change before those two.
     callback.sync()
     return object : Cancellable {
       override fun cancel() {
-        update { it - callback }
+        // Out of the list: from here on no move registers it again.
+        val registration = registrations.withLock {
+          update { it - callback }
+          callback.registration
+        }
         if (onBackPressedCallback.enabledChangedCallback === callback.onGuestChanged) {
           onBackPressedCallback.enabledChangedCallback = null
         }
-        registration.cancel()
+        registration?.cancel()
       }
     }
   }
@@ -98,7 +137,28 @@ internal class BackGate(
     /** Set on [guest]: its enabled state changed. */
     val onGuestChanged: () -> Unit = { sync() }
 
-    private fun wanted() = open && guest.isEnabled
+    /** With the platform's dispatcher. Read and written with [registrations] held. */
+    var registration: Cancellable? = null
+      private set
+
+    /** The platform listens to this callback. Until it does the callback stays disabled, whatever the gate and the guest say. */
+    @Volatile
+    private var listenedTo = false
+
+    private fun wanted() = listenedTo && open && guest.isEnabled
+
+    fun register(dispatcher: OnBackPressedDispatcher) {
+      registration = dispatcher.addCallback(this)
+      listenedTo = true
+    }
+
+    /** Ends disabled: the next dispatcher reads the state before it listens. */
+    fun unregister() {
+      registration?.cancel()
+      registration = null
+      listenedTo = false
+      sync()
+    }
 
     fun sync() {
       lock.withLock {

@@ -44,6 +44,15 @@ internal object HostFeatures {
 
   val implemented: Set<String> = implementedWith(cachedFrames)
 
+  /**
+   * What the guest is told: [implemented], without the HTTP service's levels when this host binds no HostHttp (no API base:
+   * `keliver.apiBaseUrl` on Android, `API_BASE_URL` in HostConfig.kt on iOS). It is the one service that depends on a setting.
+   * **If you bind a HostHttp of your own without an API base, pass `httpBound = true` to KeliverSpec** (KeliverHost.kt,
+   * MainViewController.kt), or guests refuse to send requests with bytes or repeated names.
+   */
+  fun declaredWith(httpBound: Boolean): Set<String> =
+    if (httpBound) implemented else implemented.filterNotTo(LinkedHashSet()) { it.startsWith("keliver.hostHttp@") }
+
   private fun baseFeatures(): Set<String> = setOf(
     // NF5 B0: the retained container (core's tags 502/503) applies a guest's entry states with the epoch rule, and measures
     // a Prepared entry while idle without placing it. Not `retainedContainer@1`: that level is the host's back wiring for a
@@ -85,6 +94,8 @@ internal object HostFeatures {
     "keliver.hostHttp@3",
     // Key-value storage: HostStorage is bound, in the guest's own database (SqlHostStorage.kt).
     "keliver.hostStorage@1",
+    // The guest's SQL database: HostSqlDriver is bound, whatever the settings say.
+    "keliver.hostSql@1",
     // The back gesture's progress, for a guest that asks for it (none does yet): TreehouseContent forwards it on both platforms.
     "keliver.backGesture@1",
   )

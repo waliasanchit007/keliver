@@ -171,6 +171,8 @@ public object KeliverHostFeatures {
    * a request, so a body of bytes, a query name or a header that comes more than once, and an answer in bytes. A host without
    * it would drop those fields silently, so keliver-http refuses such a request in the guest, before it is sent, and says why.
    * Level 1 (text, one value per name) has no feature: every host that binds the service serves it.
+   * A host declares this and [HOST_HTTP_3] only while it binds the service: Keliver's hosts do when their API base is set
+   * (`keliver.apiBaseUrl` on Android, `API_BASE_URL` in HostConfig.kt on iOS).
    */
   public const val HOST_HTTP_2: String = "keliver.hostHttp@2"
 
@@ -186,6 +188,13 @@ public object KeliverHostFeatures {
    * storage reads this before it takes the service; one that cannot names `HostStorage@1` in `capabilities.txt`.
    */
   public const val HOST_STORAGE_1: String = "keliver.hostStorage@1"
+
+  /**
+   * The SQL database: the host binds portal-sql's `HostSqlDriver` under that name. A guest that can do without a database reads
+   * this before it takes the service; one that cannot names `HostSqlDriver@1` in `capabilities.txt`. A 0.4 host binds the service
+   * too and declares no features at all, so there the absence of this name says nothing.
+   */
+  public const val HOST_SQL_1: String = "keliver.hostSql@1"
 
   /**
    * The back gesture's progress: the host serves `ZiplineTreehouseUi.Host.addOnBackGestureCallback`, so a guest that registers
@@ -220,6 +229,7 @@ public object KeliverHostFeatures {
     HOST_HTTP_2 to emptySet(),
     HOST_HTTP_3 to setOf(HOST_HTTP_2),
     HOST_STORAGE_1 to emptySet(),
+    HOST_SQL_1 to emptySet(),
     BACK_GESTURE_1 to emptySet(),
   )
 

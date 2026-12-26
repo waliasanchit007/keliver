@@ -371,7 +371,8 @@ xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3 --dataNetwork wifi > /dev/null 2>&1 \
   || echo "    (the simulator's status bar could not be overridden; the comparison drops the status-bar inset anyway)"
-xcrun simctl install "$UDID" "$APPB" && ok "P1: the host installed as its own app ($BID)" || bad "P1: install failed"
+xcrun simctl install "$UDID" "$APPB" && ok "P1: the host installed as its own app ($BID)" \
+  || { bad "P1: install failed (the simulator is $(xcrun simctl list devices | grep -F "$UDID" | grep -oE '\((Booted|Shutdown|Shutting Down|Booting)\)'))"; exit 1; } # Every later check waits for this app.
 # The tap driver for P3 and M0's T3, built once.
 # shellcheck source=m0/ios-tap/tap.sh
 . "$HERE/m0/ios-tap/tap.sh"

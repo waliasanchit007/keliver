@@ -107,6 +107,8 @@ git_w init -q
 LOCK_PATHS=()
 while IFS= read -r p; do LOCK_PATHS+=("$p"); done < <(cd "$W" && ls "$GEN"/*.lock.json)
 LOCK_PATHS+=("$LOCKS_DIR")
+RELEASED=keliver-compose-core-composeui/src/jvmTest/resources/released   # F3a: the released wire strings
+LOCK_PATHS+=("$RELEASED")
 git_w add -f -- "${LOCK_PATHS[@]}" 2>/dev/null
 git_w commit -q -m base --allow-empty || exit 2
 BASE="$(git_w rev-parse HEAD)"
@@ -155,6 +157,7 @@ if [[ $REGEN -eq 1 ]]; then
   [[ $same -eq 1 ]] && ok "regeneration reproduced all seven locks byte for byte (the frozen flag included)"
   gradle checkComposeApi > "$EVIDENCE/2-checkComposeApi-frozen.log" 2>&1 && ok "checkComposeApi on the frozen locks" || { bad "checkComposeApi failed on the frozen locks (see $EVIDENCE/2-checkComposeApi-frozen.log)"; tail -20 "$EVIDENCE/2-checkComposeApi-frozen.log"; }
 fi
+cp "$W/$RELEASED/released-strings.jsonl" "$W/$RELEASED/released-strings-0.5.0.jsonl"   # F3a
 git_w add -f -- "${LOCK_PATHS[@]}"; git_w commit -q -m frozen || exit 2
 FROZEN="$(git_w rev-parse HEAD)"
 out="$(levels "$BASE" 2>&1)"; rc=$?
@@ -214,6 +217,8 @@ m_not_frozen(){ grep -v '"frozen": true' "$W/$GEN/coil.lock.json" | awk '{l[NR]=
 m_copy_not_frozen(){ grep -v '"frozen": true' "$W/$LOCKS_DIR/material3-pickers.lock.json" | awk '{l[NR]=$0} END{for(i=1;i<=NR;i++){ if(i==NR-1) sub(/,$/,"",l[i]); print l[i]}}' > "$W/$LOCKS_DIR/m.tmp" && mv "$W/$LOCKS_DIR/m.tmp" "$W/$LOCKS_DIR/material3-pickers.lock.json"; }
 
 m_nothing(){ :; }
+m_string_changed(){ first_edit "$RELEASED/released-strings.jsonl" '"wire":"' 'sub(/"wire":"/, "\"wire\":\" ")'; }
+m_strings_copy_short(){ assert_copy; head -n 1 "$W/$RELEASED/released-strings.jsonl" > "$W/$RELEASED/released-strings-0.5.0.jsonl"; }
 # The extras lock has no frozen flag: after the freeze a delete-and-regenerate (level 1, every since 1) matches the copy's
 # numbering, and the levels check is the only guard that refuses it once the lock had reached level 2 or more. The BASE of this
 # case is a post-freeze main whose extras lock is at level 2 (the copy in the tree); the head is the reset one.
@@ -234,6 +239,8 @@ broken "no lock copied at all (flags set)"                tests "the freeze copi
 broken "a group lock not frozen (coil)"                   tests "the freeze set \"frozen\": true in only"                          m_not_frozen
 broken "a copy not frozen (pickers)"                      tests "is not marked frozen"                                              m_copy_not_frozen
 broken "the extras reset again after the freeze (level 2 -> 1)" levels:"$EXTRAS_AT_2" "the base already holds the frozen copy" m_nothing
+broken "a released string changed after the freeze"      levels:"$FROZEN" "released strings changed or removed"                m_string_changed
+broken "the strings' copy is short at the freeze"         levels:"$BASE"   "a new copy must hold every line"                    m_strings_copy_short
 
 step "result"
 echo "  evidence: $EVIDENCE"

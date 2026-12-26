@@ -6,6 +6,7 @@ redwoodBuild {
 }
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply from: rootProject.file('gradle/robolectric-offline.gradle')
 
 // NF5 H0: the production host templates' line files (scripts/templates/production-host/src/line-*/:
 // KeliverLine.kt and the host features the line declares, HostFeatures.kt) for the line this
@@ -61,10 +62,13 @@ kotlin {
         implementation libs.androidx.activity.compose
       }
     }
-    // Android's back gesture through androidx's own dispatcher (no Robolectric: SDK_INT is 0 here, and nothing else is Android's).
+    // Android's back through androidx's own dispatcher: the gesture without Robolectric (SDK_INT is 0 there), covered content with it.
     androidUnitTest {
       dependencies {
         implementation libs.kotlin.test
+        implementation libs.androidx.compose.ui.test.manifest
+        implementation libs.androidx.compose.ui.test.junit4
+        implementation libs.robolectric
       }
     }
     // The guest's back swipe against a real UINavigationController, and what it does to the content under it (src/swipeTest,
@@ -105,4 +109,8 @@ kotlin {
 
 android {
   namespace 'app.cash.treehouse.composeui'
+
+  testOptions {
+    unitTests.includeAndroidResources = true  // Required by Robolectric.
+  }
 }

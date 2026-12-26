@@ -3515,14 +3515,18 @@ could only write `animateItem()`; the host always applied Compose's defaults.
     there can show placeholders at the leading edge until the window follows the host's reports (U52). The range runs from the
     lowest to the highest composed item, so a pinned item far away would widen the guest's window (U52).
   - **Where a mask applies (review-419, M1 and M2).** The carousel's two scope modifiers are the first **in-place** scoped
-    modifiers (`TypeMap.inPlaceScopes`): the group's `applyGenerated` walks the guest's whole chain in order
+    modifiers (`TypeMap.isInPlace`): the group's `applyGenerated` walks the guest's whole chain in order
     (`Modifier.forEach`) and applies `maskClip`/`maskBorder` at their place in it, on the nearest enclosing slot scope of
     that type (`nearestScope`, the carousel's scope registered with `ScopeChain.need`), so `padding(8.dp).maskClip(s)` and
     `background(X).maskClip(s)` draw what Compose draws and a mask on a widget nested in the item finds the item's scope.
-    A mask composed where no enclosing slot gives that scope reports once and is not applied. **Every other scoped modifier
-    (`weight`, `align`, `matchParentSize`, the lazy and pager item modifiers) is applied as before, first, ahead of the
-    unscoped ones**; moving them to their place in the chain is a follow-up (it matters for the layout ones, such as
-    `padding().fillParentMaxWidth()`), listed in U52.
+    A mask composed where no enclosing slot gives that scope reports once and is not applied. **`LazyItemScope`'s
+    `fillParentMaxWidth`, `Height` and `Size` are in place too (2026-12-25)**: they measure where they stand, so
+    `padding(8.dp).fillParentMaxWidth()` is as wide as the list, as in Compose. The host alone changed: the guest always sent its
+    chain in order, so no wire, lock or level moves and an older bundle draws right on a new host. Every other scoped modifier
+    (`weight`, `align`, `alignBy`, `matchParentSize`, `animateItem`) is applied first, ahead of the unscoped ones, and draws the same:
+    it only gives the parent data, read from the whole chain (`ModifierPlacesTest`: 0 differing pixels each after a padding, a
+    background, an offset or a size; `alignBy(line)` is not in that test, `alignByBaseline` is). A widget that is not generated never calls `applyGenerated`, so its slot applies the in-place
+    ones first (`applyScoped`'s `inPlaceToo`). A based group's `menuAnchor` stays first (U62).
   - **`CarouselState` is a G2 remote object** (`initialItem=currentItem`, so the item survives save/restore). Observed
     fields: `isScrollInProgress`, `currentItem`, `canScrollForward`, `canScrollBackward`, `lastScrolledForward`,
     `lastScrolledBackward`; awaited commands: `scrollToItem`, `animateScrollToItem` (its `animationSpec` is left to
@@ -4248,8 +4252,8 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
   - *The id table is never pruned.* It grows by one entry (a key object and an Int) per distinct object key a layout has seen;
     Compose drops a key once nothing uses it. The table lives and dies with the layout's scope object.
 - **Applied at their place in the chain.** A shared-element modifier is order-sensitive (what is left of it is its parent, what is right
-  of it its content: sample `:373-375`). Today `applyScoped` applies scoped modifiers at the FRONT of the chain (U62), except in-place
-  scopes (`TypeMap.inPlaceScopes`, `CarouselItemScope`, §35). `SharedTransitionScope` and `AnimatedVisibilityScope` join the in-place
+  of it its content: sample `:373-375`). Today `applyScoped` applies scoped modifiers at the FRONT of the chain (U62), except the in-place
+  ones (`TypeMap.isInPlace`, §35). `SharedTransitionScope` and `AnimatedVisibilityScope` join the in-place
   scopes, so these modifiers are applied inside `applyGenerated` where they stand.
 
 **Scope identity: relative references, not ids.** Compose's `sharedElement` takes its visibility scope as an ARGUMENT
@@ -4572,7 +4576,7 @@ emulator and gives both platforms one result format and a control.
   unobservable check, and the results summary has its own "pixels not compared" column. Android's "pixels equal" is
   therefore over the compared samples only; iOS compares every sample (Skiko draws overlays into the scene).
 - **The ratchet is CorpusTest's, per platform (I1).** Android's test also asserts: a blank native picture only if listed
-  (`EXPECTED_BLANK`), an explicit sample that looks like its defaults only if listed (`EXPECTED_UNOBSERVABLE`), a listed pixel
+  (`EXPECTED_BLANK`), an explicit sample that looks like its defaults only if listed (`UNOBSERVABLE`, one list for all platforms in `CorpusExpectations.kt`), a listed pixel
   difference only within its bound and only if it still differs (`checkPixels`, `<=N`, a size mismatch is a failure), a listed id
   that names no sample, no failed render, and at least 500 samples run. The lists are for the recorded configuration below.
 - **Threading and settling (I3).** The test body runs on the instrumentation thread; the guest's batches are applied with

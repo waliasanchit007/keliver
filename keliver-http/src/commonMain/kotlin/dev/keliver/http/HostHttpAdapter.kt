@@ -17,6 +17,7 @@
 
 package dev.keliver.http
 
+import app.cash.zipline.ZiplineApiMismatchException
 import app.cash.zipline.ZiplineException
 import dev.keliver.capabilities.GuestHostFeatures
 import dev.keliver.capabilities.HOST_HTTP_DEFAULT_TIMEOUT_SECONDS
@@ -108,7 +109,10 @@ internal suspend fun HostHttpProvider.sendChecked(request: HttpRequest): HttpRes
     withTimeoutOrNull(limit) { if (listener == null) execute(request) else executeWithProgress(request, listener) }
       ?: throw HostHttpFailed(HostHttpFailureKind.Timeout, "the ${request.method} got no whole answer within $limit")
   } catch (e: ZiplineException) {
-    throw HostHttpFailed.fromHostMessage(e.message) ?: unnamed(e)
+    throw HostHttpFailed.fromHostMessage(e.message) ?: noService(e) ?: unnamed(e)
+  } catch (e: ZiplineApiMismatchException) {
+    // It is no ZiplineException, though a guest may get one with the same text. Another mismatch (a call the host's service does not have) says what it is itself.
+    throw noService(e) ?: e
   } finally {
     listener?.stop()
   }
@@ -169,7 +173,7 @@ private fun hostTellsProgress(features: (() -> Set<String>?)?): Boolean {
     if (!saidNotStarted) sayNoProgress("the host has not started the app yet")
     saidNotStarted = true
   } else {
-    if (!saidNoProgress) sayNoProgress("this app's host does not declare $HOST_HTTP_FEATURE_3 (Keliver's hosts do from 0.5.0)")
+    if (!saidNoProgress) sayNoProgress("this app's host does not declare $HOST_HTTP_FEATURE_3. Keliver's hosts do from 0.5.0, while $API_BASE_IS_SET")
     saidNoProgress = true
   }
   return false
@@ -178,6 +182,18 @@ private fun hostTellsProgress(features: (() -> Set<String>?)?): Boolean {
 private fun sayNoProgress(why: String) =
   println("keliver-http: withRequestProgress hears nothing, and the request is made without it: $why")
 
+/**
+ * The failure when nothing is bound under the service's name: never, or closed or collected since. Zipline notices that at the
+ * call, in the same words for each, so the message says both. Null when [e] is about something else.
+ */
+private fun noService(e: Exception): HostHttpFailed? {
+  if (NO_SERVICE !in e.message.orEmpty().lineSequence().first()) return null
+  return HostHttpFailed(
+    HostHttpFailureKind.Refused,
+    "this app's host has no HTTP service, or the service was closed. Keliver's hosts have it while $API_BASE_IS_SET",
+  ).apply { addSuppressed(e) }
+}
+
 /** A failure of a host that throws no [HostHttpFailed] (the 0.4 line's, or an app's own): only the thrown class is told. */
 private fun unnamed(e: ZiplineException): HostHttpFailed {
   val thrown = e.message.orEmpty().lineSequence().first().substringBefore(':').takeIf { CLASS_NAME.matches(it) }
@@ -185,6 +201,13 @@ private fun unnamed(e: ZiplineException): HostHttpFailed {
 }
 
 private val CLASS_NAME = Regex("""[\w$]+(\.[\w$]+)+""")
+
+/** Zipline's words for a call to a name nobody bound. */
+private const val NO_SERVICE = "no such service (service closed?)"
+
+/** What makes Keliver's own hosts bind the service, in the words of an app's author. */
+private const val API_BASE_IS_SET =
+  "their API base is set: keliver.apiBaseUrl on Android, API_BASE_URL in HostConfig.kt on iOS"
 
 /**
  * Level 1 is served by every host, so nothing is asked of the host for it. Without a [features] source (a unit test's
@@ -201,7 +224,7 @@ private fun HttpRequest.checkHostServes(features: (() -> Set<String>?)?) {
     throw HostHttpFailed(
       HostHttpFailureKind.Refused,
       "the $method was not sent: it has ${needs()}, which this app's host would drop. " +
-        "The host must declare $HOST_HTTP_FEATURE_2 (Keliver's hosts do from 0.5.0)",
+        "The host must declare $HOST_HTTP_FEATURE_2. Keliver's hosts do from 0.5.0, while $API_BASE_IS_SET",
     )
   }
 }
