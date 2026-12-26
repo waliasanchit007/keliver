@@ -388,6 +388,10 @@ ax_dump(){
   else echo "    $1: the accessibility dump failed: $(grep -E 'error: |D[01]: |ios-tap: ' "$EV/$1-ax.log" 2>/dev/null | head -2 | cut -c1-200 | tr '\n' ' ')" | tee -a "$EV/ios.retries"; fi
 }
 
+# banner <png>: iOS shows a notification over the app, whose age reads "now" beside the clock (a new simulator's
+# "Ready for Apple Intelligence" hid the title in run 51868702784).
+banner(){ ocr "$1" 2>/dev/null | head -4 | grep -qx now; }
+
 # launch <label>: a fresh process; its console (the KeliverHost: lines), a
 # screenshot taken while it runs, and what that screenshot reads.
 launch(){  # $1 = label; any further arguments go to the app (`-key value`: its UserDefaults)
@@ -410,6 +414,11 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
     wait_settled "$label" "$EV/$label.console.txt"
   fi
   xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
+  if banner "$EV/$label.png"; then
+    echo "    $label: a system notification covers the top of the screen; looking again in 10 s" | tee -a "$EV/ios.retries"
+    mv "$EV/$label.png" "$EV/$label.banner.png"; sleep 10
+    xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
+  fi
   ax_dump "$label"
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
   # A failed reading must not let a "never appeared" check pass.
