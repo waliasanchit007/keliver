@@ -1729,8 +1729,8 @@ server applies it to every context, including ones registered outside
   preflight is answered by the same rule. Any port means any other web server
   on the developer's machine is trusted too: a local page is the developer's.
 - A request without an `Origin` (a native host, curl, the MCP server) passes,
-  unless a browser marked it `Sec-Fetch-Site: cross-site` (a page's `<img>` or
-  link).
+  unless a browser marked it `Sec-Fetch-Site: cross-site` or `same-site` (an
+  `<img>` or link on a page of another site, or of another localhost port).
 
 Refusals are 403, and the handler does not run. Every endpoint that changes
 state refuses GET (`/ops`, `/undo` and `/redo` were the ones that did not),

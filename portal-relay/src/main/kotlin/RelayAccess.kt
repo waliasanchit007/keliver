@@ -37,7 +37,7 @@ import java.net.Socket
  *   browser, is refused before the handler runs, whatever the method: a page
  *   another local server serves too. A request a browser sends without an
  *   `Origin` (an `<img>` or a navigation) is refused when the browser marks it
- *   `Sec-Fetch-Site: cross-site`. curl, scripts, the MCP server and native
+ *   `Sec-Fetch-Site: cross-site` or `same-site`. curl, scripts, the MCP server and native
  *   hosts send no `Origin` and are not asked for one.
  *
  * The relay creates its server through [gate], so every context, wherever it
@@ -54,6 +54,9 @@ internal object RelayAccess {
 
   /** The Android emulator's (10.0.2.2) and Genymotion's (10.0.3.2) names for the host's loopback. */
   private val EMULATOR_HOST_ALIASES = setOf("10.0.2.2", "10.0.3.2")
+
+  /** `Sec-Fetch-Site` of a page the relay did not serve; ports do not count, so another localhost server's page is `same-site`. */
+  private val OTHER_SITES = listOf("cross-site", "same-site")
 
   private val LOOPBACK_ORIGIN = Regex("""^https?://(localhost|127\.0\.0\.1|\[::1])(:\d{1,5})?$""", RegexOption.IGNORE_CASE)
   private val IPV4_LITERAL = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
@@ -126,13 +129,18 @@ internal object RelayAccess {
     ex.responseHeaders.set("Vary", "Origin")
     if (origin == null) {
       // No Origin: a native host, curl, or a browser's no-cors GET (an <img>, a
-      // link). Browsers mark the last as cross-site; nothing legitimate is.
-      // They send Sec-Fetch-Site only to https, localhost and 127.0.0.1, so a
-      // page's GET to http://10.0.2.2 or a LAN address passes unmarked. That is
-      // safe only because no GET changes anything: a handler that changes
-      // state must refuse every method but POST (RelayAccessTest checks this).
-      if (ex.requestHeaders.getFirst("Sec-Fetch-Site").equals("cross-site", ignoreCase = true)) {
-        refuse(ex, "a cross-site request from a web page is refused")
+      // link). Browsers mark the last as cross-site, or same-site from another
+      // localhost port; nothing legitimate is either. The editor and the preview
+      // fetch with CORS, which sends an Origin.
+      // Browsers send Sec-Fetch-Site only to https, localhost and 127.0.0.1, so
+      // a page's GET to http://10.0.2.2 or a LAN address passes unmarked. That is
+      // safe only because no GET takes anything from the request: a handler that
+      // does must refuse every method but POST (RelayAccessTest checks this).
+      // A GET may still write what the relay already holds: the first /doc of a
+      // known screen creates its missing store mirror and .kt.
+      val site = ex.requestHeaders.getFirst("Sec-Fetch-Site")
+      if (OTHER_SITES.any { it.equals(site, ignoreCase = true) }) {
+        refuse(ex, "a $site request from a web page that names no origin is refused")
         return false
       }
       return true

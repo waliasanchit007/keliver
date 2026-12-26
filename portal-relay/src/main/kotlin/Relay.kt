@@ -640,6 +640,50 @@ internal fun handle(ex: HttpExchange, block: () -> Unit) {
   }
 }
 
+/**
+ * `/bundles`, read-only: `index.json` -> every bundle in [bundlesDir] (W3); `latest?widgetVersion=W` -> newest
+ * compatible bundle (hosts from tools 0.3.7 and earlier); `vN/<file>` -> static.
+ */
+internal fun serveBundles(server: HttpServer, bundlesDir: File) {
+  server.createContext("/bundles") { ex ->
+    handle(ex) {
+      val path = ex.requestURI.path.removePrefix("/bundles").trimStart('/')
+      when {
+        // W3: the static-layout index (StaticIndex.kt), generated from this store,
+        // so hosts built from the current templates read one protocol everywhere.
+        path == INDEX_FILE -> {
+          ex.responseHeaders.add("Cache-Control", "no-cache")
+          respond(ex, 200, relayIndexJson(bundlesDir))
+        }
+        path == "latest" -> {
+          val q = query(ex)
+          val want = q["widgetVersion"]?.toIntOrNull() ?: Int.MAX_VALUE
+          // M7: capability gating — a bundle only qualifies when every capability
+          // it REQUIRES is in the host's declared list (caps=a@1,b@2).
+          val hostCaps = (q["caps"] ?: "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+          val best = legacyLatest(bundlesDir, want, hostCaps)
+          if (best == null) {
+            respond(ex, 404, "{\"error\":\"no compatible bundle\"}")
+          } else {
+            respond(ex, 200, "{\"version\":${best.name.removePrefix("v")},\"manifestUrl\":\"/bundles/${best.name}/manifest.zipline.json\"}")
+          }
+        }
+        else -> {
+          val f = fileInside(bundlesDir, path) // never outside bundles/; its files are served raw
+          if (f == null) {
+            respond(ex, 404)
+          } else {
+            val bytes = f.readBytes()
+            ex.responseHeaders.add("Content-Type", if (f.name.endsWith(".json")) "application/json" else "application/octet-stream")
+            ex.sendResponseHeaders(200, bytes.size.toLong())
+            ex.responseBody.use { it.write(bytes) }
+          }
+        }
+      }
+    }
+  }
+}
+
 private fun handleRecording(ex: HttpExchange, block: () -> Unit) {
   val origin = ex.requestHeaders.getFirst("Origin")
   val loopback = ex.remoteAddress.address?.isLoopbackAddress == true
@@ -1696,45 +1740,7 @@ fun main(args: Array<String>) {
     ) { ex.close() } // stream stays open
   }
 
-  // /bundles/index.json -> every bundle (W3); /bundles/latest?widgetVersion=W -> newest compatible
-  // bundle (hosts from tools 0.3.7 and earlier); /bundles/vN/<file> -> static.
-  server.createContext("/bundles") { ex ->
-    handle(ex) {
-      val path = ex.requestURI.path.removePrefix("/bundles").trimStart('/')
-      when {
-        // W3: the static-layout index (StaticIndex.kt), generated from this store,
-        // so hosts built from the current templates read one protocol everywhere.
-        path == INDEX_FILE -> {
-          ex.responseHeaders.add("Cache-Control", "no-cache")
-          respond(ex, 200, relayIndexJson(bundlesDir))
-        }
-        path == "latest" -> {
-          val q = query(ex)
-          val want = q["widgetVersion"]?.toIntOrNull() ?: Int.MAX_VALUE
-          // M7: capability gating — a bundle only qualifies when every capability
-          // it REQUIRES is in the host's declared list (caps=a@1,b@2).
-          val hostCaps = (q["caps"] ?: "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-          val best = legacyLatest(bundlesDir, want, hostCaps)
-          if (best == null) {
-            respond(ex, 404, "{\"error\":\"no compatible bundle\"}")
-          } else {
-            respond(ex, 200, "{\"version\":${best.name.removePrefix("v")},\"manifestUrl\":\"/bundles/${best.name}/manifest.zipline.json\"}")
-          }
-        }
-        else -> {
-          val f = fileInside(bundlesDir, path) // never outside bundles/; its files are served raw
-          if (f == null) {
-            respond(ex, 404)
-          } else {
-            val bytes = f.readBytes()
-            ex.responseHeaders.add("Content-Type", if (f.name.endsWith(".json")) "application/json" else "application/octet-stream")
-            ex.sendResponseHeaders(200, bytes.size.toLong())
-            ex.responseBody.use { it.write(bytes) }
-          }
-        }
-      }
-    }
-  }
+  serveBundles(server, bundlesDir)
 
   // ED3: where the device proxy is, for the editor's link and QR code, and its own listeners. Read-only.
   val proxyUrls = proxyAddress?.let { DeviceProxy.urls(it, proxyPort) }

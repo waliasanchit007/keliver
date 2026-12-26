@@ -17,6 +17,7 @@ import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
+import java.net.Socket
 import java.net.URI
 import java.nio.file.Files
 import kotlin.test.Test
@@ -71,6 +72,41 @@ class RelayRequestsTest {
         assertNull(fileInside(dir, path), path)
       }
     } finally {
+      root.deleteRecursively()
+    }
+  }
+
+  /** The status and body of a GET whose path is sent as written: a client would resolve its `..` first. */
+  private fun rawGet(port: Int, path: String): Pair<Int, String> = Socket("127.0.0.1", port).use { s ->
+    s.soTimeout = 5_000
+    s.getOutputStream().write("GET $path HTTP/1.1\r\nHost: localhost:$port\r\nConnection: close\r\n\r\n".encodeToByteArray())
+    val answer = s.getInputStream().readBytes().decodeToString()
+    answer.split(' ')[1].toInt() to answer.substringAfter("\r\n\r\n")
+  }
+
+  @Test
+  fun bundlesServesNothingOutsideItsDirectory() {
+    val root = Files.createTempDirectory("served").toFile()
+    val server = HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0)
+    try {
+      val dir = File(root, "bundles")
+      val v1 = File(dir, "v1").apply { mkdirs() }
+      File(v1, "a.zipline").writeText("module")
+      val outside = File(root, "keys").apply { mkdirs() }
+      File(outside, "a").writeText("outside")
+      Files.createSymbolicLink(File(v1, "link").toPath(), File(outside, "a").toPath())
+      Files.createSymbolicLink(File(dir, "v2").toPath(), outside.toPath())
+      serveBundles(server, dir)
+      server.start()
+      val port = server.address.port
+      assertEquals(200 to "module", rawGet(port, "/bundles/v1/a.zipline"))
+      for (path in listOf("v1/link", "v2/a", "../keys/a", "%2e%2e/keys/a", "v1/%2E%2E/%2e%2e/keys/a", "..%2fkeys%2fa", "v1%2f..%2f..%2fkeys%2fa")) {
+        val (code, body) = rawGet(port, "/bundles/$path")
+        assertEquals(404, code, path)
+        assertTrue("outside" !in body, path)
+      }
+    } finally {
+      server.stop(0)
       root.deleteRecursively()
     }
   }

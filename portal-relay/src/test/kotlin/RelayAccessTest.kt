@@ -170,8 +170,6 @@ class RelayAccessTest {
     assertTrue(r.header("Access-Control-Allow-Origin").isEmpty())
     // An emulator's host names this machine 10.0.2.2.
     assertEquals(200, raw(port, "GET", "/x", "Host" to "10.0.2.2:$port").code)
-    // A browser's same-site no-cors request (the editor on another localhost port).
-    assertEquals(200, raw(port, "GET", "/x", "Sec-Fetch-Site" to "same-site").code)
   }
 
   @Test
@@ -284,7 +282,12 @@ class RelayAccessTest {
   fun aCrossSiteRequestWithoutAnOriginIsRefused() = withServer { port, runs ->
     // What a foreign page's <img src="http://localhost:8077/…"> sends.
     assertEquals(403, raw(port, "GET", "/x", "Sec-Fetch-Site" to "cross-site").code)
+    // And what one from another local port sends: the editor's own requests all name their Origin.
+    assertEquals(403, raw(port, "GET", "/x", "Sec-Fetch-Site" to "same-site").code)
     assertEquals(0, runs.get())
+    // An address typed in the browser, and a page the relay itself serves (/reports/view).
+    assertEquals(200, raw(port, "GET", "/x", "Sec-Fetch-Site" to "none").code)
+    assertEquals(200, raw(port, "GET", "/x", "Sec-Fetch-Site" to "same-origin").code)
   }
 
   @Test
