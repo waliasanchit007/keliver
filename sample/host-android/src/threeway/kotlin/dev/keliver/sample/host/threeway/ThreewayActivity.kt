@@ -135,7 +135,13 @@ class ThreewayActivity : ComponentActivity() {
    * lays out and paints only rows near the viewport). docs/THREE_WAY_BENCHMARK.md, "Experiments".
    */
   private var experiments = ""
-  private val experimentSet: Set<String> get() = experiments.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    set(value) {
+      field = value
+      experimentSet = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+
+  /** [experiments] as a set, made once: it is asked for on every touch and frame, and that showed in the traces of the runs. */
+  private var experimentSet: Set<String> = emptySet()
 
   /** The process's (ThreewayGuest's): a guest prestarted before this activity reports into it too. */
   private val recorder = ThreewayGuest.recorder
