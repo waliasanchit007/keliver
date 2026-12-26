@@ -24,11 +24,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.widget.Widget
 import kotlin.test.Test
@@ -192,6 +195,36 @@ class LayoutShiftProbeTest {
       reports.filter { it.first == "nav.layoutShift" },
       "the node sits 400 dp down the root but at the top of the container: it counts",
     )
+  }
+
+  /**
+   * A sheet, a dialog, a menu and a popup are windows with a layout tree of their own, and Compose throws when a place in one is asked
+   * for in the container's terms: a Debug build of a host died as the first sheet opened (seen on an iPhone).
+   */
+  @Test
+  fun aNodeInAnotherWindowIsLeftOutAndDoesNotThrow() = runComposeUiTest {
+    lateinit var container: LayoutCoordinates
+    lateinit var inside: LayoutCoordinates
+    lateinit var inPopup: LayoutCoordinates
+    setContent {
+      androidx.compose.foundation.layout.Box(Modifier.size(200.dp).onGloballyPositioned { container = it }) {
+        androidx.compose.foundation.layout.Box(Modifier.size(10.dp).onGloballyPositioned { inside = it })
+        Popup { androidx.compose.foundation.layout.Box(Modifier.size(10.dp).onGloballyPositioned { inPopup = it }) }
+      }
+    }
+    waitForIdle()
+    val rig = Rig()
+    rig.probe.container = container
+    rig.probe.positioned("popup", inPopup) // no reveal runs: nothing to measure
+    rig.probe.armShell("order")
+    rig.probe.positioned("node", inside)
+    rig.probe.positioned("popup", inPopup)
+    rig.probe.live()
+    rig.probe.positioned("node", Offset(0f, 3f))
+    rig.probe.positioned("popup", Offset(0f, 90f)) // it has no place in the shell, so no move
+    rig.now = LAYOUT_SHIFT_WINDOW_MS
+    rig.probe.finishIfDue()
+    assertEquals(listOf("order" to "3.0"), rig.reports)
   }
 
   /** One timer, not a callback every frame: while the window is open the container asks for no frame of its own. */
