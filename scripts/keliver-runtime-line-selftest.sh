@@ -220,6 +220,20 @@ cmpv 8.13 8.13 0; cmpv 8.12.1 8.13 1; cmpv 10.0 9.5.0 0; cmpv 9.10.0 9.5.0 0; cm
 cmpv x 9.5.0 1
 [ "$fail" = "$before" ] && ok "11 comparisons (numeric fields, 9.10 > 9.5, a missing field is 0, junk is not newer)"
 
+echo "=== keliver_app_name"
+name_case() { # <label> <keliver.portal.json> <settings.gradle> <want: "<rc> <name>">
+  local d="$RUN/name-$RANDOM" got rc; mkdir -p "$d"
+  printf '%s\n' "$2" > "$d/keliver.portal.json"; printf '%s\n' "$3" > "$d/settings.gradle"
+  got="$(keliver_app_name "$d")"; rc=$?
+  [ "$rc $got" = "$4" ] && ok "$1" || bad "$1: got '$rc $got' (want '$4')"
+}
+name_case "appName wins over rootProject.name" '{"appName": "shop"}' "rootProject.name = 'other'" "0 shop"
+name_case "without one: rootProject.name" '{"port": 8077}' "rootProject.name = 'other'" "0 other"
+name_case "a rootProject.name of another form is no name" '{}' "rootProject.name = 'two words'" "0 "
+name_case "a malformed appName is refused, not replaced" '{"appName": "two words"}' "rootProject.name = 'other'" "1 two words"
+name_case "an appName that is no string is refused" '{"appName": 7}' "rootProject.name = 'other'" "1 7 (no text)"
+name_case "an empty appName is refused" '{"appName": ""}' "rootProject.name = 'other'" '1 "" (no text)'
+
 echo "=== the wrapper, per line"
 W="$RUN/w"; mkdir -p "$W"
 cp "$TEMPLATE" "$W/a.properties"; keliver_zipline_line 0.4.1; keliver_line_wrapper_properties "$W/a.properties"

@@ -98,10 +98,10 @@ plugin 1.28.0-keliver.2.
 - Before your first `keliver-publish --init`, clear the app's data on every phone that ran bundles
   from your relay, or it will refuse the new ones.
 - Before each store build, set the lowest bundle sequence that build will run, `keliver.minSequence`
-  (Android) and `MIN_SEQUENCE` (iOS), to the newest sequence you have published to everyone. It is 0,
-  no minimum, until you set it. **With 0, a new install, a reinstall or cleared app data runs any old
-  bundle your key signed**, if your bundle server serves it (an install that has already run a sequenced
-  bundle still refuses older ones; [the build's minimum](DEVICE_HOST.md)).
+  (Android) and `MIN_SEQUENCE` (iOS), to the newest sequence you have published to everyone. It is 1
+  until you set it. **At 1, a new install, a reinstall or cleared app data runs any older bundle your key
+  signed with a sequence**, if your bundle server serves it (an install that has already run a sequenced
+  bundle still refuses older ones). At 0 a release build fails ([the build's minimum](DEVICE_HOST.md)).
 - Back up `keys/ed25519.priv` from your store: installed apps accept only bundles signed with a key
   they already trust.
 - To roll back, run `keliver-publish --out <dir> --republish <version>` and upload the result; never

@@ -25,6 +25,7 @@ import hosttemplate.HOST_REQUIREMENTS
 import hosttemplate.HostFacts
 import hosttemplate.KeptBundle
 import hosttemplate.ManifestPinningHttpClient
+import hosttemplate.appProblem
 import hosttemplate.cachedManifestProblem
 import hosttemplate.channelProblem
 import hosttemplate.keptForEngine
@@ -183,11 +184,37 @@ class BundleAudienceTest {
     }
   }
 
+  /** One key may sign for two apps: a host that knows its name takes only its own app's bundles. */
+  @Test
+  fun aSignedAppNameIsHeldToOnEveryPath() {
+    fun signedFor(app: String) = manifest("keliver.sequence" to "12", "keliver.app" to app)
+    val shop = BundleAudience(app = "shop")
+    assertRunsEverywhere(signedFor("shop"), shop)
+    assertRefusedEverywhere("app refused: the bundle is signed for the app 'bank'; this host is for 'shop'", "app", signedFor("bank"), shop)
+    assertRefusedEverywhere("this host is for 'shop'", "app", signedFor("Shop"), shop)
+    // A bundle from before the field, and a host that has no name (a 0.4 one), go on as before.
+    assertRunsEverywhere(manifest("keliver.sequence" to "12"), shop)
+    assertRunsEverywhere(signedFor("bank"), BundleAudience())
+    for (bad in listOf("", "a b", "shop,bank", "-shop", "a".repeat(65))) {
+      assertRefusedEverywhere("app refused: malformed keliver.app", "app", signedFor(bad), shop)
+    }
+  }
+
+  /** A bundle can require the check itself: then a host that cannot make it refuses, and so does one given no name to check. */
+  @Test
+  fun aBundleThatRequiresItsAppNeedsBothNames() {
+    val both = manifest("keliver.sequence" to "12", "keliver.app" to "shop", "keliver.requires" to "app")
+    assertRunsEverywhere(both, BundleAudience(app = "shop"))
+    assertRefusedEverywhere("requires app, and this host was built without its app's name", "requires", both, BundleAudience())
+    val unnamed = manifest("keliver.sequence" to "12", "keliver.requires" to "app")
+    assertRefusedEverywhere("requires app, and its manifest names none", "requires", unnamed, BundleAudience(app = "shop"))
+  }
+
   /** The hook for every later check: a host that does not know what a bundle requires refuses it. */
   @Test
   fun anUnknownSignedRequirementRefusesTheBundle() {
-    fun requires(value: String) = manifest("keliver.sequence" to "12", "keliver.requires" to value)
-    val host = BundleAudience()
+    fun requires(value: String) = manifest("keliver.sequence" to "12", "keliver.app" to "shop", "keliver.requires" to value)
+    val host = BundleAudience(app = "shop")
     assertRefusedEverywhere("requires attestation@1, which this host does not know", "requires", requires("attestation@1"), host)
     assertRefusedEverywhere("requires attestation@1 and x, which", "requires", requires("attestation@1,channel,x"), host)
     assertRunsEverywhere(requires("channel"), host)
@@ -199,9 +226,10 @@ class BundleAudienceTest {
   /** A field that is there but is not a string is malformed, never absent. */
   @Test
   fun aFieldThatIsNotAStringIsRefused() {
-    for (field in listOf("keliver.channel", "keliver.requires")) {
+    for (field in listOf("keliver.channel", "keliver.requires", "keliver.app")) {
       val body = """{"modules":{},"metadata":{"keliver.sequence":"12","$field":7}}""".encodeUtf8()
-      val e = assertFailsWith<IOException> { runBlocking { ManifestPinningHttpClient(Serves(body), V, null).download(V, emptyList()) } }
+      val host = BundleAudience(app = "shop")
+      val e = assertFailsWith<IOException> { runBlocking { ManifestPinningHttpClient(Serves(body), V, null, audience = host).download(V, emptyList()) } }
       assertTrue("malformed $field" in e.message!!, e.message)
       assertNotNull(signedAudience(body.utf8()).problem)
     }
@@ -305,6 +333,29 @@ class BundleAudienceTest {
     assertEquals("stable", signedAudience(File(site, "bundles/v3/manifest.zipline.json").readText()).channels!!.single())
   }
 
+  /** The app a bundle was signed for goes with it: a publish refuses a malformed name, and a republish keeps the name as it is. */
+  @Test
+  fun theSignedAppNameStaysWithTheBundle() {
+    refused("keliver.app 'a b' is malformed") { publishStatic(output("bad", "keliver.sequence" to "1", "keliver.app" to "a b"), site, publicHex, init = true) }
+    refused("requires app but names no app") {
+      publishStatic(output("noname", "keliver.sequence" to "1", "keliver.requires" to "app"), site, publicHex, init = true)
+    }
+    publishStatic(output("a", "keliver.sequence" to "1", "keliver.app" to "shop", "keliver.requires" to "app"), site, publicHex, init = true)
+    fun resign(app: String?): (File, Long, List<String>) -> Int = { dir, seq, channels ->
+      val f = File(dir, "manifest.zipline.json")
+      val m = Json.parseToJsonElement(f.readText()).jsonObject
+      val fields = m["metadata"]!!.jsonObject + ("keliver.sequence" to JsonPrimitive("$seq")) + ("keliver.channel" to JsonPrimitive(channels.joinToString(",")))
+      val next = JsonObject(m + ("metadata" to JsonObject(if (app == null) fields - "keliver.app" else fields + ("keliver.app" to JsonPrimitive(app)))))
+      f.writeText(signer.sign(ZiplineManifest.decodeJson(next.toString())).encodeJson())
+      0
+    }
+    refused("differs from the original's") { republishStatic(site, 1, publicHex, resign = resign("bank")) }
+    refused("differs from the original's") { republishStatic(site, 1, publicHex, resign = resign(null)) }
+    assertEquals(2L, republishStatic(site, 1, publicHex, resign = resign("shop")).sequence)
+    // Every host that reads the requirement makes the check, so the entry does not repeat it: an older host skips a constraint it does not know.
+    assertTrue(entries().none { "constraints" in it }, entries().toString())
+  }
+
   @Test
   fun theBuildIsToldTheSequenceAndTheChannels() {
     assertEquals(
@@ -340,6 +391,10 @@ class BundleAudienceTest {
       for (channel in listOf("beta", "stable")) {
         assertEquals(channelProblem(value, channel) == null, audienceProblem(m, channel) == null, "'$value' on $channel")
       }
+    }
+    for (value in listOf("shop", "Shop.app-2", "", "a b", "a,b", "-a", "a".repeat(64), "a".repeat(65))) {
+      val malformed = appProblem(value, "shop")?.contains("malformed") == true
+      assertEquals(malformed, signedAudience(manifest("keliver.app" to value)).problem != null, "'$value'")
     }
     for (value in listOf("", "channel", "x@2", "x,", "a b", "X", "a".repeat(64), "a".repeat(65))) {
       val malformed = requiresProblem(value)?.contains("malformed") == true

@@ -492,7 +492,7 @@ sealed interface KeliverUpdateCheck {
  * per tag; the host ignored it);
  * [source] is network or cache (or null). [reason] is a fixed category
  * (sha256-mismatch, below-floor, set-aside, bridge-missing, bridge-shape, bridge-bind,
- * channel, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, other; for crash-rollback
+ * channel, app, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, other; for crash-rollback
  * what runs instead: previous-good, newer-bundle or app-view; for schema-mismatch,
  * schema-mismatch, with the tag in [detail]); [detail] is
  * the full message, for the app only: it can hold addresses, paths or URLs, so
@@ -844,7 +844,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       failedSha256 = failedUrl?.let(pinning::pinnedSha256)
       failedReason = reportReason("not-loaded", reason)
       unloadable = "rollback refused:" in reason || "bridge refused:" in reason || "engine refused:" in reason ||
-        "compose refused:" in reason || "channel refused:" in reason || "requires refused:" in reason || SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
+        "compose refused:" in reason || "channel refused:" in reason || "requires refused:" in reason || "app refused:" in reason || SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
     }
 
     /**

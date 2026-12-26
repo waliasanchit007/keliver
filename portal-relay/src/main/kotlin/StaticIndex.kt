@@ -184,12 +184,16 @@ internal const val CHANNEL_METADATA_KEY = "keliver.channel"
 internal const val REQUIRES_METADATA_KEY = "keliver.requires"
 private val REQUIREMENT_RE = Regex("[a-z0-9][A-Za-z0-9._@-]{0,63}")
 
+/** The app a manifest was signed for (keliver.portal.json's `appName`, written by the signing block; the hosts' `appProblem`). */
+internal const val APP_METADATA_KEY = "keliver.app"
+private val APP_NAME_RE = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+
 /**
  * What every host that reads `keliver.requires` also enforces (their HOST_REQUIREMENTS). An entry
  * says each of these in a field of its own, so they are not in its `requires` constraint: hosts
  * from before it skip an entry with a constraint they do not know, and would skip every release.
  */
-internal val ENFORCED_BY_EVERY_HOST = setOf("sequence", "channel", "bridges", "engine", "compose")
+internal val ENFORCED_BY_EVERY_HOST = setOf("sequence", "channel", "bridges", "engine", "compose", "app")
 
 internal fun signedAudience(manifestJson: String): SignedAudience {
   fun bad(why: String) = SignedAudience(null, emptyList(), why)
@@ -202,7 +206,13 @@ internal fun signedAudience(manifestJson: String): SignedAudience {
     return text.split(',').onEach { if (!valid.matches(it)) throw PublishRefused("the manifest's $key '$text' is malformed (at '$it')") }
   }
   return try {
-    SignedAudience(items(CHANNEL_METADATA_KEY, CHANNEL_RE), items(REQUIRES_METADATA_KEY, REQUIREMENT_RE).orEmpty(), null)
+    val requires = items(REQUIRES_METADATA_KEY, REQUIREMENT_RE).orEmpty()
+    val app = items(APP_METADATA_KEY, APP_NAME_RE)
+    if (app != null && app.size != 1) throw PublishRefused("the manifest's $APP_METADATA_KEY '${app.joinToString(",")}' is malformed: a bundle is for one app")
+    if (app == null && "app" in requires) {
+      throw PublishRefused("the manifest requires app but names no app, so every host would refuse it: write \"appName\" into keliver.portal.json and build again")
+    }
+    SignedAudience(items(CHANNEL_METADATA_KEY, CHANNEL_RE), requires, null)
   } catch (e: PublishRefused) {
     bad(e.message.orEmpty())
   }

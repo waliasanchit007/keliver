@@ -25,7 +25,7 @@ package @@PACKAGE@@
 // your key signed (one with a bug you have fixed since, say) would run there if
 // the bundle server served it. Before each store release, set it to the newest
 // sequence you have published to every host (bundles/index.json). A debug build
-// has no minimum: a development relay numbers its bundles from 1.
+// has no minimum: a development relay numbers its bundles from 1.@@LINE_SEQUENCE_NOTE@@
 //
 // BACKUP_GUEST_DATABASE: false (the default) keeps the guest's SQLite database
 // (its sessions, a person's data) out of iCloud and computer backups; true puts
@@ -77,7 +77,7 @@ internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = ""
 internal const val BUNDLE_SERVER: String = "@@BUNDLE_SERVER@@"
 internal const val API_BASE_URL: String = "@@API_BASE_URL@@"
 internal const val CHANNEL: String = "@@CHANNEL@@"
-internal const val MIN_SEQUENCE: Long = 0L
+internal const val MIN_SEQUENCE: Long = @@MIN_SEQUENCE@@L
 internal const val BACKUP_GUEST_DATABASE: Boolean = false
 internal const val UPDATES: String = ""
 internal const val REPORT_URL: String = ""

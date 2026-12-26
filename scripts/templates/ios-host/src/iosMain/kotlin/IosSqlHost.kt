@@ -2,7 +2,8 @@
  * The iOS side of Keliver's data-layer wire (HostSqlDriver): ONE dumb SQLite
  * executor, the twin of the Android host's AndroidSqlHost. The guest owns the
  * schema, queries and migrations (they ship OTA in the bundle); this class
- * never knows what tables exist. The database lives in Application Support,
+ * never knows what tables exist. It serves that one database: a statement that
+ * reaches past it is refused (GuestSql.kt). The database lives in Application Support,
  * so the guest's data survives a restart, in a directory kept out of iCloud and
  * computer backups unless HostConfig.kt's BACKUP_GUEST_DATABASE says otherwise.
  */
@@ -45,6 +46,7 @@ import platform.posix.fsync
 import platform.posix.open as openFile
 import platform.posix.rename as renameFile
 import keliver.sqlite3.SQLITE_DONE
+import keliver.sqlite3.SQLITE_LIMIT_ATTACHED
 import keliver.sqlite3.SQLITE_NULL
 import keliver.sqlite3.SQLITE_OK
 import keliver.sqlite3.SQLITE_ROW
@@ -58,6 +60,7 @@ import keliver.sqlite3.sqlite3_column_type
 import keliver.sqlite3.sqlite3_errmsg
 import keliver.sqlite3.sqlite3_exec
 import keliver.sqlite3.sqlite3_finalize
+import keliver.sqlite3.sqlite3_limit
 import keliver.sqlite3.sqlite3_open
 import keliver.sqlite3.sqlite3_prepare_v2
 import keliver.sqlite3.sqlite3_step
@@ -185,10 +188,14 @@ class IosSqlHost(
   private val db: CPointer<sqlite3> = open(guestDatabasePath(directory, fileName, backUp))
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows =
-    withContext(Dispatchers.Default) { lock.withLock { run(sql, args) } }
+    withContext(Dispatchers.Default) {
+      checkGuestSql(sql)
+      lock.withLock { run(sql, args) }
+    }
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows =
     withContext(Dispatchers.Default) {
+      statements.forEach { checkGuestSql(it.sql) } // All of them, before any of them runs.
       lock.withLock {
         exec("BEGIN")
         var affected = 0L
@@ -246,6 +253,8 @@ class IosSqlHost(
     fun open(path: String): CPointer<sqlite3> = memScoped {
       val out = alloc<CPointerVar<sqlite3>>()
       check(sqlite3_open(path, out.ptr) == SQLITE_OK) { "sqlite: could not open $path" }
+      // SQLite's own limit, beside checkGuestSql: no other database file on this connection.
+      sqlite3_limit(out.value, SQLITE_LIMIT_ATTACHED, 0)
       out.value!!
     }
   }

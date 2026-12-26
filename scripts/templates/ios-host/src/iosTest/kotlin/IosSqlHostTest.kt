@@ -5,6 +5,7 @@ package @@PACKAGE@@
 import cnames.structs.sqlite3
 import cnames.structs.sqlite3_stmt
 import dev.keliver.portal.sql.SqlRow
+import dev.keliver.portal.sql.SqlStatement
 import keliver.sqlite3.SQLITE_DONE
 import keliver.sqlite3.SQLITE_OK
 import keliver.sqlite3.SQLITE_ROW
@@ -18,6 +19,7 @@ import keliver.sqlite3.sqlite3_step
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -156,6 +158,89 @@ class IosSqlHostTest {
     IosSqlHost(directory = support, backUp = false).write("kept")
     guestDatabasePath(support, "portal-app.db", backUp = false) { said += it }
     assertEquals(emptyList<String>(), said)
+  }
+
+  /** The guest's SQL opens no other database file of the app and writes none. Keliver's AndroidSqlHostTest is the Android host's twin. */
+  @Test
+  fun theAppsOtherDatabasesAreNotOpened() {
+    val other = newFolder() + "/other.db"
+    sql(other, "CREATE TABLE theirs(v TEXT)")
+    val copy = "$other-copy"
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.write("kept")
+    for (text in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "/**/ \u000BATTACH '$other' AS other", "PRAGMA \u000Bsoft_heap_limit=0", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
+      val refused = assertFailsWith<IllegalArgumentException>(text) { runBlocking { host.execute(text, emptyList()) } }
+      assertTrue(refused.message!!.startsWith("HostSqlDriver refused: "), refused.message)
+    }
+    assertFailsWith<IllegalArgumentException> {
+      runBlocking { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')"), SqlStatement("ATTACH '$other' AS other"))) }
+    }
+    assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
+    assertEquals(listOf("main"), runBlocking { host.execute("SELECT name FROM pragma_database_list", emptyList()) }.rows.map { it.values.single() })
+    assertFalse(files.fileExistsAtPath(copy))
+  }
+
+  /**
+   * Whatever SQLite itself runs as one of the refused statements, the check refuses: each statement with every
+   * control character, comment and mark, one or two of them, in place of `~`, run on a SQLite without the check.
+   * Keliver's AndroidSqlHostTest has the twin of this table.
+   */
+  @Test
+  fun whateverSqliteRunsAsARefusedStatementIsRefused() = memScoped {
+    val single = (1..32).map { it.toChar().toString() } + listOf("\u007F", "\uFEFF", "/**/", "-- x\n", ";")
+    val gaps = single + single.flatMap { a -> single.map { b -> a + b } }
+    val attach = "ATTACH ':memory:' AS other"
+    val detach = "DETACH other"
+    // The statement, what must run before it, and what undoes it.
+    val table = listOf(
+      Triple("~$attach", null, detach),
+      Triple("ATTACH~':memory:'~AS other", null, detach),
+      Triple("~$detach", attach, null),
+      Triple("DETACH~other", attach, null),
+      Triple("~VACUUM", null, null),
+      Triple("VACUUM~main", null, null),
+      Triple("~PRAGMA soft_heap_limit=0", null, null),
+      Triple("PRAGMA~soft_heap_limit=0", null, null),
+      Triple("PRAGMA~main~.~soft_heap_limit=0", null, null),
+      Triple("PRAGMA~\"soft_heap_limit\"~(0)", null, null),
+      Triple("~EXPLAIN $attach", null, null),
+      Triple("EXPLAIN~$attach", null, null),
+      Triple("EXPLAIN~QUERY~PLAN~VACUUM", null, null),
+    )
+    val opened = alloc<CPointerVar<sqlite3>>()
+    check(sqlite3_open(":memory:", opened.ptr) == SQLITE_OK) { "could not open a database in memory" }
+    val database = opened.value
+    val prepared = alloc<CPointerVar<sqlite3_stmt>>()
+    fun runs(text: String): Boolean {
+      if (sqlite3_prepare_v2(database, text, -1, prepared.ptr, null) != SQLITE_OK) return false
+      var step = sqlite3_step(prepared.value)
+      while (step == SQLITE_ROW) step = sqlite3_step(prepared.value)
+      sqlite3_finalize(prepared.value)
+      return step == SQLITE_DONE
+    }
+    try {
+      val allowed = mutableListOf<String>()
+      for ((statement, before, after) in table) {
+        var ran = 0
+        // Inside a statement `;` ends it, and what is left is another one.
+        for (gap in if (statement.startsWith("~")) gaps else gaps.filter { ';' !in it }) {
+          val text = statement.replace("~", gap)
+          if (before != null) check(runs(before))
+          if (runs(text)) {
+            ran++
+            if (guestSqlRefusal(text) == null) allowed += text
+            if (after != null) check(runs(after))
+          } else if (before != null) {
+            check(runs(detach))
+          }
+        }
+        // At least each pair that begins with one of the five spaces and goes on with one of the seven.
+        assertTrue(ran >= 35, "SQLite ran only $ran forms of $statement")
+      }
+      assertEquals(emptyList(), allowed.map { text -> text.map { if (it in ' '..'~') "$it" else "<${it.code}>" }.joinToString("") })
+    } finally {
+      sqlite3_close(database)
+    }
   }
 
   // The move, stopped after every step, on real files that a killed app left. Keliver's GuestDatabaseMoveTest is the Android host's twin.

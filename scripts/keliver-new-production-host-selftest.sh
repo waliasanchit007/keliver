@@ -221,6 +221,12 @@ grep -q '^keliver.backupGuestDatabase=$' "$H/gradle.properties" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestDatabaseTest.kt" ] \
   && ok "the guest's database is kept out of backups unless keliver.backupGuestDatabase says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
+# The guest's SQL stays in that database: checked before a statement runs, and a batch before its transaction.
+grep -A1 '^  override suspend fun execute(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    checkGuestSql(sql)$' \
+  && grep -A1 '^  override suspend fun executeBatch(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    statements.forEach { checkGuestSql(it.sql) }' \
+  && grep -q '^internal fun checkGuestSql(sql: String) {$' "${M%/*}/GuestSql.kt" && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestSqlTest.kt" ] \
+  && ok "the guest's SQL is held to its own database, alone and in a batch; the check's tests are scaffolded" \
+  || bad "the guest's SQL is not held to its own database"
 # A release log names a guest's exception, never its text or its stack; a refused bundle's category; and no URL or
 # server's answer: KeliverHost.kt logs through its own Log, never android.util.Log.
 grep -q '^  private fun line(text: String) = urlsForLog(text, BuildConfig.DEBUG)$' "$M" && ! grep -q '^import android.util.Log$' "$M" \
@@ -680,7 +686,7 @@ grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"
 [ ! -e "$LK/HostApp.kt" ] && [ ! -e "$LK/MainActivity.kt" ] && ok "no app shell (HostApp, MainActivity) in the library" || bad "the library carries the app shell"
-same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt OkHttpHostHttp.kt GuestContract.kt; do
+same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt GuestSql.kt OkHttpHostHttp.kt GuestContract.kt; do
   cmp -s "$LK/$f" "$H/src/main/kotlin/com/example/demo/host/$f" || { same=0; bad "$f differs between the library and the standalone host"; }
 done
 [ "$same" = 1 ] && ok "the host Kotlin is byte-identical in the library and the standalone host (one set of sources)"
@@ -1058,7 +1064,94 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && ! grep -q 'enableOnBackInvokedCallback' "$APP/host-android/src/main/AndroidManifest.xml" \
     && ok "predictive back: the host of an app on $v opts in on Android 14 and 15; the 0.4 host's manifest is as it was" \
     || bad "predictive back: the manifest of an app on $v, or of the 0.4 app"
+  # The lowest sequence starts at 1 on this line, and a release build at 0 needs the opt-out; the 0.4 host is as it was.
+  grep -qx 'keliver.minSequence=1' "$APPF/host-android/gradle.properties" && grep -qx 'keliver.allowAnySequence=' "$APPF/host-android/gradle.properties" \
+    && grep -q "if (!lowest && anySequence != 'true') {" "$APPF/host-android/build.gradle" \
+    && ! grep -rq 'allowAnySequence' "$APP/host-android/build.gradle" "$APP/host-android/gradle.properties" \
+    && ok "lowest sequence: the host of an app on $v starts at 1 and its release build refuses 0 without keliver.allowAnySequence" \
+    || bad "lowest sequence: the generated host of an app on $v"
+  # The app's own name (keliver.app): rootProject.name here, as keliver.portal.json sets no appName; the 0.4 host carries none.
+  PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APPF/settings.gradle")"
+  [ -n "$PROJECT" ] && grep -qx "keliver.appName=$PROJECT" "$APPF/host-android/gradle.properties" \
+    && grep -q "buildConfigField 'String', 'KELIVER_APP_NAME'" "$APPF/host-android/build.gradle" \
+    && grep -q 'app = BuildConfig.KELIVER_APP_NAME.ifEmpty { null }' "$KD/KeliverHost.kt" \
+    && ! grep -rqE 'KELIVER_APP_NAME|keliver\.appName' "$APP/host-android/build.gradle" "$APP/host-android/gradle.properties" "$APP/host-android/src" \
+    && ok "signed app: the host of an app on $v carries its name ($PROJECT) and checks it; the 0.4 host is as it was" \
+    || bad "signed app: the generated host of an app on $v (project '$PROJECT')"
+  # bundles/latest names no manifest hash: only a debug build asks it. The 0.4 host is as it was.
+  latest="$(grep -A9 'response.code == 404' "$KD/KeliverHost.kt")"
+  stop="$(grep -n 'if (!BuildConfig.DEBUG) {' <<< "$latest" | cut -d: -f1)"; none="$(grep -n 'return@runCatching null' <<< "$latest" | cut -d: -f1)"
+  asks="$(grep -n 'return@runCatching legacyLatest(' <<< "$latest" | cut -d: -f1)"
+  [ -n "$stop" ] && [ -n "$none" ] && [ -n "$asks" ] && [ "$stop" -lt "$none" ] && [ "$none" -lt "$asks" ] && grep -q 'Publish with keliver-publish' <<< "$latest" \
+    && grep -A3 'response.code == 404' "$APP/host-android/src/main/kotlin/com/example/demo/host/KeliverHost.kt" | grepq -q 'return@runCatching legacyLatest(' \
+    && ok "no index: the host of an app on $v asks bundles/latest in a debug build only; the 0.4 host is as it was" \
+    || bad "no index: the generated host of an app on $v: $latest"
+  # The activity's task takes no other app's activity, and a move to another phone leaves the host's preferences and the guest's database behind.
+  X="$APPF/host-android/src/main/res/xml"
+  python3 -I - "$APPF/host-android/src/main/AndroidManifest.xml" "$X/keliver_transfer.xml" "$X/keliver_transfer_with_database.xml" > "$DISP/transfer.log" 2>&1 <<'PY' \
+    && grep -q "manifestPlaceholders\['keliverTransferRules'\] = backupGuestDatabase == 'true' ? '@xml/keliver_transfer_with_database' : '@xml/keliver_transfer'" "$APPF/host-android/build.gradle" \
+    && ! grep -q 'taskAffinity\|dataExtractionRules' "$APP/host-android/src/main/AndroidManifest.xml" && [ ! -e "$APP/host-android/src/main/res/xml" ] \
+    && ok "own task, own data: the host of an app on $v has an empty task affinity and its data extraction rules; the 0.4 host is as it was" \
+    || bad "own task, own data: the host of an app on $v: $(tail -1 "$DISP/transfer.log")"
+import sys, xml.etree.ElementTree as E
+a = '{http://schemas.android.com/apk/res/android}'
+app = E.parse(sys.argv[1]).getroot().find('application')
+assert app.get(a + 'dataExtractionRules') == '${keliverTransferRules}' and app.get(a + 'allowBackup') == 'false', app.attrib
+assert app.find('activity').get(a + 'taskAffinity') == '', app.find('activity').attrib
+prefs = ('sharedpref', 'keliver-host.xml')
+db = [('database', 'portal-app.db' + s) for s in ('', '-journal', '-wal', '-shm')]
+for path, want in ((sys.argv[2], [prefs] + db), (sys.argv[3], [prefs])):
+    root = E.parse(path).getroot()
+    assert [s.tag for s in root] == ['cloud-backup', 'device-transfer'], path
+    for section in root:
+        got = [(e.get('domain'), e.get('path')) for e in section if e.tag == 'exclude']
+        assert got == want and len(section) == len(want), (path, section.tag, got)
+PY
 done
+# An appName in keliver.portal.json wins, standalone and --embed; a malformed one is refused with nothing written.
+APPN="$DISP/app-name"; mkdir -p "$APPN/src/jsMain/kotlin/screens"
+cp "$APP/settings.gradle" "$APPN/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPN/src/jsMain/kotlin/screens/"
+name_app() { python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); c["appName"]=sys.argv[3]; json.dump(c, open(sys.argv[2],"w"))' "$DISP/fork-0-5-0/keliver.portal.json" "$APPN/keliver.portal.json" "$1"; }
+name_app 'two words'
+keliver_require_isolated_store "$DISP" "$APPN" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPN" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && grep -q "appName in keliver.portal.json must be letters, digits.*(got 'two words')" <<< "$out" && [ ! -e "$APPN/host-android" ] \
+  && ok "signed app: a malformed appName is refused, and no host is written" || bad "signed app: a malformed appName: rc=$rc $(tail -1 <<< "$out")"
+name_app 'shop.app-1'
+( cd "$APPN" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" ) > "$DISP/app-name.log" 2>&1; rc=$?
+EXA="$DISP/existing-app-name"; mkdir -p "$EXA/app"
+printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'\n" > "$EXA/settings.gradle"
+printf "plugins { id 'com.android.application' version '9.3.3' apply false }\n" > "$EXA/build.gradle"
+( cd "$APPN" && "$SCAFFOLD" --embed --into "$EXA" --bundle-server "$SERVER" --public-key-file "$KEY" ) >> "$DISP/app-name.log" 2>&1; rce=$?
+[ "$rc $rce" = "0 0" ] && grep -qx 'keliver.appName=shop.app-1' "$APPN/host-android/gradle.properties" && grep -qx 'keliver.appName=shop.app-1' "$EXA/keliver-host/keliver.properties" \
+  && grep -q "buildConfigField 'String', 'KELIVER_APP_NAME'" "$EXA/keliver-host/build.gradle" \
+  && ok "signed app: appName in keliver.portal.json is the host's name, standalone and --embed" \
+  || bad "signed app: appName in the generated hosts (rc=$rc, --embed $rce): $(tail -2 "$DISP/app-name.log" | tr '\n' ' ')"
+# The same, by Gradle: the host's own check block, in a build with nothing else in it (no Android SDK needed).
+SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
+{ grep '^def minSequence = \|^def apiBaseUrl = ' "$APPF/host-android/build.gradle"
+  sed -n "/^def sayMinSequence = /,/^}/p" "$APPF/host-android/build.gradle"; } > "$SEQ/build.gradle"
+say_sequence() { ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence "$@" ) > "$DISP/say-sequence.log" 2>&1; }
+if [ "$BUILD" = 1 ]; then
+  say_sequence -Pkeliver.minSequence=1; one=$?; grep -q 'warning: keliver.minSequence is still 1' "$DISP/say-sequence.log" || one=warning
+  say_sequence -Pkeliver.minSequence=42; more=$?; ! grep -q 'warning:' "$DISP/say-sequence.log" || more=warning
+  refused=0
+  for value in 0 ''; do
+    say_sequence "-Pkeliver.minSequence=$value" || { grep -q 'Write keliver.minSequence=1' "$DISP/say-sequence.log" && refused=$((refused+1)); }
+  done
+  say_sequence -Pkeliver.minSequence=0 -Pkeliver.allowAnySequence=true; any=$?; grep -q 'warning: keliver.minSequence is 0' "$DISP/say-sequence.log" || any=warning
+  say_sequence -Pkeliver.minSequence=0 -Pkeliver.allowAnySequence=yes; odd=$?; grep -q 'keliver.allowAnySequence must be true, false or empty' "$DISP/say-sequence.log" || odd=message
+  [ "$one $more $refused $any $odd" = "0 0 2 0 1" ] \
+    && ok "lowest sequence, run: 1 builds and warns, 42 builds, 0 and empty fail, 0 with keliver.allowAnySequence=true builds and warns" \
+    || bad "lowest sequence, run: 1: $one, 42: $more, refused $refused of 2, opt-out: $any, a value of yes: $odd"
+  NOTE='note: without a requestPolicy (KeliverConfig) a guest may call every path under https://api.example.com/v1'
+  say_sequence -Pkeliver.minSequence=42 -Pkeliver.apiBaseUrl=https://api.example.com/v1; api=$?; grep -qF "$NOTE" "$DISP/say-sequence.log" || api=note
+  say_sequence -Pkeliver.minSequence=42 -Pkeliver.apiBaseUrl=; noapi=$?; ! grep -q 'requestPolicy' "$DISP/say-sequence.log" || noapi=note
+  [ "$api $noapi" = "0 0" ] && ok "request policy, run: a release build with an API base says what a guest may call without one; with none it says nothing" \
+    || bad "request policy, run: with an API base: $api, without: $noapi"
+fi
+grep -q 'note: without a requestPolicy (KeliverConfig)' "$APPF/host-android/build.gradle" && ! grep -q 'without a requestPolicy' "$APP/host-android/build.gradle" \
+  && ok "request policy: the 0.5 host says it in a release build; the 0.4 host is as it was" || bad "request policy: the hosts' release builds"
 # MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
 APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$DISP/fork-0-5-0/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
@@ -1407,6 +1500,15 @@ LF="$EXF/keliver-host/build.gradle"
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$LF" \
   && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.1+, keliver-image and OkHttp 5.5.1" \
   || bad "0.5 line: --embed's toolchain: $(grep -hE "kotlin.android|Kotlin:|compileSdk" "$LF" | tr -s ' ' | tr '\n' '|') $(printf '%s' "$out" | grep note: | head -1)"
+grep -q 'note: without a requestPolicy (KeliverConfig)' "$LF" && ok "request policy: an --embed host on 0.5.0 says it in a release build" || bad "request policy: the --embed host on 0.5.0 says nothing"
+[ ! -e "$EXF/keliver-host/src/main/res/xml" ] && ! grep -q 'dataExtractionRules\|taskAffinity' "$EXF/keliver-host/src/main/AndroidManifest.xml" "$LF" \
+  && ok "own data: an --embed host leaves the app's backup rules and activities to the app" || bad "own data: the --embed host on 0.5.0 carries the standalone host's rules"
+# The lowest sequence, embedded: 1 in keliver.properties, and a release build refuses 0 without the opt-out.
+grep -qx 'keliver.minSequence=1' "$EXF/keliver-host/keliver.properties" && grep -qx 'keliver.allowAnySequence=' "$EXF/keliver-host/keliver.properties" \
+  && grep -q "  def anySequence = setting('keliver.allowAnySequence', '')" "$LF" && grep -q "if (!lowest && anySequence != 'true') {" "$LF" \
+  && grep -q 'keliver-host/keliver.properties = your newest published sequence (bundles/index.json); it is 1 now' <<< "$out" \
+  && ok "lowest sequence: an --embed host on 0.5.0 starts at 1 and its release build refuses 0 without keliver.allowAnySequence" \
+  || bad "lowest sequence: the --embed host on 0.5.0"
 # review-340: an existing app that pins the fork's plugin at another version than the library gets is warned, and left as it is.
 EXS="$DISP/existing-stale-pin"; mkdir -p "$EXS/app"
 printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'\n" > "$EXS/settings.gradle"

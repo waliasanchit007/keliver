@@ -50,11 +50,14 @@
  *
  * Whom a bundle is for: the index's channels are not signed, so a manifest says them too, in its
  * SIGNED metadata ("keliver.channel", `beta` or `beta,stable`), and a host refuses one signed for
- * neither its own channel nor stable ([channelProblem], `channel`). "keliver.requires" names what a
- * host must know to run the bundle; an item it does not know refuses the bundle ([requiresProblem],
- * `requires`), so a check added later holds on the hosts that lack it by refusing there. A manifest
- * without these fields is held to neither, as before. The three checks of [BundleAudience] are made
- * on the network, on a cache start and on crash rollback's kept copy ([audienceProblem]).
+ * neither its own channel nor stable ([channelProblem], `channel`). "keliver.app" names the one app a
+ * bundle was signed for (keliver.portal.json's "appName"), so that apps which share a key do not run
+ * each other's bundles: a host that knows its own name refuses another's ([appProblem], `app`).
+ * "keliver.requires" names what a host must know to run the bundle; an item it does not know refuses
+ * the bundle ([requiresProblem], `requires`), so a check added later holds on the hosts that lack it
+ * by refusing there. A manifest without these fields is held to none of them, as before. The checks of
+ * [BundleAudience] are made on the network, on a cache start and on crash rollback's kept copy
+ * ([audienceProblem]).
  */
 package @@PACKAGE@@
 
@@ -227,12 +230,16 @@ private val KNOWN_CONSTRAINTS = setOf("rollout", "minHostVersion", "maxHostVersi
  * What this build of the app runs, whatever the (unsigned) index or a reset floor says: bundles for
  * its [channel] or stable, at [minSequence] or above. Set it to the newest sequence you have
  * published when you build a release of the app, so that no install of it, new or reset, can be
- * given an older bundle. 0: no minimum.
+ * given an older bundle. 0: no minimum. [app] is this app's own name, the only one a bundle signed for
+ * an app may give; null (a host built without its name, as every 0.4 host is): the field is not looked at.
  */
-internal data class BundleAudience(val channel: String = DEFAULT_CHANNEL, val minSequence: Long = 0)
+internal data class BundleAudience(val channel: String = DEFAULT_CHANNEL, val minSequence: Long = 0, val app: String? = null)
 
 /** The manifest metadata key naming the channels a bundle was signed for, comma-separated. */
 internal const val CHANNEL_METADATA_KEY = "keliver.channel"
+
+/** The manifest metadata key naming the one app a bundle was signed for. */
+internal const val APP_METADATA_KEY = "keliver.app"
 
 /** The manifest metadata key naming what a host must know to run the bundle, comma-separated. */
 internal const val REQUIRES_METADATA_KEY = "keliver.requires"
@@ -241,8 +248,9 @@ internal const val REQUIRES_METADATA_KEY = "keliver.requires"
  * What a `keliver.requires` item may name on this host: the signed fields it enforces. A later host
  * adds a name here with the check it stands for; every host without the name refuses the bundle.
  */
-internal val HOST_REQUIREMENTS = setOf("sequence", "channel", "bridges", "engine", "compose")
+internal val HOST_REQUIREMENTS = setOf("sequence", "channel", "bridges", "engine", "compose", "app")
 
+private val APP_NAME_FORM = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 private val CHANNEL_NAME = Regex("[a-z0-9][a-z0-9-]{0,31}")
 private val REQUIREMENT = Regex("[a-z0-9][A-Za-z0-9._@-]{0,63}")
 
@@ -268,6 +276,25 @@ internal fun channelProblem(value: String?, channel: String): String? {
   }
 }
 
+/**
+ * Why a bundle signed for the app [value] (a manifest's "keliver.app"; null: it says none) is not for the
+ * app named [app], or null. A host with no name ([app] null) cannot tell, and goes on as before.
+ */
+internal fun appProblem(value: String?, app: String?): String? = when {
+  value == null || app == null -> null
+  !APP_NAME_FORM.matches(value) -> "app refused: malformed $APP_METADATA_KEY"
+  value != app -> "app refused: the bundle is signed for the app '$value'; this host is for '$app'"
+  else -> null
+}
+
+/** Why a bundle that requires `app` cannot be held to it: it, or this host, does not say which app it is for. Or null. */
+private fun requiredAppProblem(metadata: Map<String, String>, app: String?): String? = when {
+  "app" !in metadata[REQUIRES_METADATA_KEY].orEmpty().split(',') -> null
+  app == null -> "requires refused: the bundle requires app, and this host was built without its app's name (a newer build of the app may have it)"
+  metadata[APP_METADATA_KEY] == null -> "requires refused: the bundle requires app, and its manifest names none"
+  else -> null
+}
+
 /** Why a bundle that requires [value] (a manifest's "keliver.requires"; null: nothing) must not run on this host, or null. */
 internal fun requiresProblem(value: String?, known: Set<String> = HOST_REQUIREMENTS): String? {
   if (value == null || value.isEmpty()) return null
@@ -281,7 +308,9 @@ internal fun requiresProblem(value: String?, known: Set<String> = HOST_REQUIREME
 internal fun audienceProblem(metadata: Map<String, String>, audience: BundleAudience): String? =
   minSequenceProblem(manifestSequence(metadata), audience.minSequence)
     ?: channelProblem(metadata[CHANNEL_METADATA_KEY], audience.channel)
+    ?: appProblem(metadata[APP_METADATA_KEY], audience.app)
     ?: requiresProblem(metadata[REQUIRES_METADATA_KEY])
+    ?: requiredAppProblem(metadata, audience.app)
 
 /**
  * A manifest's metadata, read from its JSON before Zipline has verified it: used only to refuse. A
@@ -831,7 +860,7 @@ internal class ManifestPinningHttpClient(
   private val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
   /** MS4-32 R1: whether this host renders the legacy schema; when not, a manifest without `keliver.compose` is refused. */
   private val legacy: Boolean = HOST_SERVES_LEGACY,
-  /** This build's channel and lowest sequence; a manifest for neither is refused ([audienceProblem]). */
+  /** This build's channel, lowest sequence and app; a manifest for another is refused ([audienceProblem]). */
   private val audience: BundleAudience = BundleAudience(),
   private val timeSource: TimeSource = TimeSource.Monotonic,
   private val bridges: () -> Map<String, HostBridge> = { emptyMap() },
@@ -1092,8 +1121,9 @@ internal fun reportReason(outcome: String, detail: String): String {
     "download refused" in d -> "too-large"
     // An index or a manifest nested past MAX_JSON_DEPTH, never parsed.
     "malformed: nested" in d -> "malformed"
-    // Signed for another channel, or requiring a check this host does not have.
+    // Signed for another channel or another app, or requiring a check this host does not have.
     "channel refused" in d -> "channel"
+    "app refused" in d -> "app"
     "requires refused" in d -> "requires"
     "signature" in d || "verif" in d -> "signature"
     "lookup failed" in d || "nothing is cached" in d -> "lookup-failed"

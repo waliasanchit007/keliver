@@ -355,6 +355,8 @@ that channel's hosts already take a higher sequence that asks no more of them,
 and when the bundle was not signed for that channel: hosts hold a bundle to the
 signed `keliver.channel`, its `--channel` unless `--signed-channels beta,stable`
 names more. `--republish VERSION --channel stable` signs such a bundle again.
+Both keep the signed `keliver.app`, the `appName` of `keliver.portal.json` at the
+compile: 0.5 hosts refuse a bundle signed for another app.
 
 Constraints, on the entry a publish, `--republish` or `--promote` writes:
 `--rollout PERCENT` (a staged rollout), `--min-host-version N` and
