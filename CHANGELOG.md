@@ -90,6 +90,9 @@ load). So an installed app with a 0.4 host keeps showing its last 0.4 bundle and
 screens only after they install a store update that carries a 0.5 host. Move the app, its hosts and its channels
 together, and keep 0.4 hosts for the channels that still hold 0.4 bundles.
 
+**If you publish a library built on 0.4.1**, compile it again against 0.5.0: for example, the constructors of
+`HttpRequest` and `HttpResponse` gained parameters.
+
 Wait for the tools release that follows 0.5.0 (not yet published): `bin/keliver-migrate` and the 0.5 scaffolders ship in
 it. Tools 0.3.18, the published release, does not know the 0.5 line (CHANGELOG, "Tools bundle";
 docs/PORTAL_TOOLS_RELEASE.md). Then, in this order (docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app", has the same ten steps with
@@ -123,7 +126,9 @@ the detail):
    `BackHandler(enabled = nav.canPop) { nav.pop() }`, or keep it, one press pops once. A `BackHandler` that does something
    else must be inside a screen or after the host (#604).
 6. **Check saved state.** Mark your routes `@Serializable`, or the stack starts again after a rotation, and give a class
-   of your own in `rememberSaveable` a `Saver` (#596). An enum needs none (two rare cases do, and the log names them) (#623).
+   of your own in `rememberSaveable` a `Saver` (#596). An enum needs none (two rare cases do, and the log names them) (#623). Host code that reads inside `StateSnapshot`
+   no longer compiles: `content` was a `Map` and is now one text that the host does not read, `notSaved` names the types
+   of the values that could not be saved, and `SaveableStateSerializersModule` is gone.
 7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
    is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
    `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a screen
@@ -306,7 +311,7 @@ decided.
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
-are in the groups below; #432 to #519 and #555 to #638 have a section each at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
+are in the groups below; #432 to #519 and #555 to #640 are in the sections at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
@@ -1170,7 +1175,7 @@ and #502 (main repaired after merge skew), #466 (local-maven lows), #475 (a rela
 samples in the corpus), #499 (U73 was the corpus harness), #501 (U70 tests), #516 and #519 (the speed spike and the
 first sections step, test and bench code).
 
-### Pull requests #555 to #638 (merged from 2026-12-22)
+### Pull requests #555 to #640 (merged from 2026-12-22)
 
 Written from the pull request texts. The lock levels these pull requests name in their texts were renumbered when they
 were merged together; the current ones are in `keliver-compose-generator/*.lock.json`, and the freeze resets them.
@@ -1347,7 +1352,7 @@ The last ones, merged through #624:
   that no screen names need `@OptIn(KeliverGeneratedApi::class)`; screens use `dev.keliver.compose.*` and are not affected
   (#625). #614 is tests for the compatibility rules.
 
-After #624 (#622, #626 and #628 have not been run on a phone):
+After #624, merged through #632 and #639 (#622, #626 and #628 have not been run on a phone):
 
 - **Sheets, menus, search and snackbars (#622).** `ModalBottomSheet(properties = …)`, `DropdownMenu(offset = …)`,
   `rememberModalBottomSheetState(confirmValueChange = { … })`, `SearchBarDefaults.InputField(…)`, the `colors` of `SearchBar`
@@ -1395,6 +1400,8 @@ After #624 (#622, #626 and #628 have not been run on a phone):
   `keliver.hostSql@1`, for the guest's own database.
 - **An iOS host made with `--embed` leaves your app's Coil image loader alone (#636).** Before, it replaced the loader, and the
   app lost its image cache and its login headers.
+- CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
+  (released wire strings are read back by the host's own readers) and #640 (the nightly runs).
 
 ## Keliver 0.4.1 - 2026-10-27
 

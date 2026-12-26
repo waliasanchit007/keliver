@@ -7,6 +7,9 @@ guest bundle over HTTP and renders it with native widgets.
 On Android you have two options; most adopters want the first while they
 develop. §3 is the iOS production host.
 
+Before a host of yours reaches a store: from 0.5.0, what may never change between your bundles and hosts
+already installed is in [`COMPATIBILITY_RULES.md`](COMPATIBILITY_RULES.md).
+
 ## 1. The generic device host (zero Android code) — **development only**
 
 `keliver-portal-tools` ships a prebuilt host APK in `host/`, plus an installer.
