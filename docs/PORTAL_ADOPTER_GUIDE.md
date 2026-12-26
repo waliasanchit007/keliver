@@ -376,9 +376,21 @@ $KP/keliver-new-publish-target.sh      # publishTask/publishOutput + the signing
 $KP/keliver-portal .                  # if not running; no restart: publish rereads publishTask/publishOutput
 curl -X POST http://localhost:8077/publish        # "publish OK: bundle v1", signed with your key
 
-$KP/keliver-new-production-host.sh --bundle-server http://10.0.2.2:8077   # an emulator reaching your relay
+$KP/keliver-publish --new-signing-key ~/keliver-production-key     # once: the key your released app will trust
+$KP/keliver-new-production-host.sh --bundle-server http://10.0.2.2:8077 \
+    --production-key ~/keliver-production-key/ed25519.pub          # the server: an emulator reaching your relay
 ./gradlew -p host-android assembleDebug
 ```
+
+**First, a production key of its own.** Your portal signs every development
+publish with the key in your store. A released app should not trust that key: it
+would run any bundle a development portal ever signed. So make a separate key,
+as above, and give the hosts its public half with `--production-key` (Android and
+iOS, `--embed` too). The release build then takes only what you publish with
+that key (`keliver-publish`, below), and debug builds keep running what your
+portal publishes. Move `ed25519.priv` to your CI's secrets and an offline backup,
+and off this machine ([`KEY_ROTATION.md`](KEY_ROTATION.md), "Custody"). Without
+`--production-key` the scaffolder embeds the store's key and warns you.
 
 **On a phone or emulator, in one command** (tools 0.3.15 and later): with the
 portal running and a bundle published, connect the phone (USB, or wireless
@@ -450,9 +462,11 @@ changes nothing else, `keliver.portal.json` included. Then:
   and shipping your production hosts with its public key: follow
   [`KEY_ROTATION.md`](KEY_ROTATION.md) (at the root of the tools bundle), "If a key leaks".
 
-It embeds your portal's public key (copied from your store — commit
-`host-android/src/main/assets/keliver/portal_ed25519.pub`), verifies every bundle
-against it, and loads the latest one your relay has published. Use an
+The host embeds the production public key
+(`host-android/src/main/assets/keliver/portal_ed25519.pub`; commit it) and, for debug
+builds only, your portal's (`host-android/src/debug/keliver/portal_ed25519.pub`). It
+verifies every bundle against the key of its build, and loads the latest one its
+bundle server offers. Use an
 `https://` bundle server for real users — a release build refuses `http://`;
 `DEVICE_HOST.md` §2 (Android) has the options and what the host refuses.
 
@@ -462,7 +476,8 @@ app around it. It ships in the tools bundle from **0.3.7** on. Scaffolding
 needs only bash and python3; building and running it need macOS with Xcode.
 
 ```bash
-$KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077    # a simulator on this Mac reaching your relay
+$KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077 \
+    --production-key ~/keliver-production-key/ed25519.pub            # the server: a simulator on this Mac reaching your relay
 xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
   -configuration Debug CODE_SIGNING_ALLOWED=NO build                  # or open it in Xcode
 ```
@@ -493,8 +508,8 @@ It refuses, saying why, when two or more simulators are booted (choose one with
 and when the build fails (the compiler's error, and the whole log in
 `build/keliver-run-ios/build.log`).
 
-Your portal's public key and the servers go into
-`host-ios/src/iosMain/kotlin/<package>/HostConfig.kt`; commit that file. A
+The production public key, your portal's (for debug builds only) and the servers go
+into `host-ios/src/iosMain/kotlin/<package>/HostConfig.kt`; commit that file. A
 release build refuses `http://`. A debug build also takes the bundle server
 from the `KELIVER_BUNDLE_SERVER` launch environment variable (for example a new
 tunnel URL, without a rebuild); every bundle still has to verify against the
@@ -774,17 +789,26 @@ them for code that needs a newer host. Hosts scaffolded before these
 constraints skip any entry that has them.
 
 Before your first `keliver-publish --init`, clear the app's data on every phone that ran bundles
-from your relay, or it will refuse the new ones (the relay's sequence is higher than 1).
+from your relay with the same key (a host without a production key of its own), or it will refuse
+the new ones (the relay's sequence is higher than 1).
 
-A first publish, by hand:
+A first publish, by hand, signed with the production key:
 
 ```bash
-$KP/keliver-publish . --out site --init --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
+KELIVER_SIGNING_KEY_FILE=~/keliver-production-key/ed25519.priv \
+  $KP/keliver-publish . --out site --init --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
 ```
 
 Every later one, in GitHub Actions, with S3 as the example. With GCS use
 `gsutil -m rsync -r`; with any other server, copy the same files in the same
 order.
+
+The job below is the short way: one job builds, signs and uploads, so everything
+your Gradle build runs (plugins and dependencies included) runs beside the signing
+key and the bucket's credentials. **For an app with users, split it:** build in a job
+that has neither, then sign and upload in a second one, behind a reviewer, with
+`keliver-publish --skip-build --sign`.
+[`KEY_ROTATION.md`](KEY_ROTATION.md), "Signing outside the build", has the two jobs.
 
 ```yaml
 concurrency: keliver-publish            # never two publishes at once
@@ -826,15 +850,16 @@ Still:
 - never cache `.gradle/` with `actions/cache`;
 - delete the key file when the job ends, as above.
 
-Store the private key (the hex in your store's `keys/ed25519.priv`) as a
+Store the production private key (the hex in its `ed25519.priv`) as a
 secret. `KELIVER_SIGNING_KEY_FILE` is read by the signing block that
 `keliver-new-publish-target.sh` writes from tools 0.3.8 on. Blocks written
 by 0.3.6 or 0.3.7 don't know this variable (nor the publish sequence, nor
 `keliverResign`): run `keliver-new-publish-target.sh` again. It replaces exactly
 either of those blocks and changes nothing else.
 
-**Back up `keys/ed25519.priv` from your store before you ship:** installed apps
-accept only bundles signed with a key they already trust.
+**Back up the production `ed25519.priv` before you ship** (your store's
+`keys/ed25519.priv`, if your hosts were scaffolded without `--production-key`):
+installed apps accept only bundles signed with a key they already trust.
 
 Exit status:
 - 0: published.

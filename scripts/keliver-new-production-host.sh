@@ -8,12 +8,12 @@
 #   keliver-new-production-host.sh --bundle-server URL
 #                                  [--api-base-url URL]
 #                                  [--application-id ID]
-#                                  [--public-key-file PATH]
+#                                  [--public-key-file PATH | --production-key PATH]
 #                                  [--channel NAME]
 #                                  [--pickers] [--overlays]
 #   keliver-new-production-host.sh --embed --into DIR [--module NAME]
 #                                  --bundle-server URL [--api-base-url URL]
-#                                  [--public-key-file PATH] [--channel NAME]
+#                                  [--public-key-file PATH | --production-key PATH] [--channel NAME]
 #                                  [--pickers] [--overlays]
 #
 # Run from the APP repo root (the directory holding keliver.portal.json).
@@ -63,7 +63,16 @@
 #                      real path (links resolved) ends in .priv, and — whenever
 #                      this app's store resolves — a key that is not that
 #                      store's ed25519.pub. Without a store it cannot tell: pass
-#                      only your ed25519.pub. Nothing here opens ed25519.priv.
+#                      only your ed25519.pub. This never opens ed25519.priv.
+#   --production-key   instead of --public-key-file: the PUBLIC key of a production
+#                      key pair of its own, which is what a host you release should
+#                      trust (keliver-publish --new-signing-key DIR makes one; pass
+#                      DIR/ed25519.pub). The RELEASE build trusts it alone, so it
+#                      does not run the bundles your development portal signs. DEBUG
+#                      builds trust this app's store key instead, written to
+#                      src/debug/keliver/portal_ed25519.pub when the store resolves.
+#                      Refused: a .priv file, the key in an ed25519.priv beside it or
+#                      in the store (compared, never printed), and the store's own key.
 #
 # The host is production-ONLY: it verifies every bundle's signature and has no
 # development path — the tools bundle's generic development host is for that,
@@ -104,7 +113,7 @@ while [ -L "$SELF" ]; do
 done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
-BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; CHANNEL="stable"
+BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; PRODUCTION_KEY=false; PUBLIC_KEY_FLAG=false; CHANNEL="stable"
 EMBED=false; INTO=""; MODULE="keliver-host"; PICKERS=false; OVERLAYS=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
@@ -112,14 +121,15 @@ while [ $# -gt 0 ]; do
     --bundle-server)   need "$1" $#; BUNDLE_SERVER="$2"; shift 2 ;;
     --api-base-url)    need "$1" $#; API_BASE_URL="$2"; shift 2 ;;
     --application-id)  need "$1" $#; APPLICATION_ID="$2"; shift 2 ;;
-    --public-key-file) need "$1" $#; KEY_FILE="$2"; shift 2 ;;
+    --public-key-file) need "$1" $#; KEY_FILE="$2"; PUBLIC_KEY_FLAG=true; shift 2 ;;
+    --production-key)  need "$1" $#; KEY_FILE="$2"; PRODUCTION_KEY=true; shift 2 ;;
     --channel)         need "$1" $#; CHANNEL="$2"; shift 2 ;;
     --embed)           EMBED=true; shift ;;
     --pickers)         PICKERS=true; shift ;;
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,94p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,104p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -354,6 +364,15 @@ done
 [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || NAME="app"
 
 # The public key: an explicit file, or this app's store's ed25519.pub.
+[ -f "$HERE/keliver-production-key.sh" ] || fail "keliver-production-key.sh is missing beside this script ($HERE)."
+# shellcheck source=keliver-production-key.sh
+. "$HERE/keliver-production-key.sh"
+if $PRODUCTION_KEY && $PUBLIC_KEY_FLAG; then
+  fail "--production-key and --public-key-file both name the key the release build trusts: pass one of them."
+fi
+if $PRODUCTION_KEY && [ -z "$KEY_FILE" ]; then
+  fail "--production-key needs a file: the ed25519.pub of your production key pair."
+fi
 STORE_PUB=""; RESOLVE_WHY=""; RESOLVE_ERR="$(mktemp "${TMPDIR:-/tmp}/keliver-resolve.XXXXXX")"
 RESOLVE="$HERE/keliver-store-path.sh"
 STORE=""
@@ -378,10 +397,13 @@ case "$(basename "$KEY_FILE")|$(basename "$REAL_KEY")" in
 esac
 KEY_HEX="$(tr -d '[:space:]' < "$KEY_FILE")"
 [[ "$KEY_HEX" =~ ^[0-9a-fA-F]{64}$ ]] || fail "$KEY_FILE is not a 64-hex-digit Ed25519 public key."
-KEY_ORIGIN="$KEY_FILE"
-if [ -n "$STORE_PUB" ]; then
+KEY_ORIGIN="$KEY_FILE"; DEBUG_KEY_HEX=""
+if $PRODUCTION_KEY; then
+  keliver_check_production_key
+  KEY_ORIGIN="$KEY_FILE (a production key of its own)"
+elif [ -n "$STORE_PUB" ]; then
   if [ "$KEY_HEX" != "$(tr -d '[:space:]' < "$STORE_PUB")" ]; then
-    fail "$KEY_FILE is not this app's public key ($STORE_PUB differs). A host must trust the key this app's portal signs with — and a file that is not ed25519.pub may be a private key under another name."
+    fail "$KEY_FILE is not this app's public key ($STORE_PUB differs). If it is the public half of a production key of its own, pass it with --production-key: the release build then trusts it, and debug builds this app's development key. A file that is not an ed25519.pub may also be a private key under another name."
   fi
   KEY_ORIGIN="$KEY_FILE (matches this app's store)"
 else
@@ -914,6 +936,11 @@ if ! $EMBED; then
 fi
 mkdir -p "$STAGE/src/main/assets/keliver"
 printf '%s\n' "$KEY_HEX" > "$STAGE/src/main/assets/keliver/portal_ed25519.pub"
+# --production-key: the development store's key, which the debug build type alone reads (not packaged).
+if [ -n "$DEBUG_KEY_HEX" ]; then
+  mkdir -p "$STAGE/src/debug/keliver"
+  printf '%s\n' "$DEBUG_KEY_HEX" > "$STAGE/src/debug/keliver/portal_ed25519.pub"
+fi
 cat > "$STAGE/.gitignore" <<'EOF'
 /build/
 /.gradle/
@@ -939,6 +966,7 @@ if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
   fi
   [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
 fi
+keliver_key_warning
 
 if $EMBED; then
   # What the existing app must supply; warned, not refused (its build may declare
@@ -974,10 +1002,12 @@ if $EMBED; then
   echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/main/assets/keliver/portal_ed25519.pub"
+  keliver_key_report
   echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
   ac_report
   [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
   echo "next, in YOUR app (nothing of it was changed):"
+  keliver_key_next_step
   if [ "$TOOLCHAIN_AGP_MIN" != - ]; then
     echo "  toolchain:            Kotlin $KOTLIN_VERSION, AGP $TOOLCHAIN_AGP_MIN or newer, compileSdk $TOOLCHAIN_COMPILE_SDK"
     echo "  plugins:              org.jetbrains.kotlin.plugin.compose $KOTLIN_VERSION, $ZIPLINE_PLUGIN_ID $ZIPLINE_VERSION"
@@ -1015,10 +1045,12 @@ echo "  channel          $CHANNEL$([ "$CHANNEL" = stable ] || echo ' (and stable
 echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-android/src/main/assets/keliver/portal_ed25519.pub"
+keliver_key_report
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
 ac_report
 [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
 echo "next:"
+keliver_key_next_step
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"
 echo "  before each store release: keliver.minSequence in host-android/gradle.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
