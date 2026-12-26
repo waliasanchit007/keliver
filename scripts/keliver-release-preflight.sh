@@ -225,11 +225,12 @@ case "$VERSION" in
     echo "$VERSION_CONST_FILE and re-run with that version."
     ;;
   *)
-    echo "Publishing to Maven Central is IRREVERSIBLE and stays user-triggered."
+    echo "Publishing to Maven Central is IRREVERSIBLE: the workflow holds the upload for review,"
+    echo "and a person presses Publish in the Central Portal (docs/MAVEN_CENTRAL_SETUP.md)."
     echo "Next, if you intend to release:"
     echo "  1. Ensure KELIVER_VERSION in RedwoodBuildPlugin.kt == $VERSION"
     echo "  2. git tag v$VERSION && git push origin v$VERSION"
     echo "  3. GH_REPO=waliasanchit007/keliver gh workflow run \\"
-    echo "       publish-maven-central.yml -f ref=v$VERSION"
+    echo "       publish-maven-central.yml -f ref=v$VERSION -f confirm_version=$VERSION"
     ;;
 esac

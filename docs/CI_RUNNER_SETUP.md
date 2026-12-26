@@ -243,17 +243,26 @@ writes the LaunchAgent anew: repeat step 3 after it.
 
 ## Security note
 
-**The repo is public and `CI_RUNNER=self-hosted` is set.** That means
-`ci.yml`, which triggers on `pull_request`, routes fork PRs to a Mac you
-own — a PR author can execute arbitrary code on it. This section
-previously said "Keliver is a private repo with a single trusted
-maintainer, so running PRs on a self-hosted runner is safe," and told
-the reader to revisit before going public. The repo went public and this
-was not revisited; treat that as the lesson, not just the setting.
+**The repository is public and a self-hosted runner is registered**
+(`IOS_RUNNER=self-hosted`). A pull request brings its **own copy of the
+workflow files**, so nothing written in a workflow (a `runs-on` expression, a
+fork check, an `if`) keeps a stranger's pull request off that machine. The
+only thing that does is the approval setting: it is on,
+**`all_external_contributors`**, so no outside pull request runs until a
+maintainer approves it. (Branches pushed by people with write access run
+without approval.)
 
-Mitigation in place since 2026-09-05: the fork-PR approval policy is set
-to **`all_external_contributors`**, so no outside PR runs without an
-explicit maintainer approval.
+**Before approving an outside pull request's run, read its changes to:**
+
+1. `.github/` (workflows and local actions): which runner each job asks for,
+   and every command;
+2. everything a build executes: `*.gradle`, `*.gradle.kts`, `build-support/`,
+   `gradle/` (wrapper properties and jar), `gradlew`, `gradle.properties`,
+   `package.json` and lock files;
+3. `scripts/`, `reference/*/ci/` and tests.
+
+If you cannot tell what a change does, do not approve it. Approval is per run:
+look again after every new push.
 
 ```bash
 # check
@@ -269,17 +278,42 @@ automatically. That default is not sufficient here.
 
 Stronger alternatives if contributor volume grows:
 
-- Hybrid — cloud for PRs, self-hosted for push-to-main. Removes the risk
-  structurally instead of relying on a policy toggle:
-  ```yaml
-  runs-on: ${{ github.event_name == 'pull_request' && 'macos-latest' || vars.CI_RUNNER }}
-  ```
-- Move CI back to cloud `macos-latest` entirely and budget the macOS
-  minutes.
+- Have no self-hosted runner registered on this repository: move CI to cloud
+  runners entirely. This is the one change that removes the risk. Sending
+  only `pull_request` jobs to the cloud in the workflow does not, because the
+  pull request can change that line.
 
 Also worth knowing: the runner machine holds your SSH keys, `gh` token,
 signing setup, and unrelated work repositories. The blast radius of a
 malicious PR is the whole machine, not just the checkout.
+
+## What every workflow keeps to
+
+`scripts/keliver-workflow-guard.sh` checks these on every pull request (the
+`Docs` job):
+
+- every action from outside this repository is pinned to a full commit hash,
+  with its version in a comment (a tag can be moved, a commit cannot);
+- every workflow has a `permissions:` block. Caches and artifacts need no
+  extra right;
+- text a caller typed (inputs, branch names) reaches a command through `env:`,
+  never pasted into it;
+- a job that reads a publishing secret runs in the `maven-central`
+  environment ([`MAVEN_CENTRAL_SETUP.md`](./MAVEN_CENTRAL_SETUP.md));
+- every Gradle wrapper names its distribution's `distributionSha256Sum` (from
+  <https://gradle.org/release-checksums/>).
+
+### Moving a pinned action
+
+1. Look up the release's tag:
+   `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`.
+2. If `object.type` is `commit`, `object.sha` is the hash. If it is `tag` (an
+   annotated tag), ask `gh api repos/<owner>/<repo>/git/tags/<object.sha>`,
+   and repeat until the type is `commit`.
+3. Use the exact version (`v4.4.0`, not the moving `v4`), and read its release
+   notes.
+4. `bash scripts/keliver-workflow-pin.sh <owner>/<repo> <hash> <version>`
+   rewrites every use.
 
 ## TLS-inspecting corporate proxies (Netskope / Zscaler)
 

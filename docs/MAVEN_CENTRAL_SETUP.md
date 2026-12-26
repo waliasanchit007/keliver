@@ -116,8 +116,10 @@ add these four:
    `RedwoodBuildPlugin.kt` applies
    [`com.vanniktech.maven.publish`](https://github.com/vanniktech/gradle-maven-publish-plugin)
    (`0.34.0`) to every published module. It calls
-   `publishToMavenCentral(automaticRelease = true)` (uploads a single
-   deployment bundle and auto-releases) and `signAllPublications()`,
+   `publishToMavenCentral(automaticRelease = …)` (uploads a single
+   deployment bundle; the workflow passes `-PkeliverAutoRelease=false`, which
+   holds it for review, while a local upload without it releases at once)
+   and `signAllPublications()`,
    gated behind the `RELEASE_SIGNING_ENABLED` system property
    (default `true`; CI's GitHub-Packages job turns it off).
 2. **Coordinates — `dev.keliver` everywhere.** The plugin sets
@@ -138,35 +140,66 @@ add these four:
 
 ## Step 4b — Run the publish workflow (after Steps 1-3)
 
-A dedicated, **manual** workflow does the release:
-`.github/workflows/publish-maven-central.yml`.
+A dedicated, **manual** workflow uploads the release:
+`.github/workflows/publish-maven-central.yml`. **It releases nothing by
+itself**: the upload is held in review until a person presses Publish.
 
-- It is `workflow_dispatch`-only and **separate** from `publish.yml`
-  (which keeps pushing `dev.keliver:*` to GitHub Packages on `v*`
-  tags). The two channels co-exist; nothing about the private flow is
-  blocked on Central credentials.
-- It starts with a **preflight guard** that fails fast with a legible
-  message if any of the four secrets from Step 3 are missing — so a
-  premature run won't produce a confusing Gradle error.
-- It publishes under the default `dev.keliver` group (no override) and
-  maps the four secrets onto the property names vanniktech expects
-  (`mavenCentralUsername`/`Password`, `signingInMemoryKey`/`Password`).
+- It runs only when dispatched from `main`. It refuses a ref that is not the
+  tag `v<KELIVER_VERSION>`, a tag whose commit is not on `main`, a version
+  not typed out again in `confirm_version`, a `-SNAPSHOT` (a snapshot cannot
+  be held for review), and a commit older than this procedure.
+- It runs the release preflight on the tagged commit, then the `publish` job,
+  the only one that sees the secrets, in the `maven-central` environment
+  (below). A missing secret fails that job's first step.
+- It uploads with `-PkeliverAutoRelease=false`, and keeps the uploaded bundle
+  and `SHA1SUMS-<tag>.txt` (the sha1 of every file and signature in it) as the
+  artifact `central-sha1-<tag>` for 90 days.
 
 To release once Steps 1-3 are done:
 
-1. Bump `KELIVER_VERSION` in `RedwoodBuildPlugin.kt` if needed and tag.
-2. GitHub → Actions → **Publish to Maven Central** → **Run workflow**,
-   passing the tag (or a commit ref) as the input.
-3. Watch the run. POM/signature failures surface at the Sonatype side
-   and are legible. First release of a new namespace can take a few
-   minutes to index.
+1. Bump `KELIVER_VERSION` in `RedwoodBuildPlugin.kt`, merge, and tag that
+   commit on `main` `vX.Y.Z`.
+2. GitHub → Actions → **Publish to Maven Central** → **Run workflow** from
+   `main`, with the tag and the version.
+3. When the reviewer prompt appears, approve the `publish` job.
+4. When every job is green, open [central.sonatype.com](https://central.sonatype.com)
+   → **Publish** → **Deployments**. The deployment is VALIDATED, not
+   PUBLISHED. Download the artifact `central-sha1-<tag>` and compare the
+   Portal's file list and sha1s with the manifest.
+5. Only if they match, press **Publish**. Otherwise press **Drop**. If the
+   upload step failed or any job is red, Drop whatever is there. Maven Central
+   has no undo.
 
-> **Caveat:** the workflow's wiring is verified locally only against
-> `publishToMavenLocal` (coordinates, POM, signing-gate all correct).
-> It has **not** been run end-to-end against the real Sonatype Central
-> endpoint — that needs the credentials from Steps 1-3. Treat the
-> first real run as the integration test, and expect to iterate on
-> Sonatype-side validation messages.
+A `v*` tag also fires `publish.yml` (GitHub Packages). It refuses a commit
+that is not on `main`, and publishes only after the release preflight has
+passed on that commit in the same run.
+
+## The `maven-central` environment (the owner, once)
+
+The upload jobs of `publish-maven-central.yml` and `zipline-fork.yml` run in a
+GitHub environment named `maven-central`. They keep working while the four
+secrets are repository-wide, but until the steps below are done nobody is
+asked to approve anything, and other workflows can still read the secrets.
+
+1. On GitHub: the repository → **Settings** → **Environments** →
+   **New environment**, name it `maven-central` (if a run has already created
+   it, open it instead).
+2. Tick **Required reviewers**, add yourself, **Save protection rules**. Leave
+   "Prevent self-review" unticked if you are the only reviewer, or you cannot
+   approve your own runs.
+3. Under **Deployment branches and tags**, choose **Selected branches and
+   tags** and add the branch `main`.
+4. Under **Environment secrets**, add `SONATYPE_USERNAME`,
+   `SONATYPE_PASSWORD`, `SIGNING_KEY` and `SIGNING_PASSWORD`. GitHub never
+   shows a secret's value again, so take them from your password manager and
+   the key file.
+5. **Settings** → **Secrets and variables** → **Actions** → **Repository
+   secrets**: delete the same four. Until this step, the environment protects
+   nothing.
+
+Also worth doing: **Settings** → **Rules** → **Rulesets** → **New tag
+ruleset**, target the tags `v*`, `portal-tools-v*` and `zipline-fork-v*`, and
+restrict creating, updating and deleting them to yourself.
 
 ## Step 5 — Update USAGE.md adoption instructions
 
@@ -199,10 +232,8 @@ Once `1.0.0-caliclan.4` is live on Maven Central:
   (see Step 4 #3), so this should be a non-issue — but it's the most
   common Central rejection, so eyeball the first generated POM if a
   run fails validation.
-- **First release shows up but is "staged"**: Sonatype Central's
-  default flow is **automatic publishing** now (no manual "release"
-  button), but if you opted into the old flow you may need to click
-  through. Check the portal after the first release.
+- **The release is not on Central**: the workflow holds the upload for
+  review. Press **Publish** in the Portal (Step 4b).
 - **Snapshot vs release naming**: `*-SNAPSHOT` versions go to a
   separate Snapshots repository on Sonatype Central, not the main
   index. Adopters need `https://central.sonatype.com/repository/maven-snapshots/`

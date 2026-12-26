@@ -181,8 +181,8 @@ jobs:
       # NF5 A5: set only by a run started by hand with nf5_cached (device.sh sources ci/nf5/android-cached.sh on local-maven).
       KELIVER_NF5_CACHED: ${{ (github.event_name == 'workflow_dispatch' && inputs.nf5_cached) && '1' || '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 17
@@ -206,7 +206,7 @@ jobs:
       - name: Restore Gradle downloads
         id: cache
         if: github.event_name != 'workflow_dispatch' && matrix.libraries != 'local-maven'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         timeout-minutes: 10
         continue-on-error: true
         with:
@@ -223,7 +223,7 @@ jobs:
       - name: local-maven — restore the 0.5 line's Gradle downloads
         id: cache-lm
         if: matrix.libraries == 'local-maven'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         timeout-minutes: 10
         continue-on-error: true
         with:
@@ -328,7 +328,9 @@ jobs:
           ls -l /dev/kvm
 
       - name: Emulator — development route, D14 edit, production OTA
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          KELIVER_SHOTS_MUST_BE_VALID: ${{ (inputs.emulator_target || 'google_apis') == 'google_apis' && '1' || '0' }}
         with:
           api-level: 33
           target: ${{ inputs.emulator_target || 'google_apis' }}
@@ -336,7 +338,7 @@ jobs:
           profile: pixel_5
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ inputs.emulator_gpu || 'swiftshader_indirect' }}
           disable-animations: true
-          script: KELIVER_SHOTS_MUST_BE_VALID=${{ (inputs.emulator_target || 'google_apis') == 'google_apis' && '1' || '0' }} bash reference/inventory/ci/device.sh "$RUNNER_TEMP/ref" "$GITHUB_WORKSPACE/evidence"
+          script: bash reference/inventory/ci/device.sh "$RUNNER_TEMP/ref" "$GITHUB_WORKSPACE/evidence"
 
       # A job's log is readable only once every job of the run has ended; an
       # annotation shows as soon as this one does (gh run view).
@@ -349,7 +351,7 @@ jobs:
 
       - name: Save Gradle downloads
         if: github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' && matrix.libraries != 'local-maven' && steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         continue-on-error: true
         with:
           path: |
@@ -360,7 +362,7 @@ jobs:
       # that is not started by hand).
       - name: local-maven — save the 0.5 line's Gradle downloads
         if: github.ref == 'refs/heads/main' && github.event_name == 'schedule' && matrix.libraries == 'local-maven' && steps.cache-lm.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         continue-on-error: true
         with:
           path: |
@@ -371,7 +373,7 @@ jobs:
 
       - name: Keep the evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: reference-app${{ matrix.libraries == 'local-maven' && '-local-maven' || '' }}-evidence-${{ github.run_id }}
           path: evidence/
@@ -393,13 +395,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: The two legs' evidence
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: reference-app-evidence-${{ github.run_id }}
           path: legacy
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: reference-app-local-maven-evidence-${{ github.run_id }}
           path: ported
@@ -413,7 +415,7 @@ jobs:
             | tee comparison/compare-android.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the comparison
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: reference-app-comparison-${{ github.run_id }}
           path: comparison/
