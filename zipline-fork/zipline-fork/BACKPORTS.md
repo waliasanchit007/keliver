@@ -2,11 +2,18 @@
 
 `patches/quickjs-2026-06-04-backports.patch` is the QuickJS 2026-06-04 release plus fixes taken
 from Bellard's repository (github.com/bellard/quickjs). This file records the triage of every
-upstream commit from `04be246` to `e585640` (master on 2026-11-10) that touches the engine files
-Zipline vendors (`quickjs.c`, `quickjs.h`, `libregexp`, `libunicode`, `cutils`, `dtoa`, the atom
-and opcode tables). Each change in the patch is marked in the source with
-`Keliver fork (NF2): backport of bellard/quickjs <sha>`, except four size guards that are the
-fork's own, marked `Keliver fork (NF2): not in bellard/quickjs` ("Keliver-only fixes", below).
+upstream commit from `04be246` to `a62efe5` (master, **last looked at 2026-12-27**) that touches the
+engine files Zipline vendors (`quickjs.c`, `quickjs.h`, `libregexp`, `libunicode`, `cutils`, `dtoa`,
+the atom and opcode tables). Each change in the patch is marked in the source with
+`Keliver fork (NF2): backport of bellard/quickjs <sha>`, except the four size guards and the four
+Map and Set fixes that are the fork's own, marked `Keliver fork (NF2): not in bellard/quickjs`
+("Keliver-only fixes", below).
+
+**A look is due before each Keliver release:** triage the commits after the one named above, add
+them to the table, and move the commit and the date. Look at Zipline's trunk
+(github.com/cashapp/zipline) at the same time. Zipline was last looked at on 2026-12-27, from
+1.28.0 up to `eb45ce3` (2026-12-17), and nothing was taken: dependency and CI updates, and a
+heartbeat for the development server (`3bd6497`, `e958134`), which Keliver does not use.
 
 The rules applied:
 
@@ -29,6 +36,54 @@ emits; the reader changes only validate input, fix leaks, or set property flags 
 
 | Commit | Verdict | Reason |
 |---|---|---|
+| a62efe5, fe8a8bd Intl | out of scope | Intl |
+| 83a4ce6, 31bec68, 84add02 Temporal | out of scope | Temporal |
+| 21d1c2c test262 | not needed | tests |
+| 878348d legacy RegExp features | out of scope | feature |
+| 05ea3cc BigInt comparison | **taken** | both hunks, relational and equality: `Long` as BigInt |
+| e665695 Temporal | out of scope | Temporal |
+| 916d17e, 41e5cae Intl | out of scope | Intl |
+| 8509f00 content type in TypedArray.prototype.set | not needed | spec |
+| 53d79c2 order of steps in Date.prototype.setYear | not needed | spec |
+| 3ec3803 iterator closing | not needed | spec |
+| 6daaa0f, 6c79a50 | not needed | no memory effect; tests |
+| 0100e10 optimisation | not needed | performance |
+| 7cef0c6 Promise.allSettled flag | not needed | spec |
+| 84142c4 BigInt typed array from an empty non-BigInt one | not needed | spec |
+| faeb394 `this` in groupBy | not needed | spec |
+| 12bdf7c RegExp buffer boundaries | out of scope | feature |
+| 377a45b, acb82c6 iterator helpers' return, Iterator.prototype.constructor | not needed | spec, no memory fix |
+| 1cbb32a order of the Array length checks | not needed | spec |
+| c7addb3, c11aabf follow-ups of 8922f5a | not needed | they fix code the release does not have |
+| 585a4ab return() in spread calls | not needed | spec |
+| 5e3c867 double free in js_iterator_zip | not needed | the release has no `Iterator.zip` |
+| a02eef1 array iterator (#647) | **taken** | `next()` holds the array while it reads its length |
+| dab790c immutable buffers | out of scope | feature |
+| 1febd3c, 3fe7cd5 Proxy invariants and other conformance | not needed | spec |
+| 8922f5a Map and Set rewritten | not needed as a whole | a rewrite with two follow-ups so far; what the release's code needed is fixed in place ("Keliver-only fixes", below) |
+| 802848b `length` with a destructured rest parameter | not needed | spec |
+| 3882abf, 88d5d76 quickjs-libc, documentation | not needed | not in Zipline |
+| 0e04abf error type in ArrayBuffer.prototype.transfer | not needed | spec |
+| 4133ff4 | **partly** (one hunk) | the leak in `js_object_isSealed`; the rest has no memory effect |
+| 5e0646c indexOf and includes on an array that grows during the call | not needed | a wrong result only; every read is bounds-checked |
+| 6d0b7e1 CreateDataProperty in the Array constructor | not needed | spec |
+| a6eea6a, 4cbdf17 | not needed | no memory effect |
+| 9984f4f, 96faa78, ef661c3, 55436af, b5fe2d4 | not needed | no memory effect |
+| 9032e44 closure variable count | **taken** | the count is stored on 16 bits: more is a SyntaxError. Kotlin/JS output is far below it |
+| 3cd97a8 | not needed | goes on with an exception pending; nothing is read or written out of bounds |
+| fa8665b array methods poll the interrupt handler | **taken** | `every` and its siblings, `reduce`, `includes`, `indexOf`, `lastIndexOf` and `find` can be stopped by a host's `interruptHandler` on an array-like of any length |
+| 2519774 size computations | not needed | not reachable at sizes a device can allocate; the ones a 32-bit host reaches are guarded ("Keliver-only fixes", below) |
+| a6da4a3 | not needed | the same reason as e8b6919, below |
+| 0a0f817 | not needed | no memory effect |
+| 1eb3862 NaN-boxing | out of scope | NaN-boxing (e621135) not taken |
+| 1eba383, 76feca5 `with` | not needed | Kotlin/JS emits no `with`; its loops already poll the interrupt handler |
+| 7e59fe8, c4b449c, c9d81f5, fbc494b, 2f97a49, 8cf856b | not needed | no memory effect |
+| dfe36a8 leaks | **taken** | leaks on error paths; adapted to the release's code |
+| b833931 | **taken** | the prototype leaked on an error path |
+| 557d843, d28175a | **taken** | a chain of bound functions, or of iterator helpers, throws "stack overflow" |
+| b50e8fc | **taken** | a string that is an atom is no longer extended in place |
+| 3579302 | **taken** | an exception was used as an object |
+| 64049e7 | **taken** | the compiler checks the index before it emits it |
 | e585640 intl DateTimeFormat OOM leaks | out of scope | Intl |
 | 3cbe3f2 OOB in Intl.NumberFormat | out of scope | Intl |
 | 681f105 intl buffer overflow | out of scope | Intl |
@@ -159,7 +214,25 @@ nothing twice and leaks nothing.
 
 ## Keliver-only fixes
 
-Upstream master (`e585640`) has none of these. Each guards an allocation sized `sizeof(X) * n`,
+### Map and Set (from `1.28.0-keliver.3`)
+
+Freeing a key or a value can run JavaScript at once: Zipline's `FinalizationRegistry` calls back
+when an object is freed, and that callback can use the same Map or Set. It can also free an
+iterator that holds the next record. Upstream rewrote this code (`8922f5a`, with two follow-ups
+by 2026-12-27) and has no such registry; the fork keeps the release's code and orders its steps:
+
+| Function | What it does now |
+|---|---|
+| `map_delete_record_internal` | finishes the record first and frees the key and the value last |
+| `js_map_set` | stores the new value, then frees the old one |
+| `js_map_clear` | holds the current record while it reads the next one, ends at the record that was the last when it began, and takes out records that a growing hash table put back; entries a callback adds stay |
+| `js_map_forEach` | frees the callback's result before it reads the next record |
+
+`QuickJsHardeningTest` runs them on every host.
+
+### Size guards
+
+Upstream master (`a62efe5`) has none of these. Each guards an allocation sized `sizeof(X) * n`,
 where a script controls `n`, against `size_t` wrapping on a 32-bit host (armeabi-v7a, x86: there
 `JSValue` and `JSPropertyEnum` are 8 bytes, so any `n` over 2^29 wraps to a few bytes and the
 loop that fills the table writes past it). Kotlin/JS output reaches none of them, and guest code

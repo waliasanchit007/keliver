@@ -16,6 +16,10 @@ regresses. The trade-off: with `--strip-all` at link time no unstripped `libquic
 an engine crash cannot be symbolized from the AAR. Recovery: rebuild at the tag without the flag
 and symbolize by address (lld puts the non-allocated sections last, so code addresses do not
 change; the build-id differs).
+**Prepared, not published:** `1.28.0-keliver.3` (`RELEASE_VERSION` in `apply.sh`), a hardening
+release: memory that the JNI layer kept, exceptions on Kotlin/Native, limits on array results,
+the engine fixes up to 2026-12-27, and the Android library's build protections, now checked ("What
+`.3` changes", below). Keliver stays on `.2` until it is published.
 Patch count unchanged (2).
 
 ## Licences
@@ -23,7 +27,7 @@ Patch count unchanged (2).
 - **Zipline** is © Square, Inc. and Block, Inc., under the **Apache License 2.0**
   (`LICENSE` at the root of the checkout). `patches/zipline-1.28.0.patch` modifies it; every file it
   modifies carries "Modified by the Keliver fork of Zipline, 2026" (section 4(b)), and the new
-  test file is Apache 2.0 too.
+  test files are Apache 2.0 too.
 - **QuickJS** is © Fabrice Bellard and Charlie Gordon, under the **MIT licence** (`LICENSE` in the
   tarball, and the notice at the top of each source file, kept verbatim). `patches/quickjs-2026-06-04-backports.patch` modifies
   `quickjs.c` and `libunicode.c` and marks each change "Keliver fork (NF2)".
@@ -42,7 +46,7 @@ one Android app share the path, which Android's packaging would refuse) and `MET
 
 - `patches/quickjs-2026-06-04-backports.patch` (applied to the engine directory): fixes from
   Bellard's QuickJS after the 2026-06-04 release (github.com/bellard/quickjs, triaged up to
-  `e585640ffa`, 2026-11-10), each marked with its upstream commit. None changes the bytecode
+  `a62efe5`, looked at 2026-12-27; a look is due before each Keliver release), each marked with its upstream commit. None changes the bytecode
   format, the opcodes or the built-in atoms. BigInt, which Kotlin's `Long` compiles to:
   - `c17f7fc1db` (#557): `BigInt.asUintN`/`asIntN`. The release returns the argument unchanged
     when it has no more limbs than the width (`BigInt.asUintN(64, -1n)` gives `-1n`), and keeps the
@@ -179,6 +183,33 @@ one Android app share the path, which Android's packaging would refuse) and `MET
     "Kotlin compatibility" below.
   - "Modified by the Keliver fork of Zipline, 2026" in every file it changes.
 
+### What `.3` changes
+
+- **Memory (JNI: Android and the JVM).** Every string handed to the host left its buffer behind,
+  after `close()` too; it is now built without one. The other Get/Release pairs, local references
+  and engine strings in `zipline/native` were read for the same mistake, the exception paths
+  included. `NativeMemoryTest` (JVM) bounds the process's resident memory.
+- **Exceptions (Kotlin/Native: iOS).** An exception while the host decodes or answers a call from
+  the guest, or in the `interruptHandler`, no longer leaves a C callback, which ended the app. The
+  guest gets the JavaScript exception it gets on Android; if it reaches the host, the host's own
+  exception is thrown with a suppressed `QuickJsException`. Nothing is printed. The argument of an
+  outbound call must be a string there ("the argument of an outbound call must be a string").
+- **Array results** (`evaluate`, `execute`) are limited on every host to 100 levels and to 1,048,576
+  elements in total, nested arrays included. Past either, a `QuickJsException` names the limit.
+- **`finalization-registry.c`:** allocation and context are checked, a callback's result is freed
+  and its exception dropped, and a callback that ran is forgotten.
+- **Engine:** twelve more backports and the Map and Set fixes: BACKPORTS.md.
+- **Android build protections:** `-fstack-protector-strong`, `-D_FORTIFY_SOURCE=2` and
+  `-Wl,-z,relro,-z,now,-z,noexecstack` are asked for in the `CMakeLists.txt`, and `apply.sh
+  android` fails unless each `libquickjs.so` shows them.
+- **Tests:** `QuickJsHardeningTest` (every host), `NativeMemoryTest` (JVM) and
+  `QuickJsNativeHardeningTest` (iOS). They also keep what the engine already did: deeply nested
+  JSON throws, and an `interruptHandler` stops a pattern that does not end.
+
+Known and left as it is: a host exception that JavaScript catches is kept until the next
+JavaScript exception reaches the host, and is attached to that one. A nested element of an
+unsupported type is refused by JNI and is `null` on Kotlin/Native, as in 1.28.0.
+
 ## Rebuilding it
 
 `bash scripts/zipline-fork.sh <command> <work dir>` (from the repository root, JDK 17; needs git,
@@ -193,7 +224,7 @@ curl, clang, make and Node):
 | `check-bigint` | runs `../bigint-ops.js` in Node and in the four `qjs` builds: the patched ones must match Node on every line and exit 0, the unpatched ones must not match. Then `size-guards.js` in all five (the four and `run-js`) under a 64 MiB memory limit, each case in its own process: each must print the case's `size-guards.expected` lines (out of memory; on this 64-bit host from the limit, so the unpatched ones too), and the patched ones must exit 0 |
 | `qjs32host` | Linux x86-64 with gcc-multilib (the workflow's `host32` job): builds `qjs` for a 32-bit host with QuickJS's own `CONFIG_M32` (`gcc -m32 -msse2 -mfpmath=sse`: a 4-byte `size_t`, NaN-boxed values, 32-bit limbs), the patched engine and the unpatched release; every file is compiled with `-include size32.h`, a static assert that `size_t` is 4 bytes, the compile line is checked for it, a test program prints `sizeof(size_t)`, and both executables must be ELF 32-bit |
 | `check-bigint32` | after `qjs32host`: `../bigint-ops.js` in Node and both builds (the patched one must match on every line and exit 0, the unpatched one must not match), then `size-guards.js` under the 64 MiB limit, each case (`toReversed`, `toSorted`, `toSpliced`, `with`) in its own process: on each, the patched build must print the case's `size-guards.expected` lines and exit 0 (on a 32-bit host only the guard gives that), the unpatched one must not (a crash or a timeout counts as not), so the control proves every line, not only the first |
-| `android` | step 2: builds the Android AAR (`:zipline-android-ndk:assembleRelease`: Zipline's CMake and release flags, plus `-fwrapv` and `-Wl,--strip-all`) for `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86` with an installed NDK (`KELIVER_NDK_VERSION`, default 28.0.12674087), and checks each ABI's `libquickjs.so` is in it, its `quickjs.c` was built with those flags (`-Os -fomit-frame-pointer -g0 -DNDEBUG -fvisibility=hidden -fstrict-aliasing -fwrapv`), and (with the NDK's `llvm-readelf -lW`) every LOAD segment is aligned for 16 KB pages (0x4000; required of `arm64-v8a` and `x86_64`), it carries no `.debug_*`, `.symtab` or `.strtab` section, and its `.dynsym` lists `Java_app_cash_zipline_` JNI exports (`llvm-readelf --dyn-syms`); prints each size against 1.28.0's AAR from Maven Central (checked against its `.sha1`) |
+| `android` | step 2: builds the Android AAR (`:zipline-android-ndk:assembleRelease`: Zipline's CMake and release flags, plus `-fwrapv` and `-Wl,--strip-all`) for `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86` with an installed NDK (`KELIVER_NDK_VERSION`, default 28.0.12674087), and checks each ABI's `libquickjs.so` is in it, its `quickjs.c` was built with those flags (`-Os -fomit-frame-pointer -g0 -DNDEBUG -fvisibility=hidden -fstrict-aliasing -fwrapv -fstack-protector-strong -D_FORTIFY_SOURCE=2`), its build protections are there (`GNU_RELRO`, `BIND_NOW`, a `GNU_STACK` that is not executable, `__stack_chk_fail`), and (with the NDK's `llvm-readelf -lW`) every LOAD segment is aligned for 16 KB pages (0x4000; required of `arm64-v8a` and `x86_64`), it carries no `.debug_*`, `.symtab` or `.strtab` section, and its `.dynsym` lists `Java_app_cash_zipline_` JNI exports (`llvm-readelf --dyn-syms`); prints each size against 1.28.0's AAR from Maven Central (checked against its `.sha1`) |
 | `qjs-android` | step 2, after `android`: builds `android/run-js.c` (a minimal runner with `print`, that reports `JS_NAN_BOXING` and the limb size) on the fork's engine and on the unpatched release, per ABI, with the NDK and the AAR's own compile line for `quickjs.c` (its target and every flag; executable instead of shared) |
 | `check-bigint-device [serial]` | step 2: runs `../bigint-ops.js` over adb on every ABI the device supports, both builds; both must start (the runner's header), the patched one must match Node and exit 0, the unpatched one must not match. The device directory is deleted on any exit. On a 32-bit ABI this is the check for NaN-boxed values (`JS_NAN_BOXING`), which no Mac build can exercise. Then `size-guards.js` (`run-js --memory-limit`), each case in its own process: the patched build must print the case's `size-guards.expected` lines on every ABI and exit 0; on a 32-bit ABI, where only the size guard gives those lines, the unpatched one must not, on any case (BACKPORTS.md, "Where they run") |
 | `ios` | step 3 (a Mac with Xcode): builds the iOS targets with Zipline's own build, `iosArm64` and `iosSimulatorArm64`: cklib's QuickJS bitcode (rerun, and checked: one clang call per target, `-target arm64-apple-ios15.0` and `…-simulator`, with Zipline's cklib flags, `-fwrapv` and `dtoa.c`; cklib's own `-O3 -Wall -Wextra -Werror`), the patched `nativeMain` and `quickjs.def` through cinterop, and both test executables (the phone's is linked, not run) |
@@ -202,7 +233,7 @@ curl, clang, make and Node):
 | `results [test task...]` | sums the JUnit XML a test run left (`zipline/build/test-results/<task>`, default `jvmTest`): classes, run, passed, skipped, failed, and the failed tests' names; fails if any failed |
 | `jni-all` | step 4: the JVM's JNI library for every host upstream ships (Linux, macOS and Windows; arm64 and x86-64: six libraries) with zig 0.16.0, as upstream's release workflow builds them (`zipline/build.zig`, which the patch gives `dtoa.c` and `-fwrapv`). Uses a `zig` of that version on `PATH`, else downloads the pinned tarball into `<work>/tools` and checks its SHA-256. Replaces what `jni` built; each library must carry QuickJS's version string |
 | `jni-from <tested repo>` | step 4, instead of `jni-all` (the workflow's `publish` job): the six JNI libraries from the `zipline-jvm` jar in a directory `release` wrote (the `fork` job's, whose libraries `jvm-matrix` ran on every host), into the source tree, not rebuilt |
-| `release <repo> [--central <tested repo>]` | step 4, after `engine` and `jni-all` (or `jni-from`), on a Mac with Xcode: every publication of every Zipline module as `dev.keliver.zipline:<upstream name>:<RELEASE_VERSION>` (`1.28.0-keliver.2` now), to an empty directory, without the build cache, then `check-release.py` (below) and a listing with sizes. The POMs point at `ZIPLINE_FORK_SOURCE_REF` (the release tag; default `main`). With `--central` (the CI workflow only, by hand), the directory is signed and checked with its signatures, its native libraries must be byte for byte the tested directory's (`publish-checks.py natives`), then `publishToMavenCentral` from the same, up-to-date build, in review mode, with `-PziplineForkUploadOnly`: a signing task that would run again fails that build before anything is uploaded. The bundle vanniktech's plugin uploaded (`<zipline>/build/publish/*.zip`) is kept as `<work>/central-bundle.zip`; if that invocation fails, it says whether a bundle was written (the upload was attempted). Refuses a Zipline checkout that uses a vanniktech plugin other than `VANNIKTECH_VERSION` ("What the upload relies on") |
+| `release <repo> [--central <tested repo>]` | step 4, after `engine` and `jni-all` (or `jni-from`), on a Mac with Xcode: every publication of every Zipline module as `dev.keliver.zipline:<upstream name>:<RELEASE_VERSION>` (`1.28.0-keliver.3` now), to an empty directory, without the build cache, then `check-release.py` (below) and a listing with sizes. The POMs point at `ZIPLINE_FORK_SOURCE_REF` (the release tag; default `main`). With `--central` (the CI workflow only, by hand), the directory is signed and checked with its signatures, its native libraries must be byte for byte the tested directory's (`publish-checks.py natives`), then `publishToMavenCentral` from the same, up-to-date build, in review mode, with `-PziplineForkUploadOnly`: a signing task that would run again fails that build before anything is uploaded. The bundle vanniktech's plugin uploaded (`<zipline>/build/publish/*.zip`) is kept as `<work>/central-bundle.zip`; if that invocation fails, it says whether a bundle was written (the upload was attempted). Refuses a Zipline checkout that uses a vanniktech plugin other than `VANNIKTECH_VERSION` ("What the upload relies on") |
 | `check-release <repo> [signed]` | `check-release.py` again on a directory `release` wrote |
 | `check-natives <tested repo> <repo>` | `publish-checks.py natives`: every native library (JNI libraries in `zipline-jvm`, `libquickjs.so` in the AAR, QuickJS bitcode in the klibs) identical by sha256 in two directories `release` wrote (built in the same work directory: the linuxX64 bitcode records it) |
 | `sha1-manifest <repo> <out>` | after `release --central`, `publish-checks.py sha1`: fails unless `<work>/central-bundle.zip` (what Central received) and the checked directory `<repo>` hold the same files byte for byte (sha1), `maven-metadata.xml` aside (the plugin leaves it out of the bundle and Central writes its own; a second invocation also rewrites its timestamp), each file matching its `.sha1` in the bundle; writes the bundle's files' sha1s (signatures included, checksum files not listed) to `<out>`, and the spot-check list ("Publishing the fork") as a Markdown table |
@@ -303,7 +334,7 @@ bash scripts/zipline-fork.sh release <work> <empty repo dir>
 ```
 
 `check-release.py` fails the release unless every file is under `dev.keliver.zipline` at
-`RELEASE_VERSION` (`1.28.0-keliver.2` now); nothing names `app.cash.zipline` as a Maven group (POMs, Gradle module
+`RELEASE_VERSION` (`1.28.0-keliver.3` now); nothing names `app.cash.zipline` as a Maven group (POMs, Gradle module
 metadata) except as a capability, and every variant with files declares both capabilities; the
 artifact names are exactly upstream's; every POM has a name and a description, names both
 licences, Keliver's developer and the SCM, and points at the source ref (url and scm tag); Maven
@@ -358,7 +389,7 @@ no emulator).
 **Publishing** (the owner's decision, 2026-11-22: review mode for the first release; this is the
 third release line, beside the libraries and the tools bundle, CLAUDE.md "Releases"):
 
-1. Tag the commit on `main`: `zipline-fork-v<RELEASE_VERSION>` (`zipline-fork-v1.28.0-keliver.2` for the next release;
+1. Tag the commit on `main`: `zipline-fork-v<RELEASE_VERSION>` (`zipline-fork-v1.28.0-keliver.3` for the next release;
    it matches neither `v*` nor `portal-tools-v*`, so no other workflow fires).
 2. Dispatch `zipline-fork.yml` from `main` with that tag, `publish` ticked and the version typed
    out. The `guard` job refuses a run not from `main`, a tag that is not
@@ -412,7 +443,7 @@ third release line, beside the libraries and the tools bundle, CLAUDE.md "Releas
    - `zipline/<v>/zipline-<v>.module` (the multiplatform module's metadata and capabilities)
 
    Then press **Publish**, or **Drop** to abandon it. Maven Central has no undo; a fix after that
-   is `1.28.0-keliver.3` (`.2` is the release these steps publish).
+   is `1.28.0-keliver.4` (`.3` is the release these steps publish).
 
 ### What the upload relies on
 
