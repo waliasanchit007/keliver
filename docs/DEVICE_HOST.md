@@ -725,7 +725,9 @@ together, counted after decompression and refused while they arrive (`MAX_MANIFE
 16 MiB of memory, or 32 MiB for the moment in which finished files are copied. A download past any
 of these fails the load, so the host falls back to the last good bundle like after any failed
 download (reported as `too-large` or `network`). `keliver-publish` and the relay refuse to publish a
-bundle over those sizes.
+bundle over those sizes. The downloads share no cookies, credentials or disk cache with the rest of
+your app: on iOS they have a session of their own (`bundleSession` in `IosHttp.kt`), and on Android the
+host's OkHttp client has none of the three.
 An index or a manifest nested deeper than 64 levels (`MAX_JSON_DEPTH`; theirs take 5) is refused
 before it is parsed (`malformed`): the parser may recurse once per level, and an app that ran out of
 stack there would end at every start.
@@ -2210,7 +2212,9 @@ for byte):
   text: look for "HostHttp refused: " in it (the reference app's
   `device/Main.kt` does, for X11).
   Without a policy every path under the API base is allowed, as before: an
-  app embedding Keliver screens should set one. Redirects are never followed
+  app embedding Keliver screens should set one. (On the 0.5 line a release
+  build with an API base prints a note about it, set or not: the policy is
+  code, which the build does not see.) Redirects are never followed
   and the method-override and path-override headers (`X-HTTP-Method-Override`,
   `X-Original-URL` and kin) are dropped either way (the path-override ones from
   0.3.15). From 0.3.15 the URL is also checked again after your client's
@@ -2330,7 +2334,13 @@ for byte):
   other place, or one from before you changed the switch, is moved at the next start.
   If both places have one, the host uses the one for the switch, keeps the other as it
   is, and logs that once per start.
-  The Android standalone host sets `allowBackup="false"`; a library can't, so if your
+  The Android standalone host sets `allowBackup="false"`, and on the 0.5 line names data
+  extraction rules (`src/main/res/xml/keliver_transfer.xml`), because from Android 12 on
+  `allowBackup` does not stop a move from phone to phone: the host's preferences stay
+  behind, and the guest's database with them unless `keliver.backupGuestDatabase=true`.
+  Your own files still move; add an `<exclude>` for any that must not. Its activity also
+  has an empty `taskAffinity`, so no other app's activity is placed in your app's task.
+  A library can't set these, so if your
   app allows backups, also exclude the host's shared preferences (`keliver-host.xml`:
   the floor and the install id) with `dataExtractionRules` and
   `fullBackupContent`, or a restored device starts with another device's floor
@@ -2418,7 +2428,7 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   dropped, and from tools 0.3.16 the path-override ones
   (`X-Original-URL` and kin) too. Not restricted: the query string and other
   headers. Without a policy every path under the API base is allowed, as
-  before. It is pure Kotlin, so its tests run on the JVM:
+  before, so set one; a 0.5 release build with an API base prints a note about it, set or not. It is pure Kotlin, so its tests run on the JVM:
   `./gradlew -p host-ios jvmTest`.
 - **`requestHeaders`** (B2, from tools 0.3.16): your app's
   credentials for guests' HostHttp requests, in place of Android's own

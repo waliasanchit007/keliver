@@ -701,13 +701,18 @@ trap 'rm -rf "$STAGE"' EXIT
 PKG_PATH="${PACKAGE//.//}"
 # Edge to edge (the 0.5 line, whose android/ directory has its own MainActivity): the manifest's adjustResize (and predictive back), the one switch that
 # brings back the padded root, and host screens that keep clear of the bars. All empty on the 0.4 line, so its output is unchanged.
-ACTIVITY_ATTRS=""; LINE_BUILD_CONFIG=""; LINE_PROPERTIES=""; HOST_SCREEN_IMPORT=""; HOST_SCREEN_PAD=""
+ACTIVITY_ATTRS=""; APPLICATION_ATTRS=""; LINE_BUILD_CONFIG=""; LINE_PROPERTIES=""; HOST_SCREEN_IMPORT=""; HOST_SCREEN_PAD=""
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   # The system's predictive back, on for Android 14 and 15 too (16 has it on for the host's targetSdk 36): only then does the host
   # hear a back gesture's progress, and no bundle can switch it on later (docs/DEVICE_HOST.md, "Predictive back").
   # The cost, onBackPressed and KEYCODE_BACK no longer called, is nothing in this activity, which has neither; its comment says it.
-  ACTIVITY_ATTRS=$'\n            android:windowSoftInputMode="adjustResize"\n            android:enableOnBackInvokedCallback="true"'
-  LINE_BUILD_CONFIG=$'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
+  # An empty task affinity: no other app's activity can be placed in this app's task. The launcher and links still find the running
+  # task, by its root activity.
+  ACTIVITY_ATTRS=$'\n            android:taskAffinity=""\n            android:windowSoftInputMode="adjustResize"\n            android:enableOnBackInvokedCallback="true"'
+  # What a move to another phone leaves behind (src/line-0.5/android-res-host/xml): the host's preferences, and the guest's database
+  # unless keliver.backupGuestDatabase says it follows the person.
+  APPLICATION_ATTRS=$'\n        android:dataExtractionRules="${keliverTransferRules}"'
+  LINE_BUILD_CONFIG=$'\n    // What a move to another phone does not copy (src/main/res/xml); the guest\'s database with it, unless you chose otherwise.\n    manifestPlaceholders[\'keliverTransferRules\'] = backupGuestDatabase == \'true\' ? \'@xml/keliver_transfer_with_database\' : \'@xml/keliver_transfer\'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
   LINE_PROPERTIES=$'\n# The screen is edge to edge: the screens handle the window insets (statusBarsPadding,\n# imePadding, a Scaffold\'s padding; docs/DEVICE_HOST.md, "Edge to edge"). true pads the\n# whole screen to the safe area instead, for an app whose screens do not handle them.\n# Empty or false: edge to edge.\nkeliver.padRoot='
   HOST_SCREEN_IMPORT=$'\nimport androidx.compose.foundation.layout.safeDrawingPadding'
   HOST_SCREEN_PAD=".safeDrawingPadding()"
@@ -724,7 +729,7 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
     SEQUENCE_FILE=gradle.properties; ANY_SEQUENCE="providers.gradleProperty('keliver.allowAnySequence').getOrElse('').trim()"
   fi
   LINE_ANY_SEQUENCE=$'\n  def anySequence = '"$ANY_SEQUENCE"
-  LINE_SEQUENCE_CHECK=$'\n    if (!(anySequence in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.allowAnySequence must be true, false or empty (got \'$anySequence\').")\n    }\n    if (!lowest && anySequence != \'true\') {\n      throw new GradleException(\'keliver.minSequence is 0 or empty, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write keliver.minSequence=1 in '"$SEQUENCE_FILE"$' before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, or sets KeliverConfig.minSequence in code, write keliver.allowAnySequence=true.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: keliver.minSequence is still 1 ('"$SEQUENCE_FILE"$'), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }'
+  LINE_SEQUENCE_CHECK=$'\n    if (!(anySequence in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.allowAnySequence must be true, false or empty (got \'$anySequence\').")\n    }\n    if (!lowest && anySequence != \'true\') {\n      throw new GradleException(\'keliver.minSequence is 0 or empty, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write keliver.minSequence=1 in '"$SEQUENCE_FILE"$' before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, or sets KeliverConfig.minSequence in code, write keliver.allowAnySequence=true.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: keliver.minSequence is still 1 ('"$SEQUENCE_FILE"$'), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }\n    // A policy is set in code, which this build does not see: a note, not a warning.\n    if (apiBaseUrl) {\n      logger.lifecycle("keliver: note: without a requestPolicy (KeliverConfig) a guest may call every path under $apiBaseUrl. " +\n        \'This build cannot see whether your app sets one; docs/DEVICE_HOST.md, "RequestPolicy".\')\n    }'
   LINE_SEQUENCE_NOTE=$'\n# It starts at 1: a bundle with no signed sequence is refused. At 0 or empty a\n# release build fails, unless keliver.allowAnySequence=true says that any bundle\n# your key signed may run.\nkeliver.allowAnySequence='
   AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
 fi
@@ -746,13 +751,13 @@ subst() { # <src> <dst>
     "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" \
     "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" \
     "$MIN_SEQUENCE" "$LINE_ANY_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" \
-    "$LINE_APP_CONFIG" "$LINE_APP_PROPERTY" <<'PY'
+    "$LINE_APP_CONFIG" "$LINE_APP_PROPERTY" "$APPLICATION_ATTRS" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
     csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed, \
     activity_attrs, build_config, line_props, screen_import, screen_pad, \
     min_sequence, any_sequence, sequence_check, sequence_note, \
-    app_config, app_property = sys.argv[1:38]
+    app_config, app_property, application_attrs = sys.argv[1:39]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -771,7 +776,8 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'HOST_SCREEN_IMPORT': screen_import, 'HOST_SCREEN_PAD': screen_pad,
              'MIN_SEQUENCE': min_sequence, 'LINE_ANY_SEQUENCE': any_sequence,
              'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
-             'LINE_APP_CONFIG': app_config, 'LINE_APP_PROPERTY': app_property}.items():
+             'LINE_APP_CONFIG': app_config, 'LINE_APP_PROPERTY': app_property,
+             'APPLICATION_ATTRS': application_attrs}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
 open(dst, 'w', encoding='utf-8').write(s)
@@ -849,6 +855,11 @@ fi
 if [ -d "$LINE_SRC/../android-res" ]; then
   mkdir -p "$STAGE/src/main/res"
   cp -R "$LINE_SRC/../android-res/." "$STAGE/src/main/res/"
+fi
+# What the standalone host's manifest names (its data extraction rules); a library module has no say in its app's.
+if ! $EMBED && [ -d "$LINE_SRC/../android-res-host" ]; then
+  mkdir -p "$STAGE/src/main/res"
+  cp -R "$LINE_SRC/../android-res-host/." "$STAGE/src/main/res/"
 fi
 # NF5 B4f: the reveal counts' timing mark, in the timing set (debug, benchmark) or the notiming set (everything else), so a release
 # build builds no mark text. The 0.4 line has no android-timing/ or android-notiming/, and its output is unchanged.

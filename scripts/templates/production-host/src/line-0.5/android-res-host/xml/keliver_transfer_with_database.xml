@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- keliver_transfer.xml for keliver.backupGuestDatabase=true: the guest's database follows a person to a new phone;
+     the host's own preferences still do not. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="keliver-host.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="keliver-host.xml" />
+    </device-transfer>
+</data-extraction-rules>

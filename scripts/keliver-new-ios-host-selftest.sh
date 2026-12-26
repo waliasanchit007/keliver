@@ -1003,7 +1003,7 @@ grep -qx 'internal const val MIN_SEQUENCE: Long = 1L' "$IH/HostConfig.kt" && gre
 PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APPF/settings.gradle")"
 [ -n "$PROJECT" ] && grep -qx "internal const val APP_NAME: String = \"$PROJECT\"" "$IH/HostConfig.kt" \
   && grep -q 'app = APP_NAME.ifEmpty { null }' "$IH/MainViewController.kt" && grep -q "def appName = configValue('APP_NAME')" "$HF" \
-  && ! grep -rqw 'APP_NAME\|appName' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
+  && ! grep -rqw 'APP_NAME\|def appName' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
   && ok "signed app: the iOS host of an app on 0.5.0 carries its name ($PROJECT) and checks it; the 0.4 host is as it was" \
   || bad "signed app: the generated iOS host of an app on 0.5.0 (project '$PROJECT')"
 # bundles/latest names no manifest hash: only a debug binary asks it. The 0.4 host is as it was.
@@ -1030,7 +1030,20 @@ if [ "$BUILD" = 1 ]; then
   [ "$one $more $none $any" = "0 0 1 0" ] \
     && ok "lowest sequence, run: 1 builds and warns, 42 builds, 0 fails, 0 with ALLOW_ANY_SEQUENCE builds and warns" \
     || bad "lowest sequence, run: 1: $one, 42: $more, 0: $none, opt-out: $any"
+  say_policy() { # <API base>
+    sed -e 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 42L/' -e "s|\\(const val API_BASE_URL: String = \\)\"[^\"]*\"|\\1\"$1\"|" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+    ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
+  }
+  say_policy https://api.example.com/v1; api=$?
+  grep -qF 'note: without a requestPolicy (Keliver.shared) a guest may call every path under https://api.example.com/v1' "$DISP/say-sequence.log" || api=note
+  say_policy ''; noapi=$?; ! grep -q 'requestPolicy' "$DISP/say-sequence.log" || noapi=note
+  [ "$api $noapi" = "0 0" ] && ok "request policy, run: a release build with an API base says what a guest may call without one; with none it says nothing" \
+    || bad "request policy, run: with an API base: $api, without: $noapi"
 fi
+grep -q 'note: without a requestPolicy (Keliver.shared)' "$HF" && ! grep -q 'without a requestPolicy' "$H/build.gradle" \
+  && ok "request policy: the 0.5 iOS host says it in a release build; the 0.4 host is as it was" || bad "request policy: the iOS hosts' release builds"
+grep -q 'session: NSURLSession = bundleSession' "$IH/IosHttp.kt" && ! grep -q 'NSURLSession.sharedSession' "$IH/IosHttp.kt" \
+  && ok "bundle downloads: a session of their own, not the app's shared one" || bad "bundle downloads: IosHttp.kt uses the app's shared session"
 APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"

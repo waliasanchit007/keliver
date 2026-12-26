@@ -1086,6 +1086,27 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -A3 'response.code == 404' "$APP/host-android/src/main/kotlin/com/example/demo/host/KeliverHost.kt" | grepq -q 'return@runCatching legacyLatest(' \
     && ok "no index: the host of an app on $v asks bundles/latest in a debug build only; the 0.4 host is as it was" \
     || bad "no index: the generated host of an app on $v: $latest"
+  # The activity's task takes no other app's activity, and a move to another phone leaves the host's preferences and the guest's database behind.
+  X="$APPF/host-android/src/main/res/xml"
+  python3 -I - "$APPF/host-android/src/main/AndroidManifest.xml" "$X/keliver_transfer.xml" "$X/keliver_transfer_with_database.xml" > "$DISP/transfer.log" 2>&1 <<'PY' \
+    && grep -q "manifestPlaceholders\['keliverTransferRules'\] = backupGuestDatabase == 'true' ? '@xml/keliver_transfer_with_database' : '@xml/keliver_transfer'" "$APPF/host-android/build.gradle" \
+    && ! grep -q 'taskAffinity\|dataExtractionRules' "$APP/host-android/src/main/AndroidManifest.xml" && [ ! -e "$APP/host-android/src/main/res/xml" ] \
+    && ok "own task, own data: the host of an app on $v has an empty task affinity and its data extraction rules; the 0.4 host is as it was" \
+    || bad "own task, own data: the host of an app on $v: $(tail -1 "$DISP/transfer.log")"
+import sys, xml.etree.ElementTree as E
+a = '{http://schemas.android.com/apk/res/android}'
+app = E.parse(sys.argv[1]).getroot().find('application')
+assert app.get(a + 'dataExtractionRules') == '${keliverTransferRules}' and app.get(a + 'allowBackup') == 'false', app.attrib
+assert app.find('activity').get(a + 'taskAffinity') == '', app.find('activity').attrib
+prefs = ('sharedpref', 'keliver-host.xml')
+db = [('database', 'portal-app.db' + s) for s in ('', '-journal', '-wal', '-shm')]
+for path, want in ((sys.argv[2], [prefs] + db), (sys.argv[3], [prefs])):
+    root = E.parse(path).getroot()
+    assert [s.tag for s in root] == ['cloud-backup', 'device-transfer'], path
+    for section in root:
+        got = [(e.get('domain'), e.get('path')) for e in section if e.tag == 'exclude']
+        assert got == want and len(section) == len(want), (path, section.tag, got)
+PY
 done
 # An appName in keliver.portal.json wins, standalone and --embed; a malformed one is refused with nothing written.
 APPN="$DISP/app-name"; mkdir -p "$APPN/src/jsMain/kotlin/screens"
@@ -1108,7 +1129,7 @@ printf "plugins { id 'com.android.application' version '9.3.3' apply false }\n" 
   || bad "signed app: appName in the generated hosts (rc=$rc, --embed $rce): $(tail -2 "$DISP/app-name.log" | tr '\n' ' ')"
 # The same, by Gradle: the host's own check block, in a build with nothing else in it (no Android SDK needed).
 SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
-{ grep '^def minSequence = ' "$APPF/host-android/build.gradle"
+{ grep '^def minSequence = \|^def apiBaseUrl = ' "$APPF/host-android/build.gradle"
   sed -n "/^def sayMinSequence = /,/^}/p" "$APPF/host-android/build.gradle"; } > "$SEQ/build.gradle"
 say_sequence() { ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence "$@" ) > "$DISP/say-sequence.log" 2>&1; }
 if [ "$BUILD" = 1 ]; then
@@ -1123,7 +1144,14 @@ if [ "$BUILD" = 1 ]; then
   [ "$one $more $refused $any $odd" = "0 0 2 0 1" ] \
     && ok "lowest sequence, run: 1 builds and warns, 42 builds, 0 and empty fail, 0 with keliver.allowAnySequence=true builds and warns" \
     || bad "lowest sequence, run: 1: $one, 42: $more, refused $refused of 2, opt-out: $any, a value of yes: $odd"
+  NOTE='note: without a requestPolicy (KeliverConfig) a guest may call every path under https://api.example.com/v1'
+  say_sequence -Pkeliver.minSequence=42 -Pkeliver.apiBaseUrl=https://api.example.com/v1; api=$?; grep -qF "$NOTE" "$DISP/say-sequence.log" || api=note
+  say_sequence -Pkeliver.minSequence=42 -Pkeliver.apiBaseUrl=; noapi=$?; ! grep -q 'requestPolicy' "$DISP/say-sequence.log" || noapi=note
+  [ "$api $noapi" = "0 0" ] && ok "request policy, run: a release build with an API base says what a guest may call without one; with none it says nothing" \
+    || bad "request policy, run: with an API base: $api, without: $noapi"
 fi
+grep -q 'note: without a requestPolicy (KeliverConfig)' "$APPF/host-android/build.gradle" && ! grep -q 'without a requestPolicy' "$APP/host-android/build.gradle" \
+  && ok "request policy: the 0.5 host says it in a release build; the 0.4 host is as it was" || bad "request policy: the hosts' release builds"
 # MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
 APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$DISP/fork-0-5-0/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
@@ -1472,6 +1500,9 @@ LF="$EXF/keliver-host/build.gradle"
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$LF" \
   && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.1+, keliver-image and OkHttp 5.5.1" \
   || bad "0.5 line: --embed's toolchain: $(grep -hE "kotlin.android|Kotlin:|compileSdk" "$LF" | tr -s ' ' | tr '\n' '|') $(printf '%s' "$out" | grep note: | head -1)"
+grep -q 'note: without a requestPolicy (KeliverConfig)' "$LF" && ok "request policy: an --embed host on 0.5.0 says it in a release build" || bad "request policy: the --embed host on 0.5.0 says nothing"
+[ ! -e "$EXF/keliver-host/src/main/res/xml" ] && ! grep -q 'dataExtractionRules\|taskAffinity' "$EXF/keliver-host/src/main/AndroidManifest.xml" "$LF" \
+  && ok "own data: an --embed host leaves the app's backup rules and activities to the app" || bad "own data: the --embed host on 0.5.0 carries the standalone host's rules"
 # The lowest sequence, embedded: 1 in keliver.properties, and a release build refuses 0 without the opt-out.
 grep -qx 'keliver.minSequence=1' "$EXF/keliver-host/keliver.properties" && grep -qx 'keliver.allowAnySequence=' "$EXF/keliver-host/keliver.properties" \
   && grep -q "  def anySequence = setting('keliver.allowAnySequence', '')" "$LF" && grep -q "if (!lowest && anySequence != 'true') {" "$LF" \
