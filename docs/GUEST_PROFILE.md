@@ -203,7 +203,7 @@ nothing to gain. A cold start gains: see the next part.
 During an app start the heap only grows: code, then the first screen, about 10 MiB in use in the end. With a first threshold of
 256 KiB and the next at 1.5 times the heap, QuickJS goes over all of it some nine times on the way (counted from that rule), and finds
 next to nothing to free. The three-way sample's cold starts on the A12 (`x=prestart,prefetch`, the threshold set by the sample's own
-`gc<MiB>` switch, on 0.5.0's `main` with the first change of "The first screen's one-time work"; three interleaved rounds of 7 launches
+`gc<MiB>` switch, on 0.5.0's `main` with modifier serializers built when first sent, "The first screen's one-time work"; three interleaved rounds of 7 launches
 each, medians of the 21):
 
 | ms | 256 KiB (QuickJS's) | 16 MiB | 64 MiB | never |
@@ -216,12 +216,25 @@ Any later threshold gives the same start, so the host library now sets one befor
 (`FIRST_GC_BYTES` in `RealEventPublisher.kt`); an app that sets another value there keeps it. After the first collection QuickJS's own
 rule applies as before.
 
-The value is a trade between memory and the first pause (one collection takes about 130 ms on that phone). At 16 MiB it came within 40
-pairs of open and back, on a tap (one open took 291 ms; the median is 159), and a larger app would reach it during its start.
+The value is a trade between memory and the first pause. Measured on the same phone, the prepared navigation series, one run of 40
+pairs of open and back for each row:
 
-Memory over the same 40 pairs (`qjsUsed`, in use): with QuickJS's own threshold 9.8 → 12.8 MiB, its next collection still to come; at
-16 MiB 10.0 → 12.0, then 9.9 after the collection. So garbage grows by less than 0.1 MiB for each pair, and the first pause at 32 MiB
-comes after a few hundred.
+| Series | Heap in use, first → last pair | The one collection seen |
+|---|---|---|
+| simple screen, QuickJS's threshold | 9.8 → 12.8 MiB | none in 40 pairs |
+| simple screen, 16 MiB | 10.0 → 10.8 MiB | open 27: 291 ms, the median is 159; 11.9 → 9.8 MiB |
+| heavy screen, QuickJS's threshold | 9.8 → 12.1 MiB | open 23: 653 ms, the median is 469; 12.1 → 10.3 MiB |
+| heavy screen, 16 MiB | 10.0 → 13.4 MiB | none in 40 pairs |
+
+- **A collection takes 130 to 180 ms there and falls on a tap.** At 16 MiB the first one still comes in the first dozens of screens,
+  and a larger app would reach it during its start. PAUSE32
+- **The threshold counts what QuickJS has allocated**, which is more than what is in use: at 16 MiB it collected with 12 in use.
+- **The cost, at worst:** an engine may hold up to 32 MiB before it collects for the first time, where it used to be about 1.5 times what it
+  needs (some 17 MiB for this sample); while a code update starts, two engines exist for a moment. Here garbage grew by less than
+  0.1 MiB for each pair; an app that makes more cycles gets there sooner.
+- **An app that sets a `memoryLimit`** in `ziplineCreated` sets a threshold below it there too: QuickJS fails when memory runs out, it does not
+  collect first.
+- A forced collection (`quickJs.gc()`, the leak check's) works as before and does not change the threshold.
 
 ## The suspects, measured
 

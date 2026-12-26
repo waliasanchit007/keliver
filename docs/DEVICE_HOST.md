@@ -1417,10 +1417,11 @@ in the interpreter while the JIT catches up. There are two, one on by default an
   benchmark's schema took another 42 ms off between the first composition and the data frame,
   mostly in applying the batch (20 → 7 ms) and drawing (104.5 → 84.5 ms); that part was not
   measured on its own. For the core Compose group (all of `dev.keliver.compose`, in the three-way
-  sample, which is not minified) such rules took 85 ms off the first launches after an install on
-  that phone (the frame with data at 1,917 → 1,832 ms), and nothing once Android had made its own
-  profile; they cost 8.5 MB of compiled code and 1 MB of app image (measured on an emulator). That
-  is why it is off. To add it, apply `dev.keliver.generator.host-baseline-profile` to the
+  sample, which is not minified) such rules took 85 ms off the first launches after an install
+  on that phone (the frame with data at 1,917 → 1,832 ms, medians of 8 launches each), and
+  nothing once Android had made its own profile; they cost 8.5 MB of compiled code and 1 MB of
+  app image (measured on an emulator). That is why it is off. To add it, apply
+  `dev.keliver.generator.host-baseline-profile` to the
   Android module that ships the app (or to an Android library it depends on: its AAR then carries
   the rules) and name the schema:
   ```kotlin

@@ -31,7 +31,7 @@ import dev.keliver.protocol.host.ProtocolMismatchHandler
 import kotlin.concurrent.Volatile
 
 /**
- * How much memory QuickJS holds when it first looks for garbage. (Objects that nothing refers to are freed at once, by their
+ * How much memory QuickJS has allocated when it first looks for garbage. (Objects that nothing refers to are freed at once, by their
  * reference counts: a collection only finds cycles.) QuickJS's own value is 256 KiB, and after each collection it waits until the heap
  * has grown by half: an app start, which only adds code and first objects, went over its whole heap some nine times and found next to
  * nothing. A sample guest that shows its first screen has about 10 MiB in use; 32 leaves room for a larger app. After the first
