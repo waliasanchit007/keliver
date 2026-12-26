@@ -93,6 +93,8 @@ The guest is told of the HTTP service exactly when bindServices binds it, below.
   val spec = object : KeliverSpec<PortalPresenter>() {
 @@@WITH
   val spec = object : KeliverSpec<PortalPresenter>(httpBound = http != null) {
+    override val guestTurnLimitMillis get() = GUEST_TURN_LIMIT_MILLIS
+    override val guestMemoryLimitBytes get() = GUEST_MEMORY_LIMIT_BYTES
 @@@END
 
 @@@FIND

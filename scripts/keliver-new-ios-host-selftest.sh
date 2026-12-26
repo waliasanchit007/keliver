@@ -563,6 +563,8 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && grep -q 'report(CRASH_ROLLBACK_OUTCOME, step.sequence, "", detail)' "$V" \
   && grep -q 'if (kotlin.native.Platform.isDebugBinary) log("!!!!!!!! CRASH ROLLBACK !!!!!!!!")' "$V" \
   && [ "$(grep -c '    syncCrashWindow()$' "$V")" -ge 2 ] && grep -q 'delay(CRASH_WINDOW_MILLIS.milliseconds)' "$V" \
+  && grep -q 'guestAnswers = { session?.run { withContext(app.dispatchers.zipline) {} } },' "$V" && ! grep -q 'guard.healthy(' "$V" \
+  && ! grep -q 'GUEST_TURN_LIMIT_MILLIS' "$V" "$K/HostConfig.kt" \
   && ! grep -q 'rollbackProblem(manifestSequence(manifest.metadata), floor())' "$V" \
   && ok "WS6: crash rollback counts verified failures (load, exception, process end), sets aside at the threshold, keeps the floor's one exception, reports it" \
   || bad "WS6: crash rollback is not wired"
@@ -985,6 +987,12 @@ grep -qx 'internal const val PAD_ROOT: Boolean = false' "$IH/HostConfig.kt" \
   && grep -q 'if (safeArea || HOST_SCREENS_KEEP_CLEAR)' "$IH/MainViewController.kt" \
   && ok "edge to edge: an app on 0.5.0 gets an iOS host with no root padding, the PAD_ROOT switch and padded host screens" \
   || bad "edge to edge: the generated iOS host of an app on 0.5.0"
+grep -qx 'internal const val GUEST_TURN_LIMIT_MILLIS: Long = 10_000L' "$IH/HostConfig.kt" \
+  && grep -qx 'internal const val GUEST_MEMORY_LIMIT_BYTES: Long = 268_435_456L' "$IH/HostConfig.kt" \
+  && grep -qx '    override val guestTurnLimitMillis get() = GUEST_TURN_LIMIT_MILLIS' "$IH/MainViewController.kt" \
+  && grep -qx '    override val guestMemoryLimitBytes get() = GUEST_MEMORY_LIMIT_BYTES' "$IH/MainViewController.kt" \
+  && ok "guest limits: the iOS host of an app on 0.5.0 ends a guest after 10 s in one task or at 256 MiB, and both are settings" \
+  || bad "guest limits: the generated iOS host of an app on 0.5.0"
 APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"

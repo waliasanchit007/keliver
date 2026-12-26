@@ -58,6 +58,47 @@ The guest is told of the HTTP service exactly when bindServices binds it, below.
     val spec = object : KeliverSpec<PortalPresenter>() {
 @@@WITH
     val spec = object : KeliverSpec<PortalPresenter>(httpBound = apiBase != null) {
+      override val guestTurnLimitMillis get() = config.guestTurnLimitMillis
+      override val guestMemoryLimitBytes get() = config.guestMemoryLimitBytes
+@@@END
+
+What the guest may use before it is ended: this line's Treehouse has the limits.
+
+@@@FIND
+  val minSequence: Long = 0,
+@@@WITH
+  val minSequence: Long = 0,
+  /**
+   * How long the guest's code may keep its thread for one task (a frame, an event, a timer) before it is ended as a failure of the
+   * screen, in milliseconds; 0: no limit (docs/DEVICE_HOST.md, "A guest that does not answer, or needs too much memory").
+   */
+  val guestTurnLimitMillis: Long = 10_000,
+  /** How much memory the guest's engine may use before its code fails, in bytes; 0: no limit. */
+  val guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
+@@@END
+
+@@@FIND
+    require(minSequence >= 0) { "KeliverConfig.minSequence: $minSequence is below 0 (0: no minimum)" }
+@@@WITH
+    require(minSequence >= 0) { "KeliverConfig.minSequence: $minSequence is below 0 (0: no minimum)" }
+    require(guestTurnLimitMillis >= 0) { "KeliverConfig.guestTurnLimitMillis: $guestTurnLimitMillis is below 0 (0: no limit)" }
+    require(guestMemoryLimitBytes >= 0) { "KeliverConfig.guestMemoryLimitBytes: $guestMemoryLimitBytes is below 0 (0: no limit)" }
+@@@END
+
+@@@FIND
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+@@@WITH
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      guestTurnLimitMillis: Long = 10_000,
+      guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
+@@@END
+
+@@@FIND
+      minSequence = minSequence,
+@@@WITH
+      minSequence = minSequence,
+      guestTurnLimitMillis = guestTurnLimitMillis,
+      guestMemoryLimitBytes = guestMemoryLimitBytes,
 @@@END
 
 @@@FIND
