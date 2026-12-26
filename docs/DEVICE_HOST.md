@@ -1759,9 +1759,9 @@ answer with an error status is an answer, not this.
 
 | `kind` | When | Android | iOS (`NSURLErrorDomain`) |
 |---|---|---|---|
-| `Offline` | the server was not reached, or the connection was lost before the whole answer came | `UnknownHostException`, `SocketException` (`ConnectException` too), a connection closed during the answer | -1003 to -1006, -1009, -1018 to -1020 |
+| `Offline` | the server was not reached, or the connection was lost before the whole answer came | `UnknownHostException`, `SocketException` (`ConnectException` too), a connection closed during the handshake or the answer | -1003 to -1006, -1009, -1018 to -1020; -1200 when the connection closed during the handshake |
 | `Timeout` | no whole answer in time | `SocketTimeoutException`, the guest's limit, the host's | -1001, the guest's limit, the host's |
-| `Tls` | no secure connection: a certificate that is not trusted or has expired | `SSLHandshakeException`, `SSLPeerUnverifiedException` | -1200 to -1206 |
+| `Tls` | no secure connection: a certificate that is not trusted or has expired | `SSLHandshakeException`, `SSLPeerUnverifiedException` (an older Android may give the first for a closed connection too) | otherwise -1200 to -1206 |
 | `TooLarge` | a body over the size limit, either way | the size rule | the size rule |
 | `Refused` | never sent, and it never will be: `RequestPolicy`, a rule of the table above, a host too old for the request, cleartext the app does not allow | the rules, `UnknownServiceException` | the rules, -1022 |
 | `NotReady` | not sent: the host has not started the app yet, so what it can serve is not known (a level 2 request only). The same request can succeed afterwards | said by the guest | said by the guest |
