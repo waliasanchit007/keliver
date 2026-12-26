@@ -382,5 +382,25 @@ python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.
 [ "$rc" = 0 ] && [ "$py" = 0 ] && grep -q "rollout 0 -> 100%" "$WORK/sr.log" \
   && ok "--set-rollout 5 --rollout 100 with no key anywhere: the rollout raised, the gate kept" || { bad "--set-rollout: exit $rc"; cat "$WORK/sr.log"; }
 
+# 9. the start policy's override (docs/DEVICE_HOST.md): index only, no key; `default` removes it; nothing else changes
+entries(){ python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j.get("startPolicy"), json.dumps(j["entries"], sort_keys=True))' "$SITE/bundles/index.json"; }
+before="$(entries)"
+[ -n "$STORE_PUB_HIDDEN" ] && mv "$STORE/keys/ed25519.pub" "$WORK/store.pub.hidden"
+env -u KELIVER_PUBLIC_KEY_HEX "$PUBLISH" "$APP" --out "$SITE" --set-start-policy network-first --channel beta > "$WORK/sp.log" 2>&1; rc=$?
+[ -n "$STORE_PUB_HIDDEN" ] && mv "$WORK/store.pub.hidden" "$STORE/keys/ed25519.pub"
+[ "$rc" = 0 ] && [ "$(entries)" = "{'beta': 'network-first'} ${before#None }" ] \
+  && ok "--set-start-policy network-first --channel beta with no key anywhere: written for beta, the entries unchanged" || { bad "--set-start-policy: exit $rc: $(entries | cut -c1-120)"; cat "$WORK/sp.log"; }
+"$PUBLISH" "$APP" --out "$SITE" --set-start-policy sometimes > "$WORK/sp2.log" 2>&1; rc=$?
+[ "$rc" = 2 ] && grep -q "needs network-first" "$WORK/sp2.log" && ok "--set-start-policy sometimes: exit 2" || bad "--set-start-policy sometimes: exit $rc"
+"$PUBLISH" "$APP" --out "$SITE" --set-start-policy default --channel beta > "$WORK/sp3.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ "$(entries)" = "$before" ] && ok "--set-start-policy default: removed again" || { bad "--set-start-policy default: exit $rc: $(entries | cut -c1-120)"; cat "$WORK/sp3.log"; }
+
+# 10. every option the JVM entry point names is one the wrapper passes on (--set-start-policy was not, until 2026-12-26)
+unknown=""; n=0
+for o in $("$RELAY_HOME/bin/keliver-publish-jvm" --help 2>/dev/null | grep -oE -- '--[a-z-]+' | sort -u); do
+  n=$((n+1)); "$PUBLISH" "$APP" "$o" 2>&1 | grep "keliver-publish: unknown option" > /dev/null && unknown="$unknown $o"
+done
+[ "$n" -ge 15 ] && [ -z "$unknown" ] && ok "the wrapper knows all $n options of the JVM entry point" || bad "the wrapper does not know:$unknown (of $n options)"
+
 echo "keliver-publish self-test: passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

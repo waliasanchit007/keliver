@@ -1767,7 +1767,8 @@ the host's view model into the guest screen.
 
 From 0.5.0 you do not write these services by hand for a call into your app's
 own code: you write one annotated interface, a bridge
-([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md)).
+([`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md)). What may never change between your bundles
+and hosts already in the stores is in [`COMPATIBILITY_RULES.md`](COMPATIBILITY_RULES.md).
 
 The contract:
 
