@@ -158,17 +158,17 @@ order:
 | I0 | `xcrun devicectl device install app --device <id> reference/checks/build/Checks.app`; trust the profile; open; allow Local Network | the chooser shows `Checks` and `Native list`; the menu names your commit |
 | I1 | 10 flings on **Scroll: Reports**; fling, stop with a finger, tap a row | as on Android |
 | I2 | **Drag and slider**: as A3; then swipe from the edge on the slider | as on Android; the control keeps its drag |
-| I3 | **List**: edge swipe back 10 times (slow, fast, cancelled half way); then the same swipes from mid-screen | a cancelled one stays, a completed one goes back, every time; the same as in `Native list` |
-| I4 | **Http**, without the bad certificate (the iPhone app uses plain http) | as on Android; memory from Xcode |
+| I3 | **List**: edge swipe back 10 times (slow, fast, cancelled half way); then the same swipes from mid-screen | a cancelled one stays, a completed one goes back, every time. Only a swipe that begins at the edge goes back (`Native list` also takes one from mid-screen on iOS 26 and later). Compose decides by the finger as it lifts: moving on, or still after 0.3 of the width, goes back |
+| I4 | **Http**, without the bad certificate (the iPhone app uses plain http) | as on Android; memory from Xcode. A Debug build stops the guest's frames 3 to 4 times as long as a release build does: judge the frame gaps of I1 and I4 with release code |
 | I5 | **Upload with progress**: `Upload 8 MiB`, then `Download 8 MiB` | as A6 |
 | I6 | **Typing**: steps 1–3 and 7–10 | as above |
 | I7 | **Typing: values**: steps 1, 6, 11 and 12 | as above |
 | I7b | **Masks**: as A8b | as on Android |
-| I8 | **Swap**: `serve.sh v2`, wait 30 s, leave the app and come back; open Swap again | as A9: after a start from the network the menu reads v2 and the field takes text |
-| I9 | **Sheets and tabs**: swipe back with a dialog, then a sheet, open; swipe from the edge on the tabs, also with right-to-left set on the phone | the dialog or sheet goes first and no dimming is left; the page wins at the edge, the control elsewhere |
+| I8 | **Swap**: `serve.sh v2`, wait 30 s, leave the app and come back; open Swap again | as A9: the menu reads v2, with no blank frame, and the field takes text (the build looks for updates on return: `UPDATES = "on-resume"`) |
+| I9 | **Sheets and tabs**: swipe back with a dialog, then a sheet, open; swipe from the edge on the tabs, also with right-to-left set on the phone | a dialog or a sheet stays: Compose on iOS closes neither on the swipe, close them by their own buttons, a tap outside or a swipe down; no dimming is left; the page wins at the edge, the control elsewhere |
 | I9b | **Sheets: more**: as A10b, without back: swipe the sheet down and tap the scrim | as on Android |
 | I10 | **Windows**: as A11 | as on Android |
-| I11 | **Back**: `Go deeper` twice, edge swipes (completed and cancelled); swipe back with the dialog, the sheet, the drawer and the keyboard open | one screen at a time; only the open thing closes; `Last back` has no `FAIL` |
+| I11 | **Back**: `Go deeper` twice, edge swipes (completed and cancelled); swipe back with the dialog, the sheet, the drawer and the keyboard open | one screen at a time; the dialog and the sheet stay (I9); the drawer closes, also when the swipe was cancelled; with the keyboard open the swipe leaves the screen. All three are Compose's own rules on iOS, the same in an app without Keliver; `Last back` has no `FAIL` from a completed swipe |
 | I11b | **Back: handlers**: as A12b, with an edge swipe for back | as on Android |
 | I11c | **Shared states**: as A12c, with an edge swipe for back | as on Android |
 | I11d | **Back: kept screens**: as A12d, with an edge swipe for back | as on Android |

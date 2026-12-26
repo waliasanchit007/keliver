@@ -166,6 +166,10 @@ if [ "$IOS" = 1 ]; then
   # The app's own Swift: a chooser between the checks and a native list for the edge swipe comparison.
   cp "$HERE/ios/ContentView.swift" "$APP/host-ios/iosApp/ContentView.swift"
   echo "$IOS_HOST_ADDRESS" > "$WORK/ios-server-host"
+  # The row "Swap" (I8): the app looks for a newer bundle when it comes back to the front, as the Android build does.
+  IOS_CONFIG="$APP/host-ios/src/iosMain/kotlin/checks/host/HostConfig.kt"
+  sed 's/^internal const val UPDATES: String = ""$/internal const val UPDATES: String = "on-resume"/' "$IOS_CONFIG" > "$IOS_CONFIG.new" && mv "$IOS_CONFIG.new" "$IOS_CONFIG"
+  grep -q '^internal const val UPDATES: String = "on-resume"$' "$IOS_CONFIG" || { echo "could not set UPDATES in $IOS_CONFIG" >&2; exit 1; }
   SIGNING=(CODE_SIGNING_ALLOWED=NO)
   SDK=iphonesimulator; DESTINATION='generic/platform=iOS Simulator'
   if [ -n "${KELIVER_IOS_TEAM:-}" ]; then
