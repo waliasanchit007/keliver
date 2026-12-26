@@ -1533,7 +1533,7 @@ node --jitless --no-lazy guest-profile.js loading=1
 **The cause was one generated file.** `modifierSerializers.kt` held a property with an initializer for each modifier, and Kotlin/JS
 runs all of a file's initializers when the first of them is read. So the first `Modifier` element of an app's first screen built the
 serializers of all 132 modifiers in the core group: 4.4 of the 10.7 ms. The file grew with the group, and so did every app's
-start. Each serializer is now built when its modifier is first sent, for 15 KB more bytecode in the module (226 → 241 KB). The
+start. Each serializer is now built when its modifier is first sent, for 15 KB more bytecode in the module. The
 batch is the same (6,783 bytes, the same hash). Everything else built once in this step is below 0.25 ms per file. On the A12 the
 step went from 307 to 176 ms (medians of 16 launches in two interleaved rounds, the same in both).
 

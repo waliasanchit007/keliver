@@ -171,6 +171,8 @@ class ProtocolGuestGenerationTest {
   data class OtherNode(
     @Property(1) val label: String,
     @Property(2) val size: Int?,
+    @Property(3) val serializers: String,
+    @Property(4) val onCount: (UInt) -> Unit,
   )
 
   /**
@@ -181,20 +183,22 @@ class ProtocolGuestGenerationTest {
     val schema = parseTestSchema(SharedTypesSchema::class).schema
 
     val serializers = generateProtocolSerializers(schema, schema).toString()
-    // String, Boolean (an event's) and Int?; a UInt is sent without a serializer.
+    // String, Boolean (an event's), Int? and UInt (an event's; a UInt property is sent without a serializer).
     assertThat(Regex("get\\(\\) = built_\\d \\?: .*").findAll(serializers).map { it.value }.toList()).isEqualTo(
-      listOf("String", "Boolean", "Int?").mapIndexed { id, type ->
+      listOf("String", "Boolean", "Int?", "UInt").mapIndexed { id, type ->
         "get() = built_$id ?: guestAdapter.json.serializersModule.serializer<$type>().also { built_$id = it }"
       },
     )
 
     val (many, other) = schema.widgets.map { generateProtocolWidget(schema, schema, it).toString() }
     assertThat(many + other).doesNotContain("serializersModule")
-    assertThat(many).contains("PropertyTag(1), serializers.serializer_0, label)")
-    assertThat(many).contains("PropertyTag(2), serializers.serializer_0, hint)")
-    assertThat(many).contains("decodeFromJsonElement(serializers.serializer_1, event.args[1])")
-    assertThat(other).contains("PropertyTag(1), serializers.serializer_0, label)")
-    assertThat(other).contains("PropertyTag(2), serializers.serializer_2, size)")
+    assertThat(many).contains("PropertyTag(1), this.protocolSerializers.serializer_0, label)")
+    assertThat(many).contains("PropertyTag(2), this.protocolSerializers.serializer_0, hint)")
+    assertThat(many).contains("decodeFromJsonElement(this.protocolSerializers.serializer_1, event.args[1])")
+    assertThat(other).contains("PropertyTag(1), this.protocolSerializers.serializer_0, label)")
+    assertThat(other).contains("PropertyTag(2), this.protocolSerializers.serializer_2, size)")
+    // A widget's own `serializers` does not hide the shared set.
+    assertThat(other).contains("PropertyTag(3), this.protocolSerializers.serializer_0, serializers)")
     // One set for each adapter.
     assertThat(generateProtocolWidgetFactory(schema, schema).toString()).contains("Serializers(guestAdapter)")
   }

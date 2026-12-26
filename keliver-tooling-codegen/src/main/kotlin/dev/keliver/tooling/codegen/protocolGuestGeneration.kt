@@ -225,7 +225,8 @@ internal class ProtocolExampleSerializers(
 /**
  * The widgets' serializers, one set for each [ProtocolGuest.GuestProtocolAdapter]. Kotlin/JS looks a serializer up by its type each time
  * it is asked (it caches nothing), and a widget asked for each of its properties' serializers when it was created. Now a type is looked
- * up when it is first sent, once for all the widgets that share an adapter, and so its `Json`, contextual serializers included.
+ * up when it is first sent or received, once for all the widgets that share an adapter, and so its `Json`, contextual serializers
+ * included. A type without a serializer fails then, not when a widget with such a property or event is created.
  */
 internal fun generateProtocolSerializers(
   generatingSchema: ProtocolSchema,
@@ -283,7 +284,7 @@ internal fun generateProtocolSerializers(
 internal class ProtocolButton(
   private val guestAdapter: GuestProtocolAdapter,
   private val mismatchHandler: ProtocolMismatchHandler,
-  private val serializers: ProtocolExampleSerializers,
+  private val protocolSerializers: ProtocolExampleSerializers,
 ) : ProtocolWidget, Button<Unit> {
   public override val id: Id = guestAdapter.nextId()
   public override val tag: WidgetTag get() = WidgetTag(3)
@@ -298,7 +299,7 @@ internal class ProtocolButton(
     }
 
   override fun text(text: String?) {
-    this.guestAdapter.appendPropertyChange(this.id, WidgetTag(3), PropertyTag(1), serializers.serializer_0, text)
+    this.guestAdapter.appendPropertyChange(this.id, WidgetTag(3), PropertyTag(1), this.protocolSerializers.serializer_0, text)
   }
 
   override fun onClick(onClick: (() -> Unit)?) {
@@ -340,7 +341,7 @@ internal fun generateProtocolWidget(
           FunSpec.constructorBuilder()
             .addParameter("guestAdapter", ProtocolGuest.GuestProtocolAdapter)
             .addParameter("mismatchHandler", ProtocolGuest.ProtocolMismatchHandler)
-            .addParameter("serializers", generatingSchema.protocolSerializersType(widgetSchema))
+            .addParameter("protocolSerializers", generatingSchema.protocolSerializersType(widgetSchema))
             .build(),
         )
         .addProperty(
@@ -354,8 +355,8 @@ internal fun generateProtocolWidget(
             .build(),
         )
         .addProperty(
-          PropertySpec.builder("serializers", generatingSchema.protocolSerializersType(widgetSchema), PRIVATE)
-            .initializer("serializers")
+          PropertySpec.builder("protocolSerializers", generatingSchema.protocolSerializersType(widgetSchema), PRIVATE)
+            .initializer("protocolSerializers")
             .build(),
         )
         .addProperty(
@@ -400,7 +401,7 @@ internal fun generateProtocolWidget(
                         )
                       } else {
                         addStatement(
-                          "this.guestAdapter.appendPropertyChange(this.id, %T(%L), %T(%L), serializers.serializer_%L, %N)",
+                          "this.guestAdapter.appendPropertyChange(this.id, %T(%L), %T(%L), this.protocolSerializers.serializer_%L, %N)",
                           Protocol.WidgetTag,
                           widget.tag,
                           Protocol.PropertyTag,
@@ -479,7 +480,7 @@ internal fun generateProtocolWidget(
                   val arguments = mutableListOf<CodeBlock>()
                   for ((index, parameter) in event.parameters.withIndex()) {
                     arguments += CodeBlock.of(
-                      "guestAdapter.json.decodeFromJsonElement(serializers.serializer_%L, event.args[%L])",
+                      "guestAdapter.json.decodeFromJsonElement(this.protocolSerializers.serializer_%L, event.args[%L])",
                       serializerIds.getValue(parameter.type.asTypeName()),
                       index,
                     )
