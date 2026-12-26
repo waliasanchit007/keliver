@@ -320,7 +320,7 @@ decided.
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
-are in the groups below; #432 to #519 and #555 to #640 are in the sections at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
+are in the groups below; #432 to #519 and #555 to #650 are in the sections at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
@@ -1184,7 +1184,7 @@ and #502 (main repaired after merge skew), #466 (local-maven lows), #475 (a rela
 samples in the corpus), #499 (U73 was the corpus harness), #501 (U70 tests), #516 and #519 (the speed spike and the
 first sections step, test and bench code).
 
-### Pull requests #555 to #640 (merged from 2026-12-22)
+### Pull requests #555 to #650 (merged from 2026-12-22)
 
 Written from the pull request texts. The lock levels these pull requests name in their texts were renumbered when they
 were merged together; the current ones are in `keliver-compose-generator/*.lock.json`, and the freeze resets them.
@@ -1409,8 +1409,21 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   `keliver.hostSql@1`, for the guest's own database.
 - **An iOS host made with `--embed` leaves your app's Coil image loader alone (#636).** Before, it replaced the loader, and the
   app lost its image cache and its login headers.
+- **An app start does not stop to collect garbage (#646).** The guest's engine first looks for garbage at 32 MiB instead of
+  256 KiB. On a Galaxy A12 a cold start shows its data about 145 ms sooner. An app that sets its own `memoryLimit` sets a
+  `gcThreshold` below it.
+- **The guest builds a serializer when it first sends the thing (#645),** not all of them at the first screen. On the A12 the
+  first screen's first message leaves 131 ms sooner. With #646, a cold start to data went from 1,804 to 1,542 ms.
+- **A large text post no longer holds the screen to measure itself (#644).** A text post of 5 or 10 MiB was counted byte by
+  byte in the guest first. Now the host counts it, and refuses one over the limit with the same `TooLarge`.
+- **`keliver-publish` takes `--set-start-policy` (#643),** as the guide says. Its program had the option, the script refused it.
+- **`keliver-new-device-target.sh` shows what your app builds in `<Name>Root()` (#650),** on Keliver 0.5: navigation, a menu, a
+  presenter's arguments. Before, it called one screen with one presenter, and did not compile when the presenter took a
+  parameter. `--root` chooses one. The pages for coding agents (`docs/agent/`) list state objects, their members and
+  constants, and grid items beside the grids.
 - CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
-  (released wire strings are read back by the host's own readers) and #640 (the nightly runs).
+  (released wire strings are read back by the host's own readers), #640 and #642 (the nightly runs), #641 (a retried
+  download), #647 (golden pictures of two machines) and #649 (Android lint on pull requests).
 
 ## Keliver 0.4.1 - 2026-10-27
 
