@@ -349,6 +349,7 @@ jobs:
           ./gradlew
           -Pkeliver.guestProfile
           :keliver-compose-bench:jvmTest
+          :keliver-compose-bench:jsNodeTest
           -DRELEASE_SIGNING_ENABLED=false
 
       # Compiled component preview: the dogfood editor's adapters file must be
