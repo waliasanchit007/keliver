@@ -52,7 +52,8 @@ The commands are in [`QUICKSTART_0.5.md`](QUICKSTART_0.5.md). In short:
    `./gradlew compileKotlinJs`, and with `keliver-check` from the tools bundle.
 3. **Start the portal once:** `keliver-portal .`. It is the editor and the preview, and it makes the key that signs your
    bundles. Back that key up: installed apps accept no other.
-4. **Make it a bundle:** `keliver-new-device-target.sh` writes the bundle's entry point, `device/Main.kt`, and adds
+4. **Make it a bundle:** `keliver-new-device-target.sh` writes the bundle's entry point, `device/Main.kt`, which calls
+   the app's `HomeRoot()` (`logic/HomePresenter.kt`), and adds
    `keliver-http`. `./gradlew serveDevelopmentZipline` then serves it to the development host on an emulator
    ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 1). That host never calls a real API.
 

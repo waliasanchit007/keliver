@@ -6,6 +6,13 @@
   "appTestExample": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/guide/AgentGuideAppTest.kt",
   "appRetentionExample": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/guide/AgentGuideRetention.kt",
   "repoDocsBase":"https://github.com/waliasanchit007/keliver/blob/v0.5.0",
+  "stateSources": [
+    "../keliver-compose-values/src/commonMain/kotlin",
+    "../keliver-compose-core-compose/src/commonMain/kotlin",
+    "../keliver-compose-coil-compose/src/commonMain/kotlin",
+    "../keliver-compose-material3-pickers-compose/src/commonMain/kotlin",
+    "../keliver-compose-material3-overlays-compose/src/commonMain/kotlin"
+  ],
   "groups": [
     {
       "name": "core",
@@ -16,7 +23,8 @@
       "artifacts": ["dev.keliver:keliver-compose-core-compose"],
       "editor": "../keliver-compose-core-schema/core.editor.json",
       "config": "core.json",
-      "handWrittenSources": ["../keliver-compose-core-compose/src/commonMain/kotlin"]
+      "handWrittenSources": ["../keliver-compose-core-compose/src/commonMain/kotlin"],
+      "stateTypes": ["FocusManager"]
     },
     {
       "name": "values",
@@ -32,6 +40,7 @@
       "title": "Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme",
       "summary": "The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.",
       "kind": "mirrors",
+      "propertiesOf": ["Typography", "ColorScheme", "Shapes"],
       "optional": false,
       "artifacts": ["dev.keliver:keliver-compose-values"],
       "sources": [
@@ -69,7 +78,11 @@
       "optional": true,
       "artifacts": ["dev.keliver:keliver-compose-material3-pickers-compose"],
       "editor": "../keliver-compose-material3-pickers-schema/material3-pickers.editor.json",
-      "config": "material3-pickers.json"
+      "config": "material3-pickers.json",
+      "stateNotes": {
+        "DatePickerState": "the `…Millis` values are UTC milliseconds since 1970 at the day's midnight, as in Compose: turn one into a date in UTC, not in the device's time zone.",
+        "DateRangePickerState": "the `…Millis` values are UTC milliseconds since 1970 at the day's midnight, as in Compose."
+      }
     },
     {
       "name": "material3-overlays",

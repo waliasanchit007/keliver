@@ -20,7 +20,31 @@ import java.io.File
 // The agent guide's sections on an app of plain screens, and the hand-written modifiers of a group's page (Llms.kt calls both).
 
 /** One hand-written modifier or function: `Modifier.testTag(tag: String)` in `dev.keliver.compose.ui.platform`. */
-class HandWritten(val pkg: String, val name: String, val signature: String)
+class HandWritten(val pkg: String, val name: String, val signature: String) {
+  /** Each parameter's type as written, without its default, by name. */
+  val parameters: Map<String, String> = splitParameters(signature.substringAfter('(').substringBeforeLast(')')).associate { p ->
+    p.substringBefore(':').trim() to p.substringAfter(':').substringBeforeLast(" = ").trim()
+  }
+}
+
+/** The parameters of a list, split at its top-level commas. */
+private fun splitParameters(list: String): List<String> {
+  val out = mutableListOf<String>()
+  var depth = 0
+  var from = 0
+  for ((i, c) in list.withIndex()) {
+    when {
+      c == '(' || c == '<' || c == '{' -> depth++
+      c == ')' || c == '}' || (c == '>' && list.getOrNull(i - 1) != '-') -> depth--
+      c == ',' && depth == 0 -> {
+        out += list.substring(from, i)
+        from = i + 1
+      }
+    }
+  }
+  out += list.substring(from)
+  return out.filter { ':' in it }
+}
 
 private val handWrittenFun = Regex(
   "^public (?:inline )?fun (?:<[^>]*> )?((?:Modifier|LazyListScope|LazyGridScope|LazyStaggeredGridScope)\\.)?([A-Za-z]\\w*)\\(",
@@ -75,13 +99,13 @@ private fun parameterList(declaration: String): String {
     .replace(Regex("= No[A-Z]\\w*"), "= …").replace("crossinline ", "").replace("noinline ", "")
 }
 
-internal fun StringBuilder.handWrittenSection(g: LlmsGroup) {
-  if (g.handWritten.isEmpty()) return
+internal fun StringBuilder.handWrittenSection(handWritten: Collection<HandWritten>) {
+  if (handWritten.isEmpty()) return
   append("## More modifiers and functions\n\n")
   append("Gestures, focus, drawing, semantics, a lazy list's `items` and more, also with Compose's names and parameters. ")
   append("Drag something with `Modifier.draggable(rememberDraggableState { delta -> … }, Orientation.Vertical)`. ")
   append("The visual editor does not offer them; a screen written by hand may call every one.\n\n")
-  for ((pkg, inPackage) in g.handWritten.groupBy { it.pkg }.toSortedMap()) {
+  for ((pkg, inPackage) in handWritten.groupBy { it.pkg }.toSortedMap()) {
     append("### `import ").append(pkg).append(".*`\n\n")
     inPackage.map { "- `${it.signature}`\n" }.distinct().sorted().forEach { append(it) }
     append('\n')
@@ -106,7 +130,8 @@ internal fun StringBuilder.appSections(input: LlmsInput) {
   iconsSection()
   if (input.appExample.isEmpty()) return
   append("### An example app of plain screens\n\n")
-  append("Data over HTTP, a sign-in that back does not return to, a search that survives back, and prices. ")
+  append("Data over HTTP, a sign-in that back does not return to, a search that survives back, prices, going back one screen, ")
+  append("and a snackbar shown from a coroutine scope (a sheet's `show()` and `hide()` are called the same way). ")
   append("The build compiles this file (`AgentGuideApp.kt` in `keliver-compose-core-composeui`).\n\n")
   append("```kotlin\n").append(input.appExample).append("\n```\n\n")
   if (input.appTestExample.isNotEmpty()) testSection(input.appTestExample)
@@ -125,7 +150,7 @@ private fun StringBuilder.dataSection(input: LlmsInput) {
   append("import dev.keliver.http.KeliverHttp\n\n")
   append("private val repository = ProductsRepository(KeliverHttp(Zipline.get().take<HostHttpProvider>(\"HostHttp\")))\n")
   append("private var products by mutableStateOf(ProductsState(repository))\n\n")
-  append("// in AppUi.Show(): ShopApp(products, onSignOut = { products = ProductsState(repository) })\n")
+  append("// in AppUi.Show(), in place of HomeRoot(): ShopApp(products, onSignOut = { products = ProductsState(repository) })\n")
   append("```\n\n")
   append("Then `http.get<List<Product>>(\"/products\")`, where `Product` is `@Serializable`, as in the example app. `post`, `put` and `delete` are there too; ")
   append("a status outside 200 to 299 throws `KeliverHttpException`. ")
@@ -147,7 +172,10 @@ private fun StringBuilder.stateSection(retentionExample: String) {
   append("| your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |\n")
   append("| the host's storage, or your server | kept | kept | kept |\n\n")
   append("When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. ")
-  append("A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing, except two cases, which the log names; a class of your own needs a `Saver`. ")
+  append("A new release of your app starts them clean. ")
+  append("`rememberSaveable` keeps `null`, `String`, `Boolean`, `Char`, numbers, enum constants, pairs, triples, lists, sets, maps and arrays of these, ")
+  append("and snapshot state holding them (`mutableStateOf`, `mutableIntStateOf`, `mutableStateListOf`, …). A class of your own needs a `Saver`; ")
+  append("an enum needs nothing, except two cases, which the log names. ")
   append("Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. ")
   append("On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.\n\n")
   append("- **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. ")
@@ -185,8 +213,8 @@ private fun StringBuilder.testSection(example: String) {
   append("- **Check that the screens compile:** `./gradlew compileKotlinJs`.\n")
   append("- **Look at a screen:** an emulator with the development host shows it as it is. The portal (`keliver-portal .`) draws what its editor reads ")
   append("and shows the rest of a plain screen as code; an editor of the app's own (`keliver-new-editor.sh`) can also compile your components into that preview.\n\n")
-  append("Run `keliver-new-device-target.sh` while the app still has its scaffolded `HomeScreen` and `HomePresenter`: it needs a `*Screen` and a `*Presenter`. ")
-  append("After it, in the app's `build.gradle`, add `nodejs()` beside `browser()` (the script refuses a file that already has it), and beside `jsMain`:\n\n")
+  append("`keliver-new-device-target.sh` writes `device/Main.kt`, which calls the app's `HomeRoot()` (the one `*Root()` of `logic/`, whatever the screens are called; `--root` chooses among several; ")
+  append("an app without one needs exactly one `*Screen` and one `*Presenter`). After it, in the app's `build.gradle`, add `nodejs()` beside `browser()` (the script refuses a file that already has it), and beside `jsMain`:\n\n")
   append("```groovy\n")
   append("jsTest {\n  dependencies {\n    implementation 'org.jetbrains.kotlin:kotlin-test'\n")
   append("    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:<the version of kotlinx-coroutines-core>'\n  }\n}\n")

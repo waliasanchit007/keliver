@@ -149,7 +149,11 @@ if [ -n "$MAVEN" ]; then
   # MS4-32: what C8 needs of a NEW app: the device target (device/Main.kt on the generated root's protocol, the
   # fork's Zipline) and a second screen from keliver-new-screen, the same guest compiling, and the editor's
   # check below reading both screens with 0 RawCode.
-  if ( cd "$E2E" && bash "$ROOT/scripts/keliver-new-device-target.sh" && bash "$ROOT/scripts/keliver-new-screen.sh" Profile ) > "$RUN/device-target.log" 2>&1; then
+  # A HomePresenter with a parameter, as an app grows one: the device target's HomeRoot() call still compiles.
+  HP="$E2E/src/jsMain/kotlin/logic/HomePresenter.kt"
+  sed 's/^fun HomePresenter()/fun HomePresenter(step: Int)/; s/HomePresenter())/HomePresenter(1))/' "$HP" > "$HP.tmp" && mv "$HP.tmp" "$HP"
+  grep -q '^fun HomePresenter(step: Int)' "$HP" && grep -q 'HomePresenter(1))' "$HP" || bad "could not give the template's HomePresenter a parameter"
+  if ( cd "$E2E" && bash "$ROOT/scripts/keliver-new-device-target.sh"&& bash "$ROOT/scripts/keliver-new-screen.sh" Profile ) > "$RUN/device-target.log" 2>&1; then
     ok "keliver-new-device-target.sh and keliver-new-screen.sh Profile run on the init'ed app"
   else
     bad "the device target or the new screen failed"; tail -8 "$RUN/device-target.log"

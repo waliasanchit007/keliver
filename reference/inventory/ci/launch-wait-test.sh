@@ -84,7 +84,8 @@ $loaded
 $trial"
 
 # relay_warm: `curl` answers one line of $D/answers per request (then repeats the last), and `sleep` adds its
-# seconds to SECONDS instead of waiting.
+# seconds to SECONDS instead of waiting. Unset first: bash's own SECONDS also counts the real ones.
+unset SECONDS; SECONDS=0
 curl(){ head -1 "$D/answers"; if [ "$(grep -c . "$D/answers")" -gt 1 ]; then sed 1d "$D/answers" > "$D/rest" && mv "$D/rest" "$D/answers"; fi; }
 sleep(){ SECONDS=$((SECONDS + $1)); }
 warm(){ # <status> <requests> <what> <answer>...
