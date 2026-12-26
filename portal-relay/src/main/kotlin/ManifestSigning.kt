@@ -88,7 +88,7 @@ internal fun signOutput(output: UnsignedOutput, into: File, keys: List<SigningKe
     SEQUENCE_METADATA_KEY to sequence.toString(),
     CHANNEL_METADATA_KEY to channels.joinToString(","),
     REQUIRES_METADATA_KEY to requires.toSortedSet().joinToString(","),
-  ) + listOfNotNull(output.engine?.takeIf { ENGINE_METADATA_KEY !in metadata }?.let { ENGINE_METADATA_KEY to it })
+  ) + listOfNotNull(output.addedEngine?.let { ENGINE_METADATA_KEY to it })
   val signedPart = JsonObject(root - "unsigned" + ("metadata" to JsonObject(metadata + added.mapValues { JsonPrimitive(it.value) })))
   val payload = Json.encodeToString(JsonElement.serializer(), signedPart).encodeToByteArray()
   // Each key under its own name, then the first one again as portal-ed25519, last (PublishSignature.kt).

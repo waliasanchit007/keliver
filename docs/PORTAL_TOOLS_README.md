@@ -350,8 +350,8 @@ signing block reads it; nothing prints it.
 app's code: the job that holds the key need not be the one that builds
 (`KEY_ROTATION.md`, "Signing outside the build"). It signs a copy of the manifest and
 of the modules it names, and prints their sha256 and the metadata it signs. It refuses
-an output that is already signed, a key the public key file does not list, and any
-manifest but the one `--approved-manifest` names. `--inspect` prints that sha256 with
+an output that is already signed or already names a sequence or channel (`--sign` writes
+those), a key the public key file does not list, and any manifest but the one `--approved-manifest` names. `--inspect` prints that sha256 with
 the same list, for the person who approves it: no key, no `--out`, nothing changed.
 
 `--republish VERSION --expect-sequence N` is a rollback. `N` is the sequence `vVERSION`
