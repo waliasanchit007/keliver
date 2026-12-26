@@ -35,6 +35,43 @@ Widgets: 13 (overloads: 13). Modifiers: 2 (overloads: 2). Write them exactly as 
 - `Modifier.exposedDropdownSize(matchAnchorWidth: Boolean = true)` (in `ExposedDropdownMenuBoxScope`) — Modifier which should be applied to a menu placed inside the ExposedDropdownMenuBoxScope.
 - `Modifier.menuAnchor(type: ExposedDropdownMenuAnchorType, enabled: Boolean = true)` (in `ExposedDropdownMenuBoxScope`) — Modifier which should be applied to an element inside the ExposedDropdownMenuBoxScope, typically a text field or an icon within the text field.
 
+## State objects
+
+Make one with a call listed under it (a `remember…` function is composable; keep a constructor's result in `remember { … }`). A `suspend` member runs in a coroutine: `val scope = rememberCoroutineScope()` (`import androidx.compose.runtime.rememberCoroutineScope`), then `scope.launch { … }` (`import kotlinx.coroutines.launch`), or call it in a `LaunchedEffect`.
+
+### `BottomSheetScaffoldState`: `import dev.keliver.compose.material3.BottomSheetScaffoldState`
+
+- Make: `BottomSheetScaffoldState(bottomSheetState: SheetState, snackbarHostState: SnackbarHostState)`; `rememberBottomSheetScaffoldState(bottomSheetState: SheetState = rememberStandardBottomSheetState(), snackbarHostState: SnackbarHostState = remember { SnackbarHostState() })`
+- `bottomSheetState: SheetState`
+- `snackbarHostState: SnackbarHostState`
+
+### `SheetState`: `import dev.keliver.compose.material3.SheetState`
+
+- Make: `rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = false, confirmValueChange: (SheetValue) -> Boolean = { true })`; `rememberStandardBottomSheetState(initialValue: SheetValue = SheetValue.PartiallyExpanded, confirmValueChange: (SheetValue) -> Boolean = { true }, skipHiddenState: Boolean = true)`
+- `currentValue: SheetValue`
+- `hasExpandedState: Boolean`
+- `hasPartiallyExpandedState: Boolean`
+- `isAnimationRunning: Boolean`
+- `isVisible: Boolean`
+- `suspend expand()`
+- `suspend hide()`
+- `suspend partialExpand()`
+- `suspend show()`
+- `targetValue: SheetValue`
+
+### `TooltipState`: `import dev.keliver.compose.material3.TooltipState`
+
+- Make: `rememberTooltipState(initialIsVisible: Boolean = false, isPersistent: Boolean = false)`
+- `dismiss()`
+- `isPersistent: Boolean`
+- `isVisible: Boolean`
+- `onDispose()`
+- `suspend show()`
+
+### Their enums
+
+- `dev.keliver.compose.material3.SheetValue`: `Hidden`, `Expanded`, `PartiallyExpanded`
+
 ## Default factories
 
 Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.

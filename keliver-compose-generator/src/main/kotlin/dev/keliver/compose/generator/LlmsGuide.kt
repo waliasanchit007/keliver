@@ -20,7 +20,31 @@ import java.io.File
 // The agent guide's sections on an app of plain screens, and the hand-written modifiers of a group's page (Llms.kt calls both).
 
 /** One hand-written modifier or function: `Modifier.testTag(tag: String)` in `dev.keliver.compose.ui.platform`. */
-class HandWritten(val pkg: String, val name: String, val signature: String)
+class HandWritten(val pkg: String, val name: String, val signature: String) {
+  /** Each parameter's type as written, without its default, by name. */
+  val parameters: Map<String, String> = splitParameters(signature.substringAfter('(').substringBeforeLast(')')).associate { p ->
+    p.substringBefore(':').trim() to p.substringAfter(':').substringBeforeLast(" = ").trim()
+  }
+}
+
+/** The parameters of a list, split at its top-level commas. */
+private fun splitParameters(list: String): List<String> {
+  val out = mutableListOf<String>()
+  var depth = 0
+  var from = 0
+  for ((i, c) in list.withIndex()) {
+    when {
+      c == '(' || c == '<' || c == '{' -> depth++
+      c == ')' || c == '}' || (c == '>' && list.getOrNull(i - 1) != '-') -> depth--
+      c == ',' && depth == 0 -> {
+        out += list.substring(from, i)
+        from = i + 1
+      }
+    }
+  }
+  out += list.substring(from)
+  return out.filter { ':' in it }
+}
 
 private val handWrittenFun = Regex(
   "^public (?:inline )?fun (?:<[^>]*> )?((?:Modifier|LazyListScope|LazyGridScope|LazyStaggeredGridScope)\\.)?([A-Za-z]\\w*)\\(",
@@ -75,13 +99,13 @@ private fun parameterList(declaration: String): String {
     .replace(Regex("= No[A-Z]\\w*"), "= …").replace("crossinline ", "").replace("noinline ", "")
 }
 
-internal fun StringBuilder.handWrittenSection(g: LlmsGroup) {
-  if (g.handWritten.isEmpty()) return
+internal fun StringBuilder.handWrittenSection(handWritten: Collection<HandWritten>) {
+  if (handWritten.isEmpty()) return
   append("## More modifiers and functions\n\n")
   append("Gestures, focus, drawing, semantics, a lazy list's `items` and more, also with Compose's names and parameters. ")
   append("Drag something with `Modifier.draggable(rememberDraggableState { delta -> … }, Orientation.Vertical)`. ")
   append("The visual editor does not offer them; a screen written by hand may call every one.\n\n")
-  for ((pkg, inPackage) in g.handWritten.groupBy { it.pkg }.toSortedMap()) {
+  for ((pkg, inPackage) in handWritten.groupBy { it.pkg }.toSortedMap()) {
     append("### `import ").append(pkg).append(".*`\n\n")
     inPackage.map { "- `${it.signature}`\n" }.distinct().sorted().forEach { append(it) }
     append('\n')

@@ -61,6 +61,10 @@ class LlmsGroup(
   val mirrors: List<MirrorDecl> = emptyList(),
   /** The modifiers and functions a screen calls that are written by hand, so the editor metadata has none of them (`Modifier.draggable`). */
   val handWritten: List<HandWritten> = emptyList(),
+  /** State types documented though no parameter names one (`FocusManager`, which `LocalFocusManager.current` gives). */
+  val stateTypes: List<String> = emptyList(),
+  /** Mirrors whose properties are listed by name (`Typography`, `ColorScheme`). */
+  val propertiesOf: Set<String> = emptySet(),
 )
 
 /** One public top-level declaration of the value mirrors: `Color` in `dev.keliver.compose.ui.graphics`. */
@@ -86,11 +90,17 @@ class LlmsInput(
   val appTestExample: String = "",
   /** The opt-in that keeps covered screens composed (compiled); empty: the guide names no code for it. */
   val retentionExample: String = "",
+  /** The guest libraries' public declarations (llms.json's `stateSources`): the state objects and the mirrors' constants. */
+  val guestApi: GuestApi = GuestApi.empty,
 )
 
 private val json = Json { ignoreUnknownKeys = true }
 
 private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+internal fun JsonObject.textAt(key: String): String? = str(key)
+
+internal fun JsonObject.objectsAt(key: String): List<JsonObject> = objs(key)
 
 private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
 
@@ -130,8 +140,12 @@ fun loadLlmsInput(configFile: File): LlmsInput {
       icons = iconsFile?.let { f -> json.parseToJsonElement(f.readText()).jsonObject.arr("icons").map { it.jsonPrimitive.content } } ?: emptyList(),
       mirrors = sourceRoots.flatMap { scanMirrors(it) } + defaultsRoots.flatMap { scanMirrors(it, defaultsOnly = true) },
       handWritten = g.arr("handWrittenSources").flatMap { scanHandWritten(file(it.jsonPrimitive.content)) },
+      stateTypes = g.arr("stateTypes").map { it.jsonPrimitive.content },
+      propertiesOf = g.arr("propertiesOf").map { it.jsonPrimitive.content }.toSet(),
     )
   }
+  val stateRoots = o.arr("stateSources").map { file(it.jsonPrimitive.content) }
+  require(stateRoots.all { it.isDirectory }) { "${configFile.name}: a state source root does not exist: $stateRoots" }
   val screenSource = file(o.getValue("workedScreen").jsonPrimitive.content).readText()
   return LlmsInput(
     title = o.getValue("title").jsonPrimitive.content,
@@ -143,6 +157,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
     appExample = o.str("appExample")?.let { workedScreenRegion(file(it).readText()) }.orEmpty(),
     appTestExample = o.str("appTestExample")?.let { workedScreenRegion(file(it).readText(), isTest = true) }.orEmpty(),
     retentionExample = o.str("appRetentionExample")?.let { workedScreenRegion(file(it).readText()) }.orEmpty(),
+    guestApi = readGuestApi(stateRoots),
   )
 }
 
@@ -224,7 +239,8 @@ class LlmsRun(val problems: List<String>, val summary: String)
 /** The file name → text of every file the guide writes (paths relative to the output root, `/`-separated). */
 fun llmsFiles(input: LlmsInput, baseUrl: String? = null): Map<String, String> {
   val files = sortedMapOf<String, String>()
-  for (g in input.groups) files["docs/agent/${g.name}.md"] = groupPage(g, input)
+  val states = stateSections(input)
+  for (g in input.groups) files["docs/agent/${g.name}.md"] = groupPage(g, input, states = states[g.name].orEmpty())
   files["docs/AGENT_GUIDE.md"] = agentGuide(input)
   files["llms.txt"] = llmsTxt(input, baseUrl?.trimEnd('/'))
   validateWorkedScreen(input)
@@ -387,6 +403,8 @@ private fun typeLabel(p: JsonObject, entry: JsonObject): String = when (val kind
   "lazy-content" -> "${lazyScope(entry)}.() -> Unit"
   "event" -> eventType(p)
   "unsupported" -> "unsupported"
+  // A parameter the generated overload leaves out and a hand-written one takes, as that one declares it.
+  "written" -> p.str("type")!!
   else -> {
     val simpleType = p.str("type")?.let(::simple) ?: kind ?: "?"
     val base = genericTypes[simpleType] ?: simpleType
@@ -397,6 +415,7 @@ private fun typeLabel(p: JsonObject, entry: JsonObject): String = when (val kind
 private fun defaultLabel(p: JsonObject, entry: JsonObject): String {
   val d = p.str("default")?.replace(Regex("\\s+"), " ")
   return when {
+    p.str("kind") == "written" -> " (optional)"
     // Stubs declare `modifier: Modifier = Modifier`, except the overloads whose only parameter is the modifier
     // (`Box(modifier)`, `Spacer(modifier)`): Compose makes it required there, and so do the stubs.
     p.str("kind") == "modifier" -> if (entry.objs("params").size == 1) "" else " = Modifier"
@@ -405,6 +424,33 @@ private fun defaultLabel(p: JsonObject, entry: JsonObject): String {
     d != null -> " = " + if (d.length > 60) d.take(59) + "…" else d
     else -> ""
   }
+}
+
+/**
+ * A generated widget's `unsupported` parameter that a hand-written overload of the same name takes (`SnackbarHost`'s
+ * `snackbar`) is that overload's: the two are one line, and the second result is the hand-written ones it replaces.
+ */
+internal fun completeFromHandWritten(widgets: List<JsonObject>, handWritten: List<HandWritten>): Pair<List<JsonObject>, Set<HandWritten>> {
+  val merged = mutableSetOf<HandWritten>()
+  val out = widgets.map { w ->
+    val params = w.objs("params")
+    val names = params.map { it.str("name") }.toSet()
+    val written = handWritten.firstOrNull { h ->
+      h.name == w.str("name") && h.pkg == guestPackage(w) && h.parameters.keys.all { it in names } &&
+        params.any { it.str("kind") == "unsupported" && it.str("name") in h.parameters }
+    } ?: return@map w
+    merged += written
+    val completed = params.map { p ->
+      val type = written.parameters[p.str("name")]
+      if (p.str("kind") != "unsupported" || type == null) {
+        p
+      } else {
+        JsonObject(mapOf("name" to p.getValue("name"), "kind" to JsonPrimitive("written"), "type" to JsonPrimitive(type)))
+      }
+    }
+    JsonObject(w + ("params" to JsonArray(completed)))
+  }
+  return out to merged
 }
 
 private fun signature(entry: JsonObject, modifier: Boolean): String {
@@ -460,6 +506,7 @@ private fun groupPage(
   g: LlmsGroup,
   input: LlmsInput,
   generatedBy: String = ":keliver-compose-generator:generateComposeApiLlms from the catalog",
+  states: String = "",
 ): String = buildString {
   append("# ").append(g.title).append("\n\n")
   append("<!-- Generated by $generatedBy. Do not edit. -->\n\n")
@@ -468,8 +515,8 @@ private fun groupPage(
   when (g.kind) {
     "icons" -> iconsBody(g)
     "values" -> valuesBody(g, input)
-    "mirrors" -> mirrorsBody(g)
-    else -> widgetsBody(g, input)
+    "mirrors" -> mirrorsBody(g, input)
+    else -> widgetsBody(g, input, states)
   }
 }
 
@@ -479,7 +526,7 @@ private fun optInSection(g: LlmsGroup): String = buildString {
   append(if (g.optional) ". Optional: a host built without it cannot show a screen that uses it.\n\n" else ". Always present.\n\n")
 }
 
-private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput) {
+private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput, states: String) {
   val editor = g.editor ?: error("${g.name}: a widgets group needs its editor metadata")
   val widgets = editor.objs("widgets")
   val modifiers = editor.objs("modifiers")
@@ -489,9 +536,11 @@ private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput) {
   append("`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. ")
   append("The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.\n\n")
   askedAheadSection(g)
-  entriesSection("Widgets", widgets, modifier = false)
+  val (completed, merged) = completeFromHandWritten(widgets, g.handWritten)
+  entriesSection("Widgets", completed, modifier = false)
   entriesSection("Modifiers", modifiers, modifier = true)
-  handWrittenSection(g)
+  handWrittenSection(g.handWritten - merged)
+  append(states)
   factoriesSection(editor)
   unsupportedSection(g, catalogNames(input))
 }
@@ -655,11 +704,12 @@ private fun kindLabel(kind: String) = when (kind) {
   else -> kind
 }
 
-private fun StringBuilder.mirrorsBody(g: LlmsGroup) {
+private fun StringBuilder.mirrorsBody(g: LlmsGroup, input: LlmsInput) {
   append("The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. ")
   append("They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); ")
   append("only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). ")
-  append("This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported.\n\n")
+  append("This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported. ")
+  append("After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography` and `ColorScheme`, its properties.\n\n")
   append("## Imports\n\n")
   for ((pkg, inPackage) in g.mirrors.groupBy { it.pkg }.toSortedMap()) {
     append("### `import ").append(pkg).append(".*`\n\n")
@@ -667,7 +717,9 @@ private fun StringBuilder.mirrorsBody(g: LlmsGroup) {
       val kinds = decls.map { d ->
         if ('.' in d.name) "extension ${kindLabel(d.kind)} on `${d.name.substringBeforeLast('.')}`" else kindLabel(d.kind)
       }.distinct().sorted()
-      append("- `").append(leaf).append("` — ").append(kinds.joinToString("; ")).append('\n')
+      append("- `").append(leaf).append("` — ").append(kinds.joinToString("; "))
+      constantsOf(input.guestApi, pkg, leaf, g.propertiesOf)?.let { append(": ").append(it) }
+      append('\n')
     }
     append('\n')
   }

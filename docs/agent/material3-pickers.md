@@ -19,6 +19,35 @@ Widgets: 6 (overloads: 6). Modifiers: 0 (overloads: 0). Write them exactly as in
 - `TimePicker(state: TimePickerState, modifier: Modifier = Modifier, colors: TimePickerColors = TimePickerDefaults.colors(), layoutType: TimePickerLayoutType = TimePickerDefaults.layoutType())` — Time pickers help users select and set a specific time. **Opt in:** `@OptIn(ExperimentalMaterial3Api::class)`.
 - `TimePickerDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, title: @Composable () -> Unit, modifier: Modifier = Modifier, properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false), modeToggleButton: @Composable () -> Unit (optional), dismissButton: @Composable () -> Unit (optional), shape: Shape = TimePickerDialogDefaults.shape, containerColor: Color = TimePickerDialogDefaults.containerColor, content: @Composable ColumnScope.() -> Unit)` — A dialog for displaying a TimePicker.
 
+## State objects
+
+Make one with a call listed under it (a `remember…` function is composable; keep a constructor's result in `remember { … }`). A `suspend` member runs in a coroutine: `val scope = rememberCoroutineScope()` (`import androidx.compose.runtime.rememberCoroutineScope`), then `scope.launch { … }` (`import kotlinx.coroutines.launch`), or call it in a `LaunchedEffect`.
+
+### `DatePickerState`: `import dev.keliver.compose.material3.DatePickerState`
+
+- Make: `rememberDatePickerState(initialSelectedDateMillis: Long? = null, initialDisplayedMonthMillis: Long? = initialSelectedDateMillis, yearRange: IntRange = DatePickerDefaults.YearRange, initialDisplayMode: DisplayMode = DisplayMode.Picker, selectableDates: SelectableDates = DatePickerDefaults.AllDates)`
+- `var displayMode: DisplayMode`
+- `var displayedMonthMillis: Long`
+- `var selectedDateMillis: Long?`
+- `yearRange: IntRange`
+
+### `DateRangePickerState`: `import dev.keliver.compose.material3.DateRangePickerState`
+
+- Make: `rememberDateRangePickerState(initialSelectedStartDateMillis: Long? = null, initialSelectedEndDateMillis: Long? = null, initialDisplayedMonthMillis: Long? = initialSelectedStartDateMillis, yearRange: IntRange = DatePickerDefaults.YearRange, initialDisplayMode: DisplayMode = DisplayMode.Picker, selectableDates: SelectableDates = DatePickerDefaults.AllDates)`
+- `selectedEndDateMillis: Long?`
+- `selectedStartDateMillis: Long?`
+- `setSelection(startDateMillis: Long?, endDateMillis: Long?)`
+- `var displayMode: DisplayMode`
+- `var displayedMonthMillis: Long`
+- `yearRange: IntRange`
+
+### `TimePickerState`: `import dev.keliver.compose.material3.TimePickerState`
+
+- Make: `rememberTimePickerState(initialHour: Int = 0, initialMinute: Int = 0)`
+- `var hour: Int`
+- `var is24hour: Boolean`
+- `var minute: Int`
+
 ## Default factories
 
 Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.

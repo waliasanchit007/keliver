@@ -142,7 +142,7 @@ Widgets: 109 (overloads: 137). Modifiers: 79 (overloads: 107). Write them exactl
 - `Slider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, valueRange: ClosedFloatingPointRange<Float> = 0f..1f, steps: Int = 0, onValueChangeFinished: (() -> Unit)? = null, colors: SliderColors = SliderDefaults.colors(), interactionSource: mutableInteractionSource = remember { MutableInteractionSource() })` — Sliders allow users to make selections from a range of values.
 - `SmallFloatingActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, shape: Shape = FloatingActionButtonDefaults.smallShape, containerColor: Color = FloatingActionButtonDefaults.containerColor, contentColor: Color = contentColorFor(containerColor), elevation: FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(), interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — The FAB represents the most important action on a screen.
 - `Snackbar(modifier: Modifier = Modifier, action: @Composable () -> Unit (optional), dismissAction: @Composable () -> Unit (optional), actionOnNewLine: Boolean = false, shape: Shape = SnackbarDefaults.shape, containerColor: Color = SnackbarDefaults.color, contentColor: Color = SnackbarDefaults.contentColor, actionContentColor: Color = SnackbarDefaults.actionContentColor, dismissActionContentColor: Color = SnackbarDefaults.dismissActionContentColor, content: @Composable () -> Unit)` — Snackbars provide brief messages about app processes at the bottom of the screen.
-- `SnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier, snackbar: unsupported = { Snackbar(it) } (leave it out))` — Host for Snackbars to be used in Scaffold to properly show, hide and dismiss items based on Material specification and the hostState.
+- `SnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier, snackbar: @Composable (SnackbarData) -> Unit (optional))` — Host for Snackbars to be used in Scaffold to properly show, hide and dismiss items based on Material specification and the hostState.
 - `SuggestionChip(onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: @Composable () -> Unit (optional), shape: Shape = SuggestionChipDefaults.shape, colors: ChipColors = SuggestionChipDefaults.suggestionChipColors(), elevation: ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(), border: BorderStroke? = dev.keliver.compose.foundation.HostDefaultBorderStroke, interactionSource: mutableInteractionSource? = null)` — Chips help people enter information, make selections, filter content, or trigger actions.
 - `Surface(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = RectangleShape, color: Color = MaterialTheme.colorScheme.surface, contentColor: Color = contentColorFor(color), tonalElevation: Dp = 0.dp, shadowElevation: Dp = 0.dp, border: BorderStroke? = null, interactionSource: mutableInteractionSource? = null, content: @Composable () -> Unit)` — Material surface is the central metaphor in material design.
 - `Surface(modifier: Modifier = Modifier, shape: Shape = RectangleShape, color: Color = MaterialTheme.colorScheme.surface, contentColor: Color = contentColorFor(color), tonalElevation: Dp = 0.dp, shadowElevation: Dp = 0.dp, border: BorderStroke? = null, content: @Composable () -> Unit)` — Material surface is the central metaphor in material design.
@@ -401,7 +401,6 @@ Gestures, focus, drawing, semantics, a lazy list's `items` and more, also with C
 - `MaterialTheme(colorScheme: ColorScheme = MaterialTheme.colorScheme, shapes: Shapes = MaterialTheme.shapes, typography: Typography = MaterialTheme.typography, content: @Composable () -> Unit)`
 - `ProvideTextStyle(value: TextStyle, content: @Composable () -> Unit)`
 - `Snackbar(snackbarData: SnackbarData, modifier: Modifier = Modifier, actionOnNewLine: Boolean = false, shape: Shape = SnackbarDefaults.shape, containerColor: Color = SnackbarDefaults.color, contentColor: Color = SnackbarDefaults.contentColor, actionColor: Color = SnackbarDefaults.actionColor, actionContentColor: Color = SnackbarDefaults.actionContentColor, dismissActionContentColor: Color = SnackbarDefaults.dismissActionContentColor)`
-- `SnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier, snackbar: @Composable (SnackbarData) -> Unit)`
 
 ### `import dev.keliver.compose.ui.autofill.*`
 
@@ -437,6 +436,241 @@ Gestures, focus, drawing, semantics, a lazy list's `items` and more, also with C
 
 - `Modifier.clearAndSetSemantics(properties: SemanticsPropertyReceiver.() -> Unit)`
 - `Modifier.semantics(mergeDescendants: Boolean = false, properties: SemanticsPropertyReceiver.() -> Unit)`
+
+## State objects
+
+Make one with a call listed under it (a `remember…` function is composable; keep a constructor's result in `remember { … }`). A `suspend` member runs in a coroutine: `val scope = rememberCoroutineScope()` (`import androidx.compose.runtime.rememberCoroutineScope`), then `scope.launch { … }` (`import kotlinx.coroutines.launch`), or call it in a `LaunchedEffect`.
+
+### `AnchoredDraggableState`: `import dev.keliver.compose.foundation.gestures.AnchoredDraggableState`
+
+- Make: `AnchoredDraggableState(initialValue: T)`; `AnchoredDraggableState(initialValue: T, anchors: DraggableAnchors<T>)`
+- `anchors: DraggableAnchors<T>`
+- `currentValue: T`
+- `isAnimationRunning: Boolean`
+- `lastVelocity: Float`
+- `offset: Float`
+- `progress(from: T, to: T): Float`
+- `requireOffset(): Float`
+- `settledValue: T`
+- `suspend animateTo(targetValue: T, animationSpec: AnimationSpec<Float> = …)`
+- `suspend animateToWithDecay(targetValue: T, velocity: Float, snapAnimationSpec: AnimationSpec<Float> = …): Float`
+- `suspend snapTo(targetValue: T)`
+- `targetValue: T`
+- `updateAnchors(newAnchors: DraggableAnchors<T>)`
+
+### `CarouselState`: `import dev.keliver.compose.material3.carousel.CarouselState`
+
+- Make: `rememberCarouselState(initialItem: Int = 0, itemCount: () -> Int)`
+- `canScrollBackward: Boolean`
+- `canScrollForward: Boolean`
+- `currentItem: Int`
+- `isScrollInProgress: Boolean`
+- `lastScrolledBackward: Boolean`
+- `lastScrolledForward: Boolean`
+- `suspend animateScrollToItem(item: Int)`
+- `suspend scrollToItem(item: Int)`
+
+### `DraggableState`: `import dev.keliver.compose.foundation.gestures.DraggableState`
+
+- Make: `rememberDraggableState(onDelta: (Float) -> Unit)`
+- `dispatchRawDelta(delta: Float)`
+
+### `DrawerState`: `import dev.keliver.compose.material3.DrawerState`
+
+- Make: `rememberDrawerState(initialValue: DrawerValue)`
+- `currentOffset: Float`
+- `currentValue: DrawerValue`
+- `isAnimationRunning: Boolean`
+- `isClosed: Boolean`
+- `isOpen: Boolean`
+- `suspend close()`
+- `suspend open()`
+- `suspend snapTo(targetValue: DrawerValue)`
+- `targetValue: DrawerValue`
+
+### `FocusManager`: `import dev.keliver.compose.ui.focus.FocusManager`
+
+- Make: `LocalFocusManager.current` (`import dev.keliver.compose.ui.platform.LocalFocusManager`)
+- `clearFocus(force: Boolean = false)`
+- `moveFocus(focusDirection: FocusDirection)`
+
+### `FocusRequester`: `import dev.keliver.compose.ui.focus.FocusRequester`
+
+- Make: `FocusRequester()`; `FocusRequesterFactory.component1()`; `FocusRequesterFactory.component10()`; `FocusRequesterFactory.component11()`; `FocusRequesterFactory.component12()`; `FocusRequesterFactory.component13()`; `FocusRequesterFactory.component14()`; `FocusRequesterFactory.component15()`; `FocusRequesterFactory.component16()`; `FocusRequesterFactory.component2()`; `FocusRequesterFactory.component3()`; `FocusRequesterFactory.component4()`; `FocusRequesterFactory.component5()`; `FocusRequesterFactory.component6()`; `FocusRequesterFactory.component7()`; `FocusRequesterFactory.component8()`; `FocusRequesterFactory.component9()`
+- `captureFocus()`
+- `freeFocus()`
+- `requestFocus()`
+- `requestFocus(focusDirection: FocusDirection)`
+- `restoreFocusedChild()`
+- `saveFocusedChild()`
+
+### `LazyGridState`: `import dev.keliver.compose.foundation.lazy.grid.LazyGridState`
+
+- Make: `rememberLazyGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)`
+- `canScrollBackward: Boolean`
+- `canScrollForward: Boolean`
+- `firstVisibleItemIndex: Int`
+- `firstVisibleItemScrollOffset: Int`
+- `isScrollInProgress: Boolean`
+- `lastScrolledBackward: Boolean`
+- `lastScrolledForward: Boolean`
+- `layoutInfo: LazyGridLayoutInfo`
+- `requestScrollToItem(index: Int, scrollOffset: Int = 0)`
+- `suspend animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float` (`import dev.keliver.compose.foundation.gestures.animateScrollBy`)
+- `suspend animateScrollToItem(index: Int, scrollOffset: Int = 0)`
+- `suspend scrollBy(value: Float): Float` (`import dev.keliver.compose.foundation.gestures.scrollBy`)
+- `suspend scrollToItem(index: Int, scrollOffset: Int = 0)`
+
+### `LazyListState`: `import dev.keliver.compose.foundation.lazy.LazyListState`
+
+- Make: `LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrollOffset: Int = 0)`; `rememberLazyListState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)`
+- `canScrollBackward: Boolean`
+- `canScrollForward: Boolean`
+- `firstVisibleItemIndex: Int`
+- `firstVisibleItemScrollOffset: Int`
+- `isScrollInProgress: Boolean`
+- `lastScrolledBackward: Boolean`
+- `lastScrolledForward: Boolean`
+- `layoutInfo: LazyListLayoutInfo`
+- `requestScrollToItem(index: Int, scrollOffset: Int = 0)`
+- `suspend animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float` (`import dev.keliver.compose.foundation.gestures.animateScrollBy`)
+- `suspend animateScrollToItem(index: Int, scrollOffset: Int = 0)`
+- `suspend scrollBy(value: Float): Float` (`import dev.keliver.compose.foundation.gestures.scrollBy`)
+- `suspend scrollToItem(index: Int, scrollOffset: Int = 0)`
+
+### `LazyStaggeredGridState`: `import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState`
+
+- Make: `rememberLazyStaggeredGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)`
+- `canScrollBackward: Boolean`
+- `canScrollForward: Boolean`
+- `firstVisibleItemIndex: Int`
+- `firstVisibleItemScrollOffset: Int`
+- `isScrollInProgress: Boolean`
+- `lastScrolledBackward: Boolean`
+- `lastScrolledForward: Boolean`
+- `layoutInfo: LazyStaggeredGridLayoutInfo`
+- `requestScrollToItem(index: Int, scrollOffset: Int = 0)`
+- `suspend animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float` (`import dev.keliver.compose.foundation.gestures.animateScrollBy`)
+- `suspend animateScrollToItem(index: Int, scrollOffset: Int = 0)`
+- `suspend scrollBy(value: Float): Float` (`import dev.keliver.compose.foundation.gestures.scrollBy`)
+- `suspend scrollToItem(index: Int, scrollOffset: Int = 0)`
+
+### `PagerState`: `import dev.keliver.compose.foundation.pager.PagerState`
+
+- Make: `rememberPagerState(initialPage: Int = 0, initialPageOffsetFraction: Float = 0f, pageCount: () -> Int)`
+- `canScrollBackward: Boolean`
+- `canScrollForward: Boolean`
+- `currentPage: Int`
+- `currentPageOffsetFraction: Float`
+- `isScrollInProgress: Boolean`
+- `lastScrolledBackward: Boolean`
+- `lastScrolledForward: Boolean`
+- `layoutInfo: PagerLayoutInfo`
+- `pageCount: Int`
+- `requestScrollToPage(page: Int, pageOffsetFraction: Float = 0.0f)`
+- `settledPage: Int`
+- `suspend animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float` (`import dev.keliver.compose.foundation.gestures.animateScrollBy`)
+- `suspend animateScrollToPage(page: Int, pageOffsetFraction: Float = 0f)`
+- `suspend scrollBy(value: Float): Float` (`import dev.keliver.compose.foundation.gestures.scrollBy`)
+- `suspend scrollToPage(page: Int, pageOffsetFraction: Float = 0f)`
+- `targetPage: Int`
+
+### `PullToRefreshState`: `import dev.keliver.compose.material3.pulltorefresh.PullToRefreshState`
+
+- Make: `rememberPullToRefreshState()`
+- `distanceFraction: Float`
+- `isAnimating: Boolean`
+- `suspend animateToHidden()`
+- `suspend animateToThreshold()`
+- `suspend snapTo(targetValue: Float)`
+
+### `ScrollState`: `import dev.keliver.compose.foundation.ScrollState`
+
+- Make: `ScrollState(initial: Int)`; `rememberScrollState(initial: Int = 0)`
+- `canScrollBackward: Boolean`
+- `canScrollForward: Boolean`
+- `initial: Int`
+- `isScrollInProgress: Boolean`
+- `lastScrolledBackward: Boolean`
+- `lastScrolledForward: Boolean`
+- `maxValue: Int`
+- `suspend animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float` (`import dev.keliver.compose.foundation.gestures.animateScrollBy`)
+- `suspend animateScrollTo(value: Int, animationSpec: AnimationSpec<Float> = spring())`
+- `suspend scrollBy(value: Float): Float` (`import dev.keliver.compose.foundation.gestures.scrollBy`)
+- `suspend scrollTo(value: Int): Float`
+- `value: Int`
+- `viewportSize: Int`
+
+### `SnackbarHostState`: `import dev.keliver.compose.material3.SnackbarHostState`
+
+- Make: `SnackbarHostState()`
+- `currentSnackbarData: SnackbarData?`
+- `suspend showSnackbar(message: String, actionLabel: String? = null, withDismissAction: Boolean = false, duration: SnackbarDuration = …): SnackbarResult`
+- `suspend showSnackbar(visuals: SnackbarVisuals): SnackbarResult`
+
+### `SwipeToDismissBoxState`: `import dev.keliver.compose.material3.SwipeToDismissBoxState`
+
+- Make: `rememberSwipeToDismissBoxState(initialValue: SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled)`
+- `currentValue: SwipeToDismissBoxValue`
+- `dismissDirection: SwipeToDismissBoxValue`
+- `progress: Float`
+- `requireOffset(): Float`
+- `settledValue: SwipeToDismissBoxValue`
+- `suspend dismiss(direction: SwipeToDismissBoxValue)`
+- `suspend reset()`
+- `suspend snapTo(targetValue: SwipeToDismissBoxValue)`
+- `targetValue: SwipeToDismissBoxValue`
+
+### `TextFieldState`: `import dev.keliver.compose.foundation.text.input.TextFieldState`
+
+- Make: `TextFieldState(initialText: String = "", initialSelection: TextRange = TextRange(initialText.length))`; `rememberTextFieldState(initialText: String = "", initialSelection: TextRange = TextRange(initialText.length))`
+- `clearText()`
+- `edit(block: TextFieldBuffer.() -> Unit)`
+- `selection: TextRange`
+- `setTextAndPlaceCursorAtEnd(text: String)`
+- `setTextAndSelectAll(text: String)`
+- `text: String`
+
+### `TopAppBarScrollBehavior`: `import dev.keliver.compose.material3.TopAppBarScrollBehavior`
+
+- Make: `TopAppBarDefaults.enterAlwaysScrollBehavior(state: TopAppBarState = rememberTopAppBarState())`; `TopAppBarDefaults.exitUntilCollapsedScrollBehavior(state: TopAppBarState = rememberTopAppBarState())`; `TopAppBarDefaults.pinnedScrollBehavior(state: TopAppBarState = rememberTopAppBarState())`
+- `isPinned: Boolean`
+- `nestedScrollConnection: NestedScrollConnection`
+- `state: TopAppBarState`
+
+### `TopAppBarState`: `import dev.keliver.compose.material3.TopAppBarState`
+
+- Make: `rememberTopAppBarState(initialHeightOffset: Float = 0f, initialContentOffset: Float = 0f)`
+- `collapsedFraction: Float`
+- `overlappedFraction: Float`
+- `var contentOffset: Float`
+- `var heightOffset: Float`
+- `var heightOffsetLimit: Float`
+
+### `TransformableState`: `import dev.keliver.compose.foundation.gestures.TransformableState`
+
+- Make: `rememberTransformableState(onTransformation: (zoomChange: Float, panChange: Offset, rotationChange: Float) -> Unit)`
+- `isTransformInProgress: Boolean`
+
+### `WideNavigationRailState`: `import dev.keliver.compose.material3.WideNavigationRailState`
+
+- Make: `rememberWideNavigationRailState(initialValue: WideNavigationRailValue = WideNavigationRailValue.Collapsed)`
+- `currentValue: WideNavigationRailValue`
+- `isAnimating: Boolean`
+- `suspend collapse()`
+- `suspend expand()`
+- `suspend snapTo(targetValue: WideNavigationRailValue)`
+- `suspend toggle()`
+- `targetValue: WideNavigationRailValue`
+
+### Their enums
+
+- `dev.keliver.compose.material3.DrawerValue`: `Closed`, `Open`
+- `dev.keliver.compose.material3.SnackbarDuration`: `Short`, `Long`, `Indefinite`
+- `dev.keliver.compose.material3.SnackbarResult`: `Dismissed`, `ActionPerformed`
+- `dev.keliver.compose.material3.SwipeToDismissBoxValue`: `StartToEnd`, `EndToStart`, `Settled`
+- `dev.keliver.compose.ui.state.ToggleableState`: `On`, `Off`, `Indeterminate`
+- `dev.keliver.compose.material3.WideNavigationRailValue`: `Collapsed`, `Expanded`
 
 ## Default factories
 
