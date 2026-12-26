@@ -102,7 +102,11 @@ public object WireDepth {
     while (i < text.length) {
       val c = text[i]
       if (inString) {
-        if (c == '\\') i++ else if (c == '"') inString = false
+        if (c == '\\') {
+          i++
+        } else if (c == '"') {
+          inString = false
+        }
       } else if (c == '"') {
         inString = true
       } else {

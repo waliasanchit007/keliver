@@ -19,7 +19,6 @@ import coil3.PlatformContext
 import okio.BufferedSource
 import okio.FileSystem
 import okio.Path
-import okio.SYSTEM
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.Data
 

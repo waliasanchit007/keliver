@@ -6490,6 +6490,16 @@ public final class dev/keliver/compose/wire/TransformedTextWire$Companion {
 	public final fun visible (IIII)Lkotlinx/serialization/json/JsonArray;
 }
 
+public final class dev/keliver/compose/wire/WireDepth {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/WireDepth;
+	public static final field MAX I
+	public final fun isWithin (Lkotlinx/serialization/json/JsonElement;I)Z
+	public static synthetic fun isWithin$default (Ldev/keliver/compose/wire/WireDepth;Lkotlinx/serialization/json/JsonElement;IILjava/lang/Object;)Z
+	public final fun parse (Ljava/lang/String;)Lkotlinx/serialization/json/JsonElement;
+	public final fun parseCommands (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lkotlinx/serialization/json/JsonElement;
+}
+
 public final class dev/keliver/compose/wire/WireMismatches {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/wire/WireMismatches;
