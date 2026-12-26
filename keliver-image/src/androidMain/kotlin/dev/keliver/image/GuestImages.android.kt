@@ -27,8 +27,11 @@ import okio.BufferedSource
 import okio.Path
 import okio.Path.Companion.toOkioPath
 
-/** Android's decoder samples while it reads, so a large image costs about what is drawn of it: the bound is on the work, not the memory. */
-internal actual val platformMaxSourcePixels: Long = 128_000_000L
+/**
+ * Android's decoder samples while it reads, so a large image costs about what is drawn of it: the bound is on the work, not the memory.
+ * A photo of 200 megapixels (16,320 x 12,240) is within it.
+ */
+internal actual val platformMaxSourcePixels: Long = 210_000_000L
 
 internal actual fun imageSizeOf(source: BufferedSource): SourceSize? {
   val header = BitmapFactory.Options().apply { inJustDecodeBounds = true }

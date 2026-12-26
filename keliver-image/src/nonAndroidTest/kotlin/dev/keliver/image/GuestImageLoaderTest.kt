@@ -43,14 +43,17 @@ class GuestImageLoaderTest {
   private val url = "https://images.example.invalid/a.png"
   private val directory = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "guest-image-loader-test-${Random.nextLong()}"
 
-  @AfterTest fun cleanUp() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+  @AfterTest fun cleanUp() {
+    FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
+    CutOffAddresses.clear()
+  }
 
   private fun loader(client: FakeClient, limits: KeliverImageLimits = KeliverImageLimits(), disk: Boolean = false): ImageLoader =
     buildGuestImageLoader(context, besideAppLoader = false, limits, { client }) {
       if (disk) diskCache { DiskCache.Builder().directory(directory).build() } else diskCachePolicy(CachePolicy.DISABLED)
     }
 
-  private suspend fun ImageLoader.load(): ImageResult = execute(ImageRequest.Builder(context).data(url).build())
+  private suspend fun ImageLoader.load(url: String = this@GuestImageLoaderTest.url): ImageResult = execute(ImageRequest.Builder(context).data(url).build())
 
   private fun ImageResult.refusal(): String {
     val thrown = assertIs<ErrorResult>(this).throwable
@@ -80,12 +83,40 @@ class GuestImageLoaderTest {
       assertTrue("20000 bytes" in byLength.load().refusal())
       assertEquals(0, named.read, "its length is said first: nothing is read")
 
+      CutOffAddresses.clear()
       val unnamed = FakeClient(content, sayLength = false)
       val counted = loader(unnamed, limits, disk)
       assertTrue("20000 bytes" in counted.load().refusal())
       assertTrue(unnamed.read < 100_000, "read ${unnamed.read} bytes of a million")
       if (disk) assertNull(counted.diskCache!!.openSnapshot(url), "nothing of it is cached")
     }
+  }
+
+  @Test fun anImageThatWasCutOffIsNotDownloadedAgain() = runTest {
+    val limits = KeliverImageLimits(maxDownloadBytes = 20_000)
+    val client = FakeClient(okio.Buffer().write(png(20, 20)).write(ByteArray(40_000)).readByteString(), sayLength = false)
+    assertTrue("20000 bytes" in loader(client, limits).load().refusal())
+    val once = client.read
+    assertTrue(once > 0)
+    // Another loader of the same process, too: an activity made again makes its host again.
+    val again = loader(client, limits).load().refusal()
+    assertTrue("20000 bytes" in again && "until the app starts again" in again, again)
+    assertEquals(once, client.read, "nothing is read the second time")
+    // Another address, and a loader that allows more, still ask.
+    assertTrue("20000 bytes" in loader(client, limits).load("$url?2").refusal())
+    assertEquals(once * 2, client.read)
+    assertIs<SuccessResult>(loader(client, KeliverImageLimits(maxDownloadBytes = 100_000)).load())
+  }
+
+  @Test fun onlyTheLast200RefusedAddressesAreRemembered() = runTest {
+    val client = FakeClient(okio.Buffer().write(ByteArray(5_000)).readByteString(), sayLength = false)
+    val loader = loader(client, KeliverImageLimits(maxDownloadBytes = 1_000))
+    for (i in 0..200) loader.load("$url?$i").refusal()
+    val before = client.read
+    for (i in 1..200) loader.load("$url?$i").refusal()
+    assertEquals(before, client.read, "the last 200")
+    loader.load("$url?0").refusal()
+    assertTrue(client.read > before, "the first one was forgotten")
   }
 
   @Test fun anImageWithinTheLimitsLoadsThroughTheDiskCache() = runTest {

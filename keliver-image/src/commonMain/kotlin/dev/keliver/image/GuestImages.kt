@@ -52,7 +52,7 @@ public class KeliverImageLimits(
   /** The most bytes one image may bring, counted as they arrive (and after the HTTP library unpacked them). */
   public val maxDownloadBytes: Long = DEFAULT_MAX_DOWNLOAD_BYTES,
   /**
-   * The most pixels (width x height) the image's own header may name. Android decodes at about the size asked for, so its default is 128
+   * The most pixels (width x height) the image's own header may name. Android decodes at about the size asked for, so its default is 210
    * million; iOS and the JVM unpack the whole image first (4 bytes a pixel) and then scale it, so theirs is 50 million.
    */
   public val maxSourcePixels: Long = platformMaxSourcePixels,
@@ -104,19 +104,51 @@ internal fun besideAppDiskCache(context: PlatformContext): DiskCache {
   return besideAppDisk.load()!!.value
 }
 
-/** [client], whose responses may bring at most [maxBytes]: a longer one fails while it arrives, and nothing of it is cached. */
+/**
+ * [client], whose responses may bring at most [maxBytes]: a longer one fails while it arrives, and nothing of it is cached. Its address is
+ * remembered ([CutOffAddresses]), so that showing the image again does not download as much again.
+ */
 internal class LimitedNetworkClient(private val client: NetworkClient, private val maxBytes: Long) : NetworkClient {
-  override suspend fun <T> executeRequest(request: NetworkRequest, block: suspend (response: NetworkResponse) -> T): T =
-    client.executeRequest(request) { response ->
+  override suspend fun <T> executeRequest(request: NetworkRequest, block: suspend (response: NetworkResponse) -> T): T {
+    if (CutOffAddresses.holds(request.url, maxBytes)) throw RefusedImages.cutOffBefore(maxBytes)
+    return client.executeRequest(request) { response ->
       val declared = response.headers["Content-Length"]?.toLongOrNull()
+      // Not remembered: nothing of it was read, and asking again costs as little.
       if (declared != null && declared > maxBytes) throw RefusedImages.tooManyBytes(maxBytes)
-      block(response.copy(body = response.body?.let { LimitedBody(it, maxBytes) }))
+      block(response.copy(body = response.body?.let { LimitedBody(it, request.url, maxBytes) }))
     }
+  }
 }
 
-private class LimitedBody(private val body: NetworkResponseBody, private val maxBytes: Long) : NetworkResponseBody {
+/** The addresses of the last [MAX] downloads that were cut off, each with the limit it passed; for the life of the process, in memory only. */
+internal object CutOffAddresses {
+  private const val MAX = 200
+
+  private val addresses = AtomicReference<Map<String, Long>>(emptyMap())
+
+  /** Whether [url] brought more than [maxBytes] before. A loader that allows more than the limit it passed asks again. */
+  fun holds(url: String, maxBytes: Long): Boolean = (addresses.load()[url] ?: return false) >= maxBytes
+
+  fun add(url: String, passed: Long) {
+    while (true) {
+      val now = addresses.load()
+      // The order of a map is the order its keys were added in, so the first is the oldest.
+      val next = LinkedHashMap(now).apply {
+        remove(url)
+        put(url, maxOf(passed, now[url] ?: 0))
+        if (size > MAX) remove(keys.first())
+      }
+      if (addresses.compareAndSet(now, next)) return
+    }
+  }
+
+  /** For tests. */
+  fun clear() = addresses.store(emptyMap())
+}
+
+private class LimitedBody(private val body: NetworkResponseBody, private val url: String, private val maxBytes: Long) : NetworkResponseBody {
   override suspend fun writeTo(sink: BufferedSink) {
-    val limited = LimitedSink(sink, maxBytes).buffer()
+    val limited = LimitedSink(sink, url, maxBytes).buffer()
     body.writeTo(limited)
     limited.flush()
   }
@@ -128,12 +160,15 @@ private class LimitedBody(private val body: NetworkResponseBody, private val max
   override fun close() = body.close()
 }
 
-private class LimitedSink(private val sink: Sink, private val maxBytes: Long) : Sink by sink {
+private class LimitedSink(private val sink: Sink, private val url: String, private val maxBytes: Long) : Sink by sink {
   private var written = 0L
 
   override fun write(source: Buffer, byteCount: Long) {
     written += byteCount
-    if (written > maxBytes) throw RefusedImages.tooManyBytes(maxBytes)
+    if (written > maxBytes) {
+      CutOffAddresses.add(url, passed = maxBytes)
+      throw RefusedImages.tooManyBytes(maxBytes)
+    }
     sink.write(source, byteCount)
   }
 }
@@ -165,6 +200,12 @@ internal object RefusedImages {
     }
     return IOException("the image is not loaded: $why")
   }
+
+  /** The host's line was written when the download was cut off. */
+  fun cutOffBefore(limit: Long): IOException = IOException(
+    "the image is not loaded: it brought more than $limit bytes before (KeliverImageLimits.maxDownloadBytes), and is not downloaded again " +
+      "until the app starts again",
+  )
 
   fun tooManyPixels(size: SourceSize, limit: Long): IOException {
     val why = "it is ${size.width} x ${size.height} pixels, more than $limit in all (KeliverImageLimits.maxSourcePixels)"

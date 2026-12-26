@@ -57,6 +57,15 @@ class GuestImageLoaderAndroidTest {
     assertTrue(said, "30000 x 30000 pixels" in said)
   }
 
+  /** The photos of today's phones: the largest sensors make 200 megapixels (16,320 x 12,240). */
+  @Test fun aPhotoOf200MegapixelsIsWithinTheBound() {
+    val size = imageSizeOf(Buffer().write(png(16_320, 12_240)))!!
+    val pixels = size.width.toLong() * size.height
+    assertTrue("$pixels pixels", pixels <= KeliverImageLimits().maxSourcePixels)
+    val said = refusal(FakeClient(png(15_000, 15_000)))
+    assertTrue(said, "15000 x 15000 pixels" in said)
+  }
+
   @Test fun aLongDownloadIsCutOff() {
     val said = refusal(FakeClient(Buffer().write(ByteArray(1_000_000)).readByteString(), sayLength = false), KeliverImageLimits(maxDownloadBytes = 20_000))
     assertTrue(said, "20000 bytes" in said)
