@@ -463,9 +463,8 @@ a release owner's override in the index can still choose another policy.
 
 A release owner can override it per channel: `keliver-publish --out <dir> --set-start-policy
 <policy> [--channel <name>]` writes `"startPolicy": {"<channel>": "<policy>"}` at the top of
-`bundles/index.json` (`default` removes it). The `keliver-publish` script does not pass this option through yet (it says
-`unknown option`), so run its Java half with the same arguments: `relay/bin/keliver-publish-jvm <app-dir> --out <dir>
---set-start-policy <policy>` in the tools bundle. A host reads its own channel's value, else stable's,
+`bundles/index.json` (`default` removes it). The script takes this option from the first tools release after 0.3.18; before
+that it says `unknown option`: run `relay/bin/keliver-publish-jvm` in the tools bundle with the same arguments. A host reads its own channel's value, else stable's,
 from every index it reads, keeps it, and applies it from the **next** start (it cannot know it
 before its lookup). A missing or unknown value means the app's own setting. Hosts from before this
 read only `format` and `entries`, so they ignore it; an index without it works as before. The index
