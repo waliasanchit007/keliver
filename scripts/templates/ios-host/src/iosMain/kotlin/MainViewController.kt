@@ -334,7 +334,7 @@ public data class KeliverUpdateCheck(val outcome: String, val sequence: Long, va
  * [source] is "network", "cache" or ""; [sequence] -1 when there is none;
  * [hostVersion] -1 when CFBundleVersion is not an integer. [reason] is a fixed
  * category (sha256-mismatch, below-floor, set-aside, bridge-missing, bridge-shape,
- * bridge-bind, channel, app, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, other; for
+ * bridge-bind, channel, app, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, no-answer, memory-limit, other; for
  * crash-rollback what runs instead: previous-good, newer-bundle or app-view; for
  * schema-mismatch, schema-mismatch, with the tag in [detail]); [detail] is
  * the full message, for the app only: it can hold addresses, paths or URLs, so
@@ -667,7 +667,12 @@ public object Keliver {
       log("crash rollback: sequence $sequence is on trial: shown; it proves healthy after ${CRASH_WINDOW_MILLIS} ms on show with no failure")
       crashWindow = appScope.launch {
         delay(CRASH_WINDOW_MILLIS.milliseconds)
-        if (codeSequence == sequence && guard.healthy(sequence)) {
+        // A task on the guest's thread: it runs once the guest's code has returned, or was ended (then its failure is here first).
+        val proved = guard.healthyOnceItAnswers(
+          sequence, guestAnswers = { session?.run { withContext(app.dispatchers.zipline) {} } },
+          stillRuns = { codeSequence == sequence && !codeFailed },
+        )
+        if (proved) {
           log("crash rollback: sequence $sequence proved healthy on this install (${CRASH_WINDOW_MILLIS} ms on show, no failure)")
         }
       }

@@ -194,3 +194,11 @@ Changes since:
 - All four, deliberately (the same hardening): `BundleIndex.kt`, the same file on both hosts, knows the signed `keliver.app` and the `app` item of `keliver.requires`, and `KeliverHost.kt` and `MainViewController.kt` name the refusal. A 0.4.x host carries no name of its own, so it takes every bundle it took before; one that requires `app` it refuses, as it did. Rewritten with `--write-manifests`.
 - `ios.sha256` and `ios-embed.sha256`, deliberately (the same hardening): bundle downloads have a URL session of their own (`IosHttp.kt`), which keeps no cookies, credentials or cache and uses none of the app's; the limits and deadlines are as they were. Test: `BundleDownloadTest.kt`. Rewritten with `--write-manifests`.
 - All four, deliberately (review of the same hardening): in `GuestSql.kt` white space is read as SQLite reads it. Tests: `GuestSqlTest.kt` (not in the Android library module) and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (a guest that is still busy is not healthy). At the end of the crash window a host asks the thread the
+  guest runs on to run an empty task, and writes the bundle down as healthy only once it has: `CrashRollback.kt`
+  (`healthyOnceItAnswers`) and its test, `KeliverHost.kt` on Android and `MainViewController.kt` on iOS. The limits that end such a
+  guest are the 0.5 line's and do not reach it. Rewritten with `--write-manifests`.
+- All four, deliberately (review of #654). The shared `BundleIndex.kt` has two more reasons for a report, `no-answer` and `memory-limit`,
+  for a guest over one of the 0.5 line's limits; the KDoc of `KeliverHost.kt` and `MainViewController.kt` lists them. A 0.4 host never
+  sends them: its library has no such limits. Rewritten with `--write-manifests`.
+- All four, deliberately (the security round lands together): the changes above in one tree. Rewritten with `--write-manifests`.

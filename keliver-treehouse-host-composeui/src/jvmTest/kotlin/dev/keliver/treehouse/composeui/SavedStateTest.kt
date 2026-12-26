@@ -769,6 +769,23 @@ class SavedStateTest {
     assertEquals(null, saver.save())
   }
 
+  /** The state may be what keeps the guest busy: saved again, it would do so at every start of the app. */
+  @Test
+  fun whatAGuestHasNotYetComposedWithIsNotSavedAgain() {
+    val restored = writeGuestStateHeader(bundle, emptyMap()) + "{}".encodeToByteArray()
+    val saver = GuestStateSaver(restored, { GuestStateOwner(emptyMap()) }, saves)
+    saves.add(saver)
+    assertEquals("{}", saver.save().text(), "no guest has been given it")
+
+    val guest = Asked(bundle, answer("its own")).apply { started = false }
+    assertEquals("{}", saver.guestStarting(guest)?.content)
+    assertEquals(null, saver.save())
+    assertContains(guest.reports.single(), "first composition")
+
+    guest.started = true
+    assertEquals("its own", saver.save().text())
+  }
+
   @Test
   fun anAnswerIsDroppedWhenTheScreenResumes() {
     val guest = Asked(bundle, answer("before the dialog"), answer("after it"))

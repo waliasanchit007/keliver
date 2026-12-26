@@ -641,7 +641,9 @@ that opens (on Android also by a screen that comes back to the front).
   (WS6), `bridge-missing` and `bridge-shape` (B4, below), `bridge-bind` (B5,
   below), `compose-missing` and `compose-legacy` (the 0.5 line's generated API), `engine`,
   `too-large`, `malformed`, `channel`, `app` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
-  `screen-failed`), `previous-good`, `newer-bundle` or `app-view` (for
+  `screen-failed`), `no-answer` and `memory-limit` (the 0.5 line: the guest did
+  not answer in time, or needed more than its memory limit, while it ran or
+  while it loaded; "A guest that does not answer", below), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. A relay older than the host refuses an
   outcome or a reason it does not know, and that report is dropped. The relay
@@ -876,7 +878,9 @@ sequence:
   background first, which clears the marker.
 
 A bundle **proves healthy** once screens have shown it for the crash window
-with no failure. At the **threshold** it is **set aside**: persisted, and
+with no failure and its code then answers: the host sends the guest's thread a
+task that does nothing, and writes the bundle down as healthy only when that
+task has run. Code that is still busy is waited for, and stays on trial. At the **threshold** it is **set aside**: persisted, and
 skipped on the network and on a cache start until a newer sequence is
 published. Then the host goes back to the newest bundle that proved healthy on
 this install, in the same process when it can, or, with none (a first install,
@@ -895,12 +899,76 @@ after it proved healthy is never counted, so a bundle that crashes only on a
 route the user opens later than the window (10 s on show by default) is never
 set aside; raise the window (`crashWindowMillis`, `CRASH_WINDOW_MILLIS`) to
 watch longer, at the cost of a slower verdict. Android before 11 cannot tell a
-crash from a force-stop, so there both count.
+crash from a force-stop, so there both count. And a user who leaves the app
+before a busy guest reaches its time limit (next section) leaves nothing to
+count: an app ended in the background is no failure, so such a bundle stays on
+trial, neither set aside nor healthy, until a start in which it is watched for
+long enough.
 
 | Setting | Android (`KeliverConfig`) | iOS (`HostConfig.kt`) | Default |
 |---|---|---|---|
 | Failures that set a bundle aside (0 turns crash rollback off) | `crashThreshold` | `CRASH_THRESHOLD` | 2 |
 | How long screens show a new bundle before it proves healthy | `crashWindowMillis` | `CRASH_WINDOW_MILLIS` | 10 000 ms |
+
+**A guest that does not answer, or needs too much memory** (the 0.5 line's
+hosts). A guest runs on a thread and in an engine of its own, and each has a
+limit. A guest that goes over one is ended, never the app. **All Keliver screens
+on show share one guest**, so all of them stop, not only the one that did it;
+the app's own screens go on:
+
+| Setting | Android (`KeliverConfig`) | iOS (`HostConfig.kt`) | Default |
+|---|---|---|---|
+| How long one task of the guest (a frame, an event, a timer, the start of its code) may keep its thread | `guestTurnLimitMillis` | `GUEST_TURN_LIMIT_MILLIS` | 10 000 ms |
+| How much memory its engine may use | `guestMemoryLimitBytes` | `GUEST_MEMORY_LIMIT_BYTES` | 256 MiB |
+
+0 turns a limit off, and a negative value is refused at start. Debug and
+release builds have the same defaults.
+
+- **What the user sees:** what they see when a screen's code throws: your
+  `onUnavailable` (outcome `screen-failed`), or the default screen, "Not
+  available" ("This screen stopped" in a debug build). As after any such
+  failure that screen has no Try again button; the code runs again when it is
+  loaded again (an update, or the app's next start). Code that goes over a limit
+  while it loads is "not loaded", and that screen has Try again.
+- **What you see:** a `screen-failed` report for each screen that showed the
+  code, with the reason `no-answer` or `memory-limit`. Its detail, which stays in the app, is "the
+  screen's code did not answer for 10 s, and was ended" or "the screen's code needed more memory than its limit of 256 MiB". While the
+  code loads, it is a load that failed (`not-loaded`), with the same reason and
+  detail. The engine often has no memory left for a message, and a guest's
+  `throw Error()` has none either: the detail then says only that "the engine
+  gave no message for it", and the reason is `exception` (`other` for a load).
+  On iOS it can be `memory-limit` there too (the last point of this list).
+- **Crash rollback counts it** as it counts any failure of a bundle on trial.
+- **What counts as time:** what one task of the guest runs. Every task starts at
+  zero, so a screen that works for 5 seconds on its first frame, or for a little
+  in every frame, is not ended.
+- **What hardly counts:** a stretch in which the engine runs none of the guest's
+  steps: a pause of the process, one long call into the host, or one long
+  operation of the engine (a large `JSON.parse`). Each is counted for at most a
+  tenth of the limit, so a few of them in one task do not end it, and ten long
+  ones do. The guest is ended only once such an operation has returned.
+- **A state to restore is not kept past a first composition that does not end.**
+  See "What a screen saves", below.
+- **Kotlin code in the guest cannot catch** the end by time. It can catch
+  running out of memory, and then goes on.
+- The memory is the engine's: images and what the host draws are not in it.
+<!-- Remove once the fork can close such an engine safely (1.28.0-keliver.3). -->
+- **On iOS, a guest whose engine had no memory left even for a message** keeps
+  that memory until the app's next start: such an engine cannot be closed safely.
+  So that this happens once and not again and again, **the app then loads no more
+  Keliver code until its next start**: no update, and no Try again. Code that
+  runs already goes on. Each such load is `not-loaded` (or `update-failed`) with
+  the reason `memory-limit`, which the log and your `onUnavailable` get too; the
+  message says why, and a debug build shows it. Crash rollback counts the first
+  failure, not these refusals.
+  One case still ends the app there: code that, while its modules load, catches
+  running out of memory and goes on to call the host. Crash rollback counts it
+  as it counts a crash.
+
+A failure in a guest's timer, or in handing it the host's answer to a call, ends
+its screen in the same way on this line. Hosts of the 0.4 line have neither
+limit (their published libraries have no place for them): a guest there that
+does not answer keeps its thread, but does not prove healthy.
 
 **How it keeps the floor.** The floor is unchanged: it still rises as soon as a
 load succeeded, and nothing below it runs, with **one** exception. The newest
@@ -1681,6 +1749,9 @@ their state by their order. The scaffolded host does both.
   the pause is saved, so what changed between the pause and the stop is lost; if neither came, nothing is saved. An answer that comes later is not used.
   Leaving a guest screen in a native `NavHost` or tab that keeps its state waits in the same way: up to 200 ms for each such screen, on the
   main thread, with no answer from a pause to fall back on.
+- A state that was given back to a guest whose **first composition has not ended** when the app saves again (a second rotation at once, or
+  the app left at that moment). The state may be what keeps the guest busy, and saved again it would do so at every start; so nothing is
+  saved, and the next start is clean. A state that no guest was given yet, because the code is still loading, is kept.
 - What a widget of the host keeps for itself in `rememberSaveable`. The guest's state is what counts, and it draws the widget again.
 - A state whose guest then does not load. The state is taken as the host starts, before the code has loaded; when the load fails and there is
   no cached release to fall back on, the person sees "not loaded", and **Try again starts clean**, on the same release too. Nothing logs it.
@@ -2112,7 +2183,9 @@ in the simulator, let it show for the window first, or set `CRASH_THRESHOLD`
 to 0 while you do (and in CI scenarios that terminate the app soon after a new
 bundle shows). An app the user sends to the background, or swipes away from
 the switcher, is not counted: the background clears the marker first. Reports
-reach `Keliver.onReport`.
+reach `Keliver.onReport`. The limits of a guest that does not answer or needs
+too much memory (§2) are `GUEST_TURN_LIMIT_MILLIS` and `GUEST_MEMORY_LIMIT_BYTES`
+in `HostConfig.kt`.
 
 
 ## 4. Embedding the host in an existing app

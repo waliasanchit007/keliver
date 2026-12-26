@@ -276,6 +276,29 @@ public abstract class TreehouseApp<A : AppService> : AutoCloseable {
       get() = false
 
     /**
+     * How long the guest may keep its thread for one task (a frame, an event, a timer, the start of its code) before it is ended:
+     * 10 seconds. A guest that is still busy then has failed, as if it had thrown: [EventListener.uncaughtException] (or
+     * [EventListener.codeLoadFailed], while its code loads) is told that "the screen's code did not answer", the content on show
+     * says that it crashed, and [TreehouseApp.restart] runs it again. The app goes on.
+     *
+     * A pause of the whole process, or one long call into the host, is counted for at most half the limit. 0 sets no limit: a guest
+     * that never returns then keeps its thread for good. Read once, when the app is created. Added in 0.5.0.
+     */
+    public open val guestTurnLimitMillis: Long
+      get() = DEFAULT_GUEST_TURN_LIMIT_MILLIS
+
+    /**
+     * How much memory the guest's engine may use: 256 MiB. A guest that needs more fails, as if it had thrown, with a message that
+     * names the limit, and the app goes on. It bounds the engine's heap only: not the widgets the host draws for the guest, nor what
+     * the host keeps.
+     *
+     * 0 sets no limit: the system then ends the whole app when memory runs out. Read once, when the app is created. An
+     * [EventListener.ziplineCreated] that sets the engine's `memoryLimit` itself has the last word. Added in 0.5.0.
+     */
+    public open val guestMemoryLimitBytes: Long
+      get() = DEFAULT_GUEST_MEMORY_LIMIT_BYTES
+
+    /**
      * The optional features this host has, by name, which the guest reads at run time
      * (`dev.keliver.compose.LocalHostFeatures`) to use a feature only where it exists. Declare a
      * feature only when this host renders it: for example `"keliver.nav.retainedContainer@1"` when

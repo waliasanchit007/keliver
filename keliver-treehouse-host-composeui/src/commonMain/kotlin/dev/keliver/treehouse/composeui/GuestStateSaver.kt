@@ -252,8 +252,11 @@ internal class GuestStateSaver(
 
   private fun answer(waitFor: (Job) -> Boolean): ByteArray? {
     val guest = guest ?: return pending
-    // Its code is loading, or it composes for the first time: nobody has touched it, so what it was given is still what it is.
-    if (!guest.started) return pending
+    // It composes for the first time. What it was given may be what keeps it busy: saved again, it would do so at every start of the app.
+    if (!guest.started) {
+      if (pending != null) guest.stateNotSaved("the guest had not ended its first composition with the state it was given")
+      return null
+    }
     val asked = asked
     val fromPause = pauseAnswer
     this.asked = null
@@ -266,7 +269,7 @@ internal class GuestStateSaver(
       return null
     }
     val bundle = guest.bundle ?: return null.also { guest.stateNotSaved("the guest's code was not loaded from a manifest") }
-    if (asked == null) return pending // Its first composition ended between the question and this line: as above.
+    if (asked == null) return pending // Its first composition ended between the question and this line: nobody has touched it.
     pending = null
     val snapshot = try {
       if (waitFor(asked)) {

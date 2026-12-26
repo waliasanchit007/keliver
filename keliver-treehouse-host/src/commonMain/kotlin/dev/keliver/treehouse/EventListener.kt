@@ -45,8 +45,10 @@ public open class EventListener {
    *
    * Treehouse has then put off the engine's first garbage collection until it has allocated 32 MiB
    * (QuickJS's own value is 256 KiB), so that an app start does not stop to collect. To choose another
-   * value, set `zipline.quickJs.gcThreshold` here. An app that sets a `memoryLimit` here also sets a threshold
-   * below it: QuickJS does not collect because memory runs out, it fails.
+   * value, set `zipline.quickJs.gcThreshold` here. The engine's `memoryLimit` is [TreehouseApp.Spec.guestMemoryLimitBytes],
+   * and the threshold is at most half of it. An app that sets a `memoryLimit` here also sets a threshold below it: QuickJS
+   * does not collect because memory runs out, it fails. The engine's `interruptHandler` is Treehouse's, for
+   * [TreehouseApp.Spec.guestTurnLimitMillis]: one set here takes its place, and that limit is off.
    */
   public open fun ziplineCreated(
     zipline: Zipline,

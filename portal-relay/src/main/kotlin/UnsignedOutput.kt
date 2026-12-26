@@ -72,7 +72,7 @@ internal fun UnsignedOutput.lines(): List<String> =
  */
 internal fun signedFieldLines(root: JsonObject, except: Set<String> = emptySet()): List<String> {
   val metadata = (root["metadata"] as? JsonObject).orEmpty()
-  val asked = listOf(REQUIRES_METADATA_KEY, BRIDGES_METADATA_KEY, COMPOSE_METADATA_KEY, ENGINE_METADATA_KEY)
+  val asked = listOf(APP_METADATA_KEY, REQUIRES_METADATA_KEY, BRIDGES_METADATA_KEY, COMPOSE_METADATA_KEY, ENGINE_METADATA_KEY)
   return (root - setOf("unsigned", "modules", "metadata")).map { (k, v) -> "${name(k)}  ${shown(v)}" } +
     (asked + (metadata.keys - asked.toSet()).sorted()).filter { it !in except }.map { "metadata ${name(it)}  ${metadata[it]?.let(::shown) ?: "none"}" }
 }
