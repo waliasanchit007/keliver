@@ -919,7 +919,8 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   # HostFeatures.kt declares, and passes TreehouseContent's back gate through.
   KF="$APPF/host-android/src/main/kotlin/com/example/demo/host/KeliverLine.kt"
   [ -n "$PHL" ] && sed -e 's/@@PACKAGE@@/com.example.demo.host/' -e 's/@@OWNS_COIL_SINGLETON@@/true/' "$PHL/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
-    && grep -q '^internal const val KELIVER_LINE = "0.5"$' "$KF" && grep -q '    get() = HostFeatures.implemented' "$KF" \
+    && grep -q '^internal const val KELIVER_LINE = "0.5"$' "$KF" && grep -q '    get() = HostFeatures.declaredWith(httpBound)' "$KF" \
+    && grep -q '    val spec = object : KeliverSpec<PortalPresenter>(httpBound = apiBase != null) {' "${KF%/*}/KeliverHost.kt" \
     && grep -q '    backEnabled = backEnabled,' "$KF" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "${KF%/*}/HostFeatures.kt" \
     && ok "NF5 H0: an app on $v gets the 0.5 line's KeliverLine.kt and HostFeatures.kt (host features handed over, the back gate passed through)" \

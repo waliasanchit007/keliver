@@ -52,14 +52,16 @@ class HostTemplateLineTest {
   @OptIn(ExperimentalKeliverHostFeaturesApi::class)
   @Test
   fun theHostsSpecHandsTreehouseTheFeaturesTheHostDeclares() {
-    val spec = object : KeliverSpec<FakeAppService>() {
+    fun spec(httpBound: Boolean) = object : KeliverSpec<FakeAppService>(httpBound) {
       override val name = "template"
       override val manifestUrl = flowOf("https://example.invalid/manifest.zipline.json")
       override suspend fun bindServices(treehouseApp: TreehouseApp<FakeAppService>, zipline: Zipline) = Unit
       override fun create(zipline: Zipline): FakeAppService = error("unused")
     }
 
-    assertThat(spec.hostFeatures).isEqualTo(HostFeatures.implemented)
+    assertThat(spec(httpBound = true).hostFeatures).isEqualTo(HostFeatures.implemented)
+    // Without an API base the host binds no HostHttp, and a guest that asks is told so.
+    assertThat(spec(httpBound = false).hostFeatures).isEqualTo(HostFeatures.implemented - setOf("keliver.hostHttp@2", "keliver.hostHttp@3"))
   }
 
   /** As KeliverScreen.kt and MainViewController.kt draw an update swap: `backEnabled = !hidden`. */

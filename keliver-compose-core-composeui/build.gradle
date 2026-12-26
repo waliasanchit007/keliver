@@ -320,6 +320,12 @@ tasks.matching { it.name == 'jvmTest' }.configureEach {
     .withPropertyName('generatedRenderers').withPathSensitivity(PathSensitivity.RELATIVE)
   // The Shell pass (MS4-36 slice 2c, item 10) has its own list.
   inputs.file('frame-gate-shell.expected.txt').withPropertyName('frameGateShellExpected').withPathSensitivity(PathSensitivity.RELATIVE)
+  // ReleasedStringsTest compares the released strings with the generator's form goldens, and
+  // ReleasedStringsAppendOnlyTest asks whether a 0.5.0 lock is frozen.
+  inputs.file(rootProject.file('keliver-compose-generator/forms.goldens.json'))
+    .withPropertyName('formGoldens').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(rootProject.fileTree('keliver-compose-generator/src/test/resources/product-0.5.0'))
+    .withPropertyName('frozenLocks').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The iOS same-source run writes its captures (native, guest, diff) beside the JVM ones. simctl

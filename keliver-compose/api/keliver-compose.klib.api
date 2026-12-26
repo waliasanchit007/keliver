@@ -127,6 +127,8 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
         final fun <get-HOST_HTTP_3>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.HOST_HTTP_3.<get-HOST_HTTP_3>|<get-HOST_HTTP_3>(){}[0]
     final const val HOST_SIGNALS_1 // dev.keliver.compose/KeliverHostFeatures.HOST_SIGNALS_1|{}HOST_SIGNALS_1[0]
         final fun <get-HOST_SIGNALS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.HOST_SIGNALS_1.<get-HOST_SIGNALS_1>|<get-HOST_SIGNALS_1>(){}[0]
+    final const val HOST_SQL_1 // dev.keliver.compose/KeliverHostFeatures.HOST_SQL_1|{}HOST_SQL_1[0]
+        final fun <get-HOST_SQL_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.HOST_SQL_1.<get-HOST_SQL_1>|<get-HOST_SQL_1>(){}[0]
     final const val HOST_STORAGE_1 // dev.keliver.compose/KeliverHostFeatures.HOST_STORAGE_1|{}HOST_STORAGE_1[0]
         final fun <get-HOST_STORAGE_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.HOST_STORAGE_1.<get-HOST_STORAGE_1>|<get-HOST_STORAGE_1>(){}[0]
     final const val NAV_RETAINED_CONTAINER_1 // dev.keliver.compose/KeliverHostFeatures.NAV_RETAINED_CONTAINER_1|{}NAV_RETAINED_CONTAINER_1[0]

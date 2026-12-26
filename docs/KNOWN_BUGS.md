@@ -884,7 +884,11 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
-### U58. `AnnotatedString`: what the guest's rich text does not carry yet — OPEN, RECORDED (found 2026-12-09, MS4-49)
+### U58. `AnnotatedString`: the wire is final for 0.5.0; the differences from Compose are recorded (found 2026-12-09, MS4-49; ruled 2026-12-25)
+
+**The maintainer's ruling, 2026-12-25:** "The AnnotatedString wire is final for 0.5.0: it carries every field Compose has, except those listed below, a
+later field is a new top-level key, and D1's strings are read back by a test." D1 is
+`keliver-compose-core-composeui/src/jvmTest/resources/released/released-strings.jsonl`, read by `ReleasedStringsTest`.
 
 `Text(AnnotatedString)` and `BasicText(AnnotatedString)` with `buildAnnotatedString`, span styles, `LinkAnnotation.Url` and
 `Clickable` (with their listeners in the guest) and `InlineTextContent` are built (docs/COMPOSE_GENERATOR_DESIGN.md §38). What
@@ -1237,9 +1241,13 @@ What stays different from Compose:
   viewport as laid out, which NF5's recorder reads.
 - **The offset fraction is lost on restore (L5).** `initialItem=currentItem` restores the item, not an uncontained carousel's
   position inside it: it comes back at the item's start.
-- **Other scoped modifiers still apply first (M2).** Only the carousel's masks apply at their place in the guest's chain; `weight`,
-  `align`, `matchParentSize` and the lazy and pager item modifiers (`fillParentMax*`, `animateItem`) still apply ahead of the
-  unscoped ones, so `padding(8.dp).fillParentMaxWidth()` differs from Compose. A follow-up moves them (design §35).
+- **Scoped modifiers and their place in the chain (M2): FIXED for `fillParentMax*` in 0.5.0** (`fix/fill-parent-in-place`,
+  2026-12-25, design §35). A list item's `fillParentMaxWidth`, `Height` and `Size` were applied ahead of the other modifiers, so
+  `padding(8.dp).fillParentMaxWidth()` was narrower than in Compose, and one on a widget nested in the item (in a `Column`) did nothing.
+  They now apply at their place, on the nearest item's scope. `weight`, `align`, `alignByBaseline`, `matchParentSize` and `animateItem`
+  still apply first, which draws the same: they only give the parent data (`ModifierPlacesTest` compares each with Compose).
+  A pager's and a grid's items have no `fillParentMax*` in Compose. `menuAnchor` is still applied first and does differ: U62.
+  A widget that is not generated (an app's own) still takes `fillParentMax*` first: it does not walk the chain.
 - `CarouselDefaults.multiBrowseFlingBehavior` has no named error stub: a guest that calls it gets an unresolved reference, not
   the message (not checked against the jar; `noSnapFlingBehavior` and `singleAdvanceFlingBehavior` have stubs).
 - Google's five carousel samples stay `android-only` (`R.drawable`, `stringResource`, `activity`); same-source tests stand in.
@@ -1338,12 +1346,13 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
   a guest built without the plugin ungated (it renders no generated group, so nothing is lost).
 - **The coil renderers use the process's Coil singleton (MS4-32 slice 2, library backlog).** The generated coil group's
   `AsyncImage` renderers load through `SingletonImageLoader`, so the 0.5 host's `lineWidgetSystem` sets one for the
-  process. The standalone host does that with `setUnsafe` (it owns the process). An Android `--embed` host never touches the
+  process. The standalone host does that with `setUnsafe` (it owns the process). An `--embed` host, on Android and iOS, never touches the
   singleton (`OWNS_COIL_SINGLETON` is false; Coil's `setSafe` would still replace a factory set earlier and win over an
   `Application`'s `SingletonImageLoader.Factory`), so the embedded guest's images load through the app's loader (its
   interceptors, cache, authentication), or through Coil's default loader when the app sets none (the embed library ships
-  `coil-network-okhttp`). **An iOS `--embed` host still calls `setUnsafe`** (`keliver-new-ios-host.sh` writes the same
-  line file): harmless in a Swift app, but it replaces the singleton of a Compose Multiplatform app that uses Coil. The
+  `coil-network-okhttp`, the iOS framework `coil-network-ktor3`). The iOS `--embed` host called `setUnsafe` until 2026-12-25,
+  which replaced the loader of a Compose Multiplatform app. What is left: the guest's images cannot have a loader of their own
+  there, so the app's must be able to load them ([`DEVICE_HOST.md`](DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app), "Images"). The
   real fix, renderers that take the host's `ImageLoader`, is a library change and a backlog item.
 - **Freeze (maintainer's ruling 2026-12-09):** a scaffolded 0.5 app with components, and any 0.5 guest with a generated group
   on its classpath, now writes `keliver.compose`. No publish-side refusal: 0.5 libraries are not on Maven Central before
@@ -4095,4 +4104,6 @@ One state object given to two widgets is now one real state on the host, as in C
 - **One `PagerState` on two pagers at the same time.** Both pagers follow the state. In Compose only the one drawn last does; the other stays at its old page. The page the screen reads is the same. In an `AnimatedContent` or a `Crossfade` that has a pager of one state in the old and the new content, a scroll while the old one fades out takes the old one along, to an empty page.
 - **A scroll by a distance (`scrollBy`, `animateScrollBy`) that is still running when its widget is replaced** by another one with the same state is cancelled: the screen stops where it was and the calling coroutine is cancelled. In Compose the scroll belongs to the state and goes on. A scroll to a place (`animateScrollToPage`, `scrollTo`) is finished by the new widget.
 - **Closed: a `BackHandler` inside a drawer's sheet, or inside an expanded `SearchBar` or `DockedSearchBar`,** came after the widget's own back; it has Compose's place now, which is first (`WindowBackTest`, on the JVM; Android's own back path is seen only on a device).
-- **Back in a kept screen that is not on show** (a drawer or a search bar left open in it) goes to the screen on show, and the drawer is still open on return. Three things differ. On Android before activity 1.12 the drawer's own back handler is added again when the screen returns, so it can come before a `BackHandler` that the app put after the drawer in the same screen; Compose adds both again, in their order. Off Android, and on Android from activity 1.12, a back swipe that began on the drawer and is under way when another screen covers it still ends with the drawer; Compose drops it. And a dialog of an app's own host widget that is still open over a screen when another one covers it: on Android before activity 1.12 back closes the dialog, whatever a `BackHandler` inside it would do.
+- **Back in a kept screen that is not on show** (a drawer or a search bar left open in it) goes to the screen on show, and the drawer is still open on return. Three things differ. On Android before activity 1.12 the drawer's own back handler is added again when the screen returns, so it can come before a `BackHandler` that the app put after the drawer in the same screen; Compose adds both again, in their order. Off Android, and on Android from activity 1.12, a back swipe that began on the drawer and is under way when another screen covers it still ends with the drawer; Compose drops it. And a dialog of an app's own host widget that is still open over a screen when another one covers it: on Android before activity 1.12 back closes the dialog, whatever a `BackHandler` inside it would do. On iOS an app that such a dialog shows with `TreehouseContent` does not get the back swipe then (seen by reading, not run).
+- **Android 14 and later: a `BackHandler` of `RedwoodContent` that is disabled while its back swipe is under way** is still called when the swipe ends (seen by reading, not run). An app shown with `TreehouseContent` passes that back on to the next handler.
+- **Closed: an app (`TreehouseContent`) or a `RedwoodContent` that a host widget shows inside a covered screen.** On iOS the inner app took the back swipe of the screen on show, unseen; on Android a `RedwoodContent` kept the back dispatcher of its first composition. Neither takes a back while a screen around it is covered, and both do again once they are on show, without starting again (`CoveredAppBackTest`, on the JVM with the callbacks iOS uses; `CoveredRedwoodContentTest`, on Robolectric; not run on a device). A swipe that the inner app follows when it is covered is cancelled for it, and the end of that swipe is a back of the screen on show.
