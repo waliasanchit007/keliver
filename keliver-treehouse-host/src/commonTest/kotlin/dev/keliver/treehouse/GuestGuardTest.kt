@@ -186,6 +186,22 @@ class GuestGuardTest {
     assertNull(guard.failureToTell(IllegalStateException("Zipline closed")))
   }
 
+  /** The loader's own failures, and those of the app's bindServices, look the same and say nothing about the engine. */
+  @Test
+  fun aFailedLoadLosesTheEngineOnlyWhileTheGuestsCodeRuns() {
+    val exception = NullPointerException()
+    val before = lostGuard()
+    assertSame(exception, before.loadFailureToTell(exception))
+    assertFalse(before.engineIsLost)
+    assertFalse(abandoned.any)
+
+    val during = lostGuard()
+    during.guestCodeLoads = true
+    assertContains(during.loadFailureToTell(exception)?.message.orEmpty(), "as when it needs more memory")
+    assertTrue(during.engineIsLost)
+    assertTrue(abandoned.any)
+  }
+
   @Test
   fun aFailureThatWasCaughtIsToldOnlyIfTheEngineIsLostByIt() {
     val guard = lostGuard().started()

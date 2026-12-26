@@ -645,8 +645,10 @@ that opens (on Android also by a screen that comes back to the front).
   not answer in time, or needed more than its memory limit, while it ran or
   while it loaded; "A guest that does not answer", below), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
-  `schema-mismatch`), or `other`. A relay older than the host refuses an
-  outcome or a reason it does not know, and that report is dropped. The relay
+  `schema-mismatch`), or `other`. The relay stores a reason it does not know,
+  as a newer host's, as `other`, and refuses an outcome it does not know. A
+  relay from before 0.5.0 refuses both, and that report is lost: upgrade the relay
+  before the hosts. The relay
   counts both per bundle (`GET /reports`, `GET /reports/view`).
 
 Where the records go:
@@ -942,12 +944,16 @@ release builds have the same defaults.
 - **What counts as time:** what one task of the guest runs. Every task starts at
   zero, so a screen that works for 5 seconds on its first frame, or for a little
   in every frame, is not ended.
-- **What hardly counts:** a stretch in which the engine runs none of the guest's
-  steps: a pause of the process, one long call into the host, or one long
-  operation of the engine (a large `JSON.parse`). Each is counted for at most a
-  tenth of the limit, so a few of them in one task do not end it, and ten long
-  ones do. The guest is ended only once such an operation has returned.
-- **A state to restore is not kept past a first composition that does not end.**
+- **How exact it is:** the engine looks at the clock every some 10 000 steps of
+  the guest. For light steps that is many times a millisecond, and a plain loop is ended after
+  about 10 s. **Heavy steps can stretch the 10 s**: between two looks there can be
+  seconds of sorting, parsing or long texts, one long operation (a large
+  `JSON.parse`), one long call into the host, or a pause of the process. The host
+  cannot tell these apart, so each such gap is counted for at most a tenth of the
+  limit: a few in one task do not end an honest guest, ten long ones do. With gaps
+  of 5 s, that is after about 50 s. The guest is ended only once the operation it
+  is in has returned.
+- **A state to restore is not kept past a first composition of more than 2 s.**
   See "What a screen saves", below.
 - **Kotlin code in the guest cannot catch** the end by time. It can catch
   running out of memory, and then goes on.
@@ -961,9 +967,8 @@ release builds have the same defaults.
   the reason `memory-limit`, which the log and your `onUnavailable` get too; the
   message says why, and a debug build shows it. Crash rollback counts the first
   failure, not these refusals.
-  One case still ends the app there: code that, while its modules load, catches
-  running out of memory and goes on to call the host. Crash rollback counts it
-  as it counts a crash.
+  In one rare case the app still ends there; crash rollback counts it as it
+  counts a crash.
 
 A failure in a guest's timer, or in handing it the host's answer to a call, ends
 its screen in the same way on this line. Hosts of the 0.4 line have neither
@@ -996,7 +1001,7 @@ healthy bundle, or the running one when an update was set aside),
 `newer-bundle` (the index already offers a newer one) or `app-view` (nothing to
 go back to; reported once, by the start that set the bundle aside, not by every
 later start that shows the app's view). A manifest refused for being set aside
-reports `set-aside`. A relay older than the host rejects (400) every report
+reports `set-aside`. A relay from before these existed rejects (400) every report
 with an outcome or reason it does not know, so it loses both `crash-rollback`
 and `set-aside` reports: upgrade the relay that collects them.
 Counted failures that are below the threshold are not reported; a guest that
@@ -1749,9 +1754,10 @@ their state by their order. The scaffolded host does both.
   the pause is saved, so what changed between the pause and the stop is lost; if neither came, nothing is saved. An answer that comes later is not used.
   Leaving a guest screen in a native `NavHost` or tab that keeps its state waits in the same way: up to 200 ms for each such screen, on the
   main thread, with no answer from a pause to fall back on.
-- A state that was given back to a guest whose **first composition has not ended** when the app saves again (a second rotation at once, or
-  the app left at that moment). The state may be what keeps the guest busy, and saved again it would do so at every start; so nothing is
-  saved, and the next start is clean. A state that no guest was given yet, because the code is still loading, is kept.
+- A state that was given back to a guest whose **first composition has run for more than 2 seconds** and has not ended when the app saves
+  again (a rotation, or the app left at that moment). The state may be what keeps the guest busy, and saved again it would do so at every
+  start; so nothing is saved, and the next start is clean. Within the 2 seconds the state is saved again as it was, so two quick rotations
+  lose nothing. So is a state that no guest was given yet, because the code is still loading.
 - What a widget of the host keeps for itself in `rememberSaveable`. The guest's state is what counts, and it draws the widget again.
 - A state whose guest then does not load. The state is taken as the host starts, before the code has loaded; when the load fails and there is
   no cached release to fall back on, the person sees "not loaded", and **Try again starts clean**, on the same release too. Nothing logs it.

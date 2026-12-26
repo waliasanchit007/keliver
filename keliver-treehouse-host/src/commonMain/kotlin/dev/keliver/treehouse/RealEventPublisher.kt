@@ -112,7 +112,7 @@ internal class RealEventPublisher(
       exception: Exception,
       startValue: Any?,
     ) {
-      listener!!.codeLoadFailed(failureToTell(exception) as? Exception ?: exception, startValue)
+      listener!!.codeLoadFailed(guard.loadFailureToTell(exception) as? Exception ?: exception, startValue)
     }
 
     override fun bindService(
@@ -173,6 +173,7 @@ internal class RealEventPublisher(
     }
 
     override fun moduleLoadStart(zipline: Zipline, moduleId: String): Any? {
+      guard.guestCodeLoads = true
       return listener!!.moduleLoadStart(moduleId)
     }
 
@@ -181,6 +182,7 @@ internal class RealEventPublisher(
     }
 
     override fun initializerStart(zipline: Zipline, applicationName: String): Any? {
+      guard.guestCodeLoads = false // The initializer is the app's bindServices.
       return listener!!.initializerStart(applicationName)
     }
 
@@ -189,6 +191,7 @@ internal class RealEventPublisher(
     }
 
     override fun mainFunctionStart(zipline: Zipline, applicationName: String): Any? {
+      guard.guestCodeLoads = true
       return listener!!.mainFunctionStart(applicationName)
     }
 

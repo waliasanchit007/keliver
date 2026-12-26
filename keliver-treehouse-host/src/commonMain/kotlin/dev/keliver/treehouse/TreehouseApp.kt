@@ -281,8 +281,9 @@ public abstract class TreehouseApp<A : AppService> : AutoCloseable {
      * [EventListener.codeLoadFailed], while its code loads) is told that "the screen's code did not answer", the content on show
      * says that it crashed, and [TreehouseApp.restart] runs it again. The app goes on.
      *
-     * A pause of the whole process, or one long call into the host, is counted for at most half the limit. 0 sets no limit: a guest
-     * that never returns then keeps its thread for good. Read once, when the app is created. Added in 0.5.0.
+     * A pause of the whole process, one long call into the host or one stretch of heavy engine work is counted for at most a tenth of the
+     * limit, so a guest that does much heavy work in one task is ended later than the limit says. 0 sets no limit: a guest that never
+     * returns then keeps its thread for good. Read once, when the app is created. Added in 0.5.0.
      */
     public open val guestTurnLimitMillis: Long
       get() = DEFAULT_GUEST_TURN_LIMIT_MILLIS

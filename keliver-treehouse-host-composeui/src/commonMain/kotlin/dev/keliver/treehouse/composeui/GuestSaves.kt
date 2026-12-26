@@ -34,7 +34,7 @@ private val processSaves = GuestSaves()
  * room. The first of them that is asked for its state settles them all. Main thread only.
  */
 internal class GuestSaves(
-  private val time: TimeSource = TimeSource.Monotonic,
+  val time: TimeSource = TimeSource.Monotonic,
   /** Waits for a job at most that long, and returns whether it ended. */
   private val waitFor: (Job, Duration) -> Boolean = ::blockFor,
 ) {

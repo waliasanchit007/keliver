@@ -204,6 +204,13 @@ internal class GuestGuard(
   var engineIsLost = false
     private set
 
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  /**
+   * While the code loads: whether the guest's code is what runs. The loader and the app's own `bindServices` can throw the same exception,
+   * and say nothing about the engine.
+   */
+  var guestCodeLoads = false
+
   private val turnLimit: Duration = limits.turnMillis.milliseconds
 
   /** The turn [busy] counts, and when it was last added to. */
@@ -246,8 +253,10 @@ internal class GuestGuard(
       lastPoll = timeSource.markNow()
       return false
     }
-    // The guest runs between two polls, for well under a millisecond. A longer gap is a call into the host, one long operation of the
-    // engine or a process that was paused: alone, none of them is a guest that does not answer. Ten of them in one turn are.
+    // The engine counts steps, not time. Light steps (a plain loop) take well under a millisecond between two polls; heavy ones (sorting,
+    // parsing, long texts) can take seconds. So can one call into the host, and a pause of the process, which this cannot tell from heavy
+    // steps. Alone, none of them is a guest that does not answer; ten in one turn are. A loop of heavy steps is therefore ended later than
+    // the limit says: with 5 s between two polls and a limit of 10 s, after some 50 s.
     busy += minOf(lastPoll.elapsedNow(), turnLimit / 10)
     lastPoll = timeSource.markNow()
     if (busy < turnLimit) return false
@@ -289,6 +298,16 @@ internal class GuestGuard(
   /** What to tell the app about [exception]: a limit by its name, and nothing for what only follows from a failure it was told. */
   fun failureToTell(exception: Throwable): Throwable? {
     checkEngine(exception)
+    return namedFailure(exception)
+  }
+
+  /** [failureToTell] for a load that failed. */
+  fun loadFailureToTell(exception: Throwable): Throwable? {
+    if (guestCodeLoads) checkEngine(exception)
+    return namedFailure(exception)
+  }
+
+  private fun namedFailure(exception: Throwable): Throwable? {
     // After an overrun [exception] is the better cause: the crash rollback looks for the engine's exception in it.
     val first = if (overran) exception else early ?: exception
     early = null
