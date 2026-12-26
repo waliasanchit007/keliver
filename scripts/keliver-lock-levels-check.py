@@ -28,6 +28,9 @@ regeneration writes, and the base lock must not be frozen (`"frozen": true`); an
 (src/test/resources/product-0.5.0/core-extras.lock.json) a lower level is refused as well.
 (A local run on a branch that has not merged the base can look like a reset; merge the base first.)
 
+It also compares the released wire strings (keliver-compose-core-composeui's `released-strings*.jsonl`): see
+`released_problems`.
+
     python3 scripts/keliver-lock-levels-check.py --base <git ref or sha> [--dir keliver-compose-generator]
 """
 import argparse
@@ -191,15 +194,75 @@ def check_file(base, path, copy_dir=None):
     return [f"{path}: {p}" for p in problems], None
 
 
+LIVE_STRINGS = "released-strings.jsonl"
+RELEASED_DIR = "keliver-compose-core-composeui/src/jvmTest/resources/released"
+
+
+def string_lines(text):
+    return [line for line in text.split("\n") if line.strip()]
+
+
+def string_name(line):
+    try:
+        return json.loads(line)["name"]
+    except (ValueError, KeyError, TypeError):
+        return line[:60]
+
+
+def released_problems(base, directory):
+    """The released wire strings: a line of a frozen copy (released-strings-<version>.jsonl) on the base is final.
+
+    It must still be, unchanged, in the head's copy and in the live file. A copy the base does not have yet is the
+    freeze's own: it must hold every line the live file has, so an empty or short copy is refused. Without a copy on
+    either side there is nothing to compare."""
+    def read(name):
+        path = os.path.join(directory, name)
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return string_lines(f.read())
+
+    def is_copy(name):
+        return name.startswith("released-strings-") and name.endswith(".jsonl")
+
+    listed = subprocess.run(["git", "ls-tree", "--name-only", base, "--", directory + "/"], capture_output=True, text=True)
+    on_base = sorted(n for n in (os.path.basename(p) for p in listed.stdout.splitlines()) if is_copy(n))
+    in_head = sorted(n for n in (os.listdir(directory) if os.path.isdir(directory) else []) if is_copy(n))
+    live = read(LIVE_STRINGS)
+    problems = []
+    if listed.returncode != 0:
+        # No list is not an empty list: a copy the base has would go uncompared.
+        problems.append(f"{directory}: git cannot list it on the base {base}: {listed.stderr.strip()}")
+    for name in on_base:
+        was = base_text(base, f"{directory}/{name}")
+        for where, lines in ((name, read(name)), (LIVE_STRINGS, live)):
+            gone = [string_name(line) for line in string_lines(was or "") if line not in set(lines)]
+            if gone:
+                problems.append(f"{directory}/{where}: released strings changed or removed since the base's {name}: {', '.join(gone[:5])} ({len(gone)})")
+    for name in in_head:
+        if name in on_base:
+            continue
+        copied = set(read(name))
+        missing = [string_name(line) for line in live if line not in copied]
+        if missing or not copied:
+            problems.append(f"{directory}/{name}: a new copy must hold every line of {LIVE_STRINGS}; {len(missing)} missing: {', '.join(missing[:5])}")
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", required=True, help="the base branch's tip (a ref or sha with the base's locks)")
     ap.add_argument("--dir", default="keliver-compose-generator")
+    ap.add_argument("--released", default=RELEASED_DIR, help="the released wire strings and their frozen copies")
     args = ap.parse_args()
     files = sorted(glob.glob(os.path.join(args.dir, "*.lock.json")))
     if not files:
         print(f"keliver-lock-levels-check: no *.lock.json in {args.dir}", file=sys.stderr)
         return 2
+    # A base git cannot read would make every lock look new (nothing to compare), so it is refused.
+    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{args.base}^{{commit}}"], capture_output=True).returncode != 0:
+        print(f"  REFUSED git cannot read the base {args.base}: nothing was compared")
+        return 1
     failed = False
     for path in files:
         problems, note = check_file(args.base, path, os.path.join(args.dir, FROZEN_COPY_DIR))
@@ -213,6 +276,11 @@ def main():
             failed = True
         elif not note:
             print(f"  {path}: ok")
+    strings = released_problems(args.base, args.released)
+    for p in strings:
+        print(f"  REFUSED {p}")
+    if strings:
+        print("keliver-lock-levels-check: a released wire string is final (RELEASING.md F3a): put the line back as it was.", file=sys.stderr)
     if failed:
         print(
             "keliver-lock-levels-check: a lock level is shared with what the base branch already holds (KNOWN_BUGS U69), or an entry, tag or "
@@ -221,7 +289,7 @@ def main():
             file=sys.stderr,
         )
         return 1
-    return 0
+    return 1 if strings else 0
 
 
 if __name__ == "__main__":

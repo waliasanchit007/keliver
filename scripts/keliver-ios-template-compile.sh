@@ -17,8 +17,8 @@
 #              simulator tests (src/iosTest); on 0.5 also --pickers and --overlays
 #   release    src/notiming and src/nodebuglink, as every build without Xcode's settings compiles them
 # The embedded host (--embed) is scaffolded too and compared with the standalone one. Today they are the
-# same Kotlin and the same Gradle files, so one compile stands for both; if they ever differ, the
-# embedded one is compiled as well.
+# same Kotlin and the same Gradle files but for one constant (who owns Coil's image loader, 0.5), so one
+# compile stands for both; if they ever differ in more, the embedded one is compiled as well.
 #
 # An error is printed with its place in the TEMPLATE (file:line), and in the scaffolded copy. Exit 0: all
 # compiled; 1: something did not; 2: wrong usage or nothing could be scaffolded.
@@ -147,11 +147,12 @@ scaffold() {
   rm -rf "$kept"
 }
 
-# same_host <standalone> <embedded>: the Kotlin and the Gradle files are the same.
+# same_host <standalone> <embedded>: the Kotlin and the Gradle files are the same, but for the value of the constant
+# that says who owns Coil's image loader.
 same_host() {
   local f
   for f in src build.gradle settings.gradle gradle.properties; do
-    diff -r "$1/$f" "$2/$f" >/dev/null 2>&1 || return 1
+    diff -r -I '^private val OWNS_COIL_SINGLETON: Boolean = ' "$1/$f" "$2/$f" >/dev/null 2>&1 || return 1
   done
 }
 

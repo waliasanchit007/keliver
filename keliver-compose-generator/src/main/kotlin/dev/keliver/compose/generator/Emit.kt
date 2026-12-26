@@ -1487,7 +1487,7 @@ class Emitter(
     val ownScoped = if (config.base != null) modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER } else emptyList()
     val needed = (
       widgets.mapNotNull { it.decl.scopeReceiver?.fq } +
-        modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && (it.decl.owner in TypeMap.inPlaceScopes || it in ownScoped) }.map { "${it.decl.pkg}.${it.decl.owner}" } +
+        modifiers.filter { TypeMap.isInPlace(it.decl) || it in ownScoped }.map { "${it.decl.pkg}.${it.decl.owner}" } +
         // MS4-48 (§42.2): a scope the guest makes per call is the one a shared-element modifier names by distance on the host's chain.
         config.scopeWrappers.keys
       ).distinct().sorted()
@@ -1632,9 +1632,9 @@ class Emitter(
     val applierVisibility = if (config.sharedRuntime) "@dev.keliver.RedwoodCodegenApi\npublic" else "internal"
     body.append("/** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */\n")
     body.append("@Composable\n$applierVisibility fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidget?): Modifier {\n")
-    // MS4-50b (design §35): the modifiers of an in-place scope (the carousel's masks) are applied here, at their place in the
-    // guest's chain, on the nearest enclosing slot scope of that type (a widget nested in the item still finds the item's scope).
-    val inPlace = modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner in TypeMap.inPlaceScopes }
+    // MS4-50b (design §35): the in-place modifiers (the carousel's masks, a list item's `fillParentMax*`) are applied here, at their
+    // place in the guest's chain, on the nearest enclosing slot scope of that type (a widget nested in the item still finds the item's scope).
+    val inPlace = modifiers.filter { TypeMap.isInPlace(it.decl) }
     for (mod in inPlace) imports += "$schemaPkg.modifier.${mod.entry.name}"
     val ordered = inPlace.isNotEmpty()
     // NF5 B4c: a group that owns `Modifier.revealsPrepared` finds the mark once, from the chain it just collected (RevealClick.kt);
@@ -1705,14 +1705,15 @@ class Emitter(
     if (TypeMap.reportsInteraction) imports += "$schemaPkg.modifier.ExtraInteraction"
     if (anyAnimated) body.append("${caseIndent}else -> m\n      }\n    }\n") else body.append("      else -> m\n    }\n")
     body.append("  }\n  return m\n}\n\n")
-    body.append("/** Applies a child's scoped modifiers with its parent's real scope as receiver (§9). */\n")
-    body.append("@Composable\ninternal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier {\n")
+    body.append("/**\n * Applies a child's scoped modifiers with its parent's real scope as receiver (§9). [inPlaceToo]: also the ones `applyGenerated` applies\n * at their place, for a widget that is not generated and so never calls it.\n */\n")
+    body.append("@Composable\ninternal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?, inPlaceToo: Boolean = false): Modifier {\n")
     body.append("  val elements = ArrayList<KeliverModifier.ScopedElement>()\n  chain.forEachScoped { elements += it }\n  var m = this\n")
     body.append("  for (e in elements) {\n    m = when {\n")
-    for (mod in modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner !in TypeMap.inPlaceScopes }) {
+    for (mod in modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER }) {
       imports += "$schemaPkg.modifier.${mod.entry.name}"
       val scope = "${mod.decl.pkg}.${mod.decl.owner}"
-      body.append("      e is ${mod.entry.name} && scope is $scope -> with(scope) { ${modifierCall(mod, "m", imports)} }\n")
+      val condition = if (TypeMap.isInPlace(mod.decl)) "inPlaceToo && " else ""
+      body.append("      ${condition}e is ${mod.entry.name} && scope is $scope -> with(scope) { ${modifierCall(mod, "m", imports)} }\n")
     }
     // MS4-17h (§40): the scoped modifiers a group based on this one declares (`menuAnchor`) are applied by the handler its factory registered.
     body.append(if (config.sharedRuntime) "      else -> ScopedModifiers.apply(e, scope, m)\n" else "      else -> m\n")
