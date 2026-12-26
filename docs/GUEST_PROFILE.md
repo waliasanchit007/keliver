@@ -239,8 +239,11 @@ row, pairs of open and back:
 - **The cost, at worst:** an engine may hold up to 32 MiB before it collects for the first time, where it used to be about 1.5 times what it
   needs (some 17 MiB for this sample); while a code update starts, two engines exist for a moment. Here garbage grew by less than
   0.15 MiB for each pair; an app that makes more cycles gets there sooner.
-- **An app that sets a `memoryLimit`** in `ziplineCreated` sets a threshold below it there too: QuickJS fails when memory runs out, it does not
-  collect first.
+- **The engine has a `memoryLimit`** since 0.5.0: 256 MiB, `TreehouseApp.Spec.guestMemoryLimitBytes`, with the threshold at most half of it.
+  QuickJS fails when memory runs out, it does not collect first, so an app that sets its own `memoryLimit` in `ziplineCreated` sets a
+  threshold below it there too.
+- **The engine has an interrupt handler** since 0.5.0 (`guestTurnLimitMillis`). On a Mac's JVM an engine loop of 3,000,000 turns (600 polls)
+  took 45.6 ms with one and 45.7 ms without, and `fib(27)` 8.75 and 8.72 ms (medians): no difference that can be measured.
 - A forced collection (`quickJs.gc()`, the leak check's) works as before and does not change the threshold.
 
 ## The suspects, measured

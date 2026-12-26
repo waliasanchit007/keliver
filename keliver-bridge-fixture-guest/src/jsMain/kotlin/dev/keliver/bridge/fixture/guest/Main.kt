@@ -48,6 +48,7 @@ fun main() {
   val raw = zipline.take<ShopActionsService>(ShopActionsBridge.NAME)
   zipline.bind<RoundTripDriver>(RoundTripDriver.NAME, GuestDriver(ShopActionsBridge.take(zipline), WaitsBridge.take(zipline), raw))
   zipline.bind<ZiplineTreehouseUi>("backGestureUi", BackGestureUi())
+  bindLimitsApps(zipline)
   zipline.bind<RoundTripDriver>("HttpDriver", HttpDriver(KeliverHttp(zipline.take<HostHttpProvider>(HOST_HTTP_SERVICE))))
 }
 

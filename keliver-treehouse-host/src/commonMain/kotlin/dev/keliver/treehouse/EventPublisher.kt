@@ -32,6 +32,15 @@ internal interface EventPublisher {
 
   fun onUncaughtException(exception: Throwable)
 
+  /** What [exception] is told as: another one if a limit ended the guest, null if it only follows from a failure that was told. */
+  fun failureToTell(exception: Throwable): Throwable? = exception
+
+  /** The guest's engine may not be closed: see [GuestGuard.engineIsLost]. */
+  val engineIsLost: Boolean get() = false
+
+  /** The session starts: [tell] gets what fails outside of a call into the guest from now on. Throws what failed so before. */
+  fun onSessionStart(tell: (Throwable) -> Unit) {}
+
   /** What this code session runs, once its manifest has loaded: what a saved state is matched against. */
   @KeliverGuestStateApi
   val guestBundle: GuestBundle? get() = null

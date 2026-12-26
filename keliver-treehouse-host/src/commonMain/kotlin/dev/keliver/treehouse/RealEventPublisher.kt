@@ -43,6 +43,8 @@ internal const val FIRST_GC_BYTES: Long = 32L * 1024 * 1024
 internal class RealEventPublisher(
   listener: EventListener,
   private val onZiplineClosed: (Zipline) -> Unit = {},
+  private val guard: GuestGuard = GuestGuard(GuestLimits(), GuestTurns()),
+  private val scopeFailures: ScopeFailures? = null,
 ) : EventPublisher {
   /**
    * Non-null until this publisher is closed. Volatile: a late call end or uncaught exception can
@@ -72,7 +74,8 @@ internal class RealEventPublisher(
     override fun ziplineCreated(
       zipline: Zipline,
     ) {
-      zipline.quickJs.gcThreshold = FIRST_GC_BYTES
+      scopeFailures?.ziplineCreated(guard)
+      guard.limit(zipline.quickJs)
       listener!!.ziplineCreated(zipline)
     }
 
@@ -109,7 +112,7 @@ internal class RealEventPublisher(
       exception: Exception,
       startValue: Any?,
     ) {
-      listener!!.codeLoadFailed(exception, startValue)
+      listener!!.codeLoadFailed(failureToTell(exception) as? Exception ?: exception, startValue)
     }
 
     override fun bindService(
@@ -258,6 +261,12 @@ internal class RealEventPublisher(
     // After close() the listener has been told codeUnloaded(): nothing more is told.
     listener?.uncaughtException(exception)
   }
+
+  override fun failureToTell(exception: Throwable): Throwable? = guard.failureToTell(exception)
+
+  override val engineIsLost: Boolean get() = guard.engineIsLost
+
+  override fun onSessionStart(tell: (Throwable) -> Unit) = guard.start(tell)
 
   // After close() there is nobody to tell.
   override fun guestStateNotRestored(reason: String) {

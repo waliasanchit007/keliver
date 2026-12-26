@@ -55,6 +55,8 @@ internal class ZiplineCodeSession<A : AppService>(
     }
 
   override fun ziplineStart() {
+    eventPublisher.onSessionStart(::handleUncaughtException)
+
     val appLifecycle = appService.withScope(ziplineScope).appLifecycle
 
     _guestProtocolVersion = try {
@@ -76,9 +78,18 @@ internal class ZiplineCodeSession<A : AppService>(
   }
 
   override fun ziplineStop() {
-    ziplineScope.close()
-    zipline.close()
-    leakDetector.watchReference(zipline, "code session stopped")
+    // This calls the guest, which may not answer any more. Its engine is closed all the same.
+    try {
+      ziplineScope.close()
+    } catch (e: Throwable) {
+      tellFailure(e)
+    }
+    try {
+      zipline.closeUnlessLost()
+    } finally {
+      // An engine that could not be closed keeps its Zipline, which is no leak of the app's.
+      if (!eventPublisher.engineIsLost) leakDetector.watchReference(zipline, "code session stopped")
+    }
   }
 
   override fun newServiceScope(): ServiceScope<A> {

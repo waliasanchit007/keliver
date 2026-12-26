@@ -1,0 +1,112 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.bridge.fixture.guest
+
+import app.cash.zipline.Zipline
+import dev.keliver.bridge.fixture.RoundTripDriver
+import dev.keliver.protocol.RedwoodVersion
+import dev.keliver.treehouse.AppLifecycle
+import dev.keliver.treehouse.AppService
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+
+private external fun setTimeout(block: () -> Unit, millis: Int): Int
+
+private external object JSON {
+  fun parse(text: String): dynamic
+}
+
+/** What the growing apps keep, so that nothing is freed. */
+private val kept = js("[]")
+
+private fun loopForEver() {
+  js("while (true) {}")
+}
+
+private fun growForEver() {
+  while (true) kept.push(js("({ a: 1, b: [1, 2, 3] })"))
+}
+
+private fun workFor(millis: Int) {
+  js("var end = Date.now() + millis; while (Date.now() < end) {}")
+}
+
+/**
+ * Apps for keliver-treehouse-host's GuestLimitsAppTest, one per name: each asks for a frame when it starts and for another after
+ * each frame, and does what its name says. They draw nothing.
+ */
+@OptIn(DelicateCoroutinesApi::class)
+internal fun bindLimitsApps(zipline: Zipline) {
+  val host = zipline.take<RoundTripDriver>("limitsHost")
+  fun app(name: String, onFrame: (Int) -> Unit) = zipline.bind<AppService>("limits.$name", FramesApp(onFrame))
+
+  app("wellBehaved") {}
+  // The first frame is an honest one: the host has something to show, and may count the bundle as healthy.
+  app("loopsAfterItsFirstFrame") { if (it == 2) loopForEver() }
+  app("fiveSecondFirstFrame") { if (it == 1) workFor(5_000) }
+  app("loopsInATimer") { if (it == 1) setTimeout({ loopForEver() }, 1) }
+  app("failsInATimer") { if (it == 1) setTimeout({ js("throw new Error('the timer failed')") }, 1) }
+  app("growsAfterItsFirstFrame") { if (it == 2) growForEver() }
+  app("growsInATimer") { if (it == 1) setTimeout({ growForEver() }, 1) }
+  // The answer arrives after the call has suspended: its size alone, or what the guest makes of it, is too much.
+  app("parsesALargeAnswer") {
+    if (it == 1) GlobalScope.launch { kept.push(JSON.parse(host.run("objects"))) }
+  }
+  // The guest catches the engine's error, keeps what it has, and calls the host with nearly nothing left.
+  app("callsTheHostWithNoMemoryLeft") {
+    if (it == 1) {
+      GlobalScope.launch {
+        val text = "é".repeat(500_000)
+        for (free in 0..12) {
+          try {
+            while (true) kept.push(js("new Uint8Array(262144)"))
+          } catch (_: Throwable) {
+          }
+          repeat(free) { kept.pop() }
+          try {
+            host.run(text)
+          } catch (_: Throwable) {
+          }
+        }
+        kept.length = 0
+        host.run("survived")
+      }
+    }
+  }
+  app("keepsLargeAnswers") {
+    if (it == 1) GlobalScope.launch { while (true) kept.push(host.run("objects")) }
+  }
+}
+
+private class FramesApp(private val onFrame: (Int) -> Unit) : AppService {
+  override val appLifecycle: AppLifecycle = object : AppLifecycle {
+    private lateinit var host: AppLifecycle.Host
+    private var frames = 0
+
+    override val guestProtocolVersion = RedwoodVersion("0.0.0")
+
+    override fun start(host: AppLifecycle.Host) {
+      this.host = host
+      host.requestFrame()
+    }
+
+    override fun sendFrame(timeNanos: Long) {
+      onFrame(++frames)
+      host.requestFrame()
+    }
+  }
+}
