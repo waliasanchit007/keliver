@@ -356,16 +356,18 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   ROOT_SAFE_AREA="PAD_ROOT"
   HOST_SCREEN_ALWAYS=" || HOST_SCREENS_KEEP_CLEAR"
 fi
+# The line's own settings of the framework (the 0.5 line: a smaller release build). The 0.4 line has none, and its output is unchanged.
+LINE_FRAMEWORK=""; [ ! -f "$LINE_SRC/../ios-framework" ] || LINE_FRAMEWORK="$(cat "$LINE_SRC/../ios-framework")"
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$KEY_HEX" "$PRODUCT_NAME" \
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" \
-    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" <<'PY'
+    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" "$LINE_FRAMEWORK" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
-    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed = sys.argv[1:30]
+    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed, framework = sys.argv[1:31]
 s = open(src, encoding='utf-8').read()
 # The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
 # placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
@@ -374,6 +376,8 @@ s = re.sub(r'(?m)^([ \t]*)@@LINE_COMMON_DEPENDENCIES@@\n',
                m.group(1), m.group(1),
                ''.join(m.group(1) + '    ' + d + '\n' for d in common_deps.splitlines()), m.group(1), m.group(1)))
            if common_deps else '', s)
+# The line's framework settings, at the placeholder's indent; a line without any loses the placeholder's whole line.
+s = re.sub(r'(?m)^([ \t]*)@@LINE_FRAMEWORK@@\n', lambda m: ''.join(m.group(1) + d + '\n' for d in framework.splitlines()), s)
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
            lambda m: '\n'.join(m.group(1) + d for d in image_deps.splitlines()), s)

@@ -1,0 +1,3 @@
+// The release build's code optimized for size, not for speed. Kotlin calls the option experimental: what was measured, and
+// what was not, is in docs/DEVICE_HOST.md, "App size". Delete this line to switch it off.
+if (buildType == org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.RELEASE) binaryOption('smallBinary', 'true')

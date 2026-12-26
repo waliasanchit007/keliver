@@ -2004,6 +2004,19 @@ For development, `Info.plist` gets an App Transport Security exception only
 for the `http://` hosts you scaffolded with. There is none for `https://`, and
 none in a release build.
 
+**App size** (0.5 hosts; unreleased, tools after 0.3.18). A new host builds its release framework with Kotlin/Native's
+`smallBinary` option (`build.gradle`, in `t.binaries.framework`): smaller code, which Kotlin calls experimental and says can cost
+speed in some cases. Measured on 2026-12-26 with one app of three small screens, all of its code in one stripped arm64 executable:
+
+| | without the option | with it | the same screens in Compose alone, without the option |
+|---|---|---|---|
+| the executable | 43.0 MB | 36.0 MB | 21.9 MB |
+| packed (gzip), about its part of a download | 13.9 MB | 11.9 MB | 8.0 MB |
+
+The first frame came as soon with the option as without it, on an iOS 26 simulator (25 launches of each, in turn). Not measured:
+memory. Measure your own app's slowest screen. To switch the option off, delete its line; a debug build never has it, and a host
+made earlier does not get it.
+
 **Measured** on iOS simulators (the evidence is in the Keliver repository,
 `docs/superpowers/evidence/ios-host-*`, and its `ios-host.yml` CI runs):
 - signed v1 loads;
