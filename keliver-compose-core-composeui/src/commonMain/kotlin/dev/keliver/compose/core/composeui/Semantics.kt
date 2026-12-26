@@ -62,9 +62,10 @@ import androidx.compose.ui.text.AnnotatedString
 import dev.keliver.calls.composeui.replaySemanticsPropertyReceiver
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraSemantics
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireDepth
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.LocalFrameReplay
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -162,9 +163,10 @@ internal class SemanticsActionSpec(val kind: String, val label: String?, val nul
  * The guest's `actions` text. Malformed JSON, or an entry with no `k`, is skipped and reported once (a position is kept
  * for a skipped entry, as the guest numbers its entries by position).
  */
+@OptIn(KeliverGeneratedApi::class)
 internal fun parseActions(text: String): List<SemanticsActionSpec> {
   if (text.isEmpty()) return emptyList()
-  val array = runCatching { Json.parseToJsonElement(text) as? JsonArray }.getOrNull()
+  val array = runCatching { WireDepth.parse(text) as? JsonArray }.getOrNull()
   if (array == null) {
     reportMismatchOnce("a guest's semantics actions are not a JSON array; skipped")
     return emptyList()

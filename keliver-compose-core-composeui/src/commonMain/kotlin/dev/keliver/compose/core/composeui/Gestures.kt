@@ -57,11 +57,11 @@ import dev.keliver.compose.core.modifier.ExtraTransformable
 import dev.keliver.compose.foundation.gestures.PanAnswers
 import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
 import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.compose.wire.WireDepth
 import dev.keliver.widget.EventReportMerge
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
 import kotlin.math.abs
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -296,7 +296,7 @@ internal fun hostFling(json: String): HostFling? {
   if (json.isEmpty()) return null
   // Runs in composition: a `fling` text this host cannot read is reported once and the default fling is used, never thrown.
   return try {
-    val o = Json.parseToJsonElement(json).jsonObject
+    val o = WireDepth.parse(json).jsonObject
     val table = ArrayList<Pair<Float, Float>>()
     for (pair in o["pt"]?.jsonArray.orEmpty()) {
       val p = pair.jsonArray

@@ -37,6 +37,7 @@ import dev.keliver.compose.foundation.ScrollStateWords
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.remote.ScrollByMembers
+import dev.keliver.compose.wire.WireDepth
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -151,12 +152,20 @@ internal fun scrollStateReportWords(report: RemoteReport, handle: Int, sent: Sen
   acknowledgements(report, 0)?.let { sink.report(it, handle) }
 }
 
+/** The guest's scroll state as it was sent, or null (reported once) for a text that is not one: the content scrolls, and reports nothing. */
+internal fun readScrollState(text: String): RemoteObjectWire? = try {
+  Json.decodeFromJsonElement(RemoteObjectWire.serializer(), WireDepth.parse(text))
+} catch (e: IllegalArgumentException) {
+  reportMismatchOnce("a scroll state that this host cannot read (${e::class.simpleName}); it reports nothing to the guest")
+  null
+}
+
 @Composable
 internal fun Modifier.applyExtraScrollStateReport(e: ExtraScrollStateReport, owner: GeneratedWidget?): Modifier {
   // A replayed frame has no remote object (never stored): nothing to report to, and no command to run.
   if (e.state.isEmpty()) return this
   val id = e.stateId.toIntOrNull() ?: return this
-  val wire = remember(e.state) { Json.decodeFromString(RemoteObjectWire.serializer(), e.state) }
+  val wire = remember(e.state) { readScrollState(e.state) } ?: return this
   val registry = currentHostRemoteObjects()
   val token = remember { ScrollReporter() }
   token.leaving = LocalContentLeaving.current
