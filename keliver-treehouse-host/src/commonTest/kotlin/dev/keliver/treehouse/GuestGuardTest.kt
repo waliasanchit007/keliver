@@ -15,6 +15,7 @@
  */
 package dev.keliver.treehouse
 
+import app.cash.zipline.QuickJsException
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -73,14 +74,16 @@ class GuestGuardTest {
   }
 
   @Test
-  fun oneLongPauseIsNotAGuestThatDoesNotAnswer() {
+  fun aLongPauseCountsForATenthOfTheLimit() {
     val guard = guard()
     turns.run(
       Runnable {
         assertFalse(guard.poll())
-        time += 60_000.milliseconds
-        assertFalse(guard.poll())
-        repeat(499) {
+        repeat(9) {
+          time += 60_000.milliseconds
+          assertFalse(guard.poll())
+        }
+        repeat(99) {
           time += 1.milliseconds
           assertFalse(guard.poll())
         }
@@ -96,8 +99,8 @@ class GuestGuardTest {
     turns.run(
       Runnable {
         guard.poll()
-        repeat(2) {
-          time += 500.milliseconds
+        repeat(1_000) {
+          time += 1.milliseconds
           guard.poll()
         }
         val interrupted = IllegalStateException("interrupted")
@@ -138,26 +141,69 @@ class GuestGuardTest {
     assertSame(own, guard().failureToTell(own))
   }
 
+  /** A guest's `throw Error()` has no message either, so none says nothing about the memory. */
+  @Test
+  fun anErrorWithoutAMessageIsToldAsThat() {
+    val exception = QuickJsException("")
+    val failure = guard().failureToTell(exception)
+    assertEquals("the screen's code failed, and the engine gave no message for it", failure?.message)
+    assertSame(exception, failure?.cause)
+  }
+
+  /** The host templates' reportReason (BundleIndex.kt) finds its two reasons by these words: change both. */
+  @Test
+  fun theHostsKnowTheLimitsByTheseWords() {
+    val late = guard().started()
+    late.turnOf(1_000)
+    assertTrue(told.single().message!!.startsWith("the screen's code did not answer for "))
+    val memory = listOf(
+      guard().failureToTell(QuickJsException("out of memory"))?.message.orEmpty(),
+      lostGuard().failureToTell(NullPointerException())?.message.orEmpty(),
+      AbandonedEngines.REFUSAL,
+    )
+    for (message in memory) {
+      assertTrue(message.startsWith("the screen's code "), message)
+      assertContains(message, "more memory than its limit")
+    }
+  }
+
+  private val abandoned = AbandonedEngines()
+
+  private fun lostGuard() = GuestGuard(GuestLimits(), turns, exceptionsSkipFrames = true, abandoned = abandoned)
+
   @Test
   fun anEngineThatAnExceptionLeftUncleanIsNotUsedAgain() {
     val lost = Exception("outer", NullPointerException())
-    val guard = GuestGuard(GuestLimits(), turns, exceptionsSkipFrames = true)
+    val guard = lostGuard()
     val scope = Job()
     guard.scope = scope
     val failure = guard.failureToTell(lost)
     assertContains(failure?.message.orEmpty(), "as when it needs more memory than its limit of 256 MiB")
     assertSame(lost, failure?.cause)
     assertTrue(guard.engineIsLost)
+    assertTrue(abandoned.any)
     assertTrue(scope.isCancelled)
     assertNull(guard.failureToTell(IllegalStateException("Zipline closed")))
   }
 
   @Test
+  fun aFailureThatWasCaughtIsToldOnlyIfTheEngineIsLostByIt() {
+    val guard = lostGuard().started()
+    guard.failureCaught(IllegalStateException("an old guest cannot say"))
+    assertEquals(emptyList(), told)
+    assertFalse(guard.engineIsLost)
+    repeat(2) { guard.failureCaught(NullPointerException()) }
+    assertTrue(guard.engineIsLost)
+    assertContains(told.single().message.orEmpty(), "as when it needs more memory")
+  }
+
+  @Test
   fun aNullPointerExceptionIsAnOrdinaryFailureWhereTheEngineCleansUp() {
     val exception = NullPointerException()
-    val guard = GuestGuard(GuestLimits(), turns, exceptionsSkipFrames = false)
+    val guard = GuestGuard(GuestLimits(), turns, exceptionsSkipFrames = false, abandoned = abandoned)
     assertSame(exception, guard.failureToTell(exception))
     assertFalse(guard.engineIsLost)
+    assertFalse(abandoned.any)
   }
 
   @Test

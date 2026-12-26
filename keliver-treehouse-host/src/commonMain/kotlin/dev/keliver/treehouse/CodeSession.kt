@@ -17,6 +17,7 @@ package dev.keliver.treehouse
 
 import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.protocol.host.HostProtocol
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +46,13 @@ internal abstract class CodeSession<A : AppService>(
         get() = CoroutineExceptionHandler.Key
 
       override fun handleException(context: CoroutineContext, exception: Throwable) {
-        handleUncaughtException(exception)
+        if (context[ContinuationInterceptor] == dispatchers.zipline) {
+          handleUncaughtException(exception)
+        } else {
+          // The host's own code, as a widget's on the UI thread. Not the guest's guard's to judge, which belongs to the Zipline thread; nor
+          // does it wait for that thread, where the guest may be busy.
+          tellListeners(exception)
+        }
       }
     }
 
@@ -95,12 +102,14 @@ internal abstract class CodeSession<A : AppService>(
   /** Invoked on [TreehouseDispatchers.zipline]. */
   protected abstract fun ziplineStop()
 
-  /** Propagates [exception] to all listeners and cancels this session. */
+  /** Propagates [exception] to all listeners and cancels this session. Invoked on [TreehouseDispatchers.zipline]. */
   fun handleUncaughtException(exception: Throwable) {
     // Null: a consequence of a failure that was told, and that is ending this session.
-    @Suppress("NAME_SHADOWING")
-    val exception = eventPublisher.failureToTell(exception) ?: return
+    tellListeners(eventPublisher.failureToTell(exception) ?: return)
+  }
 
+  /** On any thread. */
+  private fun tellListeners(exception: Throwable) {
     scope.launch(dispatchers.ui) {
       val listenersArray = listeners.toTypedArray() // onUncaughtException mutates.
       for (listener in listenersArray) {

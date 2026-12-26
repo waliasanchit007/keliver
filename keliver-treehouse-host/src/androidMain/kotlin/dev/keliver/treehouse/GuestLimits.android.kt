@@ -15,4 +15,5 @@
  */
 package dev.keliver.treehouse
 
+// Remove once the fork can close such an engine safely (1.28.0-keliver.3).
 internal actual val exceptionsSkipTheEnginesFrames: Boolean get() = false

@@ -51,6 +51,8 @@ private fun workFor(millis: Int) {
  */
 @OptIn(DelicateCoroutinesApi::class)
 internal fun bindLimitsApps(zipline: Zipline) {
+  // Set by a test's host in the new engine: main() runs while this module loads.
+  if (js("typeof globalThis.loopsWhileItLoads !== 'undefined'")) loopForEver()
   val host = zipline.take<RoundTripDriver>("limitsHost")
   fun app(name: String, onFrame: (Int) -> Unit) = zipline.bind<AppService>("limits.$name", FramesApp(onFrame))
 

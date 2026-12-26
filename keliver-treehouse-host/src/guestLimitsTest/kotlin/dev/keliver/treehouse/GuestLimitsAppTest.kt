@@ -13,10 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
+@file:OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class, EngineApi::class)
 
 package dev.keliver.treehouse
 
+import app.cash.zipline.EngineApi
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.LoaderEventListener
@@ -27,7 +28,6 @@ import dev.keliver.bridge.fixture.RoundTripDriver
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -82,42 +82,81 @@ class GuestLimitsAppTest {
   @Test
   fun aGuestThatKeepsGrowingIsEndedOnceAndRetryRunsIt() = runApp("growsAfterItsFirstFrame") {
     assertEquals("frame", next())
-    assertEndedOnce("256 MiB")
-    retry()
-    assertEquals("loaded", next())
-    assertEquals("frame", next())
+    assertEndedOnce("256 MiB", NO_MESSAGE)
+    assertRetryRunsItUnlessAnEngineIsLeft()
   }
 
   @Test
   fun aTimerThatKeepsGrowingIsEndedOnce() = runApp("growsInATimer") {
-    assertEndedOnce("256 MiB")
+    assertEndedOnce("256 MiB", NO_MESSAGE)
   }
 
   @Test
   fun anAnswerThatNeedsMoreMemoryThanTheLimitCostsTheApp() = runApp("parsesALargeAnswer") {
-    assertEndedOnce("256 MiB")
+    assertEndedOnce("256 MiB", NO_MESSAGE)
   }
 
   @Test
   fun answersThatFillTheMemoryCostTheApp() = runApp("keepsLargeAnswers") {
-    assertEndedOnce("256 MiB")
+    assertEndedOnce("256 MiB", NO_MESSAGE)
   }
 
   @Test
   fun aCallToTheHostWithNoMemoryLeftDoesNotEndTheProcess() = runApp("callsTheHostWithNoMemoryLeft") {
     // The JVM's engine tells the guest, which goes on. On iOS the call is the end of the guest, and only of the guest.
     if (exceptionsSkipTheEnginesFrames) {
-      assertEndedOnce("256 MiB")
-      retry()
-      assertEquals("loaded", next())
-      assertEquals("frame", next())
+      // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+      assertEndedOnce("256 MiB", NO_MESSAGE)
+      assertTrue(abandoned.any)
+      assertRetryRunsItUnlessAnEngineIsLeft()
     } else {
       withTimeoutOrNull(15_000) { Answers.survived.receive() } ?: error("the guest did not go on")
     }
   }
 
+  @Test
+  fun aGuestThatStopsAnsweringWhileItLoadsIsALoadThatFailed() = runApp("wellBehaved", turnLimitMillis = 1_000, loopsWhileItLoads = true, loads = false) {
+    assertEquals("load failed the screen's code did not answer for 1 s, and was ended", nextButUnloaded())
+  }
+
+  @Test
+  fun anotherAppGoesOnWhileAGuestDoesNotAnswer() = runApp("loopsAfterItsFirstFrame", turnLimitMillis = 8_000) {
+    assertEquals("frame", next())
+    runApp("wellBehaved") { repeat(5) { assertEquals("frame", next()) } }
+    assertTrue(nothingWasTold(), "the first guest was still in its second frame")
+    assertEndedOnce("the screen's code did not answer for 8 s")
+  }
+
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  @Test
+  fun onceAnEngineWasLeftNoMoreCodeIsLoaded() {
+    val abandoned = AbandonedEngines().apply { any = true }
+    // Twice: the hosts' Try again after a load that failed is a new app.
+    repeat(2) {
+      runApp("wellBehaved", loads = false, abandoned = abandoned) {
+        assertEquals("load failed ${AbandonedEngines.REFUSAL}", next())
+        assertNothingMoreIsTold()
+      }
+    }
+  }
+
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  @Test
+  fun anEngineLeftWhileAnotherAppLoadsStopsThatLoadBeforeItsCodeRuns() {
+    val abandoned = AbandonedEngines()
+    runApp("wellBehaved", loads = false, abandoned = abandoned, onManifestDownload = { abandoned.any = true }) {
+      assertEquals("load failed ${AbandonedEngines.REFUSAL}", next())
+      assertNothingMoreIsTold()
+    }
+  }
+
   /** What the app told its host, in order. */
-  private class RunningApp(private val told: Channel<String>, private val onUi: suspend (() -> Unit) -> Unit, private val app: TreehouseApp<*>) {
+  private class RunningApp(
+    private val told: Channel<String>,
+    private val onUi: suspend (() -> Unit) -> Unit,
+    private val app: TreehouseApp<*>,
+    val abandoned: AbandonedEngines,
+  ) {
     suspend fun next(): String = withTimeoutOrNull(15_000) { told.receive() } ?: error("nothing more was told")
 
     /**
@@ -130,21 +169,49 @@ class GuestLimitsAppTest {
       next
     } ?: error("the guest was not ended")
 
-    /** One failure that says [reason], then the end of the code; whatever the guest did in between, and nothing after it. */
-    suspend fun assertEndedOnce(reason: String) {
+    /** Zipline closes a Zipline whose code did not load before it says so. */
+    suspend fun nextButUnloaded(): String {
+      val next = next()
+      return if (next == "unloaded") next() else next
+    }
+
+    /** One failure that says one of [reasons], then the end of the code; whatever the guest did in between, and nothing after it. */
+    suspend fun assertEndedOnce(vararg reasons: String) {
       val failure = nextButFrames()
       assertTrue(failure.startsWith("failed "), failure)
-      assertContains(failure, reason)
+      assertTrue(reasons.any { it in failure }, failure)
       assertEquals("unloaded", nextButFrames())
+      assertNothingMoreIsTold()
+    }
+
+    suspend fun assertNothingMoreIsTold() {
       delay(200)
       assertEquals(null, told.tryReceive().getOrNull())
     }
 
+    fun nothingWasTold() = told.isEmpty
+
     suspend fun retry() = onUi { app.restart() }
+
+    suspend fun assertRetryRunsItUnlessAnEngineIsLeft() {
+      retry()
+      // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+      if (abandoned.any) return assertEquals("load failed ${AbandonedEngines.REFUSAL}", next())
+      assertEquals("loaded", next())
+      assertEquals("frame", next())
+    }
   }
 
-  /** Runs the guest's app [guestApp] until it has loaded, then [block]. A null limit is the one a host has that sets none. */
-  private fun runApp(guestApp: String, turnLimitMillis: Long? = null, block: suspend RunningApp.() -> Unit) = runBlocking<Unit> {
+  /** Runs the guest's app [guestApp] until it has loaded if it [loads], then [block]. A null limit is the one a host has that sets none. */
+  private fun runApp(
+    guestApp: String,
+    turnLimitMillis: Long? = null,
+    loads: Boolean = true,
+    loopsWhileItLoads: Boolean = false,
+    abandoned: AbandonedEngines = AbandonedEngines(),
+    onManifestDownload: () -> Unit = {},
+    block: suspend RunningApp.() -> Unit,
+  ) = runBlocking<Unit> {
     val told = Channel<String>(Channel.UNLIMITED)
     val ui = newSingleThreadContext("ui")
     val thread = newZiplineThread()
@@ -163,8 +230,10 @@ class GuestLimitsAppTest {
           }
       },
       httpClient = object : ZiplineHttpClient() {
-        override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString =
-          FileSystem.SYSTEM.read(fixtureGuestDir() / url.substringAfterLast('/')) { readByteString() }
+        override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+          if (url.endsWith("manifest.zipline.json")) onManifestDownload()
+          return FileSystem.SYSTEM.read(fixtureGuestDir() / url.substringAfterLast('/')) { readByteString() }
+        }
       },
       frameClockFactory = object : FrameClock.Factory {
         override fun create(scope: CoroutineScope, dispatchers: TreehouseDispatchers) = object : FrameClock {
@@ -191,6 +260,7 @@ class GuestLimitsAppTest {
       stateStore = MemoryStateStore(),
       leakDetector = LeakDetector.none(),
       hostProtocolFactory = KeliverComposeHostProtocol.Factory,
+      abandonedEngines = abandoned,
     )
     val spec = object : TreehouseApp.Spec<AppService>() {
       override val name = "fixture-guest"
@@ -205,12 +275,16 @@ class GuestLimitsAppTest {
       override fun create(zipline: Zipline): AppService = zipline.take("limits.$guestApp")
     }
     val listener = object : EventListener() {
+      override fun ziplineCreated(zipline: Zipline) {
+        if (loopsWhileItLoads) zipline.quickJs.evaluate("globalThis.loopsWhileItLoads = true")
+      }
+
       override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {
         told.trySend("loaded")
       }
 
       override fun codeLoadFailed(exception: Exception, startValue: Any?) {
-        told.trySend("load failed $exception")
+        told.trySend("load failed ${exception.message}")
       }
 
       override fun uncaughtException(exception: Throwable) {
@@ -230,8 +304,8 @@ class GuestLimitsAppTest {
     val app = factory.create(appScope, spec, listeners)
     try {
       withContext(ui) { app.start() }
-      val running = RunningApp(told, onUi = { withContext(ui) { it() } }, app = app)
-      assertEquals("loaded", running.next())
+      val running = RunningApp(told, onUi = { withContext(ui) { it() } }, app = app, abandoned = abandoned)
+      if (loads) assertEquals("loaded", running.next())
       running.block()
     } finally {
       withContext(ui) { app.close() }
@@ -243,6 +317,11 @@ class GuestLimitsAppTest {
       thread.close()
       ui.close()
     }
+  }
+
+  private companion object {
+    /** With no memory left the engine often cannot make its error's message: then nothing says that it was the memory. */
+    const val NO_MESSAGE = "the engine gave no message"
   }
 
   /** The host's side: 10 MiB of JSON, small objects only, and never before the guest's call has suspended. */

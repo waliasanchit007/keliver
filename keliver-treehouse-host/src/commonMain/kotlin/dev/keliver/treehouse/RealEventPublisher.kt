@@ -166,6 +166,9 @@ internal class RealEventPublisher(
       manifestUrl: String?,
       manifest: ZiplineManifest,
     ) {
+      // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+      // Before the engine is made: the load fails with this, and none of the bundle's code has run.
+      guard.refuseIfAnEngineIsLeft()
       listener!!.manifestReady(manifest)
     }
 
@@ -264,6 +267,10 @@ internal class RealEventPublisher(
 
   override fun failureToTell(exception: Throwable): Throwable? = guard.failureToTell(exception)
 
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  override fun failureCaught(exception: Throwable) = guard.failureCaught(exception)
+
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
   override val engineIsLost: Boolean get() = guard.engineIsLost
 
   override fun onSessionStart(tell: (Throwable) -> Unit) = guard.start(tell)

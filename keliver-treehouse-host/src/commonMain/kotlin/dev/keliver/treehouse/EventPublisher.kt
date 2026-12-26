@@ -35,6 +35,11 @@ internal interface EventPublisher {
   /** What [exception] is told as: another one if a limit ended the guest, null if it only follows from a failure that was told. */
   fun failureToTell(exception: Throwable): Throwable? = exception
 
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  /** A call into the guest failed with [exception], and its caller goes on without the answer. On the Zipline dispatcher. */
+  fun failureCaught(exception: Throwable) {}
+
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
   /** The guest's engine may not be closed: see [GuestGuard.engineIsLost]. */
   val engineIsLost: Boolean get() = false
 
