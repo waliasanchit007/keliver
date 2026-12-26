@@ -682,6 +682,14 @@ It ships in the tools bundle from **0.3.8** on, as `$KP/keliver-publish`
   directories. Publishing into an empty directory would start again at v1, and
   uploading the result would overwrite the v1 hosts already load. Without an
   `index.json`, `keliver-publish` refuses.
+- **The index is checked against the bundles it names.** `index.json` is not
+  signed, but the next bundle's sequence is, and hosts never go back below one
+  they have run. So the next sequence is one past the highest *signed* sequence
+  among the `v<N>/` you downloaded. An index that says more is refused (exit 4,
+  before the build), with the entry to repair: restore `index.json` from your
+  last publish, or set the entry back to the number the message gives, upload
+  it, and publish again. The check needs the newest bundle's manifest (1 MiB at
+  most), which the download above already has.
 - **`--init` only for the very first publish, run once by hand.** Never let CI
   add it, for instance because a download failed: that is exactly the case it
   exists to stop. A restarted sequence would also sit below every host's
@@ -707,7 +715,10 @@ capabilities, widget version and constraints, and its channel (or takes
 `--channel`), and records `"republishOf": 3`. Upload it like any other publish. It refuses a version
 the index has no entry for, an entry hosts would read differently once
 rewritten (a missing capabilities list, say), a `v<N>/` that is not what the
-index names, and a bundle that does not verify against your key. A signing block from before
+index names, a bundle that does not verify against your key, and one whose signed
+sequence is not its entry's (`--promote` checks that too). A bundle from before
+signed sequences (a signing block from tools 0.3.7 or earlier) can be neither
+republished nor promoted: publish the commit it was built from as a new build. A signing block from before
 republishing has no `keliverResign`: run `keliver-new-publish-target.sh` to
 replace it.
 

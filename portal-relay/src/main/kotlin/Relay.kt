@@ -415,11 +415,7 @@ private fun keyProblem(protection: KeyProtection? = keyProtection(keysDir)): Str
 // ---------------------------------------------------------------------------
 // P4 publish pipeline
 
-private fun nextBundleVersion(): Int = (newestBundleVersion() ?: 0) + 1
-
-private fun newestBundleVersion(): Int? =
-  bundlesDir.listFiles { f -> f.isDirectory && f.name.startsWith("v") }
-    ?.mapNotNull { it.name.removePrefix("v").toIntOrNull() }?.maxOrNull()
+private fun newestBundleVersion(): Int? = newestStoredVersion(bundlesDir)
 
 /** Live device updates: `GET /bundles/events` (BundleEvents.kt), announced after each stored bundle. */
 private val bundleEvents by lazy { BundleEvents(::newestBundleVersion) }
@@ -467,7 +463,11 @@ private fun publish(): Pair<Boolean, String> {
 
   // W4: the bundle is signed for the version it will be stored as. The relay
   // numbers its bundles in publish order, so its sequence is the version.
-  val version = nextBundleVersion()
+  val version = try {
+    nextStoredVersion(bundlesDir)
+  } catch (e: PublishRefused) {
+    return false to log.appendLine("publish REFUSED: ${e.message}. Nothing was compiled or signed.").toString()
+  }
   val gradlew = File(repoDir, "gradlew").absolutePath
   fun build(): Pair<Int, String> {
     // Signed for stable, the one channel the relay's index offers.

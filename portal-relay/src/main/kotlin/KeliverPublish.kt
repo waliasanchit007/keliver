@@ -222,9 +222,9 @@ object KeliverPublish {
     // metadata; publishStatic checks it again under the lock.
     val sequence = try {
       val bundlesDir = File(out, "bundles")
-      nextSequence(readIndex(bundlesDir), bundlesDir) // an absent index reads as empty
+      nextSequence(readIndex(bundlesDir), bundlesDir, publicKeyHex, acceptKeyChange) // an absent index reads as empty
     } catch (e: PublishRefused) {
-      return refuse(e.message.orEmpty())
+      return refuse(e.message.orEmpty(), e.aboutSigning)
     }
 
     // NF2: the bundle, then one more per engine in engineTargets, all for this one release.
