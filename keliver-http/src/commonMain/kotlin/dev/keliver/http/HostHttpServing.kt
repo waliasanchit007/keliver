@@ -119,8 +119,8 @@ internal fun HttpRequest.bodyOver(limit: Int): String? {
 
 /**
  * As [bodyOver], for a guest: encoding a text only to measure it holds its screen, for a second at 10 MiB on a fast Mac. So
- * a text is refused here when its length alone is over the limit (a character is a byte at least), and one that only its
- * characters of more than a byte take over it is refused by the host, with the same kind.
+ * a text is refused here when its length alone is over the limit (each UTF-16 unit is a byte at least), and one that only its
+ * characters of more than a byte take over it is refused by the host, with the same kind. A host before 0.5.0 sends it.
  */
 internal fun HttpRequest.bodySurelyOver(limit: Int): String? {
   val text = body ?: return bodyOver(limit)

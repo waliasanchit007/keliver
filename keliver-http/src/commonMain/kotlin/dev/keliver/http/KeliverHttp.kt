@@ -47,7 +47,8 @@ import kotlinx.serialization.json.Json
  *
  * These need a host from 0.5.0 on. On an older one the call throws
  * [HostHttpFailed] and nothing is sent, so nothing is lost silently;
- * so does a body over [HOST_HTTP_MAX_BODY_BYTES].
+ * so does a body over [HOST_HTTP_MAX_BODY_BYTES]. (One exception: a host before
+ * 0.5.0 sends a text that has fewer characters than that, but more bytes.)
  *
  * A request that got no answer (no network, too slow, refused by the host)
  * throws [HostHttpFailed], whose `kind` says why. After `Offline` or `Timeout`
