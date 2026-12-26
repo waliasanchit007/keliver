@@ -52,6 +52,8 @@ adb -s "$SERIAL" shell wm dismiss-keyguard >/dev/null 2>&1
   echo "device: $SERIAL, $(adb -s "$SERIAL" shell getprop ro.product.model | tr -d '\r'), api $(adb -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
   echo "abi: $(adb -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')"
   echo "size: $(adb -s "$SERIAL" shell wm size | tr -d '\r' | tail -1), density: $(adb -s "$SERIAL" shell wm density | tr -d '\r' | tail -1)"
+  # The machine under the emulator: its software renderer rounds by it (docs/REFERENCE_APP.md, "Two machines").
+  if [ -r /proc/cpuinfo ]; then echo "processor: $(sed -n 's/^model name[^:]*: *//p' /proc/cpuinfo | sed -n 1p)"; fi
 } | tee "$EV/android-device.txt"
 
 ADDITIONAL=keliver-compose-core-composeui/build/outputs/connected_android_test_additional_output
