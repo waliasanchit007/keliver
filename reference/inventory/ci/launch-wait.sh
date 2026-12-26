@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by ci/ios.sh: how long a launch of the host is watched before its screenshot, its
+# Sourced by ci/ios.sh (and ci/device.sh, for relay_warm below): how long a launch of the host is watched before its screenshot, its
 # console and its end. It was a fixed 30 s for every launch, about 30 launches on the
 # local-maven leg and more than 45 on the central one, when most are done in 3 to 5 s.
 # 30 s is still the limit; what ends the wait earlier is the console:
@@ -44,4 +44,31 @@ wait_settled(){
     sleep 1
   done
   printf '%s\t%s\t%s\n' "$label" "$((SECONDS - t0))" "$limit" >> "${EV:-/tmp}/launch-waits.tsv"
+}
+
+# relay_warm <index url> [<limit, 120 s>]: asks the relay for its index until it answers
+# quickly (200, or 404 from a relay without one, in under RELAY_QUICK seconds) twice in a row.
+# For before a host's first launch: the host gives its lookup 10 s at most (Android: 5 s to
+# connect), and one answer in time is not enough (hosted run 51776134752: one in 4 s, then none
+# within 10 s). Prints one line; 1 when the limit is up first, and the caller goes on.
+RELAY_QUICK=3
+relay_warm(){
+  local url="$1" limit="${2:-120}" t0=$SECONDS quick=0 n=0 first="" got left
+  while left=$((limit - (SECONDS - t0))); [ "$left" -gt 0 ]; do
+    [ "$left" -gt 60 ] && left=60
+    got="$(curl -s -m "$left" -o /dev/null -w '%{http_code} %{time_total}' "$url")"
+    n=$((n + 1)); [ -n "$first" ] || first="HTTP ${got% *} in ${got#* } s"
+    if awk -v g="$got" -v q="$RELAY_QUICK" 'BEGIN { split(g, a, " "); exit !((a[1] == 200 || a[1] == 404) && a[2] + 0 < q) }'; then
+      quick=$((quick + 1))
+    else
+      quick=0
+    fi
+    if [ "$quick" -ge 2 ]; then
+      echo "    the relay's index answered quickly twice in a row after $((SECONDS - t0)) s ($n requests; the first: $first)"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "    the relay's index did NOT answer quickly twice in a row in $limit s ($n requests; the first: $first); going on"
+  return 1
 }
