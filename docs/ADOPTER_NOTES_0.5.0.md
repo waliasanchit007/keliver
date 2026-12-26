@@ -116,8 +116,9 @@ that the key exists, and commit the **public** key file the scaffolder copies.
    for another. A screen already open at a change of user is yours to clear. So are the guest's own SQL tables and
    `KeliverStorage`, which `session(id)` does not separate: clear them at sign-out, or key them by person.
 5. **Before each store release, set the lowest bundle that build runs:** `keliver.minSequence` (Android) and `MIN_SEQUENCE`
-   (iOS), to the newest sequence you have published to everyone. It is 0, no minimum, until you set it: a new install then
-   runs any old bundle your key signed ([`DEVICE_HOST.md`](DEVICE_HOST.md), "The build's minimum").
+   (iOS), to the newest sequence you have published to everyone. It is 1 until you set it: a new install then
+   runs any older bundle your key signed with a sequence. At 0 a release build fails
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), "The build's minimum").
 6. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
    ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 4). Your app must build with the versions of section 1; `--embed` warns
    when it reads an Android Gradle Plugin older than 9.1.1, the lowest that Android supports for compileSdk 37.

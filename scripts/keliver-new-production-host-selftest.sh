@@ -1064,7 +1064,31 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && ! grep -q 'enableOnBackInvokedCallback' "$APP/host-android/src/main/AndroidManifest.xml" \
     && ok "predictive back: the host of an app on $v opts in on Android 14 and 15; the 0.4 host's manifest is as it was" \
     || bad "predictive back: the manifest of an app on $v, or of the 0.4 app"
+  # The lowest sequence starts at 1 on this line, and a release build at 0 needs the opt-out; the 0.4 host is as it was.
+  grep -qx 'keliver.minSequence=1' "$APPF/host-android/gradle.properties" && grep -qx 'keliver.allowAnySequence=' "$APPF/host-android/gradle.properties" \
+    && grep -q "if (!lowest && anySequence != 'true') {" "$APPF/host-android/build.gradle" \
+    && ! grep -rq 'allowAnySequence' "$APP/host-android/build.gradle" "$APP/host-android/gradle.properties" \
+    && ok "lowest sequence: the host of an app on $v starts at 1 and its release build refuses 0 without keliver.allowAnySequence" \
+    || bad "lowest sequence: the generated host of an app on $v"
 done
+# The same, by Gradle: the host's own check block, in a build with nothing else in it (no Android SDK needed).
+SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
+{ grep '^def minSequence = ' "$APPF/host-android/build.gradle"
+  sed -n "/^def sayMinSequence = /,/^}/p" "$APPF/host-android/build.gradle"; } > "$SEQ/build.gradle"
+say_sequence() { ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence "$@" ) > "$DISP/say-sequence.log" 2>&1; }
+if [ "$BUILD" = 1 ]; then
+  say_sequence -Pkeliver.minSequence=1; one=$?; grep -q 'warning: keliver.minSequence is still 1' "$DISP/say-sequence.log" || one=warning
+  say_sequence -Pkeliver.minSequence=42; more=$?; ! grep -q 'warning:' "$DISP/say-sequence.log" || more=warning
+  refused=0
+  for value in 0 ''; do
+    say_sequence "-Pkeliver.minSequence=$value" || { grep -q 'Write keliver.minSequence=1' "$DISP/say-sequence.log" && refused=$((refused+1)); }
+  done
+  say_sequence -Pkeliver.minSequence=0 -Pkeliver.allowAnySequence=true; any=$?; grep -q 'warning: keliver.minSequence is 0' "$DISP/say-sequence.log" || any=warning
+  say_sequence -Pkeliver.minSequence=0 -Pkeliver.allowAnySequence=yes; odd=$?; grep -q 'keliver.allowAnySequence must be true, false or empty' "$DISP/say-sequence.log" || odd=message
+  [ "$one $more $refused $any $odd" = "0 0 2 0 1" ] \
+    && ok "lowest sequence, run: 1 builds and warns, 42 builds, 0 and empty fail, 0 with keliver.allowAnySequence=true builds and warns" \
+    || bad "lowest sequence, run: 1: $one, 42: $more, refused $refused of 2, opt-out: $any, a value of yes: $odd"
+fi
 # MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
 APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$DISP/fork-0-5-0/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
@@ -1413,6 +1437,12 @@ LF="$EXF/keliver-host/build.gradle"
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$LF" \
   && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.1+, keliver-image and OkHttp 5.5.1" \
   || bad "0.5 line: --embed's toolchain: $(grep -hE "kotlin.android|Kotlin:|compileSdk" "$LF" | tr -s ' ' | tr '\n' '|') $(printf '%s' "$out" | grep note: | head -1)"
+# The lowest sequence, embedded: 1 in keliver.properties, and a release build refuses 0 without the opt-out.
+grep -qx 'keliver.minSequence=1' "$EXF/keliver-host/keliver.properties" && grep -qx 'keliver.allowAnySequence=' "$EXF/keliver-host/keliver.properties" \
+  && grep -q "  def anySequence = setting('keliver.allowAnySequence', '')" "$LF" && grep -q "if (!lowest && anySequence != 'true') {" "$LF" \
+  && grep -q 'keliver-host/keliver.properties = your newest published sequence (bundles/index.json); it is 1 now' <<< "$out" \
+  && ok "lowest sequence: an --embed host on 0.5.0 starts at 1 and its release build refuses 0 without keliver.allowAnySequence" \
+  || bad "lowest sequence: the --embed host on 0.5.0"
 # review-340: an existing app that pins the fork's plugin at another version than the library gets is warned, and left as it is.
 EXS="$DISP/existing-stale-pin"; mkdir -p "$EXS/app"
 printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'\n" > "$EXS/settings.gradle"

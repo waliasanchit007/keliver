@@ -351,10 +351,19 @@ PY
 # Edge to edge (the 0.5 line, as its Android host's own MainActivity marks it): no safe-area padding at the root, with
 # HostConfig.kt's PAD_ROOT bringing it back, and the host's own screens keeping clear of the bars. The 0.4 line's output is unchanged.
 LINE_HOST_CONFIG=""; ROOT_SAFE_AREA="true"; HOST_SCREEN_ALWAYS=""
+# The lowest sequence starts at 1 on the 0.5 line, so a bundle with no signed sequence is refused from the first release, and a
+# release framework at 0 fails unless ALLOW_ANY_SEQUENCE says so (as keliver.allowAnySequence on Android). 0.4 keeps 0 and its warning.
+MIN_SEQUENCE=0; LINE_SEQUENCE_CHECK=""; LINE_SEQUENCE_NOTE=""
+AT_NONE="at 0 a new install runs any bundle your key ever signed"
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_HOST_CONFIG=$'\n\n// The screen is edge to edge: the screens handle the window insets (docs/DEVICE_HOST.md, "Edge to edge").\n// true pads the whole screen to the safe area instead, for an app whose screens do not handle them.\ninternal const val PAD_ROOT: Boolean = false\n\n// The host\'s own screens (loading, unavailable) keep clear of the bars either way.\ninternal const val HOST_SCREENS_KEEP_CLEAR: Boolean = true'
   ROOT_SAFE_AREA="PAD_ROOT"
   HOST_SCREEN_ALWAYS=" || HOST_SCREENS_KEEP_CLEAR"
+  MIN_SEQUENCE=1
+  LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// true: a release build may have MIN_SEQUENCE 0 and run any bundle your key signed, one with no signed\n// sequence too. false (the default): the build refuses 0.\ninternal const val ALLOW_ANY_SEQUENCE: Boolean = false'
+  LINE_SEQUENCE_CHECK=$'\n    def anySequence = (hostConfig.text =~ /const val ALLOW_ANY_SEQUENCE: Boolean = true(?![A-Za-z0-9_])/).find()\n    if (!lowest && !anySequence) {\n      throw new GradleException(\'HostConfig.kt: MIN_SEQUENCE is 0, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write `internal const val MIN_SEQUENCE: Long = 1L` before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, write `internal const val ALLOW_ANY_SEQUENCE: Boolean = true`.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: MIN_SEQUENCE is still 1 (HostConfig.kt), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }'
+  LINE_SEQUENCE_NOTE=$'\n// It starts at 1: a bundle with no signed sequence is refused. At 0 a release\n// build fails, unless ALLOW_ANY_SEQUENCE (below) is true.'
+  AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
 fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
@@ -362,10 +371,12 @@ subst() { # <src> <dst>
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$KEY_HEX" "$PRODUCT_NAME" \
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" \
-    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" <<'PY'
+    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" \
+    "$MIN_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
-    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed = sys.argv[1:30]
+    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed, \
+    min_sequence, sequence_check, sequence_note = sys.argv[1:33]
 s = open(src, encoding='utf-8').read()
 # The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
 # placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
@@ -387,6 +398,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'PRODUCT_NAME': product, 'PKG_PATH': pkgpath, 'CHANNEL': channel,
              'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
              'LINE_HOST_CONFIG': host_config, 'ROOT_SAFE_AREA': root_safe_area, 'HOST_SCREEN_ALWAYS': host_screen,
+             'MIN_SEQUENCE': min_sequence, 'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
     s = s.replace('@@' + k + '@@', v)
@@ -606,7 +618,7 @@ if $EMBED; then
   echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
   echo "  add $MODULE/KeliverScreen.swift to your target; then KeliverScreen() in any SwiftUI view"
   [ -n "$ATS_BLOCK" ] && echo "  an http:// server needs an App Transport Security exception in YOUR Info.plist (development only)"
-  echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
+  echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); $AT_NONE"
   exit 0
 fi
 
@@ -627,4 +639,4 @@ echo "  xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphone
 echo "    -configuration Debug CODE_SIGNING_ALLOWED=NO build      (or open it in Xcode)"
 echo "  a release build needs https:// servers, and a device build your team and signing"
 echo "  (host-ios/Configuration/Config.xcconfig)."
-echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
+echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); $AT_NONE"

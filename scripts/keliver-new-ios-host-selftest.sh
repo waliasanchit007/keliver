@@ -994,6 +994,28 @@ grep -qx 'internal const val PAD_ROOT: Boolean = false' "$IH/HostConfig.kt" \
   && grep -q 'if (safeArea || HOST_SCREENS_KEEP_CLEAR)' "$IH/MainViewController.kt" \
   && ok "edge to edge: an app on 0.5.0 gets an iOS host with no root padding, the PAD_ROOT switch and padded host screens" \
   || bad "edge to edge: the generated iOS host of an app on 0.5.0"
+# The lowest sequence starts at 1 on this line, and a release framework at 0 needs the opt-out; the 0.4 host is as it was.
+grep -qx 'internal const val MIN_SEQUENCE: Long = 1L' "$IH/HostConfig.kt" && grep -qx 'internal const val ALLOW_ANY_SEQUENCE: Boolean = false' "$IH/HostConfig.kt" \
+  && grep -q "if (!lowest && !anySequence) {" "$HF" && ! grep -rq 'ALLOW_ANY_SEQUENCE' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
+  && ok "lowest sequence: the iOS host of an app on 0.5.0 starts at 1 and its release framework refuses 0 without ALLOW_ANY_SEQUENCE" \
+  || bad "lowest sequence: the generated iOS host of an app on 0.5.0"
+if [ "$BUILD" = 1 ]; then
+  # By Gradle: the host's own check block, in a build with nothing else in it.
+  SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
+  { echo "def hostConfig = file('HostConfig.kt')"; echo "def checkHostConfig = tasks.register('checkHostConfig')"
+    sed -n "/^def sayMinSequence = /,/^}/p" "$HF"; } > "$SEQ/build.gradle"
+  say_sequence() { # <minimum> <any>
+    sed -e "s/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = $1L/" -e "s/ ALLOW_ANY_SEQUENCE: Boolean = false/ ALLOW_ANY_SEQUENCE: Boolean = $2/" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+    ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
+  }
+  say_sequence 1 false; one=$?; grep -q 'warning: MIN_SEQUENCE is still 1' "$DISP/say-sequence.log" || one=warning
+  say_sequence 42 false; more=$?; ! grep -q 'warning:' "$DISP/say-sequence.log" || more=warning
+  say_sequence 0 false; none=$?; grep -q 'Write `internal const val MIN_SEQUENCE: Long = 1L`' "$DISP/say-sequence.log" || none=message
+  say_sequence 0 true; any=$?; grep -q 'warning: MIN_SEQUENCE is 0' "$DISP/say-sequence.log" || any=warning
+  [ "$one $more $none $any" = "0 0 1 0" ] \
+    && ok "lowest sequence, run: 1 builds and warns, 42 builds, 0 fails, 0 with ALLOW_ANY_SEQUENCE builds and warns" \
+    || bad "lowest sequence, run: 1: $one, 42: $more, 0: $none, opt-out: $any"
+fi
 APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"

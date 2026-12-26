@@ -760,17 +760,26 @@ runs at all: `keliver.minSequence` (Android, `gradle.properties` or
 `keliver.properties`; `KeliverConfig.minSequence` in code) and `MIN_SEQUENCE`
 (iOS, `HostConfig.kt`). **Set it before each store release**, to the newest
 sequence every host may take (`bundles/index.json`: an entry on `stable` with no
-rollout). It is 0, no minimum, until you do. It holds everywhere, crash
+rollout). It holds everywhere, crash
 rollback's own copy included; an app updated past what it has cached starts from
 the network. It is refused as `rollback refused: …` and reported as `below-floor`.
 A minimum above every published sequence shows no bundle, so never set one ahead.
-Every non-debug build prints the sequence it runs bundles from and warns at 0,
+Every non-debug build prints the sequence it runs bundles from,
 and a misspelled `keliver.minSequence` fails the build.
 A debug build has no minimum (a development relay numbers its bundles from 1), so
 try yours in a release build.
 
-**Not protected:** an install of a build with no minimum whose floor is still 0
-accepts any bundle your key signed.
+A host scaffolded for Keliver 0.5 starts at 1: a bundle with no signed sequence is
+refused from your first release on (`keliver-publish` and the relay's publish always
+sign one). Its non-debug build warns while the minimum is still 1, and **fails** at 0
+or empty, saying what to write. To allow any bundle all the same, for bundles
+with no sequence, or because your code sets `KeliverConfig.minSequence` itself (the build
+cannot see that), write `keliver.allowAnySequence=true` (Android, beside
+`keliver.minSequence`) or `ALLOW_ANY_SEQUENCE = true` (iOS, `HostConfig.kt`); the
+build then only warns. A host for Keliver 0.4 starts at 0, no minimum, and warns.
+
+**Not protected:** at 1, a new install runs any bundle your key signed with a sequence;
+with no minimum, any bundle your key signed.
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest

@@ -225,10 +225,10 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
 }
 // Every such build says which bundles it runs: a minimum of 0 is never silent, nor what one too high does.
 def sayMinSequence = tasks.register('sayMinSequence') {
-  def lowest = (minSequence ?: '0').toLong()
+  def lowest = (minSequence ?: '0').toLong()@@LINE_ANY_SEQUENCE@@
   doLast {
     logger.lifecycle("keliver: this build runs bundles from sequence $lowest" +
-      (lowest ? "; a new install shows no bundle until one at $lowest or above is published (bundles/index.json names the newest)" : ''))
+      (lowest ? "; a new install shows no bundle until one at $lowest or above is published (bundles/index.json names the newest)" : ''))@@LINE_SEQUENCE_CHECK@@
     if (!lowest) {
       logger.warn('keliver: warning: keliver.minSequence is 0 (gradle.properties), so a new install runs any bundle your key ever signed, ' +
         'one with a bug you have fixed since among them. For a store release, set it to the newest sequence you have published to every host (bundles/index.json).')

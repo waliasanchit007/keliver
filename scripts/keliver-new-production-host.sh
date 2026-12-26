@@ -712,6 +712,22 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   HOST_SCREEN_IMPORT=$'\nimport androidx.compose.foundation.layout.safeDrawingPadding'
   HOST_SCREEN_PAD=".safeDrawingPadding()"
 fi
+# The lowest sequence (the 0.5 line, marked in the same way): it starts at 1, so a bundle with no signed sequence is refused from the
+# first release, and a non-debug build at 0 fails unless keliver.allowAnySequence says so. The 0.4 line keeps 0 and its warning.
+MIN_SEQUENCE=""; LINE_ANY_SEQUENCE=""; LINE_SEQUENCE_CHECK=""; LINE_SEQUENCE_NOTE=""
+AT_NONE="at 0 a new install runs any bundle your key ever signed"
+if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
+  MIN_SEQUENCE=1
+  if $EMBED; then
+    SEQUENCE_FILE=keliver.properties; ANY_SEQUENCE="setting('keliver.allowAnySequence', '')"
+  else
+    SEQUENCE_FILE=gradle.properties; ANY_SEQUENCE="providers.gradleProperty('keliver.allowAnySequence').getOrElse('').trim()"
+  fi
+  LINE_ANY_SEQUENCE=$'\n  def anySequence = '"$ANY_SEQUENCE"
+  LINE_SEQUENCE_CHECK=$'\n    if (!(anySequence in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.allowAnySequence must be true, false or empty (got \'$anySequence\').")\n    }\n    if (!lowest && anySequence != \'true\') {\n      throw new GradleException(\'keliver.minSequence is 0 or empty, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write keliver.minSequence=1 in '"$SEQUENCE_FILE"$' before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, or sets KeliverConfig.minSequence in code, write keliver.allowAnySequence=true.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: keliver.minSequence is still 1 ('"$SEQUENCE_FILE"$'), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }'
+  LINE_SEQUENCE_NOTE=$'\n# It starts at 1: a bundle with no signed sequence is refused. At 0 or empty a\n# release build fails, unless keliver.allowAnySequence=true says that any bundle\n# your key signed may run.\nkeliver.allowAnySequence='
+  AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
+fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
@@ -719,11 +735,13 @@ subst() { # <src> <dst>
     "$DEBUG_LINK_SCHEME" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COMPILE_SDK" "$TOOLCHAIN_TARGET_SDK" "$TOOLCHAIN_JDK" "$KOTLIN_ANDROID_APPLY" "$EMBED_KOTLIN_PLUGIN" \
     "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" \
-    "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" <<'PY'
+    "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" \
+    "$MIN_SEQUENCE" "$LINE_ANY_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
     csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed, \
-    activity_attrs, build_config, line_props, screen_import, screen_pad = sys.argv[1:32]
+    activity_attrs, build_config, line_props, screen_import, screen_pad, \
+    min_sequence, any_sequence, sequence_check, sequence_note = sys.argv[1:36]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -739,7 +757,9 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
              'OKHTTP_VERSION': okhttp, 'COROUTINES_VERSION': coroutines,
              'ACTIVITY_ATTRS': activity_attrs, 'LINE_BUILD_CONFIG': build_config, 'LINE_PROPERTIES': line_props,
-             'HOST_SCREEN_IMPORT': screen_import, 'HOST_SCREEN_PAD': screen_pad}.items():
+             'HOST_SCREEN_IMPORT': screen_import, 'HOST_SCREEN_PAD': screen_pad,
+             'MIN_SEQUENCE': min_sequence, 'LINE_ANY_SEQUENCE': any_sequence,
+             'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
 open(dst, 'w', encoding='utf-8').write(s)
@@ -989,7 +1009,7 @@ if $EMBED; then
   echo "  or a View layout:     $PACKAGE.KeliverView(context).apply { host = keliver }"
   [ -z "$API_BASE_URL" ] || echo "  HostHttp, your client: $PACKAGE.KeliverHost.create(this, $PACKAGE.KeliverConfig.fromBuild(this, requestPolicy = $PACKAGE.RequestPolicy(...), httpClient = yourOkHttpClient))"
   echo "  settings: $MODULE/keliver.properties (or -Pkeliver.bundleServer=...); an http:// server needs YOUR app's cleartext permission in debug"
-  echo "  before each store release: keliver.minSequence in $MODULE/keliver.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
+  echo "  before each store release: keliver.minSequence in $MODULE/keliver.properties = your newest published sequence (bundles/index.json); $AT_NONE"
   exit 0
 fi
 
@@ -1021,5 +1041,5 @@ ac_report
 echo "next:"
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"
-echo "  before each store release: keliver.minSequence in host-android/gradle.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
+echo "  before each store release: keliver.minSequence in host-android/gradle.properties = your newest published sequence (bundles/index.json); $AT_NONE"
 echo "  publish a bundle (the relay's POST /publish), then install and launch the host."
