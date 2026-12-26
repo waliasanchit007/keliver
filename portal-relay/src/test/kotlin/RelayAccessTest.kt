@@ -260,7 +260,7 @@ class RelayAccessTest {
   }
 
   @Test
-  fun aPreflightIsAnsweredOnlyForTheEditorsOrigin()= withServer { port, _ ->
+  fun aPreflightIsAnsweredOnlyForTheEditorsOrigin() = withServer { port, _ ->
     val foreign = raw(
       port,
       "OPTIONS",

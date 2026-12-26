@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 /**
  * The web pages the relay answers: the editor, on `localhost`, `127.0.0.1` or `[::1]`, at
  * - keliver.portal.json's `editorPort` (default: `port` + 19), where `keliver-portal` serves it;
