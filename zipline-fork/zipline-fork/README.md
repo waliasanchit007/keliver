@@ -363,8 +363,9 @@ third release line, beside the libraries and the tools bundle, CLAUDE.md "Releas
 2. Dispatch `zipline-fork.yml` from `main` with that tag, `publish` ticked and the version typed
    out. The `guard` job refuses a run not from `main`, a tag that is not
    `zipline-fork-v<RELEASE_VERSION>` (as `apply.sh` has it at the tag) or not on `main`'s history,
-   a mistyped version or missing secrets (the ones `publish-maven-central.yml` uses), and resolves
-   the tag to its commit once: every later job checks out that commit, so a tag moved during the
+   or a mistyped version, and resolves
+   the tag to its commit once (the secrets, the ones `publish-maven-central.yml` uses, are read only
+   by the `publish` job, in the `maven-central` environment, `docs/MAVEN_CENTRAL_SETUP.md`): every later job checks out that commit, so a tag moved during the
    run is never built. `fork`, `host32` and `jvm-matrix` then check it; `publish` builds it again on a fresh
    runner without the build cache, taking the JNI libraries from `fork`'s directory (`jni-from`:
    the ones `jvm-matrix` ran on every host, not rebuilt), signs it into a directory, checks it

@@ -221,7 +221,7 @@ jobs:
       t2_central: ${{ steps.legs.outputs.t2_central }}
       t2_local: ${{ steps.legs.outputs.t2_local }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: The harness's own cases (no simulator)
@@ -250,8 +250,8 @@ jobs:
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || 'macos-15' }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 17
@@ -267,7 +267,7 @@ jobs:
       - name: Restore the Kotlin/Native toolchain and Gradle downloads
         id: cache
         if: runner.environment == 'github-hosted' && github.event_name != 'workflow_dispatch'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         timeout-minutes: 10
         continue-on-error: true
         with:
@@ -324,7 +324,7 @@ jobs:
       # repository's cache space is shared with ci.yml's).
       - name: Save the Kotlin/Native toolchain and Gradle downloads
         if: runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' && steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         continue-on-error: true
         with:
           path: |
@@ -334,7 +334,7 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Keep the evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ios-host-selftest-evidence-${{ github.run_id }}
           path: ios-evidence/
@@ -379,11 +379,11 @@ jobs:
         env:
           WHY: ${{ needs.legs.outputs.central_why }}
         run: echo "**ios-host (central) was SKIPPED, not passed:** $WHY. By hand - gh workflow run ios-host.yml --ref BRANCH -f libraries=both" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: matrix.skip != 'yes'
         with:
           fetch-depth: 0
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         if: matrix.skip != 'yes'
         with:
           distribution: temurin
@@ -414,7 +414,7 @@ jobs:
       - name: Restore the Kotlin/Native toolchain and Gradle downloads
         id: cache
         if: matrix.skip != 'yes' && runner.environment == 'github-hosted' && github.event_name != 'workflow_dispatch' && matrix.libraries != 'local-maven'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         timeout-minutes: 10
         continue-on-error: true
         with:
@@ -432,7 +432,7 @@ jobs:
       - name: local-maven — restore the 0.5 line's Kotlin/Native toolchain and Gradle downloads
         id: cache-lm
         if: runner.environment == 'github-hosted' && matrix.libraries == 'local-maven'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         timeout-minutes: 10
         continue-on-error: true
         with:
@@ -560,7 +560,7 @@ jobs:
 
       - name: Save the Kotlin/Native toolchain and Gradle downloads
         if: runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' && matrix.libraries != 'local-maven' && steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         continue-on-error: true
         with:
           path: |
@@ -572,7 +572,7 @@ jobs:
       # that is not started by hand).
       - name: local-maven — save the 0.5 line's Kotlin/Native toolchain and Gradle downloads
         if: runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && github.event_name == 'schedule' && matrix.libraries == 'local-maven' && steps.cache-lm.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         continue-on-error: true
         with:
           path: |
@@ -583,7 +583,7 @@ jobs:
 
       - name: Keep the evidence
         if: always() && matrix.skip != 'yes'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ios-host${{ matrix.libraries == 'local-maven' && '-local-maven' || '' }}-evidence-${{ github.run_id }}
           path: ios-evidence/
@@ -606,13 +606,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: The two legs' evidence
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ios-host-evidence-${{ github.run_id }}
           path: legacy
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ios-host-local-maven-evidence-${{ github.run_id }}
           path: ported
@@ -625,7 +625,7 @@ jobs:
             | tee comparison/compare-ios.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the comparison
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ios-host-comparison-${{ github.run_id }}
           path: comparison/

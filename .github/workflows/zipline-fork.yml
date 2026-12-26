@@ -11,7 +11,8 @@
 # Jobs:
 #   guard (publish only, cheapest first): dispatched from main; the tag is
 #     zipline-fork-v<RELEASE_VERSION> as apply.sh has it at the tag, on main's history; the typed
-#     version matches; the secrets exist.
+#     version matches. (The secrets are checked first thing in publish, which alone runs in the
+#     `maven-central` environment.)
 #   fork (every run; the tag's commit when one is given), from a fresh checkout of Zipline at its
 #     pinned commit (first, in seconds, the release checks' unit tests, checks_test.py):
 #     1. `apply.sh all`: clone, the QuickJS 2026 engine and both patches (exactly two), the Mac's
@@ -111,26 +112,13 @@ jobs:
     outputs:
       sha: ${{ steps.tag.outputs.sha }}
     steps:
-      - name: Main, the secrets
-        env:
-          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
-          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      - name: Dispatched from main
         run: |
           if [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "::error::Publish only from main (this is $GITHUB_REF)."; exit 1
           fi
-          missing=""
-          [ -n "$SONATYPE_USERNAME" ] || missing="$missing SONATYPE_USERNAME"
-          [ -n "$SONATYPE_PASSWORD" ] || missing="$missing SONATYPE_PASSWORD"
-          [ -n "$SIGNING_KEY" ] || missing="$missing SIGNING_KEY"
-          [ -n "$SIGNING_PASSWORD" ] || missing="$missing SIGNING_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing secrets:$missing (docs/MAVEN_CENTRAL_SETUP.md)."; exit 1
-          fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
@@ -173,7 +161,7 @@ jobs:
     steps:
       # A publish run: the commit guard resolved the tag to. Otherwise the tag given (or the event's
       # own ref).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.guard.outputs.sha || inputs.tag }}
       - name: The commit this run builds
@@ -185,14 +173,14 @@ jobs:
       - name: Unit tests of the release checks
         run: python3 -I zipline-fork/zipline-fork/checks_test.py -v
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: 'zulu'
           java-version-file: .github/workflows/.java-version
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
       - name: Install the NDK
         run: |
@@ -244,20 +232,20 @@ jobs:
       - name: The JVM tests as a distribution, for every host (apply.sh jvm-test-dist)
         run: scripts/zipline-fork.sh jvm-test-dist "$WORK"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: zipline-fork-jvm-tests
           path: build/zipline-fork/work/zipline/zipline/build/install/jvmTest
           if-no-files-found: error
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: zipline-fork-repo
           path: build/zipline-fork/repo
           if-no-files-found: ignore
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: zipline-fork-test-results
@@ -281,10 +269,10 @@ jobs:
     env:
       WORK: ${{ github.workspace }}/build/zipline-fork/work32
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.guard.outputs.sha || inputs.tag }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Install gcc-multilib
@@ -305,7 +293,7 @@ jobs:
         run: |
           grep -E '^(built |qjs32host: |check-bigint32: )' "$RUNNER_TEMP/host32.log" \
             | sed -e "s|$WORK/||g" -e 's/^/::notice title=host32::/' || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: zipline-fork-host32-results
@@ -333,16 +321,16 @@ jobs:
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.fork.outputs.sha }}
           sparse-checkout: .github/workflows/.java-version
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: 'zulu'
           java-version-file: .github/workflows/.java-version
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: zipline-fork-jvm-tests
       # The distribution's own launchers (review 2 of PR #289, N2): the POSIX script in bash on
@@ -376,6 +364,9 @@ jobs:
       && needs.jvm-matrix.result == 'success' }}
     runs-on: macos-15
     timeout-minutes: 180
+    # The only job that sees the secrets; the owner's required reviewers guard it
+    # (docs/MAVEN_CENTRAL_SETUP.md). Repository-wide secrets still work.
+    environment: maven-central
     env:
       # The same WORK as fork's: the linuxX64 klib's QuickJS bitcode records the build directory,
       # so the native comparison below only holds when both jobs build at one path (measured
@@ -385,7 +376,22 @@ jobs:
       REPO: ${{ github.workspace }}/build/zipline-fork/repo-central
       TESTED: ${{ github.workspace }}/build/zipline-fork/repo-tested
     steps:
-      - uses: actions/checkout@v4
+      - name: The publishing secrets exist
+        env:
+          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$SONATYPE_USERNAME" ] || missing="$missing SONATYPE_USERNAME"
+          [ -n "$SONATYPE_PASSWORD" ] || missing="$missing SONATYPE_PASSWORD"
+          [ -n "$SIGNING_KEY" ] || missing="$missing SIGNING_KEY"
+          [ -n "$SIGNING_PASSWORD" ] || missing="$missing SIGNING_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets:$missing (docs/MAVEN_CENTRAL_SETUP.md)."; exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.guard.outputs.sha }}
       - name: The commit guard resolved the tag to, which fork built and jvm-matrix tested
@@ -397,14 +403,14 @@ jobs:
           if [ -z "$GUARD_SHA" ] || [ "$head" != "$GUARD_SHA" ] || [ "$head" != "$FORK_SHA" ]; then
             echo "::error::checkout $head, guard's $GUARD_SHA, fork's $FORK_SHA: not one commit."; exit 1
           fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: 'zulu'
           java-version-file: .github/workflows/.java-version
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
           cache-disabled: true
 
@@ -417,7 +423,7 @@ jobs:
       # The directory fork built, checked and ran the tests from (jvm-matrix ran its JNI libraries
       # on every host): the release takes its JNI libraries from it instead of rebuilding them, and
       # must match every one of its native libraries before anything is uploaded (review 2, N3).
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: zipline-fork-repo
           path: build/zipline-fork/repo-tested
@@ -437,7 +443,7 @@ jobs:
         run: scripts/zipline-fork.sh release "$WORK" "$REPO" --central "$TESTED"
 
       # The checked, signed directory (kept for 90 days).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: zipline-fork-repo-central-${{ inputs.tag }}
@@ -484,7 +490,7 @@ jobs:
             echo '```'
             echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
         with:
           name: zipline-fork-sha1-${{ inputs.tag }}
@@ -525,7 +531,7 @@ jobs:
               echo "the upload step's log), so nothing should have been uploaded. Check the Portal's Deployments all the same."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ (failure() || cancelled()) && (steps.upload.outcome == 'failure' || steps.upload.outcome == 'cancelled') }}
         with:
           name: zipline-fork-failed-upload-${{ inputs.tag }}
