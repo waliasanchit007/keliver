@@ -728,6 +728,15 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_SEQUENCE_NOTE=$'\n# It starts at 1: a bundle with no signed sequence is refused. At 0 or empty a\n# release build fails, unless keliver.allowAnySequence=true says that any bundle\n# your key signed may run.\nkeliver.allowAnySequence='
   AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
 fi
+# The app's own name (the 0.5 line): the host refuses a bundle signed for another app (keliver.app; docs/DEVICE_HOST.md, "The signed app").
+APP_NAME=""; LINE_APP_CONFIG=""; LINE_APP_PROPERTY=""
+if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
+  APP_NAME="$(keliver_app_name "$APP")" \
+    || fail "appName in keliver.portal.json must be letters, digits, '.', '_' and '-', at most 64, a letter or digit first (got '$APP_NAME')."
+  if $EMBED; then APP_NAME_VALUE="setting('keliver.appName', '')"; else APP_NAME_VALUE="providers.gradleProperty('keliver.appName').getOrElse('').trim()"; fi
+  LINE_APP_CONFIG=$'\n    // This app\'s name, as its bundles are signed for it (keliver.app): one signed for another app is refused.\n    def appName = '"$APP_NAME_VALUE"$'\n    if (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/)) {\n      throw new GradleException("keliver.appName must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }\n    buildConfigField \'String\', \'KELIVER_APP_NAME\', "\\"${appName}\\""'
+  LINE_APP_PROPERTY=$'\n# This app\'s name, as its bundles are signed for it: "appName" in keliver.portal.json,\n# which must be the same. A bundle signed for another app is refused, so two apps\n# that share a signing key do not run each other\'s; one that names no app is not.\n# Empty: the name is not looked at.\nkeliver.appName='"$APP_NAME"
+fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
@@ -736,12 +745,14 @@ subst() { # <src> <dst>
     "$TOOLCHAIN_COMPILE_SDK" "$TOOLCHAIN_TARGET_SDK" "$TOOLCHAIN_JDK" "$KOTLIN_ANDROID_APPLY" "$EMBED_KOTLIN_PLUGIN" \
     "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" \
     "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" \
-    "$MIN_SEQUENCE" "$LINE_ANY_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" <<'PY'
+    "$MIN_SEQUENCE" "$LINE_ANY_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" \
+    "$LINE_APP_CONFIG" "$LINE_APP_PROPERTY" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
     csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed, \
     activity_attrs, build_config, line_props, screen_import, screen_pad, \
-    min_sequence, any_sequence, sequence_check, sequence_note = sys.argv[1:36]
+    min_sequence, any_sequence, sequence_check, sequence_note, \
+    app_config, app_property = sys.argv[1:38]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -759,7 +770,8 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'ACTIVITY_ATTRS': activity_attrs, 'LINE_BUILD_CONFIG': build_config, 'LINE_PROPERTIES': line_props,
              'HOST_SCREEN_IMPORT': screen_import, 'HOST_SCREEN_PAD': screen_pad,
              'MIN_SEQUENCE': min_sequence, 'LINE_ANY_SEQUENCE': any_sequence,
-             'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note}.items():
+             'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
+             'LINE_APP_CONFIG': app_config, 'LINE_APP_PROPERTY': app_property}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
 open(dst, 'w', encoding='utf-8').write(s)

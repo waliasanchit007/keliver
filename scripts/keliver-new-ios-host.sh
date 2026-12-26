@@ -354,6 +354,8 @@ LINE_HOST_CONFIG=""; ROOT_SAFE_AREA="true"; HOST_SCREEN_ALWAYS=""
 # The lowest sequence starts at 1 on the 0.5 line, so a bundle with no signed sequence is refused from the first release, and a
 # release framework at 0 fails unless ALLOW_ANY_SEQUENCE says so (as keliver.allowAnySequence on Android). 0.4 keeps 0 and its warning.
 MIN_SEQUENCE=0; LINE_SEQUENCE_CHECK=""; LINE_SEQUENCE_NOTE=""
+# The app's own name (the 0.5 line): the host refuses a bundle signed for another app (keliver.app; docs/DEVICE_HOST.md, "The signed app").
+APP_NAME=""; LINE_CONFIG_CHECKS=""
 AT_NONE="at 0 a new install runs any bundle your key ever signed"
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_HOST_CONFIG=$'\n\n// The screen is edge to edge: the screens handle the window insets (docs/DEVICE_HOST.md, "Edge to edge").\n// true pads the whole screen to the safe area instead, for an app whose screens do not handle them.\ninternal const val PAD_ROOT: Boolean = false\n\n// The host\'s own screens (loading, unavailable) keep clear of the bars either way.\ninternal const val HOST_SCREENS_KEEP_CLEAR: Boolean = true'
@@ -364,6 +366,10 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_SEQUENCE_CHECK=$'\n    def anySequence = (hostConfig.text =~ /const val ALLOW_ANY_SEQUENCE: Boolean = true(?![A-Za-z0-9_])/).find()\n    if (!lowest && !anySequence) {\n      throw new GradleException(\'HostConfig.kt: MIN_SEQUENCE is 0, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write `internal const val MIN_SEQUENCE: Long = 1L` before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, write `internal const val ALLOW_ANY_SEQUENCE: Boolean = true`.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: MIN_SEQUENCE is still 1 (HostConfig.kt), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }'
   LINE_SEQUENCE_NOTE=$'\n// It starts at 1: a bundle with no signed sequence is refused. At 0 a release\n// build fails, unless ALLOW_ANY_SEQUENCE (below) is true.'
   AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
+  APP_NAME="$(keliver_app_name "$APP")" \
+    || fail "appName in keliver.portal.json must be letters, digits, '.', '_' and '-', at most 64, a letter or digit first (got '$APP_NAME')."
+  LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// This app\'s name, as its bundles are signed for it: "appName" in keliver.portal.json, which must be the\n// same. A bundle signed for another app is refused, so two apps that share a signing key do not run each\n// other\'s; one that names no app is not. Empty: the name is not looked at.\ninternal const val APP_NAME: String = "'"$APP_NAME"'"'
+  LINE_CONFIG_CHECKS=$'\n    def appName = configValue(\'APP_NAME\')\n    if (appName == null || (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/))) {\n      throw new GradleException("HostConfig.kt: APP_NAME must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }'
 fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
@@ -372,11 +378,11 @@ subst() { # <src> <dst>
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" \
     "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" \
-    "$MIN_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" <<'PY'
+    "$MIN_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" "$LINE_CONFIG_CHECKS" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
     coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed, \
-    min_sequence, sequence_check, sequence_note = sys.argv[1:33]
+    min_sequence, sequence_check, sequence_note, config_checks = sys.argv[1:34]
 s = open(src, encoding='utf-8').read()
 # The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
 # placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
@@ -399,6 +405,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
              'LINE_HOST_CONFIG': host_config, 'ROOT_SAFE_AREA': root_safe_area, 'HOST_SCREEN_ALWAYS': host_screen,
              'MIN_SEQUENCE': min_sequence, 'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
+             'LINE_CONFIG_CHECKS': config_checks,
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
     s = s.replace('@@' + k + '@@', v)

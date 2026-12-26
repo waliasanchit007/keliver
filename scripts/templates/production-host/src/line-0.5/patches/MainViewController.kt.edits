@@ -21,6 +21,14 @@ The 0.5 line's services: storage bound beside SQL (SqlHostStorage.kt), and level
     add(dev.keliver.storage.HOST_STORAGE_CAPABILITY)
 @@@END
 
+The host knows its app's name (HostConfig.kt's APP_NAME), so it refuses a bundle signed for another app; empty: it does not look.
+
+@@@FIND
+  get() = BundleAudience(CHANNEL, if (debugBinary) 0 else MIN_SEQUENCE)
+@@@WITH
+  get() = BundleAudience(CHANNEL, if (debugBinary) 0 else MIN_SEQUENCE, app = APP_NAME.ifEmpty { null })
+@@@END
+
 A screen opened without a route can close itself too; one that iOS cannot close (an app's root) says so once.
 
 @@@FIND

@@ -1070,7 +1070,34 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && ! grep -rq 'allowAnySequence' "$APP/host-android/build.gradle" "$APP/host-android/gradle.properties" \
     && ok "lowest sequence: the host of an app on $v starts at 1 and its release build refuses 0 without keliver.allowAnySequence" \
     || bad "lowest sequence: the generated host of an app on $v"
+  # The app's own name (keliver.app): rootProject.name here, as keliver.portal.json sets no appName; the 0.4 host carries none.
+  PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APPF/settings.gradle")"
+  [ -n "$PROJECT" ] && grep -qx "keliver.appName=$PROJECT" "$APPF/host-android/gradle.properties" \
+    && grep -q "buildConfigField 'String', 'KELIVER_APP_NAME'" "$APPF/host-android/build.gradle" \
+    && grep -q 'app = BuildConfig.KELIVER_APP_NAME.ifEmpty { null }' "$KD/KeliverHost.kt" \
+    && ! grep -rqE 'KELIVER_APP_NAME|keliver\.appName' "$APP/host-android/build.gradle" "$APP/host-android/gradle.properties" "$APP/host-android/src" \
+    && ok "signed app: the host of an app on $v carries its name ($PROJECT) and checks it; the 0.4 host is as it was" \
+    || bad "signed app: the generated host of an app on $v (project '$PROJECT')"
 done
+# An appName in keliver.portal.json wins, standalone and --embed; a malformed one is refused with nothing written.
+APPN="$DISP/app-name"; mkdir -p "$APPN/src/jsMain/kotlin/screens"
+cp "$APP/settings.gradle" "$APPN/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPN/src/jsMain/kotlin/screens/"
+name_app() { python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); c["appName"]=sys.argv[3]; json.dump(c, open(sys.argv[2],"w"))' "$DISP/fork-0-5-0/keliver.portal.json" "$APPN/keliver.portal.json" "$1"; }
+name_app 'two words'
+keliver_require_isolated_store "$DISP" "$APPN" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPN" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && grep -q "appName in keliver.portal.json must be letters, digits.*(got 'two words')" <<< "$out" && [ ! -e "$APPN/host-android" ] \
+  && ok "signed app: a malformed appName is refused, and no host is written" || bad "signed app: a malformed appName: rc=$rc $(tail -1 <<< "$out")"
+name_app 'shop.app-1'
+( cd "$APPN" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" ) > "$DISP/app-name.log" 2>&1; rc=$?
+EXA="$DISP/existing-app-name"; mkdir -p "$EXA/app"
+printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'\n" > "$EXA/settings.gradle"
+printf "plugins { id 'com.android.application' version '9.3.3' apply false }\n" > "$EXA/build.gradle"
+( cd "$APPN" && "$SCAFFOLD" --embed --into "$EXA" --bundle-server "$SERVER" --public-key-file "$KEY" ) >> "$DISP/app-name.log" 2>&1; rce=$?
+[ "$rc $rce" = "0 0" ] && grep -qx 'keliver.appName=shop.app-1' "$APPN/host-android/gradle.properties" && grep -qx 'keliver.appName=shop.app-1' "$EXA/keliver-host/keliver.properties" \
+  && grep -q "buildConfigField 'String', 'KELIVER_APP_NAME'" "$EXA/keliver-host/build.gradle" \
+  && ok "signed app: appName in keliver.portal.json is the host's name, standalone and --embed" \
+  || bad "signed app: appName in the generated hosts (rc=$rc, --embed $rce): $(tail -2 "$DISP/app-name.log" | tr '\n' ' ')"
 # The same, by Gradle: the host's own check block, in a build with nothing else in it (no Android SDK needed).
 SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
 { grep '^def minSequence = ' "$APPF/host-android/build.gradle"

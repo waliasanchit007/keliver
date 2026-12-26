@@ -77,7 +77,7 @@ def checkHostConfig = tasks.register('checkHostConfig') {
     if (!(hostConfig.text =~ /const val BACKUP_GUEST_DATABASE: Boolean = (true|false)/).find()) {
       throw new GradleException("HostConfig.kt has no `internal const val BACKUP_GUEST_DATABASE: Boolean = false` line in that form (a host scaffolded by " +
         "tools 0.3.18 or earlier has none: add it). It says whether the guest's database may be in the app's backups.")
-    }
+    }@@LINE_CONFIG_CHECKS@@
     def report = configValue('REPORT_URL')
     if (report == null || (report && !(report ==~ url))) {
       throw new GradleException("HostConfig.kt: REPORT_URL must be empty or an http:// or https:// URL with no user@, query, fragment or '\$' (got '$report').")

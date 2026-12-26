@@ -999,6 +999,13 @@ grep -qx 'internal const val MIN_SEQUENCE: Long = 1L' "$IH/HostConfig.kt" && gre
   && grep -q "if (!lowest && !anySequence) {" "$HF" && ! grep -rq 'ALLOW_ANY_SEQUENCE' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
   && ok "lowest sequence: the iOS host of an app on 0.5.0 starts at 1 and its release framework refuses 0 without ALLOW_ANY_SEQUENCE" \
   || bad "lowest sequence: the generated iOS host of an app on 0.5.0"
+# The app's own name (keliver.app): rootProject.name here, as keliver.portal.json sets no appName; the 0.4 host carries none.
+PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APPF/settings.gradle")"
+[ -n "$PROJECT" ] && grep -qx "internal const val APP_NAME: String = \"$PROJECT\"" "$IH/HostConfig.kt" \
+  && grep -q 'app = APP_NAME.ifEmpty { null }' "$IH/MainViewController.kt" && grep -q "def appName = configValue('APP_NAME')" "$HF" \
+  && ! grep -rqw 'APP_NAME\|appName' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
+  && ok "signed app: the iOS host of an app on 0.5.0 carries its name ($PROJECT) and checks it; the 0.4 host is as it was" \
+  || bad "signed app: the generated iOS host of an app on 0.5.0 (project '$PROJECT')"
 if [ "$BUILD" = 1 ]; then
   # By Gradle: the host's own check block, in a build with nothing else in it.
   SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"

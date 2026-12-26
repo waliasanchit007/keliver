@@ -31,6 +31,14 @@ The blocks that name storage and HostHttp are the 0.5 line's services: storage b
       add(dev.keliver.storage.HOST_STORAGE_CAPABILITY)
 @@@END
 
+The host knows its app's name (keliver.appName), so it refuses a bundle signed for another app; empty: it does not look.
+
+@@@FIND
+  private val audience = BundleAudience(config.channel, config.minSequence)
+@@@WITH
+  private val audience = BundleAudience(config.channel, config.minSequence, app = BuildConfig.KELIVER_APP_NAME.ifEmpty { null })
+@@@END
+
 A screen opened without a route can close itself too.
 
 @@@FIND

@@ -629,7 +629,7 @@ that opens (on Android also by a screen that comes back to the front).
 - **Reasons**, a fixed set: `sha256-mismatch`, `below-floor`, `set-aside`
   (WS6), `bridge-missing` and `bridge-shape` (B4, below), `bridge-bind` (B5,
   below), `compose-missing` and `compose-legacy` (the 0.5 line's generated API), `engine`,
-  `too-large`, `malformed`, `channel` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
+  `too-large`, `malformed`, `channel`, `app` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
   `screen-failed`), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. A relay older than the host refuses an
@@ -954,11 +954,28 @@ publish what you mean to promote with `--channel beta --signed-channels beta,sta
 or, if you did not, `--republish <version> --channel stable` signs the same code again.
 Signing for both also lets the server offer it to everyone before you promote it.
 
+**The signed app** (hosts scaffolded for Keliver 0.5.0 and later). One signing key may
+serve two of your apps, so the manifest also names the app it is for: `keliver.app`,
+the `appName` of `keliver.portal.json`. `keliver-new-publish-target.sh` writes that
+setting once, from `rootProject.name`, and the signing block signs it into every
+compile; both host scaffolders copy it into the host (`keliver.appName` on Android,
+`APP_NAME` in `HostConfig.kt`; `rootProject.name` while no `appName` is set). A host
+refuses a bundle that names another app, on the network and from its cache (`app
+refused: …`, reported as `app`).
+- **Keep `appName` once an app is installed**, also when you rename the Gradle
+  project: installed hosts refuse every bundle signed under another name.
+- Two apps with the same `appName` are not told apart: give each its own.
+- A bundle that names no app runs as before (an older signing block, or no
+  `appName`), and so does any bundle on a host that knows no name (an empty
+  setting, the 0.4 line). To refuse those pairs too, add `app` to
+  `keliver.requires` (below): then the bundle must name an app and the host must know its own.
+- `--republish` and `--promote` keep the name the bundle was signed with.
+
 **What a bundle requires of its host.** `keliver.requires`, also signed, lists names
 of checks a host must know: a host refuses a bundle that names one it does not
 (`requires refused: …`, reported as `requires`), so a check added after your app
 shipped is never silently skipped by the installs that lack it. This host knows the
-fields it enforces, `sequence`, `channel`, `bridges`, `engine` and `compose`; the
+fields it enforces, `sequence`, `channel`, `bridges`, `engine`, `compose` and `app`; the
 signing block writes `channel`. To require something your own host kit adds, put
 the name in the guest's build (`zipline { metadata.put('keliver.requires', '<name>') }`)
 and in `HOST_REQUIREMENTS` (`BundleIndex.kt`, both hosts). The publisher copies any
