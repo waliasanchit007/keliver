@@ -651,7 +651,8 @@ host falls back to the last good one it ran; with none, the Keliver screen calls
 `onUnavailable` (Android) and, in a debug build, also says "Bundle did not load".
 Your native screens keep working either way.
 `DEVICE_HOST.md` §4 has the details and the limits. The main limit is on
-Android: the module compiles with your app's Kotlin, and only 2.2.0 works. On
+Android: the module compiles with your app's Kotlin, and only one works: 2.2.0 for a 0.4 host, 2.4.21 for a
+0.5 host. On
 iOS the framework builds with its own Gradle and Kotlin, but an app that
 already embeds a Kotlin framework would carry two Kotlin runtimes.
 

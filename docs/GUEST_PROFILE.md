@@ -194,9 +194,54 @@ Why QuickJS does not suffer here (verified in its source; see the engine section
 - After each collection the threshold re-bases to 1.5× the live heap, so 256 KiB applies only to
   the first collection.
 
-A host can set the threshold on both platforms today, from Keliver's `EventListener.ziplineCreated`
+A host can set the threshold on both platforms, from Keliver's `EventListener.ziplineCreated`
 (`zipline.quickJs.gcThreshold`, `@EngineApi`), before any code loads. For navigation there is
-nothing to gain. Cold start was not measured.
+nothing to gain. A cold start gains: see the next part.
+
+### The first collection waits for 32 MiB (0.5.0, 2026-12-26)
+
+During an app start the heap only grows: code, then the first screen, about 10 MiB in use in the end. With a first threshold of
+256 KiB and the next at 1.5 times the heap, QuickJS goes over all of it some nine times on the way (counted from that rule), and finds
+next to nothing to free. The three-way sample's cold starts on the A12 (`x=prestart,prefetch`, the threshold set by the sample's own
+`gc<MiB>` switch, on 0.5.0's `main` with modifier serializers built when first sent, "The first screen's one-time work"; three
+interleaved rounds of 7 launches each, medians of the 21):
+
+| ms | 256 KiB (QuickJS's) | 16 MiB | 64 MiB | never |
+|---|---|---|---|---|
+| the code's modules load | 490 | 392 | 393 | 390 |
+| the list composes | 569 | 502 | 505 | 505 |
+| launch to the first frame with data drawn | 1,740 | 1,594 | 1,602 | 1,602 |
+
+Any later threshold gives the same start, so the host library now sets one before an app's own `ziplineCreated` runs
+(`FIRST_GC_BYTES` in `RealEventPublisher.kt`); an app that sets another value there keeps it. After the first collection QuickJS's own
+rule applies as before.
+
+The value is a trade between memory and the first pause. Measured on the same phone, the prepared navigation series, one run for each
+row, pairs of open and back:
+
+| Series | Pairs | Heap in use, first → highest | The one collection seen |
+|---|---|---|---|
+| simple screen, QuickJS's threshold | 40 | 9.8 → 12.8 MiB | none |
+| simple screen, QuickJS's threshold | 100 | 10.4 → 15.4 MiB | open 32: 328 ms, the median is 164 |
+| simple screen, 16 MiB | 40 | 10.0 → 12.0 MiB | open 27: 291 ms, the median is 159 |
+| simple screen, 32 MiB | 100 | 10.5 → 18.0 MiB | none |
+| simple screen, 32 MiB | 300 | 10.5 → 25.2 MiB | open 199: 472 ms, the median is 153; 25.1 → 10.4 MiB |
+| heavy screen, QuickJS's threshold | 40 | 9.8 → 12.6 MiB | open 23: 653 ms, the median is 469 |
+| heavy screen, 16 MiB | 40 | 10.0 → 13.4 MiB | none |
+| heavy screen, 32 MiB | 40 | 10.5 → 15.3 MiB | none |
+
+- **A collection falls on a tap, and a later one is longer:** 130 to 190 ms at 16 MiB or below, about 320 ms at 32. But there it
+  came at open 199, and with QuickJS's own rule at open 23 or 32 (or not within 40), and again later. At 16 MiB a larger app would
+  reach it during its start.
+- **Cold starts at exactly 32 MiB** were run once (8 launches after an install, beside 8 with QuickJS's threshold): 1,684.5 against 1,804.5 ms,
+  one of them slow in every step; step by step they are those of 16 MiB.
+- **The threshold counts what QuickJS has allocated**, which is more than what is in use: at 16 MiB it collected with 12 in use.
+- **The cost, at worst:** an engine may hold up to 32 MiB before it collects for the first time, where it used to be about 1.5 times what it
+  needs (some 17 MiB for this sample); while a code update starts, two engines exist for a moment. Here garbage grew by less than
+  0.15 MiB for each pair; an app that makes more cycles gets there sooner.
+- **An app that sets a `memoryLimit`** in `ziplineCreated` sets a threshold below it there too: QuickJS fails when memory runs out, it does not
+  collect first.
+- A forced collection (`quickJs.gc()`, the leak check's) works as before and does not change the threshold.
 
 ## The suspects, measured
 
@@ -1512,6 +1557,58 @@ difference between two rounds of one build.
 The three core builds sent the same batches (hash and bytes) for the first screen, the first open and the first back, on both
 details. Not measured: a phone. The bench tool (`compareBundles`, `-PbenchGroup`) is on the branch `spike/core-cost`.
 
+## The first screen's one-time work (2026-12-26)
+
+The A12's cold start until data showed was 0.32 s slower on 0.5.0's `main` (`cc835bad3`) than on November's build (2,098 against
+1,776 ms, medians of 20). About half of it was one step: from "the code is loaded" to "the first batch is sent" (the loading
+screen, 10 widgets) took 292 ms instead of 152. Afterwards the same screen is cheap, so the step held work done once.
+
+`loading=1` composes that screen on a new engine (`run=1`), then again (`run=2`: the same work without what is built once), in
+Node without its JIT:
+
+```
+node --jitless --no-lazy guest-profile.js loading=1
+```
+
+| | `run=1` | `run=2` |
+|---|---|---|
+| before | 10.7 ms | 3.7 ms |
+| after | 6.1 ms | 3.9 ms |
+
+**The cause was one generated file.** `modifierSerializers.kt` held a property with an initializer for each modifier, and Kotlin/JS
+runs all of a file's initializers when the first of them is read. So the first `Modifier` element of an app's first screen built the
+serializers of all 132 modifiers in the core group: 4.4 of the 10.7 ms. The file grew with the group, and so did every app's
+start. Each serializer is now built when its modifier is first sent, for 15 KB more bytecode in the module. The
+batch is the same (6,783 bytes, the same hash). Everything else built once in this step is below 0.25 ms per file. On the A12 the
+step went from 307 to 176 ms (medians of 16 launches in two interleaved rounds, the same in both).
+
+**One lookup of each serializer, not one for each widget.** Every widget looked up the serializers of all its properties when it was
+created (twelve for a `Text`), and Kotlin/JS caches none of them. November's `serializers-once.patch` ("Cheap code fixes") put
+them in a companion, which ignored the adapter's `Json`, so it was not shipped. The generator now writes one class of serializers
+for a schema; the widgets of an adapter share one instance, and a type is looked up in the adapter's own `Json` when it is first
+sent. QuickJS on the Mac, the two builds run alternately four times, 30 iterations each, medians of the four:
+
+| | first list | open | back |
+|---|---|---|---|
+| each widget its own | 53.8 ms | 11.7 ms | 48.7 ms |
+| shared | 46.4 ms (−14%) | 10.7 ms (−9%) | 43.7 ms (−10%) |
+
+All batches are the same by hash, and the module's bytecode is 4.6 KB smaller (245,640 → 241,016 bytes).
+
+**On the A12, with the later first collection** ("The first collection waits for 32 MiB", above; this build had it at 16). `main` before the
+three changes against all three, two interleaved rounds, medians in ms; cold starts of 16 and 8 launches, navigation of 12 pairs in
+each round (both rounds' medians given):
+
+| | before | after |
+|---|---|---|
+| cold start to data drawn, `x=prestart,prefetch` | 1,804 | 1,542 |
+| cold start to data drawn, as the sample ships | 2,089 | 1,820 |
+| open, simple screen, nothing prepared | 318.5, 321.5 | 302, 306.5 |
+| back to a list composed again | 579, 576.5 | 541.5, 540.5 |
+| open, heavy screen, prepared | 583.5, 585.5 | 525.5, 562.5 |
+
+An open of the prepared simple screen and a back to a prepared list did not change (within 5 ms).
+
 ## How to rerun it
 
 ```
@@ -1544,7 +1641,7 @@ details. Not measured: a phone. The bench tool (`compareBundles`, `-PbenchGroup`
   "-PprofileArgs=cycles=100,gcEvery=10,label=growth" -PprofileOut=<scratch>/out   # add retain=1, probeEvals=10
 # variants that need a library patch (apply, run, then `git checkout` the library):
 #   10-row window:        sample/threeway-guest/experiments/lazy-window-10.patch
-#   serializers once:     keliver-compose-bench/experiments/serializers-once.patch (codegen)
+#   serializers once:     no patch any more: the generator does it since 2026-12-26 ("The first screen's one-time work")
 #   Long as BigInt:       -PprofileBigInt (Node, the 2026 qjs below, or profileQuickJs on NF2's fork)
 # (b2) NF2's Zipline fork ("NF2: the Zipline fork, step 1"): build it, publish it to a scratch repo, run
 bash scripts/zipline-fork.sh all <work>     # clone the tag, verify, patch, JNI library, qjs, asUintN check

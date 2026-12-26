@@ -54,6 +54,16 @@ cache_start_after_failed_lookup(){
     && grep -qF "start policy: parallel: the lookup failed: the cached release, as network-first would show" "$f"
 }
 
+# refused_release FILE URL WHY: this start went to URL (network-first on its lookup's word, or a parallel start from the
+# cache, its lookup naming the same release), said WHY it refused it, and loaded nothing at all.
+refused_release(){
+  local f="$1" url="$2" why="$3"
+  grep -qF "$why" "$f" && ! grep -q "codeLoadSuccess" "$f" || return 1
+  grep -qF "KeliverHost: loading $url (" "$f" && return 0
+  grep -qF "KeliverHost: starting from the cached bundle (last loaded from $url)" "$f" \
+    && grep -qF "start policy: parallel: the lookup confirms the cached release: $url (" "$f"
+}
+
 # lookups_in FILE: how many lookups named a release to start (one line per such lookup, either
 # policy): the host's own "loading <url> (" line, not a reason line that quotes a URL after "loading".
 lookups_in(){

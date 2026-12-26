@@ -44,9 +44,8 @@ namespace with:
 - **Production-hardening fixes** for the silent-failure shapes that hit
   every new integrator. See [`docs/KNOWN_BUGS.md`](./docs/KNOWN_BUGS.md)
   for the full list and each entry's status (fixed, worked around, or open).
-- **A focused module set.** Phase 1.5 dropped 13 upstream modules that
-  aren't relevant to Compose Multiplatform (View/UIView/DOM widgets, the
-  test-app harness, etc.). Module count went from 60 → 47.
+- **A focused module set.** Upstream modules that Compose Multiplatform
+  does not need (the View, UIView and DOM widgets, for example) are gone.
 - **Continued maintenance.** Bugs surface by building real screens (the
   in-repo `sample/`, the `reference/inventory` app CI builds from the
   published tools, and a brownfield product proof inside two existing apps in

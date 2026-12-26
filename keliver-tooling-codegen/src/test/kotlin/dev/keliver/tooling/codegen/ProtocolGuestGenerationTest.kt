@@ -18,7 +18,9 @@ package dev.keliver.tooling.codegen
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.doesNotContain
+import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
+import com.squareup.kotlinpoet.PropertySpec
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -98,6 +100,7 @@ class ProtocolGuestGenerationTest {
       OrderNode::class,
       RareModifier::class,
       CommonModifier::class,
+      BareModifier::class,
     ],
   )
   interface OrderSchema
@@ -117,6 +120,9 @@ class ProtocolGuestGenerationTest {
     val value: Int,
   )
 
+  @Modifier(2, OrderScope::class)
+  object BareModifier
+
   /** Every element a guest sends walks these checks: the first modifiers a schema got (the common ones) come first, wherever they are declared. */
   @Test fun `modifier checks are in tag order`() {
     val factory = generateProtocolWidgetSystemFactory(parseTestSchema(OrderSchema::class)).toString()
@@ -124,6 +130,77 @@ class ProtocolGuestGenerationTest {
     val rare = factory.indexOf("RareModifier ->")
     assertThat(common).isGreaterThan(-1)
     assertThat(rare).isGreaterThan(common)
+  }
+
+  /**
+   * Kotlin/JS runs every initializer of a file when the first of its properties is read: a property with an initializer for each
+   * modifier made an app's first screen build the serializers of the whole schema. Each is built when its modifier is first sent.
+   */
+  @Test fun `a modifier's serializer is built only when that modifier is sent`() {
+    val schema = parseTestSchema(OrderSchema::class).schema
+
+    val fileSpec = generateProtocolModifierSerializers(schema, schema)!!
+    val initializers = fileSpec.members.filterIsInstance<PropertySpec>()
+      .associate { it.name.replace("ProtocolGuestGenerationTest", "") to it.initializer?.toString() }
+    assertThat(initializers).isEqualTo(
+      mapOf(
+        "builtRareModifierTagAndSerializer" to "null",
+        "RareModifierTagAndSerializer" to null,
+        "builtCommonModifierTagAndSerializer" to "null",
+        "CommonModifierTagAndSerializer" to null,
+        "builtBareModifierTagAndSerializer" to "null",
+        "BareModifierTagAndSerializer" to null,
+      ),
+    )
+    // A modifier without properties sends its tag alone.
+    assertThat(fileSpec.toString()).contains("ModifierTag(2) to null")
+  }
+
+  @Schema([ManyNode::class, OtherNode::class])
+  interface SharedTypesSchema
+
+  @Widget(1)
+  data class ManyNode(
+    @Property(1) val label: String,
+    @Property(2) val hint: String,
+    @Property(3) val count: UInt,
+    @Property(4) val onChange: (String, Boolean) -> Unit,
+  )
+
+  @Widget(2)
+  data class OtherNode(
+    @Property(1) val label: String,
+    @Property(2) val size: Int?,
+    @Property(3) val serializers: String,
+    @Property(4) val onCount: (UInt) -> Unit,
+  )
+
+  /**
+   * Kotlin/JS caches no serializer it looks up by type: a lookup in each widget's constructor was 5-7% of the guest's work on a screen.
+   * All widgets of an adapter share one lookup for each type, made when the type is first sent, in the adapter's own `Json`.
+   */
+  @Test fun `widgets share one lookup of each type's serializer`() {
+    val schema = parseTestSchema(SharedTypesSchema::class).schema
+
+    val serializers = generateProtocolSerializers(schema, schema).toString()
+    // String, Boolean (an event's), Int? and UInt (an event's; a UInt property is sent without a serializer).
+    assertThat(Regex("get\\(\\) = built_\\d \\?: .*").findAll(serializers).map { it.value }.toList()).isEqualTo(
+      listOf("String", "Boolean", "Int?", "UInt").mapIndexed { id, type ->
+        "get() = built_$id ?: guestAdapter.json.serializersModule.serializer<$type>().also { built_$id = it }"
+      },
+    )
+
+    val (many, other) = schema.widgets.map { generateProtocolWidget(schema, schema, it).toString() }
+    assertThat(many + other).doesNotContain("serializersModule")
+    assertThat(many).contains("PropertyTag(1), this.protocolSerializers.serializer_0, label)")
+    assertThat(many).contains("PropertyTag(2), this.protocolSerializers.serializer_0, hint)")
+    assertThat(many).contains("decodeFromJsonElement(this.protocolSerializers.serializer_1, event.args[1])")
+    assertThat(other).contains("PropertyTag(1), this.protocolSerializers.serializer_0, label)")
+    assertThat(other).contains("PropertyTag(2), this.protocolSerializers.serializer_2, size)")
+    // A widget's own `serializers` does not hide the shared set.
+    assertThat(other).contains("PropertyTag(3), this.protocolSerializers.serializer_0, serializers)")
+    // One set for each adapter.
+    assertThat(generateProtocolWidgetFactory(schema, schema).toString()).contains("Serializers(guestAdapter)")
   }
 
   // --- U10: user @Serializable type modifiers keep the companion serializer ---

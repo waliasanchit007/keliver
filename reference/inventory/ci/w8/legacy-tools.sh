@@ -22,7 +22,8 @@ fi
 if [ -n "${KELIVER_LEGACY_TOOLS_ZIP:-}" ]; then
   cp "$KELIVER_LEGACY_TOOLS_ZIP" "$DIR/$ZIPNAME" || exit 1
 else
-  curl -fsSL --max-time 300 -o "$DIR/$ZIPNAME" \
+  # Retried: a 502 from GitHub on 2026-12-26 sent K3 and K6 to a host that is not the old one.
+  curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors --retry-max-time 300 --connect-timeout 20 --max-time 300 -o "$DIR/$ZIPNAME" \
     "https://github.com/waliasanchit007/keliver/releases/download/portal-tools-v$VERSION/$ZIPNAME" >&2 || exit 1
 fi
 [ "$(sha "$DIR/$ZIPNAME")" = "$SHA256" ] || { echo "legacy-tools: $ZIPNAME is not the published $VERSION ($SHA256)" >&2; exit 1; }

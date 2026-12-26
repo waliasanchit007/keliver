@@ -73,6 +73,9 @@ internal const val REFERENCE_SETTLE_EXTRA = 20
 internal const val ROUNDING_STEP = 1
 internal const val ROUNDING_PIXELS = 16
 
+/** How far a second kind of runner's golden of a state (`<state>.runner2.png`) may be from the first, in any channel of any pixel. */
+internal const val RUNNER_STEP = 3
+
 /** A picture as ARGB ints, row by row. */
 internal class GoldenPicture(val width: Int, val height: Int, val pixels: IntArray) {
   init {
@@ -118,6 +121,23 @@ internal fun referenceMismatch(golden: GoldenPicture, actual: GoldenPicture): St
   if (golden.width != actual.width || golden.height != actual.height) return "the picture's size differs from the golden's"
   val (differing, largest) = referenceDelta(golden, actual)
   return if (largest <= ROUNDING_STEP && differing <= ROUNDING_PIXELS) null else "$differing pixels differ from the golden (by up to $largest of 255 in a channel)"
+}
+
+/**
+ * Of a state's [goldens] (the first, and one for each other kind of runner whose rounding was recorded) the one [actual]
+ * matches; the first if it matches none, so that its differences are the ones reported.
+ */
+internal fun goldenFor(goldens: List<GoldenPicture>, actual: GoldenPicture): GoldenPicture? =
+  goldens.firstOrNull { referenceMismatch(it, actual) == null } ?: goldens.firstOrNull()
+
+/**
+ * Why [second] is no other runner's rounding of [first], or null if it is: a picture left over from before a re-recording
+ * would let the old screen pass.
+ */
+internal fun secondRunnerProblem(name: String, first: GoldenPicture, second: GoldenPicture): String? = when {
+  first.width != second.width || first.height != second.height -> "$name: the second runner's golden has another size: delete it"
+  referenceDelta(first, second).second > RUNNER_STEP -> "$name: the second runner's golden is another picture (more than $RUNNER_STEP of 255 off): delete it"
+  else -> null
 }
 
 /** How many pixels differ and by how much in the worst channel (the sizes must agree). What a run reports even when it passes. */

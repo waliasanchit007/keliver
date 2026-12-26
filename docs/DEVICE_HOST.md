@@ -7,9 +7,14 @@ guest bundle over HTTP and renders it with native widgets.
 On Android you have two options; most adopters want the first while they
 develop. §3 is the iOS production host.
 
+Before a host of yours reaches a store: from 0.5.0, what may never change between your bundles and hosts
+already installed is in [`COMPATIBILITY_RULES.md`](COMPATIBILITY_RULES.md).
+
 ## 1. The generic device host (zero Android code) — **development only**
 
 `keliver-portal-tools` ships a prebuilt host APK in `host/`, plus an installer.
+In this guide `bin/` is the unpacked tools bundle's `bin/` folder, not a folder of your app: from your app's
+root, call those scripts by their full path.
 
 ```bash
 # once per device/emulator
@@ -139,9 +144,8 @@ widget libraries; the 0.5 editor is generated-only (`portal-editor`,
 of the app's `composeGroups`), with no legacy artifact. The release preflight
 builds the 0.5 editor at the release version (`docs/PORTAL_TOOLS_RELEASE.md`,
 step 0).
-Before 0.5.0 the table changed nothing: the 0.4
-line's output was byte-identical to what the scaffolders wrote before the table,
-and the host selftests compare it with recorded sha256 manifests
+The host selftests compare
+the 0.4 line's output with recorded sha256 manifests
 (`scripts/fixtures/host-0.4.1/`). A deliberate change to it rewrites them, and
 their README says why (so far: comments, and NF5 H0's line file and last good
 record, below).
@@ -459,7 +463,8 @@ a release owner's override in the index can still choose another policy.
 
 A release owner can override it per channel: `keliver-publish --out <dir> --set-start-policy
 <policy> [--channel <name>]` writes `"startPolicy": {"<channel>": "<policy>"}` at the top of
-`bundles/index.json` (`default` removes it). A host reads its own channel's value, else stable's,
+`bundles/index.json` (`default` removes it). Tools 0.3.18 and earlier do not have this
+option; it comes with the first tools release after 0.3.18. A host reads its own channel's value, else stable's,
 from every index it reads, keeps it, and applies it from the **next** start (it cannot know it
 before its lookup). A missing or unknown value means the app's own setting. Hosts from before this
 read only `format` and `entries`, so they ignore it; an index without it works as before. The index
@@ -1398,7 +1403,7 @@ in the interpreter while the JIT catches up. There are two, one on by default an
   }
   ```
   It needs **AGP 8.2 or later** (the first with `optimization { baselineProfile }` in its DSL; on
-  8.0 and 8.1 the build fails at configuration). The scaffolded host uses AGP 8.12.0. It must be set
+  8.0 and 8.1 the build fails at configuration). A scaffolded host uses its line's AGP (8.12.0 on 0.4, 9.3.3 on 0.5). It must be set
   in the app module: a library module's setting does not reach the app's merge. It names Maven
   modules only, so it has no effect on a project dependency (an in-repo build of Keliver). Naming
   `dev.keliver:keliver-treehouse-host` instead matches nothing: AGP logs a warning and the rules
@@ -1416,7 +1421,12 @@ in the interpreter while the JIT catches up. There are two, one on by default an
   depends on. On the phone above, a broad profile that also covered the generated code of the
   benchmark's schema took another 42 ms off between the first composition and the data frame,
   mostly in applying the batch (20 → 7 ms) and drawing (104.5 → 84.5 ms); that part was not
-  measured on its own. To add it, apply `dev.keliver.generator.host-baseline-profile` to the
+  measured on its own. For the core Compose group (all of `dev.keliver.compose`, in the three-way
+  sample, which is not minified) such rules took 85 ms off the first launches after an install
+  on that phone (the frame with data at 1,917 → 1,832 ms, medians of 8 launches each), and
+  nothing once Android had made its own profile; they cost 8.5 MB of compiled code and 1 MB of
+  app image (measured on an emulator). That is why it is off. To add it, apply
+  `dev.keliver.generator.host-baseline-profile` to the
   Android module that ships the app (or to an Android library it depends on: its AAR then carries
   the rules) and name the schema:
   ```kotlin

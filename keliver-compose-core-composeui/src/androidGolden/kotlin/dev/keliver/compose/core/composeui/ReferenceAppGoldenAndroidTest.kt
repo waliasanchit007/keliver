@@ -55,6 +55,11 @@ import org.junit.Test
  * deliberate change of a screen, the theme, a renderer) run `corpus-golden.yml` with `reference_goldens=record` (CI's
  * emulator is the configuration the goldens are for), and copy the artifact's `reference-app/` over the assets folder.
  *
+ * The emulator's software renderer rounds the edges of letters in one of two ways, most likely by the machine the job gets
+ * (each repeats itself to the byte). Where that goes past the allowance, the second way's picture is checked in as
+ * `<state>.runner2.png`, and a run must match one of the two (`matched.tsv` says which). Delete them when re-recording: one
+ * that is another picture fails by name. docs/REFERENCE_APP.md, "Two machines", says how to make a new one.
+ *
  * Held still: the clock is the test's (`mainClock.autoAdvance = false`, frames advanced by hand), so no cursor blinks
  * and no animation runs on its own; no touch is sent (no ripple, no focus: the search field is never focused);
  * the screens show no time, date or progress; and a state is captured only after two consecutive frames agree on
@@ -70,6 +75,7 @@ class ReferenceAppGoldenAndroidTest {
     val config = deviceConfig()
     if (record) writeOut("config.txt", config) else checkConfiguration(config)
     val problems = mutableListOf<String>()
+    val matches = mutableListOf<String>()
     for (state in REFERENCE_STATES) {
       val shot = render(state)
       if (record) {
@@ -77,13 +83,22 @@ class ReferenceAppGoldenAndroidTest {
         writeOut("${state.name}.semantics.txt", shot.semantics)
         continue
       }
-      val found = referenceProblems(state.name, asset("${state.name}.png")?.let { decode(it) }, asset("${state.name}.semantics.txt")?.decodeToString(), shot)
+      val goldens = goldens(state)
+      if (goldens.size > 1) secondRunnerProblem(state.name, goldens[0], goldens[1])?.let { problems += it }
+      val matched = when (goldens.indexOfFirst { referenceMismatch(it, shot.picture) == null }) {
+        -1 -> "no golden"
+        0 -> "the golden"
+        else -> "runner2"
+      }
+      matches += "${state.name}\t$matched"
+      val found = referenceProblems(state.name, goldenFor(goldens, shot.picture), asset("${state.name}.semantics.txt")?.decodeToString(), shot)
       if (found.isNotEmpty()) {
         problems += found
         savePng("${state.name}-actual.png", shot.picture)
         writeOut("${state.name}-actual.semantics.txt", shot.semantics)
       }
     }
+    if (!record) writeOut("matched.tsv", matches.joinToString("\n"))
     assertEquals("the reference app's goldens", emptyList<String>(), problems)
   }
 
@@ -97,9 +112,10 @@ class ReferenceAppGoldenAndroidTest {
     if (!record) checkConfiguration(deviceConfig())
     val first = REFERENCE_STATES[0]
     val other = REFERENCE_STATES[2]
-    val golden = if (record) null else asset("${first.name}.png")?.let { decode(it) }
+    val picture = render(first).picture
+    val golden = if (record) null else goldenFor(goldens(first), picture)
     check(record || golden != null) { "the first state's golden is checked in" }
-    val (problems, tsv) = referenceControl(first.name, render(first).picture, other.name, render(other).picture, golden)
+    val (problems, tsv) = referenceControl(first.name, picture, other.name, render(other).picture, golden)
     assertEquals("the control", emptyList<String>(), problems)
     if (!record) writeOut("reference-control.tsv", tsv)
   }
@@ -157,6 +173,12 @@ class ReferenceAppGoldenAndroidTest {
     val recorded = asset("config.txt")?.decodeToString()?.trim()
     check(recorded != null) { "no checked-in golden: config.txt is not in src/androidGolden/assets/reference-app (record with the workflow's reference_goldens=record)" }
     check(recorded == actual) { "the goldens were recorded for another device configuration ($recorded), this one is ($actual): no pictures were compared; run on the recorded configuration or re-record" }
+  }
+
+  /** The state's golden, and the second kind of runner's where its rounding goes past the allowance. */
+  private fun goldens(state: ReferenceState): List<GoldenPicture> {
+    val first = asset("${state.name}.png") ?: return emptyList()
+    return listOfNotNull(first, asset("${state.name}.runner2.png")).map { decode(it) }
   }
 
   /** A checked-in golden, from the test APK's assets; null if it is not there. */

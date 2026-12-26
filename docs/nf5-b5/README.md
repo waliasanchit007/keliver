@@ -123,7 +123,8 @@ mix. **The heavy kind may be marked too slow by the production rule** (two prepa
 430 and 500 ms on the A12): the output then has a `TOOSLOW` line: in how many launches, at which open, the call's milliseconds, how many opens were inline since,
 and what a user gets then (an ordinary inline open for the rest of the session, no reveal). That is an answer, not a fault of the kit, and
 B-2 and B-2r are then NOT MEASURED with the reason. A `SLOW` line lists every call over 200 ms by open, marked or not: on the A12 a simple
-kind has one, always at open 11 or 12, which is the garbage collector (`docs/nf5-b2/DESIGN.md`, Q6) and marks nothing.
+kind had one, always at open 11 or 12, which is the garbage collector (`docs/nf5-b2/DESIGN.md`, Q6) and marks nothing. (Since 0.5.0's
+last candidate the first collection waits for 32 MiB, `docs/GUEST_PROFILE.md`, so it comes much later or not at all in these runs.)
 
 | Gate | Number printed | Limit |
 |---|---|---|

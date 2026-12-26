@@ -43,7 +43,7 @@ import kotlinx.serialization.json.put
  * written by hand): a command is sent to the host and run there once, on the real object. Compose's
  * `captureFocus`, `freeFocus`, `requestFocus(direction)`, `saveFocusedChild`, `restoreFocusedChild` and
  * `moveFocus` return a Boolean answered at once; the host's answer cannot be waited for in composition,
- * so here they are sent without waiting and return Unit (provisional, MS4-44's decision list).
+ * so here they are sent without waiting and return Unit. That is final: a difference from Compose.
  * `FocusProperties.onEnter` and `onExit` run per focus move on the host and stay compile errors.
  */
 
