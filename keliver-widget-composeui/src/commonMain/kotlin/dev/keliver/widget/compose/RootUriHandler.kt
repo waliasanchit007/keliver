@@ -40,9 +40,13 @@ public fun KeepRootUriHandler(content: @Composable () -> Unit) {
   val here = LocalUriHandler.current
   // Every slot of every widget comes through here, and in nearly all of them the root's handler is in scope already: they provide
   // nothing, which saves a new map of locals per slot when a screen opens. It is the list that is empty and not the call that is left
-  // out: a slot whose answer changes (the host swaps its link rules) must keep what its content remembers.
-  val handler = root ?: here
-  val missing = if (root === here) NOTHING else arrayOf(LocalKeliverUriHandler provides handler, LocalUriHandler provides handler)
+  // out: a slot whose answer changes (the host swaps its link rules) must keep what its content remembers. Below the root only
+  // Compose's own local is put back: a second [LocalKeliverUriHandler] would hold on to its handler for what is composed below it.
+  val missing = when {
+    root == null -> arrayOf(LocalKeliverUriHandler provides here, LocalUriHandler provides here)
+    root !== here -> arrayOf(LocalUriHandler provides root)
+    else -> NOTHING
+  }
   CompositionLocalProvider(values = missing, content = content)
 }
 

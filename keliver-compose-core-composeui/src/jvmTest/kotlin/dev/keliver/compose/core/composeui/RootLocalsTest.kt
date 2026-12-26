@@ -35,6 +35,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.window.Dialog
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.widget.Widget
+import dev.keliver.widget.compose.LocalKeliverUriHandler
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
 import kotlin.test.Test
@@ -102,10 +103,12 @@ class RootLocalsTest {
     var swapped by mutableStateOf(false)
     val saw = mutableListOf<UriHandler>()
     var started = 0
+    var apart = 0
     val nested = slot {
       remember { started++ }
       val now = LocalUriHandler.current
       if (saw.lastOrNull() !== now) saw += now
+      if (LocalKeliverUriHandler.current !== now) apart++
     }
     val root = slot { around(swapped) { nested.Render(null) } }
     setContent { CompositionLocalProvider(LocalUriHandler provides outside(swapped)) { root.Render(null) } }
@@ -116,6 +119,7 @@ class RootLocalsTest {
     waitForIdle()
     assertEquals(seen, saw)
     assertEquals(1, started)
+    assertEquals(0, apart, "the root's handler and the one in scope are the same in every slot")
   }
 
   private val first = Links()
@@ -138,6 +142,18 @@ class RootLocalsTest {
     seen = listOf(first, second, first),
     around = { _, slot -> Dialog(onDismissRequest = {}) { slot() } },
   ) { if (it) second else first }
+
+  /** The window's own slot follows too when a slot between it and the root had to put the handler back for a moment. */
+  @Test fun aChangedHandlerReachesAWindowBelowARow() {
+    val inTheRow = ScopedChildren()
+    keepsItsState(
+      seen = listOf(first, second, first),
+      around = { _, slot ->
+        remember { inTheRow.insert(0, Drawn { Dialog(onDismissRequest = {}) { slot() } }) }
+        BoxWithConstraints { LazyColumn { item { inTheRow.Render(null) } } }
+      },
+    ) { if (it) second else first }
+  }
 
   /** A host widget that turns a handler of its own on and off around a slot: the slot has the root's all the time. */
   @Test fun aHandlerToggledInTheMiddleLeavesTheSlotAlone() = keepsItsState(
