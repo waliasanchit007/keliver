@@ -900,7 +900,12 @@ class GeneratorTest {
     assertTrue("import dev.keliver.compose.core.composeui.*\n" in host, "core's applier, converters and widget runtime")
     assertTrue("@file:OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class, dev.keliver.RedwoodCodegenApi::class)\n" in host, "no material3 opt-in: coil's module does not depend on it")
     assertTrue("modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAsyncImage1)," in host)
-    assertTrue("public class ComposeUiKeliverComposeCoilWidgetFactory : KeliverComposeCoilWidgetFactory<" in host)
+    assertTrue("public class ComposeUiKeliverComposeCoilWidgetFactory(private val imageLoader: coil3.ImageLoader? = null) : KeliverComposeCoilWidgetFactory<" in host)
+    // The host's image loader reaches each renderer that loads an image.
+    for (image in listOf("GenAsyncImage1", "GenAsyncImage2")) {
+      assertTrue("fun $image(): $image<@Composable (Modifier) -> Unit> = ComposeUi$image(imageLoader)\n" in host, image)
+    }
+    assertEquals(2, host.split("        imageLoader = imageLoader ?: coil3.SingletonImageLoader.get(").size - 1)
     // None of the runtime of its own: those would shadow core's.
     for (own in listOf("fun Modifier.applyGenerated(", "fun Modifier.applyScoped(", "fun iconByName(", "fun defaultsColor(")) {
       assertFalse(own in host, "a based group emits no $own")
