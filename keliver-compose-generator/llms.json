@@ -78,7 +78,11 @@
       "optional": true,
       "artifacts": ["dev.keliver:keliver-compose-material3-pickers-compose"],
       "editor": "../keliver-compose-material3-pickers-schema/material3-pickers.editor.json",
-      "config": "material3-pickers.json"
+      "config": "material3-pickers.json",
+      "stateNotes": {
+        "DatePickerState": "the `…Millis` values are UTC milliseconds since 1970 at the day's midnight, as in Compose: turn one into a date in UTC, not in the device's time zone.",
+        "DateRangePickerState": "the `…Millis` values are UTC milliseconds since 1970 at the day's midnight, as in Compose."
+      }
     },
     {
       "name": "material3-overlays",

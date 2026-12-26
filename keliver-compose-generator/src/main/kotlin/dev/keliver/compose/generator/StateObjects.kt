@@ -260,9 +260,15 @@ internal fun stateSections(input: LlmsInput): Map<String, String> {
       blocks += block
       for (other in block.named.sorted()) {
         val t = api.types[other] ?: continue
-        if (isEnum(t)) enums += other else if (stateName.matches(other) && other !in done) queue += other
+        if (isEnum(t)) {
+          enums += other
+        } else if (stateName.matches(other) && other !in done) {
+          queue += other
+        }
       }
     }
+    val absent = g.stateNotes.keys - blocks.map { it.type.name }.toSet()
+    require(absent.isEmpty()) { "${g.name}: llms.json's `stateNotes` names types its page does not document: $absent" }
     enums.removeAll(doneEnums)
     doneEnums += enums
     if (blocks.isEmpty() && enums.isEmpty()) continue
@@ -275,6 +281,7 @@ internal fun stateSections(input: LlmsInput): Map<String, String> {
         append("### `").append(b.type.name).append("`: `import ").append(b.type.pkg).append('.').append(b.type.name).append("`\n\n")
         if (b.makers.isNotEmpty()) append("- Make: ").append(b.makers.joinToString("; ")).append('\n')
         b.members.forEach { append("- ").append(it).append('\n') }
+        g.stateNotes[b.type.name]?.let { append("- Note: ").append(it).append('\n') }
         append('\n')
       }
       if (enums.isNotEmpty()) {

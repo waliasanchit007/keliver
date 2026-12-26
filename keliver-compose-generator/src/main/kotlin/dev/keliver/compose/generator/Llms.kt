@@ -65,6 +65,8 @@ class LlmsGroup(
   val stateTypes: List<String> = emptyList(),
   /** Mirrors whose properties are listed by name (`Typography`, `ColorScheme`). */
   val propertiesOf: Set<String> = emptySet(),
+  /** What a state's members do not say by their types (the pickers' `…Millis` are UTC), by type name. */
+  val stateNotes: Map<String, String> = emptyMap(),
 )
 
 /** One public top-level declaration of the value mirrors: `Color` in `dev.keliver.compose.ui.graphics`. */
@@ -142,6 +144,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
       handWritten = g.arr("handWrittenSources").flatMap { scanHandWritten(file(it.jsonPrimitive.content)) },
       stateTypes = g.arr("stateTypes").map { it.jsonPrimitive.content },
       propertiesOf = g.arr("propertiesOf").map { it.jsonPrimitive.content }.toSet(),
+      stateNotes = g["stateNotes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     )
   }
   val stateRoots = o.arr("stateSources").map { file(it.jsonPrimitive.content) }
@@ -756,7 +759,8 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. ")
   append("It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. ")
   append("On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.\n")
-  append("- There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).\n")
+  append("- `nav.pop()` goes back one screen, as `popBackStack()` does. ")
+  append("There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).\n")
   append("- For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.\n")
   append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` ")
   append("and `androidx.compose.ui.geometry.*`, then follow each compiler message ([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
@@ -776,6 +780,10 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("- Use only names from these pages. A name that exists in Compose but is not listed fails to compile with a message; follow it.\n")
   append("- Parameters marked `unsupported` are left out. A parameter typed as a callback (`onValueChange: (String) -> Unit`) is an event; the guest receives each call with those arguments.\n")
   append("- Modifier order matters, as in Compose.\n")
+  append("- `items` comes from the list's own package, as in Compose: `dev.keliver.compose.foundation.lazy.items` for `LazyColumn` and `LazyRow`, ")
+  append("`…foundation.lazy.grid.items` for `LazyVerticalGrid` and `LazyHorizontalGrid`, `…foundation.lazy.staggeredgrid.items` for the staggered grids.\n")
+  append("- State a widget takes (`SheetState`, `SnackbarHostState`, `DatePickerState`, …) is listed with its members under *State objects* on the widget's page. ")
+  append("A date picker's `selectedDateMillis` is UTC milliseconds at the day's midnight, as in Compose.\n")
   append("- Where a widget lists an opt-in, add `@OptIn(<that annotation>::class)` to the function (or the file).\n")
   append("- Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`, and `Offset`, `Size` and `Rect` stay `androidx.compose.ui.geometry`.\n")
   append("- Groups marked separate dependency (${optionalGroups(input).joinToString { it.name }}) need their artifact in the guest module and in the host.\n")
@@ -823,7 +831,8 @@ private fun validateWorkedScreen(input: LlmsInput) {
   // The mirrors' own declarations (`Arrangement`, `Modifier`, the extension `dp`) are imported by their leaf name.
   val mirrors = input.groups.flatMap { it.mirrors }.map { "${it.pkg}.${it.name.substringAfterLast('.')}" }.toSet()
   val handWritten = input.groups.flatMap { it.handWritten }.map { "${it.pkg}.${it.name.substringAfterLast('.')}" }.toSet()
+  val states = input.groups.flatMap { takenStates(it) }.mapNotNull { input.guestApi.types[it] }.map { "${it.pkg}.${it.name}" }.toSet()
   val unknown = Regex("^import (dev\\.keliver\\.compose\\.\\S+)$", RegexOption.MULTILINE).findAll(input.workedScreen + "\n" + input.appExample).map { it.groupValues[1] }
-    .filter { it !in known && it !in mirrors && it !in handWritten && it !in input.workedScreenValueImports }.toList()
+    .filter { it !in known && it !in mirrors && it !in handWritten && it !in input.workedScreenValueImports && it !in states }.toList()
   require(unknown.isEmpty()) { "a worked example imports names neither the catalog nor the value mirrors have: $unknown" }
 }

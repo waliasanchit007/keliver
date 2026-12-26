@@ -384,6 +384,8 @@ tasks.named('test') {
   inputs.files(fileTree(rootProject.projectDir) {
     include 'keliver-compose-*/src/commonMain/kotlin/**/*.kt', 'keliver-nav/src/commonMain/kotlin/**/*.kt'
   }).withPropertyName('allGuestSources').withPathSensitivity(PathSensitivity.RELATIVE)
+  // LlmsTest holds the state objects' members to the ABI dumps.
+  inputs.files(fileTree(rootProject.projectDir) { include 'keliver-compose-*/api/*.klib.api' }).withPropertyName('guestApiDumps').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-17h: CallRecordFactoryArgTest and ScopeMemberTest read these generated files (a cached pass must not outlive a change to them).
   [
     'keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt',

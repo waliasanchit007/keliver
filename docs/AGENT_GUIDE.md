@@ -25,7 +25,7 @@ New to Keliver 0.5.0: [the notes for a new adopter](https://github.com/waliasanc
 ### A second screen, your data, a screen you already have
 
 - For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.
-- There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).
+- `nav.pop()` goes back one screen, as `popBackStack()` does. There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).
 - For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.
 - To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` and `androidx.compose.ui.geometry.*`, then follow each compiler message ([moving a Compose screen](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/MOVING_A_COMPOSE_SCREEN.md)).
 - Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.
@@ -62,7 +62,7 @@ Android's `viewModel()` and Hilt are not in a guest. Write an ordinary class tha
 | your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |
 | the host's storage, or your server | kept | kept | kept |
 
-When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. In `rememberSaveable` an enum needs nothing, except two cases, which the log names; a class of your own needs a `Saver`. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
+When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. `rememberSaveable` keeps `null`, `String`, `Boolean`, `Char`, numbers, enum constants, pairs, triples, lists, sets, maps and arrays of these, and snapshot state holding them (`mutableStateOf`, `mutableIntStateOf`, `mutableStateListOf`, …). A class of your own needs a `Saver`; an enum needs nothing, except two cases, which the log names. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
 
 - **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. `remember(user) { … }` above `KeliverNavHost` works too, but loads again after a rotation.
 - **A screen that can be open twice:** use `remember(id) { DetailsState(id, repository) }` inside it, with a class of your own. It is freed with the screen (without retention, also while another screen covers it).
@@ -96,7 +96,7 @@ For an icon that is not on the icons page, put its `ImageVector` file (from Andr
 
 ### An example app of plain screens
 
-Data over HTTP, a sign-in that back does not return to, a search that survives back, and prices. The build compiles this file (`AgentGuideApp.kt` in `keliver-compose-core-composeui`).
+Data over HTTP, a sign-in that back does not return to, a search that survives back, prices, going back one screen, and a snackbar shown from a coroutine scope (a sheet's `show()` and `hide()` are called the same way). The build compiles this file (`AgentGuideApp.kt` in `keliver-compose-core-composeui`).
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -105,6 +105,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.clickable
@@ -117,6 +118,9 @@ import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.items
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.CircularProgressIndicator
+import dev.keliver.compose.material3.Scaffold
+import dev.keliver.compose.material3.SnackbarHost
+import dev.keliver.compose.material3.SnackbarHostState
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
 import dev.keliver.compose.ui.Modifier
@@ -126,6 +130,7 @@ import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.rememberKeliverNavController
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToLong
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -195,7 +200,8 @@ fun ShopApp(state: ProductsState, onSignOut: () -> Unit) {
       )
 
       // Compose's `popBackStack(Products, inclusive = false)`: back to a screen, however many are above it.
-      is Route.Details -> DetailsScreen(route.product, onDone = { nav.popUntil { it == Route.Products } })
+      // `onBack` goes back one screen, as Compose's `popBackStack()`.
+      is Route.Details -> DetailsScreen(route.product, onBack = { nav.pop() }, onDone = { nav.popUntil { it == Route.Products } })
     }
   }
 }
@@ -234,11 +240,18 @@ fun ProductsScreen(state: ProductsState, onOpen: (Product) -> Unit, onSignOut: (
 
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
-fun DetailsScreen(product: Product, onDone: () -> Unit) {
-  Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-    Text(product.name)
-    Text(product.price.dollars())
-    Button(onClick = onDone) { Text("Done") }
+fun DetailsScreen(product: Product, onBack: () -> Unit, onDone: () -> Unit) {
+  val snackbar = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { innerPadding ->
+    Column(Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
+      Button(onClick = onBack) { Text("Back") }
+      Text(product.name)
+      Text(product.price.dollars())
+      // `showSnackbar` suspends until the snackbar is gone, so it runs in a coroutine.
+      Button(onClick = { scope.launch { snackbar.showSnackbar("Saved ${product.name}") } }) { Text("Save") }
+      Button(onClick = onDone) { Text("Done") }
+    }
   }
 }
 ```
@@ -403,6 +416,8 @@ Each group has a page listing every widget and modifier with its parameters (typ
 - Use only names from these pages. A name that exists in Compose but is not listed fails to compile with a message; follow it.
 - Parameters marked `unsupported` are left out. A parameter typed as a callback (`onValueChange: (String) -> Unit`) is an event; the guest receives each call with those arguments.
 - Modifier order matters, as in Compose.
+- `items` comes from the list's own package, as in Compose: `dev.keliver.compose.foundation.lazy.items` for `LazyColumn` and `LazyRow`, `…foundation.lazy.grid.items` for `LazyVerticalGrid` and `LazyHorizontalGrid`, `…foundation.lazy.staggeredgrid.items` for the staggered grids.
+- State a widget takes (`SheetState`, `SnackbarHostState`, `DatePickerState`, …) is listed with its members under *State objects* on the widget's page. A date picker's `selectedDateMillis` is UTC milliseconds at the day's midnight, as in Compose.
 - Where a widget lists an opt-in, add `@OptIn(<that annotation>::class)` to the function (or the file).
 - Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`, and `Offset`, `Size` and `Rect` stay `androidx.compose.ui.geometry`.
 - Groups marked separate dependency (coil, material3-pickers, material3-overlays) need their artifact in the guest module and in the host.

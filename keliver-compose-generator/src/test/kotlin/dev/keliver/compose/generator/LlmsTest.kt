@@ -547,7 +547,9 @@ class LlmsTest {
     assertFalse("Function0" in core, "no raw Function0 label")
     assertTrue("other overloads of `Slider`" in core, "Slider has a page entry, so its stub is about other overloads")
     assertFalse(Regex("^- `Slider`", RegexOption.MULTILINE).containsMatchIn(core), "Slider is not 'not supported'")
-    assertEquals(core.lines().filter { it.startsWith("- ") }.size, core.lines().filter { it.startsWith("- ") }.distinct().size, "no duplicate lines")
+    // Two states have members of one name (`canScrollBackward`), so the state objects are left out of this.
+    val listed = (core.substringBefore("## State objects") + core.substringAfter("## State objects").substringAfter("\n## ")).lines().filter { it.startsWith("- ") }
+    assertEquals(listed.size, listed.distinct().size, "no duplicate lines")
     val values = files.getValue("docs/agent/values.md")
     assertFalse("### `Indication`" in values, "Indication is declared unsupported by core")
     val mirrors = files.getValue("docs/agent/value-mirrors.md")
@@ -606,6 +608,119 @@ class LlmsTest {
     val core = llmsFiles(loadLlmsInput(File("llms.json"))).getValue("docs/agent/core.md")
     for (listed in listOf("Modifier.draggable(state: DraggableState, orientation: Orientation", "rememberDraggableState(onDelta", "Modifier.anchoredDraggable(", "Modifier.drawBehind(", "LazyListScope.items(")) {
       assertTrue("- `$listed" in core, "$listed is on the core page")
+    }
+  }
+
+  /** A state's block is what the sources declare: a new member shows up by itself, and plumbing and stubs do not. */
+  @Test fun aStatesMembersAreReadFromTheSources() {
+    val root = Files.createTempDirectory("states").toFile()
+    File(root, "Slide.kt").writeText(
+      """
+      package dev.keliver.compose.demo
+
+      public class SlideState(public val initial: Int = 0) {
+        public var offset: Float by mutableStateOf(0f)
+        public var page: Int = 0
+          private set
+        public val remote: RemoteObject = TODO()
+        private val hidden: Int = 0
+        public suspend fun slideTo(mode: SlideMode) {}
+        @Deprecated("no", level = DeprecationLevel.ERROR)
+        public fun gone(): Nothing = TODO()
+      }
+
+      public enum class SlideMode { Fast, Slow }
+
+      @Composable
+      public fun rememberSlideState(initial: Int = 0): SlideState = TODO()
+
+      public fun SlideState.reset() {}
+
+      public object SlideDefaults {
+        public fun behaviour(): SlideState = TODO()
+      }
+      """.trimIndent(),
+    )
+    val group = LlmsGroup("demo", "Demo", "s", "widgets", false, emptyList(), null, null, emptyList(), stateTypes = listOf("SlideState"))
+    val input = LlmsInput("D", "d", listOf(group), "", guestApi = readGuestApi(listOf(root)))
+    val page = stateSections(input).getValue("demo")
+    assertTrue("### `SlideState`: `import dev.keliver.compose.demo.SlideState`" in page, page)
+    for (line in listOf("`SlideDefaults.behaviour()`", "`SlideState(initial: Int = 0)`", "`rememberSlideState(initial: Int = 0)`")) assertTrue(line in page, page)
+    for (line in listOf("- `initial: Int`", "- `var offset: Float`", "- `page: Int`", "- `suspend slideTo(mode: SlideMode)`", "- `reset()`", "- `dev.keliver.compose.demo.SlideMode`: `Fast`, `Slow`")) {
+      assertTrue("$line\n" in page, "$line in: $page")
+    }
+    for (absent in listOf("remote", "hidden", "gone")) assertFalse(absent in page, "$absent in: $page")
+    val e = assertFailsWith<IllegalArgumentException> {
+      stateSections(LlmsInput("D", "d", listOf(LlmsGroup("demo", "Demo", "s", "widgets", false, emptyList(), null, null, emptyList(), stateTypes = listOf("GoneState"))), "", guestApi = input.guestApi))
+    }
+    assertTrue("GoneState" in e.message.orEmpty(), e.message)
+  }
+
+  /**
+   * The pages against the checked-in ABI dumps, which the source scanner does not read: every public member a dump has of a
+   * documented state is in that state's block. A stub returns `Nothing` or takes `Any?`.
+   */
+  @Test fun everyMemberTheApiDumpsHaveOfAStateIsOnItsPage() {
+    val files = llmsFiles(loadLlmsInput(File("llms.json")))
+    val dumps = File("..").listFiles()!!.filter { it.name.startsWith("keliver-compose-") }
+      .flatMap { File(it, "api").listFiles()?.filter { f -> f.name.endsWith(".klib.api") }.orEmpty() }
+      .map { it.readText().replace("\r\n", "\n") }
+    val heading = Regex("""^### `(\w+)`: `import ([\w.]+)\.\w+`$""", RegexOption.MULTILINE)
+    val member = Regex("""^ {4}(?:final|open|abstract) (?:suspend )?(?:inline )?(val|var|fun) (?:<[^>]*> )?([\w-]+)""")
+    // Members public behind an opt-in for generated code are not for a screen, and a dump does not say which they are.
+    val sources = File("..").listFiles()!!.filter { it.name.startsWith("keliver-compose-") }
+      .flatMap { File(it, "src/commonMain/kotlin").walkTopDown().filter { f -> f.name.endsWith(".kt") }.toList() }
+      .map { it.readText() }
+    // A dump also lists what is `@PublishedApi internal`.
+    val optedIn = Regex("""(?:@KeliverGeneratedApi\s+public|@PublishedApi\s+internal) (?:suspend )?(?:inline )?(?:val|var|fun) (\w+)""")
+    fun forGeneratedCode(type: String): Set<String> = sources.filter { Regex("""\bclass $type\b""").containsMatchIn(it) }
+      .flatMap { text -> optedIn.findAll(text).map { it.groupValues[1] }.toList() }.toSet()
+    val documented = mutableListOf<String>()
+    var checked = 0
+    for ((path, page) in files) {
+      for (match in heading.findAll(page)) {
+        val (name, pkg) = match.destructured
+        documented += name
+        val block = page.substring(match.range.last + 1).substringBefore("\n###").substringBefore("\n## ")
+        val opening = Regex("""^[\w ]*(?:class|interface) ${Regex.escape("$pkg/$name")}\b.*\{ // .*$""", RegexOption.MULTILINE)
+        for (dump in dumps) {
+          val start = opening.find(dump) ?: continue
+          val lines = dump.substring(start.range.last + 1).substringBefore("\n}").lines()
+          for ((i, line) in lines.withIndex()) {
+            val (kind, memberName) = member.find(line)?.destructured ?: continue
+            if (memberName in setOf("remote", "wire", "onHostReport", "equals", "hashCode", "toString")) continue
+            if (memberName in forGeneratedCode(name)) continue
+            // A property's type is on its getter's line.
+            val signature = (line.substringBefore(" // ") + if (kind == "fun") "" else lines.getOrNull(i + 1).orEmpty().substringBefore(" // "))
+            if ("kotlin/Nothing" in signature || "kotlin/Any?" in signature || "dev.keliver.compose.remote/" in signature) continue
+            val shown = if (kind == "fun") "$memberName(" else "$memberName: "
+            assertTrue(shown in block, "$path: $name.$memberName is in the ABI and not on the page:\n$block")
+            checked++
+          }
+        }
+      }
+    }
+    for (name in listOf("DatePickerState", "SheetState", "SnackbarHostState", "DrawerState", "LazyListState", "LazyGridState", "PagerState", "ScrollState", "TooltipState", "TextFieldState", "FocusRequester", "CarouselState")) {
+      assertTrue(name in documented, "$name has a block")
+    }
+    assertEquals(documented.distinct(), documented, "each state is documented once")
+    assertTrue(checked > 100, "members compared: $checked")
+  }
+
+  /** What two agents had to guess (docs/AGENT_TEST.md). */
+  @Test fun thePagesSayWhatAnAgentHadToGuess() {
+    val files = llmsFiles(loadLlmsInput(File("llms.json")))
+    val mirrors = files.getValue("docs/agent/value-mirrors.md").lines()
+    for ((type, constant) in listOf("Role" to "Switch", "GridCells" to "Adaptive(minSize: Dp)", "TextOverflow" to "Ellipsis", "ContentScale" to "Crop", "Typography" to "bodyLarge", "ColorScheme" to "onSurfaceVariant")) {
+      assertTrue(mirrors.any { it.startsWith("- `$type` ") && constant in it }, "$type lists $constant")
+    }
+    val host = files.getValue("docs/agent/core.md").lines().filter { it.startsWith("- `SnackbarHost(") }
+    assertEquals(1, host.size, "$host")
+    assertTrue("snackbar: @Composable (SnackbarData) -> Unit" in host.single(), host.single())
+    assertTrue("UTC milliseconds" in files.getValue("docs/agent/material3-pickers.md"))
+    val guide = files.getValue("docs/AGENT_GUIDE.md")
+    for (said in listOf("nav.pop()", "showSnackbar(", "rememberCoroutineScope()", "UTC milliseconds", "foundation.lazy.grid.items", "`rememberSaveable` keeps `null`")) {
+      assertTrue(said in guide, "the guide says $said")
     }
   }
 

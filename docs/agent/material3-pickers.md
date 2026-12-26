@@ -30,6 +30,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `var displayedMonthMillis: Long`
 - `var selectedDateMillis: Long?`
 - `yearRange: IntRange`
+- Note: the `…Millis` values are UTC milliseconds since 1970 at the day's midnight, as in Compose: turn one into a date in UTC, not in the device's time zone.
 
 ### `DateRangePickerState`: `import dev.keliver.compose.material3.DateRangePickerState`
 
@@ -40,6 +41,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `var displayMode: DisplayMode`
 - `var displayedMonthMillis: Long`
 - `yearRange: IntRange`
+- Note: the `…Millis` values are UTC milliseconds since 1970 at the day's midnight, as in Compose.
 
 ### `TimePickerState`: `import dev.keliver.compose.material3.TimePickerState`
 
