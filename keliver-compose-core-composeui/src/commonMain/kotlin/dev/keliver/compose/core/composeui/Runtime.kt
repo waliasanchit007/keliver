@@ -35,7 +35,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -52,7 +51,6 @@ import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.KeepRootUriHandler
 import dev.keliver.widget.compose.LocalHostInput
-import dev.keliver.widget.compose.LocalKeliverUriHandler
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.ProvideRootObjects
 import dev.keliver.widget.compose.keliverVisualModifierApplier
@@ -536,10 +534,10 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     // A window's slot saves with the content around the window (`GeneratedWindow`), so it keeps its state while the window is closed.
     if (window) {
       WindowSlot { ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = true) } } }
-    } else if (hasRootLocals()) {
-      RenderScoped(scope)
-    } else {
+    } else if (LocalRootObjects.current == null) {
       ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope) } }
+    } else {
+      KeepRootUriHandler { RenderScoped(scope) }
     }
   }
 
@@ -565,19 +563,6 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     } else {
       RenderChildren(scope, widgets, window)
     }
-  }
-
-  /**
-   * This slot is inside a root and no window lies between: both of the root's locals are here already, so [Render] provides nothing.
-   * A new screen composes every slot once, and providing the same two values again in each was a third of the added work of an open
-   * on a slow phone (2026-12-26). The handler is compared, not assumed: a host widget may open a window of its own around a slot
-   * that is not marked as one.
-   */
-  @Composable
-  private fun hasRootLocals(): Boolean {
-    if (LocalRootObjects.current == null) return false
-    val root = LocalKeliverUriHandler.current ?: return false
-    return root === LocalUriHandler.current
   }
 
   /** The widgets now, as a plain list: AnimatedContent keeps what each target's content was (MS4-20c, design §36). */

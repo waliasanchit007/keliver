@@ -17,6 +17,7 @@ package dev.keliver.widget.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -35,6 +36,14 @@ public val LocalKeliverUriHandler: androidx.compose.runtime.ProvidableCompositio
  */
 @Composable
 public fun KeepRootUriHandler(content: @Composable () -> Unit) {
-  val handler = LocalKeliverUriHandler.current ?: LocalUriHandler.current
-  CompositionLocalProvider(LocalKeliverUriHandler provides handler, LocalUriHandler provides handler, content = content)
+  val root = LocalKeliverUriHandler.current
+  val here = LocalUriHandler.current
+  // Every slot of every widget comes through here, and in nearly all of them the root's handler is in scope already: they provide
+  // nothing, which saves a new map of locals per slot when a screen opens. It is the list that is empty and not the call that is left
+  // out: a slot whose answer changes (the host swaps its link rules) must keep what its content remembers.
+  val handler = root ?: here
+  val missing = if (root === here) NOTHING else arrayOf(LocalKeliverUriHandler provides handler, LocalUriHandler provides handler)
+  CompositionLocalProvider(values = missing, content = content)
 }
+
+private val NOTHING = emptyArray<ProvidedValue<*>>()

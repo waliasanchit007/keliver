@@ -17,6 +17,8 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalMap
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,7 +44,7 @@ import kotlin.test.assertSame
 
 /**
  * What [ScopedChildren.Render] provides, and where: the root's two locals once at the root and again in a window, nothing in the
- * slots between (every widget of a new screen has some, and providing in each was a third of an open's added work on the A12).
+ * slots between. And a slot never starts again because its answer changes.
  */
 class RootLocalsTest {
   private class Links : UriHandler {
@@ -91,24 +93,55 @@ class RootLocalsTest {
     assertSame(rootObjects, seenObjects)
   }
 
-  /** The host swaps its link rules while the screen is shown: every slot follows, and none starts again. */
-  @Test fun aChangedHandlerReachesASlotThatKeepsItsState() = runComposeUiTest {
-    val first = Links()
-    val second = Links()
-    var links by mutableStateOf(first)
-    val seen = mutableListOf<UriHandler>()
+  /** What one slot's content saw and how often it started; before, during and after a swap: [around] is between the root and the slot, [outside] is the host's handler. */
+  private fun keepsItsState(
+    seen: List<UriHandler>,
+    around: @Composable (Boolean, @Composable () -> Unit) -> Unit = { _, slot -> slot() },
+    outside: (Boolean) -> UriHandler,
+  ) = runComposeUiTest {
+    var swapped by mutableStateOf(false)
+    val saw = mutableListOf<UriHandler>()
     var started = 0
     val nested = slot {
       remember { started++ }
       val now = LocalUriHandler.current
-      if (seen.lastOrNull() !== now) seen += now
+      if (saw.lastOrNull() !== now) saw += now
     }
-    val root = slot { nested.Render(null) }
-    setContent { CompositionLocalProvider(LocalUriHandler provides links) { root.Render(null) } }
+    val root = slot { around(swapped) { nested.Render(null) } }
+    setContent { CompositionLocalProvider(LocalUriHandler provides outside(swapped)) { root.Render(null) } }
     waitForIdle()
-    links = second
+    swapped = true
     waitForIdle()
-    assertEquals(listOf<UriHandler>(first, second), seen)
+    swapped = false
+    waitForIdle()
+    assertEquals(seen, saw)
     assertEquals(1, started)
   }
+
+  private val first = Links()
+  private val second = Links()
+
+  /** The host swaps its link rules while the screen is shown: every slot follows, and none starts again. */
+  @Test fun aChangedHandlerReachesASlotThatKeepsItsState() =
+    keepsItsState(seen = listOf(first, second, first)) { if (it) second else first }
+
+  /**
+   * The same, for a row of a list in a box that measures first: both are compositions of their own, and the box's follows a frame's
+   * composition later. The row may not start again, whichever of the two locals it sees first.
+   */
+  @Test fun aChangedHandlerReachesARowThatKeepsItsState() = keepsItsState(
+    seen = listOf(first, second, first),
+    around = { _, slot -> BoxWithConstraints { LazyColumn { item { slot() } } } },
+  ) { if (it) second else first }
+
+  @Test fun aChangedHandlerReachesAnOpenUnmarkedWindow() = keepsItsState(
+    seen = listOf(first, second, first),
+    around = { _, slot -> Dialog(onDismissRequest = {}) { slot() } },
+  ) { if (it) second else first }
+
+  /** A host widget that turns a handler of its own on and off around a slot: the slot has the root's all the time. */
+  @Test fun aHandlerToggledInTheMiddleLeavesTheSlotAlone() = keepsItsState(
+    seen = listOf(first),
+    around = { on, slot -> CompositionLocalProvider(LocalUriHandler provides if (on) second else LocalUriHandler.current, slot) },
+  ) { first }
 }
