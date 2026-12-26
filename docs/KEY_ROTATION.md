@@ -169,7 +169,7 @@ credentials. Three parts keep them apart:
 3. **Sign and publish** in a clean job: no Gradle and no app code, only the
    tools bundle, the live `bundles/`, the checked-in `keliver.portal.json`,
    `capabilities.txt` and public key file, and the build's output. It belongs to a
-   protected environment, so it waits for a person, who reads that summary first, and only
+   protected environment, so it waits for a person, who reads `show`'s summary first, and only
    it can read the key. It signs the manifest that was shown and refuses any other.
 
 ```yaml
@@ -197,7 +197,11 @@ jobs:
       - id: inspect
         run: |
           $KP/keliver-publish . --inspect > inspect.txt
-          { echo '```'; cat inspect.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # GitHub drops a summary above 1 MiB, and the step still passes
+          [ "$(wc -c < inspect.txt)" -le 900000 ] || { echo "The output's description does not fit a summary, so nobody could review it"; exit 1; }
+          code="$(openssl rand -hex 8)"   # new in this job, so only its own summary can show it
+          echo "Summary code: $code"
+          { echo "Summary code: $code"; echo '```'; cat inspect.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           echo "manifest=$(sed -n 's/^--approved-manifest //p' inspect.txt)" >> "$GITHUB_OUTPUT"
   publish:
     needs: show
@@ -227,6 +231,16 @@ jobs:
       # ... upload v<N>/, then index.json, as in the adopter guide
 ```
 
+**What the reviewer reads: the `show` job's summary, and no other.** The run's page lists
+the summaries of all jobs, and the `build` job runs the code under review, so whatever
+stands there from `build` (a summary, an annotation, its log) was written by that code.
+
+- Open the `show` job's log and find `Summary code:`. Read the summary with the same code.
+  The code is made after `build` has ended, so nothing from `build` can carry it.
+- **No summary with that code: reject.** Do not approve from the log, from another
+  summary, or because the jobs are green.
+- `show` fails, and `publish` does not start, when the description is too long for a summary.
+
 With `engineTargets`, build and hand on each target's output, each at its own path;
 `--inspect` shows them all and prints one sha256 per output, comma-separated.
 
@@ -238,6 +252,8 @@ prints what `--inspect` printed, again. It refuses:
 - a manifest other than the one `--approved-manifest` names (it is required), so an
   artifact replaced after the review is not signed;
 - an output that already carries a signature (the build had a key);
+- an output whose metadata already has `keliver.sequence` or `keliver.channel`, which only
+  `--sign` writes (`--inspect` refuses it too);
 - a signing key that the public key file does not list;
 - a module the manifest names that is not in the artifact, or is not the file
   the manifest's sha256 names.
