@@ -297,10 +297,22 @@ From docs/KNOWN_BUGS.md unless another source is named.
   (docs/nf5-b5/BIND_GAP.md). A cold start's first list came about 1.1 s after native's on 2026-12-05
   (docs/SHOW_BEFORE_COMPUTE.md, section 0). Newer changes, such as saved state and the new text fields, have not been
   timed on a phone.
-- **Size grows.** On 2026-12-03 the iOS app grew by 10.71 MB over 0.4.1 against a 5 MB budget, and the Android
-  arm64 app by 2.76 MB against 2.5 MB (docs/DELIVERY_PLAN.md, 2026-12-05). A link map on 2026-12-04 gave +11.78 MB
-  for iOS (docs/size/LINKMAP_2026-12-04.md). The pickers and overlays became optional groups after that (#385). The
-  release has not been measured since.
+- **Size.** Measured once for this release, on 2026-12-26, against an app that draws the same three small screens with Compose
+  alone (docs/SIZE_OPTIONS.md has the method):
+
+  | | Compose alone | with Keliver 0.5 | more | the budget |
+  |---|---|---|---|---|
+  | Android, arm64 release APK | 1.40 MB | 5.23 MB | **3.83 MB** | 2.5 MB |
+  | iOS, stripped arm64 executable | 21.9 MB | 43.0 MB | **21.1 MB** | 5 MB |
+  | iOS, the same packed, about its part of a download | 8.0 MB | 13.9 MB | **5.8 MB** | none |
+  | the screens' bundle, as it is / packed | - | 2.77 / 1.15 MB | - | 2.5 MB / none |
+
+  All three budgets are missed; the project's owner accepted that for 0.5.0. An app that already uses Compose's text fields, sheets
+  and lists has a part of the iOS code anyway (about 7.5 MB of the 21 are Compose's own). The optional pickers and overlays add
+  0.18 MB on Android and 2.8 MB on iOS, packed not measured.
+- **Speed against the 0.5 line of a month before.** On a Galaxy A12, charging, the 2026-11-26 build and this one in turn, medians: a
+  cold start to data 1 to 2 % later, a light screen's data 8 to 13 ms later, a heavy one's 27 ms sooner, back 0 to 4 ms later. In
+  a fast fling 77 refreshes of about 870 are missed against 51.5, but frames over 33 ms fell from 14.6 % to 7.9 %.
 - **No iPhone run of the 0.5 line is recorded.** iOS is checked on the simulator in CI. Not checked
   anywhere yet: whether the iOS keyboard moves a screen that also has `imePadding()` twice (docs/DEVICE_HOST.md, "Edge to
   edge").
