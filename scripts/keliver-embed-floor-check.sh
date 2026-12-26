@@ -104,7 +104,7 @@ out="$( cd "$APP" && KELIVER_EMBED_FLOOR="$DISP/broken.json" "$SCAFFOLD" --embed
 [ "$rc" = 0 ] && [ -f "$EX/keliver-host/build.gradle" ] && ok "--embed wrote keliver-host/ into the older app" \
   || { bad "--embed failed (rc=$rc)"; tail -15 "$DISP/scaffold.log"; }
 sed 's/^/    | /' "$DISP/scaffold.log" | sed -n '1,30p'
-python3 - "$DISP/scaffold.log" "$FLOOR" > "$DISP/report-check.txt" 2>&1 <<'PY'
+python3 - "$DISP/scaffold.log" "$FLOOR" "$STORE/keys/ed25519.pub" > "$DISP/report-check.txt" 2>&1 <<'PY'
 import json, re, sys
 log = open(sys.argv[1]).read(); f = json.load(open(sys.argv[2]))
 v = {r['name']: r['version'] for r in f['floor']}
@@ -130,7 +130,11 @@ for name in ('Compose UI', 'Compose material'):
 for name in ('Coil', 'Zipline'):
     assert row(name)[1] == '-', '%s: %r' % (name, row(name)[1])
 assert 'this floor was resolved for' not in log, 'the floor and the module written disagree on versions'
-assert 'warning:' not in log, 'the report warned'
+# One warning is due here, about the key (this host embeds the store's development key); the report itself gives none.
+key_warning = ("warning: the RELEASE build of this host trusts this app's DEVELOPMENT key (%s), so it would run every bundle "
+               "a development portal signs. Give a host you release a key of its own (--production-key)." % sys.argv[3])
+warned = [l for l in log.splitlines() if 'warning:' in l]
+assert warned == [key_warning], 'expected the development-key warning and no other, got %r' % warned
 assert re.search(r"\b5 of this app's declared versions will be RAISED", log), 'the RAISED count'
 print('ok: the report precedes the write; 5 raised (OkHttp a new major), Kotlin ok, Compose through the BOM')
 PY

@@ -217,6 +217,9 @@ refused(){  # $1 label, $2 expected text, rest: env + command
 fixture "$WORK/fx/foreign" Foreign foreign "$WORK/fx/foreign.pub" 2
 refused "a bundle signed by another key" "does not verify" \
   FIXTURE="$WORK/fx/foreign" "$PUBLISH" "$APP" --out "$SITE" --public-key-file "$WORK/fx/one.pub"
+# The reference app's S5 (reference/inventory/ci/w3) looks for this text.
+refused "a public key file without the published bundles' key" "no key in this app's public key file signed v1's manifest" \
+  "$PUBLISH" "$APP" --out "$SITE" --skip-build --public-key-file "$WORK/fx/foreign.pub"
 # W8: both keys listed (the other one first, as after a switch), but v1 was signed by this app's key
 # and this bundle only by the other one: no key in common with the newest published bundle.
 cat "$WORK/fx/foreign.pub" "$WORK/fx/one.pub" > "$WORK/fx/both.pub"
