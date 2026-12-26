@@ -90,7 +90,7 @@ letter (A8b and the others) came with the last bundle before 0.5.0 and take abou
 | A4 | 1.5 | **List**: with `adb shell screenrecord /sdcard/Download/a4.mp4` running, open an item, go back, fling at once, 5 times. Then `Open the slow item` | no blank or old frame; the list keeps its place; the slow item shows `Loading`, then its content |
 | A5 | 3 | **Http**: get and post 1, 5 and 10 MiB; press back during the last one. Then the four request buttons, each as it says (server up, server stopped, the 90 s timeout, `serve.sh --bad-cert`; start the plain server again after) | every line says `PASS` twice, for the answer and for the gap (at most 700 ms); note the gap and `adb shell dumpsys meminfo dev.keliver.sample` |
 | A6 | 0.5 | **Upload with progress**: `Upload 8 MiB`, then `Download 8 MiB` | each bar ends full, with the last count and the number of calls; `PASS` twice |
-| A7 | 2.5 | **Typing**: steps 1–3 and 7–10 below (the others if you have the keyboards), then 1–3 and 8 with `Slow` on | no `FAIL`, and each field shows what its line says |
+| A7 | 2.5 | **Typing**: steps 1–3 and 7–10 below (the others if you have the keyboards), then 1–3 and 8 with `Slow` on | no `FAIL`, and each field shows what its line says. With `Slow` on, step 1 may say `FAIL` when letters typed before Send are still waiting (`helloyou`): a known limit, U87 |
 | A8 | 1.5 | **Typing: values**: steps 1, 6, 11 and 12 | no `FAIL`; the caret is where each line says |
 | A8b | 1 | **Masks**: tap each field and type: 16 digits, then 12, then 12 (`adb shell input text`) | each line shows the digits the app holds, never dots or spaces; the fields show groups of four, the last four only, all dots from the 12th |
 | A9 | 1.5 | **Swap**: note the version, `serve.sh v2`, wait 30 s, press Home (leave the **app**, not the screen) and open it again. Then open **Swap** again | after a start from the network the update is applied on return: the menu reads v2, with no blank frame; on Swap the label reads v2 and the field takes text. After a start from the stored copy it is only announced, and applied at the next start |
@@ -105,7 +105,7 @@ letter (A8b and the others) came with the last bundle before 0.5.0 and take abou
 | A14 | 0.5 | **Themes**: press each button and chip | the two halves have their own colours; in each button the star has the colour of its words; the counts go up |
 | A15 | 0.3 | **Icons and pictures** (right-to-left needs the owner's yes) | both arrows one colour, pointing the same way (left in right-to-left); the flag is sharp |
 | A16 | 0.3 | **Links**: the web link | the browser opens and you can come back |
-| A17 | 1 | **Platform**: each button and text | each does what the line under it says |
+| A17 | 1 | **Platform**: each button and text | each does what the line under it says (the buzz only if the phone's touch vibration is on) |
 | A18 | 1 | **Survives a kill**: choose a tab, type, `Count up`, scroll the lines; press Home, `adb shell am kill dev.keliver.sample`, open the app again | the same screen, tab, text, lines and `Kept`; `not kept` reads 0 (that shows the app was ended) |
 | A19 | 0.5 | **Close**: type, press back; `Stay`; then `Close`, `Discard` | `Discard?` once; `Stay` keeps what you typed; `Discard` sends the app home, once; no `FAIL` line |
 
@@ -117,7 +117,8 @@ Android 12 and older show no back animation; the rest still holds.
 
 1. On the **menu**, swipe back slowly: the app shrinks, then goes to the background. Open it, repeat and let go early: it stays.
 2. **Back**, `Go deeper` twice: swipe back once; then swipe and bring the finger back: the screen stays.
-3. From screen 1 (menu under it), two quick swipes: the menu, then the app leaves (on Android 16 the second may do nothing).
+3. From screen 1 (menu under it), two quick swipes: the menu, then the app leaves (on Android 16 the second may do nothing; two
+   `keyevent 4` in one adb line are 70 ms apart, faster than a finger, and there the second may do nothing too).
 4. `Go deeper` and swipe at once: note whether you stay in the app (the system may go home).
 5. Swipe back with each open: `Back dialog`, `Back sheet`, `Back drawer`, the keyboard. Only that one closes, no dimming is left, and `Last back` has no `FAIL`.
 6. Repeat 1 to 3 with the navigation bar's Back button and with `adb shell input keyevent 4`.
@@ -144,7 +145,8 @@ the others are on **Typing**. Record what you see.
 12. In the second phone field, eight digits fast (`98765432`), then tap between the 2nd and 3rd: the caret stays
     where you tapped.
 
-The fields below step 1 (`Upper case`, `At most 10`, the tags) each say what to type.
+The fields below step 1 (`Upper case`, `At most 10`, the tags) each say what to type. Type the tags by hand or with one
+`adb shell input keyevent` a letter: `input text 'a,b,c,'` sends them in one burst, which U87 gets wrong.
 
 ## iPhone (I0 to I20)
 
