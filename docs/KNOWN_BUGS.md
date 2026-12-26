@@ -1067,7 +1067,12 @@ differs from Compose, each a compile error or a documented difference, not a sil
 
 Owner: MS4-51b's remainder (the MS4_PLAN row).
 
-### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — OPEN, RECORDED (found 2026-12-09, MS4-45c)
+### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — RULED, ACCEPTED FOR 0.5.0 (found 2026-12-09, MS4-45c; the owner's ruling 2026-12-26)
+
+**The owner's ruling, 2026-12-26:** the two constant-shape names `PullToRefreshDefaults.shape` and `.indicatorShape` stay
+without a level for good. Every 0.5 host knows both. Another such name added later is a change of a value's JSON
+(docs/COMPATIBILITY_RULES.md, "JSON inside values"). The constants with an ERROR stub can be added later: a guest that uses
+one does not compile today, so no released bundle holds one.
 
 The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of each mirrored object's public constants (design §39)
 are snapshots: the number Compose's jar held at generation. A host on a newer Compose renders its own value for a parameter left
@@ -3891,7 +3896,10 @@ Found in the same run (PR #460's screens). The first is fixed in MS4-30 slice 3;
   schema) component stays opaque on a local it cannot read, as K6 says.
 - **A component with a multi-statement body overlaps in component editing.** The statements' boxes overlap on the canvas.
 
-### U72. A carousel left part of an item off its first item records as if it were at item 0 — OPEN (found 2026-12-18, MS4-36 slice 2, PR #478)
+### U72. A carousel left part of an item off its first item records as if it were at item 0 — OPEN, AFTER 0.5.0 (found 2026-12-18, MS4-36 slice 2, PR #478)
+
+**The owner's ruling, 2026-12-26:** it may wait until after 0.5.0. The cached first frame is off as shipped, and the live screen
+corrects the picture.
 
 NF5's frame recorder records a scroller only at its origin (docs/SHOW_BEFORE_COMPUTE.md, FrameOrigin). Material 3's
 `CarouselState` exposes no scroll offset (its pager state is internal, and it does not override `canScrollBackward`), so a
@@ -4105,5 +4113,5 @@ One state object given to two widgets is now one real state on the host, as in C
 - **A scroll by a distance (`scrollBy`, `animateScrollBy`) that is still running when its widget is replaced** by another one with the same state is cancelled: the screen stops where it was and the calling coroutine is cancelled. In Compose the scroll belongs to the state and goes on. A scroll to a place (`animateScrollToPage`, `scrollTo`) is finished by the new widget.
 - **Closed: a `BackHandler` inside a drawer's sheet, or inside an expanded `SearchBar` or `DockedSearchBar`,** came after the widget's own back; it has Compose's place now, which is first (`WindowBackTest`, on the JVM; Android's own back path is seen only on a device).
 - **Back in a kept screen that is not on show** (a drawer or a search bar left open in it) goes to the screen on show, and the drawer is still open on return. Three things differ. On Android before activity 1.12 the drawer's own back handler is added again when the screen returns, so it can come before a `BackHandler` that the app put after the drawer in the same screen; Compose adds both again, in their order. Off Android, and on Android from activity 1.12, a back swipe that began on the drawer and is under way when another screen covers it still ends with the drawer; Compose drops it. And a dialog of an app's own host widget that is still open over a screen when another one covers it: on Android before activity 1.12 back closes the dialog, whatever a `BackHandler` inside it would do. On iOS an app that such a dialog shows with `TreehouseContent` does not get the back swipe then (seen by reading, not run).
-- **Android 14 and later: a `BackHandler` of `RedwoodContent` that is disabled while its back swipe is under way** is still called when the swipe ends (seen by reading, not run). An app shown with `TreehouseContent` passes that back on to the next handler.
+- **Android 14 and later: a `BackHandler` of `RedwoodContent` that is disabled while its back swipe is under way** is still called when the swipe ends (seen by reading, not run). An app shown with `TreehouseContent` passes that back on to the next handler. **The owner's ruling, 2026-12-26:** it may wait until after 0.5.0.
 - **Closed: an app (`TreehouseContent`) or a `RedwoodContent` that a host widget shows inside a covered screen.** On iOS the inner app took the back swipe of the screen on show, unseen; on Android a `RedwoodContent` kept the back dispatcher of its first composition. Neither takes a back while a screen around it is covered, and both do again once they are on show, without starting again (`CoveredAppBackTest`, on the JVM with the callbacks iOS uses; `CoveredRedwoodContentTest`, on Robolectric; not run on a device). A swipe that the inner app follows when it is covered is cancelled for it, and the end of that swipe is a back of the screen on show.

@@ -81,6 +81,11 @@ Kotlin 2.4.21, minSdk 23, compileSdk 37, Compose Multiplatform 1.12.2, AGP 9.1.1
 with JDK 17, and the Keliver fork of Zipline (`dev.keliver.zipline`) instead of `app.cash.zipline`. There is no
 `iosX64`. The exact list, with the reasons, is in the running log below.
 
+**Builds take longer than on 0.4.1.** Our reference app, on an M4 Pro without a Gradle daemon: after a change to the app's
+own files, the bundle took 20 s (14 on 0.4.1), the Android host 24 s (17) and the iOS host 31 s (21). A build from nothing
+took more than twice as long: 30, 34 and 35 s (13, 14 and 16), mostly for the modules of the app's own components, which its
+0.4.1 version does not have. With Kotlin/Native's caches empty, as on a fresh CI machine, the iOS host took 202 s on both.
+
 ### If your app is on 0.4
 
 Nothing forces a move. An app on 0.4 keeps building and publishing on the 0.4 libraries and hosts
@@ -170,25 +175,29 @@ All of this is opt-in, for one screen at a time. An app that does none of it beh
   scaffolders write has it.
 - **The reveal.** A row you mark with `Modifier.revealsPrepared(kind)` draws the prepared screen's loading look at once,
   while the screen gets its data. The 0.5 hosts can do it; nothing happens until you mark a row (#560).
-- **What it gives, on one slow phone.** Measured on a Galaxy A12 on 2026-12-24, in milliseconds from the finger's lift to
-  the end of the frame that shows the result, medians of three launches (docs/nf5-b5/BIND_GAP.md, #589):
+- **What it gives, on one slow phone.** Measured on a Galaxy A12 on 2026-12-26, in milliseconds from the finger's lift to
+  the end of the frame that shows the result, medians of three launches (the kit is docs/nf5-b5/README.md):
 
   | | Simple screen: loading look | data | back | Heavy screen: loading look | data | back |
   |---|---|---|---|---|---|---|
-  | Not prepared (the list kept for back, the opt-in below) | none | 224 | 94 | none | 635 | 129 |
-  | Prepared | none | 145 | 101 | none | 213 | 105 |
-  | Prepared, with the reveal | 22 | 162 | 111 | 25 | 228 | 110 |
+  | Not prepared (the list kept for back, the opt-in below) | none | 189 | 83 | none | 477 | 107 |
+  | Prepared | none | 135 | 118 | none | 188 | 100 |
+  | Prepared, with the reveal | 24 | 162 | 117 | 27 | 200 | 112 |
 
-  **The goal of 100 ms to a simple screen's data is not met**, and the simple screen's back is no faster. After a back,
-  the guest works for another 45 ms (simple) or 91 ms (heavy), and a tap in that time waits. A second tap right after a
-  back had become slower in that run; it was then fixed, and the fix was timed only on a Mac. The reference app has
-  preparation behind a flag that is off. **Measure it on your own slowest phone before your users get it.**
+  **The goal of 100 ms to a simple screen's data is not met**, and a simple screen's back is about two display frames
+  slower. The numbers are for opening the screen again after a back; a simple screen opened for the first time with the
+  reveal showed its loading look after 22 ms and its data after 151. **A heavy screen may not be prepared at all:** a
+  fresh preparation of this one took 250 to 340 ms, and after two that long Keliver stops preparing it until the app
+  starts again; it then opens as if it were not prepared. After a back, the guest works for about another 55 ms (simple)
+  or 85 ms (heavy), and a tap in that time waits. The reference app has preparation behind a flag that is off.
+  **Measure it on your own slowest phone before your users get it.**
 - **The cached first frame.** At a cold start the host can draw a stored copy of a screen's last first frame while the code
   loads. Both 0.5 hosts have all of it, **off as shipped**: one switch, `HostFeatures.cachedFrames`, and the modifier
   `Modifier.cachedFrame(…)` on each screen that wants it. An app with accounts must call `session(id)`, or it gets no
-  frames. On a Galaxy A12 on 2026-12-05 a benchmark app drew the stored list about 0.63 s after the start, where the live
-  list came at about 1.77 s. The cost: the live screen took over 15 to 134 ms later than without the stored copy, which
-  misses our own limit (docs/SHOW_BEFORE_COMPUTE.md, section 0). The scaffolded hosts have not been timed with it
+  frames. On a Galaxy A12 on 2026-12-26 a benchmark app drew the stored list about 0.72 s after the start, where the live
+  list came at about 1.83 s. The cost: the live screen took over 46 ms (network and stored bundle tried together) to
+  150 ms (stored bundle first) later than without the stored copy, and a start with no stored copy was 42 ms slower.
+  Both miss our own limits (docs/SHOW_BEFORE_COMPUTE.md, section 0). The scaffolded hosts have not been timed with it
   (docs/DEVICE_HOST.md, "The cached first frame"; #575).
 - **The retained back stack in `keliver-nav`.** Opt-in. An app that provides `LocalKeliverNavDefaults` keeps covered
   screens composed, so an effect that ran every time the screen was shown no longer runs on back. Move it to
