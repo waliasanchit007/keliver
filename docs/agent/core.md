@@ -499,7 +499,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `FocusRequester`: `import dev.keliver.compose.ui.focus.FocusRequester`
 
-- Make: `FocusRequester()`; `FocusRequesterFactory.component1()`; `FocusRequesterFactory.component10()`; `FocusRequesterFactory.component11()`; `FocusRequesterFactory.component12()`; `FocusRequesterFactory.component13()`; `FocusRequesterFactory.component14()`; `FocusRequesterFactory.component15()`; `FocusRequesterFactory.component16()`; `FocusRequesterFactory.component2()`; `FocusRequesterFactory.component3()`; `FocusRequesterFactory.component4()`; `FocusRequesterFactory.component5()`; `FocusRequesterFactory.component6()`; `FocusRequesterFactory.component7()`; `FocusRequesterFactory.component8()`; `FocusRequesterFactory.component9()`
+- Make: `FocusRequester()`
 - `captureFocus()`
 - `freeFocus()`
 - `requestFocus()`
@@ -666,9 +666,10 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `suspend toggle()`
 - `targetValue: WideNavigationRailValue`
 
-### Their enums
+### Their enums and constants
 
 - `dev.keliver.compose.material3.DrawerValue`: `Closed`, `Open`
+- `dev.keliver.compose.ui.focus.FocusDirection`: `Next`, `Previous`, `Left`, `Right`, `Up`, `Down`, `Enter`, `Exit`
 - `dev.keliver.compose.material3.SnackbarDuration`: `Short`, `Long`, `Indefinite`
 - `dev.keliver.compose.material3.SnackbarResult`: `Dismissed`, `ActionPerformed`
 - `dev.keliver.compose.material3.SwipeToDismissBoxValue`: `StartToEnd`, `EndToStart`, `Settled`

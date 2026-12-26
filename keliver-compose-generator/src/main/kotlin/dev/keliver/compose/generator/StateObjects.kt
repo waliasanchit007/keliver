@@ -194,7 +194,8 @@ private fun stateBlock(api: GuestApi, type: GuestType): StateBlock {
     // `TopAppBarDefaults.pinnedScrollBehavior()`, declared by the object or by an interface it implements.
     for (t in listOf(holder) + superTypes(api, holder)) {
       for (fn in t.node.declarations.filterIsInstance<KtNamedFunction>()) {
-        if (!fn.isForScreens() || typeName(fn.typeReference?.text) != type.name) continue
+        // Not an operator: `FocusRequesterFactory.component1()` is there for destructuring.
+        if (!fn.isForScreens() || fn.hasModifier(KtTokens.OPERATOR_KEYWORD) || typeName(fn.typeReference?.text) != type.name) continue
         val text = parameters(fn.valueParameters)
         if (wireType.containsMatchIn(text)) continue
         makers += "`${holder.name}.${fn.name}($text)`" + importNote(type, holder.pkg, holder.name)
@@ -260,7 +261,7 @@ internal fun stateSections(input: LlmsInput): Map<String, String> {
       blocks += block
       for (other in block.named.sorted()) {
         val t = api.types[other] ?: continue
-        if (isEnum(t)) {
+        if (isEnum(t) || ownConstants(t).isNotEmpty()) {
           enums += other
         } else if (stateName.matches(other) && other !in done) {
           queue += other
@@ -285,10 +286,10 @@ internal fun stateSections(input: LlmsInput): Map<String, String> {
         append('\n')
       }
       if (enums.isNotEmpty()) {
-        append("### Their enums\n\n")
+        append("### Their enums and constants\n\n")
         for (name in enums) {
           val t = api.types.getValue(name)
-          append("- `${t.pkg}.$name`: ").append(enumEntries(t).joinToString(", ") { "`$it`" }).append('\n')
+          append("- `${t.pkg}.$name`: ").append(enumEntries(t).ifEmpty { ownConstants(t) }.joinToString(", ") { "`$it`" }).append('\n')
         }
         append('\n')
       }
@@ -310,29 +311,42 @@ internal fun constantsOf(api: GuestApi, pkg: String, name: String, propertiesOf:
       node.declarations.filterIsInstance<KtProperty>().filter { it.isForScreens() }.mapNotNull { it.name }
     return properties.joinToString(", ").takeIf { it.isNotEmpty() }
   }
-  if (name.endsWith("Defaults")) return null
+  if (name.endsWith("Defaults") || name.endsWith("WireCheck")) return null
   val out = mutableListOf<String>()
   out += enumEntries(type)
-  fun isOwn(d: KtDeclaration): Boolean = when (d) {
-    is KtProperty -> typeName(d.typeReference?.text) == name || d.initializer?.text?.startsWith("$name(") == true
-    is KtNamedFunction -> typeName(d.typeReference?.text) == name
-    else -> false
-  }
-  val holders = node.companionObjects + listOfNotNull(node as? KtObjectDeclaration)
+  // The companion's (an object's own) public members, whatever their type: `Alignment.CenterVertically` is an
+  // `Alignment.Vertical`. Left out: what only the wire uses (`ExplicitNull`, a call record's factory).
+  val holders = node.companionObjects.filter { it.isForScreens() } + listOfNotNull(node as? KtObjectDeclaration)
   for (holder in holders) {
     for (d in holder.declarations) {
       if (d !is KtModifierListOwner || !d.isForScreens()) continue
-      // An object is a namespace: all of its members are what a screen writes (`Arrangement.spacedBy`).
-      if (node !is KtObjectDeclaration && !isOwn(d)) continue
       when (d) {
-        is KtProperty -> d.name?.let { out += it }
-        is KtNamedFunction -> d.name?.takeIf { it !in setOf("equals", "hashCode", "toString") }?.let { out += "$it(${d.valueParameters.joinToString(", ") { p -> p.name.orEmpty() }})" }
+        is KtProperty -> d.name?.takeIf { it != "ExplicitNull" }?.let { out += it }
+        is KtNamedFunction -> {
+          val plumbing = d.name in setOf("equals", "hashCode", "toString") || d.valueParameters.any { "DefaultsCall" in it.typeReference?.text.orEmpty() }
+          if (!plumbing) out += "${d.name}(${d.valueParameters.joinToString(", ") { it.name.orEmpty() }})"
+        }
       }
     }
   }
-  for (nested in node.declarations.filterIsInstance<KtClass>()) {
-    if (!nested.isForScreens() || nested.superTypeListEntries.none { typeName(it.typeReference?.text) == name }) continue
-    out += "${nested.name}(${parameters(nested.primaryConstructorParameters)})"
+  // Nested: the objects and classes of a sealed type (`PageSize.Fill`, `GridCells.Fixed`), and an object's objects (`Icons.Filled`).
+  for (nested in node.declarations.filterIsInstance<KtClassOrObject>()) {
+    if (!nested.isForScreens() || (nested as? KtObjectDeclaration)?.isCompanion() == true) continue
+    val isOne = nested.superTypeListEntries.any { typeName(it.typeReference?.text) == name }
+    if (nested is KtObjectDeclaration && (isOne || node is KtObjectDeclaration)) {
+      nested.name?.let { out += it }
+    } else if (nested is KtClass && isOne) {
+      out += "${nested.name}(${parameters(nested.primaryConstructorParameters)})"
+    }
   }
   return out.distinct().joinToString(", ").takeIf { it.isNotEmpty() }
+}
+
+/** The constants of a type that has no public constructor, so that they are how a screen gets one (`FocusDirection.Next`). */
+private fun ownConstants(t: GuestType): List<String> {
+  val node = t.node as? KtClass ?: return emptyList()
+  if (node.primaryConstructor?.hasModifier(KtTokens.INTERNAL_KEYWORD) != true) return emptyList()
+  return node.companionObjects.flatMap { it.declarations }.filterIsInstance<KtProperty>()
+    .filter { it.isForScreens() && typeName(it.typeReference?.text) == t.name }
+    .mapNotNull { it.name }
 }

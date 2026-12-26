@@ -40,7 +40,7 @@
       "title": "Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme",
       "summary": "The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.",
       "kind": "mirrors",
-      "propertiesOf": ["Typography", "ColorScheme"],
+      "propertiesOf": ["Typography", "ColorScheme", "Shapes"],
       "optional": false,
       "artifacts": ["dev.keliver:keliver-compose-values"],
       "sources": [

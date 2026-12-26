@@ -68,7 +68,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `onDispose()`
 - `suspend show()`
 
-### Their enums
+### Their enums and constants
 
 - `dev.keliver.compose.material3.SheetValue`: `Hidden`, `Expanded`, `PartiallyExpanded`
 

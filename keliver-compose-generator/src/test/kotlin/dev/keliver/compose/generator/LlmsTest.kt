@@ -714,6 +714,23 @@ class LlmsTest {
     for ((type, constant) in listOf("Role" to "Switch", "GridCells" to "Adaptive(minSize: Dp)", "TextOverflow" to "Ellipsis", "ContentScale" to "Crop", "Typography" to "bodyLarge", "ColorScheme" to "onSurfaceVariant")) {
       assertTrue(mirrors.any { it.startsWith("- `$type` ") && constant in it }, "$type lists $constant")
     }
+    // Members of a type the companion types otherwise (`Alignment.Vertical`), and the objects a sealed type nests.
+    fun constants(type: String) = mirrors.single { it.startsWith("- `$type` ") }.substringAfter(": ").split(", ")
+    for ((type, names) in mapOf(
+      "Alignment" to listOf("Center", "CenterVertically", "CenterHorizontally", "Top", "Bottom", "Start", "End"),
+      "PageSize" to listOf("Fill", "Fixed(pageSize: Dp)"),
+      "TextFieldLineLimits" to listOf("Default", "SingleLine"),
+      "Icons" to listOf("Default", "Filled"),
+      "Shapes" to listOf("medium"),
+    )) {
+      assertTrue(constants(type).containsAll(names), "$type lists $names: ${constants(type)}")
+    }
+    for (plumbing in listOf("ExplicitNull", "ofCall", "spanProblems", "Host")) {
+      assertFalse(mirrors.any { Regex("""\b$plumbing\b""").containsMatchIn(it.substringAfter(" — ", "")) }, "$plumbing is not for a screen")
+    }
+    val states = files.getValue("docs/agent/core.md")
+    assertFalse("component1" in states, "destructuring is not how a requester is made")
+    assertTrue("- `dev.keliver.compose.ui.focus.FocusDirection`: `Next`, `Previous`" in states, "FocusDirection has its import and values")
     val host = files.getValue("docs/agent/core.md").lines().filter { it.startsWith("- `SnackbarHost(") }
     assertEquals(1, host.size, "$host")
     assertTrue("snackbar: @Composable (SnackbarData) -> Unit" in host.single(), host.single())

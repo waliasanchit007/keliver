@@ -2,7 +2,7 @@
 #
 # keliver new-device-target — give an existing keliver-init app a device path.
 #
-#   keliver-new-device-target.sh [--screen NAME] [--presenter NAME]
+#   keliver-new-device-target.sh [--screen NAME] [--presenter NAME] [--root NAME]
 #
 # Run from the APP repo root (the directory holding keliver.portal.json).
 #
@@ -22,12 +22,15 @@
 # generic device host (`dev.keliver.portaldevice`), which loads a guest bundle
 # over HTTP. For a bespoke host, copy `sample/host-android` instead.
 #
-# WHAT Main.kt SHOWS. When logic/ has a composable `<Name>Root()` for the screen
-# `<Name>Screen` (top level, not private, no required parameter; keliver-init
-# writes HomeRoot), Main.kt calls it: what the app builds there (navigation, a
-# menu, a presenter's arguments) is what a device shows. No presenter is needed
-# then. With several screens and neither flag, the one screen that has a Root is
-# taken. Without a Root, Main.kt calls `<Name>Screen(<Name>Presenter())`.
+# WHAT Main.kt SHOWS. A "Root" is a @Composable `<Name>Root()` in logic/ (top
+# level, not private or suspend, no required parameter; keliver-init writes
+# HomeRoot): what the app builds there (navigation, a menu, a presenter's
+# arguments) is what a device shows. No presenter is needed then.
+#   no flag            the app's one Root, whatever its screens are called; of
+#                      several, the one named after the only screen
+#   --root HomeRoot    that Root
+#   --screen XScreen   XRoot() if there is one, else XScreen(<Name>Presenter())
+# Without a Root, Main.kt calls `<Name>Screen(<Name>Presenter())`.
 #
 # ALL-OR-NOTHING: every planned edit is validated and staged before anything is
 # written. A rejected input leaves the app byte-identical.
@@ -41,11 +44,13 @@ ZIPLINE_VERSION="${ZIPLINE_VERSION:-}" # default: the line's (keliver-runtime-li
 SCREEN=""
 PRESENTER=""
 PRESENTER_GIVEN=""
+WANT_ROOT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --screen)    [ $# -ge 2 ] || { echo "--screen needs a value" >&2; exit 2; }; SCREEN="$2"; shift 2 ;;
     --presenter) [ $# -ge 2 ] || { echo "--presenter needs a value" >&2; exit 2; }; PRESENTER="$2"; PRESENTER_GIVEN=yes; shift 2 ;;
-    -h|--help)   sed -n '2,33p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --root)      [ $# -ge 2 ] || { echo "--root needs a value" >&2; exit 2; }; WANT_ROOT="$2"; shift 2 ;;
+    -h|--help)   sed -n '2,37p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *)           echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -146,10 +151,10 @@ done
 # with `grep -m1` across several files silently produced filename-prefixed
 # garbage (and paired an arbitrary screen with an arbitrary presenter).
 # ---------------------------------------------------------------------------
-PLAN="$(python3 - "$APP" "$SCREEN" "$PRESENTER" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_PLUGIN_ID" <<'PY'
+PLAN="$(python3 - "$APP" "$SCREEN" "$PRESENTER" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_PLUGIN_ID" "$WANT_ROOT" <<'PY'
 import os, re, sys, json, glob
 
-app, want_screen, want_presenter, kv, zv, zid = sys.argv[1:7]
+app, want_screen, want_presenter, kv, zv, zid, want_root = sys.argv[1:8]
 
 def fail(msg):
     print("ERROR " + msg)
@@ -184,6 +189,27 @@ def code_only(text):
     token = r'\x22\x22\x22.*?\x22\x22\x22|\x22(?:\\.|[^\x22\\\n])*\x22|\x27(?:\\u[0-9a-fA-F]{4}|\\.|[^\x27\\\n])\x27|//[^\n]*|/\*.*?\*/'
     return re.sub(token, blank, text, flags=re.S)
 
+def after_type_arguments(code, i):
+    """The index after the type arguments that open at code[i] (mapOf<A, B>()), or i: then it is a less-than."""
+    if i == 0 or not (code[i - 1].isalnum() or code[i - 1] == '_'):
+        return i
+    depth, j = 0, i
+    while j < len(code):
+        if code.startswith('->', j):
+            j += 2
+            continue
+        c = code[j]
+        if c == '<':
+            depth += 1
+        elif c == '>':
+            depth -= 1
+            if depth == 0:
+                return j + 1 if re.match(r'\s*(?:[(){.,?]|::|\Z)', code[j + 1:]) else i
+        elif not (c.isalnum() or c.isspace() or c in '_.,?*()'):
+            return i
+        j += 1
+    return i
+
 def no_required_parameter(code, start):
     """True when every parameter of the list that opens just before start has a default."""
     depth, angle, has_default, has_text, i = 0, 0, False, False, start
@@ -198,7 +224,12 @@ def no_required_parameter(code, start):
             if depth == 0:
                 return has_default or not has_text
             depth -= 1
-        elif c == '<' and not has_default:
+        elif c == '<' and has_default:
+            end = after_type_arguments(code, i)
+            if end > i:
+                i = end
+                continue
+        elif c == '<':
             angle += 1
         elif c == '>' and not has_default:
             angle -= 1
@@ -216,9 +247,9 @@ def no_required_parameter(code, start):
     return False
 
 def composable_roots(files):
-    """{name: (package, relpath)}: the top level @Composable <Name>Root functions Main.kt can call bare."""
+    """Every top level @Composable <Name>Root: (name, package, relpath, why Main.kt cannot call it bare, or empty)."""
     annotation = r'@[\w.:]+(?:\([^()]*\))?'
-    out = {}
+    out = []
     for f in sorted(files):
         text = open(f, encoding='utf-8').read()
         code = code_only(text)
@@ -230,10 +261,11 @@ def composable_roots(files):
             head = re.search(r'(?:(?:' + annotation + r'|public|internal|private|protected|suspend|inline|actual|expect)\s+)*\Z', before).group(0)
             if not re.search(r'@(?:androidx\.compose\.runtime\.)?Composable\b', head):
                 continue
-            if set(re.sub(annotation, ' ', head).split()) & {'private', 'protected', 'suspend', 'expect'}:
-                continue
-            if no_required_parameter(code, m.end()):
-                out[m.group(1)] = (package_of(f, text), os.path.relpath(f, app))
+            words = set(re.sub(annotation, ' ', head).split())
+            why = next(("it is " + w for w in ('private', 'protected', 'suspend', 'expect') if w in words), '')
+            if not why and not no_required_parameter(code, m.end()):
+                why = "it has a parameter without a default"
+            out.append((m.group(1), package_of(f, text), os.path.relpath(f, app), why))
     return out
 
 screens = decls(r'^\s*fun\s+([A-Z][A-Za-z0-9]*Screen)\s*\(', screen_files)
@@ -255,21 +287,58 @@ def pick(kind, found, wanted, flag):
         fail(f"multiple {kind}s found — pass {flag} to choose one. Available: {listing}")
     return found[0]
 
-roots = composable_roots(logic_files)
+# The Roots Main.kt can call: {name: (package, relpath)}. One that cannot be called gets a line saying why.
+logic_packages = sorted({p[: -len('.screens')] + '.logic' for _, p, _ in screens if p.endswith('.screens')})
+found_roots = composable_roots(logic_files)
+roots = {}
+for name, pkg, path, why in found_roots:
+    if not why and pkg in logic_packages:
+        roots.setdefault(name, (pkg, path))
+for name, pkg, path, why in found_roots:
+    if name not in roots and logic_packages:
+        why = why or f"its package '{pkg}' is not '{' or '.join(logic_packages)}'"
+        print(f"note: {name}() ({path}) is not used: {why}.", file=sys.stderr)
+
+def listed(names):
+    return ', '.join(f"{n}() ({roots[n][1]})" for n in sorted(names))
+
+def root_name(screen):
+    return screen[: -len('Screen')] + 'Root'
 
 def root_of(screen, pkg):
-    """The screen's <Name>Root in the app's logic package, or the empty string."""
-    name = screen[: -len('Screen')] + 'Root'
+    """The <Name>Root of the screen, in the logic package beside it, or the empty string."""
+    name = root_name(screen)
     return name if name in roots and roots[name][0] == re.sub(r'\.screens$', '.logic', pkg) else ''
 
-taken_by_root = False
-if not want_screen and not want_presenter and len(screens) > 1:
-    with_root = [t for t in screens if root_of(t[0], t[1])]
-    if len(with_root) == 1:
-        screens, taken_by_root = with_root, True
+root_fn, taken = '', ''
+screen_name, screen_pkg, screen_file = '', '', ''
+if want_root:
+    if want_screen:
+        fail("pass --root or --screen, not both: --root names the function device/Main.kt calls")
+    if want_root not in roots:
+        fail(f"Root '{want_root}' not found. Available: {', '.join(sorted(roots)) or 'none'}")
+    root_fn = want_root
+elif not want_screen and not want_presenter and roots:
+    if len(roots) == 1:
+        root_fn = next(iter(roots))
+        taken = "taken as the one Root of the app; pass --screen for a screen instead"
+    else:
+        root_fn = root_of(screens[0][0], screens[0][1]) if len(screens) == 1 else ''
+        if not root_fn:
+            fail(f"multiple Roots found, pass --root to choose one (or --screen). Available: {listed(roots)}")
+        taken = "taken as the Root named after the one screen; pass --root for another"
 
-screen_name, screen_pkg, screen_file = pick("screen", screens, want_screen, "--screen")
-root_fn = root_of(screen_name, screen_pkg)
+if root_fn:
+    named = [t for t in screens if root_of(t[0], t[1]) == root_fn]
+    if len(named) == 1:
+        screen_name, screen_pkg, screen_file = named[0]
+else:
+    screen_name, screen_pkg, screen_file = pick("screen", screens, want_screen, "--screen")
+    root_fn = root_of(screen_name, screen_pkg)
+    if not root_fn and roots:
+        flag = '--screen ' + want_screen if want_screen else '--presenter ' + want_presenter
+        print(f"note: not used: {listed(roots)}. {flag} was passed and there is no {root_name(screen_name)}(); "
+              "--root chooses a Root.", file=sys.stderr)
 
 presenters = decls(r'^\s*fun\s+([A-Z][A-Za-z0-9]*Presenter)\s*\(', logic_files)
 # With a Root, Main.kt names no presenter; a --presenter that does not exist is still refused.
@@ -282,10 +351,14 @@ elif want_presenter:
     pick("presenter", presenters, want_presenter, "--presenter")
 
 # The screen package is the app package + '.screens'; derive the root from it
-# rather than from an arbitrary file, and require the conventional layout.
-if not screen_pkg.endswith('.screens'):
-    fail(f"screen package '{screen_pkg}' does not end in '.screens' (unsupported layout)")
-root_pkg = screen_pkg[: -len('.screens')]
+# (or from the logic package of the Root, checked against it above) rather than from
+# an arbitrary file, and require the conventional layout.
+if root_fn:
+    root_pkg = roots[root_fn][0][: -len('.logic')]
+else:
+    if not screen_pkg.endswith('.screens'):
+        fail(f"screen package '{screen_pkg}' does not end in '.screens' (unsupported layout)")
+    root_pkg = screen_pkg[: -len('.screens')]
 
 # The presenter must be reachable; warn loudly if it lives elsewhere.
 if not root_fn and presenter_pkg != root_pkg + '.logic':
@@ -328,7 +401,7 @@ print(json.dumps({
     "screen": screen_name, "screen_file": screen_file,
     "presenter": presenter_name, "presenter_file": presenter_file,
     "root": root_fn, "root_file": roots[root_fn][1] if root_fn else "",
-    "taken_by_root": "yes" if taken_by_root else "",
+    "taken": taken,
 }))
 PY
 )" || { echo "$PLAN" | sed 's/^ERROR /error: /' >&2; exit 3; }
@@ -345,13 +418,13 @@ PRESENTER_FILE=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.l
 
 ROOT_FN=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root"])')
 ROOT_FILE=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root_file"])')
-TAKEN=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["taken_by_root"])')
+TAKEN=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["taken"])')
 
 echo "==> package:   $PKG"
-echo "    screen:    $SCREEN   ($SCREEN_FILE)"
-[ -z "$TAKEN" ] || echo "               taken as the one screen with a Root (${ROOT_FN}); pass --screen for another"
+[ -z "$SCREEN" ] || echo "    screen:    $SCREEN   ($SCREEN_FILE)"
 if [ -n "$ROOT_FN" ]; then
   echo "    start:     ${ROOT_FN}()   ($ROOT_FILE)"
+  [ -z "$TAKEN" ] || echo "               $TAKEN"
   [ -z "$PRESENTER_GIVEN" ] || echo "note: --presenter is not used: Main.kt calls ${ROOT_FN}(), which builds its own." >&2
   START_IMPORTS="import ${PKG}.logic.${ROOT_FN}"
   START_CALL="${ROOT_FN}()"

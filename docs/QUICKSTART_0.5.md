@@ -39,7 +39,7 @@ $KP/keliver-new-device-target.sh   # the bundle's entry point; adds dev.keliver:
 ```
 
 The `device/Main.kt` it writes calls `HomeRoot()`, so what you build there is what a device shows. With
-several screens it takes the one with a Root; an app without one needs exactly one screen and one presenter.
+several Roots pass `--root <Name>Root`; an app without one needs exactly one screen and one presenter.
 
 For your API add `dev.keliver:keliver-http` to the guest (the step above does) and give each host
 your base URL (`--api-base-url`, below; an Android host keeps it as `keliver.apiBaseUrl`). The

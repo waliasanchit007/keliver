@@ -177,16 +177,24 @@ R="$(scaffold Rooted)"; home_with_param "$R" rooted; dev_run "$R"
 calls_root rooted && ok "Root: a HomePresenter with a parameter, HomeRoot with defaults only: Main.kt calls HomeRoot()" \
   || bad "Root: presenter with a parameter (exit $rc): $(printf '%s' "$out" | tail -1)"
 R2="$(scaffold Menu)"; home_with_param "$R2" menu; add_second_screen "$R2" menu; dev_run "$R2"
-calls_root menu && printf '%s' "$out" | grepq -q "taken as the one screen with a Root (HomeRoot)" \
-  && ok "Root: two screens and no flag: the one with a Root is taken, and said" \
+calls_root menu && printf '%s' "$out" | grepq -q "taken as the one Root of the app" \
+  && ok "Root: two screens and no flag: the app's one Root is taken, and said" \
   || bad "Root: two screens, one Root (exit $rc): $(printf '%s' "$out" | tail -1)"
 R3="$(scaffold Tworoots)"; home_with_param "$R3" tworoots; add_second_screen "$R3" tworoots
 printf '\n@Composable\nfun DetailRoot() {}\n' >> "$R3/src/jsMain/kotlin/logic/DetailPresenter.kt"
 before="$(fingerprint "$R3")"; dev_run "$R3"
-[ "$rc" = 3 ] && printf '%s' "$out" | grepq -q "multiple screens found .* pass --screen" && [ "$(fingerprint "$R3")" = "$before" ] \
-  && ok "Root: two screens with a Root each: today's message, app unchanged" || bad "Root: two Roots (exit $rc): $(printf '%s' "$out" | tail -1)"
+[ "$rc" = 3 ] && printf '%s' "$out" | grepq -q "multiple Roots found, pass --root .*DetailRoot() .*HomeRoot() " && [ "$(fingerprint "$R3")" = "$before" ] \
+  && ok "Root: two screens with a Root each: both are named, --root is asked for, app unchanged" || bad "Root: two Roots (exit $rc): $(printf '%s' "$out" | tail -1)"
+dev_run "$R3" --root NoSuchRoot
+[ "$rc" = 3 ] && [ "$(fingerprint "$R3")" = "$before" ] && ok "Root: an unknown --root is refused" || bad "Root: unknown --root (exit $rc)"
+dev_run "$R3" --root HomeRoot --screen DetailScreen
+[ "$rc" = 3 ] && [ "$(fingerprint "$R3")" = "$before" ] && ok "Root: --root with --screen is refused" || bad "Root: --root with --screen (exit $rc)"
+dev_run "$R3" --root HomeRoot
+calls_root tworoots && ok "Root: --root HomeRoot chooses among several" || bad "Root: --root (exit $rc): $(printf '%s' "$out" | tail -1)"
+R3="$(scaffold Twoflag)"; home_with_param "$R3" twoflag; add_second_screen "$R3" twoflag
+printf '\n@Composable\nfun DetailRoot() {}\n' >> "$R3/src/jsMain/kotlin/logic/DetailPresenter.kt"
 dev_run "$R3" --screen DetailScreen
-[ "$rc" = 0 ] && grep -q '^    DetailRoot()$' "$M" && grep -q '^import tworoots\.logic\.DetailRoot$' "$M" \
+[ "$rc" = 0 ] && grep -q '^    DetailRoot()$' "$M" && grep -q '^import twoflag\.logic\.DetailRoot$' "$M" \
   && ok "Root: --screen DetailScreen calls DetailRoot()" || bad "Root: --screen with a Root (exit $rc): $(printf '%s' "$out" | tail -1)"
 R4="$(KELIVER_VERSION=0.5.0 scaffold Noflagpres)"; before="$(fingerprint "$R4")"; dev_run "$R4" --presenter NoSuchPresenter
 [ "$rc" = 3 ] && [ "$(fingerprint "$R4")" = "$before" ] && ok "Root: an unknown --presenter is still refused" || bad "Root: unknown --presenter (exit $rc)"
@@ -209,6 +217,53 @@ not_a_root "a commented-out HomeRoot" Commented '/*
 fun HomeRoot() {}
 */'
 not_a_root "a HomeRoot that is not @Composable" Plainfun 'fun HomeRoot() {}'
+not_a_root "a suspend HomeRoot" Susproot '@Composable suspend fun HomeRoot() {}'
+not_a_root "a HomeRoot inside a string" Stringroot 'val sample = """
+@Composable
+fun HomeRoot() {}
+"""'
+# One that looks like a Root and is not taken gets a line that says why.
+skipped() { # label, package name (capitalised), declaration, reason
+  not_a_root "$1" "$2" "$3"
+  printf '%s' "$out" | grepq -q "HomeRoot() (.*) is not used: $4" && ok "Root: $1: the reason is printed" || bad "Root: $1: no reason: $(printf '%s' "$out" | head -3 | tr '\n' '|')"
+}
+skipped "a HomeRoot with a required parameter" Saidrequired '@Composable fun HomeRoot(title: String) {}' "it has a parameter without a default"
+skipped "a private HomeRoot" Saidprivate '@Composable private fun HomeRoot() {}' "it is private"
+skipped "a suspend HomeRoot" Saidsuspend '@Composable suspend fun HomeRoot() {}' "it is suspend"
+P="$(scaffold Otherpkg)"
+printf 'package otherpkg.nav\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun HomeRoot() {}\n' > "$P/src/jsMain/kotlin/logic/Nav.kt"
+dev_run "$P"
+calls_screen otherpkg && printf '%s' "$out" | grepq -q "is not used: its package 'otherpkg.nav' is not 'otherpkg.logic'" \
+  && ok "Root: a HomeRoot of another package is not taken, and said" || bad "Root: another package (exit $rc)"
+# The same name in a later file of another package does not hide the right one; a default with type arguments is a default.
+P="$(scaffold Hidden)"
+printf '\n@Composable\nfun HomeRoot(extras: Map<String, Int> = mapOf<String, Int>(), more: Int = 1) {}\n' >> "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
+printf 'package hidden.nav\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun HomeRoot() {}\n' > "$P/src/jsMain/kotlin/logic/Zz.kt"
+dev_run "$P"
+calls_root hidden && ! printf '%s' "$out" | grepq -q "is not used" \
+  && ok "Root: a namesake in a later file of another package does not hide it; mapOf<A, B>() is a default" \
+  || bad "Root: namesake / type arguments (exit $rc): $(printf '%s' "$out" | head -3 | tr '\n' '|')"
+# A renamed screen keeps HomeRoot(); with two screens of other names too.
+rename_home() { sed "s/fun HomeScreen(/fun ProductsScreen(/" "$1/src/jsMain/kotlin/screens/home.kt" > "$1/home.tmp" && mv "$1/home.tmp" "$1/src/jsMain/kotlin/screens/home.kt"; }
+for two in no yes; do
+  P="$(scaffold "Renamed$two")"; p="renamed$two"; home_with_param "$P" "$p"; rename_home "$P"
+  sed "s/HomeScreen(HomePresenter(title))/ProductsScreen(HomePresenter(title))/; s/screens\.HomeScreen\$/screens.ProductsScreen/" "$P/src/jsMain/kotlin/logic/HomePresenter.kt" > "$P/p.tmp" && mv "$P/p.tmp" "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
+  [ "$two" = yes ] && add_second_screen "$P" "$p"
+  dev_run "$P"
+  [ "$rc" = 0 ] && grep -q '^    HomeRoot()$' "$M" && grep -q "^import $p\.logic\.HomeRoot$" "$M" && ! grep -q 'ProductsScreen' "$M" \
+    && ok "Root: HomeScreen renamed to ProductsScreen (second screen: $two): Main.kt still calls HomeRoot()" || bad "Root: renamed screen, two=$two (exit $rc): $(printf '%s' "$out" | tail -1)"
+done
+# --screen does what it says; the Root that is not used is named.
+P="$(scaffold Asked)"; add_second_screen "$P" asked; printf '\n@Composable\nfun OtherRoot() {}\n' >> "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
+sed '/fun HomeRoot()/,/^}/s/fun HomeRoot()/private fun HomeRoot()/' "$P/src/jsMain/kotlin/logic/HomePresenter.kt" > "$P/p.tmp" && mv "$P/p.tmp" "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
+dev_run "$P" --screen DetailScreen --presenter DetailPresenter
+[ "$rc" = 0 ] && grep -q '^    DetailScreen(DetailPresenter())$' "$M" && printf '%s' "$out" | grepq -q "note: not used: OtherRoot() (.*--root chooses a Root" \
+  && ok "Root: --screen without its own Root draws the screen and names the Root it leaves" || bad "Root: --screen leaves a Root (exit $rc): $(printf '%s' "$out" | tail -1)"
+# Without a Root, 0.5 too: the screen and the presenter, and not a line about Roots.
+P="$(KELIVER_VERSION=0.5.0 scaffold Noroot)"
+sed '/What the guest/,$d' "$P/src/jsMain/kotlin/logic/HomePresenter.kt" > "$P/p.tmp" && mv "$P/p.tmp" "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
+dev_run "$P"
+calls_screen noroot && ! printf '%s' "$out" | grepq -qE 'Root|note:' && ok "Root: a 0.5 app without one: the screen and the presenter, as before" || bad "Root: 0.5 without a Root (exit $rc)"
 
 # --- 1c. C8: an app WITH app components binds the APP ROOT's protocol ------------
 # The detection is the host scaffolders' and the publish target's (keliver-app-components.py, the shared

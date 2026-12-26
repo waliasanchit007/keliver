@@ -50,6 +50,10 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `var is24hour: Boolean`
 - `var minute: Int`
 
+### Their enums and constants
+
+- `dev.keliver.compose.material3.DisplayMode`: `Picker`, `Input`
+
 ## Default factories
 
 Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.

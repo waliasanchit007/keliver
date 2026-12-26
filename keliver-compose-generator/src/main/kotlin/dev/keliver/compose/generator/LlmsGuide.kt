@@ -213,7 +213,7 @@ private fun StringBuilder.testSection(example: String) {
   append("- **Check that the screens compile:** `./gradlew compileKotlinJs`.\n")
   append("- **Look at a screen:** an emulator with the development host shows it as it is. The portal (`keliver-portal .`) draws what its editor reads ")
   append("and shows the rest of a plain screen as code; an editor of the app's own (`keliver-new-editor.sh`) can also compile your components into that preview.\n\n")
-  append("`keliver-new-device-target.sh` writes `device/Main.kt`, which calls the app's `HomeRoot()` (with several screens, it takes the one with a Root; ")
+  append("`keliver-new-device-target.sh` writes `device/Main.kt`, which calls the app's `HomeRoot()` (the one `*Root()` of `logic/`, whatever the screens are called; `--root` chooses among several; ")
   append("an app without one needs exactly one `*Screen` and one `*Presenter`). After it, in the app's `build.gradle`, add `nodejs()` beside `browser()` (the script refuses a file that already has it), and beside `jsMain`:\n\n")
   append("```groovy\n")
   append("jsTest {\n  dependencies {\n    implementation 'org.jetbrains.kotlin:kotlin-test'\n")

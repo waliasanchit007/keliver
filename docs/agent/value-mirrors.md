@@ -6,7 +6,7 @@ The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arra
 
 **Depend on:** `dev.keliver:keliver-compose-values`. Always present.
 
-The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported. After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography` and `ColorScheme`, its properties.
+The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported. After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties.
 
 ## Imports
 
@@ -49,7 +49,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `AnimationEndReason` — class: BoundReached, Finished
 - `AnimationResult` — class
 - `AnimationSpec` — interface; property
-- `AnimationSpecWire` — class: ExplicitNull
+- `AnimationSpecWire` — class
 - `AnimationState` — class
 - `AnimationVector` — class
 - `AnimationVector1D` — class
@@ -95,11 +95,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.*`
 
-- `BorderStroke` — class: ofCall(call), ExplicitNull
+- `BorderStroke` — class
 - `ExperimentalFoundationApi` — class
 - `Indication` — interface
 - `LocalIndication` — property
-- `ScrollState` — class
+- `ScrollState` — class: Saver
 - `ScrollStateCommand` — class
 - `ScrollStateWire` — class
 - `rememberScrollState` — function
@@ -149,7 +149,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `LazyListItemInfo` — interface
 - `LazyListLayoutInfo` — interface
-- `LazyListState` — class
+- `LazyListState` — class: Saver
 - `LazyListStateWire` — class
 - `layoutInfoToJson` — function
 - `rememberLazyListState` — function
@@ -164,7 +164,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.pager.*`
 
-- `PageSize` — interface: Fixed(pageSize: Dp)
+- `PageSize` — interface: Fill, Fixed(pageSize: Dp)
 - `PagerDefaults` — object
 
 ### `import dev.keliver.compose.foundation.shape.*`
@@ -187,7 +187,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `HandWrittenRemoteTypes` — object
 - `TextFieldBuffer` — class
-- `TextFieldLineLimits` — interface: Default, MultiLine(minHeightInLines: Int = 1, maxHeightInLines: Int = Int.MAX_VALUE)
+- `TextFieldLineLimits` — interface: Default, SingleLine, MultiLine(minHeightInLines: Int = 1, maxHeightInLines: Int = Int.MAX_VALUE)
 - `TextFieldState` — class
 - `clearText` — extension function on `TextFieldState`
 - `delete` — extension function on `TextFieldBuffer`
@@ -200,7 +200,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.material.icons.*`
 
-- `Icons` — object: Default
+- `Icons` — object: Default, Filled, Outlined, Rounded, Sharp, TwoTone, AutoMirrored
 - `materialIcon` — function
 - `materialPath` — extension function on `ImageVector.Builder`
 
@@ -211,20 +211,20 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `BadgeDefaults` — object
 - `BottomAppBarDefaults` — object
 - `BottomSheetDefaults` — object
-- `ButtonColors` — class: ExplicitNull
+- `ButtonColors` — class
 - `ButtonDefaults` — object
-- `ButtonElevation` — class: ExplicitNull
-- `CardColors` — class: ExplicitNull
+- `ButtonElevation` — class
+- `CardColors` — class
 - `CardDefaults` — object
-- `CardElevation` — class: ExplicitNull
-- `CheckboxColors` — class: ExplicitNull
+- `CardElevation` — class
+- `CheckboxColors` — class
 - `CheckboxDefaults` — object
-- `ChipColors` — class: ExplicitNull
-- `ChipElevation` — class: ExplicitNull
+- `ChipColors` — class
+- `ChipElevation` — class
 - `ColorScheme` — class: primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary, secondary, onSecondary, secondaryContainer, onSecondaryContainer, tertiary, onTertiary, tertiaryContainer, onTertiaryContainer, background, onBackground, surface, onSurface, surfaceVariant, onSurfaceVariant, surfaceTint, inverseSurface, inverseOnSurface, error, onError, errorContainer, onErrorContainer, outline, outlineVariant, scrim, surfaceBright, surfaceDim, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest, surfaceContainerLow, surfaceContainerLowest, primaryFixed, primaryFixedDim, onPrimaryFixed, onPrimaryFixedVariant, secondaryFixed, secondaryFixedDim, onSecondaryFixed, onSecondaryFixedVariant, tertiaryFixed, tertiaryFixedDim, onTertiaryFixed, onTertiaryFixedVariant
-- `DatePickerColors` — class: ExplicitNull
+- `DatePickerColors` — class
 - `DatePickerDefaults` — object
-- `DatePickerFormatter` — class: ExplicitNull
+- `DatePickerFormatter` — class
 - `DateRangePickerDefaults` — object
 - `DisplayMode` — class: Picker, Input
 - `DividerDefaults` — object
@@ -233,62 +233,62 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ExposedDropdownMenuDefaults` — object
 - `FilterChipDefaults` — object
 - `FloatingActionButtonDefaults` — object
-- `FloatingActionButtonElevation` — class: ExplicitNull
+- `FloatingActionButtonElevation` — class
 - `HostProvidedValue` — class
-- `IconButtonColors` — class: ExplicitNull
+- `IconButtonColors` — class
 - `IconButtonDefaults` — object
-- `IconToggleButtonColors` — class: ExplicitNull
+- `IconToggleButtonColors` — class
 - `InputChipDefaults` — object
-- `ListItemColors` — class: ExplicitNull
+- `ListItemColors` — class
 - `ListItemDefaults` — object
 - `LocalContentColor` — object: current, provides(value)
 - `LocalMinimumInteractiveComponentSize` — object: current, provides(value)
 - `LocalTextStyle` — object: current, provides(value)
 - `MaterialTheme` — object: colorScheme, typography, shapes
 - `MenuDefaults` — object
-- `MenuItemColors` — class: ExplicitNull
+- `MenuItemColors` — class
 - `ModalBottomSheetProperties` — class
 - `NavigationBarDefaults` — object
-- `NavigationBarItemColors` — class: ExplicitNull
+- `NavigationBarItemColors` — class
 - `NavigationBarItemDefaults` — object
-- `NavigationDrawerItemColors` — class: ExplicitNull
+- `NavigationDrawerItemColors` — class
 - `NavigationDrawerItemDefaults` — object
-- `NavigationItemColors` — class: ExplicitNull
+- `NavigationItemColors` — class
 - `NavigationRailDefaults` — object
-- `NavigationRailItemColors` — class: ExplicitNull
+- `NavigationRailItemColors` — class
 - `NavigationRailItemDefaults` — object
 - `OutlinedTextFieldDefaults` — object
 - `ProgressIndicatorDefaults` — object
-- `RadioButtonColors` — class: ExplicitNull
+- `RadioButtonColors` — class
 - `RadioButtonDefaults` — object
-- `RichTooltipColors` — class: ExplicitNull
+- `RichTooltipColors` — class
 - `ScaffoldDefaults` — object
-- `SearchBarColors` — class: ExplicitNull
+- `SearchBarColors` — class
 - `SearchBarDefaults` — object
-- `SegmentedButtonColors` — class: ExplicitNull
+- `SegmentedButtonColors` — class
 - `SegmentedButtonDefaults` — object
-- `SelectableChipColors` — class: ExplicitNull
-- `SelectableChipElevation` — class: ExplicitNull
+- `SelectableChipColors` — class
+- `SelectableChipElevation` — class
 - `SelectableDates` — interface
-- `Shapes` — class: Host
-- `SliderColors` — class: ExplicitNull
+- `Shapes` — class: extraSmall, small, medium, large, extraLarge
+- `SliderColors` — class
 - `SliderDefaults` — object
 - `SnackbarDefaults` — object
 - `SuggestionChipDefaults` — object
-- `SwitchColors` — class: ExplicitNull
+- `SwitchColors` — class
 - `SwitchDefaults` — object
 - `TabRowDefaults` — object
-- `TextFieldColors` — class: ExplicitNull
+- `TextFieldColors` — class
 - `TextFieldDefaults` — object
-- `TimePickerColors` — class: ExplicitNull
+- `TimePickerColors` — class
 - `TimePickerDefaults` — object
 - `TimePickerDialogDefaults` — object
-- `TimePickerLayoutType` — class: ExplicitNull
+- `TimePickerLayoutType` — class
 - `TooltipDefaults` — object
-- `TopAppBarColors` — class: ExplicitNull
+- `TopAppBarColors` — class
 - `TopAppBarDefaults` — object
 - `Typography` — class: displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge, titleMedium, titleSmall, bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, labelSmall
-- `WideNavigationRailColors` — class: ExplicitNull
+- `WideNavigationRailColors` — class
 - `WideNavigationRailDefaults` — object
 - `WideNavigationRailItemDefaults` — object
 - `contentColorFor` — extension function on `ColorScheme`; function
@@ -305,7 +305,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.*`
 
-- `Alignment` — interface: TopStart, TopCenter, TopEnd, CenterStart, Center, CenterEnd, BottomStart, BottomCenter, BottomEnd
+- `Alignment` — interface: TopStart, TopCenter, TopEnd, CenterStart, Center, CenterEnd, BottomStart, BottomCenter, BottomEnd, Top, CenterVertically, Bottom, Start, CenterHorizontally, End
 - `BiasAlignment` — class
 - `Modifier` — typealias
 
@@ -335,7 +335,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `DrawStyle` — class
 - `Fill` — object
-- `Stroke` — class
+- `Stroke` — class: DefaultMiter, DefaultCap, DefaultJoin
 
 ### `import dev.keliver.compose.ui.graphics.painter.*`
 
@@ -370,7 +370,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ImageVector` — class
 - `PathBuilder` — class
 - `PathData` — function
-- `PathNode` — class: RelativeMoveTo(dx: Float, dy: Float), MoveTo(x: Float, y: Float), RelativeLineTo(dx: Float, dy: Float), LineTo(x: Float, y: Float), RelativeHorizontalTo(dx: Float), HorizontalTo(x: Float), RelativeVerticalTo(dy: Float), VerticalTo(y: Float), RelativeCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float, dx3: Float, dy3: Float), CurveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float), RelativeReflectiveCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), ReflectiveCurveTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeQuadTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), QuadTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeReflectiveQuadTo(dx: Float, dy: Float), ReflectiveQuadTo(x: Float, y: Float), RelativeArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartDx: Float, arcStartDy: Float), ArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartX: Float, arcStartY: Float)
+- `PathNode` — class: Close, RelativeMoveTo(dx: Float, dy: Float), MoveTo(x: Float, y: Float), RelativeLineTo(dx: Float, dy: Float), LineTo(x: Float, y: Float), RelativeHorizontalTo(dx: Float), HorizontalTo(x: Float), RelativeVerticalTo(dy: Float), VerticalTo(y: Float), RelativeCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float, dx3: Float, dy3: Float), CurveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float), RelativeReflectiveCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), ReflectiveCurveTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeQuadTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), QuadTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeReflectiveQuadTo(dx: Float, dy: Float), ReflectiveQuadTo(x: Float, y: Float), RelativeArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartDx: Float, arcStartDy: Float), ArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartX: Float, arcStartY: Float)
 - `PathParser` — class
 - `VectorGroup` — class
 - `VectorNode` — class
@@ -408,7 +408,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `PlatformSpanStyle` — class: Default
 - `PlatformTextStyle` — class
 - `SpanStyle` — class
-- `StyleWireCheck` — object: spanProblems(json), paragraphProblems(json), textStyleProblems(json), invalid(style)
+- `StyleWireCheck` — object
 - `TextLinkStyles` — class
 - `TextRange` — class; function: Zero
 - `TextStyle` — class: Default, reference(name)
@@ -490,5 +490,5 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.ui.window.*`
 
 - `DialogProperties` — class
-- `PopupPositionProvider` — class: ExplicitNull
+- `PopupPositionProvider` — class
 - `PopupProperties` — class
