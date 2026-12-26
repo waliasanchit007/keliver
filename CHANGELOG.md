@@ -313,9 +313,9 @@ From docs/KNOWN_BUGS.md unless another source is named.
 - **Speed against the 0.5 line of a month before.** On a Galaxy A12, charging, the 2026-11-26 build and this one in turn, medians: a
   cold start to data 1 to 2 % later, a light screen's data 8 to 13 ms later, a heavy one's 27 ms sooner, back 0 to 4 ms later. In
   a fast fling 77 refreshes of about 870 are missed against 51.5, but frames over 33 ms fell from 14.6 % to 7.9 %.
-- **No iPhone run of the 0.5 line is recorded.** iOS is checked on the simulator in CI. Not checked
-  anywhere yet: whether the iOS keyboard moves a screen that also has `imePadding()` twice (docs/DEVICE_HOST.md, "Edge to
-  edge").
+- **iPhone.** The check app was walked through on an iPhone 13 on 2026-12-26 and 27, release build, by a program that taps and swipes:
+  every row passes. Medians: the stored bundle's code is loaded 101 ms after the host starts, and a screen's first frame comes 76 ms
+  after the tap that opens it. No earlier numbers exist to compare with. Not tried by hand: how scrolling and gestures feel, VoiceOver.
 - **A few things differ in silence**, most of them in prepared screens and in themes inside a screen: the list, with what
   to write instead, is in docs/ADOPTER_NOTES_0.5.0.md, "What is not in 0.5.0".
 
