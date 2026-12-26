@@ -58,6 +58,7 @@ internal class RevealBackTargets {
     if (!container.isAttached) return false
     for (target in targets.values) {
       if (target.owner !== displayed || !target.coordinates.isAttached) continue
+      if (!container.sharesLayoutTreeWith(target.coordinates)) continue // in a window of the shell, which hears its own taps
       if (container.localBoundingBoxOf(target.coordinates, clipBounds = true).contains(position)) return true
     }
     return false
