@@ -176,14 +176,18 @@ grep -q "loading https://localhost:8443/bundles/v2/manifest.zipline.json (index 
   && ok "S4: the host loaded v2" || bad "S4: v2 did not load"
 reads S4-static Warehouse && ok "S4: the screen reads 'Warehouse'" || bad "S4: 'Warehouse' is not on the screen"
 
-# S5: the copy's key from P5 is not this app's.
+# S5: the copy's key from P5 is not this app's. A keliver-publish that knows --expect-sequence refuses before it looks at
+# the build: that key did not sign the newest published bundle. An older one (the published tools) refuses the build.
+W3_FOREIGN="does not verify"
+if [ -n "$("$PUBLISH" --help 2>/dev/null | grep -e --expect-sequence)" ]; then W3_FOREIGN="no key in this app's public key file signed v2's manifest"; fi
 printf '%s\n' "$FPUB" > "$W3/foreign.pub"
 before="$(w3_site)"
 ( cd "$APP" && "$PUBLISH" . --out "$W3/site" --skip-build --public-key-file "$W3/foreign.pub" ) > "$EV/w3-publish-foreign-key.log" 2>&1
 rc=$?
-[ "$rc" = 4 ] && grep -q "REFUSED" "$EV/w3-publish-foreign-key.log" && grep -q "does not verify" "$EV/w3-publish-foreign-key.log" \
+[ "$rc" = 4 ] && grep -q "REFUSED" "$EV/w3-publish-foreign-key.log" && grep -qF "$W3_FOREIGN" "$EV/w3-publish-foreign-key.log" \
   && [ "$before" = "$(w3_site)" ] \
-  && ok "S5: against another app's key the CLI refused (exit 4); the site is byte-identical" || bad "S5: exit $rc"
+  && ok "S5: against another app's key the CLI refused (exit 4); the site is byte-identical" \
+  || bad "S5: exit $rc, expected '$W3_FOREIGN': $(grep -m1 REFUSED "$EV/w3-publish-foreign-key.log")"
 
 # S6: the newest entry's manifestSha256 is not its manifest's. The host's
 # Zipline client refuses the manifest it fetched; since v2 ran before, the host
