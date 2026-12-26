@@ -191,7 +191,7 @@ internal fun urlSessionFailed(domain: String?, code: Long, stream: Long? = null)
   return HostHttpFailed(kind, "no answer ($domain $code)")
 }
 
-/** errSSLClosedGraceful, errSSLClosedAbort and errSSLClosedNoNotify (Security framework, SecureTransport.h). */
+/** errSSLClosedGraceful, errSSLClosedAbort and errSSLClosedNoNotify (Security framework, SecBase.h). */
 private val CLOSED_IN_HANDSHAKE = listOf(-9805L, -9806L, -9816L)
 
 /** The code of the layer below, which NSURLSession puts beside its own; null where it does not. */

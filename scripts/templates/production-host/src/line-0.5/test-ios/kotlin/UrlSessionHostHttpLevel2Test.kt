@@ -194,8 +194,13 @@ class UrlSessionHostHttpLevel2Test {
       -1011L to HostHttpFailureKind.Other,
     )
     for ((code, kind) in kinds) assertEquals(kind, urlSessionFailed("NSURLErrorDomain", code).kind, "$code")
-    assertEquals(HostHttpFailureKind.Offline, urlSessionFailed("NSURLErrorDomain", -1200L, stream = -9816L).kind)
-    assertEquals(HostHttpFailureKind.Tls, urlSessionFailed("NSURLErrorDomain", -1200L, stream = -9824L).kind)
+    for (closed in listOf(-9805L, -9806L, -9816L)) {
+      assertEquals(HostHttpFailureKind.Offline, urlSessionFailed("NSURLErrorDomain", -1200L, closed).kind, "$closed")
+    }
+    // A fatal alert, a certificate no root signed, no common cipher.
+    for (refused in listOf(-9802L, -9807L, -9824L)) {
+      assertEquals(HostHttpFailureKind.Tls, urlSessionFailed("NSURLErrorDomain", -1200L, refused).kind, "$refused")
+    }
     assertEquals(HostHttpFailureKind.Tls, urlSessionFailed("NSURLErrorDomain", -1202L, stream = -9807L).kind)
     assertEquals(HostHttpFailureKind.Other, urlSessionFailed("another", -1001L).kind)
   }
