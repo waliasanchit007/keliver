@@ -6,7 +6,7 @@
 
 **Depend on:** `dev.keliver:keliver-compose-material3-pickers-compose`. Optional: a host built without it cannot show a screen that uses it.
 
-Widgets: 6 (overloads: 6). Modifiers: 0 (overloads: 0). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+Widgets: 6 (overloads: 6). Modifiers: 0 (overloads: 0). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame, returning what Compose's does (`progress` a `Float`, `contentWindowInsets` a `WindowInsets`, `offset` an `IntOffset`); a slot shown `(optional)` may be omitted; a default ending in `…` is cut here, so leave the argument out to get it. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 
@@ -18,6 +18,41 @@ Widgets: 6 (overloads: 6). Modifiers: 0 (overloads: 0). Write them exactly as in
 - `TimeInput(state: TimePickerState, modifier: Modifier = Modifier, colors: TimePickerColors = TimePickerDefaults.colors())` — Time pickers help users select and set a specific time. **Opt in:** `@OptIn(ExperimentalMaterial3Api::class)`.
 - `TimePicker(state: TimePickerState, modifier: Modifier = Modifier, colors: TimePickerColors = TimePickerDefaults.colors(), layoutType: TimePickerLayoutType = TimePickerDefaults.layoutType())` — Time pickers help users select and set a specific time. **Opt in:** `@OptIn(ExperimentalMaterial3Api::class)`.
 - `TimePickerDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, title: @Composable () -> Unit, modifier: Modifier = Modifier, properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false), modeToggleButton: @Composable () -> Unit (optional), dismissButton: @Composable () -> Unit (optional), shape: Shape = TimePickerDialogDefaults.shape, containerColor: Color = TimePickerDialogDefaults.containerColor, content: @Composable ColumnScope.() -> Unit)` — A dialog for displaying a TimePicker.
+
+## State objects
+
+Make one with a call listed under it (a `remember…` function is composable; keep a constructor's result in `remember { … }`). A `suspend` member runs in a coroutine: `val scope = rememberCoroutineScope()` (`import androidx.compose.runtime.rememberCoroutineScope`), then `scope.launch { … }` (`import kotlinx.coroutines.launch`), or call it in a `LaunchedEffect`.
+
+### `DatePickerState`: `import dev.keliver.compose.material3.DatePickerState`
+
+- Make: `rememberDatePickerState(initialSelectedDateMillis: Long? = null, initialDisplayedMonthMillis: Long? = initialSelectedDateMillis, yearRange: IntRange = DatePickerDefaults.YearRange, initialDisplayMode: DisplayMode = DisplayMode.Picker, selectableDates: SelectableDates = DatePickerDefaults.AllDates)`
+- `var displayMode: DisplayMode`
+- `var displayedMonthMillis: Long`
+- `var selectedDateMillis: Long?`
+- `yearRange: IntRange`
+- Note: the `…Millis` values are UTC milliseconds since 1970 at the day's midnight, as in Compose: turn one into a date in UTC, not in the device's time zone.
+
+### `DateRangePickerState`: `import dev.keliver.compose.material3.DateRangePickerState`
+
+- Make: `rememberDateRangePickerState(initialSelectedStartDateMillis: Long? = null, initialSelectedEndDateMillis: Long? = null, initialDisplayedMonthMillis: Long? = initialSelectedStartDateMillis, yearRange: IntRange = DatePickerDefaults.YearRange, initialDisplayMode: DisplayMode = DisplayMode.Picker, selectableDates: SelectableDates = DatePickerDefaults.AllDates)`
+- `selectedEndDateMillis: Long?`
+- `selectedStartDateMillis: Long?`
+- `setSelection(startDateMillis: Long?, endDateMillis: Long?)`
+- `var displayMode: DisplayMode`
+- `var displayedMonthMillis: Long`
+- `yearRange: IntRange`
+- Note: the `…Millis` values are UTC milliseconds since 1970 at the day's midnight, as in Compose.
+
+### `TimePickerState`: `import dev.keliver.compose.material3.TimePickerState`
+
+- Make: `rememberTimePickerState(initialHour: Int = 0, initialMinute: Int = 0)`
+- `var hour: Int`
+- `var is24hour: Boolean`
+- `var minute: Int`
+
+### Their enums and constants
+
+- `dev.keliver.compose.material3.DisplayMode`: `Picker`, `Input`
 
 ## Default factories
 

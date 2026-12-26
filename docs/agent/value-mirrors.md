@@ -6,17 +6,17 @@ The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arra
 
 **Depend on:** `dev.keliver:keliver-compose-values`. Always present.
 
-The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported.
+The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties.
 
 ## Imports
 
 ### `import dev.keliver.compose.animation.*`
 
 - `Animatable` — function
-- `AnimatedContentTransitionScope` — class
+- `AnimatedContentTransitionScope` — class: SlideDirection.Left, SlideDirection.Right, SlideDirection.Up, SlideDirection.Down, SlideDirection.Start, SlideDirection.End
 - `ContentTransform` — class
-- `EnterTransition` — class
-- `ExitTransition` — class
+- `EnterTransition` — class: None
+- `ExitTransition` — class: None
 - `SharedTransitionDefaults` — object
 - `SizeTransform` — function; interface
 - `Transition` — function
@@ -45,11 +45,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `Animatable` — class; function
 - `AnimatedRef` — class
-- `AnimationConstants` — object
-- `AnimationEndReason` — class
+- `AnimationConstants` — object: DefaultDurationMillis, UnspecifiedTime
+- `AnimationEndReason` — class: BoundReached, Finished
 - `AnimationResult` — class
 - `AnimationSpec` — interface; property
-- `AnimationSpecWire` — class
 - `AnimationState` — class
 - `AnimationVector` — class
 - `AnimationVector1D` — class
@@ -68,13 +67,13 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `KeyframesSpec` — class
 - `LinearEasing` — property
 - `LinearOutSlowInEasing` — property
-- `RepeatMode` — class
+- `RepeatMode` — class: Restart, Reverse
 - `RepeatableSpec` — class
 - `SnapSpec` — class
-- `Spring` — object
+- `Spring` — object: StiffnessHigh, StiffnessMedium, StiffnessMediumLow, StiffnessLow, StiffnessVeryLow, DampingRatioHighBouncy, DampingRatioMediumBouncy, DampingRatioLowBouncy, DampingRatioNoBouncy, DefaultDisplacementThreshold
 - `SpringSpec` — class
 - `StartOffset` — class
-- `StartOffsetType` — class
+- `StartOffsetType` — class: Delay, FastForward
 - `Transition` — class; function
 - `TweenSpec` — class
 - `TwoWayConverter` — function; interface
@@ -83,7 +82,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `animateDpAsState` — function
 - `animateFloat` — extension function on `InfiniteTransition`
 - `animateFloatAsState` — function
-- `decode` — extension function on `AnimationSpecWire`
 - `infiniteRepeatable` — function
 - `keyframes` — function
 - `rememberInfiniteTransition` — function
@@ -99,15 +97,14 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ExperimentalFoundationApi` — class
 - `Indication` — interface
 - `LocalIndication` — property
-- `ScrollState` — class
+- `ScrollState` — class: Saver
 - `ScrollStateCommand` — class
-- `ScrollStateWire` — class
 - `rememberScrollState` — function
 
 ### `import dev.keliver.compose.foundation.gestures.*`
 
 - `AnchoredDraggableDefaults` — object
-- `Orientation` — class
+- `Orientation` — class: Vertical, Horizontal
 - `ScrollableDefaults` — object
 
 ### `import dev.keliver.compose.foundation.interaction.*`
@@ -121,11 +118,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.layout.*`
 
-- `Arrangement` — object
-- `IntrinsicSize` — class
+- `Arrangement` — object: Start, End, Top, Bottom, Center, SpaceEvenly, SpaceBetween, SpaceAround, spacedBy(space), spacedBy(space, alignment)
+- `IntrinsicSize` — class: Min, Max
 - `PaddingValues` — class; function
 - `WindowInsets` — class; function
-- `WindowInsetsSides` — class
+- `WindowInsetsSides` — class: Start, End, Top, Bottom, Left, Right, Horizontal, Vertical
 - `add` — extension function on `WindowInsets`
 - `asPaddingValues` — extension function on `WindowInsets`
 - `captionBar` — extension property on `WindowInsets.Companion`
@@ -149,22 +146,21 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `LazyListItemInfo` — interface
 - `LazyListLayoutInfo` — interface
-- `LazyListState` — class
-- `LazyListStateWire` — class
+- `LazyListState` — class: Saver
 - `layoutInfoToJson` — function
 - `rememberLazyListState` — function
 
 ### `import dev.keliver.compose.foundation.lazy.grid.*`
 
-- `GridCells` — interface
+- `GridCells` — interface: Fixed(count: Int), Adaptive(minSize: Dp), FixedSize(size: Dp)
 
 ### `import dev.keliver.compose.foundation.lazy.staggeredgrid.*`
 
-- `StaggeredGridCells` — interface
+- `StaggeredGridCells` — interface: Fixed(count: Int), Adaptive(minSize: Dp), FixedSize(size: Dp)
 
 ### `import dev.keliver.compose.foundation.pager.*`
 
-- `PageSize` — interface
+- `PageSize` — interface: Fill, Fixed(pageSize: Dp)
 - `PagerDefaults` — object
 
 ### `import dev.keliver.compose.foundation.shape.*`
@@ -187,7 +183,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `HandWrittenRemoteTypes` — object
 - `TextFieldBuffer` — class
-- `TextFieldLineLimits` — interface
+- `TextFieldLineLimits` — interface: Default, SingleLine, MultiLine(minHeightInLines: Int = 1, maxHeightInLines: Int = Int.MAX_VALUE)
 - `TextFieldState` — class
 - `clearText` — extension function on `TextFieldState`
 - `delete` — extension function on `TextFieldBuffer`
@@ -200,7 +196,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.material.icons.*`
 
-- `Icons` — object
+- `Icons` — object: Default, Filled, Outlined, Rounded, Sharp, TwoTone, AutoMirrored
 - `materialIcon` — function
 - `materialPath` — extension function on `ImageVector.Builder`
 
@@ -221,12 +217,12 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `CheckboxDefaults` — object
 - `ChipColors` — class
 - `ChipElevation` — class
-- `ColorScheme` — class
+- `ColorScheme` — class: primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary, secondary, onSecondary, secondaryContainer, onSecondaryContainer, tertiary, onTertiary, tertiaryContainer, onTertiaryContainer, background, onBackground, surface, onSurface, surfaceVariant, onSurfaceVariant, surfaceTint, inverseSurface, inverseOnSurface, error, onError, errorContainer, onErrorContainer, outline, outlineVariant, scrim, surfaceBright, surfaceDim, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest, surfaceContainerLow, surfaceContainerLowest, primaryFixed, primaryFixedDim, onPrimaryFixed, onPrimaryFixedVariant, secondaryFixed, secondaryFixedDim, onSecondaryFixed, onSecondaryFixedVariant, tertiaryFixed, tertiaryFixedDim, onTertiaryFixed, onTertiaryFixedVariant
 - `DatePickerColors` — class
 - `DatePickerDefaults` — object
 - `DatePickerFormatter` — class
 - `DateRangePickerDefaults` — object
-- `DisplayMode` — class
+- `DisplayMode` — class: Picker, Input
 - `DividerDefaults` — object
 - `DrawerDefaults` — object
 - `ExperimentalMaterial3Api` — class
@@ -241,10 +237,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `InputChipDefaults` — object
 - `ListItemColors` — class
 - `ListItemDefaults` — object
-- `LocalContentColor` — object
-- `LocalMinimumInteractiveComponentSize` — object
-- `LocalTextStyle` — object
-- `MaterialTheme` — object
+- `LocalContentColor` — object: current, provides(value)
+- `LocalMinimumInteractiveComponentSize` — object: current, provides(value)
+- `LocalTextStyle` — object: current, provides(value)
+- `MaterialTheme` — object: colorScheme, typography, shapes
 - `MenuDefaults` — object
 - `MenuItemColors` — class
 - `ModalBottomSheetProperties` — class
@@ -270,7 +266,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `SelectableChipColors` — class
 - `SelectableChipElevation` — class
 - `SelectableDates` — interface
-- `Shapes` — class
+- `Shapes` — class: extraSmall, small, medium, large, extraLarge
 - `SliderColors` — class
 - `SliderDefaults` — object
 - `SnackbarDefaults` — object
@@ -287,7 +283,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TooltipDefaults` — object
 - `TopAppBarColors` — class
 - `TopAppBarDefaults` — object
-- `Typography` — class
+- `Typography` — class: displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge, titleMedium, titleSmall, bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, labelSmall
 - `WideNavigationRailColors` — class
 - `WideNavigationRailDefaults` — object
 - `WideNavigationRailItemDefaults` — object
@@ -305,28 +301,28 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.*`
 
-- `Alignment` — interface
+- `Alignment` — interface: TopStart, TopCenter, TopEnd, CenterStart, Center, CenterEnd, BottomStart, BottomCenter, BottomEnd, Top, CenterVertically, Bottom, Start, CenterHorizontally, End
 - `BiasAlignment` — class
 - `Modifier` — typealias
 
 ### `import dev.keliver.compose.ui.graphics.*`
 
-- `BlendMode` — class
-- `Brush` — class
-- `Color` — class; function
-- `ColorFilter` — class
+- `BlendMode` — class: Clear, Src, Dst, SrcOver, DstOver, SrcIn, DstIn, SrcOut, DstOut, SrcAtop, DstAtop, Xor, Plus, Modulate, Screen, Overlay, Darken, Lighten, ColorDodge, ColorBurn, Hardlight, Softlight, Difference, Exclusion, Multiply, Hue, Saturation, Color, Luminosity
+- `Brush` — class: linearGradient(colorStops, start, end, tileMode), linearGradient(colors, start, end, tileMode), horizontalGradient(colorStops, startX, endX, tileMode), horizontalGradient(colors, startX, endX, tileMode), verticalGradient(colorStops, startY, endY, tileMode), verticalGradient(colors, startY, endY, tileMode), radialGradient(colorStops, center, radius, tileMode), radialGradient(colors, center, radius, tileMode), sweepGradient(colorStops, center), sweepGradient(colors, center)
+- `Color` — class; function: Black, DarkGray, Gray, LightGray, White, Red, Green, Blue, Yellow, Cyan, Magenta, Transparent, Unspecified, reference(name, alpha)
+- `ColorFilter` — class: tint(color, blendMode)
 - `DefaultAlpha` — property
 - `DefaultShadowColor` — property
-- `FilterQuality` — class
-- `PathEffect` — class
-- `PathFillType` — class
+- `FilterQuality` — class: None, Low, Medium, High
+- `PathEffect` — class: cornerPathEffect(radius), dashPathEffect(intervals, phase), chainPathEffect(outer, inner)
+- `PathFillType` — class: NonZero, EvenOdd
 - `RectangleShape` — property
-- `Shadow` — class
+- `Shadow` — class: None
 - `Shape` — class
 - `SolidColor` — class
-- `StrokeCap` — class
-- `StrokeJoin` — class
-- `TileMode` — class
+- `StrokeCap` — class: Butt, Round, Square
+- `StrokeJoin` — class: Miter, Round, Bevel
+- `TileMode` — class: Clamp, Repeated, Mirror, Decal
 - `isSpecified` — extension property on `Color`
 - `isUnspecified` — extension property on `Color`
 - `luminance` — extension function on `Color`
@@ -335,14 +331,14 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `DrawStyle` — class
 - `Fill` — object
-- `Stroke` — class
+- `Stroke` — class: DefaultMiter, DefaultCap, DefaultJoin
 
 ### `import dev.keliver.compose.ui.graphics.painter.*`
 
 - `ColorPainter` — class
 - `HostPainter` — class
 - `Painter` — class
-- `VectorPainter` — class
+- `VectorPainter` — class: of(image)
 - `hostPainter` — function
 
 ### `import dev.keliver.compose.ui.graphics.vector.*`
@@ -370,7 +366,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ImageVector` — class
 - `PathBuilder` — class
 - `PathData` — function
-- `PathNode` — class
+- `PathNode` — class: Close, RelativeMoveTo(dx: Float, dy: Float), MoveTo(x: Float, y: Float), RelativeLineTo(dx: Float, dy: Float), LineTo(x: Float, y: Float), RelativeHorizontalTo(dx: Float), HorizontalTo(x: Float), RelativeVerticalTo(dy: Float), VerticalTo(y: Float), RelativeCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float, dx3: Float, dy3: Float), CurveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float), RelativeReflectiveCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), ReflectiveCurveTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeQuadTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), QuadTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeReflectiveQuadTo(dx: Float, dy: Float), ReflectiveQuadTo(x: Float, y: Float), RelativeArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartDx: Float, arcStartDy: Float), ArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartX: Float, arcStartY: Float)
 - `PathParser` — class
 - `VectorGroup` — class
 - `VectorNode` — class
@@ -382,36 +378,31 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.layout.*`
 
-- `ContentScale` — class
-
-### `import dev.keliver.compose.ui.platform.*`
-
-- `HapticCodes` — object
+- `ContentScale` — class: Crop, Fit, FillHeight, FillWidth, Inside, None, FillBounds
 
 ### `import dev.keliver.compose.ui.semantics.*`
 
-- `Role` — class
+- `Role` — class: Button, Checkbox, Switch, RadioButton, Tab, Image, DropdownList, ValuePicker, Carousel
 
 ### `import dev.keliver.compose.ui.state.*`
 
-- `ToggleableState` — class; function
+- `ToggleableState` — class; function: On, Off, Indeterminate
 
 ### `import dev.keliver.compose.ui.text.*`
 
 - `AnnotatedString` — class; function
-- `LinkAnnotation` — class
+- `LinkAnnotation` — class: Url(url: String, styles: TextLinkStyles? = null, linkInteractionListener: LinkInteractionListener? = null), Clickable(tag: String, styles: TextLinkStyles? = null, linkInteractionListener: LinkInteractionListener?)
 - `LinkInteractionListener` — interface
 - `ParagraphStyle` — class
 - `Placeholder` — class
-- `PlaceholderVerticalAlign` — class
-- `PlatformParagraphStyle` — class
-- `PlatformSpanStyle` — class
+- `PlaceholderVerticalAlign` — class: AboveBaseline, Top, Bottom, Center, TextTop, TextBottom, TextCenter
+- `PlatformParagraphStyle` — class: Default
+- `PlatformSpanStyle` — class: Default
 - `PlatformTextStyle` — class
 - `SpanStyle` — class
-- `StyleWireCheck` — object
 - `TextLinkStyles` — class
-- `TextRange` — class; function
-- `TextStyle` — class
+- `TextRange` — class; function: Zero
+- `TextStyle` — class: Default, reference(name)
 - `buildAnnotatedString` — function
 - `coerceIn` — extension function on `TextRange`
 - `substring` — extension function on `CharSequence`
@@ -421,49 +412,49 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.text.font.*`
 
-- `FontFamily` — class
-- `FontStyle` — class
-- `FontSynthesis` — class
-- `FontWeight` — class
+- `FontFamily` — class: Default, SansSerif, Serif, Monospace, Cursive, named(name)
+- `FontStyle` — class: Normal, Italic
+- `FontSynthesis` — class: None, All, Weight, Style
+- `FontWeight` — class: W100, W200, W300, W400, W500, W600, W700, W800, W900, Thin, ExtraLight, Light, Normal, Medium, SemiBold, Bold, ExtraBold, Black
 
 ### `import dev.keliver.compose.ui.text.input.*`
 
-- `OffsetMapping` — interface
+- `OffsetMapping` — interface: Identity
 - `PasswordVisualTransformation` — class
 - `TransformedText` — class
-- `VisualTransformation` — interface
+- `VisualTransformation` — interface: None
 
 ### `import dev.keliver.compose.ui.text.intl.*`
 
-- `Locale` — class
-- `LocaleList` — class
+- `Locale` — class: current
+- `LocaleList` — class: Empty, current
 
 ### `import dev.keliver.compose.ui.text.style.*`
 
-- `BaselineShift` — class
-- `Hyphens` — class
-- `LineBreak` — class
-- `LineHeightStyle` — class
-- `TextAlign` — class
-- `TextDecoration` — class
-- `TextDirection` — class
+- `BaselineShift` — class: Superscript, Subscript, None, Unspecified
+- `Hyphens` — class: None, Auto, Unspecified
+- `LineBreak` — class: Simple, Heading, Paragraph, Unspecified
+- `LineHeightStyle` — class: Default, Alignment.Top, Alignment.Center, Alignment.Proportional, Alignment.Bottom, Trim.FirstLineTop, Trim.LastLineBottom, Trim.Both, Trim.None, Mode.Fixed, Mode.Minimum, Mode.Tight
+- `TextAlign` — class: Left, Right, Center, Justify, Start, End, Unspecified
+- `TextDecoration` — class: None, Underline, LineThrough, combine(decorations)
+- `TextDirection` — class: Ltr, Rtl, Content, ContentOrLtr, ContentOrRtl, Unspecified
 - `TextGeometricTransform` — class
-- `TextIndent` — class
-- `TextMotion` — class
-- `TextOverflow` — class
+- `TextIndent` — class: None
+- `TextMotion` — class: Static, Animated
+- `TextOverflow` — class: Clip, Ellipsis, Visible, StartEllipsis, MiddleEllipsis
 - `isUnspecified` — extension property on `LineBreak`
 
 ### `import dev.keliver.compose.ui.unit.*`
 
 - `Density` — interface
-- `Dp` — class
-- `DpOffset` — class
-- `DpSize` — class
-- `IntOffset` — class
-- `IntSize` — class
-- `LayoutDirection` — class
-- `TextUnit` — class; function
-- `TextUnitType` — class
+- `Dp` — class: Hairline, Infinity, Unspecified
+- `DpOffset` — class: Zero, Unspecified
+- `DpSize` — class: Zero, Unspecified
+- `IntOffset` — class: Zero
+- `IntSize` — class: Zero
+- `LayoutDirection` — class: Ltr, Rtl
+- `TextUnit` — class; function: Unspecified
+- `TextUnitType` — class: Unspecified, Sp, Em
 - `center` — extension property on `DpSize`; extension property on `IntSize`
 - `coerceAtLeast` — extension function on `Dp`
 - `coerceAtMost` — extension function on `Dp`
