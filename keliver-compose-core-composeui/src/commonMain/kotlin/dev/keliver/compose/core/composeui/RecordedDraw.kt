@@ -38,10 +38,11 @@ import dev.keliver.calls.composeui.replayGraphicsLayerScope
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
 import dev.keliver.compose.core.modifier.ExtraDrawWithContent
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
+import dev.keliver.compose.wire.WireDepth
 import dev.keliver.widget.EventReportMerge
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 
 /*
@@ -54,11 +55,14 @@ import kotlinx.serialization.json.JsonArray
  */
 
 /** The block as commands, or null when the guest has not recorded one (the empty string). */
+@OptIn(KeliverGeneratedApi::class)
 internal fun parseBlock(text: String): JsonArray? {
   if (text.isEmpty()) return null
   // Runs in composition: text that is not a JSON array (a faulty guest) is reported once and read as "no recording", never thrown.
   return try {
-    Json.parseToJsonElement(text) as JsonArray
+    WireDepth.parseCommands(text) {
+      reportMismatchOnce("a recorded command nested deeper than ${WireDepth.MAX} levels is left out; the rest of its block is replayed")
+    } as JsonArray
   } catch (e: Exception) {
     reportMismatchOnce("a recorded block that is not a JSON array (${e::class.simpleName}); ignored")
     null

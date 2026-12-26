@@ -127,6 +127,21 @@ private class ScopeNode(val scope: Any, val parent: ScopeNode?)
 
 private val LocalScopeChain = compositionLocalOf<ScopeNode?> { null }
 
+/** Where a window's slot begins on the chain (a sheet's, a dialog's, a popup's). It is no scope of any type, so no count sees it. */
+private object WindowEdge
+
+/**
+ * [content] is laid out in a window of its own, so a scope from outside is not in its layout tree ([EnclosingScope.sameWindow]).
+ * Generated code only, for a slot Compose opens in a popup although its widget is no window (a `TooltipBox`'s tooltip).
+ */
+@RedwoodCodegenApi
+@Composable
+public fun InItsOwnWindow(content: @Composable () -> Unit) {
+  val outside = LocalScopeChain.current
+  val edge = remember(outside) { ScopeNode(WindowEdge, outside) }
+  CompositionLocalProvider(LocalScopeChain provides edge, content = content)
+}
+
 /**
  * The scope types some scope-receiving renderer needs (each group's widget factory registers its own). Only a slot whose
  * scope is one of these provides it down the composition ([ScopedChildren.Render]); every other slot adds nothing.
@@ -206,18 +221,23 @@ public fun nearestScope(scope: Any?, type: KClass<*>): Any? {
  * modifier is emitted, one link per scope of that type it enclosed. Null when the chain has fewer.
  */
 @Composable
-internal fun nthScope(type: KClass<*>, index: Int): Any? {
+internal fun nthScope(type: KClass<*>, index: Int): EnclosingScope? {
   var node = LocalScopeChain.current
   var remaining = index
+  var sameWindow = true
   while (node != null) {
+    if (node.scope === WindowEdge) sameWindow = false
     if (type.isInstance(node.scope)) {
-      if (remaining == 0) return node.scope
+      if (remaining == 0) return EnclosingScope(node.scope, sameWindow)
       remaining--
     }
     node = node.parent
   }
   return null
 }
+
+/** A scope of the chain, and whether it is in the window that asks: the coordinates of two windows have nothing to do with each other. */
+internal class EnclosingScope(val scope: Any, val sameWindow: Boolean)
 
 /**
  * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
@@ -532,7 +552,9 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     // A window resets `LocalUriHandler`: the root's is put back in every slot (RootUriHandler.kt).
     // A window's slot saves with the content around the window (`GeneratedWindow`), so it keeps its state while the window is closed.
     if (window) {
-      WindowSlot { ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = true) } } }
+      WindowSlot {
+        InItsOwnWindow { ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = true) } } }
+      }
     } else {
       ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope) } }
     }

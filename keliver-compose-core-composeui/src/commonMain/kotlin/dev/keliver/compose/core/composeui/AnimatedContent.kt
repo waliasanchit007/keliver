@@ -39,8 +39,9 @@ import dev.keliver.compose.core.widget.ExtraAnimatedContent
 import dev.keliver.compose.core.widget.ExtraCrossfade
 import dev.keliver.compose.ui.Alignment as K_Alignment
 import dev.keliver.compose.ui.Alignment.Companion.TopStart as K_TopStart
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireDepth
 import dev.keliver.widget.Widget
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -92,13 +93,14 @@ internal fun RenderKept(
 }
 
 /** A `ContentTransform` as the guest sent it (design §36), rebuilt on the host's scope; an empty text is no transition. */
+@OptIn(KeliverGeneratedApi::class)
 internal fun decodeContentTransform(text: String, scope: androidx.compose.animation.AnimatedContentTransitionScope<*>): ContentTransform {
   val none = EnterTransition.None togetherWith ExitTransition.None
   if (text.isEmpty()) return none
   // The format is frozen with 0.5.0 (design §36): a field this host cannot read is reported once and the change has no
   // transition, as for an unknown part of an `AnimatedVisibility`'s `enter`; it never throws in the host's composition.
   return try {
-    val o: JsonObject = Json.parseToJsonElement(text).jsonObject
+    val o: JsonObject = WireDepth.parse(text).jsonObject
     val enter = EnterTransitionCodec.fromJson(o.getValue("enter")).toCompose(scope)
     val exit = ExitTransitionCodec.fromJson(o.getValue("exit")).toCompose(scope)
     val size = o["size"]?.let { json ->

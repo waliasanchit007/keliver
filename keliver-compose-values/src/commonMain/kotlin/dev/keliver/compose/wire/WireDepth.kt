@@ -1,0 +1,118 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.wire
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * How deep a value of the wire may be nested. Reading, comparing and replaying one take a call for each level, and a stack that is used
+ * up cannot be caught on every platform, so a host looks at the depth first and leaves out what is deeper.
+ */
+@KeliverGeneratedApi
+public object WireDepth {
+  /**
+   * The most arrays and objects inside each other. A nested block of a recorded drawing is 3 of them, so 33 blocks fit: a stack of
+   * 768 KB replays about 60, and the smallest main stack of the platforms (iOS) is 1 MB.
+   */
+  public const val MAX: Int = 100
+
+  /** Whether [json] is nested at most [levels] deep. */
+  public fun isWithin(json: JsonElement, levels: Int = MAX): Boolean = when (json) {
+    is JsonPrimitive -> true
+    is JsonObject -> levels > 0 && json.values.all { isWithin(it, levels - 1) }
+    is JsonArray -> levels > 0 && json.all { isWithin(it, levels - 1) }
+  }
+
+  /** [text] as JSON. Throws an [IllegalArgumentException] for text that is not JSON, or is nested deeper than [MAX]. */
+  public fun parse(text: String): JsonElement {
+    var depth = 0
+    scan(text) { _, c ->
+      if (c == '[' || c == '{') {
+        depth++
+        require(depth <= MAX) { "nested deeper than $MAX levels" }
+      } else if (c == ']' || c == '}') {
+        depth--
+      }
+    }
+    return Json.parseToJsonElement(text)
+  }
+
+  /**
+   * [text], a JSON array of commands, without the commands that are nested deeper than [MAX]; [leftOut] is called when there are any.
+   * Throws an [IllegalArgumentException] for text that is not JSON.
+   */
+  public fun parseCommands(text: String, leftOut: () -> Unit): JsonElement {
+    val kept = StringBuilder("[")
+    var depth = 0
+    var from = 0
+    var deepest = 0
+    var tooDeep = 0
+    fun endCommand(at: Int) {
+      if (deepest > MAX) {
+        tooDeep++
+      } else {
+        if (kept.length > 1) kept.append(',')
+        kept.appendRange(text, from, at)
+      }
+      from = at + 1
+      deepest = 0
+    }
+    scan(text) { i, c ->
+      when (c) {
+        '[', '{' -> {
+          if (depth == 0) from = i + 1 else deepest = maxOf(deepest, depth)
+          depth++
+        }
+        ']', '}' -> {
+          require(depth > 0) { "an end with no start" }
+          depth--
+          if (depth == 0) endCommand(i)
+        }
+        ',' -> if (depth == 1) endCommand(i)
+      }
+    }
+    // The end of a deep command is missing: the text is not JSON, and must not reach the parser, which takes a call for each array.
+    require(deepest <= MAX) { "nested deeper than $MAX levels, with no end" }
+    if (tooDeep == 0) return Json.parseToJsonElement(text)
+    leftOut()
+    return Json.parseToJsonElement(kept.append(']').toString())
+  }
+
+  /** Calls [each] with every character of [text] that is not in a string. */
+  private inline fun scan(text: String, each: (Int, Char) -> Unit) {
+    var inString = false
+    var i = 0
+    while (i < text.length) {
+      val c = text[i]
+      if (inString) {
+        if (c == '\\') {
+          i++
+        } else if (c == '"') {
+          inString = false
+        }
+      } else if (c == '"') {
+        inString = true
+      } else {
+        each(i, c)
+      }
+      i++
+    }
+  }
+}

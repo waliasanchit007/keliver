@@ -80,8 +80,10 @@ internal class LazyShape {
   /**
    * The first item of each line of a grid of [total] items with [lanes] cells to a line, as Compose fills it: an item that does not
    * fit the rest of a line starts the next. Counted when a fling asks, and kept while the grid's items and lines stay the same.
+   * Null for more than [LazyRuns.MAX_POSITIONS] items: counting them would hold up the frame, or not fit in memory.
    */
-  fun lineStarts(total: Int, lanes: Int): IntArray {
+  fun lineStarts(total: Int, lanes: Int): IntArray? {
+    if (total > LazyRuns.MAX_POSITIONS) return null
     val of = listOf(runs, stickyItems, total, lanes)
     if (of != startsOf) {
       val out = IntArray(total)
@@ -123,10 +125,26 @@ internal fun IntArray.find(value: Int): Int {
 }
 
 /**
+ * How many items are before the window, of the [before] the guest named: Compose counts items from 0, and all of them in an `Int`. What is
+ * out of that is limited and reported once, so a released host draws the guest's rows and never throws.
+ */
+internal fun lazyBefore(before: Int, children: Int): Int = limitedCount(before, Int.MAX_VALUE - children)
+
+/** As [lazyBefore], for the items after the window ([until] items are before and in it). */
+private fun lazyAfter(after: Int, until: Int): Int = limitedCount(after, Int.MAX_VALUE - until)
+
+private fun limitedCount(count: Int, most: Int): Int {
+  if (count in 0..most) return count
+  reportMismatchOnce("a lazy container: the counts of the items before and after the composed ones are out of range; they are limited to what a list can hold")
+  return count.coerceIn(0, most)
+}
+
+/**
  * Which of all the items each of the guest's [children] is: the pinned ones before the window, the window ([before] items precede it),
  * the pinned ones after it, in item order. Pins that do not fit that are reported, and the children are then all taken as the window.
  */
-internal class LazyItems(private val children: List<*>, private val before: Int, after: Int, internal val shape: LazyShape?) {
+internal class LazyItems(private val children: List<*>, before: Int, after: Int, internal val shape: LazyShape?) {
+  private val before: Int = lazyBefore(before, children.size)
   private val pins: IntArray = fitting(shape?.pinnedItems ?: LazyShape.NONE)
 
   /** The pins before the window, which are the guest's first children. */
@@ -134,7 +152,7 @@ internal class LazyItems(private val children: List<*>, private val before: Int,
 
   /** The children that are the window. */
   internal val windowSize: Int = children.size - pins.size
-  val total: Int = before + windowSize + after
+  val total: Int = (this.before + windowSize).let { it + lazyAfter(after, it) }
 
   val size: Int get() = children.size
 

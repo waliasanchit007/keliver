@@ -190,21 +190,31 @@ internal const val KELIVER_LINE = "0.5"
  * from; every other file of the host asks this function and [LINE_HOST_PROTOCOL_FACTORY], never a
  * widget library.
  *
- * Coil's renderers draw through Coil's singleton loader. The standalone host owns its process, so its one
- * [imageLoader] is made that singleton here (the same instance on every call). An `--embed` host
- * ([OWNS_COIL_SINGLETON] false, on Android and iOS) never touches the singleton: it is the embedding app's (its own loader, or its
- * `Application`'s `SingletonImageLoader.Factory`), and the guest's images load through it (docs/DEVICE_HOST.md section 4,
- * "Images"; Coil's default loader, which finds the network fetcher by itself, when the app sets none; KNOWN_BUGS: the coil
- * renderers take no loader of the host's). Coil's `setSafe` does not serve: it replaces a factory that was set
- * before it and wins over the `Application`'s.
+ * The guest's images load through [imageLoader], the host's own from [lineImageLoader]; null is the process's
+ * Coil singleton. The standalone host owns its process, so it also makes its one loader that singleton here
+ * (the same instance on every call). An `--embed` host ([OWNS_COIL_SINGLETON] false, on Android and iOS)
+ * never touches the singleton: it is the embedding app's (docs/DEVICE_HOST.md section 4, "Images"). Coil's
+ * `setSafe` does not serve: it replaces a factory that was set before it and wins over the `Application`'s.
  */
-internal fun lineWidgetSystem(imageLoader: ImageLoader): WidgetSystem<@Composable (Modifier) -> Unit> {
-  if (OWNS_COIL_SINGLETON) SingletonImageLoader.setUnsafe(imageLoader)
+internal fun lineWidgetSystem(imageLoader: ImageLoader?): WidgetSystem<@Composable (Modifier) -> Unit> {
+  if (OWNS_COIL_SINGLETON && imageLoader != null) SingletonImageLoader.setUnsafe(imageLoader)
   return keliverComposeWidgetSystem(
-    coil = ComposeUiKeliverComposeCoilWidgetFactory(),
+    coil = ComposeUiKeliverComposeCoilWidgetFactory(imageLoader),
     material3Pickers = pickersFactory(),
     material3Overlays = overlaysFactory(),
   )
+}
+
+/**
+ * The loader of the guest's images: the host's [own], without the embedding app's interceptors, headers and
+ * cookies, and with Keliver's limits. Null, which is the app's Coil singleton, only in an `--embed` host
+ * whose app set [shareAppImageLoader]; a standalone host has no app to share with, so the setting does
+ * nothing there. [own] is told whether an app's loader lives beside it, for the size of its memory cache.
+ */
+internal fun lineImageLoader(shareAppImageLoader: Boolean, own: (besideAppLoader: Boolean) -> ImageLoader): ImageLoader? = when {
+  OWNS_COIL_SINGLETON -> own(false)
+  shareAppImageLoader -> null
+  else -> own(true)
 }
 
 /** The protocol the host speaks to the guest's widgets: the generated root's, every group's. */

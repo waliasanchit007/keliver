@@ -6472,6 +6472,15 @@ final object dev.keliver.compose.wire/RecordingPlace { // dev.keliver.compose.wi
     final fun <#A1: kotlin/Any?> recordIn(dev.keliver.compose.wire/Place, kotlin/Function0<#A1>): #A1 // dev.keliver.compose.wire/RecordingPlace.recordIn|recordIn(dev.keliver.compose.wire.Place;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
 }
 
+final object dev.keliver.compose.wire/WireDepth { // dev.keliver.compose.wire/WireDepth|null[0]
+    final const val MAX // dev.keliver.compose.wire/WireDepth.MAX|{}MAX[0]
+        final fun <get-MAX>(): kotlin/Int // dev.keliver.compose.wire/WireDepth.MAX.<get-MAX>|<get-MAX>(){}[0]
+
+    final fun isWithin(kotlinx.serialization.json/JsonElement, kotlin/Int = ...): kotlin/Boolean // dev.keliver.compose.wire/WireDepth.isWithin|isWithin(kotlinx.serialization.json.JsonElement;kotlin.Int){}[0]
+    final fun parse(kotlin/String): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/WireDepth.parse|parse(kotlin.String){}[0]
+    final fun parseCommands(kotlin/String, kotlin/Function0<kotlin/Unit>): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/WireDepth.parseCommands|parseCommands(kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
+}
+
 final object dev.keliver.compose.wire/WireMismatches { // dev.keliver.compose.wire/WireMismatches|null[0]
     final var sink // dev.keliver.compose.wire/WireMismatches.sink|{}sink[0]
         final fun <get-sink>(): kotlin/Function1<kotlin/String, kotlin/Unit> // dev.keliver.compose.wire/WireMismatches.sink.<get-sink>|<get-sink>(){}[0]
@@ -7087,6 +7096,7 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$s
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop|#static{}dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$stableprop|#static{}dev_keliver_compose_wire_TransformedTextWire$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop|#static{}dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_WireDepth$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_WireDepth$stableprop|#static{}dev_keliver_compose_wire_WireDepth$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop|#static{}dev_keliver_compose_wire_WireMismatches$stableprop[0]
 final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.foundation.BorderStroke{}isPlaced[0]
     final fun (dev.keliver.compose.foundation/BorderStroke).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.foundation.BorderStroke(){}[0]
@@ -7704,6 +7714,7 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$s
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter|dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$stableprop_getter|dev_keliver_compose_wire_TransformedTextWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter|dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_WireDepth$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_WireDepth$stableprop_getter|dev_keliver_compose_wire_WireDepth$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter|dev_keliver_compose_wire_WireMismatches$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/floatRangeWire(kotlin.ranges/ClosedFloatingPointRange<kotlin/Float>): dev.keliver.compose.wire/FloatRangeWire // dev.keliver.compose.wire/floatRangeWire|floatRangeWire(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]

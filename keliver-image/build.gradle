@@ -13,6 +13,7 @@ redwoodBuild {
 }
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply from: rootProject.file('gradle/robolectric-offline.gradle')
 
 kotlin {
   sourceSets {
@@ -26,6 +27,30 @@ kotlin {
         // against older okio; this keeps 3.18.2+ the version an adopter resolves.
         api libs.okio
         api libs.jetbrains.compose.runtime
+        // The limit on a guest's image wraps Coil's own NetworkClient.
+        implementation libs.coil.network.core
+      }
+    }
+    // Skia's side of a guest's images (the JVM and iOS).
+    nonAndroidMain { dependsOn commonMain }
+    jvmMain { dependsOn nonAndroidMain }
+    iosMain { dependsOn nonAndroidMain }
+    nonAndroidTest {
+      dependsOn commonTest
+      dependencies {
+        implementation libs.kotlinx.coroutines.test
+      }
+    }
+    jvmTest {
+      dependsOn nonAndroidTest
+      dependencies {
+        implementation rootProject.ext.skikoHostRuntime()
+      }
+    }
+    androidUnitTest {
+      dependencies {
+        implementation libs.kotlinx.coroutines.test
+        implementation libs.robolectric
       }
     }
     androidMain {
@@ -52,6 +77,7 @@ kotlin {
     // Coil's ktor3 fetcher is compiled against an older Ktor than the one iOS resolves: these
     // tests run a load through it, and through the real Darwin engine, on the simulator.
     iosTest {
+      dependsOn nonAndroidTest
       dependencies {
         implementation libs.kotlinx.coroutines.test
         implementation libs.ktor.client.mock

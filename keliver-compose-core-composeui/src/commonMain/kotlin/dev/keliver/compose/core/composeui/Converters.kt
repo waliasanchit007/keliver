@@ -458,22 +458,58 @@ public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
 
 /** MS4-38: a grid's columns or rows. The host computes the lines from its measured size. */
 internal fun dev.keliver.compose.foundation.lazy.grid.GridCells.toCompose(): androidx.compose.foundation.lazy.grid.GridCells = when (this) {
-  is dev.keliver.compose.foundation.lazy.grid.GridCells.Fixed -> androidx.compose.foundation.lazy.grid.GridCells.Fixed(count)
-  is dev.keliver.compose.foundation.lazy.grid.GridCells.Adaptive -> androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize.toCompose())
-  is dev.keliver.compose.foundation.lazy.grid.GridCells.FixedSize -> androidx.compose.foundation.lazy.grid.GridCells.FixedSize(size.toCompose())
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.Fixed -> androidx.compose.foundation.lazy.grid.GridCells.Fixed(limitedCells(count))
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.Adaptive -> androidx.compose.foundation.lazy.grid.GridCells.Adaptive(limitedCell(minSize.toCompose()))
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.FixedSize -> androidx.compose.foundation.lazy.grid.GridCells.FixedSize(limitedCell(size.toCompose()))
+}
+
+/** The most cells to a grid's line, far over what a screen shows: Compose makes an array of them while it measures. */
+private const val MAX_CELLS = 10_000
+
+/** The smallest cell: one pixel at density 1. Compose divides the line by the size in whole pixels. */
+private val MIN_CELL = Dp(0.5f)
+
+private fun limitedCells(count: Int): Int {
+  if (count in 1..MAX_CELLS) return count
+  GeneratedMismatches.report("a grid of $count cells to a line; a line has 1 to $MAX_CELLS, and the nearest is used", onceAs = "grid cells")
+  return count.coerceIn(1, MAX_CELLS)
+}
+
+private fun limitedCell(size: Dp): Dp {
+  if (size.value >= MIN_CELL.value) return size
+  GeneratedMismatches.report("a grid with cells of $size; $MIN_CELL is used, the smallest a grid can have", onceAs = "grid cell size")
+  return MIN_CELL
+}
+
+/** A page of no size leaves room for one more, so Compose would compose every page of the pager. */
+private fun limitedPage(size: Dp): Dp {
+  if (size.value >= MIN_CELL.value) return size
+  GeneratedMismatches.report("a pager with pages of $size; $MIN_CELL is used, the smallest a page can have", onceAs = "pager page size")
+  return MIN_CELL
+}
+
+/** The most steps of a slider: Compose makes an array of them, and draws a tick for each. */
+private const val MAX_STEPS = 100_000
+
+/** A slider's `steps` in the range a host can draw. Called by the generated renderers and state factories. */
+@RedwoodCodegenApi
+public fun limitedSteps(steps: Int): Int {
+  if (steps in 0..MAX_STEPS) return steps
+  GeneratedMismatches.report("a slider of $steps steps; a slider has 0 to $MAX_STEPS, and the nearest is used", onceAs = "slider steps")
+  return steps.coerceIn(0, MAX_STEPS)
 }
 
 /** MS4-38: a staggered grid's lanes. */
 internal fun dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.toCompose(): androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells = when (this) {
-  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(count)
-  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive(minSize.toCompose())
-  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize(size.toCompose())
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(limitedCells(count))
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive(limitedCell(minSize.toCompose()))
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize(limitedCell(size.toCompose()))
 }
 
 /** MS4-38: a pager's page size. */
 internal fun dev.keliver.compose.foundation.pager.PageSize.toCompose(): androidx.compose.foundation.pager.PageSize = when (this) {
   dev.keliver.compose.foundation.pager.PageSize.Fill -> androidx.compose.foundation.pager.PageSize.Fill
-  is dev.keliver.compose.foundation.pager.PageSize.Fixed -> androidx.compose.foundation.pager.PageSize.Fixed(pageSize.toCompose())
+  is dev.keliver.compose.foundation.pager.PageSize.Fixed -> androidx.compose.foundation.pager.PageSize.Fixed(limitedPage(pageSize.toCompose()))
 }
 
 /** MS4-17d: a `TextFieldState` field's line limits. */

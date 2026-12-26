@@ -308,7 +308,7 @@ class HostFeaturesTemplateTest {
     val current = File(templates, "production-host/src/line-0.5/kotlin/KeliverLine.kt").readText()
     assertTrue("keliverComposeWidgetSystem(" in current, "the 0.5 line renders the generated root")
     assertTrue(
-      "if (OWNS_COIL_SINGLETON) SingletonImageLoader.setUnsafe(imageLoader)" in current &&
+      "if (OWNS_COIL_SINGLETON && imageLoader != null) SingletonImageLoader.setUnsafe(imageLoader)" in current &&
         "private val OWNS_COIL_SINGLETON: Boolean = @@OWNS_COIL_SINGLETON@@" in current,
       "only a host that owns its process (not --embed) sets Coil's singleton (M1 of the slice 2 review)",
     )
@@ -316,7 +316,7 @@ class HostFeaturesTemplateTest {
     assertFalse("dev.keliver.material" in current, "the 0.5 line carries no legacy keliver-material (Q17 (iii))")
     val declaration = File(templates, "production-host/src/line-0.5/kotlin/HostFeatures.kt").readText()
     // Each group the widget system is handed has its declaration (core is always the root's; coil, pickers, overlays by name).
-    assertTrue("ComposeUiKeliverComposeCoilWidgetFactory()" in current && "KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL)" in declaration)
+    assertTrue("ComposeUiKeliverComposeCoilWidgetFactory(imageLoader)" in current && "KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL)" in declaration)
     assertTrue("material3Pickers = pickersFactory()" in current && "pickersLevels()" in declaration)
     assertTrue("material3Overlays = overlaysFactory()" in current && "overlaysLevels()" in declaration)
     assertTrue("KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL)" in declaration)
@@ -350,7 +350,7 @@ class HostFeaturesTemplateTest {
     val script = File("../scripts/keliver-app-components.py").readText()
     // (a) The anchors: the script's must_replace targets, as they sit in the templates (Python escapes unfolded).
     val anchors = listOf(
-      keliverLine to "  return keliverComposeWidgetSystem(\n    coil = ComposeUiKeliverComposeCoilWidgetFactory(),\n" +
+      keliverLine to "  return keliverComposeWidgetSystem(\n    coil = ComposeUiKeliverComposeCoilWidgetFactory(imageLoader),\n" +
         "    material3Pickers = pickersFactory(),\n    material3Overlays = overlaysFactory(),\n  )\n",
       keliverLine to "internal val LINE_HOST_PROTOCOL_FACTORY = KeliverComposeHostProtocol.Factory\n",
       keliverLine to "import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol\n",
@@ -372,7 +372,7 @@ class HostFeaturesTemplateTest {
     // (c) The app's group: its renderers' file builds the root's widget system; its level file declares the group's own constants.
     val group = File(line, "app-components/AppComponentsGroup.kt").readText()
     val level = File(line, "app-components/AppComponentsLevel.kt").readText()
-    assertTrue("internal fun appRootWidgetSystem(): @@APP_ROOT_NAME@@WidgetSystem<@Composable (Modifier) -> Unit>" in group)
+    assertTrue("internal fun appRootWidgetSystem(imageLoader: ImageLoader?): @@APP_ROOT_NAME@@WidgetSystem<@Composable (Modifier) -> Unit>" in group)
     assertTrue("ComposeUi%sWidgetFactory" in script, "the script wires the app group's renderers into the root's widget system")
     assertTrue("IconRegistry.install(listOf(IconsCore))" in group, "the app root's system installs icons-core as the Keliver root's does")
     assertTrue(
@@ -462,7 +462,9 @@ class HostFeaturesTemplateTest {
       assertTrue(File(templates, "production-host/src/line-$line/kotlin/HostFeatures.kt").isFile, "no HostFeatures.kt for the $line line")
       // MS4-32: the line's widget libraries (eachLinesDependenciesAreItsWidgetLibraries) and the seam.
       assertTrue(File(templates, "production-host/src/line-$line/dependencies").isFile, "no dependency list for the $line line")
-      assertTrue("internal fun lineWidgetSystem(imageLoader: ImageLoader)" in text, file.path)
+      // The 0.5 line's is null when an embedded host shares its app's own loader.
+      val loader = if (line == "0.4") "ImageLoader" else "ImageLoader?"
+      assertTrue("internal fun lineWidgetSystem(imageLoader: $loader)" in text, file.path)
       assertTrue("internal val LINE_HOST_PROTOCOL_FACTORY =" in text, file.path)
     }
     val old = File(templates, "production-host/src/line-0.4/kotlin/KeliverLine.kt").readText()

@@ -205,7 +205,8 @@ private fun staggeredSpan(span: Int): StaggeredGridItemSpan {
  */
 @Composable
 internal fun PagerScope.lazyPage(window: ScopedChildren, before: Int, page: Int, host: LazyHost? = null) {
-  val item = window.widgets.getOrNull(page - before) as? ComposeUiExtraLazyItem
+  val widgets = window.widgets
+  val item = widgets.getOrNull(page - lazyBefore(before, widgets.size)) as? ComposeUiExtraLazyItem
   if (item != null) item.content.Render(this) else LazyPlaceholder(host)
 }
 
@@ -224,7 +225,8 @@ internal fun CarouselItemScope.lazyPage(window: ScopedChildren, before: Int, ite
       onDispose { source.laidOut(item, false) }
     }
   }
-  val guest = window.widgets.getOrNull(item - before) as? ComposeUiExtraLazyItem
+  val widgets = window.widgets
+  val guest = widgets.getOrNull(item - lazyBefore(before, widgets.size)) as? ComposeUiExtraLazyItem
   if (guest != null) guest.content.Render(this) else LazyPlaceholder(host)
 }
 
@@ -313,11 +315,12 @@ internal class LazyHost(internal val source: LazySource, internal val vertical: 
    */
   internal fun laidOutPositions(before: Int, children: Int): IntRange {
     val pins = shape?.pinnedItems ?: LazyShape.NONE
-    val pinsBefore = pins.count { it < before }
+    val preceding = lazyBefore(before, children)
+    val pinsBefore = pins.count { it < preceding }
     val visible = source.visible()
     val firstIndex = visible.firstOrNull()?.index ?: return IntRange.EMPTY
-    val from = maxOf(firstIndex - before, 0)
-    val to = minOf(visible.last().index - before, children - pins.size - 1)
+    val from = maxOf(firstIndex - preceding, 0)
+    val to = minOf(visible.last().index - preceding, children - pins.size - 1)
     return if (to < from) IntRange.EMPTY else from + pinsBefore..to + pinsBefore
   }
 
@@ -482,11 +485,14 @@ internal class GridSource(private val state: LazyGridState, private val vertical
   /** The cells of a line, from the layout itself; 0 before the first one. */
   internal val cells: Int get() = state.layoutInfo.maxSpan
 
-  /** The first item of each line of a grid whose items span or stick; null when a line is simply [cells] items. */
-  private fun lineStarts(): IntArray? = shape?.takeIf { it.spans || it.sticks }?.lineStarts(total, cells.coerceAtLeast(1))
+  /** Whether items span or stick; otherwise a line is simply [cells] items. */
+  private val uneven: Boolean get() = shape != null && (shape.spans || shape.sticks)
+
+  /** The first item of each line of an [uneven] grid; null for another, and for one with too many items to count. */
+  private fun lineStarts(): IntArray? = if (uneven) shape?.lineStarts(total, cells.coerceAtLeast(1)) else null
 
   override fun firstOfLine(line: Int): Int {
-    val starts = lineStarts() ?: return minOf(line * cells.coerceAtLeast(1), total)
+    val starts = lineStarts() ?: return minOf(line.toLong() * cells.coerceAtLeast(1), total.toLong()).toInt()
     return if (line < starts.size) starts[line] else total
   }
 
@@ -495,6 +501,8 @@ internal class GridSource(private val state: LazyGridState, private val vertical
     val laid = visible()
     if (laid.isEmpty() || info.totalItemsCount <= 0) return null
     val starts = lineStarts()
+    // Too many items to count the lines of: no prediction, so a fling reports the windows it passes, as a staggered grid's does.
+    if (starts == null && uneven) return null
 
     // A header's own line number is not kept while it sticks, so with headers a line is found from its items.
     fun lineOf(item: LazyLaid): Int = starts?.find(item.index)?.let { if (it < 0) -it - 2 else it } ?: item.line
@@ -508,7 +516,7 @@ internal class GridSource(private val state: LazyGridState, private val vertical
       viewportEnd = info.viewportEndOffset,
       afterPadding = info.afterContentPadding,
       spacing = info.mainAxisItemSpacing,
-      totalItems = starts?.size ?: ((info.totalItemsCount + cells - 1) / cells),
+      totalItems = starts?.size ?: ((info.totalItemsCount - 1) / cells + 1),
     )
   }
 }
