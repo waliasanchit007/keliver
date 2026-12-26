@@ -334,7 +334,7 @@ public data class KeliverUpdateCheck(val outcome: String, val sequence: Long, va
  * [source] is "network", "cache" or ""; [sequence] -1 when there is none;
  * [hostVersion] -1 when CFBundleVersion is not an integer. [reason] is a fixed
  * category (sha256-mismatch, below-floor, set-aside, bridge-missing, bridge-shape,
- * bridge-bind, channel, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, other; for
+ * bridge-bind, channel, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, no-answer, memory-limit, other; for
  * crash-rollback what runs instead: previous-good, newer-bundle or app-view; for
  * schema-mismatch, schema-mismatch, with the tag in [detail]); [detail] is
  * the full message, for the app only: it can hold addresses, paths or URLs, so

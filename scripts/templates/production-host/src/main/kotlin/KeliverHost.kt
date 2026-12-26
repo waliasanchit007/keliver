@@ -492,7 +492,7 @@ sealed interface KeliverUpdateCheck {
  * per tag; the host ignored it);
  * [source] is network or cache (or null). [reason] is a fixed category
  * (sha256-mismatch, below-floor, set-aside, bridge-missing, bridge-shape, bridge-bind,
- * channel, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, other; for crash-rollback
+ * channel, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, no-answer, memory-limit, other; for crash-rollback
  * what runs instead: previous-good, newer-bundle or app-view; for schema-mismatch,
  * schema-mismatch, with the tag in [detail]); [detail] is
  * the full message, for the app only: it can hold addresses, paths or URLs, so

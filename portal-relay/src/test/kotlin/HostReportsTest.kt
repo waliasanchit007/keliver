@@ -159,6 +159,8 @@ class HostReportsTest {
       hosttemplate.channelProblem("beta", "stable")!!,
       hosttemplate.requiresProblem("a-later-check")!!,
       "manifest signature for key k did not verify", "lookup failed", "timeout", "something else",
+      // A guest over one of its limits, as keliver-treehouse-host words it.
+      "the screen's code did not answer for 10 s, and was ended", "the screen's code needed more memory than its limit of 256 MiB",
       // WS6: a set-aside manifest refused, and what runs in place of the set-aside bundle.
       "set aside: sequence 5 failed 2 times on this install (crash rollback); only a newer one runs",
       hosttemplate.crashRollbackDetail(crashStep, 2, hosttemplate.crashGoingBackTo(4)),
@@ -184,7 +186,7 @@ class HostReportsTest {
     assertEquals(
       setOf(
         "", "sha256-mismatch", "below-floor", "set-aside", "bridge-missing", "bridge-shape", "bridge-bind", "engine", "signature", "lookup-failed",
-        "compose-missing", "compose-legacy", "too-large", "malformed", "channel", "requires",
+        "compose-missing", "compose-legacy", "too-large", "malformed", "channel", "requires", "no-answer", "memory-limit",
         "network", "config", "exception", "previous-good", "newer-bundle", "app-view", "schema-mismatch", "other",
       ),
       produced,

@@ -191,3 +191,6 @@ Changes since:
   guest runs on to run an empty task, and writes the bundle down as healthy only once it has: `CrashRollback.kt`
   (`healthyOnceItAnswers`) and its test, `KeliverHost.kt` on Android and `MainViewController.kt` on iOS. The limits that end such a
   guest are the 0.5 line's and do not reach it. Rewritten with `--write-manifests`.
+- All four, deliberately (review of #654). The shared `BundleIndex.kt` has two more reasons for a report, `no-answer` and `memory-limit`,
+  for a guest over one of the 0.5 line's limits; the KDoc of `KeliverHost.kt` and `MainViewController.kt` lists them. A 0.4 host never
+  sends them: its library has no such limits. Rewritten with `--write-manifests`.

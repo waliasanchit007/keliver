@@ -1066,6 +1066,9 @@ internal fun reportReason(outcome: String, detail: String): String {
   val d = detail.lowercase()
   return when {
     outcome == "refused" -> "config"
+    // A guest over one of its limits (the 0.5 line), while it runs or loads: the words are keliver-treehouse-host's.
+    detail.startsWith("the screen's code did not answer for ") -> "no-answer"
+    detail.startsWith("the screen's code ") && "more memory than its limit" in detail -> "memory-limit"
     outcome == "screen-failed" -> "exception"
     // MS4-04: the detail names the unknown tag; the report carries only the category.
     outcome == SCHEMA_MISMATCH_OUTCOME -> "schema-mismatch"
