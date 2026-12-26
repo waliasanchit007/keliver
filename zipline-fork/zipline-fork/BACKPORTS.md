@@ -5,8 +5,8 @@ from Bellard's repository (github.com/bellard/quickjs). This file records the tr
 upstream commit from `04be246` to `a62efe5` (master, **last looked at 2026-12-27**) that touches the
 engine files Zipline vendors (`quickjs.c`, `quickjs.h`, `libregexp`, `libunicode`, `cutils`, `dtoa`,
 the atom and opcode tables). Each change in the patch is marked in the source with
-`Keliver fork (NF2): backport of bellard/quickjs <sha>`, except the four size guards and the four
-Map and Set fixes that are the fork's own, marked `Keliver fork (NF2): not in bellard/quickjs`
+`Keliver fork (NF2): backport of bellard/quickjs <sha>`, except the four size guards, the four
+Map and Set fixes and the suspended limits that are the fork's own, marked `Keliver fork (NF2): not in bellard/quickjs`
 ("Keliver-only fixes", below).
 
 **A look is due before each Keliver release:** triage the commits after the one named above, add
@@ -229,6 +229,15 @@ by 2026-12-27) and has no such registry; the fork keeps the release's code and o
 | `js_map_forEach` | frees the callback's result before it reads the next record |
 
 `QuickJsHardeningTest` runs them on every host.
+
+### Compiling without the memory limit (from `1.28.0-keliver.3`)
+
+`JS_SuspendLimits` and `JS_RestoreLimits` (`quickjs.c`, `quickjs.h`) lift the memory limit and turn
+automatic garbage collection off while the host compiles. The release's compiler does not survive a
+failed allocation (`js_create_function` and what it frees on the way out, in several places), and
+the fork gives guests no `eval`, so only the host compiles. With no collection, no finalization
+callback runs in between. `MemoryLimitTest` runs out of memory at 1,000 different places in each of
+four ways, and closes the engine each time.
 
 ### Size guards
 

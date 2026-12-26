@@ -199,11 +199,27 @@ one Android app share the path, which Android's packaging would refuse) and `MET
 - **`finalization-registry.c`:** allocation and context are checked, a callback's result is freed
   and its exception dropped, and a callback that ran is forgotten.
 - **Engine:** twelve more backports and the Map and Set fixes: BACKPORTS.md.
+- **An engine at its `memoryLimit`** can be closed on every host, whether it got there in a call,
+  inside a caught exception or while its modules load. The host's own compiling (`compile`,
+  `evaluate`, and the small scripts around each module) is no longer subject to the limit: QuickJS's
+  compiler does not survive a failed allocation. No guest code runs in that window (automatic
+  garbage collection is off), and what the compiling used counts afterwards. Closing needs no memory
+  from the engine, so the limit stays on for it. No limit is `-1`: in this QuickJS, 0 refuses every
+  allocation.
+- **`ZiplineLoader`:** a stored or embedded manifest that cannot be read or does not verify is a
+  failed load for the event listener (`applicationLoadFailed`, null URL) and nothing else: no
+  `LoadResult`, no exception out of the flow. A stored one is deleted (unpinning is not enough, the
+  cache also picks a manifest without a pin), the other local one is used if it verifies, and the
+  load goes on to the network. A stored manifest that is not JSON no longer turns the cache off. An
+  exception of the host's `FreshnessChecker` is a failed load too.
+- **`EventListener.guestLog`** gets what the guest prints. Its default writes to the platform's log,
+  as before; a host that overrides it can drop or redirect the output.
 - **Android build protections:** `-fstack-protector-strong`, `-D_FORTIFY_SOURCE=2` and
   `-Wl,-z,relro,-z,now,-z,noexecstack` are asked for in the `CMakeLists.txt`, and `apply.sh
   android` fails unless each `libquickjs.so` shows them.
-- **Tests:** `QuickJsHardeningTest` (every host), `NativeMemoryTest` (JVM) and
-  `QuickJsNativeHardeningTest` (iOS). They also keep what the engine already did: deeply nested
+- **Tests:** `QuickJsHardeningTest` and `MemoryLimitTest` (every host), `NativeMemoryTest` (JVM),
+  `QuickJsNativeHardeningTest` (iOS), and in the loader `DamagedLocalCopyTest` and
+  `LoadMemoryLimitTest` (JVM and iOS; upstream does not run the loader's tests on Android). They also keep what the engine already did: deeply nested
   JSON throws, and an `interruptHandler` stops a pattern that does not end.
 
 Known and left as it is: a host exception that JavaScript catches is kept until the next
