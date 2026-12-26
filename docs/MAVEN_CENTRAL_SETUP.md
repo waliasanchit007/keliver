@@ -213,7 +213,7 @@ All the steps are required before the 0.5.0 tag.
    target the tags `v*`, `portal-tools-v*` and `zipline-fork-v*`, tick
    **Restrict creations**, **Restrict updates** and **Restrict deletions**, and
    put only yourself (the **Repository admin** role) on the bypass list.
-7. **Private vulnerability reporting.** It is off. **Settings** → **Advanced
+7. **Private vulnerability reporting.** **Settings** → **Advanced
    Security** (or **Code security**) → **Private vulnerability reporting** →
    **Enable**. [`SECURITY.md`](../SECURITY.md) sends reporters there.
 
