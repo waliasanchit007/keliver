@@ -98,7 +98,7 @@ public fun HttpResponse.toHostHttpResponse(): HostHttpResponse = HostHttpRespons
  */
 internal suspend fun HostHttpProvider.sendChecked(request: HttpRequest): HttpResponse {
   request.checkHostServes(GuestHostFeatures.source)
-  request.bodyOver(HOST_HTTP_MAX_BODY_BYTES)?.let { why ->
+  request.bodySurelyOver(HOST_HTTP_MAX_BODY_BYTES)?.let { why ->
     throw HostHttpFailed(HostHttpFailureKind.TooLarge, "the ${request.method} was not sent: $why")
   }
   val limit = currentCoroutineContext()[RequestTimeout]?.timeout ?: HOST_HTTP_DEFAULT_TIMEOUT_SECONDS.seconds
