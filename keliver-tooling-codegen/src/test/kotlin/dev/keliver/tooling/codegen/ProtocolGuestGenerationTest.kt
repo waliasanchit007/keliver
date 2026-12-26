@@ -100,6 +100,7 @@ class ProtocolGuestGenerationTest {
       OrderNode::class,
       RareModifier::class,
       CommonModifier::class,
+      BareModifier::class,
     ],
   )
   interface OrderSchema
@@ -118,6 +119,9 @@ class ProtocolGuestGenerationTest {
   data class CommonModifier(
     val value: Int,
   )
+
+  @Modifier(2, OrderScope::class)
+  object BareModifier
 
   /** Every element a guest sends walks these checks: the first modifiers a schema got (the common ones) come first, wherever they are declared. */
   @Test fun `modifier checks are in tag order`() {
@@ -144,8 +148,12 @@ class ProtocolGuestGenerationTest {
         "RareModifierTagAndSerializer" to null,
         "builtCommonModifierTagAndSerializer" to "null",
         "CommonModifierTagAndSerializer" to null,
+        "builtBareModifierTagAndSerializer" to "null",
+        "BareModifierTagAndSerializer" to null,
       ),
     )
+    // A modifier without properties sends its tag alone.
+    assertThat(fileSpec.toString()).contains("ModifierTag(2) to null")
   }
 
   // --- U10: user @Serializable type modifiers keep the companion serializer ---

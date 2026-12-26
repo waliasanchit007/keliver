@@ -1518,14 +1518,14 @@ The A12's cold start until data showed was 0.32 s slower on 0.5.0's `main` (`cc8
 1,776 ms, medians of 20). About half of it was one step: from "the code is loaded" to "the first batch is sent" (the loading
 screen, 10 widgets) took 292 ms instead of 152. Afterwards the same screen is cheap, so the step held work done once.
 
-`loading=1` composes that screen on a new engine, then again (Node, no JIT; the second line is the same work without what is
-built once):
+`loading=1` composes that screen on a new engine (`run=1`), then again (`run=2`: the same work without what is built once), in
+Node without its JIT:
 
 ```
 node --jitless --no-lazy guest-profile.js loading=1
 ```
 
-| | first time | again |
+| | `run=1` | `run=2` |
 |---|---|---|
 | before | 10.7 ms | 3.7 ms |
 | after | 6.1 ms | 3.9 ms |
