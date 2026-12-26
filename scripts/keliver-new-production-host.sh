@@ -129,7 +129,7 @@ while [ $# -gt 0 ]; do
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,104p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,103p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -409,6 +409,7 @@ elif [ -n "$STORE_PUB" ]; then
 else
   echo "note: $KEY_FILE could not be checked against this app's portal store ($RESOLVE_WHY)." >&2
   echo "      A private key looks exactly like a public one; make sure this is ed25519.pub." >&2
+  keliver_key_unchecked
   KEY_ORIGIN="$KEY_FILE (NOT checked against a store)"
 fi
 

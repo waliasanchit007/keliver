@@ -1237,8 +1237,14 @@ done
 AP="$DISP/prodkey-nostore"; prod_app "$AP" 0.4.1
 out="$( unset PORTAL_STORE; cd "$AP" && "$SCAFFOLD" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && grep -qx 'internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = ""' "$AP/host-ios/src/iosMain/kotlin/com/example/demo/host/HostConfig.kt" \
-  && grep -q "no development key was written" <<< "$out" \
-  && ok "with no store, --production-key writes no debug key, and says so" || bad "no-store --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+  && grep -q "no development key was written" <<< "$out" && grep -q "could NOT be checked whether $OTHER is this app's DEVELOPMENT key" <<< "$out" \
+  && ok "with no store, --production-key writes no debug key, and says so and that the key is unchecked" || bad "no-store --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+AP="$DISP/prodkey-nostore-plain"; prod_app "$AP" 0.4.1
+out="$( unset PORTAL_STORE; cd "$AP" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$OTHER" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q "NOT checked against a store" <<< "$out" && grep -q "could NOT be checked whether $OTHER is this app's DEVELOPMENT key" <<< "$out" \
+  && ok "with no store, --public-key-file is marked unchecked, also for being the development key" || bad "no-store --public-key-file (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+out="$("$SCAFFOLD" --help)"; rc=$?
+[ "$rc" = 0 ] && ! grep -q '^[^#]' <<< "$out" && ok "--help prints the header only" || bad "--help (rc=$rc): $(grep -m1 '^[^#]' <<< "$out")"
 
 grep -rqF -f "$PRIV" "$DISP"/demo*/host-ios "$DISP"/prodkey-* 2>/dev/null && bad "the private key is in a scaffolded host" \
   || ok "the private key is in no scaffolded host"

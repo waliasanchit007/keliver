@@ -10,6 +10,13 @@ keliver_key_of() {
   if [ -f "$1" ] && [ -r "$1" ]; then tr -d '[:space:]' < "$1" | tr 'A-F' 'a-f'; fi
 }
 
+# No store resolves: nothing here says whose key the release build is about to trust.
+keliver_key_unchecked() {
+  echo "note: it could NOT be checked whether $KEY_FILE is this app's DEVELOPMENT key ($RESOLVE_WHY)." >&2
+  echo "      A release build that trusts that one runs every bundle a development portal signs: before you release," >&2
+  echo "      compare it with keys/ed25519.pub in the portal store of the machine that develops this app." >&2
+}
+
 # --production-key: checks KEY_HEX (already 64 hex digits) and sets DEBUG_KEY_HEX to the store's
 # PUBLIC key, or to nothing when no store resolves. A private key is compared, never printed.
 keliver_check_production_key() {
@@ -28,6 +35,7 @@ keliver_check_production_key() {
       || fail "$KEY_FILE is this app's DEVELOPMENT key ($STORE_PUB), not a production key of its own. Make one with keliver-publish --new-signing-key <dir>, and pass <dir>/ed25519.pub."
   else
     echo "note: no development key was written ($RESOLVE_WHY): debug builds trust the production key too." >&2
+    keliver_key_unchecked
   fi
   echo "note: a private key looks exactly like a public one; make sure $KEY_FILE is the ed25519.pub." >&2
 }
