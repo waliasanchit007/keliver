@@ -18,6 +18,7 @@ package dev.keliver.image
 import androidx.compose.runtime.Composable
 import coil3.ComponentRegistry
 import coil3.ImageLoader
+import coil3.PlatformContext
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.request.crossfade
 
@@ -91,6 +92,24 @@ public object KeliverImage {
         .build()
     }
   }
+
+  /**
+   * An image loader for the images a guest's screens name: Keliver's own HTTP client (none of the app's interceptors, cookies or
+   * stored credentials), and [limits] on what one image may bring and unpack to. The host templates give it to the generated widget
+   * factory; it sets no singleton.
+   *
+   * @param besideAppLoader The app has a loader of its own in this process: this one then keeps a smaller memory cache (10% of what the
+   *   app may use) and at most 64 MiB on disk, in a directory of its own. False: Coil's own default sizes.
+   * @param limits What one image may bring; an image above it fails as an ordinary image error.
+   * @param additional Extra configuration of the `ImageLoader.Builder`, after the above. Its `components` replace the ones here, the
+   *   limits with them.
+   */
+  public fun guestImageLoader(
+    context: PlatformContext,
+    besideAppLoader: Boolean = false,
+    limits: KeliverImageLimits = KeliverImageLimits(),
+    additional: ImageLoader.Builder.() -> Unit = {},
+  ): ImageLoader = buildGuestImageLoader(context, besideAppLoader, limits, ::guestNetworkClient, additional)
 }
 
 /**
