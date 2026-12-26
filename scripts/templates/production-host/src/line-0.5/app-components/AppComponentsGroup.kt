@@ -8,6 +8,7 @@ package @@PACKAGE@@
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import coil3.ImageLoader
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.IconRegistry
 import dev.keliver.compose.icons.core.composeui.IconsCore
@@ -17,8 +18,9 @@ import dev.keliver.widget.Widget
 /**
  * The app root's widget system. Like the Keliver root's (`keliverComposeWidgetSystem`), it installs the icons-core
  * names; a group the app's root does not list is not here, and a guest built on this root cannot send its widgets.
+ * [imageLoader] is the host's, for the guest's images (lineWidgetSystem; null: the app's own); a root without coil has no use for it.
  */
-internal fun appRootWidgetSystem(): @@APP_ROOT_NAME@@WidgetSystem<@Composable (Modifier) -> Unit> {
+internal fun appRootWidgetSystem(imageLoader: ImageLoader?): @@APP_ROOT_NAME@@WidgetSystem<@Composable (Modifier) -> Unit> {
   IconRegistry.install(listOf(IconsCore))
   return @@APP_ROOT_NAME@@WidgetSystem(
 @@APP_ROOT_ARGUMENTS@@

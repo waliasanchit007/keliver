@@ -1111,6 +1111,10 @@ class Emitter(
   // ---------------------------------------------------------------------------------------------
   // Host renderers (§8, §9)
 
+  /** Whether [w] loads an image the guest names: its renderer then takes the host's image loader. */
+  private fun drawsImageModel(w: Plan.Generated): Boolean =
+    w.wire.any { it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.IMAGE_MODEL }
+
   fun host(): Pair<String, String> {
     val hostPkg = "$schemaPkg.composeui"
     val imports = sortedSetOf<String>()
@@ -1128,7 +1132,9 @@ class Emitter(
       )
       // MS4-17b (§31): an extension widget's renderer is called on the parent's real scope (ScopedChildren.Render).
       val scopeReceiver = d.scopeReceiver
-      body.append("internal class $cls : ${w.entry.name}<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting${if (scopeReceiver != null) ", ScopeReceiving" else ""} {\n")
+      // A widget with an image model loads through the loader the host gave the group's factory (below), not the process's.
+      val loader = if (drawsImageModel(w)) "(private val imageLoader: coil3.ImageLoader?)" else ""
+      body.append("internal class $cls$loader : ${w.entry.name}<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting${if (scopeReceiver != null) ", ScopeReceiving" else ""} {\n")
       // NF1: one snapshot state per widget, plus a lazy list's two counts (below). The properties,
       // events and the modifier are plain fields (`p_`); a setter that changes one (by ==, as mutableStateOf's structural policy compared) bumps
       // `version`, which the renderer reads first. Compose then records one read per widget, not one
@@ -1399,6 +1405,9 @@ class Emitter(
       } else {
         body.append("      ${d.pkg}.${d.objectOwner?.let { "$it." } ?: ""}${d.name}(\n")
       }
+      if (drawsImageModel(w)) {
+        body.append("        imageLoader = imageLoader ?: coil3.SingletonImageLoader.get(coil3.compose.LocalPlatformContext.current),\n")
+      }
       // MS4-08: the argument lines of the slots the call may leave out ([splitOnPresence]).
       val splitLines = linkedMapOf<String, String>()
       for (c in w.called) {
@@ -1479,8 +1488,15 @@ class Emitter(
       body.append("    }\n  }\n}\n\n")
     }
     // The factory.
-    body.append("/** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */\n")
-    body.append("public class ComposeUi${config.schemaName}WidgetFactory : ${config.schemaName}WidgetFactory<@Composable (Modifier) -> Unit> {\n")
+    val images = widgets.any(::drawsImageModel)
+    if (images) {
+      body.append("/**\n * The generated widgets' factory; extras (hand-written) are the only hand-written renderers.\n *\n")
+      body.append(" * [imageLoader] loads the guest's images. Without one they go through the process's `SingletonImageLoader`: what an app's own\n")
+      body.append(" * loader adds to a request (a login header) then goes to every address a guest names.\n */\n")
+    } else {
+      body.append("/** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */\n")
+    }
+    body.append("public class ComposeUi${config.schemaName}WidgetFactory${if (images) "(private val imageLoader: coil3.ImageLoader? = null)" else ""} : ${config.schemaName}WidgetFactory<@Composable (Modifier) -> Unit> {\n")
     imports += "$schemaPkg.widget.${config.schemaName}WidgetFactory"
     // MS4-17b (§31): the scopes this group's scope-receiving widgets need are provided down the composition by their slots.
     // MS4-17h (§40): a group based on core applies its own scoped modifiers in place, through a handler registered with the base's runtime.
@@ -1500,7 +1516,10 @@ class Emitter(
       if (ownScoped.isNotEmpty()) body.append("    ScopedModifiers.register($handler)\n")
       body.append("  }\n\n")
     }
-    for (w in widgets) body.append("  override fun ${w.entry.name}(): ${w.entry.name}<@Composable (Modifier) -> Unit> = ComposeUi${w.entry.name}()\n")
+    for (w in widgets) {
+      val loader = if (drawsImageModel(w)) "imageLoader" else ""
+      body.append("  override fun ${w.entry.name}(): ${w.entry.name}<@Composable (Modifier) -> Unit> = ComposeUi${w.entry.name}($loader)\n")
+    }
     for (e in config.extras) {
       imports += "$schemaPkg.widget.Extra$e"
       body.append("  override fun Extra$e(): Extra$e<@Composable (Modifier) -> Unit> = ComposeUiExtra$e()\n")
@@ -1528,7 +1547,7 @@ class Emitter(
     }
     // NF5 A5, precondition 1: each group with an image model has its own copy (a based group shares
     // no file with its base's), so no module gains a dependency.
-    if (widgets.any { w -> w.wire.any { it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.IMAGE_MODEL } }) {
+    if (images) {
       body.append(frameReplayImageHelper())
     }
     // A group with a base (MS4-03: coil on core) has widgets only: its renderers use the base's

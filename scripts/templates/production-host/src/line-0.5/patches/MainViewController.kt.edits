@@ -80,6 +80,51 @@ A screen opened without a route can close itself too; one that iOS cannot close 
     return shown != null
 @@@END
 
+The guest's images: a loader of the host's own with Keliver's limits, or the app's (KeliverLine.kt, lineImageLoader).
+
+@@@FIND
+import coil3.PlatformContext
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+@@@WITH
+import coil3.PlatformContext
+@@@END
+
+@@@FIND
+  /**
+   * B2: YOUR app's credentials for guests' HostHttp requests, in Swift:
+@@@WITH
+  /**
+   * An `--embed` host only: true loads the guests' images through the app's own Coil loader (its
+   * `SingletonImageLoader`, in an app that uses Coil from this framework), with its cache,
+   * interceptors and cookies. Keliver's limits on an image's download and size do not hold there, and
+   * an interceptor that adds login headers must look at the request's host first: the addresses come
+   * from the guest's data. False, the default: a loader of the host's own, which sends nothing of the
+   * app's. Set it before the first screen. A standalone host has only its own.
+   */
+  public var shareAppImageLoader: Boolean = false
+    set(value) {
+      if (imageLoaderMade && value != field) log("shareAppImageLoader set after the first screen was shown: it applies only when set before it")
+      field = value
+    }
+  private var imageLoaderMade = false
+
+  /**
+   * B2: YOUR app's credentials for guests' HostHttp requests, in Swift:
+@@@END
+
+@@@FIND
+  internal val imageLoader: ImageLoader by lazy {
+    ImageLoader.Builder(PlatformContext.INSTANCE)
+      .components { add(KtorNetworkFetcherFactory()) } // images over the network (Ktor, Darwin engine)
+      .build()
+  }
+@@@WITH
+  internal val imageLoader: ImageLoader? by lazy {
+    imageLoaderMade = true
+    lineImageLoader(shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(PlatformContext.INSTANCE, besideAppLoader = beside) }
+  }
+@@@END
+
 @@@FIND
   val sql = IosSqlHost()
 @@@WITH

@@ -2319,13 +2319,25 @@ for byte):
   1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.
 
-**Images (the 0.5 line, Android and iOS).** The guest's images load through Coil's singleton image loader, and an embedded host never replaces it: your
-app keeps its own loader, with its cache and its login headers, and the guest's images go through it. Without one, Coil's default loader is used and
-nothing is to be done. Your loader must be able to fetch `https://` addresses (Coil finds the fetcher that comes with the host by itself; a loader
-built with `serviceLoaderEnabled(false)` must add one) and to decode what your screens show (SVG needs `coil-svg`). It now also asks the servers of the
-guest's images, so an interceptor that adds login headers must look at the host first. On iOS the two share a loader only when your app uses Coil from
-the same framework (Compose Multiplatform); Coil in another framework is another singleton, and the guest's images then use Coil's default loader. A
-standalone host sets Keliver's loader.
+**Images (the 0.5 line, Android and iOS).** The guest's images load through a loader of the host's own (`KeliverImage.guestImageLoader`), which sends no
+interceptor's header and no cookie of your app's. An embedded host never replaces Coil's singleton, which stays your app's; a standalone host has the
+process to itself and makes its loader the singleton too.
+
+- **Limits.** An image that brings more than 20 MiB (counted as it arrives), or whose header names more pixels than the platform's bound, is not loaded:
+  the guest gets an ordinary image error (`onError`, the error painter) and the log says so once. The bound is 128 million pixels on Android, whose decoder
+  reads the image at about the size asked for, and 50 million on iOS, where Coil unpacks the whole image first (4 bytes a pixel) and then scales it.
+  A format the platform's decoder cannot read the size of (an SVG with `coil-svg`) has only the download limit.
+- **Memory and disk beside your app's loader.** The two loaders share nothing, so an embedded host's is kept smaller than Coil's default: a memory cache of
+  10% of what Coil counts with instead of 20% on Android (of the app's heap) and 15% on iOS (51 MB instead of 77 MB, of the 512 MB Coil counts with there),
+  and at most 64 MiB on disk, in a directory of its own (`keliver_image_cache`). A standalone host's has Coil's defaults.
+- **To share your app's loader instead**: `KeliverConfig.fromBuild(this, shareAppImageLoader = true)` on Android,
+  `Keliver.shared.shareAppImageLoader = true` before the first screen on iOS (where it is the same loader only when your app uses Coil from the same
+  framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits do not hold. Your loader must be able to fetch
+  `https://` addresses (Coil finds the fetcher that comes with the host by itself; one built with `serviceLoaderEnabled(false)` must add one) and to decode
+  what your screens show, and an interceptor that adds login headers must look at the request's host first: the addresses come from the guest's data.
+  A standalone host ignores the setting.
+
+The 0.4 line's host has a loader of its own, as before, without these limits.
 
 **iOS: a framework build.** `DIR/keliver-host-ios/` is the `KeliverHost`
 framework's Gradle build (the same Kotlin as `host-ios/`) with its own wrapper,
