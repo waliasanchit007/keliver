@@ -1722,19 +1722,17 @@ the empty file `portal-app.db.lock` in `noBackupFilesDir/keliver`). One that wai
 it is, and it moves at a later start; it does not move while a process that waited too long still has it open.
 An app that bound its own `"storage"` service has one thing to do: ["Storage for guests"](#storage-for-guests-the-05-lines-hosts).
 
-**The keyboard on iOS: not yet checked.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`,
-`FocusableAboveKeyboard`, which moves the whole scene up by what the keyboard covers of the focused field. The source read
-(`ComposeSceneMediator`, the `jb-main` branch, not the 1.12.2 tag; the offset's own file, `OffsetToFocusedRect`, was not read)
-shows it takes the focused rect and the ime inset, so it may not add to `imePadding()`; third-party reports say it can. The
-simulator row (software keyboard shown, Cmd+K):
+**The keyboard on iOS.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`, `FocusableAboveKeyboard`, which moves
+the whole scene up by what the keyboard covers of the focused field. It does not add to a screen's own `imePadding()`. Checked on an
+iPhone 13 (2026-12-27, release build), with a line of text at the top and a `TextField` at the bottom:
 
-| Screen | Do | Expected, as with one owner of the keyboard | A double move looks like |
-|---|---|---|---|
-| `Column(Modifier.fillMaxSize().safeDrawingPadding())` with a `Text` at the top, a `Spacer(Modifier.weight(1f))` and a `TextField` at the bottom | tap the field | the field sits directly on the keyboard, the top `Text` stays at the top | the top `Text` leaves the screen, or a gap above the keyboard |
-| the same with `.imePadding()` removed (`statusBarsPadding()` only) | tap the field | the scene pans up and the field is visible | the field is hidden |
+| Screen | After a tap on the field |
+|---|---|
+| `Column(Modifier.fillMaxSize().safeDrawingPadding())` | the field sits directly on the keyboard, the top line stays where it was |
+| the same without room for the keyboard (`statusBarsPadding()` only) | the scene moves up: the field sits directly on the keyboard, the top line leaves the screen |
 
-If the first row fails, the host's fix is `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }` in `MainViewController.kt`;
-it then behaves as Android: a screen without `imePadding()` is covered by the keyboard.
+On Android the second screen's field is covered. For the same on iOS, set `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }`
+in `MainViewController.kt`.
 
 ### What HostHttp carries
 
