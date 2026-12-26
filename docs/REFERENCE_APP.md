@@ -588,10 +588,12 @@ request that changes these screens, their presenters or the theme re-records on 
 the pictures in. Leave `emulator_gpu` at its default for both: the goldens are `swiftshader_indirect`'s.
 **Two machines (2026-12-26):** the nightly runs 51486554646 and 51879415441 gave byte-identical pictures that differ from the
 goldens in the edges of letters (at most 3 of 255, in up to 10,054 pixels of 921,600), while the runs between them match the goldens:
-the software renderer rounds by the machine the job gets. The second pictures of the three states where this goes past the allowance
-are checked in as `<state>.runner2.png`; a run must match one of the two with the same allowance (16 pixels, 1/255), and a second
-picture more than 3 of 255 from the first fails by name, so delete them when re-recording. `android-device.txt` in the artifact names
-the machine's processor.
+the software renderer rounds in one of two ways, most likely by the machine the job gets. The second pictures of the three states where
+this goes past the allowance are checked in as `<state>.runner2.png`; a run must match one of the two with the same allowance (16
+pixels, 1/255), and a second picture more than 3 of 255 from the first fails by name. **When re-recording, delete them.** The next run on
+the other machine then fails: take `<state>-actual.png` from its `reference-app-compare/`, check that only the edges differ, and check it
+in as `<state>.runner2.png`. Every compare run writes the processor (`android-device.txt`) and which picture matched
+(`reference-app-compare/matched.tsv`).
 
 **The iOS simulator twin** (MS4-33 slice 2, PR #538): the same seven states, drawn through the guest and the real protocol on
 `iosSimulatorArm64Test` (`ReferenceAppGoldenIosTest`; the state list, the settle rule, the comparison `referenceMismatch`
