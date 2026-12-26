@@ -4004,7 +4004,8 @@ A chat clears its text on Send, and a keystroke typed right after Send reaches t
 (`helloy`), so that keystroke's handler writes the sent text back over the clear. The app then draws `helloy`, which is exactly what the host sent: an echo. The clear was never drawn, so **no correction ever
 comes**: `helloyou` stays in the field until the user deletes it, and the next Send sends it. A second Send pressed in that gap sends the earlier text again. `String` and `TextFieldValue` fields alike
 (`ReconciledMergeTest.aClearNeverDrawnBringsTheSentTextBack` pins it).
-**How likely:** the gap is normally 10 to 30 ms, so almost never. It is real when the app's thread is blocked for 100 ms or more (a large JSON, a long list): a busy chat on a slow phone. Not measured on a device.
+**How likely:** the gap is normally 10 to 30 ms, so almost never. It is real when the app's thread is blocked for 100 ms or more (a large JSON, a long list): a busy chat on a slow phone. **Measured on an Android 12 phone (2026-12-26):** a field that empties itself at each comma was right in 7 of 7 runs at 70 and 130 ms a key, and wrong in 4 of 4
+when adb sent the keys in one burst; a chat whose every change takes 300 ms kept the sent text when letters typed before Send were still queued, and was right after a pause of two seconds.
 **The fix, not built (decided 2026-12-24: it can ship later):** it is in the runtime inside the app's bundle only, with no wire change, no lock level and no host change, so it can follow the freeze.
 `FastGuestProtocolAdapter.sendEvent` (`keliver-treehouse-guest/.../ProtocolBridgeJs.kt`) hands each event straight to its widget. It must hold a *text value-change event* until the next
 `StandardAppLifecycle.sendFrame` has composed and sent its changes, if a handler has changed state since the last frame, and every later event must queue behind a held one (order is what the

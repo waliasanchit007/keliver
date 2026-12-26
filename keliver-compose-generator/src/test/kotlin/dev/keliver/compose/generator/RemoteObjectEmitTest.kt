@@ -223,6 +223,7 @@ class RemoteObjectEmitTest {
     assertTrue("r.onAsked = confirmValueChangeAhead::onAsked" in guest)
     assertTrue("`confirmValueChange` is asked AHEAD" in guest && "`onDismissRequest`" in guest, "the author is told: $guest")
     // Of the shared state's own scope, not of the widget that makes it: that one's arguments stand still once it is gone (§32.1).
+    // Unqualified: this group has no base; the overlays' own file names core's.
     assertTrue("confirmValueChange = rememberAskedAhead(\"confirmValueChange\")" in host, host)
     assertEquals("(androidx.compose.material3.SheetValue)->kotlin.Boolean", lock.remotes.getValue(fq).types["@init.confirmValueChange"])
 
