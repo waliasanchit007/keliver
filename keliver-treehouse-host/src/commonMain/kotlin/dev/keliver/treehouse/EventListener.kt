@@ -42,6 +42,10 @@ public open class EventListener {
   /**
    * Invoked when a Zipline is created, after [codeLoadStart] and before any application code is
    * loaded.
+   *
+   * Treehouse has then put off the engine's first garbage collection until 16 MiB of its heap are in use
+   * (QuickJS's own value is 256 KiB), so that an app start does not stop to collect. To choose another
+   * value, set `zipline.quickJs.gcThreshold` here.
    */
   public open fun ziplineCreated(
     zipline: Zipline,

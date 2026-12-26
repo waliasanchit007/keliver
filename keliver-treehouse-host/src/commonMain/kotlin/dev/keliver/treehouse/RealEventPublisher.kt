@@ -17,6 +17,7 @@ package dev.keliver.treehouse
 
 import app.cash.zipline.Call
 import app.cash.zipline.CallResult
+import app.cash.zipline.EngineApi
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.ZiplineService
@@ -28,6 +29,14 @@ import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.host.ProtocolMismatchHandler
 import kotlin.concurrent.Volatile
+
+/**
+ * How much of QuickJS's heap is in use when it first looks for garbage. (Objects that nothing refers to are freed at once, by their
+ * reference counts: a collection only finds cycles.) QuickJS's own value is 256 KiB, and after each collection it waits until the heap
+ * has grown by half: an app start, which only adds code and first objects, went over its whole heap some nine times and found next to
+ * nothing. A guest with its first screen shown is at 8 to 12 MiB. After the first collection QuickJS's own rule applies.
+ */
+internal const val FIRST_GC_BYTES: Long = 16L * 1024 * 1024
 
 @OptIn(KeliverSchemaMismatchApi::class, KeliverGuestStateApi::class)
 internal class RealEventPublisher(
@@ -58,9 +67,11 @@ internal class RealEventPublisher(
       return listener!!.codeLoadStart()
     }
 
+    @OptIn(EngineApi::class)
     override fun ziplineCreated(
       zipline: Zipline,
     ) {
+      zipline.quickJs.gcThreshold = FIRST_GC_BYTES
       listener!!.ziplineCreated(zipline)
     }
 
