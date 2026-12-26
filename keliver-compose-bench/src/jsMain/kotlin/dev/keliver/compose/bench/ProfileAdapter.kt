@@ -50,9 +50,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.encodeToDynamic
 
-/** How [ProfileAdapter] encodes property and modifier values. */
-/** `@Widget(14) GenLazyColumn1` in keliver-compose-core-schema; its viewport event is `@Property(13)`. */
-internal const val LAZY_COLUMN_TAG = 14
+/**
+ * `GenLazyColumn1`'s tag on the wire: `@Widget(11)` in keliver-compose-core-schema, under the root schema's
+ * `Dependency(10, core)`, which adds 10 million. Its viewport event is `@Property(13)`.
+ */
+internal const val LAZY_COLUMN_TAG = 10_000_011
 internal const val LAZY_VIEWPORT_TAG = 13
 
 /**
