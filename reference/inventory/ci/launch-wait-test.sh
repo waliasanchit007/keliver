@@ -83,5 +83,25 @@ $healthy
 $loaded
 $trial"
 
+# relay_warm: `curl` answers one line of $D/answers per request (then repeats the last), and `sleep` adds its
+# seconds to SECONDS instead of waiting.
+curl(){ head -1 "$D/answers"; if [ "$(grep -c . "$D/answers")" -gt 1 ]; then sed 1d "$D/answers" > "$D/rest" && mv "$D/rest" "$D/answers"; fi; }
+sleep(){ SECONDS=$((SECONDS + $1)); }
+warm(){ # <status> <requests> <what> <answer>...
+  local want="$1" requests="$2" what="$3" out status=0
+  shift 3
+  printf '%s\n' "$@" > "$D/answers"
+  out="$(relay_warm http://relay/bundles/index.json 10)" || status=1
+  n=$((n + 1))
+  { [ "$status" = "$want" ] && grep -qF "($requests requests" <<<"$out"; } \
+    || { echo "launch-wait: $what: status $status, expected $want after $requests requests: $out"; failed=$((failed + 1)); }
+}
+warm 0 2 "quick twice" "200 0.050"
+warm 0 2 "a relay without an index" "404 0.020"
+warm 0 4 "quick once, then slow: the count starts again" "200 0.100" "200 4.000" "200 0.100" "200 0.100"
+warm 0 4 "no answer and a server error do not count" "000 60.000" "500 0.010" "200 0.200" "200 0.200"
+warm 1 10 "never quick: the limit ends it" "200 4.000"
+unset -f curl sleep
+
 [ "$failed" = 0 ] && echo "launch-wait.sh: $n cases"
 [ "$failed" = 0 ]
