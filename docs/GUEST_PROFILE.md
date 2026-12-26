@@ -1629,6 +1629,8 @@ An open of the prepared simple screen and a back to a prepared list did not chan
 #    effect of the list no longer being disposed, not an improvement to opening.)
 # NF3 ("NF3: the open path, measured"): add to profileArgs (QuickJS; Node takes the same)
 #   viewport=10              the host's viewport report (rows 0-9) after each new list, its own step
+#                            (runs from 2026-12-23 to 2026-12-26 sent none: the driver knew the list by the prototype group's
+#                            tag; do not compare their "back" with others)
 #   sized=0                  the fixed first window (before NF3); the viewport-sized one is the default
 #   prepared=0|1             the three-way app on keliver-nav's KeliverNavPreparedStack at that depth
 #   press=1                  (with prepared) a touch-down step before each open, and 10 cancelled presses;

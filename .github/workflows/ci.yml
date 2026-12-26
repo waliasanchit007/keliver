@@ -59,7 +59,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$BASE" HEAD)"
-          if grep -Eq '(^|/)src/[^/]*[Aa]ndroid[^/]*/|AndroidManifest\.xml$|^keliver-[^/]+/build\.gradle$|^(build-support/|gradle/libs\.versions\.toml$|\.github/workflows/ci\.yml$)' <<<"$changed"; then
+          if grep -Eq '(^|/)src/[^/]*[Aa]ndroid[^/]*/|AndroidManifest\.xml$|^keliver-[^/]+/build\.gradle$|^portal-device-android/|^(build-support/|gradle/libs\.versions\.toml$|\.github/workflows/ci\.yml$)' <<<"$changed"; then
             echo "android=true" >> "$GITHUB_OUTPUT"
           else
             echo "android=false" >> "$GITHUB_OUTPUT"
