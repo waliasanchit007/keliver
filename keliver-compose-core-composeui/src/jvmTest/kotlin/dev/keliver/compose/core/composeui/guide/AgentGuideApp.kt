@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.clickable
@@ -37,6 +38,9 @@ import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.items
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.CircularProgressIndicator
+import dev.keliver.compose.material3.Scaffold
+import dev.keliver.compose.material3.SnackbarHost
+import dev.keliver.compose.material3.SnackbarHostState
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
 import dev.keliver.compose.ui.Modifier
@@ -46,6 +50,7 @@ import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.rememberKeliverNavController
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToLong
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -115,7 +120,8 @@ fun ShopApp(state: ProductsState, onSignOut: () -> Unit) {
       )
 
       // Compose's `popBackStack(Products, inclusive = false)`: back to a screen, however many are above it.
-      is Route.Details -> DetailsScreen(route.product, onDone = { nav.popUntil { it == Route.Products } })
+      // `onBack` goes back one screen, as Compose's `popBackStack()`.
+      is Route.Details -> DetailsScreen(route.product, onBack = { nav.pop() }, onDone = { nav.popUntil { it == Route.Products } })
     }
   }
 }
@@ -154,11 +160,18 @@ fun ProductsScreen(state: ProductsState, onOpen: (Product) -> Unit, onSignOut: (
 
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
-fun DetailsScreen(product: Product, onDone: () -> Unit) {
-  Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-    Text(product.name)
-    Text(product.price.dollars())
-    Button(onClick = onDone) { Text("Done") }
+fun DetailsScreen(product: Product, onBack: () -> Unit, onDone: () -> Unit) {
+  val snackbar = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { innerPadding ->
+    Column(Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
+      Button(onClick = onBack) { Text("Back") }
+      Text(product.name)
+      Text(product.price.dollars())
+      // `showSnackbar` suspends until the snackbar is gone, so it runs in a coroutine.
+      Button(onClick = { scope.launch { snackbar.showSnackbar("Saved ${product.name}") } }) { Text("Save") }
+      Button(onClick = onDone) { Text("Done") }
+    }
   }
 }
 // endregion

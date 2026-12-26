@@ -61,6 +61,12 @@ class LlmsGroup(
   val mirrors: List<MirrorDecl> = emptyList(),
   /** The modifiers and functions a screen calls that are written by hand, so the editor metadata has none of them (`Modifier.draggable`). */
   val handWritten: List<HandWritten> = emptyList(),
+  /** State types documented though no parameter names one (`FocusManager`, which `LocalFocusManager.current` gives). */
+  val stateTypes: List<String> = emptyList(),
+  /** Mirrors whose properties are listed by name (`Typography`, `ColorScheme`). */
+  val propertiesOf: Set<String> = emptySet(),
+  /** What a state's members do not say by their types (the pickers' `…Millis` are UTC), by type name. */
+  val stateNotes: Map<String, String> = emptyMap(),
 )
 
 /** One public top-level declaration of the value mirrors: `Color` in `dev.keliver.compose.ui.graphics`. */
@@ -86,11 +92,17 @@ class LlmsInput(
   val appTestExample: String = "",
   /** The opt-in that keeps covered screens composed (compiled); empty: the guide names no code for it. */
   val retentionExample: String = "",
+  /** The guest libraries' public declarations (llms.json's `stateSources`): the state objects and the mirrors' constants. */
+  val guestApi: GuestApi = GuestApi.empty,
 )
 
 private val json = Json { ignoreUnknownKeys = true }
 
 private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+internal fun JsonObject.textAt(key: String): String? = str(key)
+
+internal fun JsonObject.objectsAt(key: String): List<JsonObject> = objs(key)
 
 private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
 
@@ -130,8 +142,13 @@ fun loadLlmsInput(configFile: File): LlmsInput {
       icons = iconsFile?.let { f -> json.parseToJsonElement(f.readText()).jsonObject.arr("icons").map { it.jsonPrimitive.content } } ?: emptyList(),
       mirrors = sourceRoots.flatMap { scanMirrors(it) } + defaultsRoots.flatMap { scanMirrors(it, defaultsOnly = true) },
       handWritten = g.arr("handWrittenSources").flatMap { scanHandWritten(file(it.jsonPrimitive.content)) },
+      stateTypes = g.arr("stateTypes").map { it.jsonPrimitive.content },
+      propertiesOf = g.arr("propertiesOf").map { it.jsonPrimitive.content }.toSet(),
+      stateNotes = g["stateNotes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     )
   }
+  val stateRoots = o.arr("stateSources").map { file(it.jsonPrimitive.content) }
+  require(stateRoots.all { it.isDirectory }) { "${configFile.name}: a state source root does not exist: $stateRoots" }
   val screenSource = file(o.getValue("workedScreen").jsonPrimitive.content).readText()
   return LlmsInput(
     title = o.getValue("title").jsonPrimitive.content,
@@ -143,6 +160,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
     appExample = o.str("appExample")?.let { workedScreenRegion(file(it).readText()) }.orEmpty(),
     appTestExample = o.str("appTestExample")?.let { workedScreenRegion(file(it).readText(), isTest = true) }.orEmpty(),
     retentionExample = o.str("appRetentionExample")?.let { workedScreenRegion(file(it).readText()) }.orEmpty(),
+    guestApi = readGuestApi(stateRoots),
   )
 }
 
@@ -192,7 +210,9 @@ internal fun scanMirrors(root: File, defaultsOnly: Boolean = false): List<Mirror
             val (kind, name) = m.destructured
             val leaf = pkg.substringAfterLast('.')
             val plumbing = leaf in plumbingPackages || pkg == "dev.keliver.compose" || name.endsWith("Codec") || name.endsWith("Refs") ||
-              name.endsWith("Reference") || name.endsWith("Members") || name.startsWith("Generated")
+              name.endsWith("Reference") || name.endsWith("Members") || name.startsWith("Generated") ||
+              // The wire's own: `ScrollStateWire`, `StyleWireCheck`, `HapticCodes`.
+              name.endsWith("Wire") || name.substringBeforeLast('.').endsWith("Wire") || name.endsWith("WireCheck") || name.endsWith("Codes")
             val wanted = !defaultsOnly || (kind == "object" && name.endsWith("Defaults"))
             if (!plumbing && wanted) out["$pkg|$kind|$name"] = MirrorDecl(pkg, kind, name)
           }
@@ -224,7 +244,8 @@ class LlmsRun(val problems: List<String>, val summary: String)
 /** The file name → text of every file the guide writes (paths relative to the output root, `/`-separated). */
 fun llmsFiles(input: LlmsInput, baseUrl: String? = null): Map<String, String> {
   val files = sortedMapOf<String, String>()
-  for (g in input.groups) files["docs/agent/${g.name}.md"] = groupPage(g, input)
+  val states = stateSections(input)
+  for (g in input.groups) files["docs/agent/${g.name}.md"] = groupPage(g, input, states = states[g.name].orEmpty())
   files["docs/AGENT_GUIDE.md"] = agentGuide(input)
   files["llms.txt"] = llmsTxt(input, baseUrl?.trimEnd('/'))
   validateWorkedScreen(input)
@@ -366,6 +387,10 @@ private val genericTypes = mapOf(
   "Function0" to "() -> …",
 )
 
+private val packagePrefix = Regex("""\b(?:[a-z_][A-Za-z0-9_]*\.)+(?=[A-Z])""")
+
+private const val MAX_DEFAULT = 120
+
 /**
  * An event's callback type as Compose declares it: `(newValue: String) -> Unit`, in parentheses with `?` when it is nullable.
  * Metadata written before slice 2b has no `eventArgs`: it prints `event lambda`, as it did.
@@ -374,7 +399,7 @@ private fun eventType(p: JsonObject): String {
   val args = p["eventArgs"] as? JsonArray ?: return "event lambda"
   val list = args.joinToString(", ") { a ->
     val o = a.jsonObject
-    val type = o.str("type")?.replace(Regex("""\b(?:[a-z_][A-Za-z0-9_]*\.)+(?=[A-Z])"""), "") ?: "?"
+    val type = o.str("type")?.replace(packagePrefix, "") ?: "?"
     o.str("name")?.let { "$it: $type" } ?: type
   }
   val base = "($list) -> Unit"
@@ -387,6 +412,8 @@ private fun typeLabel(p: JsonObject, entry: JsonObject): String = when (val kind
   "lazy-content" -> "${lazyScope(entry)}.() -> Unit"
   "event" -> eventType(p)
   "unsupported" -> "unsupported"
+  // A parameter the generated overload leaves out and a hand-written one takes, as that one declares it.
+  "written" -> p.str("type")!!
   else -> {
     val simpleType = p.str("type")?.let(::simple) ?: kind ?: "?"
     val base = genericTypes[simpleType] ?: simpleType
@@ -395,16 +422,45 @@ private fun typeLabel(p: JsonObject, entry: JsonObject): String = when (val kind
 }
 
 private fun defaultLabel(p: JsonObject, entry: JsonObject): String {
-  val d = p.str("default")?.replace(Regex("\\s+"), " ")
+  // Without its packages a default is mostly short enough to show whole; the page says what a cut one means.
+  val d = p.str("default")?.replace(Regex("\\s+"), " ")?.replace(packagePrefix, "")
   return when {
+    p.str("kind") == "written" -> " (optional)"
     // Stubs declare `modifier: Modifier = Modifier`, except the overloads whose only parameter is the modifier
     // (`Box(modifier)`, `Spacer(modifier)`): Compose makes it required there, and so do the stubs.
     p.str("kind") == "modifier" -> if (entry.objs("params").size == 1) "" else " = Modifier"
     // An optional slot is `(@Composable …)? = null` in Compose: say so once, not a `null` default on a non-null type.
     p.str("kind") == "slot" && (p.bool("optional") || d == "null") -> " (optional)"
-    d != null -> " = " + if (d.length > 60) d.take(59) + "…" else d
+    d != null -> " = " + if (d.length > MAX_DEFAULT) d.take(MAX_DEFAULT - 1) + "…" else d
     else -> ""
   }
+}
+
+/**
+ * A generated widget's `unsupported` parameter that a hand-written overload of the same name takes (`SnackbarHost`'s
+ * `snackbar`) is that overload's: the two are one line, and the second result is the hand-written ones it replaces.
+ */
+internal fun completeFromHandWritten(widgets: List<JsonObject>, handWritten: List<HandWritten>): Pair<List<JsonObject>, Set<HandWritten>> {
+  val merged = mutableSetOf<HandWritten>()
+  val out = widgets.map { w ->
+    val params = w.objs("params")
+    val names = params.map { it.str("name") }.toSet()
+    val written = handWritten.firstOrNull { h ->
+      h.name == w.str("name") && h.pkg == guestPackage(w) && h.parameters.keys.all { it in names } &&
+        params.any { it.str("kind") == "unsupported" && it.str("name") in h.parameters }
+    } ?: return@map w
+    merged += written
+    val completed = params.map { p ->
+      val type = written.parameters[p.str("name")]
+      if (p.str("kind") != "unsupported" || type == null) {
+        p
+      } else {
+        JsonObject(mapOf("name" to p.getValue("name"), "kind" to JsonPrimitive("written"), "type" to JsonPrimitive(type)))
+      }
+    }
+    JsonObject(w + ("params" to JsonArray(completed)))
+  }
+  return out to merged
 }
 
 private fun signature(entry: JsonObject, modifier: Boolean): String {
@@ -444,12 +500,15 @@ private fun sortedEntries(entries: List<JsonObject>, modifier: Boolean): List<Js
     compareBy<JsonObject> { guestPackage(it) }.thenBy { it.getValue("name").jsonPrimitive.content }.thenBy { signature(it, modifier) },
   )
 
-private fun StringBuilder.entriesSection(heading: String, entries: List<JsonObject>, modifier: Boolean) {
+private fun StringBuilder.entriesSection(heading: String, entries: List<JsonObject>, modifier: Boolean, itemsOf: List<HandWritten> = emptyList()) {
   if (entries.isEmpty()) return
   append("## ").append(heading).append("\n\n")
   for ((pkg, inPackage) in sortedEntries(entries, modifier).groupBy { guestPackage(it) }) {
     append("### `import ").append(pkg).append(".*`\n\n")
     inPackage.forEach { append(entryLine(it, modifier)).append('\n') }
+    // A list's `items` is a hand-written function of its own package: say its import where the list is.
+    val items = itemsOf.filter { it.pkg == pkg }.map { it.name.substringAfterLast('.') }.filter { it == "items" || it == "itemsIndexed" }.distinct().sorted()
+    if (items.isNotEmpty()) append(items.joinToString(" and ", prefix = "- ") { "`$it`" }).append(" of these lists: `import ").append(pkg).append(".items` (the list's own, not another list's).\n")
     append('\n')
   }
 }
@@ -460,6 +519,7 @@ private fun groupPage(
   g: LlmsGroup,
   input: LlmsInput,
   generatedBy: String = ":keliver-compose-generator:generateComposeApiLlms from the catalog",
+  states: String = "",
 ): String = buildString {
   append("# ").append(g.title).append("\n\n")
   append("<!-- Generated by $generatedBy. Do not edit. -->\n\n")
@@ -468,8 +528,8 @@ private fun groupPage(
   when (g.kind) {
     "icons" -> iconsBody(g)
     "values" -> valuesBody(g, input)
-    "mirrors" -> mirrorsBody(g)
-    else -> widgetsBody(g, input)
+    "mirrors" -> mirrorsBody(g, input)
+    else -> widgetsBody(g, input, states)
   }
 }
 
@@ -479,19 +539,22 @@ private fun optInSection(g: LlmsGroup): String = buildString {
   append(if (g.optional) ". Optional: a host built without it cannot show a screen that uses it.\n\n" else ". Always present.\n\n")
 }
 
-private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput) {
+private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput, states: String) {
   val editor = g.editor ?: error("${g.name}: a widgets group needs its editor metadata")
   val widgets = editor.objs("widgets")
   val modifiers = editor.objs("modifiers")
   append("Widgets: ${count(widgets)} (overloads: ${widgets.size}). Modifiers: ${count(modifiers)} (overloads: ${modifiers.size}). ")
   append("Write them exactly as in Compose; the parameter order and names are Compose's. ")
   append("A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;")
-  append("`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. ")
+  append("`() -> …` is a lambda the host evaluates every frame, returning what Compose's does (`progress` a `Float`, `contentWindowInsets` a `WindowInsets`, `offset` an `IntOffset`); ")
+  append("a slot shown `(optional)` may be omitted; a default ending in `…` is cut here, so leave the argument out to get it. ")
   append("The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.\n\n")
   askedAheadSection(g)
-  entriesSection("Widgets", widgets, modifier = false)
+  val (completed, merged) = completeFromHandWritten(widgets, g.handWritten)
+  entriesSection("Widgets", completed, modifier = false, itemsOf = g.handWritten)
   entriesSection("Modifiers", modifiers, modifier = true)
-  handWrittenSection(g)
+  handWrittenSection(g.handWritten - merged)
+  append(states)
   factoriesSection(editor)
   unsupportedSection(g, catalogNames(input))
 }
@@ -655,11 +718,12 @@ private fun kindLabel(kind: String) = when (kind) {
   else -> kind
 }
 
-private fun StringBuilder.mirrorsBody(g: LlmsGroup) {
+private fun StringBuilder.mirrorsBody(g: LlmsGroup, input: LlmsInput) {
   append("The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. ")
   append("They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); ")
   append("only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). ")
-  append("This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported.\n\n")
+  append("This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). ")
+  append("After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties.\n\n")
   append("## Imports\n\n")
   for ((pkg, inPackage) in g.mirrors.groupBy { it.pkg }.toSortedMap()) {
     append("### `import ").append(pkg).append(".*`\n\n")
@@ -667,7 +731,9 @@ private fun StringBuilder.mirrorsBody(g: LlmsGroup) {
       val kinds = decls.map { d ->
         if ('.' in d.name) "extension ${kindLabel(d.kind)} on `${d.name.substringBeforeLast('.')}`" else kindLabel(d.kind)
       }.distinct().sorted()
-      append("- `").append(leaf).append("` — ").append(kinds.joinToString("; ")).append('\n')
+      append("- `").append(leaf).append("` — ").append(kinds.joinToString("; "))
+      constantsOf(input.guestApi, pkg, leaf, g.propertiesOf)?.let { append(": ").append(it) }
+      append('\n')
     }
     append('\n')
   }
@@ -703,11 +769,13 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("### A second screen, your data, a screen you already have\n\n")
   append("- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. ")
   append("It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. ")
+  append("Put it in `HomeRoot()` (`logic/HomePresenter.kt`), which `device/Main.kt` calls. ")
   append("On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.\n")
-  append("- There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).\n")
+  append("- `nav.pop()` goes back one screen, as `popBackStack()` does. ")
+  append("There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).\n")
   append("- For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.\n")
   append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` ")
-  append("and `androidx.compose.ui.geometry.*`, then follow each compiler message ([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
+  append("and `androidx.compose.ui.geometry.*` (Coil's `coil3.…` is `dev.keliver.coil3.…`), then follow each compiler message ([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
   append("- Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.\n\n")
   appSections(input)
   append("### A worked screen for the visual editor\n\n")
@@ -724,6 +792,10 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("- Use only names from these pages. A name that exists in Compose but is not listed fails to compile with a message; follow it.\n")
   append("- Parameters marked `unsupported` are left out. A parameter typed as a callback (`onValueChange: (String) -> Unit`) is an event; the guest receives each call with those arguments.\n")
   append("- Modifier order matters, as in Compose.\n")
+  append("- `items` comes from the list's own package, as in Compose: `dev.keliver.compose.foundation.lazy.items` for `LazyColumn` and `LazyRow`, ")
+  append("`…foundation.lazy.grid.items` for `LazyVerticalGrid` and `LazyHorizontalGrid`, `…foundation.lazy.staggeredgrid.items` for the staggered grids.\n")
+  append("- State a widget takes (`SheetState`, `SnackbarHostState`, `DatePickerState`, …) is listed with its members under *State objects* on the widget's page. ")
+  append("A date picker's `selectedDateMillis` is UTC milliseconds at the day's midnight, as in Compose.\n")
   append("- Where a widget lists an opt-in, add `@OptIn(<that annotation>::class)` to the function (or the file).\n")
   append("- Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`, and `Offset`, `Size` and `Rect` stay `androidx.compose.ui.geometry`.\n")
   append("- Groups marked separate dependency (${optionalGroups(input).joinToString { it.name }}) need their artifact in the guest module and in the host.\n")
@@ -771,7 +843,8 @@ private fun validateWorkedScreen(input: LlmsInput) {
   // The mirrors' own declarations (`Arrangement`, `Modifier`, the extension `dp`) are imported by their leaf name.
   val mirrors = input.groups.flatMap { it.mirrors }.map { "${it.pkg}.${it.name.substringAfterLast('.')}" }.toSet()
   val handWritten = input.groups.flatMap { it.handWritten }.map { "${it.pkg}.${it.name.substringAfterLast('.')}" }.toSet()
+  val states = input.groups.flatMap { takenStates(it) }.mapNotNull { input.guestApi.types[it] }.map { "${it.pkg}.${it.name}" }.toSet()
   val unknown = Regex("^import (dev\\.keliver\\.compose\\.\\S+)$", RegexOption.MULTILINE).findAll(input.workedScreen + "\n" + input.appExample).map { it.groupValues[1] }
-    .filter { it !in known && it !in mirrors && it !in handWritten && it !in input.workedScreenValueImports }.toList()
+    .filter { it !in known && it !in mirrors && it !in handWritten && it !in input.workedScreenValueImports && it !in states }.toList()
   require(unknown.isEmpty()) { "a worked example imports names neither the catalog nor the value mirrors have: $unknown" }
 }

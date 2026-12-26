@@ -52,6 +52,9 @@ bin/keliver-new-device-target.sh                # once, adds the device entry po
 adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
 ```
 
+The entry point, `device/Main.kt`, calls the app's `HomeRoot()` when it has one
+(else `HomeScreen(HomePresenter())`, or your screen's names).
+
 After each Kotlin change: rebuild, then force-stop and restart the host.
 
 ```bash
