@@ -151,6 +151,8 @@ class OkHttpHostHttpLevel2Test {
       java.net.ProtocolException("unexpected end of stream on $URL") to HostHttpFailureKind.Offline,
       javax.net.ssl.SSLException(URL) to HostHttpFailureKind.Offline,
       javax.net.ssl.SSLHandshakeException(URL) to HostHttpFailureKind.Tls,
+      javax.net.ssl.SSLHandshakeException(URL).initCause(java.security.cert.CertificateException(URL)) as Exception to HostHttpFailureKind.Tls,
+      javax.net.ssl.SSLHandshakeException(URL).initCause(java.io.EOFException(URL)) as Exception to HostHttpFailureKind.Offline,
       javax.net.ssl.SSLPeerUnverifiedException(URL) to HostHttpFailureKind.Tls,
       java.net.UnknownServiceException(URL) to HostHttpFailureKind.Refused,
       java.io.IOException(URL) to HostHttpFailureKind.Other,
