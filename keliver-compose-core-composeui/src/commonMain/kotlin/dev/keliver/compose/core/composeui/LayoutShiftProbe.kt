@@ -22,6 +22,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import kotlin.math.abs
@@ -108,10 +109,17 @@ internal class LayoutShiftProbe(private val clock: () -> Long, private val repor
   fun track(widget: Any): Modifier = Modifier.onGloballyPositioned { positioned(widget, it) }
 
   internal fun positioned(widget: Any, coordinates: LayoutCoordinates) {
+    if (phase == Phase.Idle) return
     // Relative to the container, not the root: the "first viewport" test compares a place with the container's height, and a container
     // that sits below host chrome (a top bar, a status inset) would otherwise leave the nodes near its bottom out.
     val c = container
-    positioned(widget, if (c != null && c.isAttached && coordinates.isAttached) c.localPositionOf(coordinates, Offset.Zero) else coordinates.positionInRoot())
+    val at = when {
+      c == null || !c.isAttached || !coordinates.isAttached -> coordinates.positionInRoot()
+      // A sheet's, a dialog's, a menu's or a popup's node: the arriving data does not move it with the screen.
+      !c.sharesLayoutTreeWith(coordinates) -> return
+      else -> c.localPositionOf(coordinates, Offset.Zero)
+    }
+    positioned(widget, at)
   }
 
   /** The container's own coordinates (set by its `onGloballyPositioned`); a node's place is measured from its origin. */
@@ -133,3 +141,10 @@ internal class LayoutShiftProbe(private val clock: () -> Long, private val repor
     }
   }
 }
+
+/**
+ * Whether [other] is laid out in the same tree. A window (a sheet, a dialog, a menu, a popup) has a tree of its own, and Compose
+ * throws when a place in one tree is asked for in another's terms ("layouts are not part of the same hierarchy").
+ */
+internal fun LayoutCoordinates.sharesLayoutTreeWith(other: LayoutCoordinates): Boolean =
+  findRootCoordinates() === other.findRootCoordinates()
