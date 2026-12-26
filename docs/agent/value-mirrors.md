@@ -6,14 +6,14 @@ The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arra
 
 **Depend on:** `dev.keliver:keliver-compose-values`. Always present.
 
-The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported. After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties.
+The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties.
 
 ## Imports
 
 ### `import dev.keliver.compose.animation.*`
 
 - `Animatable` — function
-- `AnimatedContentTransitionScope` — class
+- `AnimatedContentTransitionScope` — class: SlideDirection.Left, SlideDirection.Right, SlideDirection.Up, SlideDirection.Down, SlideDirection.Start, SlideDirection.End
 - `ContentTransform` — class
 - `EnterTransition` — class: None
 - `ExitTransition` — class: None
@@ -49,7 +49,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `AnimationEndReason` — class: BoundReached, Finished
 - `AnimationResult` — class
 - `AnimationSpec` — interface; property
-- `AnimationSpecWire` — class
 - `AnimationState` — class
 - `AnimationVector` — class
 - `AnimationVector1D` — class
@@ -83,7 +82,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `animateDpAsState` — function
 - `animateFloat` — extension function on `InfiniteTransition`
 - `animateFloatAsState` — function
-- `decode` — extension function on `AnimationSpecWire`
 - `infiniteRepeatable` — function
 - `keyframes` — function
 - `rememberInfiniteTransition` — function
@@ -101,7 +99,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `LocalIndication` — property
 - `ScrollState` — class: Saver
 - `ScrollStateCommand` — class
-- `ScrollStateWire` — class
 - `rememberScrollState` — function
 
 ### `import dev.keliver.compose.foundation.gestures.*`
@@ -150,7 +147,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `LazyListItemInfo` — interface
 - `LazyListLayoutInfo` — interface
 - `LazyListState` — class: Saver
-- `LazyListStateWire` — class
 - `layoutInfoToJson` — function
 - `rememberLazyListState` — function
 
@@ -384,10 +380,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `ContentScale` — class: Crop, Fit, FillHeight, FillWidth, Inside, None, FillBounds
 
-### `import dev.keliver.compose.ui.platform.*`
-
-- `HapticCodes` — object
-
 ### `import dev.keliver.compose.ui.semantics.*`
 
 - `Role` — class: Button, Checkbox, Switch, RadioButton, Tab, Image, DropdownList, ValuePicker, Carousel
@@ -408,7 +400,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `PlatformSpanStyle` — class: Default
 - `PlatformTextStyle` — class
 - `SpanStyle` — class
-- `StyleWireCheck` — object
 - `TextLinkStyles` — class
 - `TextRange` — class; function: Zero
 - `TextStyle` — class: Default, reference(name)
@@ -443,7 +434,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `BaselineShift` — class: Superscript, Subscript, None, Unspecified
 - `Hyphens` — class: None, Auto, Unspecified
 - `LineBreak` — class: Simple, Heading, Paragraph, Unspecified
-- `LineHeightStyle` — class: Default
+- `LineHeightStyle` — class: Default, Alignment.Top, Alignment.Center, Alignment.Proportional, Alignment.Bottom, Trim.FirstLineTop, Trim.LastLineBottom, Trim.Both, Trim.None, Mode.Fixed, Mode.Minimum, Mode.Tight
 - `TextAlign` — class: Left, Right, Center, Justify, Start, End, Unspecified
 - `TextDecoration` — class: None, Underline, LineThrough, combine(decorations)
 - `TextDirection` — class: Ltr, Rtl, Content, ContentOrLtr, ContentOrRtl, Unspecified

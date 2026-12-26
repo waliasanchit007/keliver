@@ -210,7 +210,9 @@ internal fun scanMirrors(root: File, defaultsOnly: Boolean = false): List<Mirror
             val (kind, name) = m.destructured
             val leaf = pkg.substringAfterLast('.')
             val plumbing = leaf in plumbingPackages || pkg == "dev.keliver.compose" || name.endsWith("Codec") || name.endsWith("Refs") ||
-              name.endsWith("Reference") || name.endsWith("Members") || name.startsWith("Generated")
+              name.endsWith("Reference") || name.endsWith("Members") || name.startsWith("Generated") ||
+              // The wire's own: `ScrollStateWire`, `StyleWireCheck`, `HapticCodes`.
+              name.endsWith("Wire") || name.substringBeforeLast('.').endsWith("Wire") || name.endsWith("WireCheck") || name.endsWith("Codes")
             val wanted = !defaultsOnly || (kind == "object" && name.endsWith("Defaults"))
             if (!plumbing && wanted) out["$pkg|$kind|$name"] = MirrorDecl(pkg, kind, name)
           }
@@ -720,7 +722,7 @@ private fun StringBuilder.mirrorsBody(g: LlmsGroup, input: LlmsInput) {
   append("The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. ")
   append("They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); ")
   append("only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). ")
-  append("This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported. ")
+  append("This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). ")
   append("After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties.\n\n")
   append("## Imports\n\n")
   for ((pkg, inPackage) in g.mirrors.groupBy { it.pkg }.toSortedMap()) {

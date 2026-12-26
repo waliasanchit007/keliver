@@ -22,7 +22,7 @@
 # generic device host (`dev.keliver.portaldevice`), which loads a guest bundle
 # over HTTP. For a bespoke host, copy `sample/host-android` instead.
 #
-# WHAT Main.kt SHOWS. A "Root" is a @Composable `<Name>Root()` in logic/ (top
+# WHAT Main.kt SHOWS (Roots: 0.5.0 and later only). A "Root" is a @Composable `<Name>Root()` in logic/ (top
 # level, not private or suspend, no required parameter; keliver-init writes
 # HomeRoot): what the app builds there (navigation, a menu, a presenter's
 # arguments) is what a device shows. No presenter is needed then.
@@ -151,10 +151,10 @@ done
 # with `grep -m1` across several files silently produced filename-prefixed
 # garbage (and paired an arbitrary screen with an arbitrary presenter).
 # ---------------------------------------------------------------------------
-PLAN="$(python3 - "$APP" "$SCREEN" "$PRESENTER" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_PLUGIN_ID" "$WANT_ROOT" <<'PY'
+PLAN="$(python3 - "$APP" "$SCREEN" "$PRESENTER" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_PLUGIN_ID" "$WANT_ROOT" "$IS05" <<'PY'
 import os, re, sys, json, glob
 
-app, want_screen, want_presenter, kv, zv, zid, want_root = sys.argv[1:8]
+app, want_screen, want_presenter, kv, zv, zid, want_root, is05 = sys.argv[1:9]
 
 def fail(msg):
     print("ERROR " + msg)
@@ -289,15 +289,18 @@ def pick(kind, found, wanted, flag):
 
 # The Roots Main.kt can call: {name: (package, relpath)}. One that cannot be called gets a line saying why.
 logic_packages = sorted({p[: -len('.screens')] + '.logic' for _, p, _ in screens if p.endswith('.screens')})
-found_roots = composable_roots(logic_files)
-roots = {}
+# Roots are the 0.5 line only: a 0.4 app gets what it got before, whatever its logic/ holds.
+if want_root and is05 != '1':
+    fail(f"--root needs Keliver 0.5.0 or later, and this app is on {kv}; pass --screen and --presenter instead")
+found_roots = composable_roots(logic_files) if is05 == '1' else []
+roots, skipped = {}, {}
 for name, pkg, path, why in found_roots:
     if not why and pkg in logic_packages:
         roots.setdefault(name, (pkg, path))
 for name, pkg, path, why in found_roots:
     if name not in roots and logic_packages:
-        why = why or f"its package '{pkg}' is not '{' or '.join(logic_packages)}'"
-        print(f"note: {name}() ({path}) is not used: {why}.", file=sys.stderr)
+        skipped[name] = why or f"its package '{pkg}' is not '{' or '.join(logic_packages)}'"
+        print(f"note: {name}() ({path}) is not used: {skipped[name]}.", file=sys.stderr)
 
 def listed(names):
     return ', '.join(f"{n}() ({roots[n][1]})" for n in sorted(names))
@@ -311,6 +314,8 @@ def root_of(screen, pkg):
     return name if name in roots and roots[name][0] == re.sub(r'\.screens$', '.logic', pkg) else ''
 
 root_fn, taken = '', ''
+# The start the app itself declares, when it cannot be called: HomeRoot, or the Root of the one screen. No helper Root replaces it.
+held = next((n for n in ['HomeRoot'] + [root_name(t[0]) for t in screens if len(screens) == 1] if n in skipped), '')
 screen_name, screen_pkg, screen_file = '', '', ''
 if want_root:
     if want_screen:
@@ -318,7 +323,7 @@ if want_root:
     if want_root not in roots:
         fail(f"Root '{want_root}' not found. Available: {', '.join(sorted(roots)) or 'none'}")
     root_fn = want_root
-elif not want_screen and not want_presenter and roots:
+elif not want_screen and not want_presenter and roots and not held:
     if len(roots) == 1:
         root_fn = next(iter(roots))
         taken = "taken as the one Root of the app; pass --screen for a screen instead"
@@ -336,9 +341,14 @@ else:
     screen_name, screen_pkg, screen_file = pick("screen", screens, want_screen, "--screen")
     root_fn = root_of(screen_name, screen_pkg)
     if not root_fn and roots:
-        flag = '--screen ' + want_screen if want_screen else '--presenter ' + want_presenter
-        print(f"note: not used: {listed(roots)}. {flag} was passed and there is no {root_name(screen_name)}(); "
-              "--root chooses a Root.", file=sys.stderr)
+        own = root_name(screen_name)
+        missing = f"{own}() is skipped ({skipped[own]})" if own in skipped else f"there is no {own}()"
+        if want_screen or want_presenter:
+            flag = '--screen ' + want_screen if want_screen else '--presenter ' + want_presenter
+            why = f"{flag} was passed and {missing}"
+        else:
+            why = f"{held}() is skipped ({skipped[held]}), so no other Root takes its place"
+        print(f"note: not used: {listed(roots)}. {why}; --root chooses a Root.", file=sys.stderr)
 
 presenters = decls(r'^\s*fun\s+([A-Z][A-Za-z0-9]*Presenter)\s*\(', logic_files)
 # With a Root, Main.kt names no presenter; a --presenter that does not exist is still refused.

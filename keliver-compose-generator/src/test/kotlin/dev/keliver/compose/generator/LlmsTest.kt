@@ -722,6 +722,7 @@ class LlmsTest {
       "TextFieldLineLimits" to listOf("Default", "SingleLine"),
       "Icons" to listOf("Default", "Filled"),
       "Shapes" to listOf("medium"),
+      "LineHeightStyle" to listOf("Alignment.Center", "Trim.Both", "Mode.Fixed"),
     )) {
       assertTrue(constants(type).containsAll(names), "$type lists $names: ${constants(type)}")
     }
@@ -730,6 +731,7 @@ class LlmsTest {
     }
     val states = files.getValue("docs/agent/core.md")
     assertFalse("component1" in states, "destructuring is not how a requester is made")
+    assertTrue(mirrors.none { it.substringBefore(" — ").removeSuffix("`").run { endsWith("Wire") || endsWith("WireCheck") || endsWith("HapticCodes") } }, "wire types are not listed")
     assertTrue("- `dev.keliver.compose.ui.focus.FocusDirection`: `Next`, `Previous`" in states, "FocusDirection has its import and values")
     val host = files.getValue("docs/agent/core.md").lines().filter { it.startsWith("- `SnackbarHost(") }
     assertEquals(1, host.size, "$host")

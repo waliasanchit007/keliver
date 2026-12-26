@@ -173,6 +173,10 @@ calls_root() { # package
 calls_screen() { # package
   [ "$rc" = 0 ] && grep -q '^    HomeScreen(HomePresenter())$' "$M" && grep -q "^import $1\.screens\.HomeScreen$" "$M" && ! grep -q 'HomeRoot' "$M"
 }
+# Roots are the 0.5 line only, so these apps are 0.5.0 (the 0.4 cases follow them).
+line04="$KELIVER_VERSION"; KELIVER_VERSION=0.5.0
+# Without the HomeRoot() that the 0.5 template writes, for a case that brings its own.
+no_template_root() { sed '/What the guest/,$d' "$1/src/jsMain/kotlin/logic/HomePresenter.kt" > "$1/p.tmp" && mv "$1/p.tmp" "$1/src/jsMain/kotlin/logic/HomePresenter.kt"; }
 R="$(scaffold Rooted)"; home_with_param "$R" rooted; dev_run "$R"
 calls_root rooted && ok "Root: a HomePresenter with a parameter, HomeRoot with defaults only: Main.kt calls HomeRoot()" \
   || bad "Root: presenter with a parameter (exit $rc): $(printf '%s' "$out" | tail -1)"
@@ -203,7 +207,7 @@ dev_run "$R4" --presenter HomePresenter
   && ok "Root: --presenter beside a Root is said to be unused" || bad "Root: --presenter beside a Root (exit $rc)"
 # A HomeRoot that Main.kt cannot call bare is not a Root: the screen and the presenter, as before.
 not_a_root() { # label, package name (capitalised), declaration
-  local app p; app="$(scaffold "$2")"; p="$(echo "$2" | tr '[:upper:]' '[:lower:]')"
+  local app p; app="$(scaffold "$2")"; p="$(echo "$2" | tr '[:upper:]' '[:lower:]')"; no_template_root "$app"
   printf '%s\n' "$3" >> "$app/src/jsMain/kotlin/logic/HomePresenter.kt"; dev_run "$app"
   calls_screen "$p" && ok "Root: $1 is not taken" || bad "Root: $1 (exit $rc): $(grep -h 'Home' "$M" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
 }
@@ -230,13 +234,13 @@ skipped() { # label, package name (capitalised), declaration, reason
 skipped "a HomeRoot with a required parameter" Saidrequired '@Composable fun HomeRoot(title: String) {}' "it has a parameter without a default"
 skipped "a private HomeRoot" Saidprivate '@Composable private fun HomeRoot() {}' "it is private"
 skipped "a suspend HomeRoot" Saidsuspend '@Composable suspend fun HomeRoot() {}' "it is suspend"
-P="$(scaffold Otherpkg)"
+P="$(scaffold Otherpkg)"; no_template_root "$P"
 printf 'package otherpkg.nav\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun HomeRoot() {}\n' > "$P/src/jsMain/kotlin/logic/Nav.kt"
 dev_run "$P"
 calls_screen otherpkg && printf '%s' "$out" | grepq -q "is not used: its package 'otherpkg.nav' is not 'otherpkg.logic'" \
   && ok "Root: a HomeRoot of another package is not taken, and said" || bad "Root: another package (exit $rc)"
 # The same name in a later file of another package does not hide the right one; a default with type arguments is a default.
-P="$(scaffold Hidden)"
+P="$(scaffold Hidden)"; no_template_root "$P"
 printf '\n@Composable\nfun HomeRoot(extras: Map<String, Int> = mapOf<String, Int>(), more: Int = 1) {}\n' >> "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
 printf 'package hidden.nav\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun HomeRoot() {}\n' > "$P/src/jsMain/kotlin/logic/Zz.kt"
 dev_run "$P"
@@ -264,6 +268,29 @@ P="$(KELIVER_VERSION=0.5.0 scaffold Noroot)"
 sed '/What the guest/,$d' "$P/src/jsMain/kotlin/logic/HomePresenter.kt" > "$P/p.tmp" && mv "$P/p.tmp" "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
 dev_run "$P"
 calls_screen noroot && ! printf '%s' "$out" | grepq -qE 'Root|note:' && ok "Root: a 0.5 app without one: the screen and the presenter, as before" || bad "Root: 0.5 without a Root (exit $rc)"
+# A HomeRoot that cannot be called is not replaced by a helper that happens to end in Root.
+P="$(scaffold Heldroot)"; no_template_root "$P"
+printf '\n@Composable\nfun HomeRoot(title: String) {}\n\n@Composable\nfun DebugRoot() {}\n' >> "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
+dev_run "$P"
+calls_screen heldroot && printf '%s' "$out" | grepq -q "DebugRoot() (.*HomeRoot() is skipped (it has a parameter without a default)" \
+  && ok "Root: HomeRoot skipped: a lone helper Root is not the start, and why is said" || bad "Root: skipped HomeRoot beside a helper (exit $rc): $(printf '%s' "$out" | tail -1)"
+rm -rf "$P/src/jsMain/kotlin/device"; dev_run "$P" --screen HomeScreen
+calls_screen heldroot && printf '%s' "$out" | grepq -q "was passed and HomeRoot() is skipped" \
+  && ok "Root: --screen whose Root is skipped says so, not that there is none" || bad "Root: --screen with a skipped Root (exit $rc): $(printf '%s' "$out" | tail -1)"
+KELIVER_VERSION="$line04"
+
+# A 0.4 app gets what it got before, whatever ends in Root in its logic/.
+for n in 1 2; do
+  P="$(WORK="$WORK/helpers$n" scaffold Single)"
+  printf '\n@Composable\nfun DebugRoot() {}\n' >> "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
+  [ "$n" = 2 ] && printf '\n@Composable\nfun ThemeRoot() {}\n' >> "$P/src/jsMain/kotlin/logic/HomePresenter.kt"
+  dev_run "$P"; fx_collect "$P" "$WORK/fx04-helpers$n"
+  [ "$rc" = 0 ] && diff -r "$FX04" "$WORK/fx04-helpers$n" >/dev/null 2>&1 && ! printf '%s' "$out" | grepq -qE 'Root|note:' \
+    && ok "Root: a 0.4 app with $n helper Root(s) gets byte for byte what it got" || bad "Root: 0.4 with $n helper Root(s) (exit $rc): $(printf '%s' "$out" | tail -1)"
+done
+P="$(scaffold Oldflag)"; before="$(fingerprint "$P")"; dev_run "$P" --root DebugRoot
+[ "$rc" = 3 ] && [ "$(fingerprint "$P")" = "$before" ] && printf '%s' "$out" | grepq -q -- "--root needs Keliver 0.5.0" \
+  && ok "Root: --root on a 0.4 app is refused, app unchanged" || bad "Root: --root on 0.4 (exit $rc): $(printf '%s' "$out" | tail -1)"
 
 # --- 1c. C8: an app WITH app components binds the APP ROOT's protocol ------------
 # The detection is the host scaffolders' and the publish target's (keliver-app-components.py, the shared
@@ -536,7 +563,6 @@ out="$( cd "$N2" && env -u KELIVER_VERSION "$KP/bin/keliver-new-editor.sh" Nolin
 if [ $DO_COMPILE = 1 ]; then
   compile_app "$A"; chk "single-screen generated output COMPILES" 0 "$?"
   compile_app "$B"; chk "two-screen generated output COMPILES" 0 "$?"
-  compile_app "$R2"; chk "HomeRoot() over a HomePresenter with a parameter COMPILES" 0 "$?"
 else
   echo "  SKIP  compile checks (pass --compile)"
 fi

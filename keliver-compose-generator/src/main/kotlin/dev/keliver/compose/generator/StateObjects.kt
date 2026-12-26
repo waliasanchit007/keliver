@@ -337,6 +337,11 @@ internal fun constantsOf(api: GuestApi, pkg: String, name: String, propertiesOf:
       nested.name?.let { out += it }
     } else if (nested is KtClass && isOne) {
       out += "${nested.name}(${parameters(nested.primaryConstructorParameters)})"
+    } else if (nested is KtClass) {
+      // A part the type is built from, with its own constants (`LineHeightStyle.Trim.Both`).
+      out += nested.companionObjects.flatMap { it.declarations }.filterIsInstance<KtProperty>()
+        .filter { it.isForScreens() && typeName(it.typeReference?.text) == nested.name }
+        .mapNotNull { p -> p.name?.let { "${nested.name}.$it" } }
     }
   }
   return out.distinct().joinToString(", ").takeIf { it.isNotEmpty() }
