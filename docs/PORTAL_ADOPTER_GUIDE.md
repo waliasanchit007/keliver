@@ -75,6 +75,20 @@ screens. Each app keeps its own document store. A setting that names the
 editor's origin (`httpRecording.allowedOrigins`) must use that app's editor
 port.
 
+**Which web pages the server answers.** The server writes your code and
+publishes, so it answers a web page only when that page is the editor: on
+`localhost` or `127.0.0.1` at the editor's port, or at 8096 (where Keliver's own
+`keliver-dev.sh` serves it). A page on any other port or site gets a 403, and the
+reason is in the server's log. If you serve an editor some other way, name its
+origin and restart the portal:
+
+```json
+"editorOrigins": ["http://localhost:3000"]
+```
+
+Only origins on this machine can be listed. `curl`, scripts, `portal-mcp` and
+hosts send no `Origin` and need nothing here.
+
 A fresh scaffold is a normal Gradle project:
 
 ```

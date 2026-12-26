@@ -1223,7 +1223,9 @@ fun main(args: Array<String>) {
   // arrive there. KELIVER_RELAY_BIND=all opts in to every interface, for a
   // physical phone on the same Wi-Fi (docs/DEVICE_PROOF.md); everyone on that
   // network can then reach it. Every context passes RelayAccess.admit (U36).
-  val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(bindAddress, PORT), 0))
+  val editorOrigins = EditorOrigins.of(config)
+  val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(bindAddress, PORT), 0), editorOrigins)
+  println("portal-server: answers web pages from the editor only: ${editorOrigins.describe()}")
   if (bindAddress == RelayAccess.LOOPBACK) {
     println("portal-server: listening on 127.0.0.1:$PORT (loopback only)")
   } else {

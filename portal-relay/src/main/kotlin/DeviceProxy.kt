@@ -62,7 +62,7 @@ internal class DeviceProxy(private val bundlesDir: File, private val events: Bun
 
   /** Starts it on [address]:[port]; the caller stops it. */
   fun start(address: InetAddress, port: Int): HttpServer {
-    val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(address, port), 0))
+    val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(address, port), 0), EditorOrigins.ANY_LOOPBACK)
     server.createContext("/") { ex ->
       try {
         when (val r = route(ex.requestMethod, ex.requestURI.rawPath)) {
