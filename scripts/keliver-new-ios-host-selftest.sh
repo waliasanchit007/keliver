@@ -1006,6 +1006,14 @@ PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APPF/settings.gradl
   && ! grep -rqw 'APP_NAME\|appName' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
   && ok "signed app: the iOS host of an app on 0.5.0 carries its name ($PROJECT) and checks it; the 0.4 host is as it was" \
   || bad "signed app: the generated iOS host of an app on 0.5.0 (project '$PROJECT')"
+# bundles/latest names no manifest hash: only a debug binary asks it. The 0.4 host is as it was.
+latest="$(grep -A9 'status == 404' "$IH/MainViewController.kt")"
+stop="$(grep -n 'if (!debugBinary) {' <<< "$latest" | cut -d: -f1)"; none="$(grep -n 'return@runCatching null' <<< "$latest" | cut -d: -f1)"
+asks="$(grep -n 'return@runCatching legacyLatest(' <<< "$latest" | cut -d: -f1)"
+[ -n "$stop" ] && [ -n "$none" ] && [ -n "$asks" ] && [ "$stop" -lt "$none" ] && [ "$none" -lt "$asks" ] && grep -q 'Publish with keliver-publish' <<< "$latest" \
+  && grep -A3 'status == 404' "$K/MainViewController.kt" | grepq -q 'return@runCatching legacyLatest(' \
+  && ok "no index: the iOS host of an app on 0.5.0 asks bundles/latest in a debug binary only; the 0.4 host is as it was" \
+  || bad "no index: the generated iOS host of an app on 0.5.0: $latest"
 if [ "$BUILD" = 1 ]; then
   # By Gradle: the host's own check block, in a build with nothing else in it.
   SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"

@@ -1078,6 +1078,14 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && ! grep -rqE 'KELIVER_APP_NAME|keliver\.appName' "$APP/host-android/build.gradle" "$APP/host-android/gradle.properties" "$APP/host-android/src" \
     && ok "signed app: the host of an app on $v carries its name ($PROJECT) and checks it; the 0.4 host is as it was" \
     || bad "signed app: the generated host of an app on $v (project '$PROJECT')"
+  # bundles/latest names no manifest hash: only a debug build asks it. The 0.4 host is as it was.
+  latest="$(grep -A9 'response.code == 404' "$KD/KeliverHost.kt")"
+  stop="$(grep -n 'if (!BuildConfig.DEBUG) {' <<< "$latest" | cut -d: -f1)"; none="$(grep -n 'return@runCatching null' <<< "$latest" | cut -d: -f1)"
+  asks="$(grep -n 'return@runCatching legacyLatest(' <<< "$latest" | cut -d: -f1)"
+  [ -n "$stop" ] && [ -n "$none" ] && [ -n "$asks" ] && [ "$stop" -lt "$none" ] && [ "$none" -lt "$asks" ] && grep -q 'Publish with keliver-publish' <<< "$latest" \
+    && grep -A3 'response.code == 404' "$APP/host-android/src/main/kotlin/com/example/demo/host/KeliverHost.kt" | grepq -q 'return@runCatching legacyLatest(' \
+    && ok "no index: the host of an app on $v asks bundles/latest in a debug build only; the 0.4 host is as it was" \
+    || bad "no index: the generated host of an app on $v: $latest"
 done
 # An appName in keliver.portal.json wins, standalone and --embed; a malformed one is refused with nothing written.
 APPN="$DISP/app-name"; mkdir -p "$APPN/src/jsMain/kotlin/screens"

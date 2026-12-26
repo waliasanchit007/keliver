@@ -116,7 +116,10 @@ from then on:
   the file `keliver-publish` writes, so any static server or CDN works; the
   relay serves it too. Only when the index is a 404 — a relay from tools 0.3.7
   or earlier — does the host ask the relay's
-  `GET /bundles/latest?widgetVersion=&caps=` instead. (Hosts scaffolded before
+  `GET /bundles/latest?widgetVersion=&caps=` instead, and on the 0.5 line only a
+  debug build does: that answer names no hash for the manifest, so any other build
+  logs that `bundles/index.json` is missing and loads nothing from that server
+  (a cached bundle still starts). (Hosts scaffolded before
   this change know only `/bundles/latest`, so they need the relay.) Optionally, `--api-base-url`, which gives guests the
   `HostHttp` capability over real HTTP, confined to that base (no `..`, no
   redirects, no guest `Host` header). Both live in

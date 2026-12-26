@@ -39,6 +39,34 @@ The host knows its app's name (keliver.appName), so it refuses a bundle signed f
   private val audience = BundleAudience(config.channel, config.minSequence, app = BuildConfig.KELIVER_APP_NAME.ifEmpty { null })
 @@@END
 
+Only a debug build asks bundles/latest when the server has no index: that answer names no hash to hold the manifest to.
+
+@@@FIND
+ *   or earlier) does it ask the relay's /bundles/latest instead.
+@@@WITH
+ *   or earlier) does a DEBUG build ask the relay's /bundles/latest instead; any
+ *   other build says what is missing and takes nothing.
+@@@END
+
+@@@FIND
+   * bundles/index.json; on a 404 for it, asks the relay's bundles/latest.
+@@@WITH
+   * bundles/index.json; on a 404 for it, a DEBUG build asks the relay's bundles/latest.
+@@@END
+
+@@@FIND
+        Log.d(TAG, "no bundles/index.json at $server; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
+        onIndex(null)
+@@@WITH
+        onIndex(null)
+        // bundles/latest names no sha256 for its manifest, so only a debug build follows it.
+        if (!BuildConfig.DEBUG) {
+          Log.e(TAG, "bundle index: HTTP 404: no bundles/index.json at $server, and this build asks for nothing else. Publish with keliver-publish and serve the index it writes")
+          return@runCatching null
+        }
+        Log.d(TAG, "no bundles/index.json at $server; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
+@@@END
+
 A screen opened without a route can close itself too.
 
 @@@FIND

@@ -215,7 +215,9 @@ Wait for the tools release that follows 0.5.0: `keliver-migrate` and the 0.5 sca
    - the guest's database is no longer in the phone's backup, unless you set `keliver.backupGuestDatabase=true` (iOS
      `BACKUP_GUEST_DATABASE`). An older version of the app installed over the new one starts with an empty database;
    - the Android host turns predictive back on, so from Android 14 the system no longer calls `Activity.onBackPressed()` or
-     a `KEYCODE_BACK` handler in it: use `OnBackPressedDispatcher` or `BackHandler`.
+     a `KEYCODE_BACK` handler in it: use `OnBackPressedDispatcher` or `BackHandler`;
+   - a release build reads `bundles/index.json` and nothing else: a server that has none (a relay from tools 0.3.7 or
+     earlier) serves debug builds only.
 9. **Accounts:** call `session(id)` (section 4). Only if your host was scaffolded from a checkout after tools 0.3.18:
    `session(id)` replaces its `discardPrefetched()`, which is deprecated but still works.
 10. **Publish to a new channel** and move users over host by host. Run `keliver-new-publish-target.sh` again (it replaces
