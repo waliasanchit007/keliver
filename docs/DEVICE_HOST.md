@@ -2013,9 +2013,15 @@ speed in some cases. Measured on 2026-12-26 with one app of three small screens,
 | the executable | 43.0 MB | 36.0 MB | 21.9 MB |
 | packed (gzip), about its part of a download | 13.9 MB | 11.9 MB | 8.0 MB |
 
-The first frame came as soon with the option as without it, on an iOS 26 simulator (25 launches of each, in turn). Not measured:
-memory. Measure your own app's slowest screen. To switch the option off, delete its line; a debug build never has it, and a host
-made earlier does not get it.
+On an iPhone 13 (2026-12-27, 16 starts of each build in turn, medians, without / with the option): the stored bundle's code was
+loaded 101 / 117 ms after the start, the first frame came 76 / 77 ms after the tap that opens the Keliver screen, and ten flings
+through a long list missed the same number of frames (78 to 80 / 75 to 82). On an iOS 26 simulator the first frame came as soon
+with it as without (25 launches of each). Not measured: memory. Measure your own app's slowest screen. To switch the option
+off, delete its line; a debug build never has it, and a host made earlier does not get it.
+
+Linking that framework needs memory: the default host just fits in 4 GB, and one with every component group needs more than 5.
+A new 0.5 host's `gradle.properties` therefore gives Gradle 6 GB (`org.gradle.jvmargs=-Xmx6g`), the embedded host's too. A host made
+earlier has 4: raise it there when a release build ends with `Java heap space`.
 
 **Measured** on iOS simulators (the evidence is in the Keliver repository,
 `docs/superpowers/evidence/ios-host-*`, and its `ios-host.yml` CI runs):
