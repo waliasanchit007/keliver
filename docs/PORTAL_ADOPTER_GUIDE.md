@@ -331,7 +331,10 @@ adb -s <serial> shell am start -n dev.keliver.portaldevice/dev.keliver.portaldev
 
 `keliver-new-device-target.sh` is a one-time scaffolding step: besides
 `src/jsMain/kotlin/device/Main.kt` it edits `build.gradle` and
-`settings.gradle`. Review and commit those like any other change.
+`settings.gradle`. Review and commit those like any other change. When
+`logic/` has a `<Name>Root()` composable for the screen (`keliver-init` on the
+0.5 line writes `HomeRoot()`), `Main.kt` calls it; otherwise it calls
+`<Name>Screen(<Name>Presenter())`.
 
 After changing Kotlin, rebuild **and** restart the host — the host loads the
 bundle at launch. Read the screen with

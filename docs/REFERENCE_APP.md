@@ -296,6 +296,8 @@ for us.
    generates `Show() { InventoryScreen(InventoryPresenter()) }`. A presenter that
    takes its state as an argument does not compile there, so a navigating app
    hand-edits `device/Main.kt`. The scaffolder's own output does say to edit it.
+   (Since 0.5.0's tools an app with `<Name>Root()` gets that called instead; this
+   app has none.)
 5. **The first `keliver-portal` start with an `editor/` builds it silently.**
    Five minutes on a fresh Gradle home, with no progress output; afterwards an
    up-to-date check. `--no-editor-build` exists.

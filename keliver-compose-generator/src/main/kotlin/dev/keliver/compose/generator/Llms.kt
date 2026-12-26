@@ -385,6 +385,10 @@ private val genericTypes = mapOf(
   "Function0" to "() -> …",
 )
 
+private val packagePrefix = Regex("""\b(?:[a-z_][A-Za-z0-9_]*\.)+(?=[A-Z])""")
+
+private const val MAX_DEFAULT = 120
+
 /**
  * An event's callback type as Compose declares it: `(newValue: String) -> Unit`, in parentheses with `?` when it is nullable.
  * Metadata written before slice 2b has no `eventArgs`: it prints `event lambda`, as it did.
@@ -393,7 +397,7 @@ private fun eventType(p: JsonObject): String {
   val args = p["eventArgs"] as? JsonArray ?: return "event lambda"
   val list = args.joinToString(", ") { a ->
     val o = a.jsonObject
-    val type = o.str("type")?.replace(Regex("""\b(?:[a-z_][A-Za-z0-9_]*\.)+(?=[A-Z])"""), "") ?: "?"
+    val type = o.str("type")?.replace(packagePrefix, "") ?: "?"
     o.str("name")?.let { "$it: $type" } ?: type
   }
   val base = "($list) -> Unit"
@@ -416,7 +420,8 @@ private fun typeLabel(p: JsonObject, entry: JsonObject): String = when (val kind
 }
 
 private fun defaultLabel(p: JsonObject, entry: JsonObject): String {
-  val d = p.str("default")?.replace(Regex("\\s+"), " ")
+  // Without its packages a default is mostly short enough to show whole; the page says what a cut one means.
+  val d = p.str("default")?.replace(Regex("\\s+"), " ")?.replace(packagePrefix, "")
   return when {
     p.str("kind") == "written" -> " (optional)"
     // Stubs declare `modifier: Modifier = Modifier`, except the overloads whose only parameter is the modifier
@@ -424,7 +429,7 @@ private fun defaultLabel(p: JsonObject, entry: JsonObject): String {
     p.str("kind") == "modifier" -> if (entry.objs("params").size == 1) "" else " = Modifier"
     // An optional slot is `(@Composable …)? = null` in Compose: say so once, not a `null` default on a non-null type.
     p.str("kind") == "slot" && (p.bool("optional") || d == "null") -> " (optional)"
-    d != null -> " = " + if (d.length > 60) d.take(59) + "…" else d
+    d != null -> " = " + if (d.length > MAX_DEFAULT) d.take(MAX_DEFAULT - 1) + "…" else d
     else -> ""
   }
 }
@@ -493,12 +498,15 @@ private fun sortedEntries(entries: List<JsonObject>, modifier: Boolean): List<Js
     compareBy<JsonObject> { guestPackage(it) }.thenBy { it.getValue("name").jsonPrimitive.content }.thenBy { signature(it, modifier) },
   )
 
-private fun StringBuilder.entriesSection(heading: String, entries: List<JsonObject>, modifier: Boolean) {
+private fun StringBuilder.entriesSection(heading: String, entries: List<JsonObject>, modifier: Boolean, itemsOf: List<HandWritten> = emptyList()) {
   if (entries.isEmpty()) return
   append("## ").append(heading).append("\n\n")
   for ((pkg, inPackage) in sortedEntries(entries, modifier).groupBy { guestPackage(it) }) {
     append("### `import ").append(pkg).append(".*`\n\n")
     inPackage.forEach { append(entryLine(it, modifier)).append('\n') }
+    // A list's `items` is a hand-written function of its own package: say its import where the list is.
+    val items = itemsOf.filter { it.pkg == pkg }.map { it.name.substringAfterLast('.') }.filter { it == "items" || it == "itemsIndexed" }.distinct().sorted()
+    if (items.isNotEmpty()) append(items.joinToString(" and ", prefix = "- ") { "`$it`" }).append(" of these lists: `import ").append(pkg).append(".items` (the list's own, not another list's).\n")
     append('\n')
   }
 }
@@ -536,11 +544,12 @@ private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput, states: St
   append("Widgets: ${count(widgets)} (overloads: ${widgets.size}). Modifiers: ${count(modifiers)} (overloads: ${modifiers.size}). ")
   append("Write them exactly as in Compose; the parameter order and names are Compose's. ")
   append("A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;")
-  append("`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. ")
+  append("`() -> …` is a lambda the host evaluates every frame, returning what Compose's does (`progress` a `Float`, `contentWindowInsets` a `WindowInsets`, `offset` an `IntOffset`); ")
+  append("a slot shown `(optional)` may be omitted; a default ending in `…` is cut here, so leave the argument out to get it. ")
   append("The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.\n\n")
   askedAheadSection(g)
   val (completed, merged) = completeFromHandWritten(widgets, g.handWritten)
-  entriesSection("Widgets", completed, modifier = false)
+  entriesSection("Widgets", completed, modifier = false, itemsOf = g.handWritten)
   entriesSection("Modifiers", modifiers, modifier = true)
   handWrittenSection(g.handWritten - merged)
   append(states)
@@ -758,12 +767,13 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("### A second screen, your data, a screen you already have\n\n")
   append("- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. ")
   append("It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. ")
+  append("Put it in `HomeRoot()` (`logic/HomePresenter.kt`), which `device/Main.kt` calls. ")
   append("On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.\n")
   append("- `nav.pop()` goes back one screen, as `popBackStack()` does. ")
   append("There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).\n")
   append("- For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.\n")
   append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` ")
-  append("and `androidx.compose.ui.geometry.*`, then follow each compiler message ([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
+  append("and `androidx.compose.ui.geometry.*` (Coil's `coil3.…` is `dev.keliver.coil3.…`), then follow each compiler message([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
   append("- Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.\n\n")
   appSections(input)
   append("### A worked screen for the visual editor\n\n")

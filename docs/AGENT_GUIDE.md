@@ -24,10 +24,10 @@ New to Keliver 0.5.0: [the notes for a new adopter](https://github.com/waliasanc
 
 ### A second screen, your data, a screen you already have
 
-- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.
+- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. Put it in `HomeRoot()` (`logic/HomePresenter.kt`), which `device/Main.kt` calls. On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.
 - `nav.pop()` goes back one screen, as `popBackStack()` does. There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).
 - For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.
-- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` and `androidx.compose.ui.geometry.*`, then follow each compiler message ([moving a Compose screen](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/MOVING_A_COMPOSE_SCREEN.md)).
+- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` and `androidx.compose.ui.geometry.*` (Coil's `coil3.…` is `dev.keliver.coil3.…`), then follow each compiler message([moving a Compose screen](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/MOVING_A_COMPOSE_SCREEN.md)).
 - Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.
 
 ### Data over HTTP
@@ -45,7 +45,7 @@ import dev.keliver.http.KeliverHttp
 private val repository = ProductsRepository(KeliverHttp(Zipline.get().take<HostHttpProvider>("HostHttp")))
 private var products by mutableStateOf(ProductsState(repository))
 
-// in AppUi.Show(): ShopApp(products, onSignOut = { products = ProductsState(repository) })
+// in AppUi.Show(), in place of HomeRoot(): ShopApp(products, onSignOut = { products = ProductsState(repository) })
 ```
 
 Then `http.get<List<Product>>("/products")`, where `Product` is `@Serializable`, as in the example app. `post`, `put` and `delete` are there too; a status outside 200 to 299 throws `KeliverHttpException`. Give a production host your base URL (`--api-base-url`): without it that host has no HTTP service. The development host never calls a real API. It answers from `portal-fixtures/http/field-researcher.json`, through the relay on port 8077 (`keliver-portal .`); without that file every request fails ([what the file holds](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/PORTAL_USAGE.md#deterministic-http-replay)).
@@ -264,7 +264,7 @@ There is no `createComposeRule` for a guest yet, so a test cannot click through 
 - **Check that the screens compile:** `./gradlew compileKotlinJs`.
 - **Look at a screen:** an emulator with the development host shows it as it is. The portal (`keliver-portal .`) draws what its editor reads and shows the rest of a plain screen as code; an editor of the app's own (`keliver-new-editor.sh`) can also compile your components into that preview.
 
-Run `keliver-new-device-target.sh` while the app still has its scaffolded `HomeScreen` and `HomePresenter`: it needs a `*Screen` and a `*Presenter`. After it, in the app's `build.gradle`, add `nodejs()` beside `browser()` (the script refuses a file that already has it), and beside `jsMain`:
+`keliver-new-device-target.sh` writes `device/Main.kt`, which calls the app's `HomeRoot()` (with several screens, it takes the one with a Root; an app without one needs exactly one `*Screen` and one `*Presenter`). After it, in the app's `build.gradle`, add `nodejs()` beside `browser()` (the script refuses a file that already has it), and beside `jsMain`:
 
 ```groovy
 jsTest {

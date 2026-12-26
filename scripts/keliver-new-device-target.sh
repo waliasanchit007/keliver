@@ -22,6 +22,13 @@
 # generic device host (`dev.keliver.portaldevice`), which loads a guest bundle
 # over HTTP. For a bespoke host, copy `sample/host-android` instead.
 #
+# WHAT Main.kt SHOWS. When logic/ has a composable `<Name>Root()` for the screen
+# `<Name>Screen` (top level, not private, no required parameter; keliver-init
+# writes HomeRoot), Main.kt calls it: what the app builds there (navigation, a
+# menu, a presenter's arguments) is what a device shows. No presenter is needed
+# then. With several screens and neither flag, the one screen that has a Root is
+# taken. Without a Root, Main.kt calls `<Name>Screen(<Name>Presenter())`.
+#
 # ALL-OR-NOTHING: every planned edit is validated and staged before anything is
 # written. A rejected input leaves the app byte-identical.
 #
@@ -33,11 +40,12 @@ ZIPLINE_VERSION_GIVEN="${ZIPLINE_VERSION:+yes}"
 ZIPLINE_VERSION="${ZIPLINE_VERSION:-}" # default: the line's (keliver-runtime-line.sh), below
 SCREEN=""
 PRESENTER=""
+PRESENTER_GIVEN=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --screen)    [ $# -ge 2 ] || { echo "--screen needs a value" >&2; exit 2; }; SCREEN="$2"; shift 2 ;;
-    --presenter) [ $# -ge 2 ] || { echo "--presenter needs a value" >&2; exit 2; }; PRESENTER="$2"; shift 2 ;;
-    -h|--help)   sed -n '2,26p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --presenter) [ $# -ge 2 ] || { echo "--presenter needs a value" >&2; exit 2; }; PRESENTER="$2"; PRESENTER_GIVEN=yes; shift 2 ;;
+    -h|--help)   sed -n '2,33p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *)           echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -168,6 +176,66 @@ logic_files  = glob.glob(os.path.join(app, 'src/jsMain/kotlin/logic/*.kt'))
 if not screen_files:
     fail("no screen sources under src/jsMain/kotlin/screens/")
 
+def code_only(text):
+    """The text without comments and with string literals emptied, newlines kept."""
+    def blank(m):
+        s = m.group(0)
+        return (' ' if s.startswith('/') else '0') + '\n' * s.count('\n')
+    token = r'\x22\x22\x22.*?\x22\x22\x22|\x22(?:\\.|[^\x22\\\n])*\x22|\x27(?:\\u[0-9a-fA-F]{4}|\\.|[^\x27\\\n])\x27|//[^\n]*|/\*.*?\*/'
+    return re.sub(token, blank, text, flags=re.S)
+
+def no_required_parameter(code, start):
+    """True when every parameter of the list that opens just before start has a default."""
+    depth, angle, has_default, has_text, i = 0, 0, False, False, start
+    while i < len(code):
+        c = code[i]
+        if code.startswith('->', i):
+            i += 2
+            continue
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            if depth == 0:
+                return has_default or not has_text
+            depth -= 1
+        elif c == '<' and not has_default:
+            angle += 1
+        elif c == '>' and not has_default:
+            angle -= 1
+        elif c == '=' and depth == 0 and angle == 0:
+            has_default = True
+        elif c == ',' and depth == 0 and angle == 0:
+            if not has_default:
+                return False
+            has_default, has_text = False, False
+            i += 1
+            continue
+        if not c.isspace():
+            has_text = True
+        i += 1
+    return False
+
+def composable_roots(files):
+    """{name: (package, relpath)}: the top level @Composable <Name>Root functions Main.kt can call bare."""
+    annotation = r'@[\w.:]+(?:\([^()]*\))?'
+    out = {}
+    for f in sorted(files):
+        text = open(f, encoding='utf-8').read()
+        code = code_only(text)
+        for m in re.finditer(r'\bfun\s+([A-Z][A-Za-z0-9]*Root)\s*\(', code):
+            before = code[:m.start()]
+            if before.count('{') != before.count('}'):
+                continue  # a member or a local function
+            # the annotations and modifiers of this declaration
+            head = re.search(r'(?:(?:' + annotation + r'|public|internal|private|protected|suspend|inline|actual|expect)\s+)*\Z', before).group(0)
+            if not re.search(r'@(?:androidx\.compose\.runtime\.)?Composable\b', head):
+                continue
+            if set(re.sub(annotation, ' ', head).split()) & {'private', 'protected', 'suspend', 'expect'}:
+                continue
+            if no_required_parameter(code, m.end()):
+                out[m.group(1)] = (package_of(f, text), os.path.relpath(f, app))
+    return out
+
 screens = decls(r'^\s*fun\s+([A-Z][A-Za-z0-9]*Screen)\s*\(', screen_files)
 if not screens:
     fail("no 'fun <Name>Screen(' found in src/jsMain/kotlin/screens/")
@@ -187,12 +255,31 @@ def pick(kind, found, wanted, flag):
         fail(f"multiple {kind}s found — pass {flag} to choose one. Available: {listing}")
     return found[0]
 
+roots = composable_roots(logic_files)
+
+def root_of(screen, pkg):
+    """The screen's <Name>Root in the app's logic package, or the empty string."""
+    name = screen[: -len('Screen')] + 'Root'
+    return name if name in roots and roots[name][0] == re.sub(r'\.screens$', '.logic', pkg) else ''
+
+taken_by_root = False
+if not want_screen and not want_presenter and len(screens) > 1:
+    with_root = [t for t in screens if root_of(t[0], t[1])]
+    if len(with_root) == 1:
+        screens, taken_by_root = with_root, True
+
 screen_name, screen_pkg, screen_file = pick("screen", screens, want_screen, "--screen")
+root_fn = root_of(screen_name, screen_pkg)
 
 presenters = decls(r'^\s*fun\s+([A-Z][A-Za-z0-9]*Presenter)\s*\(', logic_files)
-if not presenters:
-    fail("no 'fun <Name>Presenter(' found in src/jsMain/kotlin/logic/")
-presenter_name, presenter_pkg, presenter_file = pick("presenter", presenters, want_presenter, "--presenter")
+# With a Root, Main.kt names no presenter; a --presenter that does not exist is still refused.
+presenter_name, presenter_pkg, presenter_file = '', '', ''
+if not root_fn:
+    if not presenters:
+        fail("no 'fun <Name>Presenter(' found in src/jsMain/kotlin/logic/")
+    presenter_name, presenter_pkg, presenter_file = pick("presenter", presenters, want_presenter, "--presenter")
+elif want_presenter:
+    pick("presenter", presenters, want_presenter, "--presenter")
 
 # The screen package is the app package + '.screens'; derive the root from it
 # rather than from an arbitrary file, and require the conventional layout.
@@ -201,7 +288,7 @@ if not screen_pkg.endswith('.screens'):
 root_pkg = screen_pkg[: -len('.screens')]
 
 # The presenter must be reachable; warn loudly if it lives elsewhere.
-if presenter_pkg != root_pkg + '.logic':
+if not root_fn and presenter_pkg != root_pkg + '.logic':
     fail(f"presenter package '{presenter_pkg}' is not '{root_pkg}.logic' (unsupported layout)")
 
 # ---- validate every planned build-file edit is applicable ------------------
@@ -240,6 +327,8 @@ print(json.dumps({
     "root_pkg": root_pkg,
     "screen": screen_name, "screen_file": screen_file,
     "presenter": presenter_name, "presenter_file": presenter_file,
+    "root": root_fn, "root_file": roots[root_fn][1] if root_fn else "",
+    "taken_by_root": "yes" if taken_by_root else "",
 }))
 PY
 )" || { echo "$PLAN" | sed 's/^ERROR /error: /' >&2; exit 3; }
@@ -254,9 +343,26 @@ PRESENTER=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(s
 SCREEN_FILE=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["screen_file"])')
 PRESENTER_FILE=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["presenter_file"])')
 
+ROOT_FN=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root"])')
+ROOT_FILE=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root_file"])')
+TAKEN=$(printf '%s' "$PLAN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["taken_by_root"])')
+
 echo "==> package:   $PKG"
 echo "    screen:    $SCREEN   ($SCREEN_FILE)"
-echo "    presenter: $PRESENTER   ($PRESENTER_FILE)"
+[ -z "$TAKEN" ] || echo "               taken as the one screen with a Root (${ROOT_FN}); pass --screen for another"
+if [ -n "$ROOT_FN" ]; then
+  echo "    start:     ${ROOT_FN}()   ($ROOT_FILE)"
+  [ -z "$PRESENTER_GIVEN" ] || echo "note: --presenter is not used: Main.kt calls ${ROOT_FN}(), which builds its own." >&2
+  START_IMPORTS="import ${PKG}.logic.${ROOT_FN}"
+  START_CALL="${ROOT_FN}()"
+  STARTS="${ROOT_FN}()"
+else
+  echo "    presenter: $PRESENTER   ($PRESENTER_FILE)"
+  START_IMPORTS="import ${PKG}.logic.${PRESENTER}
+import ${PKG}.screens.${SCREEN}"
+  START_CALL="${SCREEN}(${PRESENTER}())"
+  STARTS="${SCREEN} + ${PRESENTER}"
+fi
 
 # ---- apply: build files first (validated above), then the entry point ------
 python3 - "$APP" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" "$KELIVER_ZIPLINE_FORK" "$IS05" "$ROOT_DEP" "$ROOT_DEP_NOTE" <<'PY'
@@ -322,8 +428,7 @@ import dev.keliver.treehouse.TreehouseUi
 import dev.keliver.treehouse.ZiplineTreehouseUi
 import dev.keliver.treehouse.asZiplineTreehouseUi
 import dev.keliver.hostkit.KeliverScreenHost
-import ${PKG}.logic.${PRESENTER}
-import ${PKG}.screens.${SCREEN}
+${START_IMPORTS}
 
 /**
  * The service the generic keliver device host take()s.
@@ -351,7 +456,7 @@ interface PortalPresenter : AppService, ZiplineService {
 private class AppUi(val route: String = "", private val screen: KeliverScreenHost? = null) : TreehouseUi {
   @Composable
   override fun Show() {
-    ${SCREEN}(${PRESENTER}())
+    ${START_CALL}
   }
 
   override fun close() {
@@ -401,14 +506,24 @@ echo "    src/jsMain/kotlin/device/KeliverTiming.kt"
 
 cat <<EOF
 
-scaffolded the device target for ${PKG} (${SCREEN} + ${PRESENTER}).
+scaffolded the device target for ${PKG} (${STARTS}).
 
 next:
   1. ./gradlew serveDevelopmentZipline          # serves your bundle on :8080
   2. install the device host (see docs/DEVICE_HOST.md), then:
        adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
   3. after each Kotlin change: rebuild, then force-stop and restart the host.
+EOF
+if [ -n "$ROOT_FN" ]; then
+  cat <<EOF
+
+device/Main.kt calls ${ROOT_FN}(): build the app there (navigation, a menu, a
+presenter's arguments). Host services are taken from Zipline by name, in main().
+EOF
+else
+  cat <<EOF
 
 If ${PRESENTER}() takes arguments (a repository, host services), edit
 device/Main.kt to construct them — take host services from Zipline by name.
 EOF
+fi

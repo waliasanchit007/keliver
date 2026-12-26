@@ -118,7 +118,7 @@ class LlmsTest {
 
       **Depend on:** `dev.keliver:demo`. Always present.
 
-      Widgets: 3 (overloads: 3). Modifiers: 2 (overloads: 2). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+      Widgets: 3 (overloads: 3). Modifiers: 2 (overloads: 2). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame, returning what Compose's does (`progress` a `Float`, `contentWindowInsets` a `WindowInsets`, `offset` an `IntOffset`); a slot shown `(optional)` may be omitted; a default ending in `…` is cut here, so leave the argument out to get it. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
       ## Widgets
 
@@ -722,6 +722,15 @@ class LlmsTest {
     for (said in listOf("nav.pop()", "showSnackbar(", "rememberCoroutineScope()", "UTC milliseconds", "foundation.lazy.grid.items", "`rememberSaveable` keeps `null`")) {
       assertTrue(said in guide, "the guide says $said")
     }
+    assertTrue("`dev.keliver.coil3.…`" in guide && "which `device/Main.kt` calls" in guide, "the guide says Coil's package and where the app starts")
+    val core = files.getValue("docs/agent/core.md")
+    for (grid in listOf("lazy.grid", "lazy.staggeredgrid")) {
+      val pkg = "dev.keliver.compose.foundation.$grid"
+      val widgets = core.substringAfter("## Widgets\n").substringAfter("### `import $pkg.*`").substringBefore("### `import ")
+      assertTrue("`import $pkg.items`" in widgets, "the $grid widgets name their items import: $widgets")
+    }
+    // A default is shown without its packages, and none that is left is cut inside a package name.
+    assertFalse(Regex("""= (?:[a-z_][A-Za-z0-9_]*\.){3}""") in core, "no default is spelled with its whole package")
   }
 
   @Test fun theGuideCarriesTheExampleAppAndItsTest() {
