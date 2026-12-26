@@ -37,7 +37,7 @@ struct ComposeView: UIViewControllerRepresentable {
         Keliver.shared.viewController(
             safeArea: false,
             onUnavailable: nil,
-            route: KeliverRoute.companion.from(uri: "checks://app", allowedQueryKeys: []),
+            route: KeliverRoute.companion.from(uri: "checks://app", allowedQueryKeys: [], allowedSchemes: ["checks"], allowedHosts: []),
             onClose: close)
     }
 
