@@ -109,8 +109,7 @@ drive title Bunker K5; fold "K5: v11 shows Bunker" $?
 adb -s "$SERIAL" install -r "$W8_LEGACY_APK" > "$EV/install-w8-old-again.log" 2>&1
 launch prod "$EV/logcat-w8-old-v11.txt"
 F="$EV/logcat-w8-old-v11.txt"
-grep -q "$HOST_TAG: loading https://$HOST_ADDR:8443/bundles/v11/manifest.zipline.json" "$F" \
-  && grep -q "$REFUSED_LINE" "$F" && ! grep -q "$HOST_TAG: codeLoadSuccess" "$F" \
+refused_release "$F" "https://$HOST_ADDR:8443/bundles/v11/manifest.zipline.json" "$REFUSED_LINE" \
   && ok "K6: $OLD_HOST refused v11 ($REFUSED_LINE) and loaded nothing" \
   || bad "K6: $(grep -E "$HOST_TAG|codeLoad" "$F" | head -5 | tr '\n' ' ')"
 

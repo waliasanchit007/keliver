@@ -151,8 +151,7 @@ reads K5-both Bunker && ok "K5: the screen reads 'Bunker' (v11)" || bad "K5: 'Bu
 xcrun simctl install "$UDID" "$W8D/old.app"
 launch K6-old
 C="$EV/K6-old.console.txt"
-grep -q "loading https://localhost:8443/bundles/v11/manifest.zipline.json" "$C" \
-  && grep -q "$REFUSED_LINE" "$C" && ! grep -q "codeLoadSuccess" "$C" \
+refused_release "$C" https://localhost:8443/bundles/v11/manifest.zipline.json "$REFUSED_LINE" \
   && ok "K6: $OLD_HOST refused v11 ($REFUSED_LINE) and loaded nothing" \
   || bad "K6: $(grep -E 'KeliverHost|codeLoad' "$C" | head -5 | tr '\n' ' ')"
 
