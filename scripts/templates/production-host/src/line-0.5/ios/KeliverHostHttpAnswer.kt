@@ -154,7 +154,7 @@ private class AnswerDelegate(
     val answered = response
     val failure = when {
       tooLarge -> HostHttpFailed(HostHttpFailureKind.TooLarge, "the answer is larger than $maxBytes bytes")
-      didCompleteWithError != null -> urlSessionFailed(didCompleteWithError.domain, didCompleteWithError.code)
+      didCompleteWithError != null -> urlSessionFailed(didCompleteWithError.domain, didCompleteWithError.code, didCompleteWithError.streamCode())
       answered == null -> HostHttpFailed(HostHttpFailureKind.Other, "not an HTTP response")
       else -> null
     }
@@ -170,8 +170,9 @@ private class AnswerDelegate(
 /**
  * What an NSURLSession error is to the guest: a kind, with the error's domain and code. Its description is in the phone's
  * language and may hold the URL. The Android host's kinds are OkHttpHostHttp.kt's hostHttpFailed.
+ * [stream] is the TLS library's own code ([streamCode]): a connection closed during the handshake is a -1200 too.
  */
-internal fun urlSessionFailed(domain: String?, code: Long): HostHttpFailed {
+internal fun urlSessionFailed(domain: String?, code: Long, stream: Long? = null): HostHttpFailed {
   val kind = if (domain != NS_URL_ERROR_DOMAIN) {
     HostHttpFailureKind.Other
   } else {
@@ -180,6 +181,7 @@ internal fun urlSessionFailed(domain: String?, code: Long): HostHttpFailed {
       // No host found (-1003, -1006), not connected (-1004), lost (-1005), no network (-1009), roaming off, in a call, no
       // mobile data (-1018 to -1020).
       -1003L, -1004L, -1005L, -1006L, -1009L, -1018L, -1019L, -1020L -> HostHttpFailureKind.Offline
+      -1200L if stream in CLOSED_IN_HANDSHAKE -> HostHttpFailureKind.Offline
       in -1206L..-1200L -> HostHttpFailureKind.Tls
       // Cleartext that App Transport Security does not allow.
       -1022L -> HostHttpFailureKind.Refused
@@ -188,6 +190,12 @@ internal fun urlSessionFailed(domain: String?, code: Long): HostHttpFailed {
   }
   return HostHttpFailed(kind, "no answer ($domain $code)")
 }
+
+/** errSSLClosedGraceful, errSSLClosedAbort and errSSLClosedNoNotify (Security framework, SecureTransport.h). */
+private val CLOSED_IN_HANDSHAKE = listOf(-9805L, -9806L, -9816L)
+
+/** The code of the layer below, which NSURLSession puts beside its own; null where it does not. */
+private fun NSError.streamCode(): Long? = (userInfo["_kCFStreamErrorCodeKey"] as? Number)?.toLong()
 
 /** [bytes] read in the charset an answer names, or null when iOS does not know it or they are not in it. */
 internal fun textIn(charset: String, bytes: ByteArray): String? {

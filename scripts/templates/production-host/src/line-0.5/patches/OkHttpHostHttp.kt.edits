@@ -336,6 +336,8 @@ internal fun hostHttpFailed(e: Exception): HostHttpFailed {
   if (BuildConfig.DEBUG) Log.w(TAG, "HostHttp got no answer: $e")
   val kind = when {
     e is InterruptedIOException -> HostHttpFailureKind.Timeout
+    // The connection closed during the handshake: nothing was said about a certificate.
+    e is SSLHandshakeException && e.cause is EOFException -> HostHttpFailureKind.Offline
     e is SSLHandshakeException || e is SSLPeerUnverifiedException || e is SSLProtocolException || e is SSLKeyException -> HostHttpFailureKind.Tls
     // Cleartext that this app's network security config does not allow.
     e is UnknownServiceException -> HostHttpFailureKind.Refused
