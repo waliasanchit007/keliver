@@ -29,6 +29,7 @@ import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -150,6 +151,18 @@ class GuestLimitsAppTest {
     }
   }
 
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  /** The host's own code, which runs after the guest's modules have loaded. Its exception looks like the one of an engine without memory. */
+  @Test
+  fun aFailedNullCheckInBindServicesIsNoLostEngine() {
+    val abandoned = AbandonedEngines()
+    runApp("wellBehaved", loads = false, abandoned = abandoned, whileServicesAreBound = { throw NullPointerException() }) {
+      assertEquals("load failed null", nextButUnloaded())
+    }
+    assertFalse(abandoned.any)
+    runApp("wellBehaved", abandoned = abandoned) { assertEquals("frame", next()) }
+  }
+
   /** What the app told its host, in order. */
   private class RunningApp(
     private val told: Channel<String>,
@@ -210,6 +223,7 @@ class GuestLimitsAppTest {
     loopsWhileItLoads: Boolean = false,
     abandoned: AbandonedEngines = AbandonedEngines(),
     onManifestDownload: () -> Unit = {},
+    whileServicesAreBound: () -> Unit = {},
     block: suspend RunningApp.() -> Unit,
   ) = runBlocking<Unit> {
     val told = Channel<String>(Channel.UNLIMITED)
@@ -270,6 +284,7 @@ class GuestLimitsAppTest {
 
       override suspend fun bindServices(treehouseApp: TreehouseApp<AppService>, zipline: Zipline) {
         zipline.bind<RoundTripDriver>("limitsHost", retain(Answers))
+        whileServicesAreBound()
       }
 
       override fun create(zipline: Zipline): AppService = zipline.take("limits.$guestApp")
