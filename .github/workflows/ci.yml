@@ -41,6 +41,9 @@ jobs:
       # root, the Compose versions) and in full every night (nightly-full-build.yml). The corpus is
       # compiled into the iOS test binary on every pull request either way; this adds only its run.
       ios_corpus: ${{ steps.paths.outputs.ios_corpus }}
+      # Whether the Linux `tests` part runs Android lint. Android source sets, manifests and the files that
+      # choose what lint runs; a change to commonMain only is left to the nightly full build.
+      android: ${{ steps.paths.outputs.android }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,11 +55,15 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "ios_corpus=0" >> "$GITHUB_OUTPUT"
+            printf 'code=true\nios_corpus=0\nandroid=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed="$(git diff --name-only "$BASE" HEAD)"
+          if grep -Eq '(^|/)src/[^/]*[Aa]ndroid[^/]*/|AndroidManifest\.xml$|^keliver-[^/]+/build\.gradle$|^(build-support/|gradle/libs\.versions\.toml$|\.github/workflows/ci\.yml$)' <<<"$changed"; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+          fi
           if grep -Eq '^(keliver-compose-generator/|keliver-compose-google-samples/|keliver-compose-core-compose[^/]*/|keliver-compose-values/|keliver-treehouse-host/|keliver-compose-root-[^/]*/|gradle/libs\.versions\.toml$)' <<<"$changed"; then
             echo "ios_corpus=1" >> "$GITHUB_OUTPUT"
           else
@@ -407,6 +414,12 @@ jobs:
           TMPDIR: ${{ runner.temp }}
         run: scripts/keliver-new-device-target-selftest.sh
 
+      # The reference app harness's launch waits (ios.sh, device.sh). ios-host.yml runs it too, but not on
+      # every change to the harness. Shell only; seconds.
+      - name: Reference harness launch waits
+        if: matrix.part == 'tests'
+        run: bash reference/inventory/ci/launch-wait-test.sh
+
       # NF2: build-portal-tools.sh refuses a zip whose bundled host's engine and
       # whose scaffolders' default Keliver line differ (its checks only, no
       # Gradle). Shell only; a second.
@@ -632,6 +645,12 @@ jobs:
           :portal-core:wasmJsTest :portal-document:wasmJsTest :portal-flow:wasmJsTest
           :portal-presenter-spike:wasmJsTest :web-spike:wasmJsTest
           -DRELEASE_SIGNING_ENABLED=false
+
+      # Android lint otherwise runs only in the nightly full build (`build` runs `check`, and so `lint`, which
+      # is lintDebug): on 2026-12-25 one line failed six modules there for a day.
+      - name: Android lint (Android modules)
+        if: matrix.part == 'tests' && needs.changes.outputs.android == 'true'
+        run: ./gradlew --continue lintDebug -DRELEASE_SIGNING_ENABLED=false
 
       # The full inherited Redwood test suite that asserts against the
       # recovered `test-app` fixture (gated behind -PkeliverWithTestApp;
