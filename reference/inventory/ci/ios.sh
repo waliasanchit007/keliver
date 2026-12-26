@@ -449,12 +449,10 @@ reads(){ grep -qx "$2" "$EV/$1.ocr.txt"; }   # the screen has a line exactly equ
 # --- P2 -------------------------------------------------------------------------
 # On a cold CI runner the relay's first bundles/index.json has taken longer than the host's
 # 10 s lookup timeout (the first P2 runs for #158 and #164: "no bundle", and every later step
-# green). Ask for it once first, and keep how long it took: P2 then checks the host, and a
-# slow relay stays visible.
+# green). Ask until it answers quickly twice in a row (relay_warm, 2 minutes at most), and
+# keep what that took: P2 then checks the host, and a slow relay stays visible.
 phase "P2-P7"
-t0=$(date +%s)
-code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' http://localhost:$RELAY_PORT/bundles/index.json)
-echo "    the relay's first bundles/index.json: HTTP $code in $(( $(date +%s) - t0 )) s" | tee "$EV/relay-first-index.txt"
+relay_warm "http://localhost:$RELAY_PORT/bundles/index.json" | tee "$EV/relay-first-index.txt"
 for p in /bundles/index.json "/bundles/latest?widgetVersion=1&caps="; do
   f="$EV/p2-relay-$(printf '%s' "${p%%\?*}" | tr '/' '_').txt"
   c=$(curl -s -m 30 -o "$f" -w '%{http_code}' "http://localhost:$RELAY_PORT$p")

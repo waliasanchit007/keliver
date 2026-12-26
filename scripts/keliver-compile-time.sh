@@ -349,12 +349,16 @@ prepare_main() {
     bash "$REPO/reference/inventory/ci/local-maven/publish.sh" "$d/m2-$plat" "$plat" "$d/evidence/$plat" > "$d/publish-$plat.log" 2>&1 \
       || { tail -30 "$d/publish-$plat.log"; die "main: publish.sh $plat failed ($d/publish-$plat.log)"; }
   done
+  # One repository for both: the app's own component modules are built for each host, so the app needs both platforms' libraries.
+  # The two hold the same version of the same commit, and a module's own file names every platform in both.
+  rm -f "$d/m2-ios/keliver-ref-app.env"
+  cp -R "$d/m2-ios/." "$d/m2-android/" && mv "$d/m2-android" "$d/m2" && rm -rf "$d/m2-ios" || die "main: could not join the two repositories"
   note "main: bootstrapping the reference app, laying the port over it, moving it onto the local libraries"
   bash "$REPO/reference/inventory/bootstrap.sh" "$d/boot" ${ZIP:+"$ZIP"} > "$d/bootstrap.log" 2>&1 \
     || { tail -20 "$d/bootstrap.log"; die "main: bootstrap.sh failed ($d/bootstrap.log)"; }
   # shellcheck source=../reference/inventory/ci/local-maven/route.sh
   . "$REPO/reference/inventory/ci/local-maven/route.sh"
-  export KELIVER_LOCAL_MAVEN="$d/m2-android"
+  export KELIVER_LOCAL_MAVEN="$d/m2"
   lm_load || die "main: $LM_ERROR"
   lm_apply_port "$app" || die "main: $LM_ERROR"
   lm_move_app "$app" || die "main: $LM_ERROR"
@@ -365,7 +369,6 @@ prepare_main() {
     && "$REPO/scripts/keliver-new-ios-host.sh" --bundle-server http://localhost:8077 --bundle-id inventory.host --public-key-file "$DUMMY_KEY_FILE" \
   ) > "$d/scaffold.log" 2>&1 || { tail -20 "$d/scaffold.log"; die "main: a scaffolder failed ($d/scaffold.log)"; }
   lm_add_repository "$app/host-android/settings.gradle" || die "main: $LM_ERROR"
-  export KELIVER_LOCAL_MAVEN="$d/m2-ios"
   lm_add_repository "$app/host-ios/settings.gradle" || die "main: $LM_ERROR"
   printf 'sdk.dir=%s\n' "$ANDROID_HOME" > "$app/host-android/local.properties"
   echo "$KELIVER_LOCAL_VERSION" > "$d/.local-version"
