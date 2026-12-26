@@ -353,6 +353,8 @@ PY
 LINE_HOST_CONFIG=""; ROOT_SAFE_AREA="true"; HOST_SCREEN_ALWAYS=""
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_HOST_CONFIG=$'\n\n// The screen is edge to edge: the screens handle the window insets (docs/DEVICE_HOST.md, "Edge to edge").\n// true pads the whole screen to the safe area instead, for an app whose screens do not handle them.\ninternal const val PAD_ROOT: Boolean = false\n\n// The host\'s own screens (loading, unavailable) keep clear of the bars either way.\ninternal const val HOST_SCREENS_KEEP_CLEAR: Boolean = true'
+  # What the guest may use before it is ended: the 0.5 line's Treehouse has the limits.
+  LINE_HOST_CONFIG+=$'\n\n// What the guest\'s code may use before it is ended as a failure of its screen (docs/DEVICE_HOST.md, "A guest that does not\n// answer, or needs too much memory"): the milliseconds one task (a frame, an event, a timer) may keep the guest\'s thread, and\n// the bytes its engine may use. 0 is no limit.\ninternal const val GUEST_TURN_LIMIT_MILLIS: Long = 10_000L\ninternal const val GUEST_MEMORY_LIMIT_BYTES: Long = 268_435_456L'
   ROOT_SAFE_AREA="PAD_ROOT"
   HOST_SCREEN_ALWAYS=" || HOST_SCREENS_KEEP_CLEAR"
 fi

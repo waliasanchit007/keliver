@@ -1,5 +1,10 @@
 package @@PACKAGE@@
 
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.startCoroutine
+import kotlin.coroutines.suspendCoroutine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -419,6 +424,56 @@ class CrashRollbackTest {
     assertNull(g.rollbackTo(5))
     // Its code failing does count.
     assertEquals(CrashStep.Counted(5, 1, CrashKind.LOAD), g.loadFailed(5, theBundles = true))
+  }
+
+  /** What the end of the crash window decided; null: it still waits for the guest. */
+  private class Decision {
+    var healthy: Boolean? = null
+    var failure: Throwable? = null
+  }
+
+  /** The crash window of [sequence] has passed: asks whether the guest answers ([guestAnswers]). */
+  private fun CrashGuard.windowPassed(sequence: Long, stillRuns: () -> Boolean = { true }, guestAnswers: suspend () -> Unit): Decision {
+    val decision = Decision()
+    val ask: suspend () -> Boolean = { healthyOnceItAnswers(sequence, guestAnswers, stillRuns) }
+    ask.startCoroutine(Continuation(EmptyCoroutineContext) { r -> r.fold({ decision.healthy = it }, { decision.failure = it }) })
+    return decision
+  }
+
+  @Test fun aBundleThatIsStillBusyAtTheEndOfItsWindowIsNotHealthyUntilItAnswers() {
+    val g = guard()
+    g.loadStarting(5)
+    g.loaded(5, "https://b.example/v5", manifest(5))
+    g.windowOpened(5)
+    var answer: Continuation<Unit>? = null
+    val decision = g.windowPassed(5) { suspendCoroutine { answer = it } }
+    assertNull(decision.healthy, "the guest has not answered")
+    assertEquals(CrashLedger(trial = 5, running = true), g.ledger(), "still on trial, with the marker: ending the app now counts")
+    assertNotNull(answer).resume(Unit)
+    assertEquals(true, decision.healthy)
+    assertEquals(5, g.ledger().healthy)
+  }
+
+  @Test fun aBundleThatStopsAnsweringTwiceGoesBackToTheLastHealthyOne() {
+    val g = guard()
+    g.runsHealthy(4)
+    for (failures in 1..2) {
+      g.loadStarting(5)
+      g.loaded(5, "https://b.example/v5", manifest(5))
+      g.windowOpened(5)
+      var failed = false
+      // The guest is ended in the turn it was asked in: its failure is told, then its thread answers.
+      val decision = g.windowPassed(5, stillRuns = { !failed }) {
+        val step = g.failed(5, CrashKind.EXCEPTION)
+        assertEquals(if (failures == 1) CrashStep.Counted(5, 1, CrashKind.EXCEPTION) else CrashStep.SetAside(5, 2, CrashKind.EXCEPTION), step)
+        failed = true
+      }
+      assertNull(decision.failure)
+      assertEquals(false, decision.healthy)
+      assertEquals(4, g.ledger().healthy)
+    }
+    assertEquals(4, assertNotNull(g.rollbackTo(5)).sequence)
+    assertNotNull(g.setAsideProblem(5))
   }
 
   @Test fun theReportDetailSaysWhatRunsInstead() {

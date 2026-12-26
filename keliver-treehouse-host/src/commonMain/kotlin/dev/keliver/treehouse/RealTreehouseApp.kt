@@ -41,11 +41,21 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   private val factory: Factory,
   private val appScope: CoroutineScope,
   spec: Spec<A>,
-  override val dispatchers: TreehouseDispatchers,
+  platformDispatchers: TreehouseDispatchers,
   eventListenerFactory: EventListener.Factory,
   private val leakDetector: LeakDetector,
   private val hostProtocolFactory: HostProtocol.Factory,
 ) : TreehouseApp<A>() {
+  private val guestLimits = GuestLimits(turnMillis = spec.guestTurnLimitMillis, memoryBytes = spec.guestMemoryLimitBytes)
+
+  private val turns = GuestTurns()
+
+  private val ziplineThread: CoroutineDispatcher = platformDispatchers.zipline
+
+  override val dispatchers: TreehouseDispatchers = object : TreehouseDispatchers by platformDispatchers {
+    override val zipline = ziplineThread.countingTurns(turns)
+  }
+
   /** Non-null until this app is closed. This property is confined to [TreehouseDispatchers.ui]. */
   private var eventListenerFactory: EventListener.Factory? = eventListenerFactory
 
@@ -71,7 +81,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       val loadResults = ziplineFlow(eventListenerFactory, unclaimed)
         .onEach { if (it is LoadResult.Success) unclaimed -= it.zipline }
         // A copy: closing a Zipline removes it from the list.
-        .onCompletion { unclaimed.toList().forEach { it.close() } }
+        .onCompletion { unclaimed.toList().forEach { it.closeUnlessLost() } }
 
       return loadResults.mapNotNull { loadResult ->
         when (loadResult) {
@@ -137,8 +147,9 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     unclaimed: MutableList<Zipline>,
   ): Flow<LoadResult> {
     val spec = spec ?: return emptyFlow() // Closed before the load began.
+    val scopeFailures = ScopeFailures()
     var loader = ZiplineLoader(
-      dispatcher = dispatchers.zipline,
+      dispatcher = ziplineThread.countingTurns(turns, scopeFailures),
       manifestVerifier = factory.manifestVerifier,
       httpClient = factory.httpClient,
     )
@@ -148,8 +159,12 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     // Adapt [EventListener.Factory] to a [ZiplineEventListener.Factory]
     val ziplineEventListenerFactory = ZiplineEventListener.Factory { _, manifestUrl ->
       val eventListener = eventListenerFactory.create(this@RealTreehouseApp, manifestUrl)
-      RealEventPublisher(eventListener, onZiplineClosed = { unclaimed -= it })
-        .ziplineEventListener
+      RealEventPublisher(
+        listener = eventListener,
+        onZiplineClosed = { unclaimed -= it },
+        guard = GuestGuard(guestLimits, turns),
+        scopeFailures = scopeFailures,
+      ).ziplineEventListener
     }
     loader = loader.withEventListenerFactory(ziplineEventListenerFactory)
 
@@ -185,7 +200,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   @OptIn(ExperimentalKeliverHostFeaturesApi::class)
   internal fun createCodeSession(zipline: Zipline): ZiplineCodeSession<A>? {
     val spec = spec ?: run {
-      zipline.close()
+      zipline.closeUnlessLost()
       return null
     }
     val appService = spec.create(zipline)
@@ -264,7 +279,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       factory = this,
       appScope = appScope,
       spec = spec,
-      dispatchers = platform.newDispatchers(spec.name),
+      platformDispatchers = platform.newDispatchers(spec.name),
       eventListenerFactory = eventListenerFactory,
       leakDetector = leakDetector,
       hostProtocolFactory = hostProtocolFactory,
@@ -276,4 +291,13 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       }
     }
   }
+}
+
+/**
+ * Closes this Zipline, unless its engine may not be closed (see [GuestGuard.engineIsLost]). Then it is only told as closed; nothing calls the
+ * guest any more. The host services bound to it are not closed: only Zipline itself can do that, and it closes the engine with them.
+ */
+internal fun Zipline.closeUnlessLost() {
+  val listener = eventListener as? RealEventPublisher.ZiplineEventListener
+  if (listener?.eventPublisher?.engineIsLost == true) listener.ziplineClosed(this) else close()
 }

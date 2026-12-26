@@ -187,3 +187,7 @@ Changes since:
   that was stopped (`GuestDatabase.kt`, `IosSqlHost.kt`, `IosSqlHostTest.kt`). Rewritten with `--write-manifests`.
 - `ios.sha256` and `ios-embed.sha256`, deliberately (#624): a test only. `IosSqlHostTest.kt` makes Apple's SQLite write a part of the
   killed app's open transaction, which it had not. Rewritten with `--write-manifests`.
+- All four, deliberately (a guest that is still busy is not healthy). At the end of the crash window a host asks the thread the
+  guest runs on to run an empty task, and writes the bundle down as healthy only once it has: `CrashRollback.kt`
+  (`healthyOnceItAnswers`) and its test, `KeliverHost.kt` on Android and `MainViewController.kt` on iOS. The limits that end such a
+  guest are the 0.5 line's and do not reach it. Rewritten with `--write-manifests`.

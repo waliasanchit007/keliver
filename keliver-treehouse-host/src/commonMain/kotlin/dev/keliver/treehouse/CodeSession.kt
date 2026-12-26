@@ -81,9 +81,14 @@ internal abstract class CodeSession<A : AppService>(
     }
 
     scope.launch(dispatchers.zipline, start = CoroutineStart.ATOMIC) {
-      ziplineStop()
-      scope.cancel()
-      eventPublisher.close() // Must be last to prevent lost events.
+      try {
+        ziplineStop()
+      } catch (e: Throwable) {
+        tellFailure(e)
+      } finally {
+        scope.cancel()
+        eventPublisher.close() // Must be last to prevent lost events.
+      }
     }
   }
 
@@ -92,6 +97,10 @@ internal abstract class CodeSession<A : AppService>(
 
   /** Propagates [exception] to all listeners and cancels this session. */
   fun handleUncaughtException(exception: Throwable) {
+    // Null: a consequence of a failure that was told, and that is ending this session.
+    @Suppress("NAME_SHADOWING")
+    val exception = eventPublisher.failureToTell(exception) ?: return
+
     scope.launch(dispatchers.ui) {
       val listenersArray = listeners.toTypedArray() // onUncaughtException mutates.
       for (listener in listenersArray) {
@@ -101,6 +110,11 @@ internal abstract class CodeSession<A : AppService>(
     }
 
     eventPublisher.onUncaughtException(exception)
+  }
+
+  /** For a failure while this session ends: the app is told, and the session goes on ending. */
+  protected fun tellFailure(exception: Throwable) {
+    eventPublisher.failureToTell(exception)?.let(eventPublisher::onUncaughtException)
   }
 
   abstract fun newServiceScope(): ServiceScope<A>

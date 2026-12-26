@@ -757,7 +757,12 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       Log.i(TAG, "crash rollback: sequence $sequence is on trial: shown; it proves healthy after ${config.crashWindowMillis} ms on show with no failure")
       crashWindow = scope.launch {
         delay(config.crashWindowMillis)
-        if (codeSequence == sequence && guard.healthy(sequence)) {
+        // A task on the guest's thread: it runs once the guest's code has returned, or was ended (then its failure is here first).
+        val proved = guard.healthyOnceItAnswers(
+          sequence, guestAnswers = { session?.run { withContext(app.dispatchers.zipline) {} } },
+          stillRuns = { codeSequence == sequence && !codeFailed },
+        )
+        if (proved) {
           Log.i(TAG, "crash rollback: sequence $sequence proved healthy on this install (${config.crashWindowMillis} ms on show, no failure)")
         }
       }

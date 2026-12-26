@@ -531,6 +531,8 @@ C="${M%/*}/CrashRollback.kt"
   && grep -q 'Request.Builder().url(url).header("Connection", "close")' "$M" \
   && grep -q 'Log.e(TAG, "!!!!!!!! CRASH ROLLBACK !!!!!!!!")' "$M" \
   && [ "$(grep -c '    syncCrashWindow()$' "$M")" -ge 2 ] && grep -q 'delay(config.crashWindowMillis)' "$M" \
+  && grep -q 'guestAnswers = { session?.run { withContext(app.dispatchers.zipline) {} } },' "$M" && ! grep -q 'guard.healthy(' "$M" \
+  && ! grep -q 'guestTurnLimitMillis' "$M" \
   && grep -q 'if (sequence <= facts.setAside) return null' "${M%/*}/BundleIndex.kt" \
   && grep -q 'crash?.setAsideProblem(sequence)?.let { throw IOException(it) }' "${M%/*}/BundleIndex.kt" \
   && ! grep -q 'rollbackProblem(manifestSequence(manifest.metadata), floor())' "$M" \
@@ -925,6 +927,14 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "${KF%/*}/HostFeatures.kt" \
     && ok "NF5 H0: an app on $v gets the 0.5 line's KeliverLine.kt and HostFeatures.kt (host features handed over, the back gate passed through)" \
     || bad "NF5 H0: the KeliverLine.kt or HostFeatures.kt of an app on $v"
+  # A guest that does not answer, or needs too much memory, is ended: this line's two settings, handed to Treehouse.
+  KH="${KF%/*}/KeliverHost.kt"
+  [ "$(grep -c 'val guestTurnLimitMillis: Long = 10_000,$' "$KH")" = 1 ] && [ "$(grep -c 'val guestMemoryLimitBytes: Long = 256L \* 1024 \* 1024,$' "$KH")" = 1 ] \
+    && grep -q '      override val guestTurnLimitMillis get() = config.guestTurnLimitMillis$' "$KH" \
+    && grep -q '      override val guestMemoryLimitBytes get() = config.guestMemoryLimitBytes$' "$KH" \
+    && grep -q '      guestTurnLimitMillis = guestTurnLimitMillis,$' "$KH" && grep -q '      guestMemoryLimitBytes = guestMemoryLimitBytes,$' "$KH" \
+    && ok "guest limits: the host of an app on $v ends a guest after 10 s in one task or at 256 MiB, and both are settings" \
+    || bad "guest limits: the host of an app on $v"
   # MS4-14b: the 0.5 line's Material 3 theme (system light/dark, dynamic colour a one-line opt-in, off) around the content, its
   # Android platform file, and the material3 dependency it compiles against.
   [ -n "$PHL" ] && grep -q '^internal fun KeliverTheme(content: @Composable () -> Unit) {$' "$KF" && grep -q 'isSystemInDarkTheme()' "$KF" \
