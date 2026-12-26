@@ -1136,14 +1136,14 @@ CD="$APPC/host-android/src/main/kotlin/com/example/demo/host"; CB="$APPC/host-an
 [ "$rc" = 0 ] && grep -q "implementation 'keliver-app:app-components-host'" "$CB" && grep -q "implementation 'keliver-app:app-components-root-protocol'" "$CB" \
   && grep -q "^includeBuild('..') {$" "$CS" && grep -q "substitute module('keliver-app:app-components-host') using project(':composeui')" "$CS" \
   && grep -q "substitute module('keliver-app:app-components-root-protocol') using project(':root-protocol-host')" "$CS" \
-  && grep -q '^  return appRootWidgetSystem()$' "$CD/KeliverLine.kt" && grep -q '^internal val LINE_HOST_PROTOCOL_FACTORY = DemoRootHostProtocol.Factory$' "$CD/KeliverLine.kt" \
+  && grep -q '^  return appRootWidgetSystem(imageLoader)$' "$CD/KeliverLine.kt" && grep -q '^internal val LINE_HOST_PROTOCOL_FACTORY = DemoRootHostProtocol.Factory$' "$CD/KeliverLine.kt" \
   && grep -q '^import com.example.demo.root.protocol.host.DemoRootHostProtocol$' "$CD/KeliverLine.kt" \
   && grep -q '^      appComponentsLevels()$' "$CD/HostFeatures.kt" && grep -q 'val servesLegacySchema: Boolean = false' "$CD/HostFeatures.kt" \
   && grep -q '^import com.example.demo.schema.composeui.api.ComposeApi as AppComponentsApi$' "$CD/AppComponentsLevel.kt" \
   && grep -q '^internal fun appComponentsLevels(): Set<String> = KeliverHostFeatures.compose(AppComponentsApi.KEY, AppComponentsApi.LEVEL)$' "$CD/AppComponentsLevel.kt" \
-  && grep -q '^internal fun appRootWidgetSystem(): DemoRootWidgetSystem<@Composable (Modifier) -> Unit> {$' "$CD/AppComponentsGroup.kt" \
+  && grep -q '^internal fun appRootWidgetSystem(imageLoader: ImageLoader?): DemoRootWidgetSystem<@Composable (Modifier) -> Unit> {$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^    DemoComponents = ComposeUiDemoComponentsWidgetFactory(),$' "$CD/AppComponentsGroup.kt" \
-  && grep -q '^    KeliverComposeCoil = ComposeUiKeliverComposeCoilWidgetFactory(),$' "$CD/AppComponentsGroup.kt" \
+  && grep -q '^    KeliverComposeCoil = ComposeUiKeliverComposeCoilWidgetFactory(imageLoader),$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^internal fun appComponentNames(): Map<Int, String> = mapOf(100000001 to "StyledText")$' "$CD/KeliverLine.kt" \
   && grep -q '^import com.example.demo.schema.composeui.ComposeUiDemoComponentsWidgetFactory$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^import com.example.demo.root.widget.DemoRootWidgetSystem$' "$CD/AppComponentsGroup.kt" \
@@ -1233,7 +1233,7 @@ rm -rf "$APPC/host-android"
 # --embed: into the app's own build, the dependencies are project dependencies; into another app, the lines to add are printed.
 out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$APPC" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && grep -q "implementation project(':composeui')" "$APPC/keliver-host/build.gradle" && grep -q "implementation project(':root-protocol-host')" "$APPC/keliver-host/build.gradle" \
-  && grep -q '^  return appRootWidgetSystem()$' "$APPC/keliver-host/src/main/kotlin/com/example/demo/host/KeliverLine.kt" && ! grep -q 'keliver-app:' "$APPC/keliver-host/build.gradle" \
+  && grep -q '^  return appRootWidgetSystem(imageLoader)$' "$APPC/keliver-host/src/main/kotlin/com/example/demo/host/KeliverLine.kt" && ! grep -q 'keliver-app:' "$APPC/keliver-host/build.gradle" \
   && ok "MS4-32 slice 3: --embed into the app's own build: project dependencies, the app root's widget system" || bad "MS4-32 slice 3: --embed into the app (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 EXC="$DISP/embed-other"; mkdir -p "$EXC"; printf "rootProject.name = 'other'\n" > "$EXC/settings.gradle"
 out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$EXC" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
@@ -1421,6 +1421,13 @@ grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" &&
   && grep -q 'OWNS_COIL_SINGLETON: Boolean = true$' "$KF" \
   && ok "M1: an --embed host leaves the app's Coil singleton alone (the standalone host owns it)" \
   || bad "M1: the Coil singleton ownership of the embedded / standalone 0.5 host"
+# The guest's images: a loader of the host's own with Keliver's limits; the app's own is shared only when KeliverConfig says so.
+KH="$(find "$EXF/keliver-host/src/main" -name KeliverHost.kt)"
+grep -q 'lineImageLoader(config.shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(this.context, besideAppLoader = beside) }$' "$KH" \
+  && [ "$(grep -c '^ *\(val \)\{0,1\}shareAppImageLoader: Boolean = false,$' "$KH")" = 2 ] && grep -q '^      shareAppImageLoader = shareAppImageLoader,$' "$KH" \
+  && ! grep -q 'ImageLoader.Builder' "$KH" && grep -q '^    coil = ComposeUiKeliverComposeCoilWidgetFactory(imageLoader),$' "$KF" && grep -q '^  shareAppImageLoader -> null$' "$KF" \
+  && ok "0.5 line: the guest's images load through the host's own limited loader, or the app's when KeliverConfig.shareAppImageLoader is set" \
+  || bad "0.5 line: the image loader of the host: $(grep -n 'mageLoader' "$KH" | tr '\n' '|')"
 # MS4-14b: nor does an embedded host touch the adopter's activity window (the system bars follow the theme only in the standalone host).
 grep -rq 'OWNS_WINDOW: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep -rq 'OWNS_WINDOW: Boolean = true' "$EXF/keliver-host/src/main" \
   && ok "MS4-14b: an --embed host leaves the adopter's window and system bars alone" \

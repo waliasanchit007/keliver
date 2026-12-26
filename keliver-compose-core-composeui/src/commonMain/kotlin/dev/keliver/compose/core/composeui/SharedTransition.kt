@@ -63,6 +63,8 @@ private const val SHARED_ELEMENT = 0
  * `Modifier.sharedElement(…)` at its place in the chain. The two scopes are the `layout`-th enclosing `SharedTransitionScope` and
  * the `visibility`-th enclosing `AnimatedVisibilityScope` (0 = the nearest). A tree this host renders differently (a scope that is
  * not on the chain) is reported once and the modifier left out: the widget is drawn, and never a throw in the host's composition.
+ * So is an element in a window (a sheet, a dialog, a popup) whose `SharedTransitionLayout` is outside of it: Compose itself throws
+ * there ("layouts are not part of the same hierarchy"), so the host leaves the element unshared.
  */
 @Composable
 internal fun Modifier.applyExtraSharedElement(e: ExtraSharedElement, owner: GeneratedWidget?): Modifier {
@@ -70,10 +72,18 @@ internal fun Modifier.applyExtraSharedElement(e: ExtraSharedElement, owner: Gene
     GeneratedMismatches.report("shared element kind ${e.kind} (this host builds sharedElement only)")
     return this
   }
-  val layout = nthScope(SharedTransitionScope::class, e.layout) as? SharedTransitionScope
-  val visibility = nthScope(AnimatedVisibilityScope::class, e.visibility) as? AnimatedVisibilityScope
+  val enclosing = nthScope(SharedTransitionScope::class, e.layout)
+  val layout = enclosing?.scope as? SharedTransitionScope
+  val visibility = nthScope(AnimatedVisibilityScope::class, e.visibility)?.scope as? AnimatedVisibilityScope
   if (layout == null || visibility == null) {
     reportMissingModifierScope("Modifier.sharedElement", if (layout == null) "SharedTransitionScope" else "AnimatedVisibilityScope", null)
+    return this
+  }
+  if (!enclosing.sameWindow) {
+    reportMismatchOnce(
+      "Modifier.sharedElement: the element is in a sheet, a dialog or a popup and its SharedTransitionLayout is outside of it, where " +
+        "Compose cannot share; the element is drawn unshared. Put the SharedTransitionLayout inside the window",
+    )
     return this
   }
   val placeholder = if (e.placeholderSize == 1) {

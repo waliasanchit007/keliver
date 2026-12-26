@@ -890,7 +890,13 @@ E5="$EX5/keliver-host-ios"
   && [ "$(diff -r "$APPF/host-ios/src" "$E5/src" | grep '^[<>]')" = "$(printf '< private val OWNS_COIL_SINGLETON: Boolean = true\n> private val OWNS_COIL_SINGLETON: Boolean = false')" ] \
   && ok "an iOS --embed host on 0.5.0 leaves the app's Coil singleton alone, and is otherwise the standalone host's Kotlin" \
   || bad "the Coil singleton of an iOS --embed host on 0.5.0 (rc=$rc): $(diff -r "$APPF/host-ios/src" "$E5/src" 2>&1 | head -6 | tr '\n' ' ')"
-grep -q '^## Images' "$E5/EMBED.md" && grep -q '^## Not covered here' "$E5/EMBED.md" && ! grep -q '@@' "$E5/EMBED.md" \
+# The guest's images: a loader of the host's own with Keliver's limits; the app's own is shared only when Keliver.shareAppImageLoader says so.
+MV="$E5/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt"
+grep -q 'lineImageLoader(shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(PlatformContext.INSTANCE, besideAppLoader = beside) }$' "$MV" \
+  && grep -q '^  public var shareAppImageLoader: Boolean = false$' "$MV" && ! grep -q 'ImageLoader.Builder\|KtorNetworkFetcherFactory' "$MV" \
+  && ok "the guest's images load through the iOS host's own limited loader, or the app's when shareAppImageLoader is set" \
+  || bad "the image loader of an iOS host on 0.5.0: $(grep -n 'mageLoader' "$MV" | tr '\n' '|')"
+grep -q '^## Images' "$E5/EMBED.md" && grep -q 'shareAppImageLoader' "$E5/EMBED.md" && grep -q '^## Not covered here' "$E5/EMBED.md" && ! grep -q '@@' "$E5/EMBED.md" \
   && ok "its EMBED.md says what the app's image loader must do" || bad "EMBED.md of an iOS --embed host on 0.5.0 says nothing of images"
 # MS4-14b: the same Material 3 theme (system appearance; no dynamic colour on iOS: the iOS platform file answers null) and the
 # material3 dependency it compiles against.
@@ -1048,8 +1054,8 @@ CI_="$APPC/host-ios/src/iosMain/kotlin/com/example/demo/host"; CC="$APPC/host-io
 [ "$rc" = 0 ] && [ "$(grep -c "implementation 'keliver-app:app-components-host'" "$CB")" = 2 ] && [ "$(grep -c "implementation 'keliver-app:app-components-root-protocol'" "$CB")" = 1 ] \
   && grep -q "^includeBuild('..') {$" "$APPC/host-ios/settings.gradle" \
   && grep -q "substitute module('keliver-app:app-components-root-protocol') using project(':root-protocol-host')" "$APPC/host-ios/settings.gradle" \
-  && grep -q '^  return appRootWidgetSystem()$' "$CI_/KeliverLine.kt" && grep -q '^internal val LINE_HOST_PROTOCOL_FACTORY = DemoRootHostProtocol.Factory$' "$CI_/KeliverLine.kt" \
-  && grep -q '^internal fun appRootWidgetSystem(): DemoRootWidgetSystem<@Composable (Modifier) -> Unit> {$' "$CI_/AppComponentsGroup.kt" \
+  && grep -q '^  return appRootWidgetSystem(imageLoader)$' "$CI_/KeliverLine.kt" && grep -q '^internal val LINE_HOST_PROTOCOL_FACTORY = DemoRootHostProtocol.Factory$' "$CI_/KeliverLine.kt" \
+  && grep -q '^internal fun appRootWidgetSystem(imageLoader: ImageLoader?): DemoRootWidgetSystem<@Composable (Modifier) -> Unit> {$' "$CI_/AppComponentsGroup.kt" \
   && grep -q '^    DemoComponents = ComposeUiDemoComponentsWidgetFactory(),$' "$CI_/AppComponentsGroup.kt" \
   && grep -q '^      appComponentsLevels()$' "$CC/HostFeatures.kt" \
   && grep -q '^internal fun appComponentsLevels(): Set<String> = KeliverHostFeatures.compose(AppComponentsApi.KEY, AppComponentsApi.LEVEL)$' "$CC/AppComponentsLevel.kt" \

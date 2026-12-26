@@ -1344,16 +1344,12 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
   field on a host that renders only generated groups (design §33.1, "R1"; since MS4-32 slice 2 the 0.5 line's host is
   that host, `servesLegacySchema=false`, owner decision D1). **Still open:** the 0.4 line's legacy-only host still admits
   a guest built without the plugin ungated (it renders no generated group, so nothing is lost).
-- **The coil renderers use the process's Coil singleton (MS4-32 slice 2, library backlog).** The generated coil group's
-  `AsyncImage` renderers load through `SingletonImageLoader`, so the 0.5 host's `lineWidgetSystem` sets one for the
-  process. The standalone host does that with `setUnsafe` (it owns the process). An `--embed` host, on Android and iOS, never touches the
-  singleton (`OWNS_COIL_SINGLETON` is false; Coil's `setSafe` would still replace a factory set earlier and win over an
-  `Application`'s `SingletonImageLoader.Factory`), so the embedded guest's images load through the app's loader (its
-  interceptors, cache, authentication), or through Coil's default loader when the app sets none (the embed library ships
-  `coil-network-okhttp`, the iOS framework `coil-network-ktor3`). The iOS `--embed` host called `setUnsafe` until 2026-12-25,
-  which replaced the loader of a Compose Multiplatform app. What is left: the guest's images cannot have a loader of their own
-  there, so the app's must be able to load them ([`DEVICE_HOST.md`](DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app), "Images"). The
-  real fix, renderers that take the host's `ImageLoader`, is a library change and a backlog item.
+- **The coil renderers use the process's Coil singleton (MS4-32 slice 2): CLOSED 2026-12-27.** The generated coil group's
+  factory takes the host's `ImageLoader` (`ComposeUiKeliverComposeCoilWidgetFactory(imageLoader)`; without one, the singleton as
+  before). The 0.5 line's hosts pass `KeliverImage.guestImageLoader`, with limits on an image's download and pixels; an `--embed`
+  host never touches the singleton and shares the app's loader only when the app says so (`shareAppImageLoader`;
+  [`DEVICE_HOST.md`](DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app), "Images"). The 0.4 line is as it was: its host always had
+  a loader of its own, without the limits.
 - **Freeze (maintainer's ruling 2026-12-09):** a scaffolded 0.5 app with components, and any 0.5 guest with a generated group
   on its classpath, now writes `keliver.compose`. No publish-side refusal: 0.5 libraries are not on Maven Central before
   0.5.0 (the freeze), so such bundles come only from local-maven or snapshot builds; every channel that may hold one is reset
@@ -3991,6 +3987,13 @@ imports. Annotated text in the value: a debug host throws, a release host report
 **Was:** Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
+
+### U92. How deep a value may nest is bounded after the protocol library has read the message — OPEN, A LIMIT (recorded 2026-12-27)
+A host leaves out a value nested deeper than 100 arrays and objects (`WireDepth.MAX`) and reports it once. The check sits in the values' codecs, so the JSON library has read the whole message by then.
+That reading has the library's own bound: kotlinx.serialization 1.13.0, which the 0.5 line pins, reads 400 levels (`maxNestingDepth`) and refuses a deeper message as a whole, with an exception, so nothing of that message is drawn; a value of
+101 to about 400 levels is left out by itself. Text a host parses itself (recorded drawings, semantics, gestures, the frame cache's copy of them) is checked before it is parsed.
+A command's plain JSON arguments and a remote object's first value have no depth check. No screen written with Compose comes near the bound: nested composables do not nest values, only nested blocks of a drawing do, 3 levels each.
+**Not done, on purpose:** looking through the message's text before it is read would cost time for every message, so in every frame that changes something.
 
 ### U91. A `Slider` or `draggable` whose handler is slower than the finger falls further and further behind — OPEN (seen 2026-12-25 on an emulator with an artificial 300 ms per event; not measured at normal speed)
 Every move of the finger that changes the value is an event to the app, and the app handles every one of them, in order (design §26: "nothing is coalesced"). While the handler is quicker than the moves arrive, nothing shows. When it is

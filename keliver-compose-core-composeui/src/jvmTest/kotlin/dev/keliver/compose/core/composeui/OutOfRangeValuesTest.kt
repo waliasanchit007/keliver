@@ -20,13 +20,16 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VectorizedAnimationSpec
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.InfiniteRepeatableSpec
@@ -61,7 +64,10 @@ import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
 import dev.keliver.compose.foundation.lazy.grid.items
 import dev.keliver.compose.foundation.lazy.items
 import dev.keliver.compose.foundation.lazy.rememberLazyListState
+import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.PageSize
 import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
@@ -163,6 +169,32 @@ class OutOfRangeValuesTest {
       }
     },
     "a tab index past a row with a clickable Surface" to { PrimaryTabRow(selectedTabIndex = 5) { Surface(onClick = {}) { Text("a") } } },
+    "a grid of a huge number of cells" to {
+      LazyVerticalGrid(GridCells.Fixed(Int.MAX_VALUE), Modifier.size(100.dp)) { items(listOf(1, 2)) { Text("$it") } }
+    },
+    "a staggered grid of a huge number of lanes" to {
+      LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(Int.MAX_VALUE), Modifier.size(100.dp)) { items(2) { Text("$it") } }
+    },
+    "a grid of tiny cells" to {
+      LazyVerticalGrid(GridCells.Adaptive(1e-30f.dp), Modifier.size(100.dp)) { items(listOf(1, 2)) { Text("$it") } }
+    },
+    "a grid of tiny fixed cells" to {
+      LazyVerticalGrid(GridCells.FixedSize(1e-30f.dp), Modifier.size(100.dp)) { items(listOf(1, 2)) { Text("$it") } }
+    },
+    "huge steps" to { Slider(value = 0.5f, onValueChange = {}, steps = Int.MAX_VALUE) },
+    "huge steps of a range slider" to { RangeSlider(value = 0.2f..0.8f, onValueChange = {}, steps = Int.MAX_VALUE - 2) },
+    "huge minLines" to { Text("a", minLines = Int.MAX_VALUE) },
+    "a flow row of a huge count" to { FlowRow(maxItemsInEachRow = Int.MAX_VALUE, maxLines = Int.MAX_VALUE) { Text("a") } },
+    "a pager of a huge count" to { HorizontalPager(rememberPagerState { Int.MAX_VALUE }, Modifier.size(40.dp)) { Text("a") } },
+    "a pager at its huge end" to {
+      HorizontalPager(rememberPagerState(initialPage = Int.MAX_VALUE) { Int.MAX_VALUE }, Modifier.size(40.dp)) { Text("a") }
+    },
+    "a pager of pages of no size" to {
+      HorizontalPager(rememberPagerState { Int.MAX_VALUE }, Modifier.size(40.dp), pageSize = PageSize.Fixed(0.dp)) { Text("a") }
+    },
+    "a pager of pages of a negative size" to {
+      HorizontalPager(rememberPagerState { Int.MAX_VALUE }, Modifier.size(40.dp), pageSize = PageSize.Fixed((-4).dp)) { Text("a") }
+    },
     "duplicate lazy keys" to { LazyColumn { items(listOf(1, 1, 2), key = { it }) { Text("$it") } } },
     "duplicate lazy grid keys" to {
       LazyVerticalGrid(GridCells.Fixed(2), Modifier.size(100.dp)) { items(listOf(1, 1, 2), key = { it }) { Text("$it") } }
@@ -326,6 +358,38 @@ class OutOfRangeValuesTest {
       } catch (e: Throwable) {
         thrown += "$name: ${e::class.simpleName}: ${e.message?.take(100)}"
       }
+    }
+    assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
+  }
+
+  /** The smallest cell is still a pixel on a screen of low density (0.75 is Android's `ldpi`). */
+  @Test fun aGridOfTinyCellsIsDrawnAtALowDensity() {
+    val thrown = mutableListOf<String>()
+    val sink = GeneratedMismatches.sink
+    GeneratedMismatches.sink = {}
+    try {
+      for ((name, content) in cases.filter { "tiny" in it.first }) {
+        try {
+          runComposeUiTest {
+            val host = guestOnHost { content() }
+            try {
+              setContent {
+                CompositionLocalProvider(LocalDensity provides Density(0.75f)) { MaterialTheme { host.root.Render(null) } }
+              }
+              waitForIdle()
+              host.pump()
+              waitForIdle()
+            } finally {
+              host.close()
+            }
+          }
+        } catch (e: Throwable) {
+          thrown += "$name: ${e::class.simpleName}: ${e.message?.take(100)}"
+        }
+      }
+    } finally {
+      GeneratedMismatches.sink = sink
+      GeneratedMismatches.reset()
     }
     assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
   }

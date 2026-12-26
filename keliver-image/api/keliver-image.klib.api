@@ -6,10 +6,27 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-image>
+final class dev.keliver.image/KeliverImageLimits { // dev.keliver.image/KeliverImageLimits|null[0]
+    constructor <init>(kotlin/Long = ..., kotlin/Long = ...) // dev.keliver.image/KeliverImageLimits.<init>|<init>(kotlin.Long;kotlin.Long){}[0]
+
+    final val maxDownloadBytes // dev.keliver.image/KeliverImageLimits.maxDownloadBytes|{}maxDownloadBytes[0]
+        final fun <get-maxDownloadBytes>(): kotlin/Long // dev.keliver.image/KeliverImageLimits.maxDownloadBytes.<get-maxDownloadBytes>|<get-maxDownloadBytes>(){}[0]
+    final val maxSourcePixels // dev.keliver.image/KeliverImageLimits.maxSourcePixels|{}maxSourcePixels[0]
+        final fun <get-maxSourcePixels>(): kotlin/Long // dev.keliver.image/KeliverImageLimits.maxSourcePixels.<get-maxSourcePixels>|<get-maxSourcePixels>(){}[0]
+
+    final object Companion { // dev.keliver.image/KeliverImageLimits.Companion|null[0]
+        final const val DEFAULT_MAX_DOWNLOAD_BYTES // dev.keliver.image/KeliverImageLimits.Companion.DEFAULT_MAX_DOWNLOAD_BYTES|{}DEFAULT_MAX_DOWNLOAD_BYTES[0]
+            final fun <get-DEFAULT_MAX_DOWNLOAD_BYTES>(): kotlin/Long // dev.keliver.image/KeliverImageLimits.Companion.DEFAULT_MAX_DOWNLOAD_BYTES.<get-DEFAULT_MAX_DOWNLOAD_BYTES>|<get-DEFAULT_MAX_DOWNLOAD_BYTES>(){}[0]
+    }
+}
+
 final object dev.keliver.image/KeliverImage { // dev.keliver.image/KeliverImage|null[0]
+    final fun guestImageLoader(coil3/PlatformContext, kotlin/Boolean = ..., dev.keliver.image/KeliverImageLimits = ..., kotlin/Function1<coil3/ImageLoader.Builder, kotlin/Unit> = ...): coil3/ImageLoader // dev.keliver.image/KeliverImage.guestImageLoader|guestImageLoader(coil3.PlatformContext;kotlin.Boolean;dev.keliver.image.KeliverImageLimits;kotlin.Function1<coil3.ImageLoader.Builder,kotlin.Unit>){}[0]
     final fun installSingleton(kotlin/Boolean, kotlin/Function1<coil3/ComponentRegistry.Builder, kotlin/Unit>?, kotlin/Function1<coil3/ImageLoader.Builder, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.image/KeliverImage.installSingleton|installSingleton(kotlin.Boolean;kotlin.Function1<coil3.ComponentRegistry.Builder,kotlin.Unit>?;kotlin.Function1<coil3.ImageLoader.Builder,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 }
 
 final val dev.keliver.image/dev_keliver_image_KeliverImage$stableprop // dev.keliver.image/dev_keliver_image_KeliverImage$stableprop|#static{}dev_keliver_image_KeliverImage$stableprop[0]
+final val dev.keliver.image/dev_keliver_image_KeliverImageLimits$stableprop // dev.keliver.image/dev_keliver_image_KeliverImageLimits$stableprop|#static{}dev_keliver_image_KeliverImageLimits$stableprop[0]
 
 final fun dev.keliver.image/dev_keliver_image_KeliverImage$stableprop_getter(): kotlin/Int // dev.keliver.image/dev_keliver_image_KeliverImage$stableprop_getter|dev_keliver_image_KeliverImage$stableprop_getter(){}[0]
+final fun dev.keliver.image/dev_keliver_image_KeliverImageLimits$stableprop_getter(): kotlin/Int // dev.keliver.image/dev_keliver_image_KeliverImageLimits$stableprop_getter|dev_keliver_image_KeliverImageLimits$stableprop_getter(){}[0]

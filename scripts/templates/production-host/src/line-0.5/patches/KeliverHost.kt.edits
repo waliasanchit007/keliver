@@ -9,6 +9,45 @@ The blocks that name storage and HostHttp are the 0.5 line's services: storage b
 @file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.treehouse.KeliverFrameFoldApi::class)
 @@@END
 
+The guest's images: a loader of the host's own with Keliver's limits, or the app's (KeliverLine.kt, lineImageLoader).
+
+@@@FIND
+  val minSequence: Long = 0,
+@@@WITH
+  val minSequence: Long = 0,
+  /**
+   * An `--embed` host only: true loads the guests' images through your app's own Coil loader (its
+   * `SingletonImageLoader`), with its cache, interceptors and cookies. Keliver's limits on an image's
+   * download and size do not hold there, and an interceptor that adds login headers must look at the
+   * request's host first: the addresses come from the guest's data. False, the default: a loader of
+   * the host's own, which sends nothing of your app's. A standalone host has only its own.
+   */
+  val shareAppImageLoader: Boolean = false,
+@@@END
+
+@@@FIND
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+@@@WITH
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      /** Guests' images through your app's Coil loader (KeliverConfig.shareAppImageLoader). */
+      shareAppImageLoader: Boolean = false,
+@@@END
+
+@@@FIND
+      minSequence = minSequence,
+@@@WITH
+      minSequence = minSequence,
+      shareAppImageLoader = shareAppImageLoader,
+@@@END
+
+@@@FIND
+  internal val imageLoader: ImageLoader by lazy { ImageLoader.Builder(this.context).build() }
+@@@WITH
+  internal val imageLoader: ImageLoader? by lazy {
+    lineImageLoader(config.shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(this.context, besideAppLoader = beside) }
+  }
+@@@END
+
 @@@FIND
   private val sqlHost by lazy { AndroidSqlHost(this.context) }
 @@@WITH
