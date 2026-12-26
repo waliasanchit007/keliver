@@ -27,13 +27,13 @@ import kotlinx.coroutines.test.runTest
 
 class FirstGcTest {
   @Test
-  fun anAppStartDoesNotCollectBefore16MiB() = runTest {
+  fun anAppStartDoesNotCollectBefore32MiB() = runTest {
     val zipline = Zipline.create(StandardTestDispatcher(testScheduler))
     try {
       var seen: Long? = null
       created(zipline) { seen = it.quickJs.gcThreshold }
-      assertEquals(16L * 1024 * 1024, seen)
-      assertEquals(16L * 1024 * 1024, zipline.quickJs.gcThreshold)
+      assertEquals(32L * 1024 * 1024, seen)
+      assertEquals(32L * 1024 * 1024, zipline.quickJs.gcThreshold)
     } finally {
       zipline.close()
     }

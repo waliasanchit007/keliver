@@ -194,9 +194,34 @@ Why QuickJS does not suffer here (verified in its source; see the engine section
 - After each collection the threshold re-bases to 1.5× the live heap, so 256 KiB applies only to
   the first collection.
 
-A host can set the threshold on both platforms today, from Keliver's `EventListener.ziplineCreated`
+A host can set the threshold on both platforms, from Keliver's `EventListener.ziplineCreated`
 (`zipline.quickJs.gcThreshold`, `@EngineApi`), before any code loads. For navigation there is
-nothing to gain. Cold start was not measured.
+nothing to gain. A cold start gains: see the next part.
+
+### The first collection waits for 32 MiB (0.5.0, 2026-12-26)
+
+During an app start the heap only grows: code, then the first screen, about 10 MiB in use in the end. With a first threshold of
+256 KiB and the next at 1.5 times the heap, QuickJS goes over all of it some nine times on the way (counted from that rule), and finds
+next to nothing to free. The three-way sample's cold starts on the A12 (`x=prestart,prefetch`, the threshold set by the sample's own
+`gc<MiB>` switch, on 0.5.0's `main` with the first change of "The first screen's one-time work"; three interleaved rounds of 7 launches
+each, medians of the 21):
+
+| ms | 256 KiB (QuickJS's) | 16 MiB | 64 MiB | never |
+|---|---|---|---|---|
+| the code's modules load | 490 | 392 | 393 | 390 |
+| the list composes | 569 | 502 | 505 | 505 |
+| launch to the first frame with data drawn | 1,740 | 1,594 | 1,602 | 1,602 |
+
+Any later threshold gives the same start, so the host library now sets one before an app's own `ziplineCreated` runs
+(`FIRST_GC_BYTES` in `RealEventPublisher.kt`); an app that sets another value there keeps it. After the first collection QuickJS's own
+rule applies as before.
+
+The value is a trade between memory and the first pause (one collection takes about 130 ms on that phone). At 16 MiB it came within 40
+pairs of open and back, on a tap (one open took 291 ms; the median is 159), and a larger app would reach it during its start.
+
+Memory over the same 40 pairs (`qjsUsed`, in use): with QuickJS's own threshold 9.8 → 12.8 MiB, its next collection still to come; at
+16 MiB 10.0 → 12.0, then 9.9 after the collection. So garbage grows by less than 0.1 MiB for each pair, and the first pause at 32 MiB
+comes after a few hundred.
 
 ## The suspects, measured
 
