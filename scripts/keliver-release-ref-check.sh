@@ -5,8 +5,8 @@
 # keliver-release-ref-check.sh packages <tag, branch or commit>
 #
 # What the publishing workflows ask before they build anything. Run in a full clone
-# (fetch-depth 0), so origin/main and the tags are there. Prints `sha=` and `version=` (also to
-# $GITHUB_OUTPUT), and every later job checks out that sha, so a ref moved during the run is
+# (fetch-depth 0), so origin/main and the tags are there. Prints `sha=`, `version=` and `tag=`
+# (also to $GITHUB_OUTPUT), and every later job checks out that sha, so a ref moved during the run is
 # never built.
 #   both:     the commit is on origin/main; a v<...> tag names the KELIVER_VERSION of its commit.
 #   central:  the ref is the tag v<KELIVER_VERSION>, the version is typed out, and it is not a
@@ -55,4 +55,5 @@ elif [[ "$tag" == v* && "${tag#v}" != "$version" ]]; then
   refuse "tag $tag does not match KELIVER_VERSION $version. Bump the constant before tagging."
 fi
 
-printf 'sha=%s\nversion=%s\n' "$sha" "$version" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+# tag= is the bare name (empty for a branch or commit), whatever form the ref was given in.
+printf 'sha=%s\nversion=%s\ntag=%s\n' "$sha" "$version" "$tag" | tee -a "${GITHUB_OUTPUT:-/dev/null}"

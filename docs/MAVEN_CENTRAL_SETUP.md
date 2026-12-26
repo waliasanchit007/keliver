@@ -94,8 +94,9 @@ gpg --export-secret-keys --armor XXXXXXXXXXXXXXXX > keliver-signing.key
 
 ## Step 3 — Configure GitHub repo secrets
 
-In `https://github.com/waliasanchit007/keliver/settings/secrets/actions`,
-add these four:
+Add these four as **environment secrets** of the `maven-central` environment,
+not as repository secrets ([The `maven-central` environment](#the-maven-central-environment-the-owner-once)
+below):
 
 | Secret name | Value |
 |---|---|
@@ -174,12 +175,22 @@ A `v*` tag also fires `publish.yml` (GitHub Packages). It refuses a commit
 that is not on `main`, and publishes only after the release preflight has
 passed on that commit in the same run.
 
+**The limit of that check:** a tag push runs the `publish.yml` of the tagged
+commit, so the check applies only to commits that carry this version of the
+file. For any other commit, the tag rule below is the only control, and GitHub
+Packages has no person's step after the tag.
+
 ## The `maven-central` environment (the owner, once)
 
 The upload jobs of `publish-maven-central.yml` and `zipline-fork.yml` run in a
 GitHub environment named `maven-central`. They keep working while the four
 secrets are repository-wide, but until the steps below are done nobody is
-asked to approve anything, and other workflows can still read the secrets.
+asked to approve anything. Until the repository secrets are deleted (step 5),
+every workflow file in the repository can read them, including older versions
+on other branches and tags, and the older Maven Central workflow releases what
+it uploads without review.
+
+All the steps are required before the 0.5.0 tag.
 
 1. On GitHub: the repository → **Settings** → **Environments** →
    **New environment**, name it `maven-central` (if a run has already created
@@ -197,9 +208,14 @@ asked to approve anything, and other workflows can still read the secrets.
    secrets**: delete the same four. Until this step, the environment protects
    nothing.
 
-Also worth doing: **Settings** → **Rules** → **Rulesets** → **New tag
-ruleset**, target the tags `v*`, `portal-tools-v*` and `zipline-fork-v*`, and
-restrict creating, updating and deleting them to yourself.
+6. **Only you may create release tags.** **Settings** → **Rules** →
+   **Rulesets** → **New ruleset** → **New tag ruleset**. Set it to **Active**,
+   target the tags `v*`, `portal-tools-v*` and `zipline-fork-v*`, tick
+   **Restrict creations**, **Restrict updates** and **Restrict deletions**, and
+   put only yourself (the **Repository admin** role) on the bypass list.
+7. **Private vulnerability reporting.** It is off. **Settings** → **Advanced
+   Security** (or **Code security**) → **Private vulnerability reporting** →
+   **Enable**. [`SECURITY.md`](../SECURITY.md) sends reporters there.
 
 ## Step 5 — Update USAGE.md adoption instructions
 

@@ -47,6 +47,12 @@ expect_refusal() {
 
 expect_ok "central: the release tag on main" central v1.1.0 1.1.0
 expect_ok "central: an older release tag on main" central v1.0.0 1.0.0
+# The artifact names are made from `tag=`, which cannot hold a slash.
+if out="$(bash "$CHECK" central refs/tags/v1.1.0 1.1.0 2>&1)" && grep -qx 'tag=v1.1.0' <<< "$out"; then
+  echo "ok: central: a full ref gives the bare tag"
+else
+  echo "FAIL: central: a full ref gives the bare tag: $out"; failed=1
+fi
 expect_refusal "central: a tag off main" "is not on main" central v2.0.0 2.0.0
 expect_refusal "central: the version not typed" "confirm_version" central v1.1.0 ""
 expect_refusal "central: another version typed" "confirm_version" central v1.1.0 1.0.0

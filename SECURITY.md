@@ -2,11 +2,15 @@
 
 ## Reporting a weakness
 
-Please report it **in private**, not in an issue or a pull request: on this
-repository's **Security** tab, choose **Report a vulnerability** (GitHub's
-private vulnerability reporting).
+Please report it **in private**, with GitHub's private report form:
+[Report a vulnerability](https://github.com/waliasanchit007/keliver/security/advisories/new)
+(also on this repository's **Security** tab).
 
-Say which part and version it affects, what it allows, and how to reproduce it.
+If the form is not offered, open an issue that only asks for a private contact,
+**without any details** of the weakness. Do not put details in an issue or a
+pull request.
+
+In the private report, say which part and version it affects, what it allows, and how to reproduce it.
 
 ## Which versions get fixes
 

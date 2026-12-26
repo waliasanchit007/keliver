@@ -38,7 +38,7 @@ for f in "${workflows[@]}" ${actions[@]+"${actions[@]}"}; do
     refuse "$f:$line: caller text pasted into a command; pass it through env:"
   done < <(awk '
     function caller(s) {
-      return s ~ /\$\{\{[^}]*(inputs\.|github\.head_ref|github\.event\.pull_request\.(title|body|head\.(ref|label))|github\.event\.head_commit)/
+      return s ~ /\$\{\{[^}]*(inputs(\.|\[)|github\.(head_ref|base_ref|ref_name|ref)([^A-Za-z0-9_]|$)|github\.event\.pull_request\.(title|body|head\.(ref|label))|github\.event\.head_commit)/
     }
     {
       match($0, /^[ ]*/); indent = RLENGTH

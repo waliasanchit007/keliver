@@ -70,6 +70,10 @@ good; edit '/^permissions:/,/contents: read/d' $W; expect_refusal "no permission
 good; edit 's/echo done/echo ${{ inputs.ref }}/' $W; expect_refusal "an input in a run block" "caller text"
 good; edit 's/run: test -n "\$K"/run: echo ${{ github.head_ref }}/' $W; expect_refusal "a branch name in a one-line run" "caller text"
 good; edit 's/run: test -n "\$K"/script: echo ${{ github.event.inputs.x }}/' $W; expect_refusal "an input in a script" "caller text"
+for c in github.ref_name github.ref github.base_ref "inputs['x']"; do
+  good; edit "s/echo done/echo \${{ ${c/\[/\\[} }}/" $W; expect_refusal "$c in a run block" "caller text"
+done
+good; edit 's/echo done/echo ${{ github.ref_type }}/' $W; expect_ok "a ref type in a run block"
 good; edit '/environment: maven-central/d' $W; expect_refusal "secrets outside the environment" "outside the maven-central environment"
 good; edit '/distributionSha256Sum/d' sample/wrapper.properties; expect_refusal "a wrapper without a sum" "no distributionSha256Sum"
 good; edit "s/=$sum/=$(printf 'b%.0s' $(seq 64))/" sample/wrapper.properties; expect_refusal "two sums for one distribution" "another wrapper"

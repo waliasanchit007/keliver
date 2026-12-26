@@ -58,7 +58,9 @@ jobs:
     name: Build and test the commit
     needs: guard
     runs-on: ${{ vars.CI_RUNNER || 'macos-latest' }}
-    timeout-minutes: 120
+    # The same ceiling and reason as the preflight in publish-maven-central.yml: the whole
+    # graph, one after another on one Mac, not timed at today's size.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
