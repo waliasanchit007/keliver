@@ -2324,9 +2324,16 @@ interceptor's header and no cookie of your app's. An embedded host never replace
 process to itself and makes its loader the singleton too.
 
 - **Limits.** An image that brings more than 20 MiB (counted as it arrives), or whose header names more pixels than the platform's bound, is not loaded:
-  the guest gets an ordinary image error (`onError`, the error painter) and the log says so once. The bound is 128 million pixels on Android, whose decoder
+  the guest gets an ordinary image error (`onError`, the error painter) and the log says so once. The bound is 210 million pixels on Android, whose decoder
   reads the image at about the size asked for, and 50 million on iOS, where Coil unpacks the whole image first (4 bytes a pixel) and then scales it.
+  So a 200-megapixel photo (16,320 x 12,240) loads on Android; on iOS a 48-megapixel one (8,064 x 6,048) loads and one of 108 or 200 megapixels does
+  not, so serve a smaller copy of such photos. Each must be within 20 MiB too.
   A format the platform's decoder cannot read the size of (an SVG with `coil-svg`) has only the download limit.
+  An image that was cut off while it arrived is not downloaded again until the app starts again: the last 200 such addresses are remembered (in memory
+  only), and each gets the same image error at once. One whose server says its length first is asked for each time, and nothing of it is read.
+  The download limit is on what comes from the network: a file that a standalone host's 0.4 version left in Coil's cache on the device is not
+  checked for its bytes after the update, only for its pixels.
+  On iOS the host reads an image's whole file (at most the 20 MiB) into memory for a moment to learn its size, for every image it decodes.
 - **Memory and disk beside your app's loader.** The two loaders share nothing, so an embedded host's is kept smaller than Coil's default: a memory cache of
   10% of what Coil counts with instead of 20% on Android (of the app's heap) and 15% on iOS (51 MB instead of 77 MB, of the 512 MB Coil counts with there),
   and at most 64 MiB on disk, in a directory of its own (`keliver_image_cache`). A standalone host's has Coil's defaults.

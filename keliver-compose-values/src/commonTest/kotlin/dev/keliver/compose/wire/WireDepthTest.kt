@@ -24,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -71,13 +72,23 @@ class WireDepthTest {
     }
   }
 
+  /** Json reads the whole text before a codec sees its value, and refuses a deeper one than its own bound (docs/KNOWN_BUGS.md, U92). */
+  @Test fun aTextDeeperThanJsonsOwnBoundIsRefusedByJson() {
+    for (levels in listOf(401, 100_000)) {
+      assertFailsWith<SerializationException> { Json.decodeFromString(PageSizeCodec, arrays(levels)) }
+    }
+  }
+
+  /** From text, as a value arrives: deeper than a value may be, and within what Json reads. */
   @Test fun aCodecGivesItsDefaultAndReportsItOnce() {
     val reported = mutableListOf<String>()
     val before = WireMismatches.sink
     WireMismatches.reset()
     WireMismatches.sink = { reported += it }
     try {
-      repeat(2) { assertEquals(PageSize.Fill, Json.decodeFromJsonElement(PageSizeCodec, nested(100_000))) }
+      for (levels in listOf(WireDepth.MAX + 1, 300)) {
+        assertEquals(PageSize.Fill, Json.decodeFromString(PageSizeCodec, arrays(levels)))
+      }
     } finally {
       WireMismatches.sink = before
       WireMismatches.reset()

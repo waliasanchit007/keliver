@@ -22,8 +22,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * How deep a value of the wire may be nested. Reading, comparing and replaying one take a call for each level, and a stack that is used
- * up cannot be caught on every platform, so a host looks at the depth first and leaves out what is deeper.
+ * How deep a value of the wire may be nested. Decoding, comparing and replaying one take a call for each level, and a stack that is used
+ * up cannot be caught on every platform, so a host looks at the depth before it does any of them, and leaves out what is deeper.
+ *
+ * A value in a message is looked at when the JSON library has read the message ([JsonCodec]): that reading has the library's own bound,
+ * `maxNestingDepth` (400), above which it refuses the whole message (docs/KNOWN_BUGS.md, U92). A text the host parses by itself is looked
+ * at before it is parsed ([parse], [parseCommands]).
  */
 @KeliverGeneratedApi
 public object WireDepth {
@@ -88,7 +92,7 @@ public object WireDepth {
         ',' -> if (depth == 1) endCommand(i)
       }
     }
-    // The end of a deep command is missing: the text is not JSON, and must not reach the parser, which takes a call for each array.
+    // The end of a deep command is missing: the text is not JSON, so it is not handed to the parser.
     require(deepest <= MAX) { "nested deeper than $MAX levels, with no end" }
     if (tooDeep == 0) return Json.parseToJsonElement(text)
     leftOut()
