@@ -75,6 +75,8 @@ sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else sha
 . "$HERE/anr-dump.sh"  # anr_dump: a uiautomator dump that taps "Wait" on the system's ANR dialog (W2, W3)
 # shellcheck source=emulator-health.sh
 . "$HERE/emulator-health.sh"  # emulator_ready, stop_if_hung: a hung emulator is restarted once, then ends the run
+# shellcheck source=launch-wait.sh
+. "$HERE/launch-wait.sh"  # relay_warm, before the production host's first launch
 : > "$EV/device.results"
 # The route prepare.sh took (its route.txt), named in these results too.
 [ -f "$EV/route.txt" ] && echo "ROUTE $(cat "$EV/route.txt")" >> "$EV/device.results"
@@ -331,6 +333,8 @@ relay_server_log "$EV/relay-A-1.log"
 # first launch; if it cannot, start the emulator again once, and stop the run if that did not
 # help (emulator-health.sh). No check's meaning or threshold changes.
 emulator_ready "$RELAY_PORT" /devstate
+# The relay itself must answer its index quickly too (launch-wait.sh, relay_warm).
+relay_warm "http://localhost:$RELAY_PORT/bundles/index.json" | tee "$EV/relay-first-index.txt"
 launch prod "$EV/logcat-prod-v1.txt"
 adb -s "$SERIAL" shell pm list packages | tr -d '\r' | grep -qx "package:$PROD_ID" \
   && ok "P1: the production host is its own app ($PROD_ID), not the generic development host" \
