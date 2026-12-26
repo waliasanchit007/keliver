@@ -1,0 +1,110 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import com.sun.net.httpserver.HttpServer
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.URI
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** What a request may name and how much it may send (RelayRequests.kt). */
+class RelayRequestsTest {
+  private val relaySources = File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.toList()
+
+  @Test
+  fun everyRequestBodyIsReadWithALimit() {
+    val unbounded = relaySources.filter { "requestBody.readBytes()" in it.readText() || "requestBody.readAllBytes()" in it.readText() }
+    assertEquals(emptyList(), unbounded.map { it.name })
+  }
+
+  @Test
+  fun everyProjectARequestNamesPassesTheProjectCheck() {
+    val unchecked = relaySources.flatMap { f ->
+      Regex("""safe\((q|query\(ex\))\["project"].*""").findAll(f.readText()).map { "${f.name}: ${it.value}" }.toList()
+    }
+    assertEquals(emptyList(), unchecked)
+  }
+
+  @Test
+  fun aNameThatIsNotAProjectIsRefusedWithTheReason() {
+    for (name in listOf(".", "..", "keys", "KEYS", "bundles", "kotlin", "reports", PublishLogs.DIR)) {
+      val refused = assertFailsWith<RefusedRequest>(name) { projectName(name) }
+      assertEquals(400, refused.code, name)
+      assertTrue("'$name' cannot be a project name" in refused.message.orEmpty(), refused.message)
+    }
+    assertEquals("default", projectName("default"))
+    assertEquals("my.app-2", projectName("my.app-2"))
+    assertEquals("a_b", projectName("a/b"))
+    assertEquals("keys2", projectName("keys2"))
+  }
+
+  @Test
+  fun aFileOutsideTheDirectoryIsNotFound() {
+    val root = Files.createTempDirectory("inside").toFile()
+    try {
+      val dir = File(root, "bundles")
+      File(dir, "v1").mkdirs()
+      val own = File(dir, "v1/a.json").apply { writeText("a") }
+      File(root, "bundles-old").mkdirs()
+      File(root, "bundles-old/a.json").writeText("b")
+      File(root, "keys").writeText("c")
+      assertEquals(own.canonicalFile, fileInside(dir, "v1/a.json")?.canonicalFile)
+      for (path in listOf("../bundles-old/a.json", "../keys", "v1/../../bundles-old/a.json", "v1", "", "none")) {
+        assertNull(fileInside(dir, path), path)
+      }
+    } finally {
+      root.deleteRecursively()
+    }
+  }
+
+  @Test
+  fun aRefusalIsAnsweredWithItsCodeAndReason() {
+    val server = HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0)
+    server.createContext("/x") { ex ->
+      handle(ex) {
+        projectName(query(ex)["project"] ?: "default")
+        val bytes = readBoundedBody(ex, 10).encodeToByteArray()
+        ex.sendResponseHeaders(200, bytes.size.toLong())
+        ex.responseBody.use { it.write(bytes) }
+      }
+    }
+    server.start()
+    try {
+      fun post(query: String, body: String): Pair<Int, String> {
+        val c = URI("http://127.0.0.1:${server.address.port}/x$query").toURL().openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.outputStream.use { it.write(body.encodeToByteArray()) }
+        val code = c.responseCode
+        return code to (if (code < 400) c.inputStream else c.errorStream).use { it.readBytes().decodeToString() }
+      }
+      assertEquals(200 to "0123456789", post("", "0123456789"))
+      val (tooLong, why) = post("", "0123456789a")
+      assertEquals(413, tooLong)
+      assertTrue("exceeds 10 bytes" in why, why)
+      val (reserved, reason) = post("?project=..", "a")
+      assertEquals(400, reserved)
+      assertTrue("cannot be a project name" in reason, reason)
+    } finally {
+      server.stop(0)
+    }
+  }
+}

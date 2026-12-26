@@ -120,7 +120,7 @@ class ScreenStatesIndex(
             return@wrap
           }
           val q = query(ex)
-          val project = safe(q["project"] ?: "default")
+          val project = projectName(q["project"] ?: "default")
           val dir = screens.dir(project)
           val screen = q["screen"]?.let(::safe)
           when {
