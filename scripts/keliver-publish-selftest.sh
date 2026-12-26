@@ -13,7 +13,8 @@
 # not this checkout's scripts.
 #
 # The bundles are signed here with a throwaway Ed25519 key that exists only in
-# the JVM that signs them; only its PUBLIC half is written to disk. Every store
+# the JVM that signs them; only its PUBLIC half is written to disk (--sign's own
+# throwaway key, step 11, is a file in <work-dir>). Every store
 # lookup runs with user.home inside <work-dir>, behind the repository's
 # isolation guard. Nothing outside <work-dir> is written.
 set -uo pipefail
@@ -401,6 +402,24 @@ for o in $("$RELAY_HOME/bin/keliver-publish-jvm" --help 2>/dev/null | grep -oE -
   n=$((n+1)); "$PUBLISH" "$APP" "$o" 2>&1 | grep "keliver-publish: unknown option" > /dev/null && unknown="$unknown $o"
 done
 [ "$n" -ge 15 ] && [ -z "$unknown" ] && ok "the wrapper knows all $n options of the JVM entry point" || bad "the wrapper does not know:$unknown (of $n options)"
+
+# 11. --skip-build --sign (docs/KEY_ROTATION.md, "Signing outside the build"): an unsigned output, a site
+# and a throwaway key of its own. No build runs, and the output stays as the build left it.
+KEYS="$WORK/sign-key"; SIGNED="$WORK/signed-site"
+rm -rf "$KEYS" "$SIGNED" "$APP/build/zipline/Development"
+cp -R "$WORK/fx/unsigned" "$APP/build/zipline/Development"
+"$PUBLISH" --new-signing-key "$KEYS" > "$WORK/k.log" 2>&1
+grep -q -- "--production-key $KEYS/ed25519.pub" "$WORK/k.log" && ok "--new-signing-key names the scaffolders' --production-key" || { bad "--new-signing-key"; cat "$WORK/k.log"; }
+BEFORE="$(snapshot "$APP/build")"; : > "$APP/gradlew.calls"
+"$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --public-key-file "$KEYS/ed25519.pub" > "$WORK/s0.log" 2>&1; rc=$?
+[ "$rc" = 2 ] && grep -q KELIVER_SIGNING_KEY_FILE "$WORK/s0.log" && [ ! -e "$SIGNED" ] && ok "--sign without a signing key file: exit 2" || bad "--sign without a key: exit $rc"
+KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --public-key-file "$WORK/fx/one.pub" > "$WORK/s1.log" 2>&1; rc=$?
+[ "$rc" = 4 ] && grep -q "not in the public key file" "$WORK/s1.log" && [ ! -e "$SIGNED" ] && ok "--sign with a key the hosts do not trust: refused (exit 4)" || { bad "--sign with another key: exit $rc"; cat "$WORK/s1.log"; }
+KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --public-key-file "$KEYS/ed25519.pub" > "$WORK/s2.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ -f "$SIGNED/bundles/v1/manifest.zipline.json" ] && grep -q "$(sha256 "$APP/build/zipline/Development/manifest.zipline.json" | cut -d' ' -f1)" "$WORK/s2.log" \
+  && [ ! -s "$APP/gradlew.calls" ] && [ "$(snapshot "$APP/build")" = "$BEFORE" ] \
+  && ok "--skip-build --sign: signed and published, no build ran, the output unchanged" || { bad "--sign: exit $rc"; cat "$WORK/s2.log"; }
+if grep -qF -f "$KEYS/ed25519.priv" "$WORK/k.log" "$WORK/s1.log" "$WORK/s2.log"; then bad "the private key was printed"; else ok "the private key is in no output"; fi
 
 echo "keliver-publish self-test: passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

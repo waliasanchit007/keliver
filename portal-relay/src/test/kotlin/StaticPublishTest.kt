@@ -423,7 +423,7 @@ class StaticPublishTest {
         listOf(appDir.path, "--out", site.path) + extra,
         app.publicHex,
         { _, _, _ -> error("re-signed") },
-        { _, _, _ -> error("built") },
+        build = { _, _, _ -> error("built") },
       )
       assertEquals(4, code, extra.toString())
     }
@@ -734,7 +734,7 @@ class StaticPublishTest {
     val noBuild: (File, String, Long) -> Int = { _, _, _ -> error("built") }
     val noResign: (File, File, Long) -> Int = { _, _, _ -> error("re-signed") }
     fun run(vararg a: String, resign: (File, File, Long) -> Int = noResign) =
-      KeliverPublish.run(listOf(appDir.path, "--out", site.path) + a, app.publicHex, resign, noBuild)
+      KeliverPublish.run(listOf(appDir.path, "--out", site.path) + a, app.publicHex, resign, build = noBuild)
     // Usage.
     for (bad in listOf(
       listOf("--republish"),
@@ -845,7 +845,7 @@ class StaticPublishTest {
       listOf(appDir.path, "--out", site.path) + a,
       app.publicHex,
       { _, _, _ -> error("re-signed") },
-      { _, _, _ -> error("built") },
+      build = { _, _, _ -> error("built") },
     )
     for (bad in listOf(
       listOf("--promote", "2"),
@@ -987,7 +987,7 @@ class StaticPublishTest {
       listOf(appDir.path, "--out", site.path) + a,
       key,
       { _, _, _ -> error("re-signed") },
-      { _, _, _ -> error("built") },
+      build = { _, _, _ -> error("built") },
     )
     for (bad in listOf(
       listOf("--rollout", "101"), listOf("--rollout", "x"), listOf("--min-host-version", "-1"),
@@ -1068,7 +1068,7 @@ class StaticPublishTest {
       listOf(appDir.path, "--out", site.path) + a,
       null,
       { _, _, _ -> error("re-signed") },
-      { _, _, _ -> error("built") },
+      build = { _, _, _ -> error("built") },
     )
     for (bad in listOf(
       listOf("--set-start-policy"),

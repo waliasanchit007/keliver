@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import java.io.File
+import java.nio.file.Files
 import kotlin.system.exitProcess
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -37,6 +38,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * wrapper starts this; it supplies the public key from the app's store when
  * none is given. Only the PUBLIC key is read here. The compile task signs, with
  * the key its signing block finds (KELIVER_SIGNING_KEY_FILE in CI).
+ *
+ * `--skip-build --sign` is the one that reads the private key here (KELIVER_SIGNING_KEY_FILE): it
+ * signs a copy of the UNSIGNED output a build without the key left, then publishes it. So the job
+ * with the key runs neither Gradle nor the app's code (ManifestSigning.kt; docs/KEY_ROTATION.md,
+ * "Signing outside the build").
  *
  * `--republish <version>` is a rollback (W4.3): hosts refuse a sequence below
  * the highest they have run, so older code goes out again as a NEW sequence.
@@ -90,14 +96,14 @@ import kotlinx.serialization.json.JsonPrimitive
 object KeliverPublish {
   private const val USAGE =
     "usage: keliver-publish [app-dir] --out <dir> (--public-key-file <file> | KELIVER_PUBLIC_KEY_HEX) " +
-      "[--channel stable] [--signed-channels <names>] [--skip-build] [--init] [--republish <version> | --promote <sequence> --channel <name>] " +
+      "[--channel stable] [--signed-channels <names>] [--skip-build [--sign]] [--init] [--republish <version> | --promote <sequence> --channel <name>] " +
       "[--rollout <percent>] [--min-host-version <n>] [--max-host-version <n>] [--accept-key-change] | " +
       "--set-rollout <sequence> --rollout <percent> | --set-start-policy <network-first|parallel|cache-first|default> [--channel <name>] | " +
       "--new-signing-key <dir>"
 
   @JvmStatic
   fun main(args: Array<String>) {
-    exitProcess(run(args.toList(), System.getenv("KELIVER_PUBLIC_KEY_HEX")))
+    exitProcess(run(args.toList(), System.getenv("KELIVER_PUBLIC_KEY_HEX"), signingKeyFileEnv = System.getenv("KELIVER_SIGNING_KEY_FILE")))
   }
 
   internal fun run(
@@ -105,6 +111,8 @@ object KeliverPublish {
     publicKeyHexEnv: String?,
     // What runs in place of the app's Gradle (a test's); null: Gradle.
     resign: ((repoDir: File, dir: File, sequence: Long) -> Int)? = null,
+    // Read for --sign only.
+    signingKeyFileEnv: String? = null,
     build: ((repoDir: File, task: String, sequence: Long) -> Int)? = null,
   ): Int {
     var app: String? = null
@@ -120,6 +128,7 @@ object KeliverPublish {
     var minHostVersion: Long? = null
     var maxHostVersion: Long? = null
     var skipBuild = false
+    var sign = false
     var init = false
     var acceptKeyChange = false
     var newSigningKey: String? = null
@@ -146,6 +155,7 @@ object KeliverPublish {
         "--set-start-policy" -> setStartPolicy = it.nextOrNull()?.takeIf { p -> p in START_POLICIES || p == "default" }
           ?: return usage("--set-start-policy needs ${START_POLICIES.joinToString(", ")} or default")
         "--skip-build" -> skipBuild = true
+        "--sign" -> sign = true
         "--accept-key-change" -> acceptKeyChange = true
         "--new-signing-key" -> newSigningKey = it.nextOrNull()?.takeIf { d -> d.isNotBlank() } ?: return usage("--new-signing-key needs a directory")
         "--init" -> init = true
@@ -161,13 +171,20 @@ object KeliverPublish {
       val publicHex = runCatching { writeNewSigningKey(File(newSigningKey)) }.getOrElse { return refuse(it.message ?: "could not write the key") }
       println("keliver-publish: a new signing key is in $newSigningKey: ${PRIVATE_KEY_FILE} (owner-only; never print it) and ${PUBLIC_KEY_FILE}")
       println("keliver-publish: its public key, ${keySignatureName(publicHex)}: $publicHex")
-      println("keliver-publish: next, add that public key as the SECOND line of your hosts' key (docs/KEY_ROTATION.md)")
+      println("keliver-publish: for a host you have not released yet, scaffold it with --production-key $newSigningKey/$PUBLIC_KEY_FILE")
+      println("keliver-publish: to rotate a released app's key, add that public key as the SECOND line of your hosts' key (docs/KEY_ROTATION.md)")
       return 0
     }
     val repoDir = File(app ?: ".").absoluteFile.normalize()
     if (out.isNullOrBlank()) return usage("--out is required (a directory; it is never the current one by default)")
     if (keyFile != null && keyFile.isBlank()) return usage("--public-key-file needs a file")
     if (!repoDir.isDirectory) return usage("no such app directory: $repoDir")
+    if (sign && (!skipBuild || republish != null || promote != null || setRollout != null || setStartPolicy != null)) {
+      return usage("--sign signs the output of a finished build: it needs --skip-build, and goes with a plain publish only")
+    }
+    if (sign && signingKeyFileEnv.isNullOrBlank()) {
+      return usage("--sign needs KELIVER_SIGNING_KEY_FILE, naming a file that holds the private key (never print it)")
+    }
     if (republish != null && (init || skipBuild)) {
       return usage("--republish re-signs a bundle already in the live index: it takes neither --init nor --skip-build")
     }
@@ -231,7 +248,9 @@ object KeliverPublish {
     val targets = listOf(config.publishTask to config.publishOutput) + config.engineTargets.map { t -> t.publishTask to t.publishOutput }
     val signFor = signedChannels ?: listOf(channel ?: DEFAULT_CHANNEL)
     for ((task, _) in targets) {
-      if (skipBuild) {
+      if (sign) {
+        println("keliver-publish: --skip-build --sign: signing the existing output of $task for sequence $sequence, channel ${signFor.joinToString(" and ")}")
+      } else if (skipBuild) {
         println("keliver-publish: --skip-build: publishing the existing output of $task (it must be signed for sequence $sequence)")
       } else {
         println("keliver-publish: building $task in $repoDir, signed for sequence $sequence, channel ${signFor.joinToString(" and ")}")
@@ -249,9 +268,12 @@ object KeliverPublish {
     } else {
       emptyList()
     }
+    val outputs = targets.map { (_, output) -> File(repoDir, output) }
+    val scratch = if (sign) Files.createTempDirectory("keliver-sign").toFile() else null
     val results = try {
+      val signed = scratch?.let { signOutputs(outputs, it, File(signingKeyFileEnv!!), publicKeyHex, sequence, signFor) }
       publishStaticVariants(
-        targets.map { (_, output) -> PublishVariant(File(repoDir, output)) },
+        (signed ?: outputs).map { output -> PublishVariant(output) },
         File(out),
         publicKeyHex,
         channel ?: DEFAULT_CHANNEL,
@@ -268,6 +290,8 @@ object KeliverPublish {
           "a v<N>/ that no index entry names may be left, which is never served as current and never reused.",
       )
       return 5
+    } finally {
+      scratch?.deleteRecursively()
     }
     println("keliver-publish: the manifest is signed with this app's $PORTAL_SIGNING_KEY_NAME key; every module is present")
     if (results.any { result -> signedAudience(File(result.dir, "manifest.zipline.json").readText()).channels == null }) {
@@ -284,6 +308,18 @@ object KeliverPublish {
     }
     println("keliver-publish: index ${File(results.first().dir.parentFile, INDEX_FILE)}")
     return 0
+  }
+
+  /** `--sign`: a signed copy of each output in [scratch]; prints what was signed, to compare with the build's log. */
+  private fun signOutputs(outputs: List<File>, scratch: File, keyFile: File, publicKeyHex: String, sequence: Long, channels: List<String>): List<File> {
+    val keys = readSigningKeys(keyFile, publicKeyHex)
+    return outputs.mapIndexed { i, output ->
+      val signed = signOutput(output, File(scratch, "$i"), keys, sequence, channels)
+      println("keliver-publish: signed $output with ${keys.joinToString(" and ") { k -> keySignatureName(k.publicKeyHex) }}")
+      println("  ${signed.unsignedSha256}  manifest.zipline.json (as the build wrote it)")
+      signed.modules.forEach { (url, sha256) -> println("  $sha256  $url") }
+      signed.dir
+    }
   }
 
   /** NF2: ", engine <id>" for an entry for an engine other than DEFAULT_ENGINE; "" otherwise. */
