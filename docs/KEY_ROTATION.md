@@ -148,9 +148,95 @@ first.
   hardware-backed vault, not a laptop). A lost key with no backup means
   shipping new hosts before you can publish again.
 - **Only CI can publish.** Developers publish to their local relay with the
-  store's own key. That key is a development identity unless you made it the
-  production key; a released app that trusts it runs any development bundle it
-  ever signed (`DEVICE_HOST.md`, "Give production a key of its own").
+  store's own key. That key is a development identity. Scaffold released hosts with
+  `--production-key`, so they do not trust it; a released app that does runs any
+  development bundle it ever signed (`DEVICE_HOST.md`, "Give production a key of
+  its own").
+- **The key is not in the job that builds.** The next section.
+
+## Signing outside the build
+
+A Gradle build runs code from the app, its plugins and its dependencies. In the
+adopter guide's one-job recipe all of it runs beside the signing key and the bucket's
+credentials. Three parts keep them apart:
+
+1. **Build**, without the key and without cloud credentials. With no key the
+   compile task leaves its output unsigned, which is what this job hands on.
+2. **Review.** The next job belongs to a protected environment, so it waits for a
+   person, and only it can read the key. The build's log shows each file's sha256.
+3. **Sign and publish** in a clean job: no Gradle and no app code, only the
+   tools bundle, the live `bundles/`, the checked-in `keliver.portal.json`,
+   `capabilities.txt` and public key file, and the build's output.
+
+```yaml
+concurrency: keliver-publish            # never two publishes at once
+permissions: { contents: read }
+jobs:
+  build:                                # no key, no cloud credentials
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # ... JDK 17
+      - run: ./gradlew <your publishTask, from keliver.portal.json>
+      - name: What the reviewer compares
+        run: cd build/zipline/Production && sha256sum manifest.zipline.json *.zipline
+      - uses: actions/upload-artifact@v4
+        with: { name: unsigned-bundle, path: build/zipline/Production, if-no-files-found: error }   # your publishOutput
+  publish:
+    needs: build
+    environment: production             # required reviewers; KELIVER_SIGNING_KEY is this environment's secret
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4       # for keliver.portal.json, capabilities.txt and the public key file
+      # ... JDK 17, keliver-portal-tools as $KP (check its sha256), cloud credentials; no Gradle, no cache
+      - uses: actions/download-artifact@v4
+        with: { name: unsigned-bundle, path: build/zipline/Production }
+      - name: The live bundles/
+        run: |
+          mkdir -p site/bundles
+          aws s3 cp "s3://$BUCKET/bundles/index.json" site/bundles/index.json
+          aws s3 sync "s3://$BUCKET/bundles" site/bundles
+      - name: Sign, verify, write v<N>/ and index.json
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/keliver.priv"' EXIT
+          printf '%s' "$KELIVER_SIGNING_KEY" > "$RUNNER_TEMP/keliver.priv"
+          KELIVER_SIGNING_KEY_FILE="$RUNNER_TEMP/keliver.priv" $KP/keliver-publish . --out site \
+            --skip-build --sign --public-key-file host-android/src/main/assets/keliver/portal_ed25519.pub
+        env:
+          KELIVER_SIGNING_KEY: ${{ secrets.KELIVER_SIGNING_KEY }}
+      # ... upload v<N>/, then index.json, as in the adopter guide
+```
+
+With `engineTargets`, build and hand on each target's output, each at its own path.
+
+**What `--sign` does.** It copies the manifest and the modules it names (nothing
+else in the artifact), writes the next sequence, the channels and the engine into
+the copy's metadata, as the app's signing block would, and signs it with one key or,
+during a rotation, two. Then every check of a normal publish runs on the result. It
+prints the sha256 of the manifest the build wrote and of each module: compare them
+with the build's log. It refuses:
+- an output that already carries a signature (the build had a key);
+- a signing key that the public key file does not list;
+- a module the manifest names that is not in the artifact, or is not the file
+  the manifest's sha256 names.
+
+**What it does not do.** It does not say that the code is good. A build that was
+tampered with is signed like any other if the reviewer approves it: the split keeps
+the key and the credentials away from the build, and the review is what stands
+between a bad build and your users. Build from a protected branch.
+
+**What is missing:**
+- **A key service.** `--sign` reads the key from a file, so the clean job holds it
+  while it runs. With a cloud KMS or an HSM the job would only ask for a signature.
+  The place for it is `SigningKey` in `ManifestSigning.kt`: it has a public key and
+  one operation, sign these bytes. The service must offer Ed25519 over the message
+  itself (not a pre-hashed variant).
+- **`--republish`** still signs through the app's `keliverResign` Gradle task, so a
+  rollback needs the key beside the app's build. Run it in the reviewed job, from the
+  protected branch.
+- **A signed statement of where a build came from** (provenance), which the clean job
+  could check instead of a person comparing hashes.
 
 ## If a key leaks
 

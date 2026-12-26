@@ -107,10 +107,15 @@ from then on:
 - **production only** — every bundle's manifest must verify against
   `src/main/assets/keliver/portal_ed25519.pub`; there is no development path (that is
   what the generic host above is for);
-- **your key, committed** — the scaffolder copies the PUBLIC key from your
-  portal store (`keys/ed25519.pub`; `bin/keliver-store-path.sh <app>` prints
-  where that is), or from `--public-key-file`. It never reads the private key.
-  A missing or malformed key fails the build;
+- **your key, committed** — for a host you will release, make a production key
+  first (`keliver-publish --new-signing-key <dir>`) and pass its PUBLIC half:
+  `--production-key <dir>/ed25519.pub`. The release build then trusts that key
+  alone, and debug builds trust your portal store's, so they keep running what
+  your portal publishes ("Give production a key of its own", below). Without it
+  the scaffolder copies the store's public key (`keys/ed25519.pub`;
+  `bin/keliver-store-path.sh <app>` prints where that is) into every build, and
+  warns that the release build trusts a development key. A missing or malformed
+  key fails the build;
 - **your servers** — `--bundle-server`: the host reads
   `<server>/bundles/index.json` and picks the newest bundle it can run. That is
   the file `keliver-publish` writes, so any static server or CDN works; the
@@ -125,10 +130,13 @@ from then on:
   `http://10.0.2.2:8077`; a **release** build with an `http://` server fails;
 - `--application-id` defaults to `<your package>.host`;
 - **the key check** — the scaffolder refuses a file whose real path ends in
-  `.priv`, and a key that is not this app's store's `ed25519.pub` whenever the
-  store resolves. A private key has the same format as a public one, so without
-  a store it cannot tell them apart: pass only `ed25519.pub`. It never opens
-  `ed25519.priv`.
+  `.priv`. With `--public-key-file` it also refuses a key that is not this app's
+  store's `ed25519.pub`, whenever the store resolves: a different key has to be
+  named as the production key. With `--production-key` it refuses the store's
+  own key, and a file that holds the same key as an `ed25519.priv` beside it or
+  in the store (it compares them, and prints neither). A private key has the
+  same format as a public one, so it cannot tell every one apart: pass only
+  `ed25519.pub`.
 
 ### Toolchain per line
 
@@ -786,21 +794,22 @@ backwards. Ways a publisher can do that by mistake:
   with the production key.
 
 **Give production a key of its own.** The portal's relay signs every development
-publish for `stable`, with the key in this app's store, and by default the host
-scaffolders embed that same key. So with one key, each development bundle a relay
-ever made is one your released app accepts: it may be half-finished work, or call
-a test server. The build's minimum may not stop it, because a relay numbers its
-bundles by its own versions, which can run ahead of your published sequences. An
-attacker needs a copy of such a bundle and control of your bundle server (or a
-certificate the phone trusts for it); a key of its own closes this, and keeps the
-signing key off developers' machines:
+publish for `stable`, with the key in this app's store, and without
+`--production-key` the host scaffolders embed that same key (and say so). So with
+one key, each development bundle a relay ever made is one your released app
+accepts: it may be half-finished work, or call a test server. The build's minimum
+may not stop it, because a relay numbers its bundles by its own versions, which can
+run ahead of your published sequences. A key of its own separates the two, and
+keeps the signing key off developers' machines:
 - `keliver-publish --new-signing-key <dir>` makes it. Only the publish job has the
   private half (`KELIVER_SIGNING_KEY_FILE`), with `--public-key-file <dir>/ed25519.pub`.
-- Scaffold the hosts with `--public-key-file <dir>/ed25519.pub`. An app already in a
-  store moves to the new key by a rotation (`KEY_ROTATION.md`).
-- Such a host refuses your relay's bundles. For development, a debug build can trust the
-  store's PUBLIC key (`keys/ed25519.pub`, never `ed25519.priv`) instead, without touching
-  what a release embeds:
+- Scaffold the hosts (Android and iOS, `--embed` too) with
+  `--production-key <dir>/ed25519.pub`. An app already in a store moves to the new key
+  by a rotation (`KEY_ROTATION.md`).
+- The release build of such a host refuses your relay's bundles. Its debug builds trust
+  the store's PUBLIC key (`keys/ed25519.pub`, never `ed25519.priv`) instead:
+  `--production-key` writes it where they look, without touching what a release embeds.
+  In a host you already have, or one scaffolded where no store was found, add it by hand:
   - Android: put it in `src/debug/keliver/portal_ed25519.pub` of the host module
     (`host-android/`, or `keliver-host/` when embedded). The file is optional, outside
     assets and not packaged; it is read and checked as the one under `src/main`, and
@@ -1828,7 +1837,7 @@ python3, building needs macOS with Xcode) writes `host-ios/`:
   `PRODUCT_NAME` must differ from `KeliverHost`; the scaffolder sees to that.
 
 ```bash
-keliver-new-ios-host.sh --bundle-server URL [--api-base-url URL] [--bundle-id ID] [--public-key-file PATH] [--channel NAME]
+keliver-new-ios-host.sh --bundle-server URL [--api-base-url URL] [--bundle-id ID] [--production-key PATH | --public-key-file PATH] [--channel NAME]
 ```
 
 It behaves like the Android host in §2:
@@ -2052,13 +2061,14 @@ edited; the scaffolder prints what to add. In the tools bundle from 0.3.8.
 
 ```bash
 keliver-new-production-host.sh --embed --into DIR [--module keliver-host] --bundle-server URL \
-    [--api-base-url URL] [--public-key-file PATH] [--channel NAME]
+    [--api-base-url URL] [--production-key PATH | --public-key-file PATH] [--channel NAME]
 keliver-new-ios-host.sh --embed --into DIR [--module keliver-host-ios] --bundle-server URL \
-    [--api-base-url URL] [--public-key-file PATH] [--channel NAME]
+    [--api-base-url URL] [--production-key PATH | --public-key-file PATH] [--channel NAME]
 ```
 
 Run them from your Keliver app's root (the one with `keliver.portal.json`), as
-for §2 and §3: they read its package and its store's public key, and the iOS
+for §2 and §3: they read its package and its store's public key (which only debug
+builds trust when you pass `--production-key`, as you should for a release), and the iOS
 one copies its Gradle wrapper. The key checks, URL rules and refusals are the
 same, and so is the host's behaviour: production only, the lookup first, the
 verified cache, the rollback floor, channels, rollouts and host-version gates.

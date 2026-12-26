@@ -316,7 +316,9 @@ read at start only; the publish response names any that changed since.
 ## Project config & scaffolding (separability groundwork)
 
 `keliver.portal.json` at the repo root tells the portal-server everything about
-the app repo it serves: `port`, `screensDir`, `componentsDir`, `flowsDir`,
+the app repo it serves: `port`, `editorPort` (default `port` + 19) and
+`editorOrigins` (more loopback origins an editor is served from: the relay
+answers web pages from the editor only), `screensDir`, `componentsDir`, `flowsDir`,
 `logicDirs`, `publishTask`, `publishOutput`, `store`, `previewBuildTask`,
 `previewDist`, `previewServeDir`, `httpFixturesDir`, optional `httpRecording`,
 `appRuntime`, optional `tokensDirs` (extra design-token directories), and

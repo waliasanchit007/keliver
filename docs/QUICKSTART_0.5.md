@@ -51,9 +51,13 @@ development host never calls a real API. How a screen calls it: the guide's
 Set up signing and publish once first ([ship to production](PORTAL_ADOPTER_GUIDE.md#ship-to-production)), then:
 
 ```bash
-$KP/keliver-new-production-host.sh --bundle-server http://10.0.2.2:8077 --api-base-url https://api.example.com --overlays --pickers
-$KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077 --api-base-url https://api.example.com --overlays --pickers
+$KP/keliver-publish --new-signing-key ~/keliver-production-key   # once: the key your released app will trust
+$KP/keliver-new-production-host.sh --bundle-server http://10.0.2.2:8077 --api-base-url https://api.example.com --overlays --pickers --production-key ~/keliver-production-key/ed25519.pub
+$KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077 --api-base-url https://api.example.com --overlays --pickers --production-key ~/keliver-production-key/ed25519.pub
 ```
+
+Debug builds of these hosts run what your portal publishes; release builds run only what you publish with
+the production key ([why, and where to keep it](PORTAL_ADOPTER_GUIDE.md#ship-to-production)).
 
 Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can
 use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. The guest

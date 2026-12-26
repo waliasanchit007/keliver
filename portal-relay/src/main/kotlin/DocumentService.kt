@@ -276,21 +276,33 @@ class DocumentService(
   }
 
   /**
-   * K3 last review round: a RawCode replacement must stand in the file as
-   * exactly that one code statement ([dev.keliver.portal.ingest.RawCodeEdit]):
-   * not several statements, no comment outside it, not grammar the editor
-   * models. Checked against the document as the batch's earlier ops leave it.
+   * K3 last review round: RawCode a client writes — a replacement, or a node
+   * in an inserted subtree — must stand in the file as exactly that one code
+   * statement ([dev.keliver.portal.ingest.RawCodeEdit]): not several
+   * statements, no comment outside it, not grammar the editor models. Checked
+   * against the document as the batch's earlier ops leave it; an inserted node
+   * where the insertion put it.
    */
   private fun rawRefusal(batch: OpBatch): String? {
-    if (batch.ops.none { it is DocOp.ReplaceRaw }) return null
+    fun rawIn(n: DocNode): List<DocNode.RawCode> = when (n) {
+      is DocNode.RawCode -> listOf(n)
+      is DocNode.Widget -> n.children.flatMap(::rawIn)
+    }
+    fun insertsRaw(op: DocOp) = op is DocOp.InsertNode && rawIn(op.node).isNotEmpty()
+    if (batch.ops.none { it is DocOp.ReplaceRaw || insertsRaw(it) }) return null
     val fileText = fileTextOrNull()
+    fun refuse(text: String, d: UiDocument, target: Handle): String? =
+      dev.keliver.portal.ingest.RawCodeEdit.problem(text, d, target, fileText, tokenFileId, components(), tokens(), asComponent)
+        ?.let { "code edit refused: $it" }
     var d = doc
     for (op in batch.ops) {
-      if (op is DocOp.ReplaceRaw) {
-        dev.keliver.portal.ingest.RawCodeEdit.problem(op.text, d, op.target, fileText, tokenFileId, components(), tokens(), asComponent)
-          ?.let { return "code edit refused: $it" }
+      if (op is DocOp.ReplaceRaw) refuse(op.text, d, op.target)?.let { return it }
+      val after = d.tryApply(op).result?.doc ?: return null // the batch itself fails later, with its own error
+      if (insertsRaw(op)) {
+        val before = rawIn(d.root).mapTo(HashSet()) { it.handle }
+        rawIn(after.root).filter { it.handle !in before }.forEach { n -> refuse(n.text, after, n.handle)?.let { return it } }
       }
-      d = d.tryApply(op).result?.doc ?: return null // the batch itself fails later, with its own error
+      d = after
     }
     return null
   }

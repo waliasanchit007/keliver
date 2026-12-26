@@ -211,14 +211,18 @@ bundles against.
 
 ```bash
 bin/keliver-new-production-host.sh --bundle-server URL [--api-base-url URL] \
-    [--application-id ID] [--public-key-file PATH] [--channel NAME]
+    [--application-id ID] [--production-key PATH | --public-key-file PATH] [--channel NAME]
 ./gradlew -p host-android assembleDebug
 ```
 
 Writes `host-android/`: your app's production Android host, a standalone build
 on Maven Central only. Production-only, verifying every bundle against the
-public key it copies from your portal store; it refuses a `.priv` file and, when
-your store resolves, any key that is not its `ed25519.pub`. Refuses without
+public key it embeds. For a host you will release, pass `--production-key
+<dir>/ed25519.pub`, a key of its own from `keliver-publish --new-signing-key
+<dir>`: the release build trusts only that one, and debug builds trust your portal
+store's. Without it every build trusts the store's key, and it warns. It refuses a
+`.priv` file and, with `--public-key-file` when your store resolves, any key that
+is not its `ed25519.pub`. Refuses without
 changing anything if an input is wrong or `host-android/` exists. A release
 build needs `https://` servers and your own signing config.
 
@@ -285,7 +289,7 @@ the compiler's error; the whole log is `build/keliver-run-ios/build.log`).
 ### bin/keliver-new-ios-host.sh
 
 ```bash
-bin/keliver-new-ios-host.sh --bundle-server URL [--api-base-url URL] [--bundle-id ID] [--public-key-file PATH] [--channel NAME]
+bin/keliver-new-ios-host.sh --bundle-server URL [--api-base-url URL] [--bundle-id ID] [--production-key PATH | --public-key-file PATH] [--channel NAME]
 xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
   -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
@@ -314,7 +318,7 @@ Java 17+. It reads and writes only the files you name.
 ### bin/keliver-publish (from 0.3.8)
 
 ```bash
-keliver-publish [app-dir] --out DIR [--public-key-file PATH] [--channel stable] [--signed-channels NAMES] [--skip-build] [--init]
+keliver-publish [app-dir] --out DIR [--public-key-file PATH] [--channel stable] [--signed-channels NAMES] [--skip-build [--sign]] [--init]
 keliver-publish [app-dir] --out DIR [--public-key-file PATH] --republish VERSION [--channel NAME]
 keliver-publish [app-dir] --out DIR [--public-key-file PATH] --promote SEQUENCE --channel NAME
 keliver-publish [app-dir] --out DIR --set-rollout SEQUENCE --rollout PERCENT [--channel NAME]
@@ -339,6 +343,13 @@ The public key comes from:
 
 In CI, `KELIVER_SIGNING_KEY_FILE` names a file holding the private key. The
 signing block reads it; nothing prints it.
+
+`--skip-build --sign` signs the unsigned output of a build that had no key, with
+`KELIVER_SIGNING_KEY_FILE`, and publishes it, without Gradle and without any of the
+app's code: the job that holds the key need not be the one that builds
+(`KEY_ROTATION.md`, "Signing outside the build"). It signs a copy of the manifest and
+of the modules it names, and prints their sha256. It refuses an output that is
+already signed, and a key the public key file does not list.
 
 `--republish VERSION` is a rollback. Hosts refuse a sequence below the highest
 they have run, so older code goes out again as a new sequence: `vVERSION/`'s

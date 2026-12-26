@@ -9,12 +9,12 @@
 #   keliver-new-ios-host.sh --bundle-server URL
 #                           [--api-base-url URL]
 #                           [--bundle-id ID]
-#                           [--public-key-file PATH]
+#                           [--public-key-file PATH | --production-key PATH]
 #                           [--channel NAME]
 #                           [--pickers] [--overlays]
 #   keliver-new-ios-host.sh --embed --into DIR [--module NAME]
 #                           --bundle-server URL [--api-base-url URL]
-#                           [--public-key-file PATH] [--channel NAME]
+#                           [--public-key-file PATH | --production-key PATH] [--channel NAME]
 #                           [--pickers] [--overlays]
 #   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
 #   --overlays         Material 3 pickers group (date and time pickers) or the overlays
@@ -56,7 +56,17 @@
 #                      file cannot prove which it is. This refuses a file whose
 #                      real path (links resolved) ends in .priv, and — whenever
 #                      this app's store resolves — a key that is not that
-#                      store's ed25519.pub. Nothing here opens ed25519.priv.
+#                      store's ed25519.pub. This never opens ed25519.priv.
+#   --production-key   instead of --public-key-file: the PUBLIC key of a production
+#                      key pair of its own, which is what a host you release should
+#                      trust (keliver-publish --new-signing-key DIR makes one; pass
+#                      DIR/ed25519.pub). The RELEASE build trusts it alone, so it
+#                      does not run the bundles your development portal signs. DEBUG
+#                      builds trust this app's store key instead, written to
+#                      HostConfig.kt's PORTAL_DEBUG_PUBLIC_KEY_HEX when the store
+#                      resolves. Refused: a .priv file, the key in an ed25519.priv
+#                      beside it or in the store (compared, never printed), and the
+#                      store's own key.
 #
 # The host is production-ONLY: it verifies every bundle's signature, has no
 # development path and no unverified fallback. Build for a simulator with
@@ -89,7 +99,7 @@ while [ -L "$SELF" ]; do
 done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
-BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; CHANNEL="stable"
+BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; PRODUCTION_KEY=false; PUBLIC_KEY_FLAG=false; CHANNEL="stable"
 EMBED=false; INTO=""; MODULE="keliver-host-ios"; PICKERS=false; OVERLAYS=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
@@ -97,14 +107,15 @@ while [ $# -gt 0 ]; do
     --bundle-server)   need "$1" $#; BUNDLE_SERVER="$2"; shift 2 ;;
     --api-base-url)    need "$1" $#; API_BASE_URL="$2"; shift 2 ;;
     --bundle-id)       need "$1" $#; APPLICATION_ID="$2"; shift 2 ;;
-    --public-key-file) need "$1" $#; KEY_FILE="$2"; shift 2 ;;
+    --public-key-file) need "$1" $#; KEY_FILE="$2"; PUBLIC_KEY_FLAG=true; shift 2 ;;
+    --production-key)  need "$1" $#; KEY_FILE="$2"; PRODUCTION_KEY=true; shift 2 ;;
     --channel)         need "$1" $#; CHANNEL="$2"; shift 2 ;;
     --embed)           EMBED=true; shift ;;
     --pickers)         PICKERS=true; shift ;;
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,81p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,92p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -271,6 +282,15 @@ done
 PRODUCT_NAME="$(python3 -c "import re,sys; n=re.sub(r'[^A-Za-z0-9]', '', sys.argv[1]) or 'App'; n=n[0].upper()+n[1:]; n=n if n[0].isalpha() else 'App'+n; p=n+'Host'; print(p+'App' if p.lower()=='keliverhost' else p)" "$NAME")"
 
 # The public key: an explicit file, or this app's store's ed25519.pub.
+[ -f "$HERE/keliver-production-key.sh" ] || fail "keliver-production-key.sh is missing beside this script ($HERE)."
+# shellcheck source=keliver-production-key.sh
+. "$HERE/keliver-production-key.sh"
+if $PRODUCTION_KEY && $PUBLIC_KEY_FLAG; then
+  fail "--production-key and --public-key-file both name the key the release build trusts: pass one of them."
+fi
+if $PRODUCTION_KEY && [ -z "$KEY_FILE" ]; then
+  fail "--production-key needs a file: the ed25519.pub of your production key pair."
+fi
 STORE_PUB=""; RESOLVE_WHY=""; RESOLVE_ERR="$(mktemp "${TMPDIR:-/tmp}/keliver-resolve.XXXXXX")"
 RESOLVE="$HERE/keliver-store-path.sh"
 STORE=""
@@ -295,10 +315,13 @@ case "$(basename "$KEY_FILE")|$(basename "$REAL_KEY")" in
 esac
 KEY_HEX="$(tr -d '[:space:]' < "$KEY_FILE")"
 [[ "$KEY_HEX" =~ ^[0-9a-fA-F]{64}$ ]] || fail "$KEY_FILE is not a 64-hex-digit Ed25519 public key."
-KEY_ORIGIN="$KEY_FILE"
-if [ -n "$STORE_PUB" ]; then
+KEY_ORIGIN="$KEY_FILE"; DEBUG_KEY_HEX=""
+if $PRODUCTION_KEY; then
+  keliver_check_production_key
+  KEY_ORIGIN="$KEY_FILE (a production key of its own)"
+elif [ -n "$STORE_PUB" ]; then
   if [ "$KEY_HEX" != "$(tr -d '[:space:]' < "$STORE_PUB")" ]; then
-    fail "$KEY_FILE is not this app's public key ($STORE_PUB differs). A host must trust the key this app's portal signs with — and a file that is not ed25519.pub may be a private key under another name."
+    fail "$KEY_FILE is not this app's public key ($STORE_PUB differs). If it is the public half of a production key of its own, pass it with --production-key: the release build then trusts it, and debug builds this app's development key. A file that is not an ed25519.pub may also be a private key under another name."
   fi
   KEY_ORIGIN="$KEY_FILE (matches this app's store)"
 else
@@ -569,6 +592,17 @@ cat > "$STAGE/.gitignore" <<'GI'
 xcuserdata/
 /Configuration/Config.local.xcconfig
 GI
+# --production-key: the development store's key, which debug binaries alone read.
+if [ -n "$DEBUG_KEY_HEX" ]; then
+  python3 - "$STAGE/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt" "$DEBUG_KEY_HEX" <<'PY' || fail "could not write the development key into HostConfig.kt."
+import sys
+path, key = sys.argv[1:3]
+line = 'internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = "%s"\n'
+s = open(path, encoding='utf-8').read()
+assert s.count(line % '') == 1, 'no empty PORTAL_DEBUG_PUBLIC_KEY_HEX in ' + path
+open(path, 'w', encoding='utf-8').write(s.replace(line % '', line % key))
+PY
+fi
 # mkdir is atomic: if the target appeared since the check above, this fails
 # instead of moving the stage INSIDE it.
 mkdir "$TARGET" 2>/dev/null || fail "$TARGET appeared while scaffolding — refusing to overwrite."
@@ -589,6 +623,7 @@ if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
   fi
   [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
 fi
+keliver_key_warning
 
 if $EMBED; then
   echo "created $MODULE/ in $INTO — this app's Keliver host framework (KeliverHost), for your Xcode app"
@@ -599,9 +634,11 @@ if $EMBED; then
   echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
+  keliver_key_report
   ac_report
   [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
   echo "next, in YOUR Xcode project (nothing of it was changed): $MODULE/EMBED.md"
+  keliver_key_next_step
   echo "  a Run Script phase before Compile Sources: cd \"\$SRCROOT/$REL\" && ./gradlew --console=plain embedAndSignAppleFrameworkForXcode"
   echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
   echo "  add $MODULE/KeliverScreen.swift to your target; then KeliverScreen() in any SwiftUI view"
@@ -619,10 +656,12 @@ echo "  channel          $CHANNEL$([ "$CHANNEL" = stable ] || echo ' (and stable
 echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-ios/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
+keliver_key_report
 ac_report
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (the Debug configuration only)"
 [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
 echo "next:"
+keliver_key_next_step
 echo "  xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \\"
 echo "    -configuration Debug CODE_SIGNING_ALLOWED=NO build      (or open it in Xcode)"
 echo "  a release build needs https:// servers, and a device build your team and signing"

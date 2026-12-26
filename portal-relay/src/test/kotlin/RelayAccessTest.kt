@@ -141,8 +141,11 @@ class RelayAccessTest {
     }
   }
 
-  private fun <T> withServer(block: (port: Int, runs: AtomicInteger) -> T): T {
-    val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0))
+  private fun <T> withServer(
+    config: PortalConfig = PortalConfig(port = 18177),
+    block: (port: Int, runs: AtomicInteger) -> T,
+  ): T {
+    val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0), EditorOrigins.of(config))
     val runs = AtomicInteger()
     server.createContext("/x") { ex ->
       runs.incrementAndGet()
@@ -172,7 +175,7 @@ class RelayAccessTest {
   }
 
   @Test
-  fun aLoopbackOriginPassesAndIsEchoedNeverStar() = withServer { port, runs ->
+  fun theEditorsOriginPassesAndIsEchoedNeverStar() = withServer { port, runs ->
     for (origin in listOf("http://localhost:18196", "http://127.0.0.1:18196", "http://[::1]:18196")) {
       for (method in listOf("GET", "POST")) {
         val r = raw(port, method, "/x", "Origin" to origin, "Sec-Fetch-Site" to "cross-site", body = "{}")
@@ -182,6 +185,57 @@ class RelayAccessTest {
       }
     }
     assertEquals(6, runs.get())
+  }
+
+  /** The browser's page can be served by any program on this machine: only the editor's is answered. */
+  @Test
+  fun aPageOnAnotherLocalPortIsRefusedWithTheReason() = withServer { port, runs ->
+    for (method in listOf("GET", "POST", "PUT", "OPTIONS")) {
+      for (origin in listOf("http://localhost:3000", "http://127.0.0.1:18177", "http://localhost", "https://localhost:18196")) {
+        val r = raw(port, method, "/x", "Origin" to origin, "Sec-Fetch-Site" to "same-site", body = "{}")
+        assertEquals(403, r.code, "$method $origin")
+        assertTrue(r.header("Access-Control-Allow-Origin").isEmpty(), "$method $origin")
+      }
+    }
+    assertEquals(0, runs.get())
+  }
+
+  @Test
+  fun theEditorsOriginsFollowTheConfiguration() {
+    fun admits(config: PortalConfig, origin: String) = EditorOrigins.of(config).refusal(origin) == null
+    val plain = PortalConfig()
+    assertTrue(admits(plain, "http://localhost:8096"))
+    assertTrue(admits(plain, "HTTP://127.0.0.1:8096"))
+    // Another relay port: the editor is at port + 19, and keliver-dev.sh's stays on 8096.
+    val second = PortalConfig(port = 9000)
+    assertTrue(admits(second, "http://localhost:9019") && admits(second, "http://localhost:8096"))
+    assertFalse(admits(second, "http://localhost:9000"))
+    // editorPort replaces port + 19.
+    val moved = PortalConfig(port = 9000, editorPort = 9500)
+    assertTrue(admits(moved, "http://[::1]:9500"))
+    assertFalse(admits(moved, "http://localhost:9019"))
+    // More origins: exactly as listed, and the ones recording already names as the editor's.
+    val more = PortalConfig(
+      editorOrigins = listOf("http://localhost:3000", "https://localhost:443", "http://localhost:80"),
+      httpRecording = HttpRecordingConfig(allowedOrigins = listOf("http://localhost:3100")),
+    )
+    for (o in listOf("http://localhost:3000", "https://localhost", "http://localhost", "http://localhost:3100")) assertTrue(admits(more, o), o)
+    for (o in listOf("http://127.0.0.1:3000", "https://localhost:3000", "http://localhost:3001")) assertFalse(admits(more, o), o)
+    // The reason names the refused page, the editor's address and the settings.
+    val why = EditorOrigins.of(second).refusal("http://localhost:3000").orEmpty()
+    for (part in listOf("http://localhost:3000", "http://localhost:9019", "http://localhost:8096", "editorPort", "editorOrigins")) {
+      assertTrue(part in why, why)
+    }
+    assertFalse(admits(more, "https://editor.example"))
+  }
+
+  @Test
+  fun editorSettingsThatCannotWorkAreRefusedAtStart() {
+    for (bad in listOf("https://editor.example.com", "http://localhost:3000/", "localhost:3000", "http://192.168.1.20:3000", "*")) {
+      val e = assertFailsWith<IllegalArgumentException>(bad) { PortalConfig(editorOrigins = listOf(bad)) }
+      assertTrue("exact loopback origins" in e.message.orEmpty(), e.message)
+    }
+    for (bad in listOf(0, 65536)) assertFailsWith<IllegalArgumentException>("$bad") { PortalConfig(editorPort = bad) }
   }
 
   @Test
@@ -206,7 +260,7 @@ class RelayAccessTest {
   }
 
   @Test
-  fun aPreflightIsAnsweredOnlyForALoopbackOrigin() = withServer { port, _ ->
+  fun aPreflightIsAnsweredOnlyForTheEditorsOrigin() = withServer { port, _ ->
     val foreign = raw(
       port,
       "OPTIONS",

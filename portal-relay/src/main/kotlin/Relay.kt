@@ -291,10 +291,10 @@ private val httpRecordingService = HttpRecordingService(
   enabledByEnvironment = System.getenv("PORTAL_HTTP_RECORD") == "1",
 )
 
-private fun screenFile(project: String, screen: String) = File(File(root, safe(project)), "${safe(screen)}.json")
+private fun screenFile(project: String, screen: String) = File(File(root, projectName(project)), "${safe(screen)}.json")
 
 private fun projectNames(): List<String> =
-  root.listFiles { f -> f.isDirectory && f.name !in RESERVED_ROOT_DIRS }
+  root.listFiles { f -> f.isDirectory && !isReservedProject(f.name) }
     ?.map { it.name }?.sorted() ?: emptyList()
 
 private fun activeScreen(): Pair<String, String> {
@@ -303,11 +303,11 @@ private fun activeScreen(): Pair<String, String> {
 }
 
 private fun setActive(project: String, screen: String) {
-  activeFile.writeText("${safe(project)}\n${safe(screen)}\n")
+  activeFile.writeText("${projectName(project)}\n${safe(screen)}\n")
 }
 
 private fun screenNames(project: String): List<String> =
-  File(root, safe(project)).listFiles { f -> f.name.endsWith(".json") }
+  File(root, projectName(project)).listFiles { f -> f.name.endsWith(".json") }
     ?.map { it.name.removeSuffix(".json") }?.sorted() ?: emptyList()
 
 /**
@@ -415,11 +415,7 @@ private fun keyProblem(protection: KeyProtection? = keyProtection(keysDir)): Str
 // ---------------------------------------------------------------------------
 // P4 publish pipeline
 
-private fun nextBundleVersion(): Int = (newestBundleVersion() ?: 0) + 1
-
-private fun newestBundleVersion(): Int? =
-  bundlesDir.listFiles { f -> f.isDirectory && f.name.startsWith("v") }
-    ?.mapNotNull { it.name.removePrefix("v").toIntOrNull() }?.maxOrNull()
+private fun newestBundleVersion(): Int? = newestStoredVersion(bundlesDir)
 
 /** Live device updates: `GET /bundles/events` (BundleEvents.kt), announced after each stored bundle. */
 private val bundleEvents by lazy { BundleEvents(::newestBundleVersion) }
@@ -467,7 +463,11 @@ private fun publish(): Pair<Boolean, String> {
 
   // W4: the bundle is signed for the version it will be stored as. The relay
   // numbers its bundles in publish order, so its sequence is the version.
-  val version = nextBundleVersion()
+  val version = try {
+    nextStoredVersion(bundlesDir)
+  } catch (e: PublishRefused) {
+    return false to log.appendLine("publish REFUSED: ${e.message}. Nothing was compiled or signed.").toString()
+  }
   val gradlew = File(repoDir, "gradlew").absolutePath
   fun build(): Pair<Int, String> {
     // Signed for stable, the one channel the relay's index offers.
@@ -600,12 +600,6 @@ private fun respond(ex: HttpExchange, code: Int, body: String? = null, contentTy
   ex.responseBody.use { it.write(bytes) }
 }
 
-private fun readBoundedBody(ex: HttpExchange, maxBytes: Int): String {
-  val bytes = ex.requestBody.readNBytes(maxBytes + 1)
-  require(bytes.size <= maxBytes) { "request body exceeds $maxBytes bytes" }
-  return bytes.decodeToString()
-}
-
 private fun jsonList(items: List<String>): String =
   items.joinToString(",", "[", "]") { "\"${it.replace("\"", "\\\"")}\"" }
 
@@ -635,7 +629,11 @@ internal fun handle(ex: HttpExchange, block: () -> Unit) {
   runCatching(block).onFailure {
     // A named screen that does not exist is a client error, and saying so is
     // the point: it used to be answered by inventing the screen.
-    val code = if (it is UnknownScreen || it is UnknownComponent) 404 else 500
+    val code = when (it) {
+      is UnknownScreen, is UnknownComponent -> 404
+      is RefusedRequest -> it.code
+      else -> 500
+    }
     println("portal-server: ${ex.requestURI} failed: $it")
     if (code == 500) logFailureOnce(ex.requestURI.path, it)
     runCatching { respond(ex, code, "{\"error\":\"${it.message?.replace("\"", "'")}\"}") }
@@ -883,7 +881,7 @@ private fun docFor(q: Map<String, String>): DocumentService {
   // that is not theirs. An adopter got junk in their git working tree from
   // merely opening the editor.
   val (activeProject, activeScreenName) = activeScreen()
-  val project = safe(q["project"] ?: activeProject)
+  val project = projectName(q["project"] ?: activeProject)
   q["component"]?.let { return componentDocFor(project, it) }
   val screen = safe(q["screen"] ?: activeScreenName)
   // A screen this app does not have is an ERROR, not an invitation to invent
@@ -1225,7 +1223,9 @@ fun main(args: Array<String>) {
   // arrive there. KELIVER_RELAY_BIND=all opts in to every interface, for a
   // physical phone on the same Wi-Fi (docs/DEVICE_PROOF.md); everyone on that
   // network can then reach it. Every context passes RelayAccess.admit (U36).
-  val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(bindAddress, PORT), 0))
+  val editorOrigins = EditorOrigins.of(config)
+  val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(bindAddress, PORT), 0), editorOrigins)
+  println("portal-server: answers web pages from the editor only: ${editorOrigins.describe()}")
   if (bindAddress == RelayAccess.LOOPBACK) {
     println("portal-server: listening on 127.0.0.1:$PORT (loopback only)")
   } else {
@@ -1252,7 +1252,7 @@ fun main(args: Array<String>) {
         // have written screen JSON into the key directory.
         "GET" -> respond(ex, 200, jsonList(projectNames()))
         "POST" -> {
-          val name = safe(ex.requestBody.readBytes().decodeToString().trim())
+          val name = projectName(readBoundedBody(ex, MAX_NAME_BODY).trim())
           val main = screenFile(name, "main")
           main.parentFile.mkdirs()
           if (!main.exists()) main.writeText("{}")
@@ -1279,7 +1279,7 @@ fun main(args: Array<String>) {
   // M8: the app project's declared host-capability requirements (drives preview fidelity).
   server.createContext("/capabilities") { ex ->
     handle(ex) {
-      val project = safe(query(ex)["project"] ?: "default")
+      val project = projectName(query(ex)["project"] ?: "default")
       val capsFile = File(screensDirFor(project), "capabilities.txt")
       val caps = if (capsFile.exists()) {
         capsFile.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
@@ -1409,7 +1409,7 @@ fun main(args: Array<String>) {
   // C1: project components (specs + body trees) for the editor palette + preview.
   server.createContext("/components") { ex ->
     handle(ex) {
-      val project = safe(query(ex)["project"] ?: "default")
+      val project = projectName(query(ex)["project"] ?: "default")
       respond(ex, 200, Components.toJson(project))
     }
   }
@@ -1418,7 +1418,7 @@ fun main(args: Array<String>) {
   // file, package/import) for the editor's token picker and agents.
   server.createContext("/tokens") { ex ->
     handle(ex) {
-      val project = safe(query(ex)["project"] ?: "default")
+      val project = projectName(query(ex)["project"] ?: "default")
       respond(ex, 200, Tokens.toJson(project))
     }
   }
@@ -1427,7 +1427,7 @@ fun main(args: Array<String>) {
   // screen trees (read from the store mirrors — each screen's live projection).
   server.createContext("/flow") { ex ->
     handle(ex) {
-      val project = safe(query(ex)["project"] ?: "default")
+      val project = projectName(query(ex)["project"] ?: "default")
       val screens = File(root, project).listFiles { f -> f.name.endsWith(".json") }
         ?.mapNotNull { f ->
           runCatching { f.name.removeSuffix(".json") to deserializeTree(f.readText()) }.getOrNull()
@@ -1453,7 +1453,7 @@ fun main(args: Array<String>) {
 
   server.createContext("/screens") { ex ->
     handle(ex) {
-      val project = safe(query(ex)["project"] ?: "default")
+      val project = projectName(query(ex)["project"] ?: "default")
       when (ex.requestMethod) {
         "GET" -> respond(
           ex,
@@ -1464,7 +1464,7 @@ fun main(args: Array<String>) {
           ),
         )
         "POST" -> {
-          val name = safe(ex.requestBody.readBytes().decodeToString().trim())
+          val name = safe(readBoundedBody(ex, MAX_NAME_BODY).trim())
           val f = screenFile(project, name)
           f.parentFile.mkdirs()
           if (!f.exists()) f.writeText("{}")
@@ -1484,8 +1484,9 @@ fun main(args: Array<String>) {
       when (ex.requestMethod) {
         "GET" -> respond(ex, 200, if (f.exists()) f.readText() else "{}")
         "PUT" -> {
+          val body = readBoundedBody(ex, MAX_DOCUMENT_BODY)
           f.parentFile.mkdirs()
-          f.writeText(ex.requestBody.readBytes().decodeToString())
+          f.writeText(body)
           respond(ex, 204)
         }
         else -> respond(ex, 405)
@@ -1498,7 +1499,7 @@ fun main(args: Array<String>) {
   server.createContext("/history") { ex ->
     handle(ex) {
       val q = query(ex)
-      val project = safe(q["project"] ?: "default")
+      val project = projectName(q["project"] ?: "default")
       val screen = safe(q["screen"] ?: "main")
       when (ex.requestMethod) {
         "GET" -> sessionHistories.get(project, screen)?.let { respond(ex, 200, it) } ?: respond(ex, 204)
@@ -1549,7 +1550,7 @@ fun main(args: Array<String>) {
         return@handle
       }
       val q = query(ex)
-      val batch = DocJson.decodeFromString<OpBatch>(ex.requestBody.readBytes().decodeToString())
+      val batch = DocJson.decodeFromString<OpBatch>(readBoundedBody(ex, MAX_DOCUMENT_BODY))
       val svc = docFor(q)
       val ack = if (q["dryRun"] == "1") svc.dryRun(batch) else svc.submit(batch)
       val code = if (ack.ok) {
@@ -1644,8 +1645,9 @@ fun main(args: Array<String>) {
       when (ex.requestMethod) {
         "GET" -> respond(ex, 200, if (f.exists()) f.readText() else "{}")
         "POST" -> {
+          val body = readBoundedBody(ex, MAX_DOCUMENT_BODY)
           f.parentFile.mkdirs()
-          f.writeText(ex.requestBody.readBytes().decodeToString())
+          f.writeText(body)
           respond(ex, 204)
         }
         else -> respond(ex, 405)
@@ -1720,9 +1722,8 @@ fun main(args: Array<String>) {
           }
         }
         else -> {
-          val f = File(bundlesDir, path)
-          // stay inside the store; serve bundle files raw
-          if (!f.canonicalPath.startsWith(bundlesDir.canonicalPath) || !f.isFile) {
+          val f = fileInside(bundlesDir, path) // never outside bundles/; its files are served raw
+          if (f == null) {
             respond(ex, 404)
           } else {
             val bytes = f.readBytes()

@@ -329,6 +329,147 @@ class StaticPublishTest {
     assertEquals(4 to 8L, p.version to p.sequence)
   }
 
+  /** Changes the index entries for v[version] with [change], as an index edited on the server could say. */
+  private fun editEntries(version: Int, change: (JsonObject) -> JsonObject) {
+    val i = index()
+    val changed = i["entries"]!!.jsonArray.map { it.jsonObject }.map { e -> if (e["version"]!!.jsonPrimitive.int == version) change(e) else e }
+    File(bundles, INDEX_FILE).writeText(JsonObject(i + ("entries" to JsonArray(changed))).toString())
+  }
+
+  private fun setIndexSequence(version: Int, sequence: Long) = editEntries(version) { JsonObject(it + ("sequence" to JsonPrimitive(sequence))) }
+
+  @Test
+  fun anIndexAheadOfItsSignedBundlesIsRefusedAndSaysHowToRepairIt() {
+    twoPublished()
+    setIndexSequence(2, 999_999_999_999_999_990)
+    assertRefusedAndNothingWritten("says sequence 999999999999999990 for v2, but v2's signed manifest says 2") {
+      publishStatic(output("next", seq = 999_999_999_999_999_991), site, app.publicHex)
+    }
+    // Saying that a key change is meant does not make true a number the bundle itself contradicts.
+    assertRefusedAndNothingWritten("set that entry's sequence back to 2") {
+      publishStatic(output("next2", seq = 999_999_999_999_999_991), site, app.publicHex, acceptKeyChange = true)
+    }
+    assertRefusedAndNothingWritten("v2's signed manifest says 2") {
+      republishStatic(site, 1, app.publicHex) { _, _, _ -> error("re-signed") }
+    }
+    setIndexSequence(2, 3) // by one is as wrong
+    assertRefusedAndNothingWritten("v2's signed manifest says 2") { publishStatic(output("n4", seq = 4), site, app.publicHex) }
+    setIndexSequence(2, 2) // repaired as the message says
+    assertEquals(3L, publishStatic(output("n3", seq = 3), site, app.publicHex).sequence)
+  }
+
+  @Test
+  fun aSequenceThatCannotBeCheckedIsRefusedUnlessAKeyChangeIsMeantAndRoomIsLeft() {
+    twoPublished()
+    File(bundles, "v2").deleteRecursively()
+    assertRefusedAndNothingWritten("v2/manifest.zipline.json is not in") { publishStatic(output("n", seq = 3), site, app.publicHex) }
+    setIndexSequence(2, 999_999_999_999_999_990)
+    assertRefusedAndNothingWritten("would leave too few numbers") {
+      publishStatic(output("far", seq = 999_999_999_999_999_991), site, app.publicHex, acceptKeyChange = true)
+    }
+    setIndexSequence(2, 2)
+    // Its directory is gone, so the version comes from the index.
+    assertEquals(3L, publishStatic(output("n3", seq = 3), site, app.publicHex, acceptKeyChange = true).sequence)
+  }
+
+  @Test
+  fun aManifestNoListedKeySignedDoesNotRaiseTheSequence() {
+    publishStatic(output("one"), site, app.publicHex, init = true)
+    output("foreign", by = key(), seq = 999_999_999_999_999_990).copyRecursively(File(bundles, "v7"))
+    assertRefusedAndNothingWritten("v7's manifest says sequence 999999999999999990, but no key in") {
+      publishStatic(output("two", seq = 2), site, app.publicHex)
+    }
+    File(bundles, "v7").deleteRecursively()
+    assertEquals(2L, publishStatic(output("two", seq = 2), site, app.publicHex).sequence)
+  }
+
+  /** The relay signs a bundle for the version it stores it as. */
+  @Test
+  fun theRelaysNextVersionStopsAtTheHighestOneADirectoryCanHave() {
+    assertEquals(1, nextStoredVersion(bundles))
+    for (d in listOf("v2", "v10", "v-3", "v2147483647", "vx")) File(bundles, d).mkdirs()
+    assertEquals(11, nextStoredVersion(bundles))
+    File(bundles, "v999999999").mkdirs()
+    assertRefusedAndNothingWritten("the highest number a bundle can have") { nextStoredVersion(bundles) }
+  }
+
+  @Test
+  fun anIndexSequenceNoHostReadsIsRefused() {
+    twoPublished()
+    setIndexSequence(2, 1_000_000_000_000_000_000)
+    assertRefusedAndNothingWritten("has sequence 1000000000000000000") { publishStatic(output("n", seq = 3), site, app.publicHex) }
+  }
+
+  /** From before W4 the signed manifest has no sequence: the entry's counts only up to what a publisher could have written. */
+  @Test
+  fun aBundleFromBeforeSignedSequencesCountsUpToItsVersion() {
+    output("old", seq = null).copyRecursively(File(bundles, "v3"))
+    fun old(seq: Long) = File(bundles, INDEX_FILE).writeText("""{"format":1,"entries":[{"sequence":$seq,"version":3,"channel":"stable"}]}""")
+    old(4)
+    assertRefusedAndNothingWritten("v3's manifest carries no signed") { publishStatic(output("x5", seq = 5), site, app.publicHex) }
+    old(3)
+    assertEquals(4L, publishStatic(output("x4", seq = 4), site, app.publicHex).sequence)
+  }
+
+  @Test
+  fun theCliRefusesAnIndexAheadOfItsBundlesBeforeItBuilds() {
+    val appDir = File(tmp, "aheadapp").apply { mkdirs() }
+    File(appDir, "keliver.portal.json").writeText("""{"screensDir":"s","publishTask":":t","publishOutput":"build/z"}""")
+    twoPublished()
+    setIndexSequence(2, 500)
+    val before = snapshot()
+    for (extra in listOf(emptyList(), listOf("--accept-key-change"), listOf("--republish", "1"))) {
+      val code = KeliverPublish.run(
+        listOf(appDir.path, "--out", site.path) + extra,
+        app.publicHex,
+        { _, _, _ -> error("re-signed") },
+        build = { _, _, _ -> error("built") },
+      )
+      assertEquals(4, code, extra.toString())
+    }
+    assertEquals(before, snapshot())
+  }
+
+  // --- A republish or a promotion takes the bundle its entry names --------------
+
+  /** v[version]'s directory, and its entry's sha256, replaced by [bundle]: what a server could offer in its place. */
+  private fun replaceBundle(version: Int, bundle: File) {
+    val dir = File(bundles, "v$version")
+    dir.deleteRecursively()
+    bundle.copyRecursively(dir)
+    val sha = JsonPrimitive(sha256Hex(File(dir, "manifest.zipline.json").readBytes()))
+    editEntries(version) { JsonObject(it + ("manifestSha256" to sha)) }
+  }
+
+  @Test
+  fun aRepublishOfADirectoryHoldingAnotherSignedBundleIsRefused() {
+    twoPublished()
+    publishStatic(output("three", seq = 3), site, app.publicHex)
+    val neverCalled: (File, Long, List<String>) -> Int = { _, _, _ -> error("re-signed") }
+    replaceBundle(2, output("other", seq = 1))
+    assertRefusedAndNothingWritten("v2's manifest is signed for sequence 1, but its index entry says 2") {
+      republishStatic(site, 2, app.publicHex, resign = neverCalled)
+    }
+    replaceBundle(2, output("unnumbered", seq = null))
+    assertRefusedAndNothingWritten("v2's manifest carries no signed $SEQUENCE_METADATA_KEY") {
+      republishStatic(site, 2, app.publicHex, resign = neverCalled)
+    }
+  }
+
+  @Test
+  fun aPromotionOfADirectoryHoldingAnotherSignedBundleIsRefused() {
+    publishStatic(output("one"), site, app.publicHex, init = true)
+    publishStatic(output("two", seq = 2), site, app.publicHex, channel = "beta")
+    replaceBundle(2, output("other", seq = 1))
+    assertRefusedAndNothingWritten("v2's manifest is signed for sequence 1, but its index entry says 2") {
+      promoteStatic(site, 2, "stable", app.publicHex)
+    }
+    replaceBundle(2, output("unnumbered", seq = null))
+    assertRefusedAndNothingWritten("v2's manifest carries no signed $SEQUENCE_METADATA_KEY") {
+      promoteStatic(site, 2, "stable", app.publicHex)
+    }
+  }
+
   @Test
   fun anotherPublishLandingBeforeTheLockIsCaughtUnderIt() {
     publishStatic(output("one"), site, app.publicHex, init = true)
@@ -593,7 +734,7 @@ class StaticPublishTest {
     val noBuild: (File, String, Long) -> Int = { _, _, _ -> error("built") }
     val noResign: (File, File, Long) -> Int = { _, _, _ -> error("re-signed") }
     fun run(vararg a: String, resign: (File, File, Long) -> Int = noResign) =
-      KeliverPublish.run(listOf(appDir.path, "--out", site.path) + a, app.publicHex, resign, noBuild)
+      KeliverPublish.run(listOf(appDir.path, "--out", site.path) + a, app.publicHex, resign, build = noBuild)
     // Usage.
     for (bad in listOf(
       listOf("--republish"),
@@ -679,7 +820,8 @@ class StaticPublishTest {
     bundles.mkdirs()
     fun e(seq: Int, v: Int, ch: String) = """{"sequence":$seq,"version":$v,"channel":"$ch"}"""
     File(bundles, INDEX_FILE).writeText("""{"format":1,"entries":[${e(1, 1, "beta")},${e(1, 1, "stable")}]}""")
-    assertEquals(2L, nextSequence(readIndex(bundles), bundles))
+    output("one").copyRecursively(File(bundles, "v1"))
+    assertEquals(2L, nextSequence(readIndex(bundles), bundles, app.publicHex))
     for ((bad, why) in listOf(
       "${e(1, 1, "beta")},${e(1, 1, "beta")}" to "two entries with sequence 1 on channel beta",
       "${e(1, 1, "beta")},${e(1, 2, "stable")}" to "sequence 1 for both v1 and v2",
@@ -703,7 +845,7 @@ class StaticPublishTest {
       listOf(appDir.path, "--out", site.path) + a,
       app.publicHex,
       { _, _, _ -> error("re-signed") },
-      { _, _, _ -> error("built") },
+      build = { _, _, _ -> error("built") },
     )
     for (bad in listOf(
       listOf("--promote", "2"),
@@ -845,7 +987,7 @@ class StaticPublishTest {
       listOf(appDir.path, "--out", site.path) + a,
       key,
       { _, _, _ -> error("re-signed") },
-      { _, _, _ -> error("built") },
+      build = { _, _, _ -> error("built") },
     )
     for (bad in listOf(
       listOf("--rollout", "101"), listOf("--rollout", "x"), listOf("--min-host-version", "-1"),
@@ -926,7 +1068,7 @@ class StaticPublishTest {
       listOf(appDir.path, "--out", site.path) + a,
       null,
       { _, _, _ -> error("re-signed") },
-      { _, _, _ -> error("built") },
+      build = { _, _, _ -> error("built") },
     )
     for (bad in listOf(
       listOf("--set-start-policy"),

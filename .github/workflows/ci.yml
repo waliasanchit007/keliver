@@ -935,7 +935,7 @@ jobs:
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           changed="$(git diff --name-only "$BASE" HEAD)"
-          if grep -Eq '^scripts/(templates/production-host[^/]*/|templates/app-wrapper/|keliver-app-wrapper\.sh$|keliver-new-production-host(-selftest)?\.sh$|keliver-test-isolation-guard\.sh$|keliver-store-path\.sh$|keliver-runtime-line\.sh$|fixtures/host-0\.4\.1/)|^(gradlew|gradle/wrapper/.*|\.github/workflows/ci\.yml|\.github/ci/.*)$' <<<"$changed"; then
+          if grep -Eq '^scripts/(templates/production-host[^/]*/|templates/app-wrapper/|keliver-app-wrapper\.sh$|keliver-new-production-host(-selftest)?\.sh$|keliver-test-isolation-guard\.sh$|keliver-store-path\.sh$|keliver-runtime-line\.sh$|keliver-production-key\.sh$|fixtures/host-0\.4\.1/)|^(gradlew|gradle/wrapper/.*|\.github/workflows/ci\.yml|\.github/ci/.*)$' <<<"$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

@@ -100,10 +100,12 @@ the CHANGELOG's "What you write that Compose does not have".
 
 ## 4. Your hosts
 
-Real users need hosts of your own, with your application id and your public key. Start the portal once before this, so
-that the key exists, and commit the **public** key file the scaffolder copies.
+Real users need hosts of your own, with your application id and a production key of its own: make it once with
+`keliver-publish --new-signing-key <dir>`. Start the portal once before this, so that your development key exists too
+(debug builds trust that one), and commit the **public** key files the scaffolder writes.
 
-1. **Android:** `keliver-new-production-host.sh --bundle-server <url> --api-base-url <url> --overlays --pickers`, then
+1. **Android:** `keliver-new-production-host.sh --bundle-server <url> --api-base-url <url> --overlays --pickers
+   --production-key <dir>/ed25519.pub`, then
    `./gradlew -p host-android assembleDebug`. A release build needs `https://` servers and your own signing.
 2. **iOS:** `keliver-new-ios-host.sh` with the same flags, then build `host-ios/iosApp.xcodeproj`.
 3. **Choose the groups now.** A host's widget groups are fixed until its next store release. Without `--overlays` no

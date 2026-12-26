@@ -76,6 +76,15 @@ refuses "a PRIVATE key file"               "refusing a private key"   --bundle-s
 refuses "a .pub symlink to the private key" "refusing a private key"  --bundle-server "$SERVER" --public-key-file "$LINKED"
 refuses "the private key renamed .key"     "is not this app's public key" --bundle-server "$SERVER" --public-key-file "$RENAMED"
 refuses "another app's public key"         "is not this app's public key" --bundle-server "$SERVER" --public-key-file "$OTHER"
+refuses "another key, naming --production-key" "pass it with --production-key" --bundle-server "$SERVER" --public-key-file "$OTHER"
+refuses "--production-key with --public-key-file" "pass one of them"  --bundle-server "$SERVER" --production-key "$OTHER" --public-key-file "$KEY"
+refuses "a private key as --production-key" "refusing a private key"  --bundle-server "$SERVER" --production-key "$PRIV"
+refuses "a .pub symlink to a private key as --production-key" "refusing a private key" --bundle-server "$SERVER" --production-key "$LINKED"
+refuses "the store's private key renamed, as --production-key" "refusing a private key" --bundle-server "$SERVER" --production-key "$RENAMED"
+PAIR="$DISP/pair"; mkdir -p "$PAIR"; ( umask 077; printf '%s' "$(printf '12%.0s' $(seq 1 32))" > "$PAIR/ed25519.priv" ); cp "$PAIR/ed25519.priv" "$PAIR/ed25519.pub"
+refuses "a pair whose .pub holds its private key, as --production-key" "refusing a private key" --bundle-server "$SERVER" --production-key "$PAIR/ed25519.pub"
+refuses "the development key as --production-key" "is this app's DEVELOPMENT key" --bundle-server "$SERVER" --production-key "$KEY"
+refuses "a malformed --production-key"     "not a 64-hex-digit"       --bundle-server "$SERVER" --production-key "$BADKEY"
 refuses "a bundle server with a query"     "without a query"          --bundle-server "$SERVER/?x=1" --public-key-file "$KEY"
 refuses "a non-ASCII bundle server"        "plain ASCII"              --bundle-server "http://bündel.example" --public-key-file "$KEY"
 refuses "a value holding a placeholder"    "which the templates use as placeholders" --bundle-server "http://h:8077/@@NAME@@" --public-key-file "$KEY"
@@ -116,6 +125,13 @@ rm "$APP/src/jsMain/kotlin/screens/other.kt"
 echo "=== a successful scaffold (the key from the store, by default)"
 out="$( cd "$APP" && "$SCAFFOLD" --bundle-server "$SERVER" --api-base-url "https://api.example.com/v1" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && ok "scaffolded (exit 0)" || { bad "scaffold failed: $out"; }
+key_advice() { # <output> <label>: the development key warned about, and a production key the first next step
+  grep -q "^warning: the RELEASE build of this host trusts this app's DEVELOPMENT key" <<< "$1" \
+    && grep -A1 '^next' <<< "$1" | tail -1 | grepq -q 'a production key of its own: keliver-publish --new-signing-key' \
+    && ok "$2: warns that the release build trusts the development key; a production key is the first next step" \
+    || bad "$2: no development-key warning, or a production key is not the first next step"
+}
+key_advice "$out" "the scaffold"
 printf '%s' "$out" | grepq -q "matches this app's store" && ok "the key was checked against this app's store" || bad "no store match in: $out"
 H="$APP/host-android"
 missing=0
@@ -631,6 +647,7 @@ embed_refuses "--into without --embed" "only for --embed" --into "$EX" --bundle-
 embed_refuses "a malformed key" "not a 64-hex-digit" --embed --into "$EX" --bundle-server "$SERVER" --public-key-file "$BADKEY"
 out="$( cd "$APP" && "$SCAFFOLD" --embed --into "$EX" --bundle-server "$SERVER" --channel beta 2>&1 )"; rc=$?
 L="$EX/keliver-host"; LK="$L/src/main/kotlin/com/example/demo/host"
+key_advice "$out" "--embed"
 [ "$rc" = 0 ] && [ -d "$L" ] && ok "--embed wrote $EX/keliver-host (exit 0)" || bad "--embed failed: rc=$rc $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
 # Here-strings, not pipes: this output is long, and under pipefail a grep -q that finds its line first kills printf.
 grep -q "include ':keliver-host'" <<< "$out" && grep -q "implementation project(':keliver-host')" <<< "$out" \
@@ -1385,7 +1402,7 @@ cp "$APP/keliver.portal.json" "$APP/settings.gradle" "$A04/"; cp "$APP/src/jsMai
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$A04"
 keliver_require_isolated_store "$DISP" "$A04" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$A04" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && grep -q 'gradle-9.0.0-bin' "$A04/gradle/wrapper/gradle-wrapper.properties" && ! printf '%s' "$out" | grepq -qi "warning" \
+[ "$rc" = 0 ] && grep -q 'gradle-9.0.0-bin' "$A04/gradle/wrapper/gradle-wrapper.properties" && ! printf '%s' "$out" | grepq -q "Gradle wrapper is Gradle" \
   && ok "0.4 line: a 0.4.1 app on Gradle 9.0.0 (AGP 8.12.0 needs 8.13+) is not warned" || bad "0.4 line: the 0.4.1 app on Gradle 9.0.0 (rc=$rc): $(printf '%s' "$out" | grep -i warning | head -1)"
 # --embed on 0.5.0: the library names the fork's plugin; an existing app still on app.cash.zipline is warned.
 EXF="$DISP/existing-fork"; mkdir -p "$EXF/app"
@@ -1517,6 +1534,30 @@ keliver_require_isolated_store "$DISP" "$A41" > /dev/null || { echo "isolation g
   && check_manifest "0.4.1, --embed" "$DISP/line-0.4.1-existing/keliver-host" "$MF/android-embed.sha256" || bad "0.4.1: the --embed scaffold failed"
 rm -rf "$A41" "$DISP/line-0.4.1-existing"
 
+echo "=== --production-key: the release build trusts a key of its own, debug builds the development key"
+prod_app() { # <dir> <keliver version>
+  mkdir -p "$1/src/jsMain/kotlin/screens"
+  sed "s/0\.4\.1/$2/" "$DISP/portal.json.good" > "$1/keliver.portal.json"
+  cp "$APP/settings.gradle" "$1/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$1/src/jsMain/kotlin/screens/"
+  keliver_require_isolated_store "$DISP" "$1" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+}
+prod_keys() { # <module>: the release key is the production one, and the store's is in the debug-only file alone
+  cmp -s "$1/src/main/assets/keliver/portal_ed25519.pub" "$OTHER" && cmp -s "$1/src/debug/keliver/portal_ed25519.pub" "$KEY" \
+    && [ "$(grep -rlF "$(tr -d '[:space:]' < "$KEY")" "$1" | wc -l | tr -d ' ')" = 1 ]
+}
+EXP="$DISP/prodkey-existing"; mkdir -p "$EXP"; printf "rootProject.name = 'existing'\n" > "$EXP/settings.gradle"
+for v in 0.4.1 0.5.0; do
+  AP="$DISP/prodkey-$v"; prod_app "$AP" "$v"
+  out="$( cd "$AP" && "$SCAFFOLD" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?
+  [ "$rc" = 0 ] && prod_keys "$AP/host-android" && ok "$v: --production-key: the release build has the production key, the debug build the store's" \
+    || bad "$v: --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+  grep -q "the RELEASE build does not run the bundles your development portal signs" <<< "$out" && ! grep -q "trusts this app's DEVELOPMENT key" <<< "$out" \
+    && ok "$v: --production-key says which bundles the release build does not run, and warns of no development key" || bad "$v: --production-key's summary"
+  out="$( cd "$AP" && "$SCAFFOLD" --embed --into "$EXP" --module "host${v//./}" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?
+  [ "$rc" = 0 ] && prod_keys "$EXP/host${v//./}" && ok "$v: --embed --production-key: the same two keys" \
+    || bad "$v: --embed --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+done
+
 echo "=== without a store: accepted, and said so"
 unset PORTAL_STORE
 APP2="$DISP/demo2"; mkdir -p "$APP2/src/jsMain/kotlin/screens"
@@ -1525,7 +1566,11 @@ keliver_require_isolated_store "$DISP" "$APP2" > /dev/null || { echo "isolation 
 out="$( cd "$APP2" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$OTHER" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && printf '%s' "$out" | grepq -q "NOT checked against a store" \
   && ok "with no store, a key file is accepted and marked unchecked" || bad "no-store scaffold: rc=$rc $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
-grep -rqF -f "$PRIV" "$DISP"/demo*/host-android 2>/dev/null && bad "the private key is in a scaffolded module" \
+APP3="$DISP/prodkey-nostore"; prod_app "$APP3" 0.4.1
+out="$( cd "$APP3" && "$SCAFFOLD" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && [ ! -e "$APP3/host-android/src/debug/keliver" ] && grep -q "no development key was written" <<< "$out" \
+  && ok "with no store, --production-key writes no debug key, and says so" || bad "no-store --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+grep -rqF -f "$PRIV" "$DISP"/demo*/host-android "$DISP"/prodkey-* 2>/dev/null && bad "the private key is in a scaffolded module" \
   || ok "the private key is in no scaffolded module"
 
 echo

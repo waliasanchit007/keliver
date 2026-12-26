@@ -32,11 +32,13 @@ import java.net.Socket
  *   loopback address ([portTakenBy]): it would bind 127.0.0.1 beside a process
  *   holding `[::1]` or `*`, and clients that try `::1` first would reach that one;
  * - every request passes [admit]: its `Host` must name this machine (no DNS
- *   rebinding), and a request carrying an `Origin` must come from a loopback
- *   origin. A web page on any other origin, open in the developer's browser,
- *   is refused before the handler runs, whatever the method. A request a
- *   browser sends without an `Origin` (an `<img>` or a navigation) is refused
- *   when the browser marks it `Sec-Fetch-Site: cross-site`.
+ *   rebinding), and a request carrying an `Origin` must come from the editor
+ *   ([EditorOrigins]). A web page on any other origin, open in the developer's
+ *   browser, is refused before the handler runs, whatever the method: a page
+ *   another local server serves too. A request a browser sends without an
+ *   `Origin` (an `<img>` or a navigation) is refused when the browser marks it
+ *   `Sec-Fetch-Site: cross-site`. curl, scripts, the MCP server and native
+ *   hosts send no `Origin` and are not asked for one.
  *
  * The relay creates its server through [gate], so every context, wherever it
  * is registered (Relay.kt, HostReports.register), runs [admit] first.
@@ -104,7 +106,7 @@ internal object RelayAccess {
     return address.isLoopbackAddress || (arrivedOn != null && sameAddress(address, arrivedOn))
   }
 
-  /** A loopback origin: `http(s)://localhost`, `127.0.0.1` or `[::1]`, any port. */
+  /** Can [origin] be allowed at all: `http(s)://localhost`, `127.0.0.1` or `[::1]`, any port ([EditorOrigins] says which are). */
   fun originAllowed(origin: String): Boolean = LOOPBACK_ORIGIN.matches(origin.trim())
 
   /**
@@ -114,7 +116,7 @@ internal object RelayAccess {
    * gets none, and needs none. A preflight (`OPTIONS`) is admitted or refused
    * by the same rules, so a foreign origin never learns it may send.
    */
-  fun admit(ex: HttpExchange): Boolean {
+  fun admit(ex: HttpExchange, editor: EditorOrigins): Boolean {
     val host = ex.requestHeaders.getFirst("Host")
     if (!hostAllowed(host, ex.localAddress?.address)) {
       refuse(ex, "this relay answers only to localhost (Host: ${host ?: "none"})")
@@ -135,8 +137,8 @@ internal object RelayAccess {
       }
       return true
     }
-    if (!originAllowed(origin)) {
-      refuse(ex, "requests from a web page on another origin are refused")
+    editor.refusal(origin)?.let {
+      refuse(ex, it)
       return false
     }
     ex.responseHeaders.set("Access-Control-Allow-Origin", origin)
@@ -149,26 +151,28 @@ internal object RelayAccess {
   }
 
   /** Runs [admit] before every handler of the context it is added to. */
-  val FILTER: Filter = object : Filter() {
+  private class AdmitFilter(private val editor: EditorOrigins) : Filter() {
     override fun doFilter(ex: HttpExchange, chain: Filter.Chain) {
-      if (admit(ex)) chain.doFilter(ex)
+      if (admit(ex, editor)) chain.doFilter(ex)
     }
 
     override fun description(): String = "RelayAccess.admit"
   }
 
   /**
-   * [server], with [FILTER] on every context created through it, so no
-   * registration (here or in another file) can skip the gate.
+   * [server], with [admit] before every context created through it, so no
+   * registration (here or in another file) can skip the gate. [editor]: the
+   * web pages it answers; by default those of an app that configures nothing.
    */
-  fun gate(server: HttpServer): HttpServer = AdmittingHttpServer(server)
+  fun gate(server: HttpServer, editor: EditorOrigins = EditorOrigins.of(PortalConfig())): HttpServer =
+    AdmittingHttpServer(server, AdmitFilter(editor))
 
-  private class AdmittingHttpServer(private val inner: HttpServer) : HttpServer() {
+  private class AdmittingHttpServer(private val inner: HttpServer, private val filter: Filter) : HttpServer() {
     override fun createContext(path: String, handler: HttpHandler): HttpContext =
-      inner.createContext(path, handler).also { it.filters.add(FILTER) }
+      inner.createContext(path, handler).also { it.filters.add(filter) }
 
     override fun createContext(path: String): HttpContext =
-      inner.createContext(path).also { it.filters.add(FILTER) }
+      inner.createContext(path).also { it.filters.add(filter) }
 
     override fun bind(addr: InetSocketAddress, backlog: Int) = inner.bind(addr, backlog)
     override fun start() = inner.start()
