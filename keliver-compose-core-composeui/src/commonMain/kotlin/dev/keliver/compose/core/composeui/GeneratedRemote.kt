@@ -475,7 +475,7 @@ internal object GeneratedRemoteObjects {
     return hostedRemoteState(wire, SliderStateRemote, report) {
       androidx.compose.material3.rememberSliderState(
             value = (wire.init["value"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
+            steps = dev.keliver.compose.core.composeui.limitedSteps((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0)
       )
     }
   }
@@ -488,7 +488,7 @@ internal object GeneratedRemoteObjects {
       androidx.compose.material3.rememberRangeSliderState(
             activeRangeStart = ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f),
             activeRangeEnd = maxOf(((wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f).coerceIn(0f, 1f), ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f)),
-            steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
+            steps = dev.keliver.compose.core.composeui.limitedSteps((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0)
       )
     }
   }

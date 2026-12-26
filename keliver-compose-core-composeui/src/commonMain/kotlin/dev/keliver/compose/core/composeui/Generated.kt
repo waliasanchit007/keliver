@@ -3596,7 +3596,7 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
       val onValueChange = (p_onValueChange as ((kotlin.Float) -> Unit)?) ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
-      val steps = ((p_steps as kotlin.Int?) ?: 0).coerceAtLeast(0)
+      val steps = ((p_steps as kotlin.Int?) ?: 0).let { dev.keliver.compose.core.composeui.limitedSteps(it) }
       val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
       val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
       androidx.compose.material3.Slider(
@@ -3643,7 +3643,7 @@ internal class ComposeUiGenRangeSlider1 : GenRangeSlider1<@Composable (Modifier)
       val onValueChange = (p_onValueChange as ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?)?.let { send -> { a: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> -> send(dev.keliver.compose.wire.FloatRangeWire(a.start, a.endInclusive)) } } ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
-      val steps = ((p_steps as kotlin.Int?) ?: 0).coerceAtLeast(0)
+      val steps = ((p_steps as kotlin.Int?) ?: 0).let { dev.keliver.compose.core.composeui.limitedSteps(it) }
       val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
       val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
       androidx.compose.material3.RangeSlider(

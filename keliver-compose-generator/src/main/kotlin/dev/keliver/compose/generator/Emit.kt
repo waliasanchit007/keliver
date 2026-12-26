@@ -1856,7 +1856,7 @@ class Emitter(
     t.fq != "kotlin.Int" -> ""
     n == "maxLines" -> ".coerceAtLeast(1)"
     n == "minLines" -> if (d.params.takeWhile { it.name != n }.any { it.name == "maxLines" }) ".coerceIn(1, maxLines)" else ".coerceAtLeast(1)"
-    n == "steps" -> ".coerceAtLeast(0)"
+    n == "steps" -> ".let { dev.keliver.compose.core.composeui.limitedSteps(it) }"
     else -> ""
   }
 
