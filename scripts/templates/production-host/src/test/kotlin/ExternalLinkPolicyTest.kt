@@ -58,6 +58,14 @@ class ExternalLinkPolicyTest {
     }
   }
 
+  /** Its component and selector are taken out before this: what is left must still say what to open. */
+  @Test fun anIntentLinkThatNamesNothingIsRefused() {
+    assertEquals("an intent: link that names nothing to open", intentRefusal(scheme = null))
+    assertEquals("an intent: link that names nothing to open", intentRefusal(action = null, scheme = null))
+    assertEquals(null, intentRefusal(pkg = "com.example.scanner", scheme = null))
+    assertEquals(null, intentRefusal(scheme = "zxing"))
+  }
+
   @Test fun anUpperCaseIntentPrefixIsStillAnIntentLink() {
     assertTrue(decide("INTENT://x#Intent;scheme=zxing;end") is ExternalLinkPolicy.Decision.BrowsableIntent)
   }
