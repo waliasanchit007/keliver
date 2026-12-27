@@ -2,7 +2,24 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 buildscript {
+  // Fixed releases of libraries the Android Gradle plugin brings at versions with known holes
+  // (scripts/keliver-known-holes.sh). They run on developers' and CI machines only. Constraints: they
+  // raise what something else already brings and add nothing. Here for this build's own classpath;
+  // below as dependencies of the build plugin, which carries them to every classpath that applies it
+  // (the root build's). Not for apps' builds. Drop a line once AGP brings that version itself.
+  project.ext.keliverBuildFixes = [
+    'org.bouncycastle:bcprov-jdk18on:1.85',
+    'org.bouncycastle:bcpkix-jdk18on:1.85',
+    'org.bouncycastle:bcutil-jdk18on:1.85',
+    'org.bitbucket.b_c:jose4j:0.9.6',
+    'org.jdom:jdom2:2.0.6.1',
+    'org.apache.commons:commons-lang3:3.18.0',
+    'com.google.guava:guava:33.7.2-jre',
+  ]
   dependencies {
+    constraints {
+      project.ext.keliverBuildFixes.each { classpath it }
+    }
     classpath libs.kotlin.gradlePlugin
     classpath libs.androidGradlePlugin
     classpath libs.buildConfigPlugin
@@ -26,6 +43,9 @@ apply plugin: 'java-gradle-plugin'
 apply plugin: 'com.android.lint'
 
 dependencies {
+  constraints {
+    keliverBuildFixes.each { implementation it }
+  }
   compileOnly gradleApi()
   implementation libs.kotlin.gradlePlugin
   implementation libs.ksp.gradlePlugin
