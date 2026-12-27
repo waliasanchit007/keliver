@@ -1156,10 +1156,10 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       back != null -> {
         Log.w(TAG, "crash rollback: sequence ${crash.setAside()} is set aside; starting from sequence ${back.sequence}, the newest that proved healthy on this install (its kept manifest)")
         reportSetAside(startStep, crashGoingBackTo(back.sequence))
-        // From Zipline's cache when it holds that bundle; otherwise from the kept manifest, never the network.
+        // From Zipline's cache when it holds that very bundle; otherwise from the kept manifest, never the network.
         val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), back.manifestUrl, null, floor, crash, hostEngine, audience = audience) { servedBridges }
         http.pinLocal(back)
-        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, back.manifestUrl, AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience), lookup, fallback = null)
+        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, back.manifestUrl, AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, goingBackTo = back.sequence), lookup, fallback = null)
       }
       crash.floorSetAside(floor()) -> {
         // Nothing this install ran before the set-aside bundle is left: the app's own view.
@@ -1560,10 +1560,10 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     // WS6: crash rollback's ledger (run() set it before creating this app).
     val crash = checkNotNull(this.crash)
     // WS6: back to the bundle that proved healthy here, into this app: from Zipline's cache when it
-    // holds it, otherwise from its kept manifest (never the network); stop() then start(), as the
-    // fall-back does.
+    // holds that very one, otherwise from its kept manifest (never the network); stop() then start(),
+    // as the fall-back does.
     val rollBack = { kept: KeptBundle ->
-      freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)
+      freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, goingBackTo = kept.sequence)
       ziplineHttp.pinLocal(kept)
       app.stop()
       flow.value = kept.manifestUrl
@@ -2109,6 +2109,8 @@ private class AcceptCachedBundle(
   private val bridges: Map<String, HostBridge>,
   private val engine: String,
   private val audience: BundleAudience,
+  /** Crash rollback goes back to this sequence: no other one in the cache may run (cachedBundleProblem). */
+  private val goingBackTo: Long? = null,
 ) : FreshnessChecker {
   // The rollback floor holds here too: Zipline hands over the pinned manifest
   // after verifying it. A refused cache is not used; Zipline then fetches the
@@ -2120,7 +2122,7 @@ private class AcceptCachedBundle(
     // to another engine must not run the bundle its old engine cached).
     // MS4-23's generated-API levels too: a generated group (or level) it lacks (cachedManifestProblem).
     // And whom it is for: an app updated to another channel, or past the cached bundle's sequence.
-    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience) ?: return true
+    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, goingBackTo = goingBackTo) ?: return true
     Log.e(TAG, "cached bundle refused: ${refusalForLog(problem, BuildConfig.DEBUG)}")
     return false
   }

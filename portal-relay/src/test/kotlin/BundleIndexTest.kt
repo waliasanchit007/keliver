@@ -23,12 +23,14 @@ import hosttemplate.CrashGuard
 import hosttemplate.CrashKind
 import hosttemplate.CrashStep
 import hosttemplate.CrashStore
+import hosttemplate.DEFAULT_ENGINE
 import hosttemplate.HostFacts
 import hosttemplate.KeptBundle
 import hosttemplate.MAX_INDEX_BYTES
 import hosttemplate.MAX_JSON_DEPTH
 import hosttemplate.ManifestPinningHttpClient
 import hosttemplate.cachedBundleProblem
+import hosttemplate.cachedManifestProblem
 import hosttemplate.crashGoingBackTo
 import hosttemplate.crashRollbackDetail
 import hosttemplate.indexStartPolicy
@@ -481,6 +483,27 @@ class BundleIndexTest {
     assertEquals(null, cachedBundleProblem(6, 6, guard))
     // Without crash rollback, the floor alone.
     assertTrue("below 5" in cachedBundleProblem(4, 5, null)!!)
+  }
+
+  @Test
+  fun goingBackTakesOnlyTheKeptReleaseFromTheCache() {
+    // 5 (the floor) is set aside, and 6, which never ran here, is what Zipline's cache holds.
+    val guard = setAsideGuard()
+    assertEquals(null, cachedBundleProblem(6, 5, guard), "any other start may take it")
+    assertTrue("goes back to sequence 4" in cachedBundleProblem(6, 5, guard, goingBackTo = 4)!!)
+    assertTrue(cachedBundleProblem(5, 5, guard, goingBackTo = 4)!!.startsWith("set aside:"))
+    assertTrue("no signed sequence" in cachedBundleProblem(null, 5, guard, goingBackTo = 4)!!)
+    assertEquals(null, cachedBundleProblem(4, 5, guard, goingBackTo = 4))
+    // Refused there, Zipline asks for the manifest: the kept one, also offline.
+    val client = ManifestPinningHttpClient(Fake(emptyMap()), V5, null, floor = { 5 }, crash = guard)
+    client.pinLocal(guard.rollbackTo(5)!!)
+    assertEquals(M4.encodeUtf8(), runBlocking { client.download(V4, emptyList()) })
+    // An update ran in the same app since: the exception is over, and the app may start again from the cache.
+    assertEquals(null, cachedBundleProblem(6, 6, guard, goingBackTo = 4))
+    assertTrue("below 6" in cachedBundleProblem(4, 6, guard, goingBackTo = 4)!!)
+    // Both hosts' checker asks through this one.
+    val metadata = mapOf("keliver.sequence" to "6")
+    assertTrue("goes back to sequence 4" in cachedManifestProblem(metadata, 5, guard, emptyMap(), DEFAULT_ENGINE, goingBackTo = 4)!!)
   }
 
   @Test

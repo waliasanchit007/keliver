@@ -1048,11 +1048,16 @@ private fun LoadLimit?.leftOf(budget: Long): Long = if (this == null) budget els
 /**
  * Why a bundle in Zipline's cache (a verified manifest at [sequence]) must not run on a cache
  * start: W4's floor and a set-aside sequence (WS6), except that the bundle crash rollback goes
- * back to ([CrashGuard.rollbackTo]) may run below the floor.
+ * back to ([CrashGuard.rollbackTo]) may run below the floor. While the host goes back to it
+ * ([goingBackTo]: its sequence), nothing else in the cache may run: another release there has not
+ * run here and may have been withdrawn, and the kept manifest serves instead
+ * ([ManifestPinningHttpClient.pinLocal]). A newer release that runs later ends that, with the floor it raises.
  */
-internal fun cachedBundleProblem(sequence: Long?, floor: Long, crash: CrashGuard?): String? {
-  if (crash != null && sequence != null && sequence == crash.rollbackTo(floor)?.sequence) return null
+internal fun cachedBundleProblem(sequence: Long?, floor: Long, crash: CrashGuard?, goingBackTo: Long? = null): String? {
+  val back = crash?.rollbackTo(floor)?.sequence
+  if (sequence != null && sequence == back) return null
   return rollbackProblem(sequence, floor) ?: crash?.setAsideProblem(sequence)
+    ?: if (goingBackTo != null && goingBackTo == back) "crash rollback goes back to sequence $goingBackTo, from its kept manifest: the cache holds sequence $sequence" else null
 }
 
 /**
@@ -1071,7 +1076,8 @@ internal fun cachedManifestProblem(
   compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
   legacy: Boolean = HOST_SERVES_LEGACY,
   audience: BundleAudience = BundleAudience(),
-): String? = cachedBundleProblem(manifestSequence(metadata), floor, crash)
+  goingBackTo: Long? = null,
+): String? = cachedBundleProblem(manifestSequence(metadata), floor, crash, goingBackTo)
   ?: audienceProblem(metadata, audience)
   ?: manifestBridgeProblem(metadata[BRIDGES_METADATA_KEY], bridges)
   ?: engineProblem(metadata[ENGINE_METADATA_KEY], engine)
