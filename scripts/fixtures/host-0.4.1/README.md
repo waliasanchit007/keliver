@@ -221,3 +221,5 @@ Changes since:
   from the server. `BundleIndex.kt` (`cachedBundleProblem`, `keptAsStored`, `serveStored`), used by `KeliverHost.kt` and
   `MainViewController.kt`. A 0.4 host meets it when an update was downloaded and did not run. Test: `BundleIndexTest.kt` in `portal-relay`.
   Rewritten with `--write-manifests`.
+- `ios.sha256` and `ios-embed.sha256`, deliberately (the same change): `build.gradle` declares kotlinx-coroutines for `commonMain` too, because
+  the shared `GuestSql.kt` uses it. Without it the host built for iOS, but its JVM tests (`jvmTest`) did not compile on the 0.4 line.
