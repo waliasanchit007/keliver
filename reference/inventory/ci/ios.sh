@@ -432,26 +432,29 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
   fi
   ax_dump "$label"
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
-  # A failed reading must not let a "never appeared" check pass.
+  # A failed reading must not let a "never appeared" check pass: the text stays empty, so the screen is looked at once more
+  # below, and only a second look that cannot be read either fails (run 52076785797: Vision threw three times on one picture).
   if ocr "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ]; then
     printf '    %s: %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
   else
-    bad "$label: the screenshot could not be read ($(head -1 "$EV/$label.ocr.err"))"
+    : > "$EV/$label.ocr.txt"
+    echo "    $label: the screenshot could not be read ($(head -1 "$EV/$label.ocr.err"))" | tee -a "$EV/ios.retries"
   fi
-  # Only the status bar (one line, the clock): the first frame had not rendered
+  # Nothing read, or only the status bar (one line, the clock): the first frame had not rendered
   # yet (seen once on a cold CI simulator, after codeLoadSuccess: run
   # 37935781374). Look once more, 15 s later (the app brought forward); a
   # screen that stays blank still fails. Both shots are kept, and the retry is
   # logged so a slow render stays visible.
   if [ "$(grep -c . "$EV/$label.ocr.txt" 2>/dev/null)" -le 1 ]; then
-    echo "    $label: only the status bar on screen; looking again in 15 s" | tee -a "$EV/ios.retries"
+    echo "    $label: nothing below the status bar was read; looking again in 15 s" | tee -a "$EV/ios.retries"
     xcrun simctl launch "$UDID" "$BID" "$@" >/dev/null 2>&1 || true   # forward if still running; started again if not
     sleep 15
     mv "$EV/$label.png" "$EV/$label.first.png"; mv "$EV/$label.ocr.txt" "$EV/$label.first.ocr.txt"
     xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
     ax_dump "$label"
     mv "$EV/$label.ocr.boxes.tsv" "$EV/$label.first.ocr.boxes.tsv" 2>/dev/null || true
-    ocr "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>>"$EV/$label.ocr.err"
+    ocr "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ] \
+      || bad "$label: the screenshot could not be read, twice ($(tail -1 "$EV/$label.ocr.err"))"
     printf '    %s (again): %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
   fi
 }
