@@ -246,15 +246,21 @@ uncatchable for the script. These keep it so until the call ends:
 
 | Where | What it does now |
 |---|---|
-| `JS_ThrowInterrupted` | the handler is asked again at the next poll, not 10,000 polls later. That stops the code around an interruption that ended early: one that rejected a promise (async functions, a Promise's executor, `Promise.all`), or was in a finalization callback |
+| `JS_ThrowInterrupted` | the handler is asked again at the next poll, not 10,000 polls later. That stops the code around an interruption that ended early: one inside an async function, a Promise's executor or `Promise.all`, or in a finalization callback |
+| `JS_CallInternal`, at `exception:` | an interruption stays uncatchable when its stack trace cannot be allocated. And if the handler's last answer was stop, it is asked again before a `catch` or `finally` block gets an exception: whatever native code has made of that interruption, the script does not catch it while the handler says stop |
 | `JS_IteratorClose` | does not call the script's `return()` for an interruption, and keeps an interruption of `return()` itself |
 | `Set.prototype.isDisjointFrom`, `isSupersetOf`, `Iterator.prototype.flatMap` | check the result of closing an iterator |
 | `JS_IteratorNext`, `JS_TryGetPropertyInt64`, `JS_DeletePropertyInt64`, `Array.prototype.join`, `fill` | poll the handler: loops over a length the script chooses (`drop`, `reverse`, `slice`, `splice`, `sort`, `flat`, `concat`, `copyWithin`) end |
 | `JS_IsUncatchableException` (new) | for who takes an exception and throws it again: `JS_Throw` makes every exception catchable. `finalization-registry.c` uses it |
 | `JS_IsFreeingRuntime` (new) | true once `JS_FreeRuntime` has begun; `finalization-registry.c` calls no JavaScript then |
 
-Left as upstream has it: an interruption inside an async function or a Promise's executor rejects
-the promise. Zipline never runs promise jobs in the engine, so nothing continues from there by
+There is no guard in `JS_Throw` that keeps a pending interruption: one can stay pending after a normal
+return (below), and would then swallow the next, unrelated exception.
+
+Left as upstream has it: an interruption inside an async function or a Promise's executor ends there.
+The promise is rejected, or may stay pending: the call that rejects it is interrupted too while the
+handler says stop. That second exception stays pending until the next one replaces it, and nobody
+sees it. Zipline never runs promise jobs in the engine, so nothing continues from there by
 itself. `QuickJsHardeningTest` runs all of this on every host.
 
 ### Size guards
