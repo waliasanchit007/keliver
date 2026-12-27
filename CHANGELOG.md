@@ -1445,7 +1445,7 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   (released wire strings are read back by the host's own readers), #640 and #642 (the nightly runs), #641 (a retried
   download), #647 (golden pictures of two machines) and #649 (Android lint on pull requests).
 
-### The security round (#652 to #660, merged 2026-12-27)
+### The security round (#652 to #663, merged 2026-12-27)
 
 Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came in through #660.
 
@@ -1495,6 +1495,12 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
 - **Debug hosts no longer end when a sheet, a dialog, a menu or a popup opens (#653).**
 - **Releases (#657).** Uploads to Maven Central are held for review, both library release workflows refuse a commit that is not on
   `main`, workflows pin their actions to commits, and `SECURITY.md` is new.
+- **Sizes no layout can hold no longer end the app (#663).** Compose throws on them while it lays out, where nothing can catch it.
+  The host now limits them and says so once in the log: a size to 50,000 dp, any other length to 25,000 dp, a text size to
+  1,000 sp (10 em), `minLines` to 1,000, a `fillParentMax*` fraction to 10, the spacing of an `Arrangement.spacedBy` to 1,000 dp,
+  a window inset a screen gives to 8,190 pixels, and two sizes too large to be laid out together, or an `aspectRatio` that makes
+  them, to what fits. Carousels, tab rows, segmented button rows, adaptive grids and collapsing app bars limit the widths, heights
+  and spacings Compose cannot lay out. `Dp.Unspecified` is unchanged, and so is `Dp.Infinity` in the size modifiers.
 - Until the Zipline fork `1.28.0-keliver.3`, on iOS: after a guest's engine ran out of memory without a message, the app loads no
   new Keliver code until its next start (#654).
 
