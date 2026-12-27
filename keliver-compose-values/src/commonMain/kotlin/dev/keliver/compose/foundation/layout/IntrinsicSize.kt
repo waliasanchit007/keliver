@@ -34,6 +34,6 @@ public object IntrinsicSizeCodec : JsonCodec<IntrinsicSize>("dev.keliver.compose
   override fun harmless(): IntrinsicSize = IntrinsicSize.Min
   override fun toJson(value: IntrinsicSize): JsonElement = JsonPrimitive(value.name)
   override fun fromJson(json: JsonElement): IntrinsicSize = json.jsonPrimitive.content.let { name ->
-    IntrinsicSize.entries.firstOrNull { it.name == name } ?: unknownForm("an IntrinsicSize '${name.take(16)}'", IntrinsicSize.Min)
+    IntrinsicSize.entries.firstOrNull { it.name == name } ?: unknownForm("an IntrinsicSize", name, IntrinsicSize.Min)
   }
 }

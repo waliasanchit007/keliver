@@ -1400,6 +1400,9 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   `keliver.hostSql@1`, for the guest's own database.
 - **An iOS host made with `--embed` leaves your app's Coil image loader alone (#636).** Before, it replaced the loader, and the
   app lost its image cache and its login headers.
+- **What a host library writes to the platform's log holds no value of a screen or a user:** no text, date, number, address or
+  error message. A report names the argument, the kind of error and the host's own limit; a name from the bundle is shown only
+  when it is written as a name in code is, else as `(not a name)`. A host tells at most 256 different reports of each kind.
 - CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
   (released wire strings are read back by the host's own readers) and #640 (the nightly runs).
 

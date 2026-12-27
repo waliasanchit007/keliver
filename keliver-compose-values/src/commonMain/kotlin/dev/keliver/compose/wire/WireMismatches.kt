@@ -24,20 +24,70 @@ package dev.keliver.compose.wire
 public object WireMismatches {
   /** Receives each distinct message once. The default prints it. */
   public var sink: (String) -> Unit = { println("keliver-compose: $it") }
-  private val seen = mutableSetOf<Any>()
+  private val said = SaidOnce()
 
-  public fun report(message: String) {
-    if (seen.add(message)) sink(message)
-  }
+  /** [message] can reach the log of a release app: no value a screen or a user gave, and a name through [wireName]. */
+  public fun report(message: String): Unit = said.tell(message, sink) { message }
 
   /** Reports the first [message] of [about], whatever the later ones say. */
-  internal fun reportOnce(about: Any, message: () -> String) {
-    if (seen.add(about)) sink(message())
-  }
+  internal fun reportOnce(about: Any, message: () -> String): Unit = said.tell(about, sink, message)
 
   /** For tests: forget what was reported. */
-  public fun reset(): Unit = seen.clear()
+  public fun reset(): Unit = said.clear()
 }
+
+/**
+ * What a report channel has said, so that each thing is said once. It keeps [MOST] of them, since a guest can send any number of
+ * names: the next one is answered with a line that says so, and nothing more is told.
+ */
+@KeliverGeneratedApi
+public class SaidOnce {
+  private val said = mutableSetOf<Any>()
+  private var full = false
+
+  /** What was told so far. */
+  public val about: Set<Any> get() = said.toSet()
+
+  /** Gives [message] to [sink], unless [about] was told before. */
+  public fun tell(about: Any, sink: (String) -> Unit, message: () -> String) {
+    if (full || about in said) return
+    if (said.size >= MOST) {
+      full = true
+      sink("more than $MOST different reports; the others are not told")
+      return
+    }
+    said += about
+    sink(message())
+  }
+
+  public fun clear() {
+    said.clear()
+    full = false
+  }
+
+  public companion object {
+    public const val MOST: Int = 256
+  }
+}
+
+/**
+ * [text], which the wire gives where a name belongs (an icon's, a key, a kind), as a report may show it: itself when it is written as
+ * a name in code is, else a fixed text. What stands there may be anything, and a report can reach the log of a release app.
+ */
+@KeliverGeneratedApi
+public fun wireName(text: String): String {
+  val isName = text.length in 1..64 &&
+    (text[0].isAsciiLetter() || text[0] == '_' || text[0] == '?') &&
+    text.drop(1).all { it.isAsciiLetter() || it in '0'..'9' || it == '_' || it == '.' || it == '-' } &&
+    text.count { it in '0'..'9' } <= 4
+  return if (isName) text else "(not a name)"
+}
+
+private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
+
+/** [unknownForm] for a [what] with a [name] the wire gave. */
+@OptIn(KeliverGeneratedApi::class)
+internal fun <T> unknownForm(what: String, name: String, instead: T): T = unknownForm("$what '${wireName(name)}'", instead)
 
 /** Reports [what] (a form this side does not know) and gives [instead]. */
 @OptIn(KeliverGeneratedApi::class)

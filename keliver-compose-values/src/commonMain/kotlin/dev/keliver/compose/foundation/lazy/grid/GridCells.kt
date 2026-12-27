@@ -83,7 +83,7 @@ public object GridCellsCodec : JsonCodec<GridCells>("dev.keliver.compose.GridCel
       "f" -> GridCells.Fixed(a[1].jsonPrimitive.int)
       "a" -> GridCells.Adaptive(Dp(a[1].jsonPrimitive.float))
       "s" -> GridCells.FixedSize(Dp(a[1].jsonPrimitive.float))
-      else -> unknownForm("a GridCells kind '${kind.take(16)}'", GridCells.Fixed(1))
+      else -> unknownForm("a GridCells kind", kind, GridCells.Fixed(1))
     }
   }
 }

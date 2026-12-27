@@ -87,6 +87,7 @@ import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.DecodedSpec
 import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.core.modifier.ExtraAnimated
+import dev.keliver.compose.wire.wireName
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.LocalFrameReplay
 import kotlinx.coroutines.Job
@@ -469,7 +470,7 @@ internal fun K_EnterTransition.toCompose(scope: AnimatedContentTransitionScope<*
           EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
         }
       }
-      else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${p.name}") }
+      else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${wireName(p.name)}") }
     }
   }
 }
@@ -499,7 +500,7 @@ internal fun K_ExitTransition.toCompose(scope: AnimatedContentTransitionScope<*>
           ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
         }
       }
-      else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${p.name}") }
+      else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${wireName(p.name)}") }
     }
   }
 }

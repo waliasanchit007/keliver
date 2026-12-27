@@ -135,6 +135,6 @@ internal fun flags(vararg all: Triple<String, Boolean, Boolean>): JsonObject =
 
 /** The booleans of [names]; a name of a newer guest is reported and the others are kept. */
 internal fun JsonObject.knownFlags(what: String, vararg names: String): Map<String, Boolean> {
-  for (name in keys) if (name !in names) unknownForm("a $what value '${name.take(16)}'", Unit)
+  for (name in keys) if (name !in names) unknownForm("a $what value", name, Unit)
   return names.filter { it in this }.associateWith { getValue(it).jsonPrimitive.boolean }
 }

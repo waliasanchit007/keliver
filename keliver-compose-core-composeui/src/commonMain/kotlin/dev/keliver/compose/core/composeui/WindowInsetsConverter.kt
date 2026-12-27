@@ -139,7 +139,7 @@ internal fun resolveInsets(spec: InsetsSpec): WindowInsets = when (spec) {
     "SearchBarDefaults.windowInsets" -> SearchBarDefaults.windowInsets
     // Never thrown: no lock level sees a name inside a value, and a released host cannot be patched.
     else -> {
-      reportMismatchOnce("window inset `${spec.name.take(24)}` is not known to this host (a newer guest's); zero insets instead")
+      reportMismatchOnce("window inset `${dev.keliver.compose.wire.wireName(spec.name)}` is not known to this host (a newer guest's); zero insets instead")
       WindowInsets(0, 0, 0, 0)
     }
   }

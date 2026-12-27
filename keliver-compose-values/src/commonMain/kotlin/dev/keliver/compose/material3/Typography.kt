@@ -135,7 +135,7 @@ public object TypographyCodec : JsonCodec<Typography>("dev.keliver.compose.Typog
     val styles = Typography.Host.styles.toMutableList()
     for ((name, value) in json.jsonObject) {
       val i = names.indexOf(name)
-      if (i < 0) unknownForm("the text style '${name.take(32)}'", Unit) else styles[i] = decodeOrElse("TextStyle ($name)", value, TextStyleCodec::fromJson) { styles[i] }
+      if (i < 0) unknownForm("the text style", name, Unit) else styles[i] = decodeOrElse("TextStyle ($name)", value, TextStyleCodec::fromJson) { styles[i] }
     }
     return Typography(styles)
   }

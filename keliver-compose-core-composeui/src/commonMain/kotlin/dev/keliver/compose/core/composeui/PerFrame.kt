@@ -62,12 +62,12 @@ private fun hostForm(form: PerFrameForm?, components: Int): HostForm = remember(
       compiled.input3?.let(::checkInput)
       HostForm(compiled, form.fallback()!!)
     } catch (e: PerFrameFormException) {
-      reportMismatchOnce(e.message ?: "a per-frame form this host cannot evaluate")
+      reportMismatchOnce("a per-frame form this host cannot evaluate; drawn at its value at rest")
       HostForm(null, form.fallback()?.takeIf { it.size == components } ?: FloatArray(components))
     } catch (e: Exception) {
       // The input's animation cannot be set up here (a spec this host cannot decode, an infinite transition without its
       // spec): the fallback, as for a form it cannot decode, never a crash in composition (review of #422).
-      reportMismatchOnce("Keliver: a per-frame form's input cannot be animated on this host (${e.message}); drawn at its value at rest")
+      reportMismatchOnce("Keliver: a per-frame form's input cannot be animated on this host (${e::class.simpleName}); drawn at its value at rest")
       HostForm(null, form.fallback()?.takeIf { it.size == components } ?: FloatArray(components))
     }
   }

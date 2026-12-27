@@ -33,10 +33,12 @@ import dev.keliver.compose.foundation.pager.PageSizeCodec
 import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
 import dev.keliver.compose.foundation.text.input.TextFieldLineLimitsCodec
 import dev.keliver.compose.ui.graphics.BrushCodec
+import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.graphics.drawscope.DrawStyleCodec
 import dev.keliver.compose.ui.graphics.drawscope.Fill
 import dev.keliver.compose.ui.state.ToggleableState
 import dev.keliver.compose.ui.state.ToggleableStateCodec
+import dev.keliver.compose.ui.text.TextStyleCodec
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -78,6 +80,45 @@ class UnknownFormTest {
       assertTrue(AnimationSpecWire(json("""{"bounce":[1]}""")).decode() is DecodedSpec.Spring)
     }
     assertEquals(9, reported.size, reported.joinToString("\n"))
+  }
+
+  /** A report can reach the log of a release app, and where a name belongs the wire may hold anything: only what is written as a name is shown. */
+  @Test fun aReportShowsNamesAndNothingElseOfTheWire() {
+    val text = "4111 1111 of a user"
+    GridCellsCodec.fromJson(json("""["$text",3]"""))
+    StaggeredGridCellsCodec.fromJson(json("""["$text",3]"""))
+    PageSizeCodec.fromJson(json("""["$text"]"""))
+    TextFieldLineLimitsCodec.fromJson(json("""["$text"]"""))
+    ToggleableStateCodec.fromJson(json(""""$text""""))
+    IntrinsicSizeCodec.fromJson(json(""""$text""""))
+    DrawStyleCodec.fromJson(json("""["$text"]"""))
+    BrushCodec.fromJson(json("""["$text",1]"""))
+    AnimationSpecWire(json("""{"$text":["$text"]}""")).decode()
+    Json.decodeFromString(ColorCodec, """{"ref":"colorScheme.$text"}""")
+    TextStyleCodec.fromJson(json("""{"$text":"$text"}"""))
+    Json.decodeFromString(ImageStateWire.Codec, """{"s":"$text"}""")
+    assertTrue(reported.size >= 10, reported.joinToString("\n"))
+    assertTrue(reported.none { "4111" in it || "of a user" in it }, reported.joinToString("\n"))
+    // What an adopter needs is still there.
+    ToggleableStateCodec.fromJson(json(""""Half""""))
+    assertTrue("'Half'" in reported.last(), reported.last())
+  }
+
+  @Test fun aNameIsWrittenAsInCode() {
+    for (name in listOf("Filled.ChevronRight", "colorScheme.primary", "zz_1", "?grow", "sans-serif")) assertEquals(name, wireName(name))
+    for (text in listOf("", "two words", "+441234", "12-04-1990", "a@b.c", "https://x", "é", "ref123456", "a".repeat(65))) {
+      assertEquals("(not a name)", wireName(text), text)
+    }
+  }
+
+  /** A guest can send any number of names: what was said is bounded, and one line says that the rest is not told. */
+  @Test fun whatWasSaidIsBounded() {
+    repeat(SaidOnce.MOST * 3) { WireMismatches.report("report $it") }
+    assertEquals(SaidOnce.MOST + 1, reported.size)
+    assertTrue("the others are not told" in reported.last(), reported.last())
+    WireMismatches.reset()
+    WireMismatches.report("report 0")
+    assertEquals("report 0", reported.last(), "a reset starts again")
   }
 
   /** An image's state: a key a newer host adds is ignored; a state it adds is UNKNOWN, reported, and calls no handler (§50). */
