@@ -4314,7 +4314,7 @@ index 9a1c757..9318204 100644
     *   is null unless [applicationLoadStart] is overridden to return something else.
     */
 diff --git a/zipline/src/hostMain/kotlin/app/cash/zipline/InterruptHandler.kt b/zipline/src/hostMain/kotlin/app/cash/zipline/InterruptHandler.kt
-index e6ae4d5..0fba19c 100644
+index e6ae4d5..3362249 100644
 --- a/zipline/src/hostMain/kotlin/app/cash/zipline/InterruptHandler.kt
 +++ b/zipline/src/hostMain/kotlin/app/cash/zipline/InterruptHandler.kt
 @@ -12,6 +12,8 @@
@@ -4326,7 +4326,7 @@ index e6ae4d5..0fba19c 100644
   */
  package app.cash.zipline
  
-@@ -22,6 +24,15 @@ fun interface InterruptHandler {
+@@ -22,6 +24,19 @@ fun interface InterruptHandler {
     * interruptions. Operations performed on the [QuickJs] during interruption are not themselves
     * subject to interruption.
     *
@@ -4336,8 +4336,12 @@ index e6ae4d5..0fba19c 100644
 +   * opportunity, and before JavaScript catches anything, to halt the code around it also. To end a
 +   * call that takes too long, keep returning true until that call has returned.
 +   *
-+   * The call usually fails with the message "interrupted". Near the memory limit it can be "out of
-+   * memory" instead.
++   * The call usually fails with the message "interrupted". Near the memory limit it can be any other
++   * text, and after an exception of the host's own that JavaScript caught, it can be that exception.
++   * Remember that you returned true; don't read the message.
++   *
++   * QuickJS's built-in functions call this too where their work can grow faster than their input. A
++   * single pass over a large string or array is finished first.
 +   *
     * @return true to halt execution of JavaScript with an error.
     */
@@ -5208,10 +5212,10 @@ index 0000000..28fb06e
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt
 new file mode 100644
-index 0000000..230d8d8
+index 0000000..9549c13
 --- /dev/null
 +++ b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt
-@@ -0,0 +1,734 @@
+@@ -0,0 +1,904 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -5236,6 +5240,8 @@ index 0000000..230d8d8
 +import kotlin.test.assertEquals
 +import kotlin.test.assertFailsWith
 +import kotlin.test.assertTrue
++import kotlin.time.Duration.Companion.seconds
++import kotlin.time.TimeSource
 +
 +/**
 + * Keliver's fork, 1.28.0-keliver.3: what the engine and its two host layers (JNI, Kotlin/Native)
@@ -5629,6 +5635,44 @@ index 0000000..230d8d8
 +    assertStillWorks()
 +  }
 +
++  /** The same, and the handler itself runs scripts that throw while an exception is under way. */
++  @Test fun exceptionsAreKeptWhenTheHandlerRunsScriptsThatThrow() {
++    for (script in listOf(
++      "try { throw new Error('of the handler'); } catch (e) {}",
++      "throw new Error('of the handler')",
++      "not JavaScript",
++    )) {
++      var polls = 0
++      quickJs.interruptHandler = object : InterruptHandler {
++        override fun poll(): Boolean {
++          // Interrupt the async function and the call that would reject its promise.
++          if (++polls <= 2) return true
++          runCatching { quickJs.evaluate(script) }
++          return false
++        }
++      }
++      assertEquals(
++        "caught honest",
++        quickJs.evaluate(
++          """
++          (function() {
++            try {
++              (async function() { for (;;) {} })();
++              throw 'honest';// Calls nothing, so the next to ask the handler is the catch.
++            } catch (e) {
++              return 'caught ' + e;
++            }
++          })()
++          """.trimIndent(),
++        ),
++        script,
++      )
++      quickJs.interruptHandler = null
++      assertTrue(polls > 2, "$polls polls")
++      assertStillWorks()
++    }
++  }
++
 +  /** The registered value is freed while the interruption is on its way out. */
 +  @Test fun interruptionIsNotCaughtWhenAFinalizationCallbackRuns() {
 +    for (callback in listOf("count++;", "throw new Error('from the callback');", "for (;;) {}")) {
@@ -5737,6 +5781,136 @@ index 0000000..230d8d8
 +        "var o = { length: $n }, spreadable = { length: $n, [Symbol.isConcatSpreadable]: true }; $call",
 +      )
 +    }
++  }
++
++  /** Native functions whose work is the length of one string times the length or number of others. */
++  @Test fun interruptHandlerStopsNativeSearches() {
++    quickJs.evaluate(
++      """
++      var text = 'a'.repeat(20000), pattern = 'a'.repeat(10000) + 'b';
++      var letters = 'a'.repeat(300000), numbers = Array(300000).fill(1);
++      // Strings that differ only at their ends, in one piece and as a rope.
++      var long1 = ['a'.repeat(100000), 'b'].join(''), long2 = ['a'.repeat(100000), 'c'].join('');
++      var longs = Array(2000).fill(long1);
++      var half = 'a'.repeat(100000);
++      var rope1 = half + half + 'b', rope2 = half + half + 'c';
++      var keys = [], members = '';
++      for (var i = 0; i < 20000; i++) {
++        keys.push('key' + i);
++        if (i < 10000) members += String.fromCharCode(0x3400 + 2 * i);
++      }
++      var tree = {};
++      for (var i = 0; i < 18; i++) tree = { a: tree, b: tree };
++      var expression = /a/g;
++      expression.exec = undefined;
++      """.trimIndent(),
++    )
++    val notStopped = listOf(
++      "text.indexOf(pattern)",
++      "text.lastIndexOf(pattern)",
++      "text.includes(pattern)",
++      "text.replace(pattern, '')",
++      "text.replaceAll(pattern, '')",
++      "text.split(pattern)",
++      "letters.replaceAll('a', 'b')",
++      "letters.replaceAll('', 'b')",
++      "letters.split('a')",
++      "letters.split('')",
++      "letters.replace(/a/g, 'b')",
++      "letters.match(expression)",
++      "'a'.replace('a', '$$'.repeat(100000))",
++      "'a'.replace(/(?<x>a)/, '$<'.repeat(20000))",
++      "numbers.includes(2)",
++      "numbers.indexOf(2)",
++      "numbers.sort()",
++      "longs.includes(long2)",
++      "longs.indexOf(long2)",
++      "longs.sort()",
++      "Array(2000).fill(rope1).includes(rope2)",
++      "for (var i = 0; i < 300; i++) long1 === long2",
++      "for (var i = 0; i < 300; i++) long1.slice(1)",
++      "JSON.stringify(numbers)",
++      "JSON.stringify(tree)",
++      "JSON.stringify(1, numbers)",
++      "String.raw({ raw: { length: 300000 } })",
++      "Array.from({ length: 300000 })",
++      "Uint8Array.from({ length: 300000 })",
++      "Reflect.ownKeys(new Proxy({}, { ownKeys: () => keys }))",
++      "new RegExp('a|'.repeat(20000))",
++      "new RegExp('(?<=' + 'a'.repeat(20000) + ')')",
++      "new RegExp('[' + members + ']')",
++      "new RegExp('[' + members + ']', 'i')",
++      "new RegExp('\\\\k<b>'.repeat(5000) + '(?<b>b)')",
++    ).mapNotNull { call ->
++      runCatching { assertInterrupted("(function() { $call; })()") }.exceptionOrNull()?.message
++    }
++    assertEquals(listOf(), notStopped)
++  }
++
++  /** The handler may use the engine, and so change what is being searched. */
++  @Test fun searchesGoOnAfterTheHandler() {
++    for (function in listOf("includes", "indexOf")) {
++      quickJs.evaluate("var a = Array(300000).fill(1); a.push(2);")
++      assertEquals(function == "includes", quickJs.evaluate("a.$function(2) === true"))
++      assertEquals(function == "indexOf", quickJs.evaluate("a.$function(2) === 300000"))
++      var polls = 0
++      quickJs.interruptHandler = object : InterruptHandler {
++        override fun poll(): Boolean {
++          if (++polls == 1) quickJs.evaluate("a.length = 0; a = null")
++          return false
++        }
++      }
++      assertEquals(
++        if (function == "includes") false else -1,
++        quickJs.evaluate("a.$function(2)"),
++      )
++      quickJs.interruptHandler = null
++      assertTrue(polls >= 1)
++    }
++    var polls = 0
++    quickJs.interruptHandler = object : InterruptHandler {
++      override fun poll(): Boolean {
++        polls++
++        return false
++      }
++    }
++    quickJs.evaluate("var text = 'a'.repeat(20000) + 'b', pattern = 'a'.repeat(10000) + 'b';")
++    assertEquals(
++      "10000,10000,true,x,x,2,-1,1",
++      quickJs.evaluate(
++        """
++        [
++          text.indexOf(pattern), text.lastIndexOf(pattern), text.includes(pattern),
++          text.replace(pattern, 'x').slice(10000), text.replaceAll(pattern, 'x').slice(10000),
++          text.split(pattern).length, text.indexOf(pattern + 'c'),
++          new RegExp('a|'.repeat(20000) + 'b').exec(text).length,
++        ].join()
++        """.trimIndent(),
++      ),
++    )
++    quickJs.interruptHandler = null
++    assertTrue(polls > 10, "$polls polls")
++    assertStillWorks()
++  }
++
++  /** Sorting a long run of combining marks takes one pass, not the square of its length. */
++  @Test fun normalizingManyCombiningMarks() {
++    val started = TimeSource.Monotonic.markNow()
++    assertEquals(
++      true,
++      quickJs.evaluate(
++        """
++        (function() {
++          // The marks' combining classes: 230, 220, 230, 1.
++          var n = 50000, marks = '\u0301\u0316\u0302\u0334';
++          var sorted = '\u0334'.repeat(n) + '\u0316'.repeat(n) + '\u0301\u0302'.repeat(n);
++          return ('q' + marks.repeat(n) + 'q' + marks).normalize('NFD') ===
++            'q' + sorted + 'q\u0334\u0316\u0301\u0302';
++        })()
++        """.trimIndent(),
++      ),
++    )
++    assertTrue(started.elapsedNow() < 10.seconds, "${started.elapsedNow()}")
 +  }
 +
 +  // Closing.
@@ -5944,6 +6118,144 @@ index 0000000..230d8d8
 +      assertJsThrows("BigInt", "1n $op '9'.repeat(400000)")
 +    }
 +    assertEquals(true, quickJs.evaluate("'10' > 9n && !('abc' < 1n) && '0x10' == 16n"))
++  }
++}
+diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/UndecodableCallTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/UndecodableCallTest.kt
+new file mode 100644
+index 0000000..6cbc6ae
+--- /dev/null
++++ b/zipline/src/hostTest/kotlin/app/cash/zipline/UndecodableCallTest.kt
+@@ -0,0 +1,132 @@
++/*
++ * Copyright (C) 2026 Keliver contributors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package app.cash.zipline
++
++import app.cash.zipline.internal.bridge.OUTBOUND_CHANNEL_NAME
++import app.cash.zipline.testing.EchoRequest
++import app.cash.zipline.testing.EchoResponse
++import app.cash.zipline.testing.EchoService
++import app.cash.zipline.testing.signatureHash
++import kotlin.test.AfterTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++import kotlin.test.assertTrue
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.runBlocking
++import kotlinx.coroutines.test.UnconfinedTestDispatcher
++import kotlinx.serialization.SerializationException
++
++/**
++ * Keliver's fork, 1.28.0-keliver.3: a call the host cannot decode fails in the guest, the same on
++ * every host, and everything goes on. Code built against a newer interface makes such calls.
++ */
++class UndecodableCallTest {
++  @OptIn(ExperimentalCoroutinesApi::class)
++  private val dispatcher = UnconfinedTestDispatcher()
++  private val zipline = Zipline.create(dispatcher)
++  private val echo =
++    "fun echo(app.cash.zipline.testing.EchoRequest): app.cash.zipline.testing.EchoResponse"
++
++  /** JavaScript expressions. */
++  private val undecodable = listOf(
++    "'not a call'",
++    "''",
++    "'[]'",
++    "'{\"service\":'",
++    call("echo", "{ message: { newer: true } }"),
++    call("echo", "{}"),
++    call("echo", "'text'"),
++  )
++
++  private fun call(service: String, argument: String) = "JSON.stringify({ service: '$service', function: '${echo.signatureHash()}', args: [$argument] })"
++
++  @AfterTest fun tearDown() = runBlocking(dispatcher) {
++    zipline.close()
++  }
++
++  private fun bindEcho() {
++    zipline.bind<EchoService>(
++      "echo",
++      object : EchoService {
++        override fun echo(request: EchoRequest) = EchoResponse("received ${request.message}")
++      },
++    )
++  }
++
++  private fun assertCallsStillWork() {
++    assertEquals(
++      """{"success":{"message":"received hello"}}""",
++      zipline.quickJs.evaluate(
++        "$OUTBOUND_CHANNEL_NAME.call(${call("echo", "{ message: 'hello' }")})",
++      ),
++    )
++  }
++
++  @Test fun theGuestCatchesAnError(): Unit = runBlocking(dispatcher) {
++    bindEcho()
++    for (text in undecodable) {
++      assertEquals(
++        "caught InternalError: Java Exception",
++        zipline.quickJs.evaluate(
++          """
++          (function() {
++            try {
++              return 'returned ' + $OUTBOUND_CHANNEL_NAME.call($text);
++            } catch (e) {
++              return (e instanceof Error ? 'caught ' : 'not an error ') + e;
++            }
++          })()
++          """.trimIndent(),
++        ),
++        text,
++      )
++      assertCallsStillWork()
++    }
++  }
++
++  @Test fun theHostGetsItsOwnExceptionIfTheGuestCatchesNothing(): Unit = runBlocking(dispatcher) {
++    bindEcho()
++    for (text in undecodable) {
++      assertFailsWith<SerializationException>(text) {
++        zipline.quickJs.evaluate("$OUTBOUND_CHANNEL_NAME.call($text)")
++      }
++      assertCallsStillWork()
++    }
++  }
++
++  /** Such a call around an interruption does not let the guest catch the interruption. */
++  @Test fun anInterruptionStaysOne(): Unit = runBlocking(dispatcher) {
++    bindEcho()
++    var polls = 0
++    zipline.quickJs.interruptHandler = object : InterruptHandler {
++      override fun poll() = ++polls < 1_000
++    }
++    // The host's own exception is the one it gets, as the last one JavaScript was given.
++    assertFailsWith<SerializationException> {
++      zipline.quickJs.evaluate(
++        """
++        while (true) {
++          try { $OUTBOUND_CHANNEL_NAME.call('not a call'); } catch (e) {}
++        }
++        """.trimIndent(),
++      )
++    }
++    zipline.quickJs.interruptHandler = null
++    assertTrue(polls in 1..10, "$polls polls")
++    assertCallsStillWork()
 +  }
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/Utf8Test.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/Utf8Test.kt

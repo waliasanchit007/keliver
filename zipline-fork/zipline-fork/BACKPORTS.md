@@ -247,12 +247,21 @@ uncatchable for the script. These keep it so until the call ends:
 | Where | What it does now |
 |---|---|
 | `JS_ThrowInterrupted` | the handler is asked again at the next poll, not 10,000 polls later. That stops the code around an interruption that ended early: one inside an async function, a Promise's executor or `Promise.all`, or in a finalization callback |
-| `JS_CallInternal`, at `exception:` | an interruption stays uncatchable when its stack trace cannot be allocated. And if the handler's last answer was stop, it is asked again before a `catch` or `finally` block gets an exception: whatever native code has made of that interruption, the script does not catch it while the handler says stop |
+| `JS_CallInternal`, at `exception:` | an interruption stays uncatchable when its stack trace cannot be allocated. And if the handler's last answer was stop, it is asked again before a `catch` or `finally` block gets an exception: whatever native code has made of that interruption, the script does not catch it while the handler says stop. The exception is kept if the handler runs scripts of its own that throw |
 | `JS_IteratorClose` | does not call the script's `return()` for an interruption, and keeps an interruption of `return()` itself |
 | `Set.prototype.isDisjointFrom`, `isSupersetOf`, `Iterator.prototype.flatMap` | check the result of closing an iterator |
 | `JS_IteratorNext`, `JS_TryGetPropertyInt64`, `JS_DeletePropertyInt64`, `Array.prototype.join`, `fill` | poll the handler: loops over a length the script chooses (`drop`, `reverse`, `slice`, `splice`, `sort`, `flat`, `concat`, `copyWithin`) end |
+| `JS_GetPropertyInt64` | polls: `String.raw`, `Array.from`, `JSON.stringify` and the results of a pattern |
+| `js_count_chars`, `js_poll_chars` (new) | 16 characters gone over count as one poll. Making or comparing a long string (`js_alloc_string`, `js_string_eq`, `js_string_compare`, `js_string_rope_compare`) brings the next poll closer; the searches of `indexOf`, `lastIndexOf`, `includes`, `replace`, `replaceAll` and `split`, and the `$` patterns of a replacement, poll themselves |
+| `Array.prototype.includes`, `indexOf` and `sort`, `js_regexp_replace`, `JS_RegExpExec`, a proxy's `ownKeys` check | poll for each element, comparison, match or key |
+| `lre_compile` (`re_poll`, new) | a long pattern takes the square of its length in places (alternatives, lookbehind, classes, names): each MiB moved or searched asks the handler |
+| `unicode_normalize` (`sort_cc_run`, new) | a long run of combining marks is sorted in one pass, not in the square of its length, as there is nothing to poll there; a failed allocation frees its buffer and throws |
 | `JS_IsUncatchableException` (new) | for who takes an exception and throws it again: `JS_Throw` makes every exception catchable. `finalization-registry.c` uses it |
 | `JS_IsFreeingRuntime` (new) | true once `JS_FreeRuntime` has begun; `finalization-registry.c` calls no JavaScript then |
+
+These loops were found by reading, so the list may not be complete. Known and left: a single pass
+over the input is not interrupted, and neither is one `Map` lookup or property lookup, however many
+keys share a hash or objects a prototype chain.
 
 There is no guard in `JS_Throw` that keeps a pending interruption: one can stay pending after a normal
 return (below), and would then swallow the next, unrelated exception.

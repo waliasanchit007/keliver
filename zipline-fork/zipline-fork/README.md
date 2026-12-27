@@ -192,7 +192,9 @@ one Android app share the path, which Android's packaging would refuse) and `MET
 - **Exceptions (Kotlin/Native: iOS).** An exception while the host decodes or answers a call from
   the guest, or in the `interruptHandler`, no longer leaves a C callback, which ended the app. The
   guest gets the JavaScript exception it gets on Android; if it reaches the host, the host's own
-  exception is thrown with a suppressed `QuickJsException`. Nothing is printed. The argument of an
+  exception is thrown with a suppressed `QuickJsException`. So a call the host cannot decode (from
+  code built against a newer interface, for example) fails in the guest, on iOS too, instead of
+  ending the app (`UndecodableCallTest`). Nothing is printed. The argument of an
   outbound call must be a string there ("the argument of an outbound call must be a string").
 - **Array results** (`evaluate`, `execute`) are limited on every host to 100 levels and to 1,048,576
   elements in total, nested arrays included. Past either, a `QuickJsException` names the limit.
@@ -203,9 +205,13 @@ one Android app share the path, which Android's packaging would refuse) and `MET
   a finalization callback runs or an iterator is closed on the way out, and the handler is asked
   again at the next opportunity, so guest code around it is stopped too. More native loops ask it
   (BACKPORTS.md, "Interruptions"). A host's time limit relies on this and must keep saying stop until
-  the call has ended. An interruption stays uncatchable when its stack trace cannot be allocated; the
-  message is then "out of memory", not "interrupted", so a host that tells its time limit from other
-  failures must remember that it said stop, and not read the message. An interruption inside an async
+  the call has ended. Searching, comparing, sorting and replacing in long strings and arrays,
+  `JSON.stringify` and compiling a long pattern ask it too, counted by the characters they go over.
+  What still finishes first is a built-in's single pass over its input: the more memory the engine
+  may use, the longer that takes. An interruption stays uncatchable when its stack trace cannot be
+  allocated. Near the memory limit the message can be any other text than "interrupted", so a host
+  that tells its time limit from other failures must remember that it said stop, and not read the
+  message. An interruption inside an async
   function or a Promise's executor ends there, and that promise is rejected or may stay pending.
 - **Closing:** what the engine uses (JNI references; on iOS the outbound channel's function list) is
   released after the engine, no longer before it.
