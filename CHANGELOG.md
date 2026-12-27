@@ -69,9 +69,15 @@ the project has adopted Keliver").
   tools 0.3.18. Each bundle lists the widget groups it needs; an app that lacks one keeps its current screens instead
   of loading one it cannot draw (#404). A first start on a bad connection is tried again, and the "unavailable" screen
   has a "Try again" button (#565, #571). A bundle is signed for its channel, a module over 8 MiB or a bundle over 16 MiB
-  is refused, and `keliver.minSequence` (iOS `MIN_SEQUENCE`) names the lowest bundle a store build runs: set it before
-  each store release, it is 0, no minimum, until you do (docs/DEVICE_HOST.md, "The build's minimum"; #592). Crash rollback, start policies and prefetch are built but not yet in a
-  published tools release (see "Tools bundle" in the running log).
+  is refused, and `keliver.minSequence` (iOS `MIN_SEQUENCE`) names the lowest bundle a store build runs: raise it at each
+  store release. A new host starts at 1, and a release build at 0 fails unless you say so (docs/DEVICE_HOST.md, "The
+  build's minimum"; #592, #659). Crash rollback, start policies and prefetch are built but not yet in a published tools
+  release (see "Tools bundle" in the running log).
+- **Limits on what a bundle can do.** A bundle runs only when it is signed with your key. Even then the host limits it:
+  guest code that keeps its thread for 10 seconds or uses more than 256 MiB is ended, and your app goes on. The guest's SQL
+  reaches only the guest's own database, and its pictures cannot name a file on the phone. `https`, `http`, `tel`, `mailto`
+  and `sms` links open, on Android also `intent:` links as a browser opens them, and the rest is refused
+  (docs/DEVICE_HOST.md; #654, #655, #659). `SECURITY.md` says how to report a problem.
 - **Rules for later versions.** After 0.5.0 a new bundle and an installed host keep working together by written rules
   (docs/COMPATIBILITY_RULES.md, which also says which of them no test checks).
 
@@ -1438,6 +1444,59 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
 - CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
   (released wire strings are read back by the host's own readers), #640 and #642 (the nightly runs), #641 (a retried
   download), #647 (golden pictures of two machines) and #649 (Android lint on pull requests).
+
+### The security round (#652 to #660, merged 2026-12-27)
+
+Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came in through #660.
+
+- **A guest that does not answer is ended (#654).** After 10 seconds in one task it is a failure of its screens
+  (`TreehouseApp.Spec.guestTurnLimitMillis`, 0 = off), and your app goes on. A guest's engine may use 256 MiB
+  (`guestMemoryLimitBytes`, 0 = none). Host reports have the new reasons `no-answer` and `memory-limit`: **update the relay
+  before the hosts**, because an older relay drops these reports. The relay now stores a reason it does not know as `other`.
+- **An exception in a guest's timer no longer ends the app (#654),** nor one in handing the guest the host's answer. It ends the
+  guest and is told to `EventListener.uncaughtException`. Hosts of both lines: a bundle proves healthy only when its code still
+  answers at the end of the crash window. A restored screen state is not saved again once the first composition has run for more
+  than 2 seconds without ending.
+- **A guest's images have limits (#655):** 20 MiB to download, 210 million pixels on Android and 50 million on iOS
+  (`KeliverImageLimits`). A download that was cut off is not repeated until the app starts again.
+  `KeliverImage.guestImageLoader` is the loader that has them, and `ComposeUiKeliverComposeCoilWidgetFactory` takes the host's
+  `ImageLoader`; without one it uses Coil's singleton, as before.
+- **An `--embed` host of the 0.5 line loads a guest's images with its own loader (#655),** without your app's interceptors and
+  cookies. `KeliverConfig.shareAppImageLoader` (iOS `Keliver.shareAppImageLoader`) shares your app's instead.
+- **Values out of range no longer throw in the host (#655):** counts and sizes in lazy lists, grids, pagers and sliders, values
+  nested deeper than 100 levels, and a shared element in a window whose layout is outside of it. Each is limited or left out, and
+  reported once.
+- **A guest's SQL uses only its own database (#659).** `ATTACH`, `DETACH`, `VACUUM` and pragmas that name files or change
+  limits of the process are refused with a message.
+- **A bundle names its app (#659).** The signed manifest holds `keliver.app`, from `appName` in `keliver.portal.json`, and a 0.5
+  host refuses another app's bundle. A bundle can require the check with `app` in `keliver.requires`.
+- **Release hosts of the 0.5 line are stricter (#659).** A new host starts at lowest sequence 1, and a release build at 0 or
+  empty fails unless `keliver.allowAnySequence=true` (iOS `ALLOW_ANY_SEQUENCE = true`). It loads only bundles that
+  `bundles/index.json` names; `bundles/latest` is for debug builds. With an API base it prints a note about `requestPolicy`.
+- **Your app's cookies stay out of bundle downloads on iOS (#659),** and so do its credentials and its cache. The Android
+  standalone host has an empty `taskAffinity`, and rules that keep the host's preferences and the guest's database out of a
+  move to another phone.
+- **A key of its own for production (#656).** `--production-key <file>` in `keliver-new-production-host.sh` and
+  `keliver-new-ios-host.sh`: the release build trusts that key, debug builds keep the development key. The scaffolders warn when
+  a release host trusts the development key.
+- **Signing apart from building (#656).** `keliver-publish --skip-build --sign --approved-manifest <sha256>` signs a finished,
+  unsigned build in a job that runs no app code, and only the manifest that hash names. `--inspect` shows the hash and what the
+  signature covers, without a key.
+- **`keliver-publish --republish <version>` needs `--expect-sequence <n>` (#656),** the sequence that version was published as.
+  Without it the command stops with exit 2, says what the version holds and what to run, and publishes nothing. `--republish` and
+  `--promote` refuse a bundle whose signed sequence is not its index entry's, or that has none. A publish takes its next sequence
+  from signed manifests, so the newest bundle's manifest must be downloaded with the index.
+- **The relay answers only the editor's web pages (#656).** List others in `editorOrigins` in `keliver.portal.json`. Requests
+  without an `Origin` are unaffected, unless a browser marks them as another site's or another localhost port's. It refuses the
+  project names `.`, `..` and `keys`, and request bodies above 4 KiB (names) or 16 MiB (documents).
+- **A smaller iOS host (#652).** A new 0.5 host builds its release framework with Kotlin/Native's `smallBinary` option: 43.0 to
+  36.0 MB for an app of three small screens, about 2 MB less to download. The code loads about 16 ms later, once per start, on an
+  iPhone 13. Gradle gets 6 GB to link it.
+- **Debug hosts no longer end when a sheet, a dialog, a menu or a popup opens (#653).**
+- **Releases (#657).** Uploads to Maven Central are held for review, both library release workflows refuse a commit that is not on
+  `main`, workflows pin their actions to commits, and `SECURITY.md` is new.
+- Until the Zipline fork `1.28.0-keliver.3`, on iOS: after a guest's engine ran out of memory without a message, the app loads no
+  new Keliver code until its next start (#654).
 
 ## Keliver 0.4.1 - 2026-10-27
 
