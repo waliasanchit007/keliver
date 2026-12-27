@@ -1445,7 +1445,7 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   (released wire strings are read back by the host's own readers), #640 and #642 (the nightly runs), #641 (a retried
   download), #647 (golden pictures of two machines) and #649 (Android lint on pull requests).
 
-### The security round (#652 to #663, merged 2026-12-27)
+### The security round (#652 to #663, merged from 2026-12-27)
 
 Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came in through #660.
 
@@ -1501,6 +1501,22 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
   a window inset a screen gives to 8,190 pixels, and two sizes too large to be laid out together, or an `aspectRatio` that makes
   them, to what fits. Carousels, tab rows, segmented button rows, adaptive grids and collapsing app bars limit the widths, heights
   and spacings Compose cannot lay out. `Dp.Unspecified` is unchanged, and so is `Dp.Infinity` in the size modifiers.
+- **A start does not wait for a slow server (#661).** With a stored bundle that has run, a new 0.5 host shows the screen 3 seconds
+  after the start at the latest, while the server has not answered or a newer release is still loading. What they bring is an
+  ordinary update. A release that the server took back is not shown early.
+- **`wipeGuestData()` for a sign-out (#661):** a 0.5 host ends the guest, deletes what guests stored on the phone and starts the
+  guest again.
+- **`hideContent` (#661),** off by default: the app is left out of screenshots, recordings and the list of recent apps on Android,
+  and covered in the app switcher on iOS, which has no switch against screenshots.
+- **`bundleHttp` (#661)** sets key pins, a client certificate or headers for the connection to the bundle server. A failed pin is a
+  server that was not reached, with the reason `pin-mismatch`.
+- **A guest's SQL has limits (#661),** in new hosts of both lines. One result holds at most 8 Mi characters: read more in pages. A
+  read ends after 30 seconds and a write or batch after 2 minutes, and each with its guest. `PRAGMA writable_schema` is refused.
+- **Only a release that has run on the phone starts from the cache (#661),** or the one recorded as the last good one. After crash
+  rollback the kept release starts from its own manifest, without the server.
+- **The Zipline fork `1.28.0-keliver.3` (#658)** frees memory that calls between Kotlin and JavaScript kept, passes exceptions of a
+  host's code to the guest on iOS where some ended the app, limits what a guest can make the engine build for the host, and takes the
+  engine's own fixes up to 2026-12-27. `zipline-fork/zipline-fork/README.md` has the list.
 - Until the Zipline fork `1.28.0-keliver.3`, on iOS: after a guest's engine ran out of memory without a message, the app loads no
   new Keliver code until its next start (#654).
 
