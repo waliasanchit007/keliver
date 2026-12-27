@@ -1,0 +1,126 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package hosttemplate
+
+import android.content.Context
+import dev.keliver.portal.sql.SqlStatement
+import java.io.File
+import java.nio.file.Files
+import java.sql.DriverManager
+import java.sql.SQLException
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+
+/**
+ * The Android host's executor of the guest's SQL (AndroidSqlHost.kt) over a real SQLite, beside a second
+ * database file of the app. Its twin for iOS is in the host's IosSqlHostTest.kt.
+ */
+class AndroidSqlHostTest {
+  private val root = Files.createTempDirectory("android-sql-host").toFile()
+  private val other = File(root, "other.db").also { file ->
+    DriverManager.getConnection("jdbc:sqlite:$file").use { database ->
+      database.createStatement().use { it.execute("CREATE TABLE theirs(v TEXT)") }
+    }
+  }
+  private val host = AndroidSqlHost(Context(root))
+
+  @AfterTest fun cleanUp() {
+    root.deleteRecursively()
+  }
+
+  private suspend fun first(sql: String) = host.execute(sql, emptyList()).rows.map { it.values.first() }
+
+  @Test fun theAppsOtherDatabasesAreNotOpened(): Unit = runBlocking {
+    val copy = File(root, "copy.db")
+    for (sql in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "/**/ \u000BATTACH '$other' AS other", "PRAGMA \u000Bsoft_heap_limit=0", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
+      val refused = assertFailsWith<IllegalArgumentException>(sql) { host.execute(sql, emptyList()) }
+      assertTrue(refused.message!!.startsWith("HostSqlDriver refused: "), refused.message)
+    }
+    assertEquals(listOf<String?>("main"), first("SELECT name FROM pragma_database_list"))
+    assertFalse(copy.exists())
+  }
+
+  /**
+   * Whatever SQLite itself runs as one of the refused statements, the check refuses: each statement with every
+   * control character, comment and mark, one or two of them, in place of `~`, run on a SQLite without the check.
+   * The twin of this table is in IosSqlHostTest.kt.
+   */
+  @Test fun whateverSqliteRunsAsARefusedStatementIsRefused() {
+    val single = (1..32).map { it.toChar().toString() } + listOf("\u007F", "\uFEFF", "/**/", "-- x\n", ";")
+    val gaps = single + single.flatMap { a -> single.map { b -> a + b } }
+    val attach = "ATTACH ':memory:' AS other"
+    val detach = "DETACH other"
+    // The statement, what must run before it, and what undoes it.
+    val table = listOf(
+      Triple("~$attach", null, detach),
+      Triple("ATTACH~':memory:'~AS other", null, detach),
+      Triple("~$detach", attach, null),
+      Triple("DETACH~other", attach, null),
+      Triple("~VACUUM", null, null),
+      Triple("VACUUM~main", null, null),
+      Triple("~PRAGMA soft_heap_limit=0", null, null),
+      Triple("PRAGMA~soft_heap_limit=0", null, null),
+      Triple("PRAGMA~main~.~soft_heap_limit=0", null, null),
+      Triple("PRAGMA~\"soft_heap_limit\"~(0)", null, null),
+      Triple("~EXPLAIN $attach", null, null),
+      Triple("EXPLAIN~$attach", null, null),
+      Triple("EXPLAIN~QUERY~PLAN~VACUUM", null, null),
+    )
+    DriverManager.getConnection("jdbc:sqlite::memory:").use { database ->
+      fun runs(sql: String) = try {
+        database.prepareStatement(sql).use { it.execute() }
+        true
+      } catch (_: SQLException) {
+        false
+      }
+      val allowed = mutableListOf<String>()
+      for ((statement, before, after) in table) {
+        var ran = 0
+        // Inside a statement `;` ends it, and what is left is another one.
+        for (gap in if (statement.startsWith("~")) gaps else gaps.filter { ';' !in it }) {
+          val sql = statement.replace("~", gap)
+          if (before != null) check(runs(before))
+          if (runs(sql)) {
+            ran++
+            if (guestSqlRefusal(sql) == null) allowed += sql
+            if (after != null) check(runs(after))
+          } else if (before != null) {
+            check(runs(detach))
+          }
+        }
+        // At least each pair that begins with one of the five spaces and goes on with one of the seven.
+        assertTrue(ran >= 35, "SQLite ran only $ran forms of $statement")
+      }
+      assertEquals(emptyList(), allowed.map { sql -> sql.map { if (it in ' '..'~') "$it" else "<${it.code}>" }.joinToString("") })
+    }
+  }
+
+  @Test fun aBatchWithOneRefusedStatementRunsNothing(): Unit = runBlocking {
+    host.execute("CREATE TABLE t(v TEXT)", emptyList())
+    assertFailsWith<IllegalArgumentException> {
+      host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')", emptyList()), SqlStatement("ATTACH '$other' AS other", emptyList())))
+    }
+    assertEquals(listOf<String?>("0"), first("SELECT count(*) FROM t"))
+    // No transaction is left open: the next batch runs.
+    host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (?)", listOf("y"))))
+    assertEquals(listOf<String?>("y"), first("SELECT v FROM t"))
+  }
+}

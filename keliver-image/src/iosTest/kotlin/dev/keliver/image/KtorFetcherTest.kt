@@ -81,6 +81,15 @@ class KtorFetcherTest {
     assertIs<DarwinHttpRequestException>(result.throwable, result.throwable.toString())
   }
 
+  /** The guest's loader has a session of its own (no cookies, no credentials, no URL cache): its requests go through Darwin too. */
+  @Test
+  fun theGuestsLoaderRequestsThroughTheDarwinEngine() = runTest {
+    val result = KeliverImage.guestImageLoader(PlatformContext.INSTANCE, besideAppLoader = true).execute(request("http://127.0.0.1:1/pixel.png"))
+
+    assertIs<ErrorResult>(result)
+    assertIs<DarwinHttpRequestException>(result.throwable, result.throwable.toString())
+  }
+
   /**
    * A loader nobody gave a fetcher: Coil's own default, which an iOS app that embeds a Keliver host and sets no loader has
    * (docs/DEVICE_HOST.md, "Images"). Coil finds the Ktor fetcher by itself, so the guest's images load there too.

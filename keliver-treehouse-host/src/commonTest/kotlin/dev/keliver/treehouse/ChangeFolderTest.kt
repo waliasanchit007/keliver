@@ -741,6 +741,19 @@ class ChangeFolderTest {
     assertThat(bytes).doesNotContain("SECRETBROKEN")
   }
 
+  /** A block nested deeper than the renderers replay (`WireDepth.MAX`) is not parsed: every string of it is replaced, as for one that is not JSON. */
+  @Test fun aBlockNestedTooDeepIsNotParsedAndHasEveryStringReplaced() {
+    // The code argument is what a parsed block keeps, so it tells the two ways apart.
+    fun block(levels: Int) =
+      """[{"c":800,"a":{"pathData":"M0 0 L10 10","text":"SECRETDEEP [[["}},${"[".repeat(levels - 1)}${"]".repeat(levels - 1)}]"""
+    assertThat(scopeFold(block(100))).contains("M0 0 L10 10")
+    for (levels in listOf(101, 100_000)) {
+      val bytes = scopeFold(block(levels))
+      assertThat(bytes).doesNotContain("M0 0 L10 10")
+      assertThat(bytes).doesNotContain("SECRETDEEP")
+    }
+  }
+
   @Test fun theCodeArgumentsTheFoldKeepsAreThese() {
     // The fold keeps these names' strings and replaces every other string of a block.
     assertThat(recordedScopeCodeArgs).isEqualTo(setOf("pathData", "fontFeatureSettings", "mask"))

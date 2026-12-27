@@ -521,4 +521,60 @@ class WriteBackStatusRelayTest {
     assertTrue("StyledText" in ack.error.orEmpty() && "widget" in ack.error.orEmpty(), ack.error)
     assertEquals(home, f.file.readText())
   }
+
+  /** An inserted code node is held to what a replaced one is, wherever it is in the inserted subtree. */
+  @Test fun anInsertedCodeNodeMustBeOneStatementToo() {
+    val f = fixture()
+    val root = f.svc.doc.root.handle
+    val first = f.svc.children()[0].handle
+    fun code(text: String) = DocNode.RawCode(Handle(0), text)
+    fun insert(node: DocNode) = f.svc.batch(DocOp.InsertNode(root, first, node))
+    val refused = listOf(
+      "Legacy(2)\nLegacy(3)" to "2 statements",
+      "Legacy(2) // c" to "comment",
+      "Legacy(2) }\n}\nfun other() { Column {" to "parse",
+      "StyledText(text = bindings.title)" to "widget",
+    )
+    for ((text, why) in refused) {
+      for (node in listOf(code(text), DocNode.Widget(Handle(0), "Column", children = listOf(code(text))))) {
+        val ack = f.svc.dryRun(insert(node))
+        assertFalse(ack.ok, text)
+        assertTrue("code edit refused" in ack.error.orEmpty() && why in ack.error.orEmpty(), "$text: ${ack.error}")
+        assertFalse(f.svc.submit(insert(node)).ok, text)
+      }
+    }
+    assertEquals(home, f.file.readText())
+    // One statement, as a copied code node is, is inserted and written.
+    val ok = f.svc.submit(insert(code("Legacy(bindings.title)")))
+    assertTrue(ok.ok, ok.error)
+    assertTrue(awaitStatus(f.svc, ok.version).written)
+    assertEquals(2, Regex("""Legacy\(bindings\.title\)""").findAll(f.file.readText()).count())
+  }
+
+  /** Copied code pasted under another parent: taken where it stays code, refused with the reason where it would read as a widget. */
+  @Test fun codePastedUnderAnotherParentIsHeldToWhatItReadsAsThere() {
+    val flexed = """StyledText(text = "in box", modifier = Modifier.flex(1.0))"""
+    val f = fixture(
+      home.replace(
+        "    StyledText(text = \"a\"); StyledText(text = \"b\")\n",
+        "    Box {\n      $flexed\n    }\n    Row {\n      StyledText(text = \"r\")\n    }\n",
+      ),
+    )
+    val before = f.file.readText()
+    val (legacy, box, row) = f.svc.children()
+    // `flex` is no Box modifier, so there the editor keeps the call as code.
+    val copied = (box as DocNode.Widget).children.single()
+    assertEquals(flexed, (copied as DocNode.RawCode).text)
+    fun paste(node: DocNode, parent: DocNode) = f.svc.batch(DocOp.InsertNode(parent.handle, null, node))
+
+    val refused = f.svc.submit(paste(copied, row))
+    assertFalse(refused.ok)
+    assertTrue("reads as a StyledText widget" in refused.error.orEmpty() && "insert it as a widget" in refused.error.orEmpty(), refused.error)
+    assertEquals(before, f.file.readText())
+
+    val ok = f.svc.submit(paste(legacy, row))
+    assertTrue(ok.ok, ok.error)
+    assertTrue(awaitStatus(f.svc, ok.version).written)
+    assertTrue("Legacy(bindings.title)" in f.file.readText().substringAfter("Row {"), f.file.readText())
+  }
 }

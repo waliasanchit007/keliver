@@ -21,6 +21,42 @@ The 0.5 line's services: storage bound beside SQL (SqlHostStorage.kt), and level
     add(dev.keliver.storage.HOST_STORAGE_CAPABILITY)
 @@@END
 
+The host knows its app's name (HostConfig.kt's APP_NAME), so it refuses a bundle signed for another app; empty: it does not look.
+
+@@@FIND
+  get() = BundleAudience(CHANNEL, if (debugBinary) 0 else MIN_SEQUENCE)
+@@@WITH
+  get() = BundleAudience(CHANNEL, if (debugBinary) 0 else MIN_SEQUENCE, app = APP_NAME.ifEmpty { null })
+@@@END
+
+Only a debug build asks bundles/latest when the server has no index: that answer names no hash to hold the manifest to.
+
+@@@FIND
+ *   it (a relay from tools 0.3.7 or earlier) does it ask /bundles/latest.
+@@@WITH
+ *   it (a relay from tools 0.3.7 or earlier) does a DEBUG binary ask
+ *   /bundles/latest; any other says what is missing and takes nothing.
+@@@END
+
+@@@FIND
+ * bundles/index.json; on a 404 for it, asks the relay's bundles/latest. Either
+@@@WITH
+ * bundles/index.json; on a 404 for it, a DEBUG binary asks the relay's bundles/latest. Either
+@@@END
+
+@@@FIND
+    log("no bundles/index.json at ${server.base}; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
+    recordStartOverride(cacheName, null)
+@@@WITH
+    recordStartOverride(cacheName, null)
+    // bundles/latest names no sha256 for its manifest, so only a debug binary follows it.
+    if (!debugBinary) {
+      log("bundle index: HTTP 404: no bundles/index.json at ${server.base}, and this build asks for nothing else. Publish with keliver-publish and serve the index it writes")
+      return@runCatching null
+    }
+    log("no bundles/index.json at ${server.base}; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
+@@@END
+
 A screen opened without a route can close itself too; one that iOS cannot close (an app's root) says so once.
 
 @@@FIND
@@ -80,6 +116,51 @@ A screen opened without a route can close itself too; one that iOS cannot close 
     return shown != null
 @@@END
 
+The guest's images: a loader of the host's own with Keliver's limits, or the app's (KeliverLine.kt, lineImageLoader).
+
+@@@FIND
+import coil3.PlatformContext
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+@@@WITH
+import coil3.PlatformContext
+@@@END
+
+@@@FIND
+  /**
+   * B2: YOUR app's credentials for guests' HostHttp requests, in Swift:
+@@@WITH
+  /**
+   * An `--embed` host only: true loads the guests' images through the app's own Coil loader (its
+   * `SingletonImageLoader`, in an app that uses Coil from this framework), with its cache,
+   * interceptors and cookies. Keliver's limits on an image's download and size do not hold there, and
+   * an interceptor that adds login headers must look at the request's host first: the addresses come
+   * from the guest's data. False, the default: a loader of the host's own, which sends nothing of the
+   * app's. Set it before the first screen. A standalone host has only its own.
+   */
+  public var shareAppImageLoader: Boolean = false
+    set(value) {
+      if (imageLoaderMade && value != field) log("shareAppImageLoader set after the first screen was shown: it applies only when set before it")
+      field = value
+    }
+  private var imageLoaderMade = false
+
+  /**
+   * B2: YOUR app's credentials for guests' HostHttp requests, in Swift:
+@@@END
+
+@@@FIND
+  internal val imageLoader: ImageLoader by lazy {
+    ImageLoader.Builder(PlatformContext.INSTANCE)
+      .components { add(KtorNetworkFetcherFactory()) } // images over the network (Ktor, Darwin engine)
+      .build()
+  }
+@@@WITH
+  internal val imageLoader: ImageLoader? by lazy {
+    imageLoaderMade = true
+    lineImageLoader(shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(PlatformContext.INSTANCE, besideAppLoader = beside) }
+  }
+@@@END
+
 @@@FIND
   val sql = IosSqlHost()
 @@@WITH
@@ -93,6 +174,8 @@ The guest is told of the HTTP service exactly when bindServices binds it, below.
   val spec = object : KeliverSpec<PortalPresenter>() {
 @@@WITH
   val spec = object : KeliverSpec<PortalPresenter>(httpBound = http != null) {
+    override val guestTurnLimitMillis get() = GUEST_TURN_LIMIT_MILLIS
+    override val guestMemoryLimitBytes get() = GUEST_MEMORY_LIMIT_BYTES
 @@@END
 
 @@@FIND

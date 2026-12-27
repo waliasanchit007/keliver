@@ -216,7 +216,7 @@ class HostPermanentNamesTest {
   fun whatAHostReadsInTheIndex() {
     val fields = setOf("format", "entries", "sequence", "channel", "constraints", "widgetVersion", "capabilities", "manifest", "manifestSha256")
     val constraints = listOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose", "requires")
-    val requirements = listOf("sequence", "channel", "bridges", "engine", "compose")
+    val requirements = listOf("sequence", "channel", "bridges", "engine", "compose", "app")
     fun quoted(names: List<String>) = names.joinToString { "\"$it\"" }
     for (path in listOf("$android/BundleIndex.kt", "$ios/BundleIndex.kt")) {
       val text = host(path)
@@ -284,7 +284,7 @@ class HostPermanentNamesTest {
     for ((where, text) in listOf("the Android host" to androidHost, "the iOS host" to iosHost)) {
       holds(where, text, "bundles/index.json", "bundles/latest", "bundles/events", names = listOf("bundles/index.json", "bundles/latest", "bundles/events"))
     }
-    val metadata = listOf("sequence", "channel", "requires", "engine", "bridges", "compose")
+    val metadata = listOf("sequence", "channel", "requires", "engine", "bridges", "compose", "app")
     for (path in listOf("$android/BundleIndex.kt", "$ios/BundleIndex.kt")) {
       val text = host(path)
       val read = Regex("""_METADATA_KEY = "([^"]+)"""").findAll(text).map { it.groupValues[1] }.toSet()

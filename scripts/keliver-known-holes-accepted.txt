@@ -1,0 +1,3 @@
+# Known holes that are accepted for now: <advisory id> <package> <until YYYY-MM-DD> <reason>
+# The package is written as osv.dev names it (group:artifact, or the npm name). After the date the
+# entry no longer counts.

@@ -9,12 +9,12 @@
 #   keliver-new-ios-host.sh --bundle-server URL
 #                           [--api-base-url URL]
 #                           [--bundle-id ID]
-#                           [--public-key-file PATH]
+#                           [--public-key-file PATH | --production-key PATH]
 #                           [--channel NAME]
 #                           [--pickers] [--overlays]
 #   keliver-new-ios-host.sh --embed --into DIR [--module NAME]
 #                           --bundle-server URL [--api-base-url URL]
-#                           [--public-key-file PATH] [--channel NAME]
+#                           [--public-key-file PATH | --production-key PATH] [--channel NAME]
 #                           [--pickers] [--overlays]
 #   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
 #   --overlays         Material 3 pickers group (date and time pickers) or the overlays
@@ -56,7 +56,17 @@
 #                      file cannot prove which it is. This refuses a file whose
 #                      real path (links resolved) ends in .priv, and — whenever
 #                      this app's store resolves — a key that is not that
-#                      store's ed25519.pub. Nothing here opens ed25519.priv.
+#                      store's ed25519.pub. This never opens ed25519.priv.
+#   --production-key   instead of --public-key-file: the PUBLIC key of a production
+#                      key pair of its own, which is what a host you release should
+#                      trust (keliver-publish --new-signing-key DIR makes one; pass
+#                      DIR/ed25519.pub). The RELEASE build trusts it alone, so it
+#                      does not run the bundles your development portal signs. DEBUG
+#                      builds trust this app's store key instead, written to
+#                      HostConfig.kt's PORTAL_DEBUG_PUBLIC_KEY_HEX when the store
+#                      resolves. Refused: a .priv file, the key in an ed25519.priv
+#                      beside it or in the store (compared, never printed), and the
+#                      store's own key.
 #
 # The host is production-ONLY: it verifies every bundle's signature, has no
 # development path and no unverified fallback. Build for a simulator with
@@ -89,7 +99,7 @@ while [ -L "$SELF" ]; do
 done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
-BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; CHANNEL="stable"
+BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; PRODUCTION_KEY=false; PUBLIC_KEY_FLAG=false; CHANNEL="stable"
 EMBED=false; INTO=""; MODULE="keliver-host-ios"; PICKERS=false; OVERLAYS=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
@@ -97,14 +107,15 @@ while [ $# -gt 0 ]; do
     --bundle-server)   need "$1" $#; BUNDLE_SERVER="$2"; shift 2 ;;
     --api-base-url)    need "$1" $#; API_BASE_URL="$2"; shift 2 ;;
     --bundle-id)       need "$1" $#; APPLICATION_ID="$2"; shift 2 ;;
-    --public-key-file) need "$1" $#; KEY_FILE="$2"; shift 2 ;;
+    --public-key-file) need "$1" $#; KEY_FILE="$2"; PUBLIC_KEY_FLAG=true; shift 2 ;;
+    --production-key)  need "$1" $#; KEY_FILE="$2"; PRODUCTION_KEY=true; shift 2 ;;
     --channel)         need "$1" $#; CHANNEL="$2"; shift 2 ;;
     --embed)           EMBED=true; shift ;;
     --pickers)         PICKERS=true; shift ;;
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,81p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,91p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -271,6 +282,15 @@ done
 PRODUCT_NAME="$(python3 -c "import re,sys; n=re.sub(r'[^A-Za-z0-9]', '', sys.argv[1]) or 'App'; n=n[0].upper()+n[1:]; n=n if n[0].isalpha() else 'App'+n; p=n+'Host'; print(p+'App' if p.lower()=='keliverhost' else p)" "$NAME")"
 
 # The public key: an explicit file, or this app's store's ed25519.pub.
+[ -f "$HERE/keliver-production-key.sh" ] || fail "keliver-production-key.sh is missing beside this script ($HERE)."
+# shellcheck source=keliver-production-key.sh
+. "$HERE/keliver-production-key.sh"
+if $PRODUCTION_KEY && $PUBLIC_KEY_FLAG; then
+  fail "--production-key and --public-key-file both name the key the release build trusts: pass one of them."
+fi
+if $PRODUCTION_KEY && [ -z "$KEY_FILE" ]; then
+  fail "--production-key needs a file: the ed25519.pub of your production key pair."
+fi
 STORE_PUB=""; RESOLVE_WHY=""; RESOLVE_ERR="$(mktemp "${TMPDIR:-/tmp}/keliver-resolve.XXXXXX")"
 RESOLVE="$HERE/keliver-store-path.sh"
 STORE=""
@@ -295,15 +315,19 @@ case "$(basename "$KEY_FILE")|$(basename "$REAL_KEY")" in
 esac
 KEY_HEX="$(tr -d '[:space:]' < "$KEY_FILE")"
 [[ "$KEY_HEX" =~ ^[0-9a-fA-F]{64}$ ]] || fail "$KEY_FILE is not a 64-hex-digit Ed25519 public key."
-KEY_ORIGIN="$KEY_FILE"
-if [ -n "$STORE_PUB" ]; then
+KEY_ORIGIN="$KEY_FILE"; DEBUG_KEY_HEX=""
+if $PRODUCTION_KEY; then
+  keliver_check_production_key
+  KEY_ORIGIN="$KEY_FILE (a production key of its own)"
+elif [ -n "$STORE_PUB" ]; then
   if [ "$KEY_HEX" != "$(tr -d '[:space:]' < "$STORE_PUB")" ]; then
-    fail "$KEY_FILE is not this app's public key ($STORE_PUB differs). A host must trust the key this app's portal signs with — and a file that is not ed25519.pub may be a private key under another name."
+    fail "$KEY_FILE is not this app's public key ($STORE_PUB differs). If it is the public half of a production key of its own, pass it with --production-key: the release build then trusts it, and debug builds this app's development key. A file that is not an ed25519.pub may also be a private key under another name."
   fi
   KEY_ORIGIN="$KEY_FILE (matches this app's store)"
 else
   echo "note: $KEY_FILE could not be checked against this app's portal store ($RESOLVE_WHY)." >&2
   echo "      A private key looks exactly like a public one; make sure this is ed25519.pub." >&2
+  keliver_key_unchecked
   KEY_ORIGIN="$KEY_FILE (NOT checked against a store)"
 fi
 
@@ -351,21 +375,43 @@ PY
 # Edge to edge (the 0.5 line, as its Android host's own MainActivity marks it): no safe-area padding at the root, with
 # HostConfig.kt's PAD_ROOT bringing it back, and the host's own screens keeping clear of the bars. The 0.4 line's output is unchanged.
 LINE_HOST_CONFIG=""; ROOT_SAFE_AREA="true"; HOST_SCREEN_ALWAYS=""
+# The lowest sequence starts at 1 on the 0.5 line, so a bundle with no signed sequence is refused from the first release, and a
+# release framework at 0 fails unless ALLOW_ANY_SEQUENCE says so (as keliver.allowAnySequence on Android). 0.4 keeps 0 and its warning.
+MIN_SEQUENCE=0; LINE_SEQUENCE_CHECK=""; LINE_SEQUENCE_NOTE=""
+# The app's own name (the 0.5 line): the host refuses a bundle signed for another app (keliver.app; docs/DEVICE_HOST.md, "The signed app").
+APP_NAME=""; LINE_CONFIG_CHECKS=""
+AT_NONE="at 0 a new install runs any bundle your key ever signed"
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_HOST_CONFIG=$'\n\n// The screen is edge to edge: the screens handle the window insets (docs/DEVICE_HOST.md, "Edge to edge").\n// true pads the whole screen to the safe area instead, for an app whose screens do not handle them.\ninternal const val PAD_ROOT: Boolean = false\n\n// The host\'s own screens (loading, unavailable) keep clear of the bars either way.\ninternal const val HOST_SCREENS_KEEP_CLEAR: Boolean = true'
+  # What the guest may use before it is ended: the 0.5 line's Treehouse has the limits.
+  LINE_HOST_CONFIG+=$'\n\n// What the guest\'s code may use before it is ended as a failure of its screen (docs/DEVICE_HOST.md, "A guest that does not\n// answer, or needs too much memory"): the milliseconds one task (a frame, an event, a timer) may keep the guest\'s thread, and\n// the bytes its engine may use. 0 is no limit.\ninternal const val GUEST_TURN_LIMIT_MILLIS: Long = 10_000L\ninternal const val GUEST_MEMORY_LIMIT_BYTES: Long = 268_435_456L'
   ROOT_SAFE_AREA="PAD_ROOT"
   HOST_SCREEN_ALWAYS=" || HOST_SCREENS_KEEP_CLEAR"
+  MIN_SEQUENCE=1
+  LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// true: a release build may have MIN_SEQUENCE 0 and run any bundle your key signed, one with no signed\n// sequence too. false (the default): the build refuses 0.\ninternal const val ALLOW_ANY_SEQUENCE: Boolean = false'
+  LINE_SEQUENCE_CHECK=$'\n    def anySequence = (hostConfig.text =~ /const val ALLOW_ANY_SEQUENCE: Boolean = true(?![A-Za-z0-9_])/).find()\n    if (!lowest && !anySequence) {\n      throw new GradleException(\'HostConfig.kt: MIN_SEQUENCE is 0, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write `internal const val MIN_SEQUENCE: Long = 1L` before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, write `internal const val ALLOW_ANY_SEQUENCE: Boolean = true`.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: MIN_SEQUENCE is still 1 (HostConfig.kt), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }\n    // A policy is set in code, which this build does not see: a note, not a warning.\n    def api = (hostConfig.text =~ /const val API_BASE_URL: String = "([^"]+)"/)\n    if (api.find()) {\n      logger.lifecycle("keliver: note: without a requestPolicy (Keliver.shared) a guest may call every path under ${api.group(1)}. " +\n        \'This build cannot see whether your app sets one; docs/DEVICE_HOST.md, "RequestPolicy".\')\n    }'
+  LINE_SEQUENCE_NOTE=$'\n// It starts at 1: a bundle with no signed sequence is refused. At 0 a release\n// build fails, unless ALLOW_ANY_SEQUENCE (below) is true.'
+  AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
+  APP_NAME="$(keliver_app_name "$APP")" \
+    || fail "appName in keliver.portal.json must be letters, digits, '.', '_' and '-', at most 64, a letter or digit first (got '$APP_NAME')."
+  LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// This app\'s name, as its bundles are signed for it: "appName" in keliver.portal.json, which must be the\n// same. A bundle signed for another app is refused, so two apps that share a signing key do not run each\n// other\'s; one that names no app is not. Empty: the name is not looked at.\ninternal const val APP_NAME: String = "'"$APP_NAME"'"'
+  LINE_CONFIG_CHECKS=$'\n    def appName = configValue(\'APP_NAME\')\n    if (appName == null || (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/))) {\n      throw new GradleException("HostConfig.kt: APP_NAME must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }'
 fi
+# The line's own settings of the framework (the 0.5 line: a smaller release build). The 0.4 line has none, and its output is unchanged.
+LINE_FRAMEWORK=""; [ ! -f "$LINE_SRC/../ios-framework" ] || LINE_FRAMEWORK="$(cat "$LINE_SRC/../ios-framework")"
+[ "$KELIVER_LINE" = 0.4 ] || [ -n "$LINE_FRAMEWORK" ] || fail "the $KELIVER_LINE line's framework settings are missing ($LINE_SRC/../ios-framework)."
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$KEY_HEX" "$PRODUCT_NAME" \
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" \
-    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" <<'PY'
+    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" \
+    "$MIN_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" "$LINE_CONFIG_CHECKS" "$LINE_FRAMEWORK" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
-    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed = sys.argv[1:30]
+    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed, \
+    min_sequence, sequence_check, sequence_note, config_checks, framework = sys.argv[1:35]
 s = open(src, encoding='utf-8').read()
 # The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
 # placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
@@ -374,6 +420,8 @@ s = re.sub(r'(?m)^([ \t]*)@@LINE_COMMON_DEPENDENCIES@@\n',
                m.group(1), m.group(1),
                ''.join(m.group(1) + '    ' + d + '\n' for d in common_deps.splitlines()), m.group(1), m.group(1)))
            if common_deps else '', s)
+# The line's framework settings, at the placeholder's indent; a line without any loses the placeholder's whole line.
+s = re.sub(r'(?m)^([ \t]*)@@LINE_FRAMEWORK@@\n', lambda m: ''.join(m.group(1) + d + '\n' for d in framework.splitlines()), s)
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
            lambda m: '\n'.join(m.group(1) + d for d in image_deps.splitlines()), s)
@@ -386,7 +434,11 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'KEY_HEX': key.lower(),
              'PRODUCT_NAME': product, 'PKG_PATH': pkgpath, 'CHANNEL': channel,
              'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
+             # Linking the 0.5 line's release framework needs more than 4 GB once a host has every group (docs/DEVICE_HOST.md, "App size").
+             'LINK_HEAP': '6g' if framework else '4g',
              'LINE_HOST_CONFIG': host_config, 'ROOT_SAFE_AREA': root_safe_area, 'HOST_SCREEN_ALWAYS': host_screen,
+             'MIN_SEQUENCE': min_sequence, 'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
+             'LINE_CONFIG_CHECKS': config_checks,
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
     s = s.replace('@@' + k + '@@', v)
@@ -569,6 +621,17 @@ cat > "$STAGE/.gitignore" <<'GI'
 xcuserdata/
 /Configuration/Config.local.xcconfig
 GI
+# --production-key: the development store's key, which debug binaries alone read.
+if [ -n "$DEBUG_KEY_HEX" ]; then
+  python3 - "$STAGE/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt" "$DEBUG_KEY_HEX" <<'PY' || fail "could not write the development key into HostConfig.kt."
+import sys
+path, key = sys.argv[1:3]
+line = 'internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = "%s"\n'
+s = open(path, encoding='utf-8').read()
+assert s.count(line % '') == 1, 'no empty PORTAL_DEBUG_PUBLIC_KEY_HEX in ' + path
+open(path, 'w', encoding='utf-8').write(s.replace(line % '', line % key))
+PY
+fi
 # mkdir is atomic: if the target appeared since the check above, this fails
 # instead of moving the stage INSIDE it.
 mkdir "$TARGET" 2>/dev/null || fail "$TARGET appeared while scaffolding — refusing to overwrite."
@@ -589,6 +652,7 @@ if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
   fi
   [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
 fi
+keliver_key_warning
 
 if $EMBED; then
   echo "created $MODULE/ in $INTO — this app's Keliver host framework (KeliverHost), for your Xcode app"
@@ -599,14 +663,16 @@ if $EMBED; then
   echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
+  keliver_key_report
   ac_report
   [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
   echo "next, in YOUR Xcode project (nothing of it was changed): $MODULE/EMBED.md"
+  keliver_key_next_step
   echo "  a Run Script phase before Compile Sources: cd \"\$SRCROOT/$REL\" && ./gradlew --console=plain embedAndSignAppleFrameworkForXcode"
   echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
   echo "  add $MODULE/KeliverScreen.swift to your target; then KeliverScreen() in any SwiftUI view"
   [ -n "$ATS_BLOCK" ] && echo "  an http:// server needs an App Transport Security exception in YOUR Info.plist (development only)"
-  echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
+  echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); $AT_NONE"
   exit 0
 fi
 
@@ -619,12 +685,14 @@ echo "  channel          $CHANNEL$([ "$CHANNEL" = stable ] || echo ' (and stable
 echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-ios/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
+keliver_key_report
 ac_report
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (the Debug configuration only)"
 [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
 echo "next:"
+keliver_key_next_step
 echo "  xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \\"
 echo "    -configuration Debug CODE_SIGNING_ALLOWED=NO build      (or open it in Xcode)"
 echo "  a release build needs https:// servers, and a device build your team and signing"
 echo "  (host-ios/Configuration/Config.xcconfig)."
-echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
+echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); $AT_NONE"

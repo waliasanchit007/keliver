@@ -169,7 +169,7 @@ internal fun checkSignatures(manifestJson: String, publicKeysText: String, authe
   return SignatureCheck(keys.filter { it in signers }, null)
 }
 
-private fun verifies(payload: ByteArray, publicKeyHex: String, signatureHex: String): Boolean = runCatching {
+internal fun verifies(payload: ByteArray, publicKeyHex: String, signatureHex: String): Boolean = runCatching {
   val publicKey = unhex(publicKeyHex)?.takeIf { it.size == 32 } ?: return false
   val signature = unhex(signatureHex) ?: return false
   val key = KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(ED25519_X509_PREFIX + publicKey))

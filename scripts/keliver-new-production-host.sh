@@ -8,12 +8,12 @@
 #   keliver-new-production-host.sh --bundle-server URL
 #                                  [--api-base-url URL]
 #                                  [--application-id ID]
-#                                  [--public-key-file PATH]
+#                                  [--public-key-file PATH | --production-key PATH]
 #                                  [--channel NAME]
 #                                  [--pickers] [--overlays]
 #   keliver-new-production-host.sh --embed --into DIR [--module NAME]
 #                                  --bundle-server URL [--api-base-url URL]
-#                                  [--public-key-file PATH] [--channel NAME]
+#                                  [--public-key-file PATH | --production-key PATH] [--channel NAME]
 #                                  [--pickers] [--overlays]
 #
 # Run from the APP repo root (the directory holding keliver.portal.json).
@@ -63,7 +63,16 @@
 #                      real path (links resolved) ends in .priv, and — whenever
 #                      this app's store resolves — a key that is not that
 #                      store's ed25519.pub. Without a store it cannot tell: pass
-#                      only your ed25519.pub. Nothing here opens ed25519.priv.
+#                      only your ed25519.pub. This never opens ed25519.priv.
+#   --production-key   instead of --public-key-file: the PUBLIC key of a production
+#                      key pair of its own, which is what a host you release should
+#                      trust (keliver-publish --new-signing-key DIR makes one; pass
+#                      DIR/ed25519.pub). The RELEASE build trusts it alone, so it
+#                      does not run the bundles your development portal signs. DEBUG
+#                      builds trust this app's store key instead, written to
+#                      src/debug/keliver/portal_ed25519.pub when the store resolves.
+#                      Refused: a .priv file, the key in an ed25519.priv beside it or
+#                      in the store (compared, never printed), and the store's own key.
 #
 # The host is production-ONLY: it verifies every bundle's signature and has no
 # development path — the tools bundle's generic development host is for that,
@@ -104,7 +113,7 @@ while [ -L "$SELF" ]; do
 done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
-BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; CHANNEL="stable"
+BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; PRODUCTION_KEY=false; PUBLIC_KEY_FLAG=false; CHANNEL="stable"
 EMBED=false; INTO=""; MODULE="keliver-host"; PICKERS=false; OVERLAYS=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
@@ -112,14 +121,15 @@ while [ $# -gt 0 ]; do
     --bundle-server)   need "$1" $#; BUNDLE_SERVER="$2"; shift 2 ;;
     --api-base-url)    need "$1" $#; API_BASE_URL="$2"; shift 2 ;;
     --application-id)  need "$1" $#; APPLICATION_ID="$2"; shift 2 ;;
-    --public-key-file) need "$1" $#; KEY_FILE="$2"; shift 2 ;;
+    --public-key-file) need "$1" $#; KEY_FILE="$2"; PUBLIC_KEY_FLAG=true; shift 2 ;;
+    --production-key)  need "$1" $#; KEY_FILE="$2"; PRODUCTION_KEY=true; shift 2 ;;
     --channel)         need "$1" $#; CHANNEL="$2"; shift 2 ;;
     --embed)           EMBED=true; shift ;;
     --pickers)         PICKERS=true; shift ;;
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,94p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,103p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -354,6 +364,15 @@ done
 [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || NAME="app"
 
 # The public key: an explicit file, or this app's store's ed25519.pub.
+[ -f "$HERE/keliver-production-key.sh" ] || fail "keliver-production-key.sh is missing beside this script ($HERE)."
+# shellcheck source=keliver-production-key.sh
+. "$HERE/keliver-production-key.sh"
+if $PRODUCTION_KEY && $PUBLIC_KEY_FLAG; then
+  fail "--production-key and --public-key-file both name the key the release build trusts: pass one of them."
+fi
+if $PRODUCTION_KEY && [ -z "$KEY_FILE" ]; then
+  fail "--production-key needs a file: the ed25519.pub of your production key pair."
+fi
 STORE_PUB=""; RESOLVE_WHY=""; RESOLVE_ERR="$(mktemp "${TMPDIR:-/tmp}/keliver-resolve.XXXXXX")"
 RESOLVE="$HERE/keliver-store-path.sh"
 STORE=""
@@ -378,15 +397,19 @@ case "$(basename "$KEY_FILE")|$(basename "$REAL_KEY")" in
 esac
 KEY_HEX="$(tr -d '[:space:]' < "$KEY_FILE")"
 [[ "$KEY_HEX" =~ ^[0-9a-fA-F]{64}$ ]] || fail "$KEY_FILE is not a 64-hex-digit Ed25519 public key."
-KEY_ORIGIN="$KEY_FILE"
-if [ -n "$STORE_PUB" ]; then
+KEY_ORIGIN="$KEY_FILE"; DEBUG_KEY_HEX=""
+if $PRODUCTION_KEY; then
+  keliver_check_production_key
+  KEY_ORIGIN="$KEY_FILE (a production key of its own)"
+elif [ -n "$STORE_PUB" ]; then
   if [ "$KEY_HEX" != "$(tr -d '[:space:]' < "$STORE_PUB")" ]; then
-    fail "$KEY_FILE is not this app's public key ($STORE_PUB differs). A host must trust the key this app's portal signs with — and a file that is not ed25519.pub may be a private key under another name."
+    fail "$KEY_FILE is not this app's public key ($STORE_PUB differs). If it is the public half of a production key of its own, pass it with --production-key: the release build then trusts it, and debug builds this app's development key. A file that is not an ed25519.pub may also be a private key under another name."
   fi
   KEY_ORIGIN="$KEY_FILE (matches this app's store)"
 else
   echo "note: $KEY_FILE could not be checked against this app's portal store ($RESOLVE_WHY)." >&2
   echo "      A private key looks exactly like a public one; make sure this is ed25519.pub." >&2
+  keliver_key_unchecked
   KEY_ORIGIN="$KEY_FILE (NOT checked against a store)"
 fi
 
@@ -701,16 +724,46 @@ trap 'rm -rf "$STAGE"' EXIT
 PKG_PATH="${PACKAGE//.//}"
 # Edge to edge (the 0.5 line, whose android/ directory has its own MainActivity): the manifest's adjustResize (and predictive back), the one switch that
 # brings back the padded root, and host screens that keep clear of the bars. All empty on the 0.4 line, so its output is unchanged.
-ACTIVITY_ATTRS=""; LINE_BUILD_CONFIG=""; LINE_PROPERTIES=""; HOST_SCREEN_IMPORT=""; HOST_SCREEN_PAD=""
+ACTIVITY_ATTRS=""; APPLICATION_ATTRS=""; LINE_BUILD_CONFIG=""; LINE_PROPERTIES=""; HOST_SCREEN_IMPORT=""; HOST_SCREEN_PAD=""
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   # The system's predictive back, on for Android 14 and 15 too (16 has it on for the host's targetSdk 36): only then does the host
   # hear a back gesture's progress, and no bundle can switch it on later (docs/DEVICE_HOST.md, "Predictive back").
   # The cost, onBackPressed and KEYCODE_BACK no longer called, is nothing in this activity, which has neither; its comment says it.
-  ACTIVITY_ATTRS=$'\n            android:windowSoftInputMode="adjustResize"\n            android:enableOnBackInvokedCallback="true"'
-  LINE_BUILD_CONFIG=$'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
+  # An empty task affinity: no other app's activity can be placed in this app's task. The launcher and links still find the running
+  # task, by its root activity.
+  ACTIVITY_ATTRS=$'\n            android:taskAffinity=""\n            android:windowSoftInputMode="adjustResize"\n            android:enableOnBackInvokedCallback="true"'
+  # What a move to another phone leaves behind (src/line-0.5/android-res-host/xml): the host's preferences, and the guest's database
+  # unless keliver.backupGuestDatabase says it follows the person.
+  APPLICATION_ATTRS=$'\n        android:dataExtractionRules="${keliverTransferRules}"'
+  LINE_BUILD_CONFIG=$'\n    // What a move to another phone does not copy (src/main/res/xml); the guest\'s database with it, unless you chose otherwise.\n    manifestPlaceholders[\'keliverTransferRules\'] = backupGuestDatabase == \'true\' ? \'@xml/keliver_transfer_with_database\' : \'@xml/keliver_transfer\'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
   LINE_PROPERTIES=$'\n# The screen is edge to edge: the screens handle the window insets (statusBarsPadding,\n# imePadding, a Scaffold\'s padding; docs/DEVICE_HOST.md, "Edge to edge"). true pads the\n# whole screen to the safe area instead, for an app whose screens do not handle them.\n# Empty or false: edge to edge.\nkeliver.padRoot='
   HOST_SCREEN_IMPORT=$'\nimport androidx.compose.foundation.layout.safeDrawingPadding'
   HOST_SCREEN_PAD=".safeDrawingPadding()"
+fi
+# The lowest sequence (the 0.5 line, marked in the same way): it starts at 1, so a bundle with no signed sequence is refused from the
+# first release, and a non-debug build at 0 fails unless keliver.allowAnySequence says so. The 0.4 line keeps 0 and its warning.
+MIN_SEQUENCE=""; LINE_ANY_SEQUENCE=""; LINE_SEQUENCE_CHECK=""; LINE_SEQUENCE_NOTE=""
+AT_NONE="at 0 a new install runs any bundle your key ever signed"
+if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
+  MIN_SEQUENCE=1
+  if $EMBED; then
+    SEQUENCE_FILE=keliver.properties; ANY_SEQUENCE="setting('keliver.allowAnySequence', '')"
+  else
+    SEQUENCE_FILE=gradle.properties; ANY_SEQUENCE="providers.gradleProperty('keliver.allowAnySequence').getOrElse('').trim()"
+  fi
+  LINE_ANY_SEQUENCE=$'\n  def anySequence = '"$ANY_SEQUENCE"
+  LINE_SEQUENCE_CHECK=$'\n    if (!(anySequence in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.allowAnySequence must be true, false or empty (got \'$anySequence\').")\n    }\n    if (!lowest && anySequence != \'true\') {\n      throw new GradleException(\'keliver.minSequence is 0 or empty, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write keliver.minSequence=1 in '"$SEQUENCE_FILE"$' before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, or sets KeliverConfig.minSequence in code, write keliver.allowAnySequence=true.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: keliver.minSequence is still 1 ('"$SEQUENCE_FILE"$'), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }\n    // A policy is set in code, which this build does not see: a note, not a warning.\n    if (apiBaseUrl) {\n      logger.lifecycle("keliver: note: without a requestPolicy (KeliverConfig) a guest may call every path under $apiBaseUrl. " +\n        \'This build cannot see whether your app sets one; docs/DEVICE_HOST.md, "RequestPolicy".\')\n    }'
+  LINE_SEQUENCE_NOTE=$'\n# It starts at 1: a bundle with no signed sequence is refused. At 0 or empty a\n# release build fails, unless keliver.allowAnySequence=true says that any bundle\n# your key signed may run.\nkeliver.allowAnySequence='
+  AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
+fi
+# The app's own name (the 0.5 line): the host refuses a bundle signed for another app (keliver.app; docs/DEVICE_HOST.md, "The signed app").
+APP_NAME=""; LINE_APP_CONFIG=""; LINE_APP_PROPERTY=""
+if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
+  APP_NAME="$(keliver_app_name "$APP")" \
+    || fail "appName in keliver.portal.json must be letters, digits, '.', '_' and '-', at most 64, a letter or digit first (got '$APP_NAME')."
+  if $EMBED; then APP_NAME_VALUE="setting('keliver.appName', '')"; else APP_NAME_VALUE="providers.gradleProperty('keliver.appName').getOrElse('').trim()"; fi
+  LINE_APP_CONFIG=$'\n    // This app\'s name, as its bundles are signed for it (keliver.app): one signed for another app is refused.\n    def appName = '"$APP_NAME_VALUE"$'\n    if (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/)) {\n      throw new GradleException("keliver.appName must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }\n    buildConfigField \'String\', \'KELIVER_APP_NAME\', "\\"${appName}\\""'
+  LINE_APP_PROPERTY=$'\n# This app\'s name, as its bundles are signed for it: "appName" in keliver.portal.json,\n# which must be the same. A bundle signed for another app is refused, so two apps\n# that share a signing key do not run each other\'s; one that names no app is not.\n# Empty: the name is not looked at.\nkeliver.appName='"$APP_NAME"
 fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
@@ -719,11 +772,15 @@ subst() { # <src> <dst>
     "$DEBUG_LINK_SCHEME" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COMPILE_SDK" "$TOOLCHAIN_TARGET_SDK" "$TOOLCHAIN_JDK" "$KOTLIN_ANDROID_APPLY" "$EMBED_KOTLIN_PLUGIN" \
     "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" \
-    "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" <<'PY'
+    "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" \
+    "$MIN_SEQUENCE" "$LINE_ANY_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" \
+    "$LINE_APP_CONFIG" "$LINE_APP_PROPERTY" "$APPLICATION_ATTRS" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
     csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed, \
-    activity_attrs, build_config, line_props, screen_import, screen_pad = sys.argv[1:32]
+    activity_attrs, build_config, line_props, screen_import, screen_pad, \
+    min_sequence, any_sequence, sequence_check, sequence_note, \
+    app_config, app_property, application_attrs = sys.argv[1:39]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -739,7 +796,11 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
              'OKHTTP_VERSION': okhttp, 'COROUTINES_VERSION': coroutines,
              'ACTIVITY_ATTRS': activity_attrs, 'LINE_BUILD_CONFIG': build_config, 'LINE_PROPERTIES': line_props,
-             'HOST_SCREEN_IMPORT': screen_import, 'HOST_SCREEN_PAD': screen_pad}.items():
+             'HOST_SCREEN_IMPORT': screen_import, 'HOST_SCREEN_PAD': screen_pad,
+             'MIN_SEQUENCE': min_sequence, 'LINE_ANY_SEQUENCE': any_sequence,
+             'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
+             'LINE_APP_CONFIG': app_config, 'LINE_APP_PROPERTY': app_property,
+             'APPLICATION_ATTRS': application_attrs}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
 open(dst, 'w', encoding='utf-8').write(s)
@@ -817,6 +878,11 @@ fi
 if [ -d "$LINE_SRC/../android-res" ]; then
   mkdir -p "$STAGE/src/main/res"
   cp -R "$LINE_SRC/../android-res/." "$STAGE/src/main/res/"
+fi
+# What the standalone host's manifest names (its data extraction rules); a library module has no say in its app's.
+if ! $EMBED && [ -d "$LINE_SRC/../android-res-host" ]; then
+  mkdir -p "$STAGE/src/main/res"
+  cp -R "$LINE_SRC/../android-res-host/." "$STAGE/src/main/res/"
 fi
 # NF5 B4f: the reveal counts' timing mark, in the timing set (debug, benchmark) or the notiming set (everything else), so a release
 # build builds no mark text. The 0.4 line has no android-timing/ or android-notiming/, and its output is unchanged.
@@ -914,6 +980,11 @@ if ! $EMBED; then
 fi
 mkdir -p "$STAGE/src/main/assets/keliver"
 printf '%s\n' "$KEY_HEX" > "$STAGE/src/main/assets/keliver/portal_ed25519.pub"
+# --production-key: the development store's key, which the debug build type alone reads (not packaged).
+if [ -n "$DEBUG_KEY_HEX" ]; then
+  mkdir -p "$STAGE/src/debug/keliver"
+  printf '%s\n' "$DEBUG_KEY_HEX" > "$STAGE/src/debug/keliver/portal_ed25519.pub"
+fi
 cat > "$STAGE/.gitignore" <<'EOF'
 /build/
 /.gradle/
@@ -939,6 +1010,7 @@ if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
   fi
   [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
 fi
+keliver_key_warning
 
 if $EMBED; then
   # What the existing app must supply; warned, not refused (its build may declare
@@ -974,10 +1046,12 @@ if $EMBED; then
   echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/main/assets/keliver/portal_ed25519.pub"
+  keliver_key_report
   echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
   ac_report
   [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
   echo "next, in YOUR app (nothing of it was changed):"
+  keliver_key_next_step
   if [ "$TOOLCHAIN_AGP_MIN" != - ]; then
     echo "  toolchain:            Kotlin $KOTLIN_VERSION, AGP $TOOLCHAIN_AGP_MIN or newer, compileSdk $TOOLCHAIN_COMPILE_SDK"
     echo "  plugins:              org.jetbrains.kotlin.plugin.compose $KOTLIN_VERSION, $ZIPLINE_PLUGIN_ID $ZIPLINE_VERSION"
@@ -989,7 +1063,7 @@ if $EMBED; then
   echo "  or a View layout:     $PACKAGE.KeliverView(context).apply { host = keliver }"
   [ -z "$API_BASE_URL" ] || echo "  HostHttp, your client: $PACKAGE.KeliverHost.create(this, $PACKAGE.KeliverConfig.fromBuild(this, requestPolicy = $PACKAGE.RequestPolicy(...), httpClient = yourOkHttpClient))"
   echo "  settings: $MODULE/keliver.properties (or -Pkeliver.bundleServer=...); an http:// server needs YOUR app's cleartext permission in debug"
-  echo "  before each store release: keliver.minSequence in $MODULE/keliver.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
+  echo "  before each store release: keliver.minSequence in $MODULE/keliver.properties = your newest published sequence (bundles/index.json); $AT_NONE"
   exit 0
 fi
 
@@ -1015,11 +1089,13 @@ echo "  channel          $CHANNEL$([ "$CHANNEL" = stable ] || echo ' (and stable
 echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-android/src/main/assets/keliver/portal_ed25519.pub"
+keliver_key_report
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
 ac_report
 [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
 echo "next:"
+keliver_key_next_step
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"
-echo "  before each store release: keliver.minSequence in host-android/gradle.properties = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
+echo "  before each store release: keliver.minSequence in host-android/gradle.properties = your newest published sequence (bundles/index.json); $AT_NONE"
 echo "  publish a bundle (the relay's POST /publish), then install and launch the host."

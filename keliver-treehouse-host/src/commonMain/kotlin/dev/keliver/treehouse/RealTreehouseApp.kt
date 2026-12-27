@@ -31,6 +31,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
@@ -41,11 +42,21 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   private val factory: Factory,
   private val appScope: CoroutineScope,
   spec: Spec<A>,
-  override val dispatchers: TreehouseDispatchers,
+  platformDispatchers: TreehouseDispatchers,
   eventListenerFactory: EventListener.Factory,
   private val leakDetector: LeakDetector,
   private val hostProtocolFactory: HostProtocol.Factory,
 ) : TreehouseApp<A>() {
+  private val guestLimits = GuestLimits(turnMillis = spec.guestTurnLimitMillis, memoryBytes = spec.guestMemoryLimitBytes)
+
+  private val turns = GuestTurns()
+
+  private val ziplineThread: CoroutineDispatcher = platformDispatchers.zipline
+
+  override val dispatchers: TreehouseDispatchers = object : TreehouseDispatchers by platformDispatchers {
+    override val zipline = ziplineThread.countingTurns(turns)
+  }
+
   /** Non-null until this app is closed. This property is confined to [TreehouseDispatchers.ui]. */
   private var eventListenerFactory: EventListener.Factory? = eventListenerFactory
 
@@ -71,7 +82,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       val loadResults = ziplineFlow(eventListenerFactory, unclaimed)
         .onEach { if (it is LoadResult.Success) unclaimed -= it.zipline }
         // A copy: closing a Zipline removes it from the list.
-        .onCompletion { unclaimed.toList().forEach { it.close() } }
+        .onCompletion { unclaimed.toList().forEach { it.closeUnlessLost() } }
 
       return loadResults.mapNotNull { loadResult ->
         when (loadResult) {
@@ -137,8 +148,11 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     unclaimed: MutableList<Zipline>,
   ): Flow<LoadResult> {
     val spec = spec ?: return emptyFlow() // Closed before the load began.
+    // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+    if (refuses(manifestUrl = null, eventListenerFactory)) return emptyFlow()
+    val scopeFailures = ScopeFailures()
     var loader = ZiplineLoader(
-      dispatcher = dispatchers.zipline,
+      dispatcher = ziplineThread.countingTurns(turns, scopeFailures),
       manifestVerifier = factory.manifestVerifier,
       httpClient = factory.httpClient,
     )
@@ -148,8 +162,12 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     // Adapt [EventListener.Factory] to a [ZiplineEventListener.Factory]
     val ziplineEventListenerFactory = ZiplineEventListener.Factory { _, manifestUrl ->
       val eventListener = eventListenerFactory.create(this@RealTreehouseApp, manifestUrl)
-      RealEventPublisher(eventListener, onZiplineClosed = { unclaimed -= it })
-        .ziplineEventListener
+      RealEventPublisher(
+        listener = eventListener,
+        onZiplineClosed = { unclaimed -= it },
+        guard = GuestGuard(guestLimits, turns, abandoned = factory.abandonedEngines),
+        scopeFailures = scopeFailures,
+      ).ziplineEventListener
     }
     loader = loader.withEventListenerFactory(ziplineEventListenerFactory)
 
@@ -169,13 +187,27 @@ internal class RealTreehouseApp<A : AppService> private constructor(
 
     return loader.load(
       applicationName = spec.name,
-      manifestUrlFlow = spec.manifestUrl,
+      manifestUrlFlow = spec.manifestUrl.filterNot { refuses(it, eventListenerFactory) },
       serializersModule = spec.serializersModule,
       freshnessChecker = spec.freshnessChecker,
     ) { zipline ->
       unclaimed += zipline
       spec.bindServices(this, zipline)
     }
+  }
+
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  /**
+   * Whether this process loads no more code (see [AbandonedEngines]), told as a load that failed. Before Zipline starts one: after a failure
+   * it no longer keeps that bundle's files in its cache, and the next start may need them. A load that is under way ends in
+   * [RealEventPublisher], once it has its manifest.
+   */
+  private fun refuses(manifestUrl: String?, eventListenerFactory: EventListener.Factory): Boolean {
+    if (!factory.abandonedEngines.any) return false
+    factory.platform.logDebug("$name: ${AbandonedEngines.REFUSAL}")
+    val listener = eventListenerFactory.create(this, manifestUrl)
+    listener.codeLoadFailed(GuestLimitException(AbandonedEngines.REFUSAL, cause = null), listener.codeLoadStart())
+    return true
   }
 
   /**
@@ -185,7 +217,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   @OptIn(ExperimentalKeliverHostFeaturesApi::class)
   internal fun createCodeSession(zipline: Zipline): ZiplineCodeSession<A>? {
     val spec = spec ?: run {
-      zipline.close()
+      zipline.closeUnlessLost()
       return null
     }
     val appService = spec.create(zipline)
@@ -242,6 +274,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     internal val stateStore: StateStore,
     private val leakDetector: LeakDetector,
     private val hostProtocolFactory: HostProtocol.Factory,
+    internal val abandonedEngines: AbandonedEngines = AbandonedEngines.process,
   ) : TreehouseApp.Factory {
     init {
       platform.logDebug(HOST_BUILD_LINE)
@@ -264,7 +297,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       factory = this,
       appScope = appScope,
       spec = spec,
-      dispatchers = platform.newDispatchers(spec.name),
+      platformDispatchers = platform.newDispatchers(spec.name),
       eventListenerFactory = eventListenerFactory,
       leakDetector = leakDetector,
       hostProtocolFactory = hostProtocolFactory,
@@ -276,4 +309,14 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       }
     }
   }
+}
+
+// Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+/**
+ * Closes this Zipline, unless its engine may not be closed (see [GuestGuard.engineIsLost]). Then it is only told as closed; nothing calls the
+ * guest any more. The host services bound to it are not closed: only Zipline itself can do that, and it closes the engine with them.
+ */
+internal fun Zipline.closeUnlessLost() {
+  val listener = eventListener as? RealEventPublisher.ZiplineEventListener
+  if (listener?.eventPublisher?.engineIsLost == true) listener.ziplineClosed(this) else close()
 }

@@ -394,6 +394,30 @@ class BundleIndexTest {
     for (m in listOf("/data/user/0/p", "https://u:p@h/q?k=1", "10.1.2.3")) assertTrue(reportReason("not-loaded", m) in categories)
   }
 
+  /** The words are keliver-treehouse-host's (GuestLimits.kt); its GuestGuardTest holds them to what is looked for here. */
+  @Test
+  fun aGuestOverALimitIsReportedAsThat() {
+    for (outcome in listOf("screen-failed", "not-loaded", "update-failed")) {
+      assertEquals("no-answer", reportReason(outcome, "the screen's code did not answer for 10 s, and was ended"))
+      assertEquals("memory-limit", reportReason(outcome, "the screen's code needed more memory than its limit of 256 MiB"))
+      assertEquals(
+        "memory-limit",
+        reportReason(outcome, "the screen's code failed and the engine had no message for it, as when it needs more memory than its limit of 256 MiB"),
+      )
+      assertEquals(
+        "memory-limit",
+        reportReason(
+          outcome,
+          "the screen's code was not loaded: an earlier screen's code failed as when it needs more memory than its limit, and left an engine " +
+            "that cannot be closed; no more code is loaded until the app's next start",
+        ),
+      )
+    }
+    // An error without a message says nothing about the memory, and an app's own words are not a limit's.
+    assertEquals("exception", reportReason("screen-failed", "the screen's code failed, and the engine gave no message for it"))
+    assertEquals("exception", reportReason("screen-failed", "the printer needs more memory than its limit"))
+  }
+
   @Test
   fun crashRollbackReportsAFixedReason() {
     // WS6: what runs in place of a set-aside bundle, and a manifest refused for being set aside.
@@ -537,6 +561,15 @@ class BundleIndexTest {
     assertEquals(
       File("../scripts/templates/production-host/src/test/kotlin/ScreenCloseTest.kt").readText(),
       File("../scripts/templates/ios-host/src/jvmTest/kotlin/ScreenCloseTest.kt").readText(),
+    )
+    // What the guest's SQL may not do, and its tests, the same on both.
+    assertEquals(
+      File("../scripts/templates/production-host/src/main/kotlin/GuestSql.kt").readText(),
+      File("../scripts/templates/ios-host/src/commonMain/kotlin/GuestSql.kt").readText(),
+    )
+    assertEquals(
+      File("../scripts/templates/production-host/src/test/kotlin/GuestSqlTest.kt").readText(),
+      File("../scripts/templates/ios-host/src/jvmTest/kotlin/GuestSqlTest.kt").readText(),
     )
     // A held app's calls out (HostHttp, the bridges' context), the same on both.
     assertEquals(

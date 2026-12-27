@@ -1056,7 +1056,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
    * patched). By parameter name: these are Compose's own. The date pickers' factories are hand-written and keep their own dates.
    */
   private fun inRange(name: String, value: String): String = when (name) {
-    "initialPage", "initialItem", "initialFirstVisibleItemIndex", "initialFirstVisibleItemScrollOffset", "steps", "pageCount", "itemCount" ->
+    "steps" -> "dev.keliver.compose.core.composeui.limitedSteps($value)"
+    "initialPage", "initialItem", "initialFirstVisibleItemIndex", "initialFirstVisibleItemScrollOffset", "pageCount", "itemCount" ->
       "($value).coerceAtLeast(0)"
     "initialPageOffsetFraction" -> "($value).coerceIn(-0.5f, 0.5f)"
     "initialHour" -> "($value).coerceIn(0, 23)"

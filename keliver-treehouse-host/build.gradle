@@ -77,7 +77,19 @@ kotlin {
         implementation libs.robolectric
       }
     }
+    // Whole apps with a compiled guest, on the JVM and the iOS simulator (GuestLimitsAppTest). Not commonTest: Android's unit
+    // tests cannot load the engine.
+    guestLimitsTest {
+      dependsOn commonTest
+      dependencies {
+        implementation projects.keliverBridgeFixture
+      }
+    }
+    iosTest {
+      dependsOn guestLimitsTest
+    }
     jvmTest {
+      dependsOn guestLimitsTest
       // The `appsJvmTest` source set holds integration tests that load a
       // real Zipline guest bundle via TreehouseTester (GuestLifecycleTest,
       // LeaksTest, etc.). They depend on the upstream Redwood `test-app`
@@ -132,13 +144,21 @@ android {
   }
 }
 
-// BackGestureZiplineTest loads the fixture guest's development build into a real Zipline, as
+// BackGestureZiplineTest and GuestLimitsAppTest load the fixture guest's development build into a real Zipline, as
 // keliver-bridge-fixture's RoundTripTest does (its build.gradle).
 def fixtureGuestDir = project(':keliver-bridge-fixture-guest').layout.buildDirectory.dir('zipline/Development')
 tasks.named('jvmTest') {
   dependsOn(':keliver-bridge-fixture-guest:compileDevelopmentExecutableKotlinJsZipline')
   inputs.dir(fixtureGuestDir).withPropertyName('fixtureGuest').withPathSensitivity(PathSensitivity.RELATIVE)
   doFirst { systemProperty('keliver.fixtureGuestDir', fixtureGuestDir.get().asFile.absolutePath) }
+}
+
+// GuestLimitsAppTest on the iOS simulator, which reads the host's file system; simctl passes SIMCTL_CHILD_* variables to the test
+// process without the prefix (as keliver-bridge-fixture's build.gradle).
+tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest).configureEach {
+  dependsOn(':keliver-bridge-fixture-guest:compileDevelopmentExecutableKotlinJsZipline')
+  inputs.dir(fixtureGuestDir).withPropertyName('fixtureGuest').withPathSensitivity(PathSensitivity.RELATIVE)
+  environment('SIMCTL_CHILD_KELIVER_FIXTURE_GUEST_DIR', fixtureGuestDir.get().asFile.absolutePath)
 }
 
 // The host's baseline profile (src/androidMain/baseline-prof.txt, see HostBaselineProfileTest) only

@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -91,6 +92,27 @@ class RevealBackTargetsTest {
     // x = 105 is inside the target's own box (50..110) but outside the 100 px container.
     assertFalse(targets.tap(Offset(105f, 30f), shown))
     assertTrue(targets.tap(Offset(95f, 30f), shown))
+  }
+
+  /** A popup of the shell has a layout tree of its own, and Compose throws when its place is asked for in the container's terms. */
+  @Test
+  fun aBackButtonInAPopupIsNoTargetOfTheContainerAndDoesNotThrow() = runComposeUiTest {
+    lateinit var container: LayoutCoordinates
+    lateinit var target: LayoutCoordinates
+    lateinit var inPopup: LayoutCoordinates
+    setContent {
+      Box(Modifier.size(100.dp).onGloballyPositioned { container = it }) {
+        Box(Modifier.offset(50.dp, 10.dp).size(40.dp).onGloballyPositioned { target = it })
+        Popup { Box(Modifier.size(40.dp).onGloballyPositioned { inPopup = it }) }
+      }
+    }
+    waitForIdle()
+    val targets = RevealBackTargets()
+    targets.container = container
+    targets.set("popup", shown, inPopup)
+    targets.set("bar", shown, target)
+    assertFalse(targets.tap(Offset(5f, 5f), shown), "the popup's own window hears a tap on it")
+    assertTrue(targets.tap(Offset(70f, 30f), shown), "a target after it still counts")
   }
 
   @Test

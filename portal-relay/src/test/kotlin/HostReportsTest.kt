@@ -21,9 +21,11 @@ import java.net.URI
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -159,6 +161,8 @@ class HostReportsTest {
       hosttemplate.channelProblem("beta", "stable")!!,
       hosttemplate.requiresProblem("a-later-check")!!,
       "manifest signature for key k did not verify", "lookup failed", "timeout", "something else",
+      // A guest over one of its limits, as keliver-treehouse-host words it.
+      "the screen's code did not answer for 10 s, and was ended", "the screen's code needed more memory than its limit of 256 MiB",
       // WS6: a set-aside manifest refused, and what runs in place of the set-aside bundle.
       "set aside: sequence 5 failed 2 times on this install (crash rollback); only a newer one runs",
       hosttemplate.crashRollbackDetail(crashStep, 2, hosttemplate.crashGoingBackTo(4)),
@@ -178,17 +182,38 @@ class HostReportsTest {
         produced += reason
         val body = report(outcome = outcome).replace("\"reason\":\"\"", "\"reason\":\"$reason\"")
         assertNull(r.accept(body), "$outcome / $reason")
+        // A reason the relay does not know is stored as "other".
+        assertEquals(reason, r.newestReason(), "$outcome / $reason")
       }
     }
     // Every category the hosts send was produced above, so each was checked.
     assertEquals(
       setOf(
         "", "sha256-mismatch", "below-floor", "set-aside", "bridge-missing", "bridge-shape", "bridge-bind", "engine", "signature", "lookup-failed",
-        "compose-missing", "compose-legacy", "too-large", "malformed", "channel", "requires",
+        "compose-missing", "compose-legacy", "too-large", "malformed", "channel", "requires", "no-answer", "memory-limit",
         "network", "config", "exception", "previous-good", "newer-bundle", "app-view", "schema-mismatch", "other",
       ),
       produced,
     )
+  }
+
+  private fun HostReports.newestReason() =
+    ((summary(recent = 1)["recent"] as JsonArray).single() as JsonObject)["reason"]!!.jsonPrimitive.content
+
+  /** A newer host's reason costs only the reason. Its text is not kept, whatever it is: this is no place for an error's text. */
+  @Test
+  fun aReasonTheRelayDoesNotKnowIsStoredAsOther() {
+    val r = HostReports(dir())
+    fun withReason(reason: String) = report(sequence = "7").replace("\"reason\":\"\"", "\"reason\":$reason")
+    for (reason in listOf("a-later-reason", "failed to connect to /10.0.2.16")) {
+      assertNull(r.accept(withReason("\"$reason\"")))
+      val stored = (r.summary(recent = 1)["recent"] as JsonArray).single() as JsonObject
+      assertEquals(Json.parseToJsonElement(withReason("\"other\"")), stored)
+      assertFalse(reason in r.page() || reason in r.summary().toString())
+    }
+    assertEquals(400, r.accept(withReason("7"))!!.first)
+    assertEquals(400, r.accept(withReason("null"))!!.first)
+    assertEquals(2, r.summary()["total"]!!.jsonPrimitive.int)
   }
 
   /** MS4-04: a host's report that a bundle used a tag the host lacks, once per tag. */
@@ -200,16 +225,16 @@ class HostReportsTest {
     val mismatch = report(outcome = hosttemplate.SCHEMA_MISMATCH_OUTCOME, sequence = "3").replace("\"reason\":\"\"", "\"reason\":\"$reason\"")
     assertNull(r.accept(report(sequence = "3")))
     assertNull(r.accept(mismatch))
-    // Only the category leaves the device: the tag stays in the app's detail.
-    assertEquals(400, r.accept(mismatch.replace("\"reason\":\"schema-mismatch\"", "\"reason\":\"unknown modifier 777000001\""))!!.first)
+    // Only the category leaves the device: the tag stays in the app's detail, and the relay would not keep it.
+    assertNull(r.accept(mismatch.replace("\"reason\":\"schema-mismatch\"", "\"reason\":\"unknown modifier 777000001\"")))
 
     val bundle = (r.summary()["bundles"] as JsonArray).single() as JsonObject
-    assertEquals(1, (bundle["outcomes"] as JsonObject)["schema-mismatch"]!!.jsonPrimitive.int)
+    assertEquals(2, (bundle["outcomes"] as JsonObject)["schema-mismatch"]!!.jsonPrimitive.int)
     assertEquals(1, (bundle["outcomes"] as JsonObject)["loaded"]!!.jsonPrimitive.int)
-    // A plain load gives no reason, so only the mismatch is counted under reasons.
-    assertEquals(mapOf("schema-mismatch" to 1), (bundle["reasons"] as JsonObject).mapValues { it.value.jsonPrimitive.int })
+    // A plain load gives no reason, so only the mismatches are counted under reasons.
+    assertEquals(mapOf("other" to 1, "schema-mismatch" to 1), (bundle["reasons"] as JsonObject).mapValues { it.value.jsonPrimitive.int })
     val page = r.page()
-    assertTrue("<th>reasons</th>" in page && "<td>schema-mismatch 1</td>" in page, page)
+    assertTrue("<th>reasons</th>" in page && "<td>other 1, schema-mismatch 1</td>" in page, page)
   }
 
   private val crashStep = hosttemplate.CrashStep.SetAside(5, 2, hosttemplate.CrashKind.EXCEPTION)

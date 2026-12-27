@@ -377,7 +377,7 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
     imports.append('import dev.keliver.compose.core.composeui.ComposeUiKeliverComposeCoreWidgetFactory')
     for g in d['groups']:
         if g == 'coil':
-            args.append('    KeliverComposeCoil = ComposeUiKeliverComposeCoilWidgetFactory(),')
+            args.append('    KeliverComposeCoil = ComposeUiKeliverComposeCoilWidgetFactory(imageLoader),')
             imports.append('import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory')
         elif g == 'material3pickers':
             args.append('    KeliverComposeMaterial3Pickers = pickersFactory(),')
@@ -414,10 +414,10 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
     # KeliverLine.kt: the widget system and the protocol, the line's seam.
     kl = os.path.join(line_dir, 'KeliverLine.kt')
     t = read(kl)
-    t = must_replace(t, "  return keliverComposeWidgetSystem(\n    coil = ComposeUiKeliverComposeCoilWidgetFactory(),\n"
+    t = must_replace(t, "  return keliverComposeWidgetSystem(\n    coil = ComposeUiKeliverComposeCoilWidgetFactory(imageLoader),\n"
                         "    material3Pickers = pickersFactory(),\n    material3Overlays = overlaysFactory(),\n  )\n",
                      "  // MS4-32 slice 3: this app has app components (key 100): the widget system is the app root's (AppComponentsGroup.kt).\n"
-                     "  return appRootWidgetSystem()\n", 'KeliverLine.kt widget system')
+                     "  return appRootWidgetSystem(imageLoader)\n", 'KeliverLine.kt widget system')
     t = must_replace(t, "internal val LINE_HOST_PROTOCOL_FACTORY = KeliverComposeHostProtocol.Factory\n",
                      "internal val LINE_HOST_PROTOCOL_FACTORY = %sHostProtocol.Factory\n" % root_name, 'KeliverLine.kt protocol')
     t = must_replace(t, "import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol\n",

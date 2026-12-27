@@ -18,7 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.serialization.json.Json
+import dev.keliver.compose.wire.WireDepth
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -84,7 +84,7 @@ internal object RevealWireText {
   }
 
   private fun readAnswers(text: String): List<RevealAnswer> {
-    val array = Json.parseToJsonElement(text) as? JsonArray ?: return emptyList()
+    val array = WireDepth.parse(text) as? JsonArray ?: return emptyList()
     return array.mapNotNull { element ->
       val o = element as? JsonObject ?: return@mapNotNull null
       val token = (o["t"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
@@ -100,7 +100,7 @@ internal object RevealWireText {
   }
 
   private fun readAck(text: String): RevealAck? {
-    val o = Json.parseToJsonElement(text) as? JsonObject ?: return null
+    val o = WireDepth.parse(text) as? JsonObject ?: return null
     val token = (o["t"] as? JsonPrimitive)?.intOrNull ?: return null
     val entries = (o["e"] as? JsonObject)
       ?.mapNotNull { (key, value) -> (value as? JsonPrimitive)?.intOrNull?.let { key to it } }
