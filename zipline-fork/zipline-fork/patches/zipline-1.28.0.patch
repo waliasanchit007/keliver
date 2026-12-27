@@ -6722,19 +6722,48 @@ index 3dc6fff..d7fdfdd 100644
        }
      }
 diff --git a/zipline/src/jvmTest/kotlin/app/cash/zipline/ConsoleTest.kt b/zipline/src/jvmTest/kotlin/app/cash/zipline/ConsoleTest.kt
-index a789fb7..af561e6 100644
+index a789fb7..1e01191 100644
 --- a/zipline/src/jvmTest/kotlin/app/cash/zipline/ConsoleTest.kt
 +++ b/zipline/src/jvmTest/kotlin/app/cash/zipline/ConsoleTest.kt
-@@ -12,6 +12,8 @@
+@@ -12,6 +12,9 @@
   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   * See the License for the specific language governing permissions and
   * limitations under the License.
 + *
-+ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (eventListenerReplacesTheLog).
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (eventListenerReplacesTheLog;
++ * the logger is held).
   */
  package app.cash.zipline
  
-@@ -149,6 +151,45 @@ class ConsoleTest {
+@@ -38,6 +41,9 @@ class ConsoleTest {
+   private val dispatcher = StandardTestDispatcher()
+   private val zipline = Zipline.create(dispatcher)
+ 
++  /** Held here: java.util.logging keeps only a weak reference, and a collected logger takes [logHandler] with it. */
++  private val logger = Logger.getLogger(Zipline::class.qualifiedName)
++
+   private val logRecords = Channel<LogRecord>(UNLIMITED)
+   private val logHandler = object : Handler() {
+     override fun publish(record: LogRecord) {
+@@ -56,7 +62,7 @@ class ConsoleTest {
+   @Before
+   fun setUp(): Unit = runTest(dispatcher) {
+     zipline.loadTestingJs()
+-    Logger.getLogger(Zipline::class.qualifiedName).apply {
++    logger.apply {
+       level = Level.FINEST
+       addHandler(logHandler)
+     }
+@@ -64,7 +70,7 @@ class ConsoleTest {
+   }
+ 
+   @After fun tearDown() = runTest(dispatcher) {
+-    Logger.getLogger(Zipline::class.qualifiedName).removeHandler(logHandler)
++    logger.removeHandler(logHandler)
+     zipline.close()
+   }
+ 
+@@ -149,6 +155,45 @@ class ConsoleTest {
      assertNull(takeLogMessage())
    }
  
