@@ -705,7 +705,7 @@ internal class A6CachedFrame(
 
     // Bench constants for the key's engine, widget version and schema (a production host passes its
     // engine, the guest's widget version and the schema's tag-lock hash): none changes in a run.
-    private const val ENGINE = "quickjs-keliver.2"
+    private const val ENGINE = "quickjs-keliver.3"
     private const val WIDGET_VERSION = "1"
     private const val SCHEMA_HASH = "core"
     private const val VARIANT = "default"

@@ -403,18 +403,6 @@ class BundleIndexTest {
     for (outcome in listOf("screen-failed", "not-loaded", "update-failed")) {
       assertEquals("no-answer", reportReason(outcome, "the screen's code did not answer for 10 s, and was ended"))
       assertEquals("memory-limit", reportReason(outcome, "the screen's code needed more memory than its limit of 256 MiB"))
-      assertEquals(
-        "memory-limit",
-        reportReason(outcome, "the screen's code failed and the engine had no message for it, as when it needs more memory than its limit of 256 MiB"),
-      )
-      assertEquals(
-        "memory-limit",
-        reportReason(
-          outcome,
-          "the screen's code was not loaded: an earlier screen's code failed as when it needs more memory than its limit, and left an engine " +
-            "that cannot be closed; no more code is loaded until the app's next start",
-        ),
-      )
     }
     // An error without a message says nothing about the memory, and an app's own words are not a limit's.
     assertEquals("exception", reportReason("screen-failed", "the screen's code failed, and the engine gave no message for it"))

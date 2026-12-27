@@ -204,7 +204,7 @@ the version and its line in their summary.
 
 | | 0.4 line (before 0.5.0) | 0.5 line (0.5.x, pre-releases too) | why the 0.5 value |
 |---|---|---|---|
-| Zipline | `app.cash.zipline` 1.22.0 | `dev.keliver.zipline` 1.28.0-keliver.2 | the fork (NF2) |
+| Zipline | `app.cash.zipline` 1.22.0 | `dev.keliver.zipline` 1.28.0-keliver.3 | the fork (NF2) |
 | Kotlin | 2.2.0 | 2.4.21 | Keliver's catalog (not 2.4.20, whose Kotlin/JS production builds do not minify member names; the fork's README, "Kotlin compatibility") (the column of the version this checkout builds next, CHANGELOG.md's "Unreleased (X.Y.Z)", must match it: `keliver-runtime-line-selftest.sh`) |
 | Compose Multiplatform | 1.8.2 | 1.12.2 | the same |
 | coroutines, serialization | 1.10.2, 1.9.0 | 1.11.0, 1.13.0 | the same |
@@ -1016,16 +1016,16 @@ release builds have the same defaults.
   detail. The engine often has no memory left for a message, and a guest's
   `throw Error()` has none either: the detail then says only that "the engine
   gave no message for it", and the reason is `exception` (`other` for a load).
-  On iOS it can be `memory-limit` there too (the last point of this list).
 - **Crash rollback counts it** as it counts any failure of a bundle on trial.
 - **What counts as time:** what one task of the guest runs. Every task starts at
   zero, so a screen that works for 5 seconds on its first frame, or for a little
   in every frame, is not ended.
 - **How exact it is:** the engine looks at the clock every some 10 000 steps of
   the guest. For light steps that is many times a millisecond, and a plain loop is ended after
-  about 10 s. **Heavy steps can stretch the 10 s**: between two looks there can be
-  seconds of sorting, parsing or long texts, one long operation (a large
-  `JSON.parse`), one long call into the host, or a pause of the process. The host
+  about 10 s. Sorting, parsing and patterns count as steps too. **Heavy steps can
+  stretch the 10 s**: between two looks there can be one long operation (copying a
+  very long text, a garbage collection; up to some seconds on a slow phone), one
+  long call into the host, or a pause of the process. The host
   cannot tell these apart, so each such gap is counted for at most a tenth of the
   limit: a few in one task do not end an honest guest, ten long ones do. With gaps
   of 5 s, that is after about 50 s. The guest is ended only once the operation it
@@ -1035,17 +1035,6 @@ release builds have the same defaults.
 - **Kotlin code in the guest cannot catch** the end by time. It can catch
   running out of memory, and then goes on.
 - The memory is the engine's: images and what the host draws are not in it.
-<!-- Remove once the fork can close such an engine safely (1.28.0-keliver.3). -->
-- **On iOS, a guest whose engine had no memory left even for a message** keeps
-  that memory until the app's next start: such an engine cannot be closed safely.
-  So that this happens once and not again and again, **the app then loads no more
-  Keliver code until its next start**: no update, and no Try again. Code that
-  runs already goes on. Each such load is `not-loaded` (or `update-failed`) with
-  the reason `memory-limit`, which the log and your `onUnavailable` get too; the
-  message says why, and a debug build shows it. Crash rollback counts the first
-  failure, not these refusals.
-  In one rare case the app still ends there; crash rollback counts it as it
-  counts a crash.
 
 A failure in a guest's timer, or in handing it the host's answer to a call, ends
 its screen in the same way on this line. Hosts of the 0.4 line have neither
@@ -2712,7 +2701,7 @@ for byte):
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`, with
   Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0, not yet published):** Kotlin
   2.4.21, AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline`
-  1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
+  1.28.0-keliver.3 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.
 
 **Images (the 0.5 line, Android and iOS).** The guest's images load through a loader of the host's own (`KeliverImage.guestImageLoader`), which sends no

@@ -265,7 +265,7 @@ internal class ParsedAnnotatedString private constructor(
 internal fun K_SpanStyle.toCompose(): SpanStyle {
   val fontSynthesis = fontSynthesis?.toCompose()
   val fontFamily = fontFamily?.toCompose()
-  val baselineShift = baselineShift?.takeIf { !it.multiplier.isNaN() }?.let { BaselineShift(it.multiplier) }
+  val baselineShift = baselineShift?.takeIf { !it.multiplier.isNaN() }?.let { BaselineShift(it.multiplier.asBaselineShift()) }
   val textGeometricTransform = textGeometricTransform?.let { TextGeometricTransform(it.scaleX, it.skewX) }
   val localeList = localeList?.let { list -> LocaleList(list.localeList.map { Locale(it.languageTag) }) }
   val shadow = shadow?.toCompose()

@@ -25,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.widget.ExtraInlineContent
 import dev.keliver.compose.ui.unit.TextUnit as K_TextUnit
@@ -81,10 +83,18 @@ internal fun rememberHostInlineContent(children: ScopedChildren): Map<String, In
   return remember(keys) {
     entries.associate { e ->
       e.id to InlineTextContent(
-        Placeholder(e.width.toCompose(), e.height.toCompose(), verticalAlignOf(e.align)),
+        Placeholder(e.width.toPlaceholderSize(), e.height.toPlaceholderSize(), verticalAlignOf(e.align)),
       ) { e.content.Render(null) }
     }
   }
+}
+
+/** Compose refuses a placeholder of no given size, and throws while it lays out on a negative one: no room, reported once. */
+private fun K_TextUnit.toPlaceholderSize(): TextUnit {
+  val size = toCompose()
+  if (size != TextUnit.Unspecified && size.value >= 0f) return size
+  reportMismatchOnce("a placeholder's size in a text is negative or not given; it takes no room")
+  return 0.sp
 }
 
 private fun verticalAlignOf(number: Int): PlaceholderVerticalAlign = when (number) {

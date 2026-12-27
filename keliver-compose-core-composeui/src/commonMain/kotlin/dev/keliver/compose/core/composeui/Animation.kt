@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.calls.composeui.limitedLength
 import dev.keliver.compose.animation.EnterTransition as K_EnterTransition
 import dev.keliver.compose.animation.ExitTransition as K_ExitTransition
 import dev.keliver.compose.animation.SlideOffset
@@ -345,11 +346,19 @@ internal fun animatedFloatState(ref: AnimatedRef, target: Float, debugLabel: Str
 }
 
 @Composable
-internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
+internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp = animated(refs, name, ::limitedLength)
+
+/** As [animated], for a length of a size modifier (`toComposeSize`). */
+@Composable
+internal fun Dp.animatedSize(refs: List<ExtraAnimated>, name: String): Dp = animated(refs, name, Dp::limitedSizeLength)
+
+/** The target was limited where it was decoded; a spec (its easing, a keyframe) can take the value past it, so [limited] comes again. */
+@Composable
+private inline fun Dp.animated(refs: List<ExtraAnimated>, name: String, limited: (Dp) -> Dp): Dp {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
-  return animatedDpState(ref, this, last.label).value
+  return limited(animatedDpState(ref, this, last.label).value)
 }
 
 /** As [animatedFloatState], for a `Dp`. */

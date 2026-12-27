@@ -82,6 +82,8 @@ class ThemeScopeWidgetTest {
     assertEquals(0.dp, sizeOf((-5).guestDp))
     assertEquals(1000.dp, sizeOf(3e8f.guestDp))
     assertEquals(1000.dp, sizeOf(Float.POSITIVE_INFINITY.guestDp))
-    assertTrue(reported.isNotEmpty() && reported.all { "minimum interactive component size" in it }, reported.joinToString())
+    // The limit every length has (`limitedLength`) may say so of 3e8 first, once in a process.
+    val ofTapTargets = reported.filterNot { it.startsWith("a length of more than") }
+    assertTrue(ofTapTargets.isNotEmpty() && ofTapTargets.all { "minimum interactive component size" in it }, reported.joinToString())
   }
 }

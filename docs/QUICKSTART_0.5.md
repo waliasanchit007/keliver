@@ -95,7 +95,7 @@ and take the host's ([the wallpaper's colours](MOVING_A_COMPOSE_SCREEN.md#2-what
 `--embed --into DIR` writes the host as a module of your app
 ([embedding](DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app)). To embed a 0.5 host, your Android
 app must build with Kotlin 2.4.21, AGP 9.1.1 or later, compileSdk 37 and the `dev.keliver.zipline`
-plugin 1.28.0-keliver.2.
+plugin 1.28.0-keliver.3.
 
 ## 6. Before you ship
 

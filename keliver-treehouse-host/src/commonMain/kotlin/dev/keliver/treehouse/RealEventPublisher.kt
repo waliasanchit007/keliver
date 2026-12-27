@@ -112,7 +112,7 @@ internal class RealEventPublisher(
       exception: Exception,
       startValue: Any?,
     ) {
-      listener!!.codeLoadFailed(guard.loadFailureToTell(exception) as? Exception ?: exception, startValue)
+      listener!!.codeLoadFailed(guard.failureToTell(exception) as? Exception ?: exception, startValue)
     }
 
     override fun bindService(
@@ -166,14 +166,10 @@ internal class RealEventPublisher(
       manifestUrl: String?,
       manifest: ZiplineManifest,
     ) {
-      // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-      // Before the engine is made: the load fails with this, and none of the bundle's code has run.
-      guard.refuseIfAnEngineIsLeft()
       listener!!.manifestReady(manifest)
     }
 
     override fun moduleLoadStart(zipline: Zipline, moduleId: String): Any? {
-      guard.guestCodeLoads = true
       return listener!!.moduleLoadStart(moduleId)
     }
 
@@ -182,7 +178,6 @@ internal class RealEventPublisher(
     }
 
     override fun initializerStart(zipline: Zipline, applicationName: String): Any? {
-      guard.guestCodeLoads = false // The initializer is the app's bindServices.
       return listener!!.initializerStart(applicationName)
     }
 
@@ -191,7 +186,6 @@ internal class RealEventPublisher(
     }
 
     override fun mainFunctionStart(zipline: Zipline, applicationName: String): Any? {
-      guard.guestCodeLoads = true
       return listener!!.mainFunctionStart(applicationName)
     }
 
@@ -269,12 +263,6 @@ internal class RealEventPublisher(
   }
 
   override fun failureToTell(exception: Throwable): Throwable? = guard.failureToTell(exception)
-
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  override fun failureCaught(exception: Throwable) = guard.failureCaught(exception)
-
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  override val engineIsLost: Boolean get() = guard.engineIsLost
 
   override fun onSessionStart(tell: (Throwable) -> Unit) = guard.start(tell)
 

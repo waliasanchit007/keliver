@@ -19,8 +19,8 @@ package dev.keliver.compose.material3overlays.composeui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import dev.keliver.compose.core.composeui.toCompose
 import dev.keliver.compose.material3.ModalBottomSheetProperties as K_ModalBottomSheetProperties
 import dev.keliver.compose.ui.unit.DpOffset as K_DpOffset
 
@@ -32,4 +32,4 @@ internal fun K_ModalBottomSheetProperties.toCompose(): ModalBottomSheetPropertie
 )
 
 /** A menu's distance from its anchor. */
-internal fun K_DpOffset.toCompose(): DpOffset = DpOffset(Dp(x.value), Dp(y.value))
+internal fun K_DpOffset.toCompose(): DpOffset = DpOffset(x.toCompose(), y.toCompose())

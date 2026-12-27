@@ -450,7 +450,7 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
     const val CACHE = "gateb"
 
     // Bench constants for the key's engine, widget version and schema, as the Android arm's.
-    const val ENGINE = "quickjs-keliver.2"
+    const val ENGINE = "quickjs-keliver.3"
     const val WIDGET_VERSION = "1"
     const val SCHEMA_HASH = "core"
     const val VARIANT = "default"
