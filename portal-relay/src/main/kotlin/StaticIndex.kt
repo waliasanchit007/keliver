@@ -184,12 +184,16 @@ internal const val CHANNEL_METADATA_KEY = "keliver.channel"
 internal const val REQUIRES_METADATA_KEY = "keliver.requires"
 private val REQUIREMENT_RE = Regex("[a-z0-9][A-Za-z0-9._@-]{0,63}")
 
+/** The app a manifest was signed for (keliver.portal.json's `appName`, written by the signing block; the hosts' `appProblem`). */
+internal const val APP_METADATA_KEY = "keliver.app"
+private val APP_NAME_RE = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+
 /**
  * What every host that reads `keliver.requires` also enforces (their HOST_REQUIREMENTS). An entry
  * says each of these in a field of its own, so they are not in its `requires` constraint: hosts
  * from before it skip an entry with a constraint they do not know, and would skip every release.
  */
-internal val ENFORCED_BY_EVERY_HOST = setOf("sequence", "channel", "bridges", "engine", "compose")
+internal val ENFORCED_BY_EVERY_HOST = setOf("sequence", "channel", "bridges", "engine", "compose", "app")
 
 internal fun signedAudience(manifestJson: String): SignedAudience {
   fun bad(why: String) = SignedAudience(null, emptyList(), why)
@@ -202,7 +206,13 @@ internal fun signedAudience(manifestJson: String): SignedAudience {
     return text.split(',').onEach { if (!valid.matches(it)) throw PublishRefused("the manifest's $key '$text' is malformed (at '$it')") }
   }
   return try {
-    SignedAudience(items(CHANNEL_METADATA_KEY, CHANNEL_RE), items(REQUIRES_METADATA_KEY, REQUIREMENT_RE).orEmpty(), null)
+    val requires = items(REQUIRES_METADATA_KEY, REQUIREMENT_RE).orEmpty()
+    val app = items(APP_METADATA_KEY, APP_NAME_RE)
+    if (app != null && app.size != 1) throw PublishRefused("the manifest's $APP_METADATA_KEY '${app.joinToString(",")}' is malformed: a bundle is for one app")
+    if (app == null && "app" in requires) {
+      throw PublishRefused("the manifest requires app but names no app, so every host would refuse it: write \"appName\" into keliver.portal.json and build again")
+    }
+    SignedAudience(items(CHANNEL_METADATA_KEY, CHANNEL_RE), requires, null)
   } catch (e: PublishRefused) {
     bad(e.message.orEmpty())
   }
@@ -219,7 +229,7 @@ internal fun audienceProblem(manifestJson: String, channel: String): String? {
   val channels = signed.channels ?: return null
   if (channel in channels || DEFAULT_CHANNEL in channels) return null
   return "the manifest is signed for channel ${channels.joinToString(" and ")}, so hosts on $channel would refuse it. Sign it for $channel: " +
-    "--republish <version> --channel $channel signs the same code again, and a publish with --signed-channels " +
+    "--republish <version> --expect-sequence <its sequence> --channel $channel signs the same code again, and a publish with --signed-channels " +
     "${(channels + channel).joinToString(",")} can be promoted later without the key"
 }
 
@@ -351,27 +361,200 @@ internal fun sequenceProblem(manifestJson: String, sequence: Long): String? {
   }
 }
 
+/** What one `v<N>/manifest.zipline.json` proves about its sequence. */
+private sealed interface SequenceProof {
+  /** A listed key signed it, for [sequence]. */
+  data class Signed(val sequence: Long) : SequenceProof
+
+  /** A listed key signed it, but it names no sequence (a signing block from before W4). */
+  data object Unnumbered : SequenceProof
+
+  /** No listed key signed it (or it cannot be read); [claims] is the sequence it says it has. */
+  data class Unlisted(val claims: Long?) : SequenceProof
+}
+
+private fun sequenceProof(manifest: File, publicKeysText: String): SequenceProof {
+  // Hosts refuse a larger one, so nothing published it.
+  val text = manifest.takeIf { it.length() <= MAX_MANIFEST_BYTES }?.readText() ?: return SequenceProof.Unlisted(null)
+  val claims = signedSequenceText(text)?.takeIf { SIGNED_SEQUENCE_RE.matches(it) }?.toLong()
+  if (checkSignatures(text, publicKeysText, authenticOnly = true).signers.isEmpty()) return SequenceProof.Unlisted(claims)
+  return claims?.let(SequenceProof::Signed) ?: SequenceProof.Unnumbered
+}
+
 /**
- * The sequence the next entry of [index] gets: past every entry, and past every
- * signed sequence in the `v<N>/` manifests already in [bundlesDir]. A directory
- * downloaded without its index (an `--init` over existing bundles) would
- * otherwise restart at 1 below sequences hosts have already run.
+ * The sequence the next entry of [index] gets: one past the highest sequence a key in
+ * [publicKeysText] signed among the `v<N>/` manifests in [bundlesDir], named by the index or not
+ * (an `--init` over bundles downloaded without their index must not restart at 1).
+ *
+ * `index.json` is not signed, and the next number is: once hosts have run it they refuse everything
+ * below it, for good. So an entry above that highest signed sequence is refused rather than
+ * followed, with what to repair. Checking it needs the newest bundle's manifest (1 MiB at most),
+ * which [keyChangeProblem] needs too. An entry for a bundle from before signed sequences counts up
+ * to its version, the most a publisher wrote then. A version no publish can have reached is refused
+ * here too, before anything is built ([implausibleVersionProblem]).
+ *
+ * With [acceptKeyChange] (the keys that signed the published bundles are no longer listed, or the
+ * bundles are gone) a number nothing contradicts is taken from the index or from such a manifest,
+ * but only up to [MAX_UNPROVEN_SEQUENCE], which leaves every later release its numbers.
  */
-internal fun nextSequence(index: JsonObject, bundlesDir: File): Long {
-  val fromIndex = (index["entries"] as JsonArray).maxOfOrNull { ((it as JsonObject)["sequence"] as JsonPrimitive).longOrNull!! } ?: 0L
-  val fromManifests = bundlesDir.listFiles { f -> f.isDirectory && VERSION_DIR_RE.matches(f.name) }.orEmpty()
-    .mapNotNull { dir ->
-      File(dir, "manifest.zipline.json").takeIf { it.isFile }?.let { signedSequenceText(it.readText()) }
-        ?.takeIf { SIGNED_SEQUENCE_RE.matches(it) }?.toLong()
+internal fun nextSequence(index: JsonObject, bundlesDir: File, publicKeysText: String, acceptKeyChange: Boolean = false): Long {
+  parsePublicKeys(publicKeysText).onFailure { throw PublishRefused(it.message ?: "this app's public key is not usable", aboutSigning = true) }
+  val proofs = bundlesDir.listFiles { f -> f.isDirectory && VERSION_DIR_RE.matches(f.name) }.orEmpty()
+    .mapNotNull { dir -> File(dir, "manifest.zipline.json").takeIf { it.isFile }?.let { dir.name.drop(1).toInt() to sequenceProof(it, publicKeysText) } }
+    .toMap()
+  val signed = proofs.values.filterIsInstance<SequenceProof.Signed>().maxOfOrNull { it.sequence } ?: 0L
+  var highest = signed
+  var vouched = signed // [highest] without the numbers taken from a bundle's own version
+
+  fun takeUnproven(sequence: Long, what: String) {
+    if (sequence > MAX_UNPROVEN_SEQUENCE) {
+      throw PublishRefused(
+        "$what is sequence $sequence, which no signature confirms, and a release after it would leave too few numbers for later " +
+          "ones: hosts take up to $MAX_SEQUENCE and never go back. Unconfirmed, --accept-key-change goes up to " +
+          "$MAX_UNPROVEN_SEQUENCE. $REPAIR_INDEX",
+      )
     }
-    .maxOrNull() ?: 0L
-  return maxOf(fromIndex, fromManifests) + 1
+    highest = maxOf(highest, sequence)
+    vouched = maxOf(vouched, sequence)
+  }
+
+  val indexFile = File(bundlesDir, INDEX_FILE)
+  for (e in (index["entries"] as JsonArray).map { it as JsonObject }.sortedByDescending { (it["sequence"] as JsonPrimitive).longOrNull!! }) {
+    val sequence = (e["sequence"] as JsonPrimitive).longOrNull!!
+    if (sequence <= signed) break
+    val version = (e["version"] as JsonPrimitive).intOrNull!!
+    val says = "$indexFile says sequence $sequence for v$version"
+    when (val proof = proofs[version]) {
+      is SequenceProof.Signed -> throw PublishRefused(
+        "$says, but v$version's signed manifest says ${proof.sequence}. The index is not signed, so the next sequence, which is, " +
+          "does not follow it. Restore index.json from your last publish, or set that entry's sequence back to ${proof.sequence}, " +
+          "upload it, and publish again.",
+      )
+      SequenceProof.Unnumbered -> if (sequence <= version) {
+        highest = maxOf(highest, sequence)
+      } else {
+        throw PublishRefused(
+          "$says, but v$version's manifest carries no signed $SEQUENCE_METADATA_KEY, and a bundle from before signed sequences " +
+            "never had one above its version. $REPAIR_INDEX",
+        )
+      }
+      is SequenceProof.Unlisted -> if (acceptKeyChange) {
+        takeUnproven(sequence, "v$version in $indexFile")
+      } else {
+        throw PublishRefused(
+          "$says, but no key in this app's public key file signed v$version's manifest, so the next sequence cannot follow it. " +
+            "Pass the public key file that lists the key it was signed with (docs/KEY_ROTATION.md). If a change of signing key is " +
+            "meant, publish again with --accept-key-change. If the bundle is not yours: $REPAIR_INDEX",
+        )
+      }
+      null -> if (acceptKeyChange) {
+        takeUnproven(sequence, "v$version in $indexFile")
+      } else {
+        throw PublishRefused(
+          "cannot tell which key signed the newest published bundle (v$version, sequence $sequence), nor whether that is the " +
+            "sequence it was signed for: v$version/manifest.zipline.json is not in $bundlesDir. Download every served bundles/v<N>/ " +
+            "first (for this check, that one manifest, 1 MiB at most, is enough). If the server has no v$version: $REPAIR_INDEX " +
+            "If a change of signing key is meant, publish again with --accept-key-change.",
+        )
+      }
+    }
+  }
+  // A v<N>/ whose signer is not listed: after a rotation, an --init must still go past it.
+  for ((version, proof) in proofs) {
+    val claims = (proof as? SequenceProof.Unlisted)?.claims ?: continue
+    if (claims <= highest) continue
+    if (!acceptKeyChange) {
+      throw PublishRefused(
+        "v$version's manifest says sequence $claims, but no key in this app's public key file signed it, so the next sequence cannot " +
+          "follow it. If it is not a bundle of yours, delete $bundlesDir/v$version (on the server too). If a retired key signed it, " +
+          "publish again with --accept-key-change.",
+      )
+    }
+    takeUnproven(claims, "v$version's manifest")
+  }
+  implausibleVersionProblem(index, bundlesDir, vouched)?.let { throw PublishRefused(it) }
+  if (highest >= MAX_SEQUENCE) {
+    throw PublishRefused(
+      "sequence $highest is the highest a host reads, so nothing can be published after it. New hosts with a new signing key " +
+        "start again (docs/KEY_ROTATION.md, \"If a key leaks\").",
+    )
+  }
+  return highest + 1
+}
+
+private const val REPAIR_INDEX =
+  "Restore index.json from your last publish, or remove the entry that is not from one, upload it, and publish again."
+
+/** How far a version may be above what the signed sequences account for: numbers that unfinished publishes used up. */
+private const val VERSION_SLACK = 10_000L
+
+/**
+ * Why the highest version in [index] and [bundlesDir] cannot be one a publish of this app reached,
+ * or null. No signature names a version, yet the next one is one past the highest. A release takes
+ * one sequence and at most one version per engine, so [sequence], the highest confirmed one, bounds
+ * the versions that exist ([VERSION_SLACK] apart).
+ */
+private fun implausibleVersionProblem(index: JsonObject, bundlesDir: File, sequence: Long): String? {
+  val engines = ENGINE_BYTECODE_VERSIONS.size
+  val limit = minOf(sequence * engines + VERSION_SLACK, (MAX_VERSION - engines).toLong())
+  val entry = (index["entries"] as JsonArray).maxOfOrNull { ((it as JsonObject)["version"] as JsonPrimitive).intOrNull!! }?.takeIf { it > limit }
+  val dir = bundlesDir.listFiles { f -> f.isDirectory }.orEmpty()
+    .mapNotNull { VERSION_DIR_RE.matchEntire(it.name)?.groupValues?.get(1)?.toInt() }.maxOrNull()?.takeIf { it > limit }
+  if (entry == null && dir == null) return null
+  val repairs = listOfNotNull(
+    entry?.let { "the entry for v$it in ${File(bundlesDir, INDEX_FILE)} is not from a publish of yours. $REPAIR_INDEX" },
+    dir?.let { "the directory ${File(bundlesDir, "v$it")} is not from a publish of yours: delete it (on the server too)." },
+  )
+  return "v${maxOf(entry ?: 0, dir ?: 0)} is far above the versions this app's publishes can have reached (its highest confirmed sequence is " +
+    "$sequence), and the next version is one past the highest. To repair: ${repairs.joinToString(" Also, ")}"
+}
+
+/**
+ * Why the bundle whose manifest is [manifestJson] is not at the sequence [entry] (for v[version])
+ * says, or null. The index is not signed, nor is a version: an entry's sequence and sha256 can be
+ * changed along with what `v<N>/` holds, and this finds nothing then. So it tells which SEQUENCE a
+ * directory holds, and whoever signs again by version must name that sequence ([republishStatic]).
+ */
+private fun entrySequenceProblem(entry: JsonObject, version: Int, manifestJson: String): String? {
+  val sequence = (entry["sequence"] as JsonPrimitive).longOrNull!!
+  val signed = signedSequenceText(manifestJson)
+    ?: return "v$version's manifest carries no signed $SEQUENCE_METADATA_KEY (its signing block predates W4), so nothing signed says it is " +
+      "the bundle its index entry stands for. Check out the commit it was built from and publish that as a new build"
+  return if (signed == sequence.toString()) {
+    null
+  } else {
+    "v$version's manifest is signed for sequence $signed, but its index entry says $sequence: v$version/ does not hold the bundle " +
+      "that was published there. Restore bundles/v$version/ and index.json from your last publish"
+  }
 }
 
 private val SIGNED_SEQUENCE_RE = Regex("[1-9][0-9]{0,17}")
 
+/** The highest sequence a host reads (18 digits: SIGNED_SEQUENCE_RE, and the hosts' own). */
+internal const val MAX_SEQUENCE = 999_999_999_999_999_999L
+
+/** The highest sequence taken without a signature a listed key made: 1 in 1000 of the numbers hosts take. */
+internal const val MAX_UNPROVEN_SEQUENCE = 999_999_999_999_999L
+
 /** The highest bundle number a `v<N>` directory can carry (VERSION_DIR_RE). */
 private const val MAX_VERSION = 999_999_999
+
+/** The highest `v<N>` in the relay's own [bundlesDir], or null when it holds none. */
+internal fun newestStoredVersion(bundlesDir: File): Int? =
+  bundlesDir.listFiles { f -> f.isDirectory }.orEmpty()
+    .mapNotNull { VERSION_DIR_RE.matchEntire(it.name)?.groupValues?.get(1)?.toInt() }.maxOrNull()
+
+/**
+ * The version the relay's next bundle gets, which is also the sequence it is signed for; refused
+ * past [MAX_VERSION], as no `v<N>` follows it.
+ */
+internal fun nextStoredVersion(bundlesDir: File): Int {
+  val newest = newestStoredVersion(bundlesDir) ?: 0
+  if (newest >= MAX_VERSION) {
+    throw PublishRefused("$bundlesDir holds v$newest, the highest number a bundle can have. If this portal did not publish it, move that directory away")
+  }
+  return newest + 1
+}
 
 internal fun sha256Hex(bytes: ByteArray): String =
   MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
@@ -454,8 +637,11 @@ internal fun readIndex(bundlesDir: File): JsonObject {
     if (sequence == null || version == null) {
       throw PublishRefused("$f entry $i has no integer sequence and version; it was left as it is")
     }
-    if (sequence < 1 || version < 1 || version > MAX_VERSION) {
-      throw PublishRefused("$f entry $i has sequence $sequence and version $version, outside 1..$MAX_VERSION; it was left as it is")
+    if (version < 1 || version > MAX_VERSION) {
+      throw PublishRefused("$f entry $i has version $version, outside 1..$MAX_VERSION; it was left as it is")
+    }
+    if (sequence < 1 || sequence > MAX_SEQUENCE) {
+      throw PublishRefused("$f entry $i (v$version) has sequence $sequence, outside the 1..$MAX_SEQUENCE hosts read; it was left as it is. $REPAIR_INDEX")
     }
     o["channel"]?.let { c ->
       if (!(c is JsonPrimitive && c.isString && CHANNEL_RE.matches(c.content))) {
@@ -678,7 +864,7 @@ internal fun publishStaticVariants(
   }
   // Read (and so validate) the index before creating anything, and check the
   // signed sequence against it: a refusal here writes nothing.
-  val firstSequence = nextSequence(readIndex(bundlesDir), bundlesDir)
+  val firstSequence = nextSequence(readIndex(bundlesDir), bundlesDir, publicKeyHex, acceptKeyChange)
   val seenEngines = HashSet<String>()
   for ((output, _) in variants) {
     val manifestText = File(output, "manifest.zipline.json").readText()
@@ -700,7 +886,7 @@ internal fun publishStaticVariants(
       .mapNotNull { VERSION_DIR_RE.matchEntire(it.name)?.groupValues?.get(1)?.toInt() }
     val highest = (dirVersions + entries.map { (it["version"] as JsonPrimitive).intOrNull!! }).maxOrNull() ?: 0
     if (highest > MAX_VERSION - variants.size) throw PublishRefused("$bundlesDir already holds v$highest, the highest number this layout allows")
-    val sequence = nextSequence(index, bundlesDir)
+    val sequence = nextSequence(index, bundlesDir, publicKeyHex, acceptKeyChange)
 
     // Every variant is copied and checked before any becomes a v<N>/, and a failure while moving
     // them in removes those already moved: a refusal under the lock writes nothing either (one
@@ -840,7 +1026,7 @@ internal fun promoteStatic(
         ?.let {
           throw PublishRefused(
             "hosts on channel $channel$forEngine already take sequence $it, above $sequence and asking no more of them, so none " +
-              "would pick this one. To put older code back, republish it (--republish) as a new sequence.",
+              "would pick this one. To put older code back, republish it (--republish <version> --expect-sequence $sequence) as a new sequence.",
           )
         }
       if ((source["manifest"] as? JsonPrimitive)?.content != "v${(source["version"] as JsonPrimitive).content}/manifest.zipline.json") {
@@ -854,6 +1040,7 @@ internal fun promoteStatic(
         throw PublishRefused("$manifest is not the manifest the entry at sequence $sequence$forEngine names (manifestSha256)")
       }
       staticOutputProblem(dir, publicKeyHex)?.let { throw PublishRefused("v$version: $it", aboutSigning = true) }
+      entrySequenceProblem(source, version, manifest.readText())?.let { throw PublishRefused(it) }
       signedBridges(manifest.readText()).problem?.let { throw PublishRefused("v$version: $it") }
       signedCompose(manifest.readText()).problem?.let { throw PublishRefused("v$version: $it") }
       audienceProblem(manifest.readText(), channel)?.let { throw PublishRefused("v$version: $it") }
@@ -1021,8 +1208,50 @@ internal fun setStartPolicyStatic(outDir: File, policy: String?, channel: String
  */
 internal class BuildFailed(val exitCode: Int) : Exception("the build exited $exitCode")
 
+private fun noIndexToRepublish(bundlesDir: File) =
+  PublishRefused("there is no ${File(bundlesDir, INDEX_FILE)} to republish from: download the served bundles/ first")
+
+private fun entryToRepublish(index: JsonObject, bundlesDir: File, version: Int): JsonObject =
+  (index["entries"] as JsonArray).map { it as JsonObject }.firstOrNull { (it["version"] as JsonPrimitive).intOrNull == version }
+    ?: throw PublishRefused(
+      "${File(bundlesDir, INDEX_FILE)} has no entry for v$version. Only a published bundle can be republished; " +
+        "a v<N>/ without an entry is a publish that did not finish.",
+    )
+
+/** The manifest of the bundle [entry] names: complete, signed by a key in [publicKeyHex], and at the entry's sequence; else refused. */
+private fun entryManifest(bundlesDir: File, entry: JsonObject, publicKeyHex: String): String {
+  val v = (entry["version"] as JsonPrimitive).intOrNull!!
+  val source = File(bundlesDir, "v$v")
+  val manifest = File(source, "manifest.zipline.json")
+  val expectedSha = (entry["manifestSha256"] as? JsonPrimitive)?.content?.lowercase()
+  if (!manifest.isFile || sha256Hex(manifest.readBytes()) != expectedSha) {
+    throw PublishRefused("$manifest is not the manifest the index entry for v$v names (manifestSha256); it was left as it is")
+  }
+  // Only whether a listed key signed it: a republish signs its copy again, and checks it as a new publish.
+  staticOutputProblem(source, publicKeyHex, authenticOnly = true)?.let { throw PublishRefused("v$v: $it", aboutSigning = true) }
+  val text = manifest.readText()
+  entrySequenceProblem(entry, v, text)?.let { throw PublishRefused(it) }
+  return text
+}
+
+/** What v[version] holds, for a person to recognise: its verified [manifestJson], and its index entries, which nothing signs. */
+internal class PublishedBundle(val manifestJson: String, val entries: List<JsonObject>)
+
+/** The published bundle v[version] in [outDir], checked as [republishStatic] checks it. Writes nothing. */
+internal fun publishedBundle(outDir: File, version: Int, publicKeyHex: String): PublishedBundle {
+  val bundlesDir = File(outDir, "bundles")
+  if (!File(bundlesDir, INDEX_FILE).exists()) throw noIndexToRepublish(bundlesDir)
+  val index = readIndex(bundlesDir)
+  val manifest = entryManifest(bundlesDir, entryToRepublish(index, bundlesDir, version), publicKeyHex)
+  return PublishedBundle(manifest, (index["entries"] as JsonArray).map { it as JsonObject }.filter { (it["version"] as JsonPrimitive).intOrNull == version })
+}
+
 /**
- * Rollback as a new sequence (W4.3, `keliver-publish --republish <version>`).
+ * Rollback as a new sequence (W4.3, `keliver-publish --republish <version> --expect-sequence <n>`).
+ *
+ * [expectSequence] is the sequence v[version] was published as, from the person (their publish
+ * log), not from the index: a version is in nothing signed, so only this says which code goes out
+ * again. [publishedBundle] shows what v[version] holds.
  *
  * Hosts refuse a signed sequence below the highest they have run, so going back
  * to older code means publishing it again, ahead of everything: v[version]'s
@@ -1046,6 +1275,7 @@ internal class BuildFailed(val exitCode: Int) : Exception("the build exited $exi
 internal fun republishStatic(
   outDir: File,
   version: Int,
+  expectSequence: Long,
   publicKeyHex: String,
   channel: String? = null,
   now: Instant = Instant.now(),
@@ -1057,15 +1287,10 @@ internal fun republishStatic(
   constraints.problem?.let { throw PublishRefused(it) }
   val bundlesDir = File(outDir, "bundles")
   if (!File(bundlesDir, INDEX_FILE).exists()) {
-    throw PublishRefused("there is no ${File(bundlesDir, INDEX_FILE)} to republish from: download the served bundles/ first")
+    throw noIndexToRepublish(bundlesDir)
   }
   val index = readIndex(bundlesDir)
-  val original = (index["entries"] as JsonArray).map { it as JsonObject }
-    .firstOrNull { (it["version"] as JsonPrimitive).intOrNull == version }
-    ?: throw PublishRefused(
-      "${File(bundlesDir, INDEX_FILE)} has no entry for v$version. Only a published bundle can be republished; " +
-        "a v<N>/ without an entry is a publish that did not finish.",
-    )
+  val original = entryToRepublish(index, bundlesDir, version)
   if (channel != null && !CHANNEL_RE.matches(channel)) throw PublishRefused("channel '$channel' must match ${CHANNEL_RE.pattern}")
   val onChannels = (index["entries"] as JsonArray).map { it as JsonObject }
     .filter { (it["version"] as JsonPrimitive).intOrNull == version }.map(::entryChannel).distinct()
@@ -1089,12 +1314,16 @@ internal fun republishStatic(
     constraints.loosening(e["constraints"])?.let { throw PublishRefused(it) }
     val source = File(bundlesDir, "v$v")
     val sourceManifest = File(source, "manifest.zipline.json")
-    val expectedSha = (e["manifestSha256"] as? JsonPrimitive)?.content?.lowercase()
-    if (!sourceManifest.isFile || sha256Hex(sourceManifest.readBytes()) != expectedSha) {
-      throw PublishRefused("$sourceManifest is not the manifest the index entry for v$v names (manifestSha256); it was left as it is")
+    // The copy gets a signature of its own at the top sequence: only for the bundle the person named.
+    // (Every variant is at the sequence of its entry, which is one sequence for all of them.)
+    val signedFor = signedSequenceText(entryManifest(bundlesDir, e, publicKeyHex))
+    if (signedFor != expectSequence.toString()) {
+      throw PublishRefused(
+        "v$v is signed for sequence $signedFor, not $expectSequence, so it is not the bundle you named. The log of the publish you want " +
+          "to go back to has its version and sequence; if this is another bundle, restore bundles/ from your last publish. " +
+          "--republish $v without --expect-sequence shows what v$v holds.",
+      )
     }
-    // Only whether a listed key signed it: the copy is signed again, and checked as a new publish.
-    staticOutputProblem(source, publicKeyHex, authenticOnly = true)?.let { throw PublishRefused("v$v: $it", aboutSigning = true) }
     // B4: before the re-sign build, not after it (a version stored before B4 may be malformed).
     signedBridges(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
     signedCompose(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
@@ -1115,7 +1344,7 @@ internal fun republishStatic(
 
   val scratch = Files.createTempDirectory("keliver-republish-").toFile()
   try {
-    val sequence = nextSequence(index, bundlesDir)
+    val sequence = nextSequence(index, bundlesDir, publicKeyHex, acceptKeyChange)
     val copies = variants.map { (v, source, extra) ->
       val copy = File(scratch, "v$v")
       source.copyRecursively(copy, overwrite = false)
@@ -1134,7 +1363,7 @@ internal fun republishStatic(
       // Another publish took this sequence while the re-sign ran: the advice is not "build again".
       val signedFor = signedSequenceText(File(copies.first().output, "manifest.zipline.json").readText())
       if (signedFor == sequence.toString() && e.message.orEmpty().contains("but this publish is sequence")) {
-        throw PublishRefused("another publish took sequence $sequence while this republish ran; nothing was written. Run --republish $version again.")
+        throw PublishRefused("another publish took sequence $sequence while this republish ran; nothing was written. Run the same --republish $version command again.")
       }
       throw e
     }

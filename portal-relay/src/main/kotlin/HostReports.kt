@@ -36,7 +36,8 @@ import kotlinx.serialization.json.put
  * The record is exactly the hosts' eight fields (KeliverReport.toJson):
  * installId, channel, hostVersion, sequence, source, outcome, reason, platform.
  * Anything else is refused, the free-text detail included, so this collector
- * cannot become a place where error text with addresses or paths piles up.
+ * cannot become a place where error text with addresses or paths piles up. A
+ * reason it does not know (a newer host's) is stored as "other".
  * Storage is bounded: past MAX_LINES records, new ones are refused (507) until
  * the file is removed.
  */
@@ -133,7 +134,9 @@ internal class HostReports(private val dir: File, private val maxLines: Int = MA
     private val REASONS = setOf(
       "", "sha256-mismatch", "below-floor", "set-aside", "bridge-missing", "bridge-shape", "bridge-bind", "engine", "signature", "lookup-failed",
       // MS4-23's two were missing until the host-security round, which adds the other four.
-      "compose-missing", "compose-legacy", "too-large", "malformed", "channel", "requires",
+      "compose-missing", "compose-legacy", "too-large", "malformed", "channel", "app", "requires",
+      // The 0.5 line: a guest over one of its limits.
+      "no-answer", "memory-limit",
       "network", "config", "exception", "previous-good", "newer-bundle", "app-view", "schema-mismatch", "other",
     )
     private val INSTALL_ID = Regex("[A-Za-z0-9-]{1,64}")
@@ -149,9 +152,12 @@ internal class HostReports(private val dir: File, private val maxLines: Int = MA
       require(o.isNumOrNull("hostVersion") && o.isNumOrNull("sequence")) { "hostVersion and sequence are numbers or null" }
       require(o["source"].let { it is JsonNull || o.str("source") in setOf("network", "cache") }) { "source" }
       require(o.str("outcome") in OUTCOMES) { "outcome" }
-      require(o.str("reason") in REASONS) { "reason" }
+      val reason = o.str("reason")
+      require(reason != null) { "reason" }
       require(o.str("platform") in setOf("android", "ios")) { "platform" }
-      JsonObject(KEYS.sorted().associateWith { o.getValue(it) })
+      // A newer host's reason: the rest of the report still counts, and the unknown text is not kept.
+      val known = if (reason in REASONS) reason else "other"
+      JsonObject(KEYS.sorted().associateWith { if (it == "reason") JsonPrimitive(known) else o.getValue(it) })
     }
 
     /** POST /report, GET /reports, GET /reports/view. */

@@ -441,12 +441,14 @@ private fun replaceStringsAt(value: JsonElement, paths: Set<String>, replace: (S
 
 /**
  * A String that holds JSON (`@TextPaths("@scope")` / `("@json:[].l")` on a `String`): parsed, its text
- * replaced, written back as JSON. A value that is not a JSON string of the expected shape has every string
- * replaced instead, so nothing the lists meant to hide can stay (an empty string stays empty).
+ * replaced, written back as JSON. A value that is not a JSON string of the expected shape, or is nested deeper
+ * than [MAX_JSON_TEXT_DEPTH], has every string replaced instead, so nothing the lists meant to hide can stay (an
+ * empty string stays empty).
  */
 private fun replaceInJsonText(value: JsonElement, paths: Set<String>, replace: (String) -> String): JsonElement {
   val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return replaceStrings(value, replace)
   if (text.isEmpty()) return value
+  if (isNestedTooDeep(text)) return replaceStrings(value, replace)
   val parsed = try {
     Json.parseToJsonElement(text)
   } catch (_: SerializationException) {
@@ -457,6 +459,29 @@ private fun replaceInJsonText(value: JsonElement, paths: Set<String>, replace: (
   val jsonPaths = paths.filter { it.startsWith("@json:") }.map { it.removePrefix("@json:").split('.') }
   if (jsonPaths.isNotEmpty()) result = replaceStringsAt(result, jsonPaths, replace)
   return JsonPrimitive(Json.encodeToString(JsonElement.serializer(), result))
+}
+
+/**
+ * The most arrays and objects inside each other in a text the fold parses: the walks over it take a call for each. The renderers'
+ * bound (`WireDepth.MAX` of keliver-compose-values, which this module does not depend on): what is deeper is not drawn either.
+ */
+private const val MAX_JSON_TEXT_DEPTH = 100
+
+/** Whether the JSON [text] has more than [MAX_JSON_TEXT_DEPTH] arrays and objects inside each other; a bracket in a string is none. */
+private fun isNestedTooDeep(text: String): Boolean {
+  var depth = 0
+  var inString = false
+  var i = 0
+  while (i < text.length) {
+    when (text[i]) {
+      '"' -> inString = !inString
+      '\\' -> if (inString) i++
+      '[', '{' -> if (!inString && ++depth > MAX_JSON_TEXT_DEPTH) return true
+      ']', '}' -> if (!inString) depth--
+    }
+    i++
+  }
+  return false
 }
 
 /**

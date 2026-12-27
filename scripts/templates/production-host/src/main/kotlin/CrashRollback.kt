@@ -424,6 +424,19 @@ internal class CrashGuard(
     }
   }
 
+  /**
+   * [sequence]'s crash window has passed with no failure told: it proved healthy if its code also
+   * answers now. A failure is only told once the code returns, so code that is still busy has said
+   * nothing yet: [guestAnswers] returns once the thread the code runs on has run a task sent now,
+   * and until then nothing is written down. Then [stillRuns] says whether this code still runs
+   * unfailed. True when it proved healthy.
+   */
+  suspend fun healthyOnceItAnswers(sequence: Long?, guestAnswers: suspend () -> Unit, stillRuns: () -> Boolean): Boolean {
+    if (!onTrial(sequence)) return false
+    guestAnswers()
+    return stillRuns() && healthy(sequence)
+  }
+
   /** The highest sequence set aside (0: none): index entries at or below it are skipped (HostFacts.setAside). */
   fun setAside(): Long = if (enabled) ledger().setAside else 0
 

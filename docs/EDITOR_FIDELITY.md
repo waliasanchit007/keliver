@@ -138,9 +138,10 @@ be read there. For hosts the app lists, the relay fetches instead:
   active document that could call the relay's write endpoints (the canvas
   could not decode it anyway). Responses carry `X-Content-Type-Options:
   nosniff` and a sandbox `Content-Security-Policy`.
-- CORS is the relay's access gate's, as for every endpoint: a loopback origin
-  (`http://localhost:8096`, `http://127.0.0.1:…`) is echoed in
-  `Access-Control-Allow-Origin`; any other origin is refused before the fetch.
+- CORS is the relay's access gate's, as for every endpoint: the editor's origin
+  (`http://localhost:8096`, or the app's `editorPort` and `editorOrigins`) is
+  echoed in `Access-Control-Allow-Origin`; any other origin, another port of this
+  machine included, is refused before the fetch.
 - Images are cached in memory (LRU, 256 entries / 64 MB, ten minutes).
 - Refusals are logged with the host and the reason, never the URL's path or
   query.

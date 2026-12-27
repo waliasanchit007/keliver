@@ -33,6 +33,9 @@ import dev.keliver.treehouse.GuestStateKeeper
 import dev.keliver.treehouse.KeliverGuestStateApi
 import dev.keliver.treehouse.RunningGuest
 import dev.keliver.treehouse.StateSnapshot
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -152,6 +155,7 @@ internal class GuestStateSaver(
   /** What the platform gave back, until a guest has taken it. */
   private var pending: ByteArray? = restored
   private var guest: RunningGuest? = null
+  private var guestStartedAt: TimeMark = saves.time.markNow()
 
   /** [GuestStateOwner.personChanges] when [guest] started. */
   private var startedAfterChanges: Int = 0
@@ -170,6 +174,7 @@ internal class GuestStateSaver(
     if (this.guest?.started == true) pending = null
     forgetAnswers()
     this.guest = guest
+    guestStartedAt = saves.time.markNow()
     val owner = owner()
     startedAfterChanges = owner.personChanges
     val bytes = pending ?: return null
@@ -252,8 +257,13 @@ internal class GuestStateSaver(
 
   private fun answer(waitFor: (Job) -> Boolean): ByteArray? {
     val guest = guest ?: return pending
-    // Its code is loading, or it composes for the first time: nobody has touched it, so what it was given is still what it is.
-    if (!guest.started) return pending
+    if (!guest.started) {
+      // It composes for the first time, so nobody has touched what it was given. But that may be what keeps it busy: saved again, it would do
+      // so at every start of the app.
+      if (pending == null || guestStartedAt.elapsedNow() <= FIRST_COMPOSITION_LIMIT) return pending
+      guest.stateNotSaved("the guest had not ended its first composition after $FIRST_COMPOSITION_LIMIT with the state it was given")
+      return null
+    }
     val asked = asked
     val fromPause = pauseAnswer
     this.asked = null
@@ -266,7 +276,7 @@ internal class GuestStateSaver(
       return null
     }
     val bundle = guest.bundle ?: return null.also { guest.stateNotSaved("the guest's code was not loaded from a manifest") }
-    if (asked == null) return pending // Its first composition ended between the question and this line: as above.
+    if (asked == null) return pending // Its first composition ended between the question and this line: nobody has touched it.
     pending = null
     val snapshot = try {
       if (waitFor(asked)) {
@@ -298,6 +308,9 @@ internal class GuestStateSaver(
   companion object {
     /** The most one content may save: half of what all of them may ([GuestSaves.ALL_CONTENTS_LIMIT_BYTES]). Google's advice is about 50 KB. */
     const val SIZE_LIMIT_BYTES: Int = 128 * 1024
+
+    /** Longer than a healthy guest's first composition on a slow phone, and far below the 10 s after which a busy guest is ended. */
+    val FIRST_COMPOSITION_LIMIT: Duration = 2.seconds
   }
 }
 

@@ -43,6 +43,8 @@ internal const val FIRST_GC_BYTES: Long = 32L * 1024 * 1024
 internal class RealEventPublisher(
   listener: EventListener,
   private val onZiplineClosed: (Zipline) -> Unit = {},
+  private val guard: GuestGuard = GuestGuard(GuestLimits(), GuestTurns()),
+  private val scopeFailures: ScopeFailures? = null,
 ) : EventPublisher {
   /**
    * Non-null until this publisher is closed. Volatile: a late call end or uncaught exception can
@@ -72,7 +74,8 @@ internal class RealEventPublisher(
     override fun ziplineCreated(
       zipline: Zipline,
     ) {
-      zipline.quickJs.gcThreshold = FIRST_GC_BYTES
+      scopeFailures?.ziplineCreated(guard)
+      guard.limit(zipline.quickJs)
       listener!!.ziplineCreated(zipline)
     }
 
@@ -109,7 +112,7 @@ internal class RealEventPublisher(
       exception: Exception,
       startValue: Any?,
     ) {
-      listener!!.codeLoadFailed(exception, startValue)
+      listener!!.codeLoadFailed(guard.loadFailureToTell(exception) as? Exception ?: exception, startValue)
     }
 
     override fun bindService(
@@ -163,10 +166,14 @@ internal class RealEventPublisher(
       manifestUrl: String?,
       manifest: ZiplineManifest,
     ) {
+      // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+      // Before the engine is made: the load fails with this, and none of the bundle's code has run.
+      guard.refuseIfAnEngineIsLeft()
       listener!!.manifestReady(manifest)
     }
 
     override fun moduleLoadStart(zipline: Zipline, moduleId: String): Any? {
+      guard.guestCodeLoads = true
       return listener!!.moduleLoadStart(moduleId)
     }
 
@@ -175,6 +182,7 @@ internal class RealEventPublisher(
     }
 
     override fun initializerStart(zipline: Zipline, applicationName: String): Any? {
+      guard.guestCodeLoads = false // The initializer is the app's bindServices.
       return listener!!.initializerStart(applicationName)
     }
 
@@ -183,6 +191,7 @@ internal class RealEventPublisher(
     }
 
     override fun mainFunctionStart(zipline: Zipline, applicationName: String): Any? {
+      guard.guestCodeLoads = true
       return listener!!.mainFunctionStart(applicationName)
     }
 
@@ -258,6 +267,16 @@ internal class RealEventPublisher(
     // After close() the listener has been told codeUnloaded(): nothing more is told.
     listener?.uncaughtException(exception)
   }
+
+  override fun failureToTell(exception: Throwable): Throwable? = guard.failureToTell(exception)
+
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  override fun failureCaught(exception: Throwable) = guard.failureCaught(exception)
+
+  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
+  override val engineIsLost: Boolean get() = guard.engineIsLost
+
+  override fun onSessionStart(tell: (Throwable) -> Unit) = guard.start(tell)
 
   // After close() there is nobody to tell.
   override fun guestStateNotRestored(reason: String) {

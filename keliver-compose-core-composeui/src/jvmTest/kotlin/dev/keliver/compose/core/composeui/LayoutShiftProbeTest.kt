@@ -28,11 +28,14 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.material3.ModalBottomSheet as GuestModalBottomSheet
+import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.widget.Widget
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -136,7 +139,11 @@ class LayoutShiftProbeTest {
     }
   }
 
-  private fun ComposeUiTest.begin(measure: Boolean, containerModifier: Modifier = Modifier.size(200.dp)): Pair<DrawHost, Mover> {
+  private fun ComposeUiTest.begin(
+    measure: Boolean,
+    containerModifier: Modifier = Modifier.size(200.dp),
+    sheetIn: Pair<String, Widget<@Composable (Modifier) -> Unit>>? = null,
+  ): Pair<DrawHost, Mover> {
     mainClock.autoAdvance = false
     val host = DrawHost()
     host.addEntry("list", ENTRY_STATE_SHOWN, 1)
@@ -145,6 +152,10 @@ class LayoutShiftProbeTest {
     host.content("detail", 1, "shell", box)
     val mover = Mover(box)
     (host.entry("detail").content.widgets.single() as ComposeUiExtraContentEpoch).content.insert(1, mover)
+    sheetIn?.let { (key, sheet) ->
+      val root = host.entry(key).content.widgets.single() as ComposeUiExtraContentEpoch
+      root.content.insert(root.content.widgets.size, sheet)
+    }
     startHost(host, containerModifier) { inner ->
       ProvideRevealReports(onReport = { n, k, d -> reports += Triple(n, k, d) }, measureLayoutShift = measure) { inner() }
     }
@@ -225,6 +236,42 @@ class LayoutShiftProbeTest {
     rig.now = LAYOUT_SHIFT_WINDOW_MS
     rig.probe.finishIfDue()
     assertEquals(listOf("order" to "3.0"), rig.reports)
+  }
+
+  /** The same through a guest's real sheet, opened by the screen that is on show and by the shell a tap reveals (whose places are measured). */
+  @Test
+  fun aGeneratedSheetOpensUnderAContainerThatMeasures() {
+    for (entry in listOf("list", "detail")) {
+      reports.clear()
+      runComposeUiTest {
+        val sheet = guestOnHost { GuestModalBottomSheet(onDismissRequest = {}) { GuestText("in the sheet") } }
+        val widget = object : Widget<@Composable (Modifier) -> Unit> {
+          override var modifier: KeliverModifier = KeliverModifier
+          override val value: @Composable (Modifier) -> Unit = { incoming ->
+            androidx.compose.foundation.layout.Box(incoming) { sheet.root.Render(null) }
+          }
+        }
+        val (host, mover) = begin(measure = true, sheetIn = entry to widget)
+        if (entry == "list") {
+          frame(30)
+          onNodeWithText("in the sheet").assertExists()
+        }
+        revealLive(host, mover, moveTo = 12.dp)
+        if (entry == "detail") {
+          frame(30)
+          onNodeWithText("in the sheet").assertExists()
+        }
+        host.now = 40 + LAYOUT_SHIFT_WINDOW_MS
+        mainClock.advanceTimeBy(LAYOUT_SHIFT_WINDOW_MS)
+        frame(3)
+        assertEquals(
+          listOf(Triple("nav.layoutShift", "detail", "12.0")),
+          reports.filter { it.first == "nav.layoutShift" },
+          "a sheet in $entry: the screen's own node is measured, the sheet's are not",
+        )
+        sheet.close()
+      }
+    }
   }
 
   /** One timer, not a callback every frame: while the window is open the container asks for no frame of its own. */

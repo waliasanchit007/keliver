@@ -51,9 +51,13 @@ development host never calls a real API. How a screen calls it: the guide's
 Set up signing and publish once first ([ship to production](PORTAL_ADOPTER_GUIDE.md#ship-to-production)), then:
 
 ```bash
-$KP/keliver-new-production-host.sh --bundle-server http://10.0.2.2:8077 --api-base-url https://api.example.com --overlays --pickers
-$KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077 --api-base-url https://api.example.com --overlays --pickers
+$KP/keliver-publish --new-signing-key ~/keliver-production-key   # once: the key your released app will trust
+$KP/keliver-new-production-host.sh --bundle-server http://10.0.2.2:8077 --api-base-url https://api.example.com --overlays --pickers --production-key ~/keliver-production-key/ed25519.pub
+$KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077 --api-base-url https://api.example.com --overlays --pickers --production-key ~/keliver-production-key/ed25519.pub
 ```
+
+Debug builds of these hosts run what your portal publishes; release builds run only what you publish with
+the production key ([why, and where to keep it](PORTAL_ADOPTER_GUIDE.md#ship-to-production)).
 
 Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can
 use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. The guest
@@ -98,11 +102,11 @@ plugin 1.28.0-keliver.2.
 - Before your first `keliver-publish --init`, clear the app's data on every phone that ran bundles
   from your relay, or it will refuse the new ones.
 - Before each store build, set the lowest bundle sequence that build will run, `keliver.minSequence`
-  (Android) and `MIN_SEQUENCE` (iOS), to the newest sequence you have published to everyone. It is 0,
-  no minimum, until you set it. **With 0, a new install, a reinstall or cleared app data runs any old
-  bundle your key signed**, if your bundle server serves it (an install that has already run a sequenced
-  bundle still refuses older ones; [the build's minimum](DEVICE_HOST.md)).
+  (Android) and `MIN_SEQUENCE` (iOS), to the newest sequence you have published to everyone. It is 1
+  until you set it. **At 1, a new install, a reinstall or cleared app data runs any older bundle your key
+  signed with a sequence**, if your bundle server serves it (an install that has already run a sequenced
+  bundle still refuses older ones). At 0 a release build fails ([the build's minimum](DEVICE_HOST.md)).
 - Back up `keys/ed25519.priv` from your store: installed apps accept only bundles signed with a key
   they already trust.
-- To roll back, run `keliver-publish --out <dir> --republish <version>` and upload the result; never
-  serve an older `index.json`.
+- To roll back, run `keliver-publish --out <dir> --republish <version>`: it shows what that version
+  holds and the command that publishes it again. Upload the result; never serve an older `index.json`.

@@ -99,7 +99,18 @@ phase_table(){
 # ocr <png> [<boxes.tsv>]: what a screenshot reads (ocr.swift), compiled once for all of the leg's screenshots;
 # `swift ocr.swift` compiles it again for each. A compiler that refuses leaves the old way.
 OCR_BIN=""
-ocr(){ if [ -n "$OCR_BIN" ]; then "$OCR_BIN" "$@"; else swift "$HERE/ocr.swift" "$@"; fi; }
+ocr_once(){ if [ -n "$OCR_BIN" ]; then "$OCR_BIN" "$@"; else swift "$HERE/ocr.swift" "$@"; fi; }
+# Vision itself can throw on a busy Mac (run 52021379794: e5rtError), which says nothing about the screen: the same picture is
+# read again, twice at most, and the retry is logged. A picture that stays unreadable still fails.
+ocr(){
+  local n=1 text
+  until text=$(ocr_once "$@"); do
+    [ "$n" -lt 3 ] || return 1
+    echo "    ${1##*/}: the text recognition itself failed; reading the same picture again in 5 s" >> "$EV/ios.retries"
+    n=$((n + 1)); sleep 5
+  done
+  printf '%s\n' "$text"
+}
 # shots: what each screenshot is (shot.py), four at a time, in the order of their names.
 # shellcheck disable=SC2016  # the inner sh expands them
 shots(){

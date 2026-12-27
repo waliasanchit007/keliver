@@ -152,14 +152,18 @@ grep -q "$HOST_TAG: loading https://$HOST_ADDR:8443/bundles/v2/manifest.zipline.
   && grep -q "$HOST_TAG: codeLoadSuccess" "$EV/logcat-static-v2.txt" && ok "S4: the host loaded v2" || bad "S4: v2 did not load"
 drive title Warehouse S4static; fold "S4: v2 shows Warehouse" $?
 
-# S5: the copy's key from P5 is not this app's.
+# S5: the copy's key from P5 is not this app's. A keliver-publish that knows --expect-sequence refuses before it looks at
+# the build: that key did not sign the newest published bundle. An older one (the published tools) refuses the build.
+W3_FOREIGN="does not verify"
+if [ -n "$("$W3_PUBLISH" --help 2>/dev/null | grep -e --expect-sequence)" ]; then W3_FOREIGN="no key in this app's public key file signed v2's manifest"; fi
 printf '%s\n' "$FPUB" > "$W3/foreign.pub"
 before="$(w3_site)"
 ( cd "$APP" && "$W3_PUBLISH" . --out "$W3/site" --skip-build --public-key-file "$W3/foreign.pub" ) > "$EV/w3-publish-foreign-key.log" 2>&1
 rc=$?
-[ "$rc" = 4 ] && grep -q "REFUSED" "$EV/w3-publish-foreign-key.log" && grep -q "does not verify" "$EV/w3-publish-foreign-key.log" \
+[ "$rc" = 4 ] && grep -q "REFUSED" "$EV/w3-publish-foreign-key.log" && grep -qF "$W3_FOREIGN" "$EV/w3-publish-foreign-key.log" \
   && [ "$before" = "$(w3_site)" ] \
-  && ok "S5: against another app's key the CLI refused (exit 4); the site is byte-identical" || bad "S5: exit $rc"
+  && ok "S5: against another app's key the CLI refused (exit 4); the site is byte-identical" \
+  || bad "S5: exit $rc, expected '$W3_FOREIGN': $(grep -m1 REFUSED "$EV/w3-publish-foreign-key.log")"
 
 # S6: the newest entry's manifestSha256 is not its manifest's.
 cp "$W3/site/bundles/index.json" "$W3/index.good"
@@ -203,7 +207,10 @@ cp "$W3/index.good" "$W3/site/bundles/index.json"
 # keliverResign signs the copy for sequence 3 (key from KELIVER_SIGNING_KEY_FILE,
 # nothing compiled), and it is published as v3. The host, whose floor is 2,
 # runs it: the screen reads "Depot" again, and the floor rises to 3.
-w3_publish republish-v1 --republish 1 && grep -q "republished v1 as v3 (sequence 3" "$EV/w3-publish-republish-v1.log" \
+# A newer keliver-publish also wants the sequence v1 was published as; the published tools' own may not know the flag.
+W3_EXPECT=""; if "$W3_PUBLISH" --help 2>&1 | grep -- '--expect-sequence' > /dev/null; then W3_EXPECT="--expect-sequence 1"; fi
+# shellcheck disable=SC2086
+w3_publish republish-v1 --republish 1 $W3_EXPECT && grep -q "republished v1 as v3 (sequence 3" "$EV/w3-publish-republish-v1.log" \
   && ok "S10: $(grep -o 'republished v1 as v3 ([^)]*)' "$EV/w3-publish-republish-v1.log"), by the app's keliverResign" \
   || { bad "S10: republish v1"; tail -20 "$EV/w3-publish-republish-v1.log"; }
 grep -q "Task :compile" "$EV/w3-publish-republish-v1.log" && bad "S10: the republish compiled" || ok "S10: the republish compiled nothing"

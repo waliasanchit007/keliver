@@ -49,6 +49,15 @@
 // require one yourself, put it in the build: zipline { metadata.put('keliver.requires',
 // '<name>') }; this block keeps what it finds there. Older hosts read neither field.
 //
+// APP. One key may sign two apps' bundles, so the manifest says which app it is for: a compile
+// writes "keliver.app", the "appName" of keliver.portal.json (keliver-new-publish-target.sh wrote
+// it there once, from rootProject.name; renaming the Gradle project later does not change it).
+// Hosts scaffolded from Keliver 0.5.0 carry the same name and refuse a bundle that names another
+// app. So do not change appName once an app is installed: its hosts would refuse every later
+// bundle until their next store release. Without an appName the manifest names no app, and every
+// host takes it as before. `app` in keliver.requires makes hosts that know no name, or do not know
+// the check, refuse the bundle too. keliverResign (below) keeps the name it finds.
+//
 // REPUBLISH (W4.3, rollback). Hosts refuse a sequence below the highest they
 // have run, so older code goes out again as a new sequence:
 // `keliver-publish --republish <v>` copies published bundle v<v> to a scratch
@@ -120,6 +129,15 @@ def keliverPublishSequence = providers.gradleProperty('keliver.sequence')
   .orElse(providers.environmentVariable('KELIVER_PUBLISH_SEQUENCE'))
 def keliverSignedChannels = providers.gradleProperty('keliver.signedChannels')
   .orElse(providers.environmentVariable('KELIVER_SIGNED_CHANNELS'))
+// The app's own name (APP above), or null when keliver.portal.json sets none.
+def keliverAppName = { ->
+  def config = new File(rootDir, 'keliver.portal.json')
+  def name = config.isFile() ? new groovy.json.JsonSlurper().parse(config, 'UTF-8').get('appName') : null
+  if (name != null && !(name instanceof String && name ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/)) {
+    throw new GradleException("keliver: appName in ${config} must be letters, digits, '.', '_' and '-' (a letter or digit first, at most 64), not '${name}'")
+  }
+  name
+}
 // NF2: the engine each QuickJS bytecode version is for. The default one (quickjs-2021) is written
 // by no key: a manifest that names no engine is for it.
 def keliverEngines = [1: 'quickjs-2021', 5: 'quickjs-2026']
@@ -160,8 +178,9 @@ def keliverEngineOf = { File dir, manifest ->
   }
   return engine == keliverDefaultEngine ? null : engine
 }
-// Signs manifestFile in place, after writing the publish sequence (if any) into its metadata.
-def keliverSign = { File manifestFile, boolean keyRequired, String missing ->
+// Signs manifestFile in place, after writing the publish sequence (if any) into its metadata, and the
+// app's name when it is given one (a compile; a re-sign keeps the one it finds).
+def keliverSign = { File manifestFile, boolean keyRequired, String missing, String appName ->
   def sequence = keliverPublishSequence.getOrNull()
   if (sequence != null && !(sequence ==~ /[1-9][0-9]{0,17}/)) {
     throw new GradleException("keliver: keliver.sequence must be a positive integer, not '${sequence}'")
@@ -199,7 +218,8 @@ def keliverSign = { File manifestFile, boolean keyRequired, String missing ->
   def manifest = app.cash.zipline.ZiplineManifest.getField('Companion').get(null).decodeJson(manifestFile.text)
   // NF2: before the manifest is changed, from the modules beside it (a re-sign finds what it found).
   def engine = keliverEngineOf(manifestFile.parentFile, manifest)
-  def added = (sequence != null ? ['keliver.sequence': sequence] : [:]) + (engine != null ? ['keliver.engine': engine] : [:])
+  def added = (sequence != null ? ['keliver.sequence': sequence] : [:]) + (engine != null ? ['keliver.engine': engine] : [:]) +
+    (appName != null ? ['keliver.app': appName] : [:])
   if (channels != null) {
     def requires = (manifest.metadata['keliver.requires'] ?: '').split(',').findAll { it } + ['channel']
     added += ['keliver.channel': channels, 'keliver.requires': requires.toSet().sort().join(',')]
@@ -213,11 +233,12 @@ def keliverSign = { File manifestFile, boolean keyRequired, String missing ->
   logger.lifecycle("keliver: signed ${manifestFile.name} with this app's portal-ed25519 key (${names[0]})" +
     (names.size() > 1 ? " and the next key (${names[1]})" : "") + (sequence != null ? ", for sequence ${sequence}" : "") +
     (channels != null ? ", for channel ${channels}" : "") +
-    (engine != null ? ", for engine ${engine}" : ""))
+    (engine != null ? ", for engine ${engine}" : "") + (appName != null ? ", for app ${appName}" : ""))
 }
 tasks.withType(app.cash.zipline.gradle.ZiplineCompileTask).configureEach { compileTask ->
   compileTask.inputs.property('keliverPublishSequence', keliverPublishSequence.orElse(''))
   compileTask.inputs.property('keliverSignedChannels', keliverSignedChannels.orElse(''))
+  compileTask.inputs.property('keliverAppName', providers.provider { keliverAppName() ?: '' })
   compileTask.inputs.property('keliverSigningKeyId', providers.provider {
     def key = keliverSigningKeyFile()
     if (key == null) return 'unsigned'
@@ -227,7 +248,7 @@ tasks.withType(app.cash.zipline.gradle.ZiplineCompileTask).configureEach { compi
     digest.digest().encodeHex().toString()
   })
   compileTask.doLast {
-    keliverSign(new File(compileTask.outputDir.get().asFile, 'manifest.zipline.json'), false, "${compileTask.path} wrote no")
+    keliverSign(new File(compileTask.outputDir.get().asFile, 'manifest.zipline.json'), false, "${compileTask.path} wrote no", keliverAppName())
   }
 }
 tasks.register('keliverResign') {
@@ -243,6 +264,6 @@ tasks.register('keliverResign') {
       throw new GradleException("keliver: ${dir} is a published bundle (its directory holds index.json); keliverResign signs only a copy (keliver-publish --republish makes one)")
     }
     if (keliverPublishSequence.getOrNull() == null) throw new GradleException('keliver: keliverResign needs -Pkeliver.sequence=<N>')
-    keliverSign(new File(dir, 'manifest.zipline.json'), true, 'there is no')
+    keliverSign(new File(dir, 'manifest.zipline.json'), true, 'there is no', null)
   }
 }

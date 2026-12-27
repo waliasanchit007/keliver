@@ -130,7 +130,7 @@ screenshot → surgical write-back round-trip.
 
 *Libraries* (Maven Central + GitHub Packages): bump `KELIVER_VERSION` in
 RedwoodBuildPlugin.kt, tag `vX.Y.Z`, `gh workflow run
-publish-maven-central.yml -f ref=vX.Y.Z` (guards tag==const). `v*` also fires
+publish-maven-central.yml -f ref=vX.Y.Z -f confirm_version=X.Y.Z` (guards tag==const). `v*` also fires
 publish.yml. Pre-gate locally: `publishToMavenLocal -PkeliverVersion=X.Y.Z
 -DRELEASE_SIGNING_ENABLED=false` + `apiCheck` (and `apiCheck -PkeliverLegacy` for the legacy dumps).
 `keliver-material-*`, `portal-render`, `portal-legacy-catalog` and `portal-editor-legacy` publish only with

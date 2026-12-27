@@ -32,11 +32,13 @@ import java.net.Socket
  *   loopback address ([portTakenBy]): it would bind 127.0.0.1 beside a process
  *   holding `[::1]` or `*`, and clients that try `::1` first would reach that one;
  * - every request passes [admit]: its `Host` must name this machine (no DNS
- *   rebinding), and a request carrying an `Origin` must come from a loopback
- *   origin. A web page on any other origin, open in the developer's browser,
- *   is refused before the handler runs, whatever the method. A request a
- *   browser sends without an `Origin` (an `<img>` or a navigation) is refused
- *   when the browser marks it `Sec-Fetch-Site: cross-site`.
+ *   rebinding), and a request carrying an `Origin` must come from the editor
+ *   ([EditorOrigins]). A web page on any other origin, open in the developer's
+ *   browser, is refused before the handler runs, whatever the method: a page
+ *   another local server serves too. A request a browser sends without an
+ *   `Origin` (an `<img>` or a navigation) is refused when the browser marks it
+ *   `Sec-Fetch-Site: cross-site` or `same-site`. curl, scripts, the MCP server and native
+ *   hosts send no `Origin` and are not asked for one.
  *
  * The relay creates its server through [gate], so every context, wherever it
  * is registered (Relay.kt, HostReports.register), runs [admit] first.
@@ -52,6 +54,9 @@ internal object RelayAccess {
 
   /** The Android emulator's (10.0.2.2) and Genymotion's (10.0.3.2) names for the host's loopback. */
   private val EMULATOR_HOST_ALIASES = setOf("10.0.2.2", "10.0.3.2")
+
+  /** `Sec-Fetch-Site` of a page the relay did not serve; ports do not count, so another localhost server's page is `same-site`. */
+  private val OTHER_SITES = listOf("cross-site", "same-site")
 
   private val LOOPBACK_ORIGIN = Regex("""^https?://(localhost|127\.0\.0\.1|\[::1])(:\d{1,5})?$""", RegexOption.IGNORE_CASE)
   private val IPV4_LITERAL = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
@@ -104,7 +109,7 @@ internal object RelayAccess {
     return address.isLoopbackAddress || (arrivedOn != null && sameAddress(address, arrivedOn))
   }
 
-  /** A loopback origin: `http(s)://localhost`, `127.0.0.1` or `[::1]`, any port. */
+  /** Can [origin] be allowed at all: `http(s)://localhost`, `127.0.0.1` or `[::1]`, any port ([EditorOrigins] says which are). */
   fun originAllowed(origin: String): Boolean = LOOPBACK_ORIGIN.matches(origin.trim())
 
   /**
@@ -114,7 +119,7 @@ internal object RelayAccess {
    * gets none, and needs none. A preflight (`OPTIONS`) is admitted or refused
    * by the same rules, so a foreign origin never learns it may send.
    */
-  fun admit(ex: HttpExchange): Boolean {
+  fun admit(ex: HttpExchange, editor: EditorOrigins): Boolean {
     val host = ex.requestHeaders.getFirst("Host")
     if (!hostAllowed(host, ex.localAddress?.address)) {
       refuse(ex, "this relay answers only to localhost (Host: ${host ?: "none"})")
@@ -124,19 +129,24 @@ internal object RelayAccess {
     ex.responseHeaders.set("Vary", "Origin")
     if (origin == null) {
       // No Origin: a native host, curl, or a browser's no-cors GET (an <img>, a
-      // link). Browsers mark the last as cross-site; nothing legitimate is.
-      // They send Sec-Fetch-Site only to https, localhost and 127.0.0.1, so a
-      // page's GET to http://10.0.2.2 or a LAN address passes unmarked. That is
-      // safe only because no GET changes anything: a handler that changes
-      // state must refuse every method but POST (RelayAccessTest checks this).
-      if (ex.requestHeaders.getFirst("Sec-Fetch-Site").equals("cross-site", ignoreCase = true)) {
-        refuse(ex, "a cross-site request from a web page is refused")
+      // link). Browsers mark the last as cross-site, or same-site from another
+      // localhost port; nothing legitimate is either. The editor and the preview
+      // fetch with CORS, which sends an Origin.
+      // Browsers send Sec-Fetch-Site only to https, localhost and 127.0.0.1, so
+      // a page's GET to http://10.0.2.2 or a LAN address passes unmarked. That is
+      // safe only because no GET takes anything from the request: a handler that
+      // does must refuse every method but POST (RelayAccessTest checks this).
+      // A GET may still write what the relay already holds: the first /doc of a
+      // known screen creates its missing store mirror and .kt.
+      val site = ex.requestHeaders.getFirst("Sec-Fetch-Site")
+      if (OTHER_SITES.any { it.equals(site, ignoreCase = true) }) {
+        refuse(ex, "a $site request from a web page that names no origin is refused")
         return false
       }
       return true
     }
-    if (!originAllowed(origin)) {
-      refuse(ex, "requests from a web page on another origin are refused")
+    editor.refusal(origin)?.let {
+      refuse(ex, it)
       return false
     }
     ex.responseHeaders.set("Access-Control-Allow-Origin", origin)
@@ -149,26 +159,28 @@ internal object RelayAccess {
   }
 
   /** Runs [admit] before every handler of the context it is added to. */
-  val FILTER: Filter = object : Filter() {
+  private class AdmitFilter(private val editor: EditorOrigins) : Filter() {
     override fun doFilter(ex: HttpExchange, chain: Filter.Chain) {
-      if (admit(ex)) chain.doFilter(ex)
+      if (admit(ex, editor)) chain.doFilter(ex)
     }
 
     override fun description(): String = "RelayAccess.admit"
   }
 
   /**
-   * [server], with [FILTER] on every context created through it, so no
-   * registration (here or in another file) can skip the gate.
+   * [server], with [admit] before every context created through it, so no
+   * registration (here or in another file) can skip the gate. [editor]: the
+   * web pages it answers; by default those of an app that configures nothing.
    */
-  fun gate(server: HttpServer): HttpServer = AdmittingHttpServer(server)
+  fun gate(server: HttpServer, editor: EditorOrigins = EditorOrigins.of(PortalConfig())): HttpServer =
+    AdmittingHttpServer(server, AdmitFilter(editor))
 
-  private class AdmittingHttpServer(private val inner: HttpServer) : HttpServer() {
+  private class AdmittingHttpServer(private val inner: HttpServer, private val filter: Filter) : HttpServer() {
     override fun createContext(path: String, handler: HttpHandler): HttpContext =
-      inner.createContext(path, handler).also { it.filters.add(FILTER) }
+      inner.createContext(path, handler).also { it.filters.add(filter) }
 
     override fun createContext(path: String): HttpContext =
-      inner.createContext(path).also { it.filters.add(FILTER) }
+      inner.createContext(path).also { it.filters.add(filter) }
 
     override fun bind(addr: InetSocketAddress, backlog: Int) = inner.bind(addr, backlog)
     override fun start() = inner.start()

@@ -196,10 +196,10 @@ internal fun postJsonRequest(url: String, json: String, timeoutSeconds: Double):
  * it arrives (counted after NSURLSession has undone its gzip), and past its load's MAX_LOAD_BYTES:
  * Zipline checks a file only once all of it is in memory. How long one may take is bounded in
  * ManifestPinningHttpClient (BundleIndex.kt), whose cancellation cancels the task here. The Android
- * host's twin is BoundedZiplineHttpClient.
+ * host's twin is BoundedZiplineHttpClient. They go through a session of their own ([bundleSession]).
  */
 internal class NSURLSessionZiplineHttpClient(
-  private val session: NSURLSession = NSURLSession.sharedSession,
+  private val session: NSURLSession = bundleSession,
   private val maxBytes: Long = MAX_DOWNLOAD_BYTES,
 ) : ZiplineHttpClient() {
   override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
@@ -230,6 +230,23 @@ private class NoRedirects : NSObject(), NSURLSessionTaskDelegateProtocol {
     newRequest: NSURLRequest,
     completionHandler: (NSURLRequest?) -> Unit,
   ) = completionHandler(null)
+}
+
+/**
+ * For Zipline's downloads: not the app's shared session, so none of the app's cookies or credentials go to the
+ * bundle server, none of the server's are kept, and nothing is answered from or written to a disk cache
+ * (Zipline has its own, which checks what it holds). One for all downloads, which share its connections.
+ */
+internal val bundleSession: NSURLSession by lazy {
+  NSURLSession.sessionWithConfiguration(
+    NSURLSessionConfiguration.ephemeralSessionConfiguration.apply {
+      HTTPShouldSetCookies = false
+      HTTPCookieAcceptPolicy = NSHTTPCookieAcceptPolicy.NSHTTPCookieAcceptPolicyNever
+      HTTPCookieStorage = null
+      URLCache = null
+      URLCredentialStorage = null
+    },
+  )
 }
 
 /** For host reports (W6): ephemeral, and no redirect is followed (a 3xx is the answer). */
