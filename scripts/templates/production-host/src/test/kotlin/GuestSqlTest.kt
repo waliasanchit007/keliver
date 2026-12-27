@@ -70,6 +70,21 @@ class GuestSqlTest {
     }
   }
 
+  @Test fun transactionsOfTheGuestsOwnAreRefused() {
+    for (sql in listOf("BEGIN", "BEGIN;", "begin immediate", "BEGIN EXCLUSIVE TRANSACTION", "COMMIT", "END", "end transaction", "ROLLBACK", "ROLLBACK TO s", "SAVEPOINT s", "RELEASE s", "Release Savepoint s")) {
+      val word = sql.substringBefore(' ').removeSuffix(";").uppercase()
+      for (before in listOf("", " ", "; ", "/* a note */", "-- a note\n", "EXPLAIN ")) assertRefused(word, before + sql)
+    }
+    // Android takes a statement for one of these by its first three letters, before SQLite reads it.
+    for (sql in listOf("BEG", "BEGINS", "COMMENT", "ENDS", "ROLL")) assertRefused(sql, sql)
+    val refused = assertFailsWith<IllegalArgumentException> { checkGuestSql("BEGIN") }
+    assertEquals(
+      "HostSqlDriver refused: BEGIN is refused: a transaction left open would stop or lose what every screen writes after it. " +
+        "Send the statements that belong together with executeBatch: it runs them in one transaction.",
+      refused.message,
+    )
+  }
+
   @Test fun aTextInTheOtherByteOrderIsRefused() {
     val swapped = "ATTACH 'other.db' AS other".map { (it.code shl 8).toChar() }.joinToString("")
     assertRefused("A statement that begins with U+FFFE", "\uFFFE$swapped")
@@ -94,7 +109,14 @@ class GuestSqlTest {
         "UPDATE t SET v = 'temp_store_directory'",
         "DELETE FROM t",
         "REINDEX",
-        "BEGIN",
+        "SELECT 'BEGIN' -- ;BEGIN",
+        "CREATE TABLE begin_1(savepoint_1 TEXT)",
+        // SQLite's own words for undoing a transaction from inside a statement.
+        "CREATE TRIGGER g BEFORE INSERT ON t BEGIN SELECT RAISE(ROLLBACK, 'no'); END",
+        "CREATE TABLE u(id INTEGER PRIMARY KEY ON CONFLICT ROLLBACK)",
+        "INSERT OR ROLLBACK INTO t VALUES (1)",
+        "savepoints",
+        "release_1",
         "attachments",
         "ATTACH_1",
         "- ATTACH",
@@ -147,7 +169,7 @@ class GuestSqlTest {
 
   @Test fun onlyWhatSurelyReadsCountsAsARead() {
     for (sql in listOf("SELECT 1", " /* */ select 1", "-- x\nVALUES (1)", "PRAGMA user_version", "EXPLAIN DELETE FROM t")) assertTrue(guestSqlReads(sql), sql)
-    for (sql in listOf("INSERT INTO t SELECT 1", "WITH a AS (SELECT 1) DELETE FROM t", "BEGIN", "")) assertFalse(guestSqlReads(sql), sql)
+    for (sql in listOf("INSERT INTO t SELECT 1", "WITH a AS (SELECT 1) DELETE FROM t", "REINDEX", "")) assertFalse(guestSqlReads(sql), sql)
   }
 
   /** A statement that ends only when it is interrupted, as SQLite's: an interrupt before it runs is not heard. */

@@ -2082,6 +2082,12 @@ statements. The call fails with a message that begins with `HostSqlDriver refuse
 texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
 The check is `GuestSql.kt`, the same file in both hosts.
 
+**Transactions.** Send the statements that belong together with `executeBatch`: it runs them in one transaction, all of them or none.
+`BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and `RELEASE` are refused as statements, alone and in a batch, with a message that names
+`executeBatch`. A guest that left its own transaction open would stop every later statement of every screen on Android, and on iOS would lose what
+is written after it when the app ends. `ON CONFLICT ROLLBACK`, `INSERT OR ROLLBACK` and a trigger's `RAISE(ROLLBACK, …)` work: in a batch they undo the
+whole batch, and the call fails with that statement's error.
+
 **How much, and how long.** The same file holds two limits, which are the host's, not the guest's to change:
 
 | | Limit | Past it |

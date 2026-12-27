@@ -23,8 +23,9 @@ internal fun checkGuestSql(sql: String) {
 
 /**
  * Why [sql] is refused, or null when it may run: ATTACH and DETACH (another database file), VACUUM (it writes
- * the database to another file, and VACUUM INTO leaves one there), the pragmas in [OUTSIDE_PRAGMAS], and
- * PRAGMA writable_schema (it opens SQLite's own schema table to INSERT, UPDATE and DELETE).
+ * the database to another file, and VACUUM INTO leaves one there), the pragmas in [OUTSIDE_PRAGMAS],
+ * PRAGMA writable_schema (it opens SQLite's own schema table to INSERT, UPDATE and DELETE), and what begins or
+ * ends a transaction ([isTransaction]). The hosts' own transaction, a batch's, does not come through here.
  *
  * Only the statement's own first word decides, found as SQLite finds it, so a table or a text with one of
  * these names is not refused. The hosts run the first statement of a text and nothing after it. EXPLAIN is
@@ -56,11 +57,20 @@ internal fun guestSqlRefusal(sql: String): String? {
         else -> null
       }
     }
-    else -> null
+    else -> if (isTransaction(word)) "${word.uppercase()} is refused: $NO_TRANSACTION" else null
   }
 }
 
+/**
+ * BEGIN, COMMIT, END, ROLLBACK, SAVEPOINT and RELEASE. Android ties a transaction to the thread it began on, with the only connection: every
+ * later statement would wait for it and fail. On iOS later writes would be in it, and be lost when the app ends. The first four by three
+ * letters, because Android goes by those, before SQLite reads the text; no other statement of SQLite begins with them.
+ */
+private fun isTransaction(word: String) = word.take(3) in setOf("beg", "com", "end", "rol") || word == "savepoint" || word == "release"
+
 private const val ONE_DATABASE = "a guest has one database, its own, and opens no other file."
+private const val NO_TRANSACTION = "a transaction left open would stop or lose what every screen writes after it. " +
+  "Send the statements that belong together with executeBatch: it runs them in one transaction."
 
 /**
  * The pragmas that name a file or a directory, or set a limit for every database of the app's process.
@@ -158,10 +168,10 @@ internal class ResultSize(private val most: Long = MAX_RESULT_CHARS) {
 internal fun guestSqlReads(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("select", "values", "pragma", "explain")
 
 /**
- * Whether [sql] may change which columns a table has, by its first word: ROLLBACK undoes a change. No pragma that [checkGuestSql] allows
- * does. The Android host asks (AndroidSqlHost.kt); the iOS host prepares each statement anew.
+ * Whether [sql] may change which columns a table has, by its first word. No pragma that [checkGuestSql] allows does. The Android host
+ * asks (AndroidSqlHost.kt); the iOS host prepares each statement anew.
  */
-internal fun guestSqlChangesSchema(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("create", "alter", "drop", "rollback")
+internal fun guestSqlChangesSchema(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("create", "alter", "drop")
 
 /**
  * Runs the guest's statements so that each can be ended from outside: SQLite does not stop by itself, and one that never ends would keep

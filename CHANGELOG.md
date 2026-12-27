@@ -1415,6 +1415,10 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   - An iOS host keeps the manifest of a release that has loaded, so a later start can go back to it. Only the Android host did.
 - **iOS hosts of both lines keep the record of the last good release when the app is stopped as they write it.** Before, its
   sequence could be missing at the next start.
+- **Hosts of both lines refuse a guest's own `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and `RELEASE`** and name
+  `executeBatch` instead. A transaction that a guest left open stopped every later statement on Android; on iOS, writes were lost.
+- **On Android a batch that SQLite undoes itself fails with its statement's own error,** and one whose commit fails (a deferred
+  foreign key) is undone. Before, its transaction stayed open, so later writes could be lost.
 
 ## Keliver 0.4.1 - 2026-10-27
 

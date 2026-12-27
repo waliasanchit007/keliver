@@ -227,3 +227,7 @@ Changes since:
   recorded a release could leave its URL without its sequence, and the next start went by the rollback floor alone. The new `LastGoodRecord.kt`
   writes one value, and reads what a host before it wrote until then. Test: `LastGoodRecordTest.kt`. The Android hosts write it in one edit
   already and are unchanged. Rewritten with `--write-manifests`.
+- All four, deliberately (a guest has no transaction of its own). `GuestSql.kt` refuses `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and
+  `RELEASE`, and names `executeBatch`: one left open held Android's only connection for its thread, and on iOS later writes were lost.
+  `AndroidSqlHost.kt`: a batch that SQLite undoes itself fails with its statement's error, and one whose commit fails is undone. Tests:
+  `GuestSqlTest.kt` (not in the Android library module) and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.

@@ -64,9 +64,21 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
         try {
           statements.forEach { affected += run(it.sql, it.args, end).rowsAffected }
           db.setTransactionSuccessful()
-        } finally {
-          if (schema != before) schema++ // If it is undone, its changes are too.
+        } catch (e: Throwable) {
+          if (schema != before) schema++ // Its changes are undone too.
+          // SQLite has undone it itself after ON CONFLICT ROLLBACK, a trigger's RAISE(ROLLBACK) or on a full disk. Android's own ROLLBACK then
+          // fails, and its error would take the place of the statement's.
+          runCatching { db.endTransaction() }
+          throw e
+        }
+        try {
           db.endTransaction()
+        } catch (e: Throwable) {
+          if (schema != before) schema++
+          // The commit failed (a deferred foreign key, say): Android is done with the transaction, but SQLite keeps it open, and what is written
+          // next would be in it. Android takes a statement that begins with ROLLBACK for its own; after a `;` SQLite gets it.
+          runCatching { db.execSQL(";ROLLBACK") }
+          throw e
         }
         SqlRows(rowsAffected = affected)
       }
@@ -98,17 +110,11 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
       args.forEachIndexed { i, a -> if (a == null) query.bindNull(i + 1) else query.bindString(i + 1, a) }
       SQLiteCursor(driver, table, query)
     }
-    var ran = false
-    try {
-      db.rawQueryWithFactory(bind, sql, emptyArray<String>(), "", end).use { c ->
-        check(c.columnCount == 0) { "HostSqlDriver: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
-        c.moveToNext() // Runs it.
-      }
-      ran = true
-    } finally {
-      // One that fails may have undone the guest's own transaction, with the changes in it.
-      if (!ran || guestSqlChangesSchema(sql)) schema++
+    db.rawQueryWithFactory(bind, sql, emptyArray<String>(), "", end).use { c ->
+      check(c.columnCount == 0) { "HostSqlDriver: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
+      c.moveToNext() // Runs it.
     }
+    if (guestSqlChangesSchema(sql)) schema++
     return SqlRows(
       rowsAffected = when {
         begins("INSERT") -> minOf(changes(), 1L)

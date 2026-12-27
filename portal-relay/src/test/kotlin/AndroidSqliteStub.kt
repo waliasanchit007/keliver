@@ -68,8 +68,15 @@ internal class SQLiteDatabase private constructor(private val connection: Connec
       // Throws when SQLite has undone the transaction itself, as it does when a write in it is interrupted; it is over all the same.
       if (successful) connection.commit() else connection.rollback()
     } finally {
+      // After a commit that failed, SQLite still has the transaction open, here as on Android.
       runCatching { connection.autoCommit = true }
     }
+  }
+
+  /** Android runs a statement that begins with one of these words as [endTransaction], which needs a transaction it began itself. */
+  fun execSQL(sql: String) {
+    check(sql.trim().take(3).uppercase() !in setOf("BEG", "COM", "END", "ROL")) { "no transaction of this thread" }
+    connection.createStatement().use { it.execute(sql) }
   }
 
   companion object {
