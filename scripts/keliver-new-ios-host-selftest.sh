@@ -239,12 +239,12 @@ grep -q '^public object Keliver {' "$K/MainViewController.kt" && grep -q 'if (st
 # keys (the highest), and written under each.
 grep -q 'integerForKey(floorKey(it))' "$K/MainViewController.kt" && grep -q 'floorAcross(trust.publicKeysHex.map' "$K/MainViewController.kt" \
   && grep -q 'raiseFloor(trust, sequence)' "$K/MainViewController.kt" && grep -q 'raiseFloor(trust, floor())' "$K/MainViewController.kt" \
-  && grep -q 'val floor = { floorOf(trust) }' "$K/MainViewController.kt" && grep -q 'AcceptCachedBundle(floor, crash, Keliver.served, hostEngine)' "$K/MainViewController.kt" \
+  && grep -q 'val floor = { floorOf(trust) }' "$K/MainViewController.kt" && grep -q 'AcceptCachedBundle(floor, crash, Keliver.served, hostEngine, expected = { recordedSequence(trust) })' "$K/MainViewController.kt" \
   && grep -q 'manifestSequence(manifest.metadata)' "$K/MainViewController.kt" && grep -q 'sequence?.let(onSequence)' "$K/MainViewController.kt" \
   && ok "W4.2: the rollback floor guards the network load and the cache start, and rises after a load" \
   || bad "W4.2: the rollback floor is not wired"
 # B4: the bridge check runs where the floor's does, and a refused manifest is unloadable.
-grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, goingBackTo = goingBackTo)' \
+grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, expected = expected())' \
   && grep -q 'manifestBridgeProblem(metadata\[BRIDGES_METADATA_KEY\], bridges)' "$K/BundleIndex.kt" \
   && grep -q '"bridge refused:" in reason' "$K/MainViewController.kt" \
   && grep -q 'manifestBridgeProblem(manifestBridges(json), bridges())' "$K/BundleIndex.kt" \
@@ -258,7 +258,7 @@ grep -q '  public var bridges: List<KeliverBridgeBinding> = emptyList()' "$V" \
   && grep -A8 '    if (started) return' "$V" | grepq -q 'served = servedBridgesOf(bridges.map { it.declared })' \
   && [ "$(grep -c 'HostFacts(' "$V")" = "$(grep -cE 'HostFacts\(.*, (Keliver\.)?served[,)]' "$V")" ] \
   && [ "$(grep -c 'ManifestPinningHttpClient(' "$V")" = "$(grep -c 'ManifestPinningHttpClient(.*) { served }' "$V")" ] \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$V")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, (Keliver\.)?served, hostEngine(, goingBackTo = back\.sequence)?\)' "$V")" ] \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$V")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, (Keliver\.)?served, hostEngine, expected = \{ (recordedSequence\(trust\)|back\.sequence) \}\)' "$V")" ] \
   && ! grep -q 'ServedBridges' "$V" "$K/BundleIndex.kt" \
   && grep -q 'val bridges = Keliver.startedBridges' "$V" \
   && grep -A8 'override suspend fun bindServices' "$V" | grepq -q 'bindAppBridges(bridges, bridgeBinds, Keliver::bridgeDebugLog, { load?.isCancelled == true })' \
@@ -540,7 +540,7 @@ grep -q 'HostFacts(installId(), hostVersion(), floor(), Keliver.served, setAside
 grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$K/BundleIndex.kt" \
   && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$K/BundleIndex.kt")" = 2 ] \
-  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, goingBackTo = goingBackTo)' \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, expected = expected())' \
   && grep -q 'manifestComposeProblem(metadata\[COMPOSE_METADATA_KEY\], compose, legacy)' "$K/BundleIndex.kt" \
   && grep -q '"compose refused" in d -> "compose-missing"' "$K/BundleIndex.kt" \
   && grep -q '"compose refused:" in reason' "$K/MainViewController.kt" \
@@ -551,7 +551,7 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewC
   && [ "$(grep -c 'HostFacts(' "$K/MainViewController.kt")" = "$(grep -c 'engine = hostEngine)' "$K/MainViewController.kt")" ] \
   && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience)' "$K/MainViewController.kt" \
   && ! grep -q 'AcceptCachedBundle(floor, crash, [A-Za-z.]*served)' "$K/MainViewController.kt" \
-  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, goingBackTo = goingBackTo)' \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, expected = expected())' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'engineProblem(manifestEngine(' "$K/BundleIndex.kt")" = 3 ] \
   && grep -q '"engine refused:" in reason' "$K/MainViewController.kt" \
@@ -584,8 +584,10 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && grep -q 'report = setAsideNow != null)' "$V" \
   && grep -q 'CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD)' "$V" && grep -q 'return defaults.synchronize()' "$V" \
   && grep -q '^internal const val CRASH_THRESHOLD: Int = 2$' "$K/HostConfig.kt" && grep -q '^internal const val CRASH_WINDOW_MILLIS: Long = 10_000L$' "$K/HostConfig.kt" \
-  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash, goingBackTo)' "$K/BundleIndex.kt" \
-  && [ "$(grep -c 'AcceptCachedBundle(floor, .*, goingBackTo = back.sequence)' "$K/MainViewController.kt")" = 2 ] \
+  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash, expected)' "$K/BundleIndex.kt" \
+  && [ "$(grep -c 'AcceptCachedBundle(floor, .*, expected = { back.sequence })' "$K/MainViewController.kt")" = 2 ] \
+  && grep -q '^  if (freshness is AcceptCachedBundle) serveRecorded(trust, pinning, manifestUrl, crash)$' "$K/MainViewController.kt" \
+  && grep -A1 'pinning.pinFallback(fallback)$' "$K/MainViewController.kt" | grepq -q 'serveRecorded(trust, pinning, fallback, crash)' \
   && grep -q 'report(CRASH_ROLLBACK_OUTCOME, step.sequence, "", detail)' "$V" \
   && grep -q 'if (kotlin.native.Platform.isDebugBinary) log("!!!!!!!! CRASH ROLLBACK !!!!!!!!")' "$V" \
   && [ "$(grep -c '    syncCrashWindow()$' "$V")" -ge 2 ] && grep -q 'delay(CRASH_WINDOW_MILLIS.milliseconds)' "$V" \

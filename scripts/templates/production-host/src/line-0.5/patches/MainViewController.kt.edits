@@ -495,8 +495,9 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
             parts.pinning.loadDone()
             Keliver.updateKept()
             if (text != null && release != null) {
-              recordLastGood(trust, url, parts.pinning.servedSha256(url), release)
+              // First, so that a process that dies between the two never starts it with no manifest kept.
               crash.loaded(release.sequence, url, text) // kept to go back to, once it proves healthy
+              recordLastGood(trust, url, parts.pinning.servedSha256(url), release)
             }
             log("start policy: the newer release $url has loaded; it shows at the next start, or when a check for updates applies it")
             named.drop()
@@ -530,10 +531,6 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
 @@@FIND
 private fun raiseFloor(trust: ProductionTrust.Verified, sequence: Long) {
 @@@WITH
-/** The sequence of the last good release, as its record has it; null: none recorded. */
-private fun recordedSequence(trust: ProductionTrust.Verified): Long? =
-  NSUserDefaults.standardUserDefaults.let { if (it.objectForKey(lastGoodSequenceKey(trust)) != null) it.integerForKey(lastGoodSequenceKey(trust)) else null }
-
 /** Records [release], loaded from [url] with the manifest bytes [sha256] names, as the last good one: what the next start has stored. */
 private fun recordLastGood(trust: ProductionTrust.Verified, url: String, sha256: String?, release: LoadedRelease) {
   val defaults = NSUserDefaults.standardUserDefaults
@@ -1226,7 +1223,7 @@ KeliverBridgeScope(zipline, bridgeContext(era), Keliver::bridgeDebugLog)
   val restart = { ran: Boolean ->
     val storedSequence = recordedSequence(trust)
     val (checkedChannel, newestSeen) = recordedLookup(cacheName(trust))
-    // Zipline's cache gives the stored release, whatever the URL. When that one may have been withdrawn, the release that ran comes
+    // Zipline's cache gives the release it stored last, whatever the URL; it runs only when it is the recorded one or ran here. When that one may have been withdrawn, the release that ran comes
     // from the manifest crash rollback keeps of it, or else from the server; if that fails, the stored one, as at any start whose
     // lookup fails.
     val keptOne = keptForEngine(crash.kept(), hostEngine, hostAudience) { log(it) }
@@ -1240,7 +1237,7 @@ KeliverBridgeScope(zipline, bridgeContext(era), Keliver::bridgeDebugLog)
     Keliver.running(
       createApp(
         trust, url, null, // held to what it was held to
-        lookup, if (again) DefaultFreshnessCheckerNotFresh else if (ran) AcceptCachedBundle(floor, crash, served, hostEngine) else freshnessSwitch.current,
+        lookup, if (again) DefaultFreshnessCheckerNotFresh else if (ran) AcceptCachedBundle(floor, crash, served, hostEngine, expected = { recordedSequence(trust) }) else freshnessSwitch.current,
         apiBase, fallback = if (again) NSUserDefaults.standardUserDefaults.stringForKey(lastGoodKey(trust)) else if (ran || fellBack) null else fallback, kept = fromKept, parts = shared,
         loadInNewApp = loadInNewApp ?: updatesInNewApp(trust, lookup, apiBase, shared),
       ),

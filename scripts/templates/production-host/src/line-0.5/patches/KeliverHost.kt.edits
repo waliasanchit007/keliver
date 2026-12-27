@@ -399,8 +399,9 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
               http.loadDone()
               pending = null
               if (text != null && release != null) {
-                recordLastGood(prefs, cacheName, url, http.servedSha256(url), release)
+                // First, so that a process that dies between the two never starts it with no manifest kept.
                 crash.loaded(release.sequence, url, text) // kept to go back to, once it proves healthy
+                recordLastGood(prefs, cacheName, url, http.servedSha256(url), release)
               }
               Log.i(TAG, "start policy: the newer release $url has loaded; it shows at the next start, or when a check for updates applies it")
               named.drop()
@@ -1067,7 +1068,7 @@ import kotlinx.coroutines.sync.withLock
     val restart = { ran: Boolean ->
       val storedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName))
       val named = if (prefs.stringOrNull(checkedChannelKey(cacheName)) == config.channel) prefs.longOrNull(newestSeenKey(cacheName)) else null
-      // Zipline's cache gives the stored release, whatever the URL. When that one may have been withdrawn, the release that ran comes
+      // Zipline's cache gives the release it stored last, whatever the URL; it runs only when it is the recorded one or ran here. When that one may have been withdrawn, the release that ran comes
       // from the manifest crash rollback keeps of it, or else from the server; if that fails, the stored one, as at any start whose
       // lookup fails.
       val keptOne = keptForEngine(crash.kept(), hostEngine, audience) { Log.w(TAG, it) }
@@ -1082,7 +1083,7 @@ import kotlinx.coroutines.sync.withLock
       fromKept?.let(ziplineHttp::pinLocal)
       startTreehouse(
         prefs, factory, cacheName, floorNames, okhttp, ziplineHttp, apiBase, url,
-        if (again) DefaultFreshnessCheckerNotFresh else if (ran) AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience) else freshnessSwitch.current,
+        if (again) DefaultFreshnessCheckerNotFresh else if (ran) AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, expected = prefs.recordedSequence(cacheName)) else freshnessSwitch.current,
         lookup, fallback = if (again) prefs.stringOrNull(lastGoodKey(cacheName)) else if (ran || fellBack) null else fallback,
         loadInNewApp = loadInNewApp ?: updatesInNewApp(prefs, factory, cacheName, floorNames, okhttp, ziplineHttp, apiBase, lookup),
       )

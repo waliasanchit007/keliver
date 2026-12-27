@@ -216,3 +216,8 @@ Changes since:
 - All four, deliberately (third review of the same change). When crash rollback goes back to the kept release, no other sequence is taken
   from Zipline's cache: `BundleIndex.kt` (`cachedBundleProblem`), asked by `KeliverHost.kt` and `MainViewController.kt`. `CrashRollback.kt` has
   `kept()`, which only the 0.5 line calls. Test: `CrashRollbackTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (fourth review of the same change). From Zipline's cache runs only a release that has run here or the one the host
+  recorded as its last good one; when the cache hands over another, the recorded one starts from the manifest crash rollback keeps of it, else
+  from the server. `BundleIndex.kt` (`cachedBundleProblem`, `keptAsStored`, `serveStored`), used by `KeliverHost.kt` and
+  `MainViewController.kt`. A 0.4 host meets it when an update was downloaded and did not run. Test: `BundleIndexTest.kt` in `portal-relay`.
+  Rewritten with `--write-manifests`.
