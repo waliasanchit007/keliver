@@ -5122,7 +5122,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
         navigationIcon = { RevealNavigationIcon { this@ComposeUiGenMediumTopAppBar1.navigationIcon.RenderPlace(null, window = false) } },
         actions = { this@ComposeUiGenMediumTopAppBar1.actions.RenderPlace(this, window = false) },
         collapsedHeight = collapsedHeight,
-        expandedHeight = expandedHeight.notBelowCollapsed(collapsedHeight),
+        expandedHeight = expandedHeight.notBelowCollapsed(collapsedHeight, TopAppBarDefaults.MediumAppBarExpandedHeight, TopAppBarDefaults.MediumAppBarCollapsedHeight),
         windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
@@ -5168,7 +5168,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
         navigationIcon = { RevealNavigationIcon { this@ComposeUiGenLargeTopAppBar1.navigationIcon.RenderPlace(null, window = false) } },
         actions = { this@ComposeUiGenLargeTopAppBar1.actions.RenderPlace(this, window = false) },
         collapsedHeight = collapsedHeight,
-        expandedHeight = expandedHeight.notBelowCollapsed(collapsedHeight),
+        expandedHeight = expandedHeight.notBelowCollapsed(collapsedHeight, TopAppBarDefaults.LargeAppBarExpandedHeight, TopAppBarDefaults.LargeAppBarCollapsedHeight),
         windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
@@ -5635,7 +5635,7 @@ internal class ComposeUiGenHorizontalCenteredHeroCarousel1 : GenHorizontalCenter
       if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalCenteredHeroCarousel1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(
         state = state,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalCenteredHeroCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalCenteredHeroCarousel1).roomForItems(contentPadding),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalCenteredHeroCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalCenteredHeroCarousel1).roomForItems(contentPadding, maxItemWidth),
         maxItemWidth = maxItemWidth.asLargestCarouselItem(),
         itemSpacing = itemSpacing.asCarouselSpacing(maxItemWidth),
         userScrollEnabled = userScrollEnabled,

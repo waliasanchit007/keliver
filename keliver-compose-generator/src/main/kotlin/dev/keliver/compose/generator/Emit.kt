@@ -1926,16 +1926,23 @@ class Emitter(
     }
     d.name.endsWith("TabRow") && n == "minTabWidth" -> "asTabWidth" to ""
     d.name.endsWith("TabRow") && n == "edgePadding" -> "asTabRowEdge" to if (called("minTabWidth")) "minTabWidth" else "90.dp"
-    d.name.endsWith("TopAppBar") && n == "expandedHeight" && called("collapsedHeight") -> "notBelowCollapsed" to "collapsedHeight"
+    d.name.endsWith("TopAppBar") && n == "expandedHeight" && called("collapsedHeight") -> {
+      // Compose takes an unspecified height as the bar's default, and only then compares the two.
+      fun default(name: String) = d.params.first { it.name == name }.defaultText
+      "notBelowCollapsed" to "collapsedHeight, ${default("expandedHeight")}, ${default("collapsedHeight")}"
+    }
     d.name.endsWith("SegmentedButtonRow") && n == "space" -> "asSegmentedSpace" to ""
     else -> null
   }
 
-  /** `.roomForItems(contentPadding)` after a carousel's modifier: Compose cannot lay one out whose padding leaves no room for an item. */
+  /**
+   * `.roomForItems(contentPadding)` after the modifier of every carousel that takes one: Compose cannot lay one out whose padding leaves
+   * no room for an item, nor a hero carousel whose `maxItemWidth` leaves none.
+   */
   private fun carouselRoom(w: Plan.Generated, imports: MutableSet<String>): String {
     if (config.group == "gatea" || w.decl.pkg != "androidx.compose.material3.carousel" || w.called.none { it.param.name == "contentPadding" }) return ""
     imports += "dev.keliver.compose.core.composeui.roomForItems"
-    return ".roomForItems(contentPadding)"
+    return if (w.called.any { it.param.name == "maxItemWidth" }) ".roomForItems(contentPadding, maxItemWidth)" else ".roomForItems(contentPadding)"
   }
 
   /**

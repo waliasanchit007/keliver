@@ -21,10 +21,14 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import dev.keliver.RedwoodCodegenApi
 
 /*
  * The numbers of a layout that are not a size: counts, fractions, and the lengths a widget of Compose's adds up, divides by or takes
@@ -36,8 +40,7 @@ import dev.keliver.RedwoodCodegenApi
 private const val MAX_LEAST_LINES = 1_000
 
 /** A text's `minLines`, not over its [maxLines] (Compose refuses that). */
-@RedwoodCodegenApi
-public fun limitedMinLines(minLines: Int, maxLines: Int): Int {
+internal fun limitedMinLines(minLines: Int, maxLines: Int): Int {
   val kept = minLines.coerceIn(1, maxLines)
   if (kept <= MAX_LEAST_LINES) return kept
   reportMismatchOnce("a text of at least more than $MAX_LEAST_LINES lines; it is given the room of $MAX_LEAST_LINES")
@@ -64,7 +67,7 @@ private fun Dp.within(least: Float, most: Float, what: String): Dp {
   return Dp(value.coerceIn(least, most))
 }
 
-/** The spacing of a `Row` or a `Column`, which adds it up over its children. */
+/** The spacing of every `Arrangement.spacedBy`: a `Row` or a `Column` adds it up over its children. The lazy lists and grids take the same one. */
 internal fun Dp.asSpacing(): Dp = within(-1_000f, 1_000f, "a spacing of more than 1000 dp is limited to that")
 
 /** A segmented row's `space` is how far its buttons overlap; below zero, the gap between them, of which the buttons must be left some room. */
@@ -78,24 +81,32 @@ internal fun Dp.asTabRowEdge(minTabWidth: Dp): Dp {
   return within(-tab / 2, Float.POSITIVE_INFINITY, "a tab row's edgePadding takes away more than a tab; it is limited to that")
 }
 
-/** An app bar's `expandedHeight`, which Compose refuses below the collapsed one. */
-internal fun Dp.notBelowCollapsed(collapsed: Dp): Dp {
-  if (!(value < collapsed.value)) return this
+/**
+ * An app bar's `expandedHeight`, which Compose refuses below the collapsed one. An unspecified height is the bar's default ([expanded],
+ * [collapsedByDefault]) before Compose compares them, and so it is here.
+ */
+internal fun Dp.notBelowCollapsed(collapsed: Dp, expanded: Dp, collapsedByDefault: Dp): Dp {
+  val least = if (collapsed.value.isNaN()) collapsedByDefault else collapsed
+  val asked = if (value.isNaN()) expanded else this
+  if (asked.value >= least.value) return this
   reportMismatchOnce("an app bar's expandedHeight is less than its collapsedHeight; it is as high as that")
-  return collapsed
+  return least
 }
 
-/** A carousel has an item for every one of these widths, so there must be one. */
+/**
+ * The width of the items of a browse or an uncontained carousel. Compose lays out a width of 0 (a screen that measures first has it for
+ * one frame) with an item or a few, but runs out of memory at a part of a dp.
+ */
 internal fun Dp.asCarouselItem(): Dp {
-  if (value >= 1f) return this
-  reportMismatchOnce("a carousel's item width below 1 dp; it is 1 dp")
-  return Dp(1f)
+  if (value >= 1f || value == 0f) return this
+  reportMismatchOnce("a carousel's item width below 1 dp; it is 0")
+  return Dp(0f)
 }
 
-/** As [asCarouselItem], for a width that may be left to Compose. */
-internal fun Dp.asLargestCarouselItem(): Dp = if (value.isNaN()) this else asCarouselItem()
+/** A hero carousel's `maxItemWidth`. Below 1 dp it shows nothing ([roomForItems]), and Compose must not work with it. */
+internal fun Dp.asLargestCarouselItem(): Dp = if (value < 1f) Dp(1f) else this
 
-/** A carousel's spacing may let its items overlap, by up to half of one. */
+/** A carousel's spacing may let its items overlap, by up to half of one; by 20 dp where the width of an item is left to Compose. */
 internal fun Dp.asCarouselSpacing(item: Dp): Dp =
   within(-(if (item.value.isNaN()) 40f else item.value.coerceAtLeast(1f)) / 2, Float.POSITIVE_INFINITY, "a carousel's items overlap by more than half; they overlap by half")
 
@@ -114,17 +125,43 @@ internal fun Dp.asMostSmallItem(least: Dp): Dp {
 }
 
 /**
- * Compose cannot lay out a carousel whose content padding, before or after, is as wide as the carousel: it takes its room and shows
- * nothing. Known only when it is measured.
+ * Every carousel's, all of which take a content padding. Compose cannot lay one out whose padding, before or after, is as wide as the
+ * carousel, which is known only when it is measured, nor a hero carousel whose `maxItemWidth` ([largestItem]) is less than 1 dp: it
+ * takes the room it is given and shows nothing. Equal for equal values, so a new composition alone measures nothing again.
  */
-internal fun Modifier.roomForItems(padding: PaddingValues): Modifier = layout { measurable, given ->
-  val widest = maxOf(padding.calculateStartPadding(layoutDirection).roundToPx(), padding.calculateEndPadding(layoutDirection).roundToPx())
-  if (widest > 0 && widest >= given.maxWidth) {
-    reportMismatchOnce("a carousel's contentPadding is as wide as the carousel, so it has no room for an item; nothing is shown")
-    layout(given.minWidth, given.minHeight) {}
-  } else {
-    val placeable = measurable.measure(given)
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+internal fun Modifier.roomForItems(padding: PaddingValues, largestItem: Dp = Dp.Unspecified): Modifier = this then RoomForItems(padding, largestItem)
+
+private data class RoomForItems(private val padding: PaddingValues, private val largestItem: Dp) : ModifierNodeElement<RoomForItemsNode>() {
+  override fun create() = RoomForItemsNode(padding, largestItem)
+
+  override fun update(node: RoomForItemsNode) {
+    node.padding = padding
+    node.largestItem = largestItem
+  }
+}
+
+private class RoomForItemsNode(var padding: PaddingValues, var largestItem: Dp) :
+  Modifier.Node(),
+  LayoutModifierNode {
+  override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+    val widest = maxOf(padding.calculateStartPadding(layoutDirection).roundToPx(), padding.calculateEndPadding(layoutDirection).roundToPx())
+    val padded = widest > 0 && widest >= constraints.maxWidth
+    val noItem = largestItem.value < 1f
+    if (!padded && !noItem) {
+      val placeable = measurable.measure(constraints)
+      return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+    // A carousel of no width shows nothing in Compose either.
+    if (constraints.maxWidth > 0) {
+      reportMismatchOnce(
+        if (noItem) {
+          "a hero carousel's maxItemWidth is below 1 dp; nothing is shown"
+        } else {
+          "a carousel's contentPadding is as wide as the carousel, so it has no room for an item; nothing is shown"
+        },
+      )
+    }
+    return layout(if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth, constraints.minHeight) {}
   }
 }
 

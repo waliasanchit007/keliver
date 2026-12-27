@@ -33,6 +33,7 @@ import androidx.compose.ui.text.TextStyle as HostTextStyle
 import androidx.compose.ui.text.font.FontWeight as HostFontWeight
 import androidx.compose.ui.text.input.ImeAction as HostImeAction
 import androidx.compose.ui.text.input.TextFieldValue as HostTextFieldValue
+import androidx.compose.ui.text.style.BaselineShift as HostBaselineShift
 import androidx.compose.ui.text.style.TextAlign as HostTextAlign
 import androidx.compose.ui.unit.dp as hostDp
 import androidx.compose.ui.unit.sp as hostSp
@@ -96,6 +97,14 @@ class CallRecordsTest {
     )
     // No selection sent is Compose's default (TextRange.Zero), the host's to evaluate.
     assertEquals(HostTextFieldValue("x"), host("""{"call":647,"args":{"text":"x"}}"""))
+  }
+
+  /** A text's baseline shift in a recorded drawing has the limit it has in a widget's text; any other is the one Compose makes. */
+  @Test fun aBaselineShiftIsLimited() {
+    fun shift(v: String): Any = GeneratedReplay.replay(Json.parseToJsonElement("""{"call":657,"args":{"multiplier":$v}}"""))
+    assertEquals(HostBaselineShift(10f), shift("1e30"))
+    assertEquals(HostBaselineShift(-10f), shift("-1e30"))
+    for (v in listOf(-10f, -0.5f, 0f, 0.5f, 10f)) assertEquals(HostBaselineShift(v), shift("$v"))
   }
 
   @Test fun roundedCornerShape() {

@@ -241,6 +241,7 @@ class HugeSizesTest {
     Triple("a style's text scale", fractions) { v -> Text("a b c", style = TextStyle(textGeometricTransform = TextGeometricTransform(v, 0f))) },
     Triple("a style's text skew", fractions) { v -> Text("a b c", style = TextStyle(textGeometricTransform = TextGeometricTransform(1f, v))) },
     Triple("a style's baseline shift", fractions) { v -> Text(buildAnnotatedString { withStyle(SpanStyle(baselineShift = BaselineShift(v))) { append("a") } }) },
+    Triple("a text's baseline shift", fractions) { v -> Text("a b c", style = TextStyle(baselineShift = BaselineShift(v))) },
     Triple("minLines", counts) { v -> Text("a", minLines = v.toInt()) },
     Triple("minLines of large text", counts) { v -> Text("a", fontSize = 60.sp, minLines = v.toInt()) },
     Triple("maxLines", counts) { v -> Text("a", maxLines = v.toInt()) },
@@ -614,7 +615,7 @@ class HugeSizesTest {
       for (v in listOf(-32f, -8f, 0f, 1f, 200f)) assertEquals(NativeDp(v), NativeDp(v).asSegmentedSpace())
       for (v in listOf(-45f, 0f, 52f, 400f)) assertEquals(NativeDp(v), NativeDp(v).asTabRowEdge(90.nativeDp))
       for (v in listOf(-20f, 0f, 8f)) assertEquals(NativeDp(v), NativeDp(v).asCarouselSpacing(NativeDp.Unspecified))
-      for (v in listOf(1f, 186f, 1_000f)) assertEquals(NativeDp(v), NativeDp(v).asCarouselItem())
+      for (v in listOf(0f, 1f, 186f, 1_000f)) assertEquals(NativeDp(v), NativeDp(v).asCarouselItem())
       for (v in listOf(0f, 0.3f, 1f, 1.5f, 10f)) assertEquals(v, v.asParentFraction())
       for (v in listOf(-0.5f, 0.5f, 10f)) assertEquals(v, v.asBaselineShift())
       assertEquals(1_000, limitedMinLines(1_000, Int.MAX_VALUE))
@@ -675,19 +676,20 @@ class HugeSizesTest {
       host.close()
     }
   }
+}
 
-  private fun quietly(sink: (String) -> Unit = {}, block: () -> Unit) {
-    val before = GeneratedMismatches.sink
-    GeneratedMismatches.sink = sink
+/** Runs [block] with the host's reports going to [sink], each new one once. */
+internal fun quietly(sink: (String) -> Unit = {}, block: () -> Unit) {
+  val before = GeneratedMismatches.sink
+  GeneratedMismatches.sink = sink
+  GeneratedMismatches.reset()
+  dev.keliver.compose.wire.WireMismatches.reset()
+  connectWireMismatches()
+  try {
+    block()
+  } finally {
+    GeneratedMismatches.sink = before
     GeneratedMismatches.reset()
     dev.keliver.compose.wire.WireMismatches.reset()
-    connectWireMismatches()
-    try {
-      block()
-    } finally {
-      GeneratedMismatches.sink = before
-      GeneratedMismatches.reset()
-      dev.keliver.compose.wire.WireMismatches.reset()
-    }
   }
 }

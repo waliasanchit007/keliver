@@ -51,6 +51,13 @@ public fun limitedLength(length: Dp): Dp {
   return Dp(kept)
 }
 
+/** A recorded text's baseline shift, in heights of its font, as core's `asBaselineShift` limits a text's own. NaN is `BaselineShift.Unspecified`. */
+internal fun limitedBaselineShift(multiplier: Float): Float {
+  if (multiplier.isNaN() || multiplier in -10f..10f) return multiplier
+  WireMismatches.report("a baseline shift of more than 10 times the text's size is limited to that")
+  return multiplier.coerceIn(-10f, 10f)
+}
+
 /** A text size, line height or spacing. One that is not finite throws where text is measured: unspecified. */
 @KeliverGeneratedApi
 public fun limitedTextUnit(value: Float, isSp: Boolean): TextUnit {
