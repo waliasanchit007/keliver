@@ -1005,8 +1005,8 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   [ -n "$PHL" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { why ->$' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^      request.queryPairs().forEach' "${KF%/*}/OkHttpHostHttp.kt" && grep -q '^ *request.responseOf($' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
-    && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, if (held)' "$KH" \
-    && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, if (gateDatabase) SqlHostStorage(sql) else hostStorage)' "$KH" \
+    && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, EraHostHttp(if (held)' "$KH" \
+    && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, SqlHostStorage(sql))' "$KH" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
     && grep -q "implementation 'dev.keliver:keliver-storage:$v'" "$HF" \
     && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] && [ -f "$KT/OwnStorageRefusedTest.kt" ] \
@@ -1026,6 +1026,14 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'mayShowStoredEarly(' "$KH" && grep -q 'if (gateDatabase) GatedHostSqlDriver(sqlHost, fence.calls) else sqlHost' "$KH" \
     && ok "early start: an app on $v shows its stored release after 3 s, with the tests of it, and a release that has not shown reaches no database; the 0.4 line has neither" \
     || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt, their use or their tests, for an app on $v"
+  # wipeGuestData(), for a sign-out: every call of a guest goes through its era, and the database can be deleted while the host runs.
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
+    && [ -f "$KT/GuestWipeTest.kt" ] && grep -q '^  suspend fun wipeGuestData(): Boolean = ' "$KH" \
+    && grep -q '^        val sql = EraSqlDriver(' "$KH" && grep -q '^          val ours = EraDispatcher(Dispatchers.Main, era)$' "$KH" \
+    && grep -q '^internal fun deleteGuestDatabase(' "${KF%/*}/AndroidSqlHost.kt" \
+    && ! grep -rq 'wipeGuestData' "$H/src/main/kotlin" && [ ! -e "$H/src/main/kotlin/com/example/demo/host/GuestWipe.kt" ] \
+    && ok "sign-out: the host of an app on $v has wipeGuestData(), with the tests of it; the 0.4 line does not" \
+    || bad "sign-out: GuestWipe.kt, its use in KeliverHost.kt or AndroidSqlHost.kt, or its test, for an app on $v"
   # The app's stricter connection to the bundle server: everything from it goes over that one client, a guest's own requests do not.
   sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/BundleHttpRules.kt" | cmp -s - "${KF%/*}/BundleHttpRules.kt" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/android/KeliverBundleHttp.kt" | cmp -s - "${KF%/*}/KeliverBundleHttp.kt" \

@@ -23,6 +23,7 @@ internal const val SHOW_STORED_AFTER_MILLIS = 3_000L
 @@@WITH
     detail == SHOWN_EARLY_LOOKUP -> "slow-lookup"
     detail == SHOWN_EARLY_DOWNLOAD -> "slow-download"
+    detail == GUEST_WIPED -> "wiped"
     outcome == "refused" -> "config"
 @@@END
 

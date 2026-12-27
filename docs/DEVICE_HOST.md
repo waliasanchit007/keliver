@@ -390,7 +390,7 @@ still loading. The lookup and the download go on, with their own limits (10 s an
   network-first`. A start that is `network-first` only because a newer release was seen before does show the
   stored one after 3 s: it still asks for the newer one first.
 - **The report says which it was:** `loaded` from `cache` with the reason `slow-lookup` (no answer yet) or
-  `slow-download` (the newer release had not loaded). Any other `loaded` has no reason.
+  `slow-download` (the newer release had not loaded). An ordinary start's `loaded` has no reason.
 - **With nothing stored**, nothing changes.
 
 The rules are in `EarlyStart.kt` (the same file in both hosts), with tests on a fake clock in
@@ -683,7 +683,8 @@ that opens (on Android also by a screen that comes back to the front).
   not answer in time, or needed more than its memory limit, while it ran or
   while it loaded; "A guest that does not answer", below), `slow-lookup` and `slow-download` (for `loaded`, the
   0.5 line: the stored release showed because the server was slow; "Start policy", above), `pin-mismatch` (the 0.5 line: the
-  bundle server has none of the keys your app pins; "Hardening the connection to the bundle server", below), `previous-good`, `newer-bundle` or `app-view` (for
+  bundle server has none of the keys your app pins; "Hardening the connection to the bundle server", below), `wiped` (for `loaded`, the 0.5 line: the guest started again after
+  `wipeGuestData()`; "Sign-out: wiping the guest's data", below), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. The relay stores a reason it does not know,
   as a newer host's, as `other`, and refuses an outcome it does not know. A
@@ -2012,7 +2013,7 @@ again. A value (and a key) is at most **1 MiB** of UTF-8 (`HOST_STORAGE_MAX_VALU
 what must not be readable on the device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
 
 **`session(id)` does not separate it.** The guest's database and its storage belong to the install, not to a person: when A signs out and B
-signs in, B's guest reads what A's wrote. Have the guest delete it at sign-out (`for (key in storage.keys("")) storage.set(key, null)` on the
+signs in, B's guest reads what A's wrote. Call `wipeGuestData()` at sign-out ("Sign-out: wiping the guest's data", below), have the guest delete it (`for (key in storage.keys("")) storage.set(key, null)` on the
 `HostStorage` it took, and its own tables), or begin every key with the person's id.
 
 **An app that bound its own storage.** A 0.4 host bound none, so an app could bind a `HostStorage` of its own (on `DataStore`, on
@@ -2040,6 +2041,43 @@ copyOldStorage(zipline.take("AppStorage"), zipline.take(HOST_STORAGE_SERVICE))
 The mark is written last, so a copy that was interrupted goes on at the next start; a value over 1 MiB fails it with the message above. Keep
 the old service in the app for as long as people may update from a version that wrote to it, and take the copy out of the guest before you
 remove it from the app.
+
+### Sign-out: wiping the guest's data
+
+The 0.5 line's hosts, standalone and embedded. `wipeGuestData()` leaves nothing of the person who signs out in the guest or in its files, and
+starts the guest again on its first screen:
+
+```kotlin
+// Android: from a coroutine that outlives the screen
+keliver.session(null)
+val gone = keliver.wipeGuestData()
+```
+
+```swift
+// iOS
+Keliver.shared.session(id: nil)
+let gone = try await Keliver.shared.wipeGuestData()
+```
+
+| | |
+|---|---|
+| **Deleted** | the guest's database with its journals, and `HostStorage`, which is a table in it; the saved first pictures; the images it loaded; prefetched responses nobody took; the memory of the running guest and of every screen it keeps. What Android saved with an activity is not deleted there (the system holds it), but no guest gets it any more |
+| **Kept** | the bundle on this phone, the rollback floor, crash rollback's record, the install id, the start policy's records. An update that was still loading is dropped, and the next check finds it again |
+| **Yours to clear** | your tokens; your cookies and HTTP cache (also of the `httpClient` you gave the host); what your own bridges stored; your Coil loader's cache, when you set `shareAppImageLoader`; web views |
+
+- **Nothing crosses over.** From the moment the wipe begins, no request, database statement or bridge call of the old guest goes out, and
+  one that is under way is cancelled or gets no answer. The new guest's calls wait until the old data is gone. A request the server has
+  already received is the server's: end the session there too. A bridge function that is running on your side goes on to its next
+  suspension point and is cancelled there.
+- **Call it at any time**, from any thread: while a bundle loads, during an update, twice in a row, with no screen on show, before the first start.
+  It finishes even when the caller is cancelled. When the app is ended in the middle, the next start deletes the rest first.
+- **`true`** when all of it is gone. **`false`** when a file could not be deleted; the log says so. Call it again. A database that is still there
+  is given to no guest: a load deletes it first, or fails.
+- The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The release that ran starts again,
+  from the phone; a newer one that waits for the next start still waits for it.
+- With more than one `KeliverHost` in a process (Android), call it on each, one after the other: they share one database, and each ends
+  only its own guest.
+- `session(id)` says who the person is; it deletes only the saved pictures and prefetched responses of others. Call both.
 
 ## 3. Your own production iOS host
 

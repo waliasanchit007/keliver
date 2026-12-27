@@ -963,8 +963,8 @@ MV="${KF%/*}/MainViewController.kt"
 [ -n "$PH" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { refused(it) }$' "${KF%/*}/IosHttp.kt" \
   && grep -q '^    val answer = sendForAnswer(session, call, maxBodyBytes, counter)$' "${KF%/*}/IosHttp.kt" && grep -q '^    return request.responseOf($' "${KF%/*}/IosHttp.kt" \
   && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
-  && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)' "$MV" \
-  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, storage)' "$MV" \
+  && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, EraHostHttp(http, era))' "$MV" \
+  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, SqlHostStorage(guestSql))' "$MV" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverHostHttpAnswer.kt" | cmp -s - "${KF%/*}/KeliverHostHttpAnswer.kt" \
   && grep -q "implementation 'dev.keliver:keliver-storage:0.5.0'" "$HF" \
@@ -983,6 +983,14 @@ done
   && [ "$(grep -c '^      *gateDatabase = ' "$MV")" = 2 ] && grep -q 'if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql' "$MV" \
   && ok "early start: an app on 0.5.0 shows its stored release after 3 s in its iOS host, and a release that has not shown reaches no database; the 0.4 line has neither" \
   || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt or their use in the iOS host of an app on 0.5.0"
+# wipeGuestData(), for a sign-out, as in the Android host.
+[ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/GuestWipeIosTest.kt" ] && grep -q '^  public suspend fun wipeGuestData(): Boolean = ' "$MV" \
+  && grep -q '^      val guestSql = EraSqlDriver(sql, era)$' "$MV" && grep -q '^    val ours = EraDispatcher(Dispatchers.Main, era)$' "$MV" \
+  && grep -q '^internal fun deleteGuestDatabase(' "${KF%/*}/IosSqlHost.kt" \
+  && ! grep -rq 'wipeGuestData' "$H/src/iosMain" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/GuestWipe.kt" ] \
+  && ok "sign-out: the iOS host of an app on 0.5.0 has wipeGuestData(), with a test of it; the 0.4 line does not" \
+  || bad "sign-out: GuestWipe.kt, its use in MainViewController.kt or IosSqlHost.kt, or its test, in the iOS host of an app on 0.5.0"
 # The app's stricter connection to the bundle server, as in the Android host: the lookup, the manifests, the modules and live updates.
 bundlehttp=0
 for f in kotlin/BundleHttpRules.kt ios/KeliverBundleHttp.kt ios/CertificateKey.kt; do

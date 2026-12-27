@@ -1,0 +1,38 @@
+The 0.5 line's edits to IosSqlHost.kt: the guest's database can be closed and deleted while the host runs (wipeGuestData(), GuestWipe.kt).
+See scripts/keliver-line-edits.py; each FIND text occurs exactly once in ios-host/src/iosMain/kotlin/IosSqlHost.kt, or the scaffolder refuses.
+
+@@@FIND
+import keliver.sqlite3.sqlite3_changes
+@@@WITH
+import keliver.sqlite3.sqlite3_changes
+import keliver.sqlite3.sqlite3_close
+@@@END
+
+@@@FIND
+/** What a move does to the disk, a call for each step: the tests stop it after each, and fill the disk. */
+@@@WITH
+/**
+ * Deletes the guest's database with its journals, in both places it can be ([guestDatabasePath]: an earlier version of the app may have
+ * left one in the other). False when a file is still there.
+ */
+internal fun deleteGuestDatabase(directory: String = applicationSupport(), fileName: String = "portal-app.db"): Boolean =
+  listOf("$directory/$NOT_BACKED_UP/$fileName", "$directory/$fileName")
+    .flatMap { database -> listOf(database) + SIDECARS.map { database + it } }
+    .map { path ->
+      NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+      !NSFileManager.defaultManager.fileExistsAtPath(path)
+    }.all { it }
+
+/** What a move does to the disk, a call for each step: the tests stop it after each, and fill the disk. */
+@@@END
+
+@@@FIND
+  private fun run(sql: String, args: List<String?>): SqlRows = memScoped {
+@@@WITH
+  /** Nothing may use it afterwards. */
+  internal fun closeDatabase() {
+    sqlite3_close(db)
+  }
+
+  private fun run(sql: String, args: List<String?>): SqlRows = memScoped {
+@@@END

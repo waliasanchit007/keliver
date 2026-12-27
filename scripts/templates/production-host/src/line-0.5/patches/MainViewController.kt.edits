@@ -164,8 +164,7 @@ import coil3.PlatformContext
 @@@FIND
   val sql = IosSqlHost()
 @@@WITH
-  val sql = IosSqlHost()
-  val storage = SqlHostStorage(sql) // guests' key-value storage, in the same database
+  val sql = Keliver.guestSql // guests' key-value storage is in the same database (SqlHostStorage.kt)
 @@@END
 
 The guest is told of the HTTP service exactly when bindServices binds it, below.
@@ -181,14 +180,16 @@ The guest is told of the HTTP service exactly when bindServices binds it, below.
 @@@FIND
       zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
 @@@WITH
-      zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
-      zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, storage)
+      Keliver.guestSql.ready() // a database that cannot be opened fails the load
+      val guestSql = EraSqlDriver(sql, era)
+      zipline.bind<HostSqlDriver>("HostSqlDriver", guestSql)
+      zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, SqlHostStorage(guestSql))
 @@@END
 
 @@@FIND
       if (http != null) zipline.bind<HostHttpProvider>("HostHttp", http)
 @@@WITH
-      if (http != null) zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)
+      if (http != null) zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, EraHostHttp(http, era))
 @@@END
 
 @@@FIND
@@ -746,7 +747,6 @@ ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(access = Keliver.bundleA
   val sql = shared.sql
 @@@WITH
   val sql = if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql
-  val storage = if (gateDatabase) SqlHostStorage(sql) else shared.storage
 @@@END
 
 @@@FIND
@@ -847,4 +847,373 @@ import kotlinx.coroutines.CoroutineScope
       KeliverCachedFrames.loadFailed() // NF5 A5: a cached first frame goes
       onUncaught(count { crash.failed(sequence, CrashKind.EXCEPTION) })
     }
+@@@END
+
+wipeGuestData() (GuestWipe.kt), as on Android: each app's guest belongs to the time between two wipes, the host can end the one it shows and
+start it again, and what the guests stored is deleted in between.
+
+@@@FIND
+import dev.keliver.treehouse.Loading
+import dev.keliver.treehouse.MemoryStateStore
+@@@WITH
+import dev.keliver.treehouse.Loading
+@@@END
+
+@@@FIND
+import kotlinx.coroutines.channels.Channel
+@@@WITH
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+@@@END
+
+@@@FIND
+import kotlinx.coroutines.launch
+@@@WITH
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+@@@END
+
+@@@FIND
+  public class Running internal constructor(internal val app: TreehouseApp<PortalPresenter>) : KeliverHostState
+@@@WITH
+  public class Running internal constructor(
+    internal val app: TreehouseApp<PortalPresenter>,
+    /** How many guests [Keliver.wipeGuestData] had ended before this one: a screen draws nothing of theirs while this one loads. */
+    internal val wipes: Int = 0,
+  ) : KeliverHostState
+@@@END
+
+@@@FIND
+  val fence: LoadFence,
+) {
+  /** The first load failed, and nothing runs: the next update check loads again. */
+@@@WITH
+  val fence: LoadFence,
+  /** Which wipes [app]'s guest was started between. */
+  val seat: GuestSeat,
+  /** Loads [app]'s release in a new app, the host's from now on: the one that ran ([ran]), or the one that was still loading. */
+  val restart: (ran: Boolean) -> Unit,
+) {
+  /** The first load failed, and nothing runs: the next update check loads again. */
+@@@END
+
+@@@FIND
+    KeliverCachedFrames.beginStart()
+    KeliverTiming.mark("start") // Debug and Benchmark builds only (M0): the host starts its lookup
+@@@WITH
+    finishWipe()
+    KeliverCachedFrames.beginStart()
+    KeliverTiming.mark("start") // Debug and Benchmark builds only (M0): the host starts its lookup
+@@@END
+
+@@@FIND
+          setState(KeliverHostState.Running(s.app))
+          s.then()
+@@@WITH
+          running(s.app)
+          s.then()
+@@@END
+
+@@@FIND
+    setState(KeliverHostState.Running(session.app))
+@@@WITH
+    running(session.app)
+@@@END
+
+@@@FIND
+    setState(KeliverHostState.Running(s.app))
+    s.reload(
+@@@WITH
+    running(s.app)
+    s.reload(
+@@@END
+
+@@@FIND
+        var front by remember { mutableStateOf(s.app) }
+@@@WITH
+        var front by remember(s.wipes) { mutableStateOf(s.app) }
+@@@END
+
+@@@FIND
+  /** Called on the main thread when a code load succeeded; [url] is null for a load from the cache. */
+@@@WITH
+  /** The guests' database, one for the process; their key-value storage is in it too (SqlHostStorage.kt). [wipeGuestData] deletes it. */
+  internal val guestSql by lazy {
+    WipeableSqlHost(
+      unfinished = NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_UNFINISHED"),
+      open = { IosSqlHost() },
+      close = IosSqlHost::closeDatabase,
+      delete = {
+        deleteGuestDatabase() && NSUserDefaults.standardUserDefaults.run {
+          removeObjectForKey("keliver.$GUEST_WIPE_UNFINISHED")
+          synchronize()
+        }
+      },
+    )
+  }
+
+  /** What a guest hands to the next code of the same start (an update in place). */
+  internal val guestStates = GuestStates()
+
+  /** What the guests started since the last wipe call the host in ([GuestEra]). Replaced on the main thread. */
+  @Volatile internal var guestEra = GuestEra(begun = true)
+    private set
+
+  /** One wipe at a time. */
+  private val wiping = Mutex()
+
+  /** How many guests a wipe ended ([KeliverHostState.Running.wipes]). Main thread. */
+  private var wipesHere = 0
+
+  /** Screens show [app] now. Main thread. */
+  internal fun running(app: TreehouseApp<PortalPresenter>) {
+    setState(KeliverHostState.Running(app, wipesHere))
+  }
+
+  /**
+   * For a sign-out: ends the guest that runs, deletes everything guests stored on this phone (their database and key-value storage,
+   * the saved first pictures, the images they loaded, prefetched responses, what screens kept in memory), then starts the guest again
+   * on its first screen, from the release that ran. The bundle on this phone, the rollback floor and crash rollback's record stay. No
+   * request, database statement or bridge call of the old guest reaches the new one, or the server after this began.
+   *
+   * What your app keeps is yours to clear: its tokens, its cookies and HTTP cache, what your bridges store, and with
+   * [shareAppImageLoader] your Coil loader's cache. Tell [session] who is signed in now as well.
+   *
+   * True when it is all gone; false when a file could not be deleted (the log says so): call it again. A database that is still there
+   * is given to no guest: each load and start deletes it first, or fails. From any thread, at any time, twice in a row too; it goes on
+   * when the caller is cancelled. Swift: `let gone = try await Keliver.shared.wipeGuestData()`. docs/DEVICE_HOST.md, "Sign-out: wiping the guest's data".
+   */
+  public suspend fun wipeGuestData(): Boolean = appScope.async { wiping.withLock { wipe() } }.await()
+
+  private suspend fun wipe(): Boolean {
+    // Before anything is deleted, so that a process that ends here goes on with it at its next start, and shows nothing saved before.
+    val marked = NSUserDefaults.standardUserDefaults.run {
+      setInteger(integerForKey("keliver.$GUEST_WIPES") + 1, forKey = "keliver.$GUEST_WIPES")
+      setBool(true, forKey = "keliver.$GUEST_WIPE_UNFINISHED")
+      synchronize()
+    }
+    if (!marked) log("wipeGuestData(): the wipe could not be recorded; it goes on")
+    // From here on nothing of an older guest reaches the host, or gets an answer.
+    val old = guestEra
+    val era = GuestEra(begun = false)
+    guestEra = era
+    old.end()
+    processHttp.discard("wipeGuestData()")
+    // An update that was loading is found again by the next check.
+    updateInNewApp?.drop()
+    updateInNewApp = null
+    waitingUpdate = null
+    pending = null
+    val startAgain = endGuest()
+    val framesGone = wipeFrames()
+    val filesGone = withContext(Dispatchers.Default) { clearImages() and runCatching { guestSql.wipe() }.getOrDefault(false) }
+    guestStates.clear()
+    era.begin()
+    lastLookup = TimeSource.Monotonic.markNow() - 30.seconds // a return to the app looks for updates again
+    if (startAgain != null) startAgain() else if (started) KeliverCachedFrames.beginStart()
+    val gone = framesGone && filesGone
+    log("wipeGuestData(): " + if (gone) "what the guest stored is deleted" else "a file of the guest could not be deleted: call it again (a database that is still there is given to no guest)")
+    return gone
+  }
+
+  /**
+   * Ends the guest the host shows; what this returns starts it again. Null when there is none to end: nothing was started, its load
+   * failed, or it has yet to begin and holds nothing. Main thread, in [wiping].
+   */
+  private fun endGuest(): (() -> Unit)? {
+    val s = session ?: return null
+    val ran = loaded
+    if (s.notLoaded || !(ran || s.seat.stale)) return null
+    if (crashWindow?.isActive == true) crash?.windowClosed(codeSequence) // it was ended, it did not fail
+    resetCrashWindow(null)
+    s.fence.drop()
+    s.pinning.loadDone()
+    session = null
+    pending = null
+    current = null
+    loaded = false
+    crashed.value = null
+    shownEarly = GUEST_WIPED // the report's reason for the load to come
+    wipesHere++
+    setState(KeliverHostState.Loading)
+    s.app.close()
+    return {
+      KeliverCachedFrames.beginStart()
+      s.restart(ran)
+    }
+  }
+
+  /** The app that shows now began to load before a wipe: what it read may be the old session's, so it starts again. Main thread. */
+  internal fun startStaleAgain() {
+    appScope.launch { wiping.withLock { if (session?.seat?.stale == true) endGuest()?.invoke() } }
+  }
+
+  private fun wipeFrames(): Boolean {
+    sessionLock.lock()
+    try {
+      return KeliverCachedFrames.wipe(frameStore)
+    } finally {
+      sessionLock.unlock()
+    }
+  }
+
+  /** The guests' images in the host's own loader; an app's shared one ([shareAppImageLoader]) is the app's to clear. */
+  private fun clearImages(): Boolean = runCatching {
+    imageLoader?.run {
+      memoryCache?.clear()
+      diskCache?.clear()
+    }
+  }.onFailure { log("wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
+
+  /** At every start: goes on with a wipe the last process did not finish. The database is deleted before anything opens it ([guestSql]). */
+  private fun finishWipe() {
+    KeliverCachedFrames.wipes = { NSUserDefaults.standardUserDefaults.integerForKey("keliver.$GUEST_WIPES").toInt() }
+    if (wiping.isLocked || !NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_UNFINISHED")) return
+    log("wipeGuestData() did not finish before this app ended: it goes on now")
+    wipeFrames()
+    appScope.launch(Dispatchers.Default) { clearImages() }
+  }
+
+  /** Called on the main thread when a code load succeeded; [url] is null for a load from the cache. */
+@@@END
+
+@@@FIND
+    // After a start from the cache, Zipline takes no further manifest into that app: an update (on
+    // resume, live, checkForUpdate) loads in a new app, swapped in once it has loaded; when it
+    // fails, the running one stays (checkForUpdate).
+    val loadInNewApp = { url: String, sha256: String? ->
+      var update: AppLoad? = null
+      createApp(
+        trust, url, sha256, lookup, DefaultFreshnessCheckerNotFresh, apiBase, fallback = null, parts = parts,
+        held = { update = it; Keliver.updateInNewApp = it },
+        besideALiveApp = true,
+        onKept = { loaded ->
+          val u = checkNotNull(update)
+          if (Keliver.updateInNewApp === u) Keliver.updateInNewApp = null
+          if (loaded) {
+            Keliver.swapIn(u)
+          } else {
+            u.settle() // the update's failure, as checkForUpdate reports one
+            u.drop()
+          }
+        },
+      )
+      Unit
+    }
+@@@WITH
+    val loadInNewApp = updatesInNewApp(trust, lookup, apiBase, parts)
+@@@END
+
+@@@FIND
+    stateStore = MemoryStateStore(),
+@@@WITH
+    stateStore = Keliver.guestStates,
+@@@END
+
+@@@FIND
+private fun createApp(
+@@@WITH
+/**
+ * After a start from the cache, Zipline takes no further manifest into that app: an update (on
+ * resume, live, checkForUpdate) loads in a new app, swapped in once it has loaded; when it
+ * fails, the running one stays (checkForUpdate).
+ */
+private fun updatesInNewApp(trust: ProductionTrust.Verified, lookup: LookupContext, apiBase: String?, parts: AppParts): (String, String?) -> Unit = { url, sha256 ->
+  var update: AppLoad? = null
+  createApp(
+    trust, url, sha256, lookup, DefaultFreshnessCheckerNotFresh, apiBase, fallback = null, parts = parts,
+    held = { update = it; Keliver.updateInNewApp = it },
+    besideALiveApp = true,
+    onKept = { loaded ->
+      val u = checkNotNull(update)
+      if (Keliver.updateInNewApp === u) Keliver.updateInNewApp = null
+      if (loaded) {
+        Keliver.swapIn(u)
+      } else {
+        u.settle() // the update's failure, as checkForUpdate reports one
+        u.drop()
+      }
+    },
+  )
+}
+
+private fun createApp(
+@@@END
+
+@@@FIND
+  val hold = StartHold(held != null, onKept)
+@@@WITH
+  val hold = StartHold(held != null, onKept)
+  val seat = GuestSeat()
+  var ranUrl = manifestUrl // the release whose code loaded last (main thread)
+@@@END
+
+@@@FIND
+  val bridgeContext = if (held != null) GatedDispatcher(Dispatchers.Main, fence.calls) else Dispatchers.Main
+@@@WITH
+  val bridgeContext = { era: GuestEra ->
+    val ours = EraDispatcher(Dispatchers.Main, era)
+    if (held != null) GatedDispatcher(ours, fence.calls) else ours
+  }
+@@@END
+
+@@@FIND
+      // B5: the app's own bridges first, each checked to bind exactly its declared name; then
+@@@WITH
+      val era = seat.take { Keliver.guestEra } // its calls out, below, all end with the next wipeGuestData() (GuestWipe.kt)
+      // B5: the app's own bridges first, each checked to bind exactly its declared name; then
+@@@END
+
+@@@FIND
+KeliverBridgeScope(zipline, bridgeContext, Keliver::bridgeDebugLog)
+@@@WITH
+KeliverBridgeScope(zipline, bridgeContext(era), Keliver::bridgeDebugLog)
+@@@END
+
+@@@FIND
+          if (fence.live) hold.onOutcome(loaded = true) { Keliver.codeLoaded(sequence, url) }
+@@@WITH
+          if (fence.live) {
+            hold.onOutcome(loaded = true) {
+              ranUrl = url ?: flow.value
+              Keliver.codeLoaded(sequence, url)
+            }
+          }
+@@@END
+
+@@@FIND
+  val thisSession = Session(
+@@@WITH
+  // wipeGuestData(): the release that ran, from Zipline's cache; one that had not loaded yet, as this load asked for it.
+  val restart = { ran: Boolean ->
+    val url = if (ran) ranUrl else flow.value
+    Keliver.running(
+      createApp(
+        trust, url, null, // held to what it was held to
+        lookup, if (ran) AcceptCachedBundle(floor, crash, served, hostEngine) else freshnessSwitch.current,
+        apiBase, fallback = if (ran || fellBack) null else fallback, parts = shared,
+        loadInNewApp = loadInNewApp ?: updatesInNewApp(trust, lookup, apiBase, shared),
+      ),
+    )
+  }
+  val thisSession = Session(
+@@@END
+
+@@@FIND
+loadInNewApp = loadInNewApp, fence = fence,
+@@@WITH
+loadInNewApp = loadInNewApp, fence = fence,
+    seat = seat, restart = restart,
+@@@END
+
+@@@FIND
+        Keliver.show(thisSession)
+        fence.goLive()
+        hold.release()
+@@@WITH
+        Keliver.show(thisSession)
+        fence.goLive()
+        hold.release()
+        if (seat.stale) Keliver.startStaleAgain()
 @@@END

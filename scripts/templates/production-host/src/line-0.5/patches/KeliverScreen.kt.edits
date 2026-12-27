@@ -22,6 +22,14 @@ See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/ko
         }
 @@@END
 
+After a sign-out's wipe (KeliverHost.wipeGuestData) the old guest's picture does not stay up while the new one loads.
+
+@@@FIND
+            var front by remember { mutableStateOf(s.app) }
+@@@WITH
+            var front by remember(s.wipes) { mutableStateOf(s.app) }
+@@@END
+
 @@@FIND
               // Drawn in this order: the new app (when there is one) beneath, the front one on top.
               for (app in listOfNotNull(back, front)) {

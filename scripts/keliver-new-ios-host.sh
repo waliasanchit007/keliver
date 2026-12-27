@@ -513,8 +513,8 @@ if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
   subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/SqlHostStorage.kt"
 fi
 # A start that does not wait for a slow server, the database gate of a release that has not shown yet, and the rules of an app's
-# own bundle connection settings. The 0.4 line has none of them.
-for f in EarlyStart.kt GatedHostSqlDriver.kt BundleHttpRules.kt; do
+# own bundle connection settings, and the wipe of what the guest stored. The 0.4 line has none of them.
+for f in EarlyStart.kt GatedHostSqlDriver.kt BundleHttpRules.kt GuestWipe.kt; do
   if [ -f "$LINE_SRC/$f" ]; then subst "$LINE_SRC/$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$f"; fi
 done
 # MS4-14b: the 0.5 line's iOS platform file (its Material 3 theme has no dynamic colour here). The 0.4 line has no ios/
