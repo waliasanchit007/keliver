@@ -89,7 +89,7 @@ public object DrawStyleCodec {
     return when (val kind = a[0].jsonPrimitive.content) {
       "f" -> Fill
       "s" -> Stroke(a[1].jsonPrimitive.float, a[2].jsonPrimitive.float, StrokeCap(a[3].jsonPrimitive.int), StrokeJoin(a[4].jsonPrimitive.int))
-      else -> unknownForm("a draw style of kind '${kind.take(8)}'", Fill)
+      else -> unknownForm("a draw style of kind", kind, Fill)
     }
   }
 }

@@ -81,7 +81,7 @@ public object TextFieldLineLimitsCodec : JsonCodec<TextFieldLineLimits>("dev.kel
     return when (val kind = a[0].jsonPrimitive.content) {
       "single" -> TextFieldLineLimits.SingleLine
       "multi" -> TextFieldLineLimits.MultiLine(a[1].jsonPrimitive.int, a[2].jsonPrimitive.int)
-      else -> unknownForm("a TextFieldLineLimits kind '${kind.take(16)}'", TextFieldLineLimits.Default)
+      else -> unknownForm("a TextFieldLineLimits kind", kind, TextFieldLineLimits.Default)
     }
   }
 }

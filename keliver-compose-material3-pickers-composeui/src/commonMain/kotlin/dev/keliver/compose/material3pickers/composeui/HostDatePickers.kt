@@ -95,17 +95,17 @@ internal fun rememberHostDateRangePickerState(wire: RemoteObjectWire, init: () -
 /** The factory's arguments as the guest first sent them; as in Compose, they count when the state is made. */
 private class HostDateArguments(private val init: JsonObject) {
   private val sentYears: IntRange? = init["yearRange"]?.let { json ->
-    RemoteValues.intRange(json)?.takeIf { !it.isEmpty() && it.first in YEARS && it.last in YEARS } ?: unreadable("yearRange", json)
+    RemoteValues.intRange(json)?.takeIf { !it.isEmpty() && it.first in YEARS && it.last in YEARS } ?: unreadable("yearRange")
   }
 
   /** Whether the guest sent a range of years this host cannot use: it may have refused any year, so none is selectable. */
   val yearsUnreadable: Boolean = sentYears == null && init["yearRange"] != null
   val years: IntRange = sentYears ?: DatePickerDefaults.YearRange
 
-  val displayMode: DisplayMode = when (val mode = (init["initialDisplayMode"] as? JsonPrimitive)?.content) {
+  val displayMode: DisplayMode = when ((init["initialDisplayMode"] as? JsonPrimitive)?.content) {
     null, "Picker" -> DisplayMode.Picker
     "Input" -> DisplayMode.Input
-    else -> unreadable("initialDisplayMode", JsonPrimitive(mode)) ?: DisplayMode.Picker
+    else -> unreadable("initialDisplayMode") ?: DisplayMode.Picker
   }
 
   /** The month to show; null is today's, which Compose finds itself. A range without today opens on its nearest month. */
@@ -124,17 +124,18 @@ private class HostDateArguments(private val init: JsonObject) {
     if (json == null || json is JsonNull) return null
     val millis = (json as? JsonPrimitive)?.longOrNull
     // Before the calendar's arithmetic, so a number of any size is only compared.
-    return millis?.takeIf { it in MILLIS && CivilDate.of(it).year in years } ?: unreadable(name, json)
+    return millis?.takeIf { it in MILLIS && CivilDate.of(it).year in years } ?: unreadable(name)
   }
 
   /** The date argument [name] as the end of a range from [start]: Compose refuses an end without a start, and one before it. */
   fun endAfter(start: Long?, name: String): Long? {
     val end = date(name) ?: return null
-    return end.takeIf { start != null && start <= it } ?: unreadable(name, JsonPrimitive(end))
+    return end.takeIf { start != null && start <= it } ?: unreadable(name)
   }
 
-  private fun <T> unreadable(name: String, json: JsonElement): T? {
-    WireMismatches.report("a date picker's $name '${json.toString().take(40)}' cannot be used by this host; it is left out")
+  private fun <T> unreadable(name: String): T? {
+    // Without the value: a date the user gave.
+    WireMismatches.report("a date picker's $name cannot be used by this host; it is left out")
     return null
   }
 

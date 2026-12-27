@@ -113,6 +113,9 @@ import dev.keliver.compose.ui.unit.TextUnitType as K_TextUnitType
 import dev.keliver.compose.ui.window.DialogProperties as K_DialogProperties
 import dev.keliver.compose.ui.window.PopupProperties as K_PopupProperties
 import dev.keliver.compose.wire.DefaultsValue
+import dev.keliver.compose.wire.SaidOnce
+import dev.keliver.compose.wire.wireCode
+import dev.keliver.compose.wire.wireName
 import dev.keliver.widget.Widget
 
 /*
@@ -195,7 +198,7 @@ public fun K_Color.toCompose(): Color {
 private fun resolveColor(name: String, up: Int): Color {
   if (name == "LocalContentColor") return contentColorAt(up)
   if (!name.startsWith("colorScheme.")) {
-    return (if (up == 0) defaultsColor(name) else atPlace(up, "the colour $name") { defaultsColor(name) }) ?: unknownName("colour $name", Color.Unspecified)
+    return (if (up == 0) defaultsColor(name) else atPlace(up, "the colour", name) { defaultsColor(name) }) ?: unknownName("colour ${wireName(name)}", Color.Unspecified)
   }
   val s = hostColorScheme() // the host's own, inside a guest's theme scope too (ThemeScope.kt)
   return when (name.removePrefix("colorScheme.")) {
@@ -248,7 +251,7 @@ private fun resolveColor(name: String, up: Int): Color {
     "onTertiaryFixed" -> s.onTertiaryFixed
     "onTertiaryFixedVariant" -> s.onTertiaryFixedVariant
     // Not reached from the wire: ColorCodec reports a name ColorRefs does not have.
-    else -> unknownName("colour $name", Color.Unspecified)
+    else -> unknownName("colour ${wireName(name)}", Color.Unspecified)
   }
 }
 
@@ -270,7 +273,7 @@ public fun K_Shape.toCompose(): Shape = when (this) {
   // A reference is a CornerBasedShape too (MS4-14d), so it comes first: its own corners are the guest's READ of the theme, not a shape to build.
   is K_ShapeReference -> if (!name.startsWith("shapes.")) {
     // A generated `*Defaults` shape (`ButtonDefaults.shape`).
-    (if (up == 0) defaultsShape(name) else atPlace(up, "the shape $name") { defaultsShape(name) }) ?: unknownName("shape $name", RectangleShape)
+    (if (up == 0) defaultsShape(name) else atPlace(up, "the shape", name) { defaultsShape(name) }) ?: unknownName("shape ${wireName(name)}", RectangleShape)
   } else {
     hostShapes().let { s ->
       when (name.removePrefix("shapes.")) {
@@ -279,7 +282,7 @@ public fun K_Shape.toCompose(): Shape = when (this) {
         "medium" -> s.medium
         "large" -> s.large
         "extraLarge" -> s.extraLarge
-        else -> unknownName("shape $name", RectangleShape)
+        else -> unknownName("shape ${wireName(name)}", RectangleShape)
       }
     }
   }
@@ -312,7 +315,7 @@ public fun K_TextStyle.toCompose(): TextStyle {
         "labelLarge" -> t.labelLarge
         "labelMedium" -> t.labelMedium
         "labelSmall" -> t.labelSmall
-        else -> unknownName("text style $r", TextStyle.Default)
+        else -> unknownName("text style ${wireName(r)}", TextStyle.Default)
       }
     }
   }
@@ -352,7 +355,7 @@ public fun K_TextAlign.toCompose(): TextAlign = when (this) {
   K_TextAlign.Start -> TextAlign.Start
   K_TextAlign.End -> TextAlign.End
   K_TextAlign.Unspecified -> TextAlign.Unspecified
-  else -> unknownName("text alignment $value", TextAlign.Unspecified)
+  else -> unknownName("text alignment ${wireCode(value)}", TextAlign.Unspecified)
 }
 
 @RedwoodCodegenApi
@@ -362,7 +365,7 @@ public fun K_TextOverflow.toCompose(): TextOverflow = when (this) {
   K_TextOverflow.StartEllipsis -> TextOverflow.StartEllipsis
   K_TextOverflow.MiddleEllipsis -> TextOverflow.MiddleEllipsis
   K_TextOverflow.Clip -> TextOverflow.Clip
-  else -> unknownName("text overflow $value", TextOverflow.Clip)
+  else -> unknownName("text overflow ${wireCode(value)}", TextOverflow.Clip)
 }
 
 /** A name or number inside a value that this host does not know: reported once, and [instead] is drawn. */
@@ -401,7 +404,7 @@ public fun K_Arrangement.Horizontal.toCompose(): Arrangement.Horizontal = when (
     s.bias?.let { Arrangement.spacedBy(space, BiasAlignment.Horizontal(it)) } ?: Arrangement.spacedBy(space)
   }
   "start" -> Arrangement.Start
-  else -> unknownName("horizontal arrangement $code", Arrangement.Start)
+  else -> unknownName("horizontal arrangement ${wireName(code)}", Arrangement.Start)
 }
 
 @RedwoodCodegenApi
@@ -416,7 +419,7 @@ public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code
     s.bias?.let { Arrangement.spacedBy(space, BiasAlignment.Vertical(it)) } ?: Arrangement.spacedBy(space)
   }
   "top" -> Arrangement.Top
-  else -> unknownName("vertical arrangement $code", Arrangement.Top)
+  else -> unknownName("vertical arrangement ${wireName(code)}", Arrangement.Top)
 }
 
 @Composable
@@ -440,7 +443,7 @@ public fun K_ContentScale.toCompose(): ContentScale = when (name) {
   "None" -> ContentScale.None
   "FillBounds" -> ContentScale.FillBounds
   "Fit" -> ContentScale.Fit
-  else -> unknownName("content scale $name", ContentScale.Fit)
+  else -> unknownName("content scale ${wireName(name)}", ContentScale.Fit)
 }
 
 @RedwoodCodegenApi
@@ -466,20 +469,20 @@ private val MIN_CELL = Dp(1f)
 
 private fun limitedCells(count: Int): Int {
   if (count in 1..MAX_CELLS) return count
-  GeneratedMismatches.report("a grid of $count cells to a line; a line has 1 to $MAX_CELLS, and the nearest is used", onceAs = "grid cells")
+  reportMismatchOnce("a grid whose cells to a line are not 1 to $MAX_CELLS; the nearest is used")
   return count.coerceIn(1, MAX_CELLS)
 }
 
 private fun limitedCell(size: Dp): Dp {
   if (size.value >= MIN_CELL.value) return size
-  GeneratedMismatches.report("a grid with cells of $size; $MIN_CELL is used, the smallest a grid can have", onceAs = "grid cell size")
+  reportMismatchOnce("a grid with cells of less than $MIN_CELL; that is used, the smallest a grid can have")
   return MIN_CELL
 }
 
 /** A page of no size leaves room for one more, so Compose would compose every page of the pager. */
 private fun limitedPage(size: Dp): Dp {
   if (size.value >= MIN_CELL.value) return size
-  GeneratedMismatches.report("a pager with pages of $size; $MIN_CELL is used, the smallest a page can have", onceAs = "pager page size")
+  reportMismatchOnce("a pager with pages of less than $MIN_CELL; that is used, the smallest a page can have")
   return MIN_CELL
 }
 
@@ -490,7 +493,7 @@ private const val MAX_STEPS = 100_000
 @RedwoodCodegenApi
 public fun limitedSteps(steps: Int): Int {
   if (steps in 0..MAX_STEPS) return steps
-  GeneratedMismatches.report("a slider of $steps steps; a slider has 0 to $MAX_STEPS, and the nearest is used", onceAs = "slider steps")
+  reportMismatchOnce("a slider whose steps are not 0 to $MAX_STEPS; the nearest is used")
   return steps.coerceIn(0, MAX_STEPS)
 }
 
@@ -547,7 +550,7 @@ public fun K_FilterQuality.toCompose(): FilterQuality = when (this) {
   K_FilterQuality.Medium -> FilterQuality.Medium
   K_FilterQuality.High -> FilterQuality.High
   K_FilterQuality.Low -> FilterQuality.Low
-  else -> unknownName("filter quality $value", FilterQuality.Low)
+  else -> unknownName("filter quality ${wireCode(value)}", FilterQuality.Low)
 }
 
 /** An int this host does not know is null, so no role is set (never Button); as [dev.keliver.calls.composeui] `roleOfInt`. */
@@ -566,19 +569,18 @@ internal fun K_Role.toCompose(): Role? = when (this) {
 
 /**
  * Where a host reports what a newer guest sent that it does not know (an icon, a `*Defaults` factory)
- * and drew a fallback for instead. Each message is reported once per process.
+ * and drew a fallback for instead. Each message is reported once per process ([SaidOnce]), and it can reach the log of a release app: it
+ * holds no value a screen or a user gave and no error's message, which can quote one; a name from the wire goes through [wireName].
  */
 internal object GeneratedMismatches {
   var sink: (String) -> Unit = { println("keliver-compose: $it") }
-  private val seen = mutableSetOf<String>()
+  private val said = SaidOnce()
 
   /** [onceAs]: what makes a later report the same one, for a message with a part that changes (a place in a list). */
-  fun report(message: String, onceAs: String = message) {
-    if (seen.add(onceAs)) sink(message)
-  }
+  fun report(message: String, onceAs: String = message) = said.tell(onceAs, sink) { message }
 
   /** For tests: forget what was reported. */
-  fun reset() = seen.clear()
+  fun reset() = said.clear()
 }
 
 /**
@@ -608,7 +610,7 @@ internal fun namedIcon(name: String): ImageVector = IconRegistry.resolve(name)
   ?: Icons.Filled.Info.also {
     // An icon that could not be read has been reported by the decoder, with the reason.
     if (name != dev.keliver.compose.ui.graphics.vector.ImageVectorCodec.UNREADABLE) {
-      reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead")
+      reportMismatchOnce("icon ${wireName(name)}: not in this host's icon groups; a placeholder instead")
     }
   }
 
@@ -734,7 +736,7 @@ internal fun K_BlendMode.toCompose(): BlendMode = when (this) {
   K_BlendMode.Color -> BlendMode.Color
   K_BlendMode.Luminosity -> BlendMode.Luminosity
   K_BlendMode.SrcIn -> BlendMode.SrcIn
-  else -> unknownName("blend mode $value", BlendMode.SrcIn)
+  else -> unknownName("blend mode ${wireCode(value)}", BlendMode.SrcIn)
 }
 
 /** The guest passed an explicit `null` where Compose's default is not null (design §5). */

@@ -263,7 +263,7 @@ class SlotStubMessageTest {
       waitForIdle()
       assertEquals(androidx.compose.foundation.layout.PaddingValues(0.dpForTest()), resolved)
       assertEquals(1, reports.size, reports.toString())
-      assertTrue("innerPadding" in reports[0] && "42" in reports[0] && "zero padding" in reports[0], reports[0])
+      assertTrue("innerPadding" in reports[0] && "zero padding" in reports[0], reports[0])
     } finally {
       GeneratedMismatches.sink = oldSink
       GeneratedMismatches.reset()

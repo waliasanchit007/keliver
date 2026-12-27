@@ -143,6 +143,7 @@ class ContentTransformDecodeTest {
   @Test fun textThatIsNotJsonIsReportedAndNothingThrows() {
     decode("not json")
     assertEquals(1, reports.size, "$reports")
+    assertTrue("not json" !in reports.single(), "the report quotes nothing of the text: $reports")
   }
 
   @Test fun anEmptyTextIsNoTransitionAndNoReport() {

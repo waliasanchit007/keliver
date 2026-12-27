@@ -243,7 +243,7 @@ public object ColorSchemeCodec : JsonCodec<ColorScheme>("dev.keliver.compose.Col
     val roles = ColorScheme.Host.roles.toMutableList()
     for ((name, value) in json.jsonObject) {
       val i = ColorRefs.roles.indexOf(name)
-      if (i < 0) unknownForm("the colour role '${name.take(32)}'", Unit) else roles[i] = decodeOrElse("Color ($name)", value, ColorCodec::fromJson) { roles[i] }
+      if (i < 0) unknownForm("the colour role", name, Unit) else roles[i] = decodeOrElse("Color ($name)", value, ColorCodec::fromJson) { roles[i] }
     }
     return ColorScheme(roles)
   }

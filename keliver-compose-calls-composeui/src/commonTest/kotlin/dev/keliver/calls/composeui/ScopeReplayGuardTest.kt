@@ -87,6 +87,17 @@ class ScopeReplayGuardTest {
     assertEquals(1, reports.size)
   }
 
+  /** A report can reach the log of a release app: neither the error's message, which can quote the text, nor a tag that is no number. */
+  @Test fun aReportQuotesNothingOfTheCommand() {
+    val drawn = buildJsonObject { put("c", 7) }
+    ScopeReplayMismatches.guarded("DrawScope", drawn) { decoding { error("cannot read 'drawn text'") } }
+    val odd = buildJsonObject { put("c", "drawn text") }
+    ScopeReplayMismatches.guarded("DrawScope", odd) { decoding { error("cannot read") } }
+    assertEquals(2, reports.size, "$reports")
+    assertEquals(true, "command 7 " in reports[0] && "IllegalStateException" in reports[0], reports[0])
+    assertEquals(true, reports.none { "drawn text" in it }, "$reports")
+  }
+
   @Test fun aCancellationIsRethrownNotSwallowed() {
     assertFailsWith<CancellationException> {
       ScopeReplayMismatches.guarded("DrawScope", command(9)) { throw CancellationException("cancelled") }

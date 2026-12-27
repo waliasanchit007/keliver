@@ -32,6 +32,7 @@ import dev.keliver.compose.ui.graphics.vector.ImageVector as K_ImageVector
 import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
 import dev.keliver.compose.ui.graphics.vector.VectorGroup as K_VectorGroup
 import dev.keliver.compose.ui.graphics.vector.VectorPath as K_VectorPath
+import dev.keliver.compose.ui.graphics.vector.ownIconLabel
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -100,10 +101,7 @@ internal object OwnIcons {
     val icon = try {
       builder.build(key.icon, key.tint)
     } catch (e: RuntimeException) {
-      // As the decoder names it: an icon with no name by its size and the start of its first path.
-      val name = key.icon.name.take(40)
-      val which = if (name.isEmpty()) "with no name (${ImageVectorCodec.toJson(key.icon).toString().take(60)})" else "'$name'"
-      reportMismatchOnce("the app's own icon $which has a path that could not be read; a placeholder instead")
+      reportMismatchOnce("${ownIconLabel(key.icon.name)} has a path that could not be read; a placeholder instead")
       Icons.Filled.Info
     }
     return Built(icon, builder.pathText)

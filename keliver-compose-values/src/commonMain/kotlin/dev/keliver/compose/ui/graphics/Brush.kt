@@ -274,7 +274,7 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
   /** The brush a wire describes (a gradient keeps its description; [parts] reads it). */
   override fun fromJson(json: JsonElement): Brush {
     val kind = json.jsonArray[0].jsonPrimitive.content
-    if (kind !in KINDS) return unknownForm("a brush of kind '${kind.take(8)}'", SolidColor(Color.Transparent))
+    if (kind !in KINDS) return unknownForm("a brush of kind", kind, SolidColor(Color.Transparent))
     val p = parts(json)
     return if (p.kind == "s") SolidColor(p.colors.single()) else Brush.Gradient.of(json)
   }

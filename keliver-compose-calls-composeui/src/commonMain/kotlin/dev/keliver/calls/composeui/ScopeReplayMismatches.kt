@@ -15,7 +15,11 @@
  */
 package dev.keliver.calls.composeui
 
+import dev.keliver.compose.wire.SaidOnce
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /**
  * Where a replay reports a command it does not know (MS4-22, M1): a guest built against a newer `values`
@@ -27,13 +31,13 @@ import kotlinx.serialization.json.JsonElement
 public object ScopeReplayMismatches {
   /** Receives each distinct mismatch's message once. The default prints it. */
   public var sink: (String) -> Unit = { println("keliver-compose: $it") }
-  private val seen = mutableSetOf<String>()
+  private val said = SaidOnce()
 
   /** The commands skipped so far, as `Scope:tag`, for a test. */
-  public val skipped: Set<String> get() = seen.toSet()
+  public val skipped: Set<String> get() = said.about.mapTo(mutableSetOf()) { it.toString() }
 
   public fun reset() {
-    seen.clear()
+    said.clear()
     failed.fill(null)
     failedCount = 0
     failedNext = 0
@@ -87,20 +91,19 @@ public object ScopeReplayMismatches {
     }
     @Suppress("NAME_SHADOWING")
     val e = (e as? DecodeFailure)?.cause ?: e
-    val tag = (command as? kotlinx.serialization.json.JsonObject)?.get("c")?.toString() ?: "?"
-    if (seen.add("$scope:$tag:${e::class.simpleName}")) {
-      sink("a recorded $scope command $tag could not be decoded (${e::class.simpleName}: ${e.message?.take(120)}); left out, the rest is drawn")
+    val tag = ((command as? JsonObject)?.get("c") as? JsonPrimitive)?.intOrNull ?: "?"
+    // Without the error's message, which can quote the recorded text.
+    said.tell("$scope:$tag:${e::class.simpleName}", sink) {
+      "a recorded $scope command $tag could not be decoded (${e::class.simpleName}); left out, the rest is drawn"
     }
   }
 
   /** A value that was drawn as something else: [message], once. */
-  internal fun report(message: String) {
-    if (seen.add(message)) sink(message)
-  }
+  internal fun report(message: String): Unit = said.tell(message, sink) { message }
 
   /** A command [tag] of [scope] that this host does not know: skipped, and reported once. */
-  public fun unknownCommand(scope: String, tag: Int) {
-    if (seen.add("$scope:$tag")) sink("unknown $scope command $tag in a recorded drawing; skipped (the guest is newer than this host)")
+  public fun unknownCommand(scope: String, tag: Int): Unit = said.tell("$scope:$tag", sink) {
+    "unknown $scope command $tag in a recorded drawing; skipped (the guest is newer than this host)"
   }
 }
 
