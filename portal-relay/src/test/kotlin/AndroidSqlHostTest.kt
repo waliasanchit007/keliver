@@ -27,7 +27,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The Android host's executor of the guest's SQL (AndroidSqlHost.kt) over a real SQLite, beside a second
@@ -47,6 +52,53 @@ class AndroidSqlHostTest {
   }
 
   private suspend fun first(sql: String) = host.execute(sql, emptyList()).rows.map { it.values.first() }
+
+  private fun counting(most: Long) = "(WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n LIMIT $most) SELECT i FROM n)"
+
+  @Test fun aResultOverTheLimitEndsWithAnErrorThatSaysToReadInPages(): Unit = runBlocking {
+    val all = "SELECT i FROM ${counting(2_000_000)}"
+    host.execute("CREATE TABLE t(v TEXT)", emptyList())
+    for (call in listOf<suspend () -> Unit>(
+      { host.execute(all, emptyList()) },
+      { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')", emptyList()), SqlStatement(all, emptyList()))) },
+    )) {
+      val refused = assertFailsWith<IllegalArgumentException> { call() }
+      assertTrue("LIMIT and OFFSET" in refused.message!!, refused.message)
+    }
+    // The batch was undone, and the database goes on.
+    assertEquals(listOf<String?>("0"), first("SELECT count(*) FROM t"))
+    assertEquals(20_000, first("SELECT i FROM ${counting(20_000)}").size)
+  }
+
+  /** What closing the app's session does to a call under way (Zipline cancels it), and a wipe on the 0.5 line. */
+  @Test fun aStatementUnderWayEndsWhenItsCallIsCancelled(): Unit = runBlocking {
+    host.execute("CREATE TABLE t(v TEXT)", emptyList())
+    host.execute("INSERT INTO t VALUES (?)", listOf("kept"))
+    // Not endless, so that a host that does not end them fails here and lets the computer go.
+    val long = "(SELECT count(*) FROM ${counting(300_000_000)})"
+    for (sql in listOf("SELECT $long", "UPDATE t SET v = $long")) {
+      val call = CoroutineScope(Dispatchers.Default).launch { host.execute(sql, emptyList()) }
+      delay(300)
+      assertTrue(call.isActive, sql)
+      call.cancel()
+      assertTrue(withTimeoutOrNull(10_000) { call.join() } != null, "it still runs: $sql")
+      assertEquals(listOf<String?>("kept"), first("SELECT v FROM t"))
+    }
+  }
+
+  @Test fun whatAWriteChangedIsCounted(): Unit = runBlocking {
+    suspend fun affected(sql: String, vararg args: String?) = host.execute(sql, args.toList()).rowsAffected
+    assertEquals(0L, affected("CREATE TABLE t(k TEXT PRIMARY KEY, v TEXT)"))
+    assertEquals(1L, affected("INSERT INTO t VALUES (?, ?)", "a", null))
+    assertEquals(0L, affected("INSERT OR IGNORE INTO t VALUES (?, ?)", "a", "again"))
+    assertEquals(1L, affected("INSERT INTO t VALUES (?, ?)", "b", "it's"))
+    assertEquals(listOf<String?>(null, "it's"), first("SELECT v FROM t ORDER BY k"))
+    assertEquals(2L, affected("UPDATE t SET v = ?", "both"))
+    assertEquals(0L, affected("CREATE INDEX i ON t(v)"))
+    assertEquals(1L, affected("DELETE FROM t WHERE k = ?", "a"))
+    val batch = listOf(SqlStatement("INSERT INTO t VALUES (?, ?)", listOf("c", null)), SqlStatement("DELETE FROM t", emptyList()))
+    assertEquals(3L, host.executeBatch(batch).rowsAffected)
+  }
 
   @Test fun theAppsOtherDatabasesAreNotOpened(): Unit = runBlocking {
     val copy = File(root, "copy.db")

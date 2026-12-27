@@ -2040,6 +2040,23 @@ statements. The call fails with a message that begins with `HostSqlDriver refuse
 texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
 The check is `GuestSql.kt`, the same file in both hosts.
 
+**How much, and how long.** The same file holds two limits, which are the host's, not the guest's to change:
+
+| | Limit | Past it |
+|---|---|---|
+| One result (of a call, or of a statement in a batch) | 16 Mi (16,777,216) characters, all rows together; each row and each value counts 16 more. On iOS: bytes of UTF-8 | the statement is ended, the call fails, and a batch is undone |
+| One read (`SELECT`, `VALUES`, `PRAGMA`, `EXPLAIN`) | 30 seconds | the same |
+| One write, or one batch | 2 minutes | the same |
+
+A result is built whole in the app's memory before the guest has any of it, so a query without an end would end the app. 10,000 rows
+of ten columns of 20 characters are about 4 Mi: a screen that meets the limit reads what nobody can look at. The error says what to do: read in
+pages, `… ORDER BY id LIMIT 200 OFFSET 400`. The 30 seconds are there because Android counts all rows of a query before the host gets the
+first. The time a statement waits for the one before it does not count. On iOS one value is at most 64 MiB; Android hands over about 2 MB in one row.
+
+**A statement ends with its guest.** When the app's session closes, the guest is ended (0.5) or `wipeGuestData()` is called (0.5), a read
+that still runs is ended at once. A write or a batch may take 5 more seconds, so what a screen saves as it closes is saved; one that takes longer
+is ended and undone. A guest whose engine could not be closed (it ran out of its memory) is the exception: its statement ends by the limits above.
+
 ### Storage for guests (the 0.5 line's hosts)
 
 The 0.5 line's hosts also bind `HostStorage` (`keliver-storage`), under `HOST_STORAGE_SERVICE` (`"storage"`), and declare
@@ -2105,7 +2122,7 @@ let gone = try await Keliver.shared.wipeGuestData()
 | **Yours to clear** | your tokens; your cookies and HTTP cache (also of the `httpClient` you gave the host); what your own bridges stored; your Coil loader's cache, when you set `shareAppImageLoader`; web views |
 
 - **Nothing crosses over.** From the moment the wipe begins, no request, database statement or bridge call of the old guest goes out, and
-  one that is under way is cancelled or gets no answer. The new guest's calls wait until the old data is gone. A request the server has
+  one that is under way is cancelled or gets no answer (a database write has up to 5 seconds to finish, and the wipe waits for it). The new guest's calls wait until the old data is gone. A request the server has
   already received is the server's: end the session there too. A bridge function that is running on your side goes on to its next
   suspension point and is cancelled there.
 - **Call it at any time**, from any thread: while a bundle loads, during an update, twice in a row, with no screen on show, before the first start.

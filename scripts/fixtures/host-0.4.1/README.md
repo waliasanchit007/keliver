@@ -206,3 +206,6 @@ Changes since:
   (Android) refuses an `intent:` link that names neither data nor a package; a release build's log line for a guest that ended says the
   report's reason word beside the exception's class (`guestFailureForLog` in `BundleIndex.kt`, called by `KeliverHost.kt` and
   `MainViewController.kt`). Rewritten with `--write-manifests`.
+- All four, deliberately (a guest's query cannot take the app's memory or keep the database). In `GuestSql.kt` one result has a limit and
+  a statement can be ended; `AndroidSqlHost.kt` and `IosSqlHost.kt` use both, one statement at a time on Android too, as on iOS. Tests:
+  `GuestSqlTest.kt` (not in the Android library module) and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.

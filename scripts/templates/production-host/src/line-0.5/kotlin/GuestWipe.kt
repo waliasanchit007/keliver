@@ -37,7 +37,7 @@ internal const val GUEST_WIPE_UNFINISHED = "guestWipeUnfinished"
 /**
  * The time between two wipes, for the calls of the guests that start in it. Once it has [ended], a call of theirs never returns: it
  * does not fail, because a guest that is being closed, or was not shown yet, would take that for an error of its own. What was under
- * way is cancelled (a request), or finishes unheard (a statement). [begun] false: the wipe before it is still deleting, and calls wait.
+ * way is cancelled: a request, and a statement (a write has a few seconds to finish, unheard: EndableStatements). [begun] false: the wipe before it is still deleting, and calls wait.
  */
 internal class GuestEra(begun: Boolean) {
   private val begun = CompletableDeferred<Unit>().also { if (begun) it.complete(Unit) }
@@ -128,7 +128,7 @@ internal class EraDispatcher(private val target: CoroutineDispatcher, private va
 
 /**
  * The guests' database, which [wipe] closes and deletes, and the next statement makes again. One statement at a time, so a wipe waits
- * for the one that runs. While files of a wiped database are left ([unfinished]: the process ended during the wipe), nothing opens it:
+ * for the one that runs, which the end of its [GuestEra] has cancelled. While files of a wiped database are left ([unfinished]: the process ended during the wipe), nothing opens it:
  * they are deleted first, or the call fails. [delete]: false when a file is still there.
  */
 internal class WipeableSqlHost<H : HostSqlDriver>(

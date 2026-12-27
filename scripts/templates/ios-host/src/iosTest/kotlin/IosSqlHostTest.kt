@@ -34,7 +34,12 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSISOLatin1StringEncoding
@@ -178,6 +183,49 @@ class IosSqlHostTest {
     assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
     assertEquals(listOf("main"), runBlocking { host.execute("SELECT name FROM pragma_database_list", emptyList()) }.rows.map { it.values.single() })
     assertFalse(files.fileExistsAtPath(copy))
+  }
+
+  private fun counting(most: Long) = "(WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n LIMIT $most) SELECT i FROM n)"
+
+  /** Keliver's AndroidSqlHostTest has the Android host's twin of this and the next. */
+  @Test
+  fun aResultOverTheLimitEndsWithAnErrorThatSaysToReadInPages() {
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.write("kept")
+    val rows = "SELECT i FROM ${counting(2_000_000)}"
+    // One value is over it by itself: refused by its size, before it is copied.
+    val value = "SELECT hex(zeroblob(${10 * 1024 * 1024}))"
+    for (text in listOf(rows, value)) {
+      for (call in listOf<suspend () -> Unit>(
+        { host.execute(text, emptyList()) },
+        { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')"), SqlStatement(text))) },
+      )) {
+        val refused = assertFailsWith<IllegalArgumentException> { runBlocking { call() } }
+        assertTrue("LIMIT and OFFSET" in refused.message!!, refused.message)
+      }
+    }
+    // The batch was undone, and the database goes on.
+    assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
+    assertEquals(20_000, runBlocking { host.execute("SELECT i FROM ${counting(20_000)}", emptyList()) }.rows.size)
+  }
+
+  /** What closing the app's session does to a call under way (Zipline cancels it), and a wipe on the 0.5 line. */
+  @Test
+  fun aStatementUnderWayEndsWhenItsCallIsCancelled() {
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.write("kept")
+    // Not endless, so that a host that does not end them fails here and lets the computer go.
+    val long = "(SELECT count(*) FROM ${counting(300_000_000)})"
+    for (text in listOf("SELECT $long", "UPDATE t SET v = $long")) {
+      runBlocking {
+        val call = CoroutineScope(Dispatchers.Default).launch { host.execute(text, emptyList()) }
+        delay(300)
+        assertTrue(call.isActive, text)
+        call.cancel()
+        assertTrue(withTimeoutOrNull(10_000) { call.join() } != null, "it still runs: $text")
+      }
+      assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
+    }
   }
 
   /**

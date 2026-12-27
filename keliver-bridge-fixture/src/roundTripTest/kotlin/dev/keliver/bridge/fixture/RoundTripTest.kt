@@ -27,11 +27,16 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -79,7 +84,7 @@ class RoundTripTest {
   private fun roundTrip(
     bind: (Zipline, CoroutineContext) -> Unit,
     vararg steps: String,
-    beforeClose: suspend () -> Unit = {},
+    beforeClose: suspend (RoundTripDriver) -> Unit = {},
   ): List<String> {
     val ziplineThread = ziplineDispatcher()
     val main = newSingleThreadContext("main")
@@ -92,7 +97,7 @@ class RoundTripTest {
         val zipline = (result as? LoadResult.Success)?.zipline ?: error("the guest did not load: $result")
         try {
           val driver = zipline.take<RoundTripDriver>(RoundTripDriver.NAME)
-          steps.map { withTimeout(20_000) { driver.run(it) } }.also { beforeClose() }
+          steps.map { withTimeout(20_000) { driver.run(it) } }.also { beforeClose(driver) }
         } finally {
           zipline.close()
         }
@@ -157,6 +162,39 @@ class RoundTripTest {
       answers,
     )
     assertEquals(listOf("hello null"), shared.snapshot())
+  }
+
+  /** What ends a host's work for a guest whose session closes: a bridge call here, a statement of its SQL in the hosts (EndableStatements). */
+  @Test fun closingTheGuestCancelsTheHostsCallUnderWay() {
+    val called = CompletableDeferred<Unit>()
+    val cancelled = CompletableDeferred<Unit>()
+    val impl = object : ShopActions {
+      override suspend fun openRoute(route: String): Boolean {
+        called.complete(Unit)
+        try {
+          awaitCancellation()
+        } finally {
+          cancelled.complete(Unit)
+        }
+      }
+      override suspend fun share(text: String, url: String?) = error("unused")
+      override suspend fun pickAddress(request: AddressRequest): AddressResult = error("unused")
+      override suspend fun findCoupon(code: String): String? = error("unused")
+      override fun track(event: String, properties: Map<String, String>) = Unit
+    }
+    roundTrip(
+      { zipline, main ->
+        ShopActionsBridge.bind(zipline, impl, main)
+        WaitsBridge.bind(zipline, waitForever, main)
+      },
+      beforeClose = { driver ->
+        // A scope of its own: nobody answers this step any more.
+        CoroutineScope(currentCoroutineContext().minusKey(Job)).launch { runCatching { driver.run("openRoute") } }
+        withTimeout(5_000) { called.await() }
+        assertFalse(cancelled.isCompleted)
+      },
+    )
+    runBlocking { withTimeout(5_000) { cancelled.await() } }
   }
 
   @Test fun aFailureOnTheHostReachesTheGuestAsOneLine() {

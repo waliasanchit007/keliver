@@ -3,7 +3,7 @@
  * executor, the twin of the Android host's AndroidSqlHost. The guest owns the
  * schema, queries and migrations (they ship OTA in the bundle); this class
  * never knows what tables exist. It serves that one database: a statement that
- * reaches past it is refused (GuestSql.kt). The database lives in Application Support,
+ * reaches past it is refused, and one that runs too long or returns too much is ended (GuestSql.kt). The database lives in Application Support,
  * so the guest's data survives a restart, in a directory kept out of iCloud and
  * computer backups unless HostConfig.kt's BACKUP_GUEST_DATABASE says otherwise.
  */
@@ -47,6 +47,7 @@ import platform.posix.open as openFile
 import platform.posix.rename as renameFile
 import keliver.sqlite3.SQLITE_DONE
 import keliver.sqlite3.SQLITE_LIMIT_ATTACHED
+import keliver.sqlite3.SQLITE_LIMIT_LENGTH
 import keliver.sqlite3.SQLITE_NULL
 import keliver.sqlite3.SQLITE_OK
 import keliver.sqlite3.SQLITE_ROW
@@ -54,12 +55,14 @@ import cnames.structs.sqlite3
 import keliver.sqlite3.sqlite3_bind_null
 import keliver.sqlite3.sqlite3_bind_text
 import keliver.sqlite3.sqlite3_changes
+import keliver.sqlite3.sqlite3_column_bytes
 import keliver.sqlite3.sqlite3_column_count
 import keliver.sqlite3.sqlite3_column_text
 import keliver.sqlite3.sqlite3_column_type
 import keliver.sqlite3.sqlite3_errmsg
 import keliver.sqlite3.sqlite3_exec
 import keliver.sqlite3.sqlite3_finalize
+import keliver.sqlite3.sqlite3_interrupt
 import keliver.sqlite3.sqlite3_limit
 import keliver.sqlite3.sqlite3_open
 import keliver.sqlite3.sqlite3_prepare_v2
@@ -185,30 +188,39 @@ class IosSqlHost(
 ) : HostSqlDriver {
   // One connection, one statement at a time: calls are serialized here.
   private val lock = Mutex()
+  private val endable = EndableStatements()
   private val db: CPointer<sqlite3> = open(guestDatabasePath(directory, fileName, backUp))
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows =
     withContext(Dispatchers.Default) {
       checkGuestSql(sql)
-      lock.withLock { run(sql, args) }
+      lock.withLock { endable.run(guestSqlReads(sql), ::interrupt) { run(sql, args) } }
     }
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows =
     withContext(Dispatchers.Default) {
       statements.forEach { checkGuestSql(it.sql) } // All of them, before any of them runs.
       lock.withLock {
-        exec("BEGIN")
-        var affected = 0L
+        var begun = false
         try {
-          statements.forEach { affected += run(it.sql, it.args).rowsAffected }
-          exec("COMMIT")
+          endable.run(reads = false, ::interrupt) {
+            exec("BEGIN")
+            begun = true
+            var affected = 0L
+            statements.forEach { affected += run(it.sql, it.args).rowsAffected }
+            exec("COMMIT")
+            SqlRows(rowsAffected = affected)
+          }
         } catch (e: Throwable) {
-          runCatching { exec("ROLLBACK") }
+          // Here nothing interrupts it. A batch that was committed all the same has nothing to undo.
+          if (begun) runCatching { exec("ROLLBACK") }
           throw e
         }
-        SqlRows(rowsAffected = affected)
       }
     }
+
+  /** Ends the statement that runs, from another thread. */
+  private fun interrupt() = sqlite3_interrupt(db)
 
   private fun run(sql: String, args: List<String?>): SqlRows = memScoped {
     val out = alloc<CPointerVar<sqlite3_stmt>>()
@@ -219,15 +231,21 @@ class IosSqlHost(
       args.forEachIndexed { i, a ->
         if (a == null) sqlite3_bind_null(stmt, i + 1) else sqlite3_bind_text(stmt, i + 1, a, -1, SQLITE_TRANSIENT)
       }
+      val size = ResultSize()
       val rows = mutableListOf<SqlRow>()
       while (true) {
         when (sqlite3_step(stmt)) {
-          SQLITE_ROW -> rows += SqlRow(
-            (0 until sqlite3_column_count(stmt)).map { c ->
-              if (sqlite3_column_type(stmt, c) == SQLITE_NULL) null
-              else sqlite3_column_text(stmt, c)?.reinterpret<ByteVar>()?.toKString()
-            },
-          )
+          SQLITE_ROW -> {
+            size.addRow()
+            rows += SqlRow(
+              (0 until sqlite3_column_count(stmt)).map { c ->
+                // The text first, then its length: SQLite's own order for the two.
+                val text = if (sqlite3_column_type(stmt, c) == SQLITE_NULL) null else sqlite3_column_text(stmt, c)
+                size.addValue(if (text == null) 0 else sqlite3_column_bytes(stmt, c))
+                text?.reinterpret<ByteVar>()?.toKString()
+              },
+            )
+          }
           SQLITE_DONE -> break
           else -> error("sqlite: ${message()} in: $sql")
         }
@@ -255,6 +273,8 @@ class IosSqlHost(
       check(sqlite3_open(path, out.ptr) == SQLITE_OK) { "sqlite: could not open $path" }
       // SQLite's own limit, beside checkGuestSql: no other database file on this connection.
       sqlite3_limit(out.value, SQLITE_LIMIT_ATTACHED, 0)
+      // One value is built whole inside SQLite before ResultSize sees it: at most 64 MiB, not SQLite's own billion bytes.
+      sqlite3_limit(out.value, SQLITE_LIMIT_LENGTH, 64 * 1024 * 1024)
       out.value!!
     }
   }
