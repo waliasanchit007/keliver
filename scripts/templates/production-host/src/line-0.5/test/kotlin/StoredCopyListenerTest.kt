@@ -42,6 +42,7 @@ class StoredCopyListenerTest {
     bridgeBinds = BridgeBindRecorder(),
     fence = LoadFence(held = false, post = { it() }),
     reportMismatch = { _, _, _ -> },
+    guestPrints = false,
   )
 
   private val manifest = ZiplineManifest.decodeJson(

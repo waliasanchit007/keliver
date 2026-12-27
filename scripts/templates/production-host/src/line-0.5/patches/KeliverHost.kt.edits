@@ -148,6 +148,11 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
   val guestTurnLimitMillis: Long = 10_000,
   /** How much memory the guest's engine may use before its code fails, in bytes; 0: no limit. */
   val guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
+  /**
+   * Whether a release build writes what the guest prints (`println`, `console.log`) to the device's log, where others may read it.
+   * A debug build always does (docs/DEVICE_HOST.md, "What a guest prints").
+   */
+  val guestLogInRelease: Boolean = false,
 @@@END
 
 @@@FIND
@@ -164,6 +169,7 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
       minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
       guestTurnLimitMillis: Long = 10_000,
       guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
+      guestLogInRelease: Boolean = false,
 @@@END
 
 @@@FIND
@@ -172,6 +178,48 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
       minSequence = minSequence,
       guestTurnLimitMillis = guestTurnLimitMillis,
       guestMemoryLimitBytes = guestMemoryLimitBytes,
+      guestLogInRelease = guestLogInRelease,
+@@@END
+
+What the guest prints: in a debug build's log, dropped in a release build unless the setting keeps it. The listener's base function
+writes to the platform's log in every build.
+
+@@@FIND
+        bridgeBinds = bridgeBinds,
+        fence = fence,
+@@@WITH
+        bridgeBinds = bridgeBinds,
+        guestPrints = BuildConfig.DEBUG || config.guestLogInRelease,
+        fence = fence,
+@@@END
+
+@@@FIND
+  private val reportMismatch: (sequence: Long?, source: String, detail: String) -> Unit,
+) : EventListener.Factory {
+@@@WITH
+  private val reportMismatch: (sequence: Long?, source: String, detail: String) -> Unit,
+  /** Whether what the guest prints goes to the platform's log. */
+  private val guestPrints: Boolean,
+) : EventListener.Factory {
+@@@END
+
+@@@FIND
+crash, bridgeBinds, fence, reportMismatch,
+@@@WITH
+crash, bridgeBinds, fence, reportMismatch, guestPrints,
+@@@END
+
+@@@FIND
+  private val reportMismatch: (sequence: Long?, source: String, detail: String) -> Unit,
+) : KeliverEventListener() {
+@@@WITH
+  private val reportMismatch: (sequence: Long?, source: String, detail: String) -> Unit,
+  private val guestPrints: Boolean,
+) : KeliverEventListener() {
+  override fun guestLog(level: String, message: String, throwable: Throwable?) {
+    if (guestPrints) super.guestLog(level, message, throwable)
+  }
+
 @@@END
 
 @@@FIND

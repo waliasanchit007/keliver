@@ -1137,6 +1137,11 @@ grep -qx 'internal const val GUEST_TURN_LIMIT_MILLIS: Long = 10_000L' "$IH/HostC
   && grep -qx '    override val guestMemoryLimitBytes get() = GUEST_MEMORY_LIMIT_BYTES' "$IH/MainViewController.kt" \
   && ok "guest limits: the iOS host of an app on 0.5.0 ends a guest after 10 s in one task or at 256 MiB, and both are settings" \
   || bad "guest limits: the generated iOS host of an app on 0.5.0"
+grep -qx 'internal const val GUEST_LOG_IN_RELEASE: Boolean = false' "$IH/HostConfig.kt" \
+  && grep -qx '      guestPrints = debugBinary || GUEST_LOG_IN_RELEASE,' "$IH/MainViewController.kt" \
+  && grep -qx '    if (guestPrints) super.guestLog(level, message, throwable)' "$IH/MainViewController.kt" \
+  && ok "guest prints: the release iOS host of an app on 0.5.0 drops them unless GUEST_LOG_IN_RELEASE is set" \
+  || bad "guest prints: the generated iOS host of an app on 0.5.0"
 APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"

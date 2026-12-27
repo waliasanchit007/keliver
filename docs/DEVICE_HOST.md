@@ -1054,8 +1054,12 @@ release builds have the same defaults.
   running out of memory, and then goes on.
 - The memory is the engine's: images and what the host draws are not in it.
 
-**What a guest prints** (`println()`, `console.log()`) goes to the platform's log, in release builds too, on both lines. On the 0.5 line a host can drop
-it or send it elsewhere: override `EventListener.guestLog` and do not call the base function.
+**What a guest prints** (`println()`, `console.log()`) goes to the platform's log
+in a debug build. A release build of a 0.5 host drops it: others may read that
+log. To keep it there, set `guestLogInRelease = true` (`KeliverConfig`) or
+`GUEST_LOG_IN_RELEASE = true` (`HostConfig.kt`). Your own code can also send it
+elsewhere: `EventListener.guestLog` gets it. The host's own lines are not
+affected. A host of the 0.4 line writes it to the log in release builds too.
 
 A failure in a guest's timer, or in handing it the host's answer to a call, ends
 its screen in the same way on this line. Hosts of the 0.4 line have neither
@@ -1484,7 +1488,8 @@ line goes on with the guest's own time in two parts:
     check. A host whose `KeliverTrace` has no `composed()` (the templates of tools 0.3.10 to
     0.3.18) fails the first call, and the guest does not call it again. Any other failure of
     the call also turns the profile off, and the guest prints why once (`Keliver: the guest
-    frame profile is off; …`), which reaches the host's console.
+    frame profile is off; …`), which reaches the host's console (in a release or benchmark
+    build of a 0.5 host only with the setting of "What a guest prints", §2).
   - **On:** one more call from the guest to the host per frame and per screen start. It falls
     inside `guest`, and the time it takes to arrive is counted as composition.
 - **Output:** the same as the marks' (logcat tag `KeliverTiming`, the iOS console, and
@@ -2436,7 +2441,8 @@ bundle shows). An app the user sends to the background, or swipes away from
 the switcher, is not counted: the background clears the marker first. Reports
 reach `Keliver.onReport`. The limits of a guest that does not answer or needs
 too much memory (§2) are `GUEST_TURN_LIMIT_MILLIS` and `GUEST_MEMORY_LIMIT_BYTES`
-in `HostConfig.kt`.
+in `HostConfig.kt`; `GUEST_LOG_IN_RELEASE` there keeps what a guest prints in a
+release build's log (off, §2).
 
 
 ## 4. Embedding the host in an existing app

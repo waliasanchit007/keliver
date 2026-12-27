@@ -39,8 +39,8 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
     exclude 'CallGatesProgressTest.kt'
     // It needs the host's BundleIndex.kt, which this module does not compile: portal-relay's tests compile and run it.
     exclude 'OwnStorageRefusedTest.kt'
-    // It needs the host's own listener (KeliverHost.kt): only a scaffolded host compiles and runs it.
-    exclude 'StoredCopyListenerTest.kt'
+    // They need the host's own listener (KeliverHost.kt): only a scaffolded host compiles and runs them.
+    exclude 'StoredCopyListenerTest.kt', 'GuestLogTest.kt'
     // They test host files this module does not compile (EarlyStart.kt, GuestWipe.kt, KeliverHideContent.kt and others): the same.
     exclude 'EarlyStartTest.kt', 'CrashLateReleaseTest.kt', 'StoredCopyFailureTest.kt', 'BundleHttpTest.kt', 'GatedHostSqlDriverTest.kt', 'GuestWipeTest.kt', 'HideContentTest.kt'
   }

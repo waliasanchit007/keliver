@@ -962,6 +962,13 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '      guestTurnLimitMillis = guestTurnLimitMillis,$' "$KH" && grep -q '      guestMemoryLimitBytes = guestMemoryLimitBytes,$' "$KH" \
     && ok "guest limits: the host of an app on $v ends a guest after 10 s in one task or at 256 MiB, and both are settings" \
     || bad "guest limits: the host of an app on $v"
+  # What the guest prints goes to the log of a debug build, and of a release build only by the setting.
+  [ "$(grep -c 'val guestLogInRelease: Boolean = false,$' "$KH")" = 1 ] && [ "$(grep -c 'guestLogInRelease: Boolean = false,$' "$KH")" = 2 ] \
+    && grep -q '      guestLogInRelease = guestLogInRelease,$' "$KH" \
+    && grep -q '^        guestPrints = BuildConfig.DEBUG || config.guestLogInRelease,$' "$KH" \
+    && grep -q '^    if (guestPrints) super.guestLog(level, message, throwable)$' "$KH" && [ -f "$(dirname "$KH" | sed 's#/main/#/test/#')/GuestLogTest.kt" ] \
+    && ok "guest prints: the release host of an app on $v drops them unless guestLogInRelease is set, and has the test" \
+    || bad "guest prints: the host of an app on $v"
   # MS4-14b: the 0.5 line's Material 3 theme (system light/dark, dynamic colour a one-line opt-in, off) around the content, its
   # Android platform file, and the material3 dependency it compiles against.
   [ -n "$PHL" ] && grep -q '^internal fun KeliverTheme(content: @Composable () -> Unit) {$' "$KF" && grep -q 'isSystemInDarkTheme()' "$KF" \

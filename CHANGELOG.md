@@ -1407,6 +1407,14 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   the host cannot read fails in that guest; on iOS it ended the app.
 - **`EventListener.guestLog` gets what a guest prints**, so a host can drop it in a release app or send it elsewhere. A host that
   does not override it has it in the platform's log, as before.
+- **Scaffolded 0.5 hosts, for the next tools release:**
+  - A stored release that Zipline cannot use no longer ends the load: the host logs it and goes on to the server's.
+  - A release build drops what a guest prints. `guestLogInRelease` (iOS: `GUEST_LOG_IN_RELEASE`) keeps it in the log.
+  - When the release that the lookup named does not load during crash rollback, the host falls back to the kept release.
+  - An older release out of Zipline's cache is no longer taken for the newer one that the lookup named, so the update is offered.
+  - The iOS host has the late crash check that the Android host has: the scaffolder left it out.
+- **iOS hosts of both lines keep the record of the last good release when the app is stopped as they write it.** Before, its
+  sequence could be missing at the next start.
 
 ## Keliver 0.4.1 - 2026-10-27
 
