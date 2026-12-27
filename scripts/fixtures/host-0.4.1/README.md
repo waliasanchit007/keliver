@@ -202,3 +202,7 @@ Changes since:
   for a guest over one of the 0.5 line's limits; the KDoc of `KeliverHost.kt` and `MainViewController.kt` lists them. A 0.4 host never
   sends them: its library has no such limits. Rewritten with `--write-manifests`.
 - All four, deliberately (the security round lands together): the changes above in one tree. Rewritten with `--write-manifests`.
+- All four, deliberately (three small refusals and a log line). `GuestSql.kt` refuses `PRAGMA writable_schema`; `ExternalLinkPolicy.kt`
+  (Android) refuses an `intent:` link that names neither data nor a package; a release build's log line for a guest that ended says the
+  report's reason word beside the exception's class (`guestFailureForLog` in `BundleIndex.kt`, called by `KeliverHost.kt` and
+  `MainViewController.kt`). Rewritten with `--write-manifests`.

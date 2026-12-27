@@ -2155,7 +2155,7 @@ private class LoggingEventListenerFactory(
 
 /**
  * A failed load's or a guest's exception in the log: all of it in a debug build; in any other what
- * [said] says, a load's class and category ([loadFailureForLog]), a guest's class alone ([failureForLog]).
+ * [said] says, a load's class and category ([loadFailureForLog]), a guest's class and why it ended ([guestFailureForLog]).
  */
 private fun logFailure(what: String, exception: Throwable, said: String) {
   val text = "$what: $said"
@@ -2271,7 +2271,7 @@ private class LoggingEventListener(
       Log.d(TAG, "a replaced app's late close is ignored: ${failureForLog(exception, BuildConfig.DEBUG)}")
       return
     }
-    logFailure("uncaughtException", exception, failureForLog(exception, BuildConfig.DEBUG))
+    logFailure("uncaughtException", exception, guestFailureForLog(exception, BuildConfig.DEBUG))
     fence.run { onUncaught(count(CrashKind.EXCEPTION)) }
   }
   // The memory profile (M5): a runtime, before any code loaded.

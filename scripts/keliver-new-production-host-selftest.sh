@@ -247,10 +247,11 @@ grep -A1 '^  override suspend fun execute(' "${M%/*}/AndroidSqlHost.kt" | grepq 
 # server's answer: KeliverHost.kt logs through its own Log, never android.util.Log.
 grep -q '^  private fun line(text: String) = urlsForLog(text, BuildConfig.DEBUG)$' "$M" && ! grep -q '^import android.util.Log$' "$M" \
   && grep -q 'logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))' "$M" \
+  && grep -q 'logFailure("uncaughtException", exception, guestFailureForLog(exception, BuildConfig.DEBUG))' "$M" \
   && grep -q 'Log.e(TAG, "cached bundle refused: ${refusalForLog(problem, BuildConfig.DEBUG)}")' "$M" \
   && [ "$(grep -c 'logFailure("' "$M")" = 2 ] && grep -q 'if (BuildConfig.DEBUG) Log.e(TAG, text, exception) else Log.e(TAG, text)' "$M" \
   && ! grep -qE 'Log\.[a-z]\(.*exception\.message|did not load \(\$reason\)|threw: \$\{it\.message\}' "$M" \
-  && ok "a release build's log names an exception's class only" || bad "a release build's log can carry an exception's text"
+  && ok "a release build's log names an exception's class and a reason word only" || bad "a release build's log can carry an exception's text"
 # B4: the bridge check runs where the floor's does: on the cache start (the network load's is
 # inside ManifestPinningHttpClient, in BundleIndex.kt), and a refused manifest is unloadable.
 grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \

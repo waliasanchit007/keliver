@@ -226,9 +226,9 @@ grep -A3 '^  override suspend fun execute(' "$K/IosSqlHost.kt" | grepq -q '^    
 grep -q '^private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")$' "$K/MainViewController.kt" \
   && grep -q 'log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
   && grep -q 'log("cached bundle refused: ${refusalForLog(problem, debugBinary)}")' "$K/MainViewController.kt" \
-  && grep -q 'log("uncaughtException: ${failureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
+  && grep -q 'log("uncaughtException: ${guestFailureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
   && ! grep -qE 'log\(.*exception\.message|did not load \(\$reason\)|threw: \$\{it\.message\}' "$K/MainViewController.kt" \
-  && ok "a release build's log names an exception's class only" || bad "a release build's log can carry an exception's text"
+  && ok "a release build's log names an exception's class and a reason word only" || bad "a release build's log can carry an exception's text"
 # W2: one host per process (Keliver), started once; every view controller only observes it.
 grep -q '^public object Keliver {' "$K/MainViewController.kt" && grep -q 'if (started) return' "$K/MainViewController.kt" \
   && grep -q 'public fun MainViewController(): UIViewController = Keliver.viewController()' "$K/MainViewController.kt" \

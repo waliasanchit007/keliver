@@ -657,8 +657,10 @@ Where the records go:
   - Here the record also carries `detail`, the full error message. It can hold
     addresses, file paths or URLs, so it is never sent anywhere by the host.
   - It can also quote what the guest was handling (a JSON parser's error quotes the
-    answer), so a release build's log names the exception's class only, and for a
-    bundle that was refused the reason's category (the report's `reason`). It has
+    answer), so a release build's log names the exception's class only, for a
+    bundle that was refused the reason's category (the report's `reason`), and for
+    code that threw or was ended while it ran one word beside the class
+    (`no-answer`, `memory-limit`, or `screen-failed` for anything else). It has
     no URL (each is `<url>`) and nothing the bundle server answered. A debug
     build's log has the message, the stack, the URLs and the answers.
   - Forward what you need to your own analytics.
@@ -1899,7 +1901,8 @@ crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and
 
 A guest gets one database, its own, and opens no other file. Both hosts (Android and iOS, embedded ones too) refuse, before anything
 runs, a statement that is `ATTACH`, `DETACH` or `VACUUM` (`VACUUM INTO` too), and the pragmas `temp_store_directory`,
-`data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`. A batch with such a statement runs none of its
+`data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`, and `writable_schema` (it opens SQLite's own table of
+the tables to plain writes: use `CREATE`, `ALTER` and `DROP`). A batch with such a statement runs none of its
 statements. The call fails with a message that begins with `HostSqlDriver refused:` and says what to do instead. Tables, columns and
 texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
 The check is `GuestSql.kt`, the same file in both hosts.
@@ -2383,8 +2386,9 @@ for byte):
   host. `intent:` is handled as a browser handles it, and stricter: a VIEW
   only, no component or selector, BROWSABLE activities only, none of the
   link's flags (no URI grants, no task games), never this app (named, or one
-  of its own deep links), and no `file:`, `content:`, `http:`, `javascript:`,
-  `data:` or `intent:` data; an https `browser_fallback_url` when nothing
+  of its own deep links), never one that names neither data nor a package
+  (Android would offer unrelated apps), and no `file:`, `content:`, `http:`,
+  `javascript:`, `data:` or `intent:` data; an https `browser_fallback_url` when nothing
   handles it. Otherwise it reaches any app with a BROWSABLE activity for it,
   custom schemes included. Everything else, `http` included, is refused and
   logged.

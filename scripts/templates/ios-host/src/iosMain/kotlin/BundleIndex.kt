@@ -1147,6 +1147,19 @@ internal fun failureForLog(e: Throwable, debugBuild: Boolean): String {
 }
 
 /**
+ * [failureForLog] for a guest that was ended. In a release build the class name is obfuscated, so the
+ * report's word follows it: `no-answer` or `memory-limit` ([reportReason]) for a guest over a limit,
+ * else `screen-failed`, the report's outcome. Never the message, nor a word taken from the guest's own.
+ */
+internal fun guestFailureForLog(e: Throwable, debugBuild: Boolean): String {
+  val said = failureForLog(e, debugBuild)
+  if (debugBuild) return said
+  val outcome = "screen-failed"
+  val reason = reportReason(outcome, e.message.orEmpty())
+  return "$said, ${if (reason == "exception") outcome else reason}"
+}
+
+/**
  * What a log line says of why the host refused a bundle, or could not get one: the whole [reason] in a
  * debug build, its category ([reportReason], a fixed set) in any other, because the text can carry a
  * URL or quote the bundle server's answer.

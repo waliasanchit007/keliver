@@ -2371,7 +2371,7 @@ private class LoggingEventListener(
       log("a replaced app's late close is ignored: ${failureForLog(exception, debugBinary)}")
       return
     }
-    log("uncaughtException: ${failureForLog(exception, debugBinary)}")
+    log("uncaughtException: ${guestFailureForLog(exception, debugBinary)}")
     fence.run { onUncaught(count { crash.failed(sequence, CrashKind.EXCEPTION) }) }
   }
   // The memory profile (M5): QuickJS before any code loads. Debug and Benchmark builds only.
