@@ -1,6 +1,6 @@
 diff -ru a/libunicode.c b/libunicode.c
---- a/libunicode.c	2026-12-27 04:22:38
-+++ b/libunicode.c	2026-12-27 04:22:38
+--- a/libunicode.c	2026-12-27 05:30:58
++++ b/libunicode.c	2026-12-27 05:30:58
 @@ -1390,7 +1390,9 @@
          cr_free(cr1);
          cr_free(cr2);
@@ -13,9 +13,19 @@ diff -ru a/libunicode.c b/libunicode.c
  
  #define M(id) (1U << UNICODE_GC_ ## id)
 diff -ru a/quickjs.c b/quickjs.c
---- a/quickjs.c	2026-12-27 04:22:38
-+++ b/quickjs.c	2026-12-27 04:22:38
-@@ -2229,7 +2229,24 @@
+--- a/quickjs.c	2026-12-27 05:30:58
++++ b/quickjs.c	2026-12-27 05:30:58
+@@ -354,6 +354,9 @@
+     BOOL current_exception_is_uncatchable : 8;
+     /* true if inside an out of memory error, to avoid recursing */
+     BOOL in_out_of_memory : 8;
++    /* Keliver fork (NF2): not in bellard/quickjs. True once JS_FreeRuntime()
++       has begun. */
++    BOOL is_freeing : 8;
+ 
+     struct JSStackFrame *current_stack_frame;
+ 
+@@ -2229,7 +2232,24 @@
      rt->malloc_gc_threshold = gc_threshold;
  }
  
@@ -41,7 +51,28 @@ diff -ru a/quickjs.c b/quickjs.c
  #define free(p) free_is_forbidden(p)
  #define realloc(p,s) realloc_is_forbidden(p,s)
  
-@@ -4546,6 +4563,8 @@
+@@ -2402,11 +2422,20 @@
+         rt->rt_info = s;
+ }
+ 
++/* Keliver fork (NF2): not in bellard/quickjs. */
++JS_BOOL JS_IsFreeingRuntime(JSRuntime *rt)
++{
++    return rt->is_freeing;
++}
++
+ void JS_FreeRuntime(JSRuntime *rt)
+ {
+     struct list_head *el, *el1;
+     int i;
+ 
++    /* Keliver fork (NF2): not in bellard/quickjs. */
++    rt->is_freeing = TRUE;
++
+     JS_FreeValueRT(rt, rt->current_exception);
+ 
+     list_for_each_safe(el, el1, &rt->job_list) {
+@@ -4546,6 +4575,8 @@
          *plen = str_new->len;
      return (const char *)str_new->u.str8;
   fail:
@@ -50,7 +81,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (plen)
          *plen = 0;
      return NULL;
-@@ -4675,7 +4694,9 @@
+@@ -4675,7 +4706,9 @@
  
          if (p2->len == 0)
              return TRUE;
@@ -61,7 +92,7 @@ diff -ru a/quickjs.c b/quickjs.c
              return FALSE;
          size1 = js_malloc_usable_size(ctx, p1);
          if (p1->is_wide_char) {
-@@ -7535,20 +7556,26 @@
+@@ -7535,20 +7568,26 @@
  
  /* if filename != NULL, an additional level is added with the filename
     and line number information (used for parse error). */
@@ -92,7 +123,7 @@ diff -ru a/quickjs.c b/quickjs.c
      js_dbuf_init(ctx, &dbuf);
      if (filename) {
          dbuf_printf(&dbuf, "    at %s", filename);
-@@ -7557,7 +7584,7 @@
+@@ -7557,7 +7596,7 @@
          dbuf_putc(&dbuf, '\n');
          str = JS_NewString(ctx, filename);
          if (JS_IsException(str))
@@ -101,7 +132,7 @@ diff -ru a/quickjs.c b/quickjs.c
          /* Note: SpiderMonkey does that, could update once there is a standard */
          if (JS_DefinePropertyValue(ctx, error_obj, JS_ATOM_fileName, str,
                                     JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) < 0 ||
-@@ -7565,7 +7592,7 @@
+@@ -7565,7 +7604,7 @@
                                     JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) < 0 ||
              JS_DefinePropertyValue(ctx, error_obj, JS_ATOM_columnNumber, JS_NewInt32(ctx, col_num),
                                     JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) < 0) {
@@ -110,7 +141,7 @@ diff -ru a/quickjs.c b/quickjs.c
          }
      }
      for(sf = ctx->rt->current_stack_frame; sf != NULL; sf = sf->prev_frame) {
-@@ -7614,6 +7641,8 @@
+@@ -7614,6 +7653,8 @@
      dbuf_free(&dbuf);
      JS_DefinePropertyValue(ctx, error_obj, JS_ATOM_stack, str,
                             JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
@@ -119,7 +150,19 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  /* Note: it is important that no exception is returned by this function */
-@@ -7975,8 +8004,12 @@
+@@ -7859,6 +7900,11 @@
+ {
+     JS_ThrowInternalError(ctx, "interrupted");
+     JS_SetUncatchableException(ctx, TRUE);
++    /* Keliver fork (NF2): not in bellard/quickjs. Ask the handler again at
++       the next poll instead of after JS_INTERRUPT_COUNTER_INIT more. Where an
++       interruption ends before it reaches the host (it rejected a promise, or
++       it was in a finalization callback), the code around is stopped too. */
++    ctx->interrupt_counter = 0;
+ }
+ 
+ static no_inline __exception int __js_poll_interrupts(JSContext *ctx)
+@@ -7975,8 +8021,12 @@
          JS_DupValue(ctx, proto_val);
      }
  
@@ -133,7 +176,7 @@ diff -ru a/quickjs.c b/quickjs.c
      sh = p->shape;
      if (sh->proto)
          JS_FreeValue(ctx, JS_MKPTR(JS_TAG_OBJECT, sh->proto));
-@@ -8069,6 +8102,12 @@
+@@ -8069,6 +8119,12 @@
      p = JS_VALUE_GET_OBJ(obj);
      if (p->class_id == JS_CLASS_BOUND_FUNCTION) {
          JSBoundFunction *s = p->u.bound_function;
@@ -146,7 +189,7 @@ diff -ru a/quickjs.c b/quickjs.c
          return JS_IsInstanceOf(ctx, val, s->func_obj);
      }
  
-@@ -8593,6 +8632,17 @@
+@@ -8593,6 +8649,17 @@
      }
  }
  
@@ -164,7 +207,7 @@ diff -ru a/quickjs.c b/quickjs.c
  /* return < 0 in case if exception, 0 if OK. ptab and its atoms must
     be freed by the user. */
  static int __exception JS_GetOwnPropertyNamesInternal(JSContext *ctx,
-@@ -8705,7 +8755,12 @@
+@@ -8705,7 +8772,12 @@
      if (atom_count < sym_keys_count)
          goto add_overflow;
      atom_count += exotic_keys_count;
@@ -178,7 +221,7 @@ diff -ru a/quickjs.c b/quickjs.c
      add_overflow:
          JS_ThrowOutOfMemory(ctx);
          JS_FreePropertyEnum(ctx, tab_exotic, exotic_count);
-@@ -9018,7 +9073,11 @@
+@@ -9018,7 +9090,11 @@
          if (JS_IsException(str))
              return JS_ATOM_NULL;
          if (JS_VALUE_GET_TAG(str) == JS_TAG_SYMBOL) {
@@ -191,7 +234,20 @@ diff -ru a/quickjs.c b/quickjs.c
          } else {
              atom = JS_NewAtomStr(ctx, JS_VALUE_GET_STRING(str));
          }
-@@ -9528,6 +9587,15 @@
+@@ -9118,6 +9194,12 @@
+     JSAtom prop;
+     int present;
+ 
++    /* Keliver fork (NF2): not in bellard/quickjs. The callers loop over a
++       length the script chooses. */
++    if (js_poll_interrupts(ctx)) {
++        *pval = JS_UNDEFINED;
++        return -1;
++    }
+     if (likely((uint64_t)idx <= JS_ATOM_MAX_INT)) {
+         /* fast path */
+         present = JS_HasProperty(ctx, obj, __JS_AtomFromUInt32(idx));
+@@ -9528,6 +9610,15 @@
      JSValue *new_array_prop;
      /* XXX: potential arithmetic overflow */
      new_size = max_int(new_len, p->u.array.u1.size * 3 / 2);
@@ -207,7 +263,7 @@ diff -ru a/quickjs.c b/quickjs.c
      new_array_prop = js_realloc2(ctx, p->u.array.u.values, sizeof(JSValue) * new_size, &slack);
      if (!new_array_prop)
          return -1;
-@@ -10675,6 +10743,16 @@
+@@ -10675,6 +10766,16 @@
      return TRUE;
  }
  
@@ -224,7 +280,31 @@ diff -ru a/quickjs.c b/quickjs.c
  /* shortcut to add or redefine a new property value */
  int JS_DefinePropertyValue(JSContext *ctx, JSValueConst this_obj,
                             JSAtom prop, JSValue val, int flags)
-@@ -12373,10 +12451,12 @@
+@@ -10944,6 +11045,10 @@
+     JSAtom prop;
+     int res;
+ 
++    /* Keliver fork (NF2): not in bellard/quickjs. As in
++       JS_TryGetPropertyInt64(). */
++    if (js_poll_interrupts(ctx))
++        return -1;
+     if ((uint64_t)idx <= JS_ATOM_MAX_INT) {
+         /* fast path for fast arrays */
+         return JS_DeleteProperty(ctx, obj, __JS_AtomFromUInt32(idx), flags);
+@@ -11018,6 +11123,12 @@
+     ctx->rt->current_exception_is_uncatchable = flag;
+ }
+ 
++/* Keliver fork (NF2): not in bellard/quickjs. */
++JS_BOOL JS_IsUncatchableException(JSContext *ctx)
++{
++    return ctx->rt->current_exception_is_uncatchable && JS_HasException(ctx);
++}
++
+ void JS_SetOpaque(JSValue obj, void *opaque)
+ {
+    JSObject *p;
+@@ -12373,10 +12484,12 @@
          /* compute f so that 2^f <= abs(a) < 2^(f+1) */
          a_mant = js_bigint_get_mant_exp(ctx, &f, a);
          if (f != e) {
@@ -239,7 +319,7 @@ diff -ru a/quickjs.c b/quickjs.c
          } else {
              mant = (mant | ((uint64_t)1 << 52)) << 11; /* align to a_mant */
              if (a_mant < mant)
-@@ -14703,8 +14783,13 @@
+@@ -14703,8 +14816,13 @@
          /* return the value mod 2^64 */
          res = p->tab[0];
  #if JS_LIMB_BITS == 32
@@ -254,7 +334,7 @@ diff -ru a/quickjs.c b/quickjs.c
  #endif
          JS_FreeValue(ctx, val);
      }
-@@ -14809,7 +14894,11 @@
+@@ -14809,7 +14927,11 @@
                  {
                      JSBigIntBuf buf2;
                      JSBigInt *p2;
@@ -267,7 +347,7 @@ diff -ru a/quickjs.c b/quickjs.c
                      r = js_bigint_add(ctx, p1, p2, 0);
                  }
                  break;
-@@ -15522,14 +15611,25 @@
+@@ -15522,14 +15644,25 @@
                tag_is_string(tag2)) ||
               ((tag2 == JS_TAG_BIG_INT || tag2 == JS_TAG_SHORT_BIG_INT) &&
                tag_is_string(tag1)))) {
@@ -293,7 +373,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  if (JS_VALUE_GET_TAG(op2) != JS_TAG_BIG_INT &&
                      JS_VALUE_GET_TAG(op2) != JS_TAG_SHORT_BIG_INT) {
                  invalid_bigint_string:
-@@ -15653,14 +15753,24 @@
+@@ -15653,14 +15786,24 @@
  
          if (tag1 == JS_TAG_BIG_INT || tag1 == JS_TAG_SHORT_BIG_INT ||
              tag2 == JS_TAG_BIG_INT || tag2 == JS_TAG_SHORT_BIG_INT) {
@@ -318,7 +398,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  if (JS_VALUE_GET_TAG(op2) != JS_TAG_BIG_INT &&
                      JS_VALUE_GET_TAG(op2) != JS_TAG_SHORT_BIG_INT ) {
                  invalid_bigint_string:
-@@ -16291,6 +16401,10 @@
+@@ -16291,6 +16434,10 @@
      tag = JS_VALUE_GET_TAG(obj);
      if (tag != JS_TAG_OBJECT && tag != JS_TAG_NULL && tag != JS_TAG_UNDEFINED) {
          obj = JS_ToObjectFree(ctx, obj);
@@ -329,7 +409,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
  
      it = js_malloc(ctx, sizeof(*it));
-@@ -16574,6 +16688,12 @@
+@@ -16574,6 +16721,12 @@
              JSCFunctionType func;
              JSValueConst args[1];
  
@@ -342,7 +422,46 @@ diff -ru a/quickjs.c b/quickjs.c
              /* in case the function expects one argument */
              if (argc == 0) {
                  args[0] = JS_UNDEFINED;
-@@ -33742,6 +33862,13 @@
+@@ -16607,6 +16760,12 @@
+     JSValue obj, value, done_val;
+     int done;
+ 
++    /* Keliver fork (NF2): not in bellard/quickjs. JS_IteratorNext2() calls
++       a built-in iterator without JS_CallInternal(), which would poll. */
++    if (js_poll_interrupts(ctx)) {
++        *pdone = FALSE;
++        return JS_EXCEPTION;
++    }
+     obj = JS_IteratorNext2(ctx, enum_obj, method, argc, argv, &done);
+     if (JS_IsException(obj))
+         goto fail;
+@@ -16642,6 +16801,11 @@
+     JSValue method, ret, ex_obj;
+     int res;
+ 
++    /* Keliver fork (NF2): not in bellard/quickjs. An interruption does not
++       run the script's return(), as it does not run its 'finally', and it
++       stays uncatchable. */
++    if (is_exception_pending && JS_IsUncatchableException(ctx))
++        return -1;
+     if (is_exception_pending) {
+         ex_obj = ctx->rt->current_exception;
+         ctx->rt->current_exception = JS_UNINITIALIZED;
+@@ -16670,7 +16834,12 @@
+     JS_FreeValue(ctx, ret);
+  done:
+     if (is_exception_pending) {
+-        JS_Throw(ctx, ex_obj);
++        /* Keliver fork (NF2): not in bellard/quickjs. If return() was
++           interrupted, the interruption goes on. */
++        if (JS_IsUncatchableException(ctx))
++            JS_FreeValue(ctx, ex_obj);
++        else
++            JS_Throw(ctx, ex_obj);
+     }
+     return res;
+ }
+@@ -33742,6 +33911,13 @@
          cv->var_idx = i;
          cv->var_name = JS_DupAtom(ctx, cv0->var_name);
      }
@@ -356,7 +475,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return 0;
  }
  
-@@ -36612,6 +36739,9 @@
+@@ -36612,6 +36788,9 @@
                  } else {
                      /* unnamed arg for destructuring */
                      idx = add_arg(ctx, fd, JS_ATOM_NULL);
@@ -366,7 +485,7 @@ diff -ru a/quickjs.c b/quickjs.c
                      emit_op(s, OP_get_arg);
                      emit_u16(s, idx);
                  }
-@@ -38555,14 +38685,15 @@
+@@ -38555,14 +38734,15 @@
  
  static JSValue JS_ReadBigInt(BCReaderState *s)
  {
@@ -385,7 +504,7 @@ diff -ru a/quickjs.c b/quickjs.c
      bc_read_trace(s, "len=%" PRId64 "\n", (int64_t)len);
      if (len == 0) {
          /* zero case */
-@@ -38571,7 +38702,7 @@
+@@ -38571,7 +38751,7 @@
      }
      p = js_bigint_new(s->ctx, (len - 1) / (JS_LIMB_BITS / 8) + 1);
      if (!p)
@@ -394,7 +513,7 @@ diff -ru a/quickjs.c b/quickjs.c
      for(i = 0; i < len / (JS_LIMB_BITS / 8); i++) {
  #if JS_LIMB_BITS == 32
          if (bc_get_u32(s, &v))
-@@ -38601,7 +38732,7 @@
+@@ -38601,7 +38781,7 @@
      bc_read_trace(s, "}\n");
      return JS_CompactBigInt(s->ctx, p);
   fail:
@@ -403,7 +522,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return JS_EXCEPTION;
  }
  
-@@ -39013,7 +39144,10 @@
+@@ -39013,7 +39193,10 @@
              if (ret < 0)
                  goto fail;
          }
@@ -415,7 +534,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      return obj;
   fail:
-@@ -39289,7 +39423,9 @@
+@@ -39289,7 +39472,9 @@
              if (bc_get_leb128(s, &val))
                  return JS_EXCEPTION;
              bc_read_trace(s, "%u\n", val);
@@ -426,7 +545,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  return JS_ThrowSyntaxError(ctx, "invalid object reference (%u >= %u)",
                                             val, s->objects_count);
              }
-@@ -40630,9 +40766,11 @@
+@@ -40630,9 +40815,11 @@
              }
          }
      }
@@ -439,7 +558,7 @@ diff -ru a/quickjs.c b/quickjs.c
      res ^= 1;
  done:
      JS_FreePropertyEnum(ctx, props, len);
-@@ -42042,6 +42180,11 @@
+@@ -42042,6 +42229,11 @@
      n = 0;
  
      for(k = 0; k < len; k++) {
@@ -451,7 +570,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (special & special_TA) {
              val = JS_GetPropertyInt64(ctx, obj, k);
              if (JS_IsException(val))
-@@ -42165,6 +42308,8 @@
+@@ -42165,6 +42357,8 @@
          acc = JS_DupValue(ctx, argv[1]);
      } else {
          for(;;) {
@@ -460,7 +579,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (k >= len) {
                  JS_ThrowTypeError(ctx, "empty array");
                  goto exception;
-@@ -42186,6 +42331,8 @@
+@@ -42186,6 +42380,8 @@
          }
      }
      for (; k < len; k++) {
@@ -469,7 +588,17 @@ diff -ru a/quickjs.c b/quickjs.c
          k1 = (special & special_reduceRight) ? len - k - 1 : k;
          if (special & special_TA) {
              val = JS_GetPropertyInt64(ctx, obj, k1);
-@@ -42292,6 +42439,8 @@
+@@ -42249,6 +42445,9 @@
+ 
+     /* XXX: should special case fast arrays */
+     while (start < end) {
++        /* Keliver fork (NF2): not in bellard/quickjs. */
++        if (js_poll_interrupts(ctx))
++            goto exception;
+         if (JS_SetPropertyInt64(ctx, obj, start,
+                                 JS_DupValue(ctx, argv[0])) < 0)
+             goto exception;
+@@ -42292,6 +42491,8 @@
              }
          }
          for (; n < len; n++) {
@@ -478,7 +607,7 @@ diff -ru a/quickjs.c b/quickjs.c
              val = JS_GetPropertyInt64(ctx, obj, n);
              if (JS_IsException(val))
                  goto exception;
-@@ -42340,7 +42489,10 @@
+@@ -42340,7 +42541,10 @@
              }
          }
          for (; n < len; n++) {
@@ -490,7 +619,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (present < 0)
                  goto exception;
              if (present) {
-@@ -42380,6 +42532,8 @@
+@@ -42380,6 +42584,8 @@
          }
          /* XXX: should special case fast arrays */
          for (; n >= 0; n--) {
@@ -499,7 +628,7 @@ diff -ru a/quickjs.c b/quickjs.c
              present = JS_TryGetPropertyInt64(ctx, obj, n, &val);
              if (present < 0)
                  goto exception;
-@@ -42440,6 +42594,11 @@
+@@ -42440,6 +42646,11 @@
  
      // TODO(bnoordhuis) add fast path for fast arrays
      for(; k != end; k += dir) {
@@ -511,7 +640,17 @@ diff -ru a/quickjs.c b/quickjs.c
          index_val = JS_NewInt64(ctx, k);
          if (JS_IsException(index_val))
              goto exception;
-@@ -43404,33 +43563,41 @@
+@@ -42529,6 +42740,9 @@
+     string_buffer_init(ctx, b, 0);
+ 
+     for(i = 0; i < n; i++) {
++        /* Keliver fork (NF2): not in bellard/quickjs. */
++        if (js_poll_interrupts(ctx))
++            goto fail;
+         if (i > 0) {
+             if (c >= 0) {
+                 string_buffer_putc8(b, c);
+@@ -43404,33 +43618,41 @@
  {
      JSArrayIteratorData *it;
      uint32_t len, idx;
@@ -560,7 +699,7 @@ diff -ru a/quickjs.c b/quickjs.c
      done:
          *pdone = TRUE;
          return JS_UNDEFINED;
-@@ -43438,9 +43605,11 @@
+@@ -43438,9 +43660,11 @@
      it->idx = idx + 1;
      *pdone = FALSE;
      if (it->kind == JS_ITERATOR_KIND_KEY) {
@@ -573,7 +712,33 @@ diff -ru a/quickjs.c b/quickjs.c
          if (JS_IsException(val))
              return JS_EXCEPTION;
          if (it->kind == JS_ITERATOR_KIND_VALUE) {
-@@ -50989,6 +51158,13 @@
+@@ -44390,7 +44614,9 @@
+                 method = JS_GetProperty(ctx, it->inner, JS_ATOM_return);
+             if (JS_IsException(method)) {
+             inner_fail:
+-                JS_IteratorClose(ctx, it->inner, FALSE);
++                /* Keliver fork (NF2): not in bellard/quickjs. TRUE: an
++                   exception is pending. */
++                JS_IteratorClose(ctx, it->inner, TRUE);
+                 JS_FreeValue(ctx, it->inner);
+                 it->inner = JS_UNDEFINED;
+                 goto fail;
+@@ -44406,7 +44632,13 @@
+             if (*pdone) {
+             inner_end:
+                 *pdone = FALSE; // The outer iterator must continue.
+-                JS_IteratorClose(ctx, it->inner, FALSE);
++                /* Keliver fork (NF2): not in bellard/quickjs. The result is
++                   checked. */
++                if (JS_IteratorClose(ctx, it->inner, FALSE) < 0) {
++                    JS_FreeValue(ctx, it->inner);
++                    it->inner = JS_UNDEFINED;
++                    goto fail;
++                }
+                 JS_FreeValue(ctx, it->inner);
+                 it->inner = JS_UNDEFINED;
+                 goto flat_map_again;
+@@ -50989,6 +51221,13 @@
      return -1;
  }
  
@@ -587,7 +752,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static int js_proxy_get_own_property_names(JSContext *ctx,
                                             JSPropertyEnum **ptab,
                                             uint32_t *plen,
-@@ -51019,6 +51195,16 @@
+@@ -51019,6 +51258,16 @@
      len2 = 0;
      if (js_get_length32(ctx, &len, prop_array))
          goto fail;
@@ -604,7 +769,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (len > 0) {
          tab = js_mallocz(ctx, sizeof(tab[0]) * len);
          if (!tab)
-@@ -51838,15 +52024,17 @@
+@@ -51838,15 +52087,17 @@
  /* warning: the record must be removed from the hash table before */
  static void map_delete_record_internal(JSRuntime *rt, JSMapState *s, JSMapRecord *mr)
  {
@@ -629,7 +794,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (--mr->ref_count == 0) {
          list_del(&mr->link);
          js_free_rt(rt, mr);
-@@ -51857,6 +52045,13 @@
+@@ -51857,6 +52108,13 @@
          mr->value = JS_UNDEFINED;
      }
      s->record_count--;
@@ -643,7 +808,7 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  static void map_decref_record(JSRuntime *rt, JSMapRecord *mr)
-@@ -51919,13 +52114,18 @@
+@@ -51919,13 +52177,18 @@
          value = argv[1];
      mr = map_find_record(ctx, s, key);
      if (mr) {
@@ -664,7 +829,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return JS_DupValue(ctx, this_val);
  }
  
-@@ -52040,19 +52240,45 @@
+@@ -52040,19 +52303,45 @@
                              int argc, JSValueConst *argv, int magic)
  {
      JSMapState *s = JS_GetOpaque2(ctx, this_val, JS_CLASS_MAP + magic);
@@ -715,7 +880,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return JS_UNDEFINED;
  }
  
-@@ -52100,11 +52326,14 @@
+@@ -52100,11 +52389,14 @@
              JS_FreeValue(ctx, args[0]);
              if (!magic)
                  JS_FreeValue(ctx, args[1]);
@@ -732,7 +897,31 @@ diff -ru a/quickjs.c b/quickjs.c
          } else {
              el = el->next;
          }
-@@ -53602,27 +53831,23 @@
+@@ -52569,7 +52861,10 @@
+             found = (NULL != map_find_record(ctx, s, item));
+             JS_FreeValue(ctx, item);
+             if (found) {
+-                JS_IteratorClose(ctx, iter, FALSE);
++                /* Keliver fork (NF2): not in bellard/quickjs. The result is
++                   checked. */
++                if (JS_IteratorClose(ctx, iter, FALSE) < 0)
++                    goto exception;
+                 break;
+             }
+         }
+@@ -52667,7 +52962,10 @@
+         found = (NULL != map_find_record(ctx, s, item));
+         JS_FreeValue(ctx, item);
+         if (!found) {
+-            JS_IteratorClose(ctx, iter, FALSE);
++            /* Keliver fork (NF2): not in bellard/quickjs. The result is
++               checked. */
++            if (JS_IteratorClose(ctx, iter, FALSE) < 0)
++                goto exception;
+             break;
+         }
+     }
+@@ -53602,27 +53900,23 @@
      obj = JS_NewObject(ctx);
      if (JS_IsException(obj))
          goto exception;
@@ -772,7 +961,7 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  static JSValue js_promise_try(JSContext *ctx, JSValueConst this_val,
-@@ -53829,13 +54054,19 @@
+@@ -53829,13 +54123,19 @@
                      JS_NewCFunctionData(ctx, js_promise_all_resolve_element, 1,
                                          magic | 4, 5, resolve_element_data);
                  if (JS_IsException(reject_element)) {
@@ -793,7 +982,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  reject_element = resolve_element;
                  resolve_element = JS_DupValue(ctx, resolving_funcs[0]);
              } else {
-@@ -56061,9 +56292,16 @@
+@@ -56061,9 +56361,16 @@
                                    JSValueConst this_val,
                                    int argc, JSValueConst *argv, int asIntN)
  {
@@ -811,7 +1000,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (JS_ToIndex(ctx, &bits, argv[0]))
          return JS_EXCEPTION;
      a = JS_ToBigInt(ctx, argv[1]);
-@@ -56074,13 +56312,18 @@
+@@ -56074,13 +56381,18 @@
          res = __JS_NewShortBigInt(ctx, 0);
      } else if (JS_VALUE_GET_TAG(a) == JS_TAG_SHORT_BIG_INT) {
          /* fast case */
@@ -833,7 +1022,7 @@ diff -ru a/quickjs.c b/quickjs.c
              v = v << shift;
              if (asIntN)
                  v = (int64_t)v >> shift;
-@@ -56089,30 +56332,49 @@
+@@ -56089,30 +56401,49 @@
              res = __JS_NewShortBigInt(ctx, v);
          }
      } else {
@@ -890,7 +1079,7 @@ diff -ru a/quickjs.c b/quickjs.c
              JS_FreeValue(ctx, a);
              res = JS_CompactBigInt(ctx, r);
          }
-@@ -56840,8 +57102,14 @@
+@@ -56840,8 +57171,14 @@
  
      if (!abuf || abuf->detached)
          return;
@@ -906,7 +1095,7 @@ diff -ru a/quickjs.c b/quickjs.c
      abuf->data = NULL;
      abuf->byte_length = 0;
      abuf->detached = TRUE;
-@@ -56981,6 +57249,10 @@
+@@ -56981,6 +57318,10 @@
          abuf->data = NULL;
          abuf->byte_length = 0;
          abuf->detached = TRUE;
@@ -917,7 +1106,7 @@ diff -ru a/quickjs.c b/quickjs.c
          js_array_buffer_update_typed_arrays(abuf);
      }
      return res;
-@@ -58651,6 +58923,14 @@
+@@ -58651,6 +58992,14 @@
              void *array;
              size_t i, j;
  
@@ -932,7 +1121,7 @@ diff -ru a/quickjs.c b/quickjs.c
              /* the array must be copied because the comparison
                 function may modify it */
              array = js_malloc(ctx, len * elt_size);
-@@ -60843,8 +61123,11 @@
+@@ -60843,8 +61192,11 @@
          goto fail;
      /* XXX: should use alias method in JSCFunctionListEntry */ //@@@
      typed_array_base_proto = JS_GetProperty(ctx, typed_array_base_func, JS_ATOM_prototype);
@@ -946,8 +1135,8 @@ diff -ru a/quickjs.c b/quickjs.c
                                   JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
      JS_FreeValue(ctx, typed_array_base_proto);
 diff -ru a/quickjs.h b/quickjs.h
---- a/quickjs.h	2026-12-27 04:22:38
-+++ b/quickjs.h	2026-12-27 04:22:38
+--- a/quickjs.h	2026-12-27 05:30:58
++++ b/quickjs.h	2026-12-27 05:30:59
 @@ -371,6 +371,14 @@
  void JS_SetRuntimeInfo(JSRuntime *rt, const char *info);
  void JS_SetMemoryLimit(JSRuntime *rt, size_t limit);
@@ -963,3 +1152,24 @@ diff -ru a/quickjs.h b/quickjs.h
  /* use 0 to disable maximum stack size check */
  void JS_SetMaxStackSize(JSRuntime *rt, size_t stack_size);
  /* should be called when changing thread to update the stack top value
+@@ -384,6 +392,9 @@
+ void JS_MarkValue(JSRuntime *rt, JSValueConst val, JS_MarkFunc *mark_func);
+ void JS_RunGC(JSRuntime *rt);
+ JS_BOOL JS_IsLiveObject(JSRuntime *rt, JSValueConst obj);
++/* Keliver fork (NF2): not in bellard/quickjs. TRUE from the start of JS_FreeRuntime(): a finalizer
++   must not call JavaScript any more. */
++JS_BOOL JS_IsFreeingRuntime(JSRuntime *rt);
+ 
+ JSContext *JS_NewContext(JSRuntime *rt);
+ void JS_FreeContext(JSContext *s);
+@@ -666,6 +677,10 @@
+ 
+ JSValue JS_Throw(JSContext *ctx, JSValue obj);
+ void JS_SetUncatchableException(JSContext *ctx, JS_BOOL flag);
++/* Keliver fork (NF2): not in bellard/quickjs. TRUE if the pending exception is one that JavaScript
++   cannot catch. JS_Throw() makes every exception catchable: who takes this one with
++   JS_GetException() and throws it again must call JS_SetUncatchableException() again too. */
++JS_BOOL JS_IsUncatchableException(JSContext *ctx);
+ JSValue JS_GetException(JSContext *ctx);
+ JS_BOOL JS_HasException(JSContext *ctx);
+ JS_BOOL JS_IsError(JSContext *ctx, JSValueConst val);
