@@ -6,7 +6,7 @@ upstream commit from `04be246` to `a62efe5` (master, **last looked at 2026-12-27
 engine files Zipline vendors (`quickjs.c`, `quickjs.h`, `libregexp`, `libunicode`, `cutils`, `dtoa`,
 the atom and opcode tables). Each change in the patch is marked in the source with
 `Keliver fork (NF2): backport of bellard/quickjs <sha>`, except the four size guards, the four
-Map and Set fixes and the suspended limits that are the fork's own, marked `Keliver fork (NF2): not in bellard/quickjs`
+Map and Set fixes, the suspended limits and the interruption fixes that are the fork's own, marked `Keliver fork (NF2): not in bellard/quickjs`
 ("Keliver-only fixes", below).
 
 **A look is due before each Keliver release:** triage the commits after the one named above, add
@@ -238,6 +238,24 @@ failed allocation (`js_create_function` and what it frees on the way out, in sev
 the fork gives guests no `eval`, so only the host compiles. With no collection, no finalization
 callback runs in between. `MemoryLimitTest` runs out of memory at 1,000 different places in each of
 four ways, and closes the engine each time.
+
+### Interruptions (from `1.28.0-keliver.3`)
+
+A host's time limit is its `interruptHandler`, and QuickJS makes the exception of an interruption
+uncatchable for the script. These keep it so until the call ends:
+
+| Where | What it does now |
+|---|---|
+| `JS_ThrowInterrupted` | the handler is asked again at the next poll, not 10,000 polls later. That stops the code around an interruption that ended early: one that rejected a promise (async functions, a Promise's executor, `Promise.all`), or was in a finalization callback |
+| `JS_IteratorClose` | does not call the script's `return()` for an interruption, and keeps an interruption of `return()` itself |
+| `Set.prototype.isDisjointFrom`, `isSupersetOf`, `Iterator.prototype.flatMap` | check the result of closing an iterator |
+| `JS_IteratorNext`, `JS_TryGetPropertyInt64`, `JS_DeletePropertyInt64`, `Array.prototype.join`, `fill` | poll the handler: loops over a length the script chooses (`drop`, `reverse`, `slice`, `splice`, `sort`, `flat`, `concat`, `copyWithin`) end |
+| `JS_IsUncatchableException` (new) | for who takes an exception and throws it again: `JS_Throw` makes every exception catchable. `finalization-registry.c` uses it |
+| `JS_IsFreeingRuntime` (new) | true once `JS_FreeRuntime` has begun; `finalization-registry.c` calls no JavaScript then |
+
+Left as upstream has it: an interruption inside an async function or a Promise's executor rejects
+the promise. Zipline never runs promise jobs in the engine, so nothing continues from there by
+itself. `QuickJsHardeningTest` runs all of this on every host.
 
 ### Size guards
 

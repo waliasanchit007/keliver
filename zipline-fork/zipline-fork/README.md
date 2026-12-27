@@ -30,7 +30,7 @@ Patch count unchanged (2).
   test files are Apache 2.0 too.
 - **QuickJS** is © Fabrice Bellard and Charlie Gordon, under the **MIT licence** (`LICENSE` in the
   tarball, and the notice at the top of each source file, kept verbatim). `patches/quickjs-2026-06-04-backports.patch` modifies
-  `quickjs.c` and `libunicode.c` and marks each change "Keliver fork (NF2)".
+  `quickjs.c`, `quickjs.h` and `libunicode.c` and marks each change "Keliver fork (NF2)".
 
 Anything built from this patch set (step 4) carries both licences: every POM keeps Zipline's
 Apache 2.0 licence and adds QuickJS's MIT licence, and every jar, AAR and klib carries
@@ -197,7 +197,16 @@ one Android app share the path, which Android's packaging would refuse) and `MET
 - **Array results** (`evaluate`, `execute`) are limited on every host to 100 levels and to 1,048,576
   elements in total, nested arrays included. Past either, a `QuickJsException` names the limit.
 - **`finalization-registry.c`:** allocation and context are checked, a callback's result is freed
-  and its exception dropped, and a callback that ran is forgotten.
+  and its exception dropped, and a callback that ran is forgotten. No callback runs while the engine
+  is being closed. On iOS too, `QuickJs.create()` fails if the registry cannot be installed.
+- **The `interruptHandler` ends a call.** Once it says stop, the guest cannot catch that, also when
+  a finalization callback runs or an iterator is closed on the way out, and the handler is asked
+  again at the next opportunity, so guest code around it is stopped too. More native loops ask it
+  (BACKPORTS.md, "Interruptions"). A host's time limit relies on this and must keep saying stop until
+  the call has ended. An interruption inside an async function or a Promise's executor still rejects
+  that promise, as upstream.
+- **Closing:** what the engine uses (JNI references; on iOS the outbound channel's function list) is
+  released after the engine, no longer before it.
 - **Engine:** twelve more backports and the Map and Set fixes: BACKPORTS.md.
 - **An engine at its `memoryLimit`** can be closed on every host, whether it got there in a call,
   inside a caught exception or while its modules load. The host's own compiling (`compile`,
@@ -210,14 +219,16 @@ one Android app share the path, which Android's packaging would refuse) and `MET
   failed load for the event listener (`applicationLoadFailed`, null URL) and nothing else: no
   `LoadResult`, no exception out of the flow. A stored one is deleted (unpinning is not enough, the
   cache also picks a manifest without a pin), the other local one is used if it verifies, and the
-  load goes on to the network. A stored manifest that is not JSON no longer turns the cache off. An
+  load goes on to the network. A stored manifest that is not JSON is reported the same way (and to
+  `LoaderEventListener.cacheStorageFailed`, as before), and no longer turns the cache off. An
   exception of the host's `FreshnessChecker` is a failed load too.
 - **`EventListener.guestLog`** gets what the guest prints. Its default writes to the platform's log,
-  as before; a host that overrides it can drop or redirect the output.
+  as before; a host that overrides it can drop or redirect the output. If it throws, the guest's
+  print fails with that exception and `callEnd` gets the failed result, on every host.
 - **Android build protections:** `-fstack-protector-strong`, `-D_FORTIFY_SOURCE=2` and
   `-Wl,-z,relro,-z,now,-z,noexecstack` are asked for in the `CMakeLists.txt`, and `apply.sh
   android` fails unless each `libquickjs.so` shows them.
-- **Tests:** `QuickJsHardeningTest` and `MemoryLimitTest` (every host), `NativeMemoryTest` (JVM),
+- **Tests:** `QuickJsHardeningTest`, `MemoryLimitTest` and `GuestLogTest` (every host), `NativeMemoryTest` (JVM),
   `QuickJsNativeHardeningTest` (iOS), and in the loader `DamagedLocalCopyTest` and
   `LoadMemoryLimitTest` (JVM and iOS; upstream does not run the loader's tests on Android). They also keep what the engine already did: deeply nested
   JSON throws, and an `interruptHandler` stops a pattern that does not end.
@@ -553,6 +564,13 @@ The second and third steps are Keliver's side of the switch (#294): the catalog 
 `dev.keliver.zipline`, resolved from Maven Central like every other dependency, build-support links
 every Zipline guest with `-Xes-long-as-bigint` and refuses any `app.cash.zipline` module
 (`ZiplineFork.kt`), and the scaffolders choose the line with `scripts/keliver-runtime-line.sh`.
+
+**What a host must expect from `.3`:** `applicationLoadFailed` with a null `manifestUrl` is not the
+end of the load. It says that a local copy (stored or embedded) could not be used; the load goes on
+with the other local copy or the network, and reports that as a load of its own. A host that counts
+failures, shows an error or falls back on `applicationLoadFailed` must not do so for this one: the
+end of the load is what the `LoadResult` flow gives. When only the local copies were asked for and
+none can be used, the flow ends without a result. Keliver's hosts need this with the move to `.3`.
 
 On a Keliver build that is already on the fork, `use-release.init.gradle` and `use-fork.init.gradle`
 (which swap `app.cash.zipline` modules) change nothing, and `-PziplineForkRepo=none` no longer
