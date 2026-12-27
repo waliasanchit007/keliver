@@ -1405,6 +1405,8 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
 - **Keliver builds on its Zipline fork 1.28.0-keliver.3** (`dev.keliver.zipline`), which hardens the engine. An engine with no
   memory left can now be closed on iOS too, so an app goes on loading Keliver code after such a guest. A call from a guest that
   the host cannot read fails in that guest; on iOS it ended the app.
+- **`EventListener.guestLog` gets what a guest prints**, so a host can drop it in a release app or send it elsewhere. A host that
+  does not override it has it in the platform's log, as before.
 
 ## Keliver 0.4.1 - 2026-10-27
 

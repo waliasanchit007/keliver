@@ -152,6 +152,17 @@ class GuestGuardTest {
     }
   }
 
+  @Test
+  fun aBlankFirstLineIsNotTheMessage() {
+    for (message in listOf("\n    at draw (screen.js:8:3)\n    at <anonymous> (screen.js:9:1)", "\n    at push (native)", "\n    at <anonymous>", "\nundefined")) {
+      assertEquals("the screen's code failed, and the engine gave no message for it", guard().failureToTell(QuickJsException(message))?.message, message)
+    }
+    for (message in listOf("\nthe card is locked", " \n\nthe card is locked\n    at draw (screen.js:8:3)", "\n    at least one card is needed", "undefined")) {
+      val exception = QuickJsException(message)
+      assertSame(exception, guard().failureToTell(exception), message)
+    }
+  }
+
   /** The host templates' reportReason (BundleIndex.kt) finds its two reasons by these words: change both. */
   @Test
   fun theHostsKnowTheLimitsByTheseWords() {

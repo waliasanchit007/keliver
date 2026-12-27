@@ -1054,6 +1054,9 @@ release builds have the same defaults.
   running out of memory, and then goes on.
 - The memory is the engine's: images and what the host draws are not in it.
 
+**What a guest prints** (`println()`, `console.log()`) goes to the platform's log, in release builds too, on both lines. On the 0.5 line a host can drop
+it or send it elsewhere: override `EventListener.guestLog` and do not call the base function.
+
 A failure in a guest's timer, or in handing it the host's answer to a call, ends
 its screen in the same way on this line. Hosts of the 0.4 line have neither
 limit (their published libraries have no place for them): a guest there that

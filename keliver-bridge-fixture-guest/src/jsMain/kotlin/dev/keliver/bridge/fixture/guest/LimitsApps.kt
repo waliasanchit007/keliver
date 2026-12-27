@@ -63,6 +63,7 @@ private fun workFor(millis: Int) {
 internal fun bindLimitsApps(zipline: Zipline) {
   // Set by a test's host in the new engine: main() runs while this module loads.
   if (js("typeof globalThis.loopsWhileItLoads !== 'undefined'")) loopForEver()
+  if (js("typeof globalThis.printsWhileItLoads !== 'undefined'")) js("console.warn('loading')")
   val host = zipline.take<RoundTripDriver>("limitsHost")
   fun app(name: String, onFrame: (Int) -> Unit) = zipline.bind<AppService>("limits.$name", FramesApp(onFrame))
 
@@ -108,6 +109,13 @@ internal fun bindLimitsApps(zipline: Zipline) {
     }
   }
   app("sendsWhatIsNoCall") { if (it == 2) callHost("not a call") }
+  app("prints") {
+    if (it == 1) {
+      js("console.info('one')")
+      js("console.error('two', new Error('boom'))")
+    }
+  }
+  app("printsForEver") { if (it == 2) js("while (true) console.log('more')") }
   app("keepsLargeAnswers") {
     if (it == 1) GlobalScope.launch { while (true) kept.push(host.run("objects")) }
   }
