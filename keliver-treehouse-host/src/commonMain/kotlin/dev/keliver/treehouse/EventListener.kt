@@ -413,7 +413,11 @@ public open class EventListener {
    *
    * Invoked on the Zipline thread, while the guest waits: the time this takes is the guest's ([TreehouseApp.Spec.guestTurnLimitMillis]).
    * A guest may print without end, so an override that hands prints to another thread needs a bound on how many wait there. If this throws
-   * an exception, that print is lost and the guest goes on. The first time, the platform's log says so, without what was printed.
+   * an [Exception], that print is lost and the guest goes on. The first time, the platform's log says so, without what was printed.
+   * An [Error] fails the guest's print.
+   *
+   * Each print is a call of the guest too, so [callStart] and [callEnd] get it as well: a host that logs calls and hides prints leaves it out
+   * there. The base function of a listener that serves apps on several threads may lose a print while one of them closes.
    *
    * @param level the name of the `console` function, like `log`, `info`, `warn` or `error`.
    * @param throwable the error that was printed with [message], if any.
