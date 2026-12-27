@@ -1139,7 +1139,7 @@ grep -qx 'internal const val GUEST_TURN_LIMIT_MILLIS: Long = 10_000L' "$IH/HostC
   || bad "guest limits: the generated iOS host of an app on 0.5.0"
 grep -qx 'internal const val GUEST_LOG_IN_RELEASE: Boolean = false' "$IH/HostConfig.kt" \
   && grep -qx '      guestPrints = debugBinary || GUEST_LOG_IN_RELEASE,' "$IH/MainViewController.kt" \
-  && grep -qx '    if (guestPrints) super.guestLog(level, message, throwable)' "$IH/MainViewController.kt" \
+  && grep -qx '    if (guestPrints) writeGuestLog(level, message, throwable)' "$IH/MainViewController.kt" \
   && ok "guest prints: the release iOS host of an app on 0.5.0 drops them unless GUEST_LOG_IN_RELEASE is set" \
   || bad "guest prints: the generated iOS host of an app on 0.5.0"
 APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"

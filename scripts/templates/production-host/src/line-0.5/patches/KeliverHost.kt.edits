@@ -217,8 +217,11 @@ crash, bridgeBinds, fence, reportMismatch, guestPrints,
   private val guestPrints: Boolean,
 ) : KeliverEventListener() {
   override fun guestLog(level: String, message: String, throwable: Throwable?) {
-    if (guestPrints) super.guestLog(level, message, throwable)
+    if (guestPrints) writeGuestLog(level, message, throwable)
   }
+
+  /** To the platform's log. Open for GuestLogTest. */
+  protected open fun writeGuestLog(level: String, message: String, throwable: Throwable?) = super.guestLog(level, message, throwable)
 
 @@@END
 
@@ -875,7 +878,7 @@ StoredCopyListenerTest.
 @@@FIND
 private class LoggingEventListener(
 @@@WITH
-internal class LoggingEventListener(
+internal open class LoggingEventListener(
 @@@END
 
 @@@FIND
