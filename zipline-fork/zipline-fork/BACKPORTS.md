@@ -318,9 +318,31 @@ once. The groups come from reading every function table of the engine, so a loop
 missed. `NativeWorkTest` repeats a call from each group, on every host, and expects the handler to
 be asked.
 
+**What the counting costs on a phone.** `android/speed.js` on a Galaxy A12 (arm64), the fastest run
+of each workload in ms:
+
+| | `1.28.0-keliver.2` | `1.28.0-keliver.3` | |
+|---|---|---|---|
+| loop | 129 | 126 | −2 % |
+| objects | 118 | 118 | 0 % |
+| calls | 14 | 15 | +7 % |
+| arrays | 69 | 75 | +9 % |
+| array functions on array-likes | 45 | 49 | +9 % |
+| iterators | 30 | 32 | +7 % |
+| Map and Set | 50 | 43 | −14 % |
+| strings | 88 | 79 | −10 % |
+| JSON | 104 | 104 | 0 % |
+| BigInt | 117 | 113 | −3 % |
+| RegExp | 74 | 73 | −1 % |
+
+The clock counts whole milliseconds, so one millisecond of the short ones is up to 7 %.
+
 A handler may run a script, so no engine function may poll while it holds something that script can
-free or change. `apply.sh check-handler` looks for that: it asks the handler at every step of about
-950 calls, runs a script each time and watches the memory with the address sanitizer. Run it after
+free or change. `apply.sh check-handler` looks for that: it lowers most poll limits, so that about
+950 calls ask the handler at nearly every step, runs a script there (and in a second run says stop)
+and watches the memory with the address sanitizer. Three limits stay: a typed array of up to 4,096
+elements is sorted in place without a poll, `normalize` asks every 1,024 characters, and compiling a
+pattern every 1 MiB of work. The walk's inputs are too small for the polls behind these. Run it after
 each edit of `quickjs.c`; where it is not clear that a poll is safe, count instead.
 
 There is no guard in `JS_Throw` that keeps a pending interruption: one can stay pending after a normal

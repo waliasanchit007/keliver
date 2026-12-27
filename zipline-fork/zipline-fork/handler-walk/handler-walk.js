@@ -16,7 +16,7 @@
 /*
  * The native functions that ask the interrupt handler, or count towards it, with a handler that runs
  * a script. The groups follow NativeWorkTest.kt, with small values: under handler-walk.c the engine
- * asks at every step. Each call runs again for each of its polls, and at that poll the script takes
+ * asks at nearly every step. Each call runs again for each of its polls, and at that poll the script takes
  * away what the call works on. A case fails by a memory error (the address sanitizer) or by not
  * ending; the call itself may throw.
  */
@@ -293,6 +293,14 @@ function runCase({ setUp, call }) {
       runs++;
       if (script === touch || polls < k) break;
     }
+  }
+  for (let k = 1; ; k = k < 40 ? k + 1 : Math.ceil(k * 1.3)) { // the handler says stop
+    note(`${call} (stop, poll ${k})`);
+    setUpCase(setUp);
+    const polls = stop(evaluate(`(function() { ${call}; })`), k);
+    churn();
+    runs++;
+    if (polls < k) break;
   }
   return runs;
 }

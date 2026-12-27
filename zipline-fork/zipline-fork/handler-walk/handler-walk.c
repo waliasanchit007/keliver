@@ -15,7 +15,7 @@
  */
 /*
  * Runs handler-walk.js on the fork's engine, built with the address sanitizer and with an interrupt
- * handler that is asked at every step (`apply.sh check-handler`). The handler runs a script, which
+ * handler that is asked at nearly every step (`apply.sh check-handler`). The handler runs a script, which
  * is what a host's handler may do, so what a native function still uses must outlive it.
  *
  *   handler-walk <handler-walk.js> [case]    every case, or the one with that number
@@ -39,7 +39,7 @@
 void __sanitizer_set_death_callback(void (*callback)(void));
 
 static JSValue handler = JS_UNDEFINED;
-static int64_t polls, run_at;
+static int64_t polls, run_at, stop_at;
 static int in_handler;
 static char note[512];
 
@@ -52,6 +52,7 @@ static void on_alarm(int signal) {
 
 static int on_poll(JSRuntime *rt, void *opaque) {
   JSContext *ctx = opaque;
+  if (stop_at != 0) return ++polls >= stop_at;
   if (in_handler || JS_IsUndefined(handler)) return 0;
   polls++;
   /* run_at 0: at each of the first polls, then now and then, and not for ever. */
@@ -88,6 +89,18 @@ static JSValue js_disarm(JSContext *ctx, JSValueConst this_val, int argc, JSValu
   return JS_NewInt64(ctx, polls);
 }
 
+/* stop(f, k): calls f with a handler that says stop from poll k until f has returned. The polls. */
+static JSValue js_stop(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+  int64_t k;
+  if (JS_ToInt64(ctx, &k, argv[1])) return JS_EXCEPTION;
+  polls = 0;
+  stop_at = k;
+  JSValue v = JS_Call(ctx, argv[0], JS_UNDEFINED, 0, NULL);
+  stop_at = 0;
+  JS_FreeValue(ctx, JS_IsException(v) ? JS_GetException(ctx) : v);
+  return JS_NewInt64(ctx, polls);
+}
+
 static JSValue js_note(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
   const char *s = JS_ToCString(ctx, argv[0]);
   if (!s) return JS_EXCEPTION;
@@ -118,6 +131,7 @@ static int64_t run(const char *src, size_t len, int64_t i) {
   JS_AddGlobalThisGc(ctx);
   JS_SetPropertyStr(ctx, global, "arm", JS_NewCFunction(ctx, js_arm, "arm", 2));
   JS_SetPropertyStr(ctx, global, "disarm", JS_NewCFunction(ctx, js_disarm, "disarm", 0));
+  JS_SetPropertyStr(ctx, global, "stop", JS_NewCFunction(ctx, js_stop, "stop", 2));
   JS_SetPropertyStr(ctx, global, "note", JS_NewCFunction(ctx, js_note, "note", 1));
   JS_SetPropertyStr(ctx, global, "CASE", JS_NewInt64(ctx, i));
   JS_FreeValue(ctx, global);

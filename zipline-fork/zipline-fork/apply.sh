@@ -17,7 +17,8 @@
 #                             size-guards.expected lines (the patched ones exiting 0)
 #   apply.sh check-handler <work> [case]   by hand, after engine and after each edit of quickjs.c: the engine
 #                             under the address sanitizer, with an interrupt handler that runs a script at
-#                             every step of about 950 cases (handler-walk/), one process per case
+#                             nearly every step of about 950 cases (handler-walk/), one process per
+#                             case, and again with a handler that says stop
 #   apply.sh qjs32host <work>   Linux x86-64 with gcc-multilib (CI's host32 job): qjs for a 32-bit host
 #                             (QuickJS's CONFIG_M32: gcc -m32, 4-byte size_t, NaN-boxing, 32-bit limbs),
 #                             the patched engine and the unpatched release; every file compiled with a
@@ -388,10 +389,11 @@ do_check_bigint() {
   return $fail
 }
 
-do_check_handler() { # handler-walk/: a script from the interrupt handler at every step, under the address sanitizer
+do_check_handler() { # handler-walk/: a script from the interrupt handler at nearly every step, under the address sanitizer
   local n="$zl/zipline/native" out="$work/build/handler-walk" c
   rm -rf "$out"; mkdir -p "$out"; cp -R "$n/quickjs" "$n/common" "$out/"
-  # Ask at every step, and after 16 characters where a loop waits for 4096. js_atof's own limit goes down
+  # Ask at every step, and after 16 characters where a loop waits for 4096. Left as they are: the typed
+  # array sort in place, normalize's 1,024 characters, a pattern's 1 MiB (BACKPORTS.md). js_atof's own limit goes down
   # to just above the longest canonical numeric string, which a property lookup may still convert.
   sed -i.orig -E -e 's/^(#define JS_INTERRUPT_COUNTER_INIT) .*/\1 1/' -e 's/^(#define JS_(POLL|SEARCH)_CHARS_MAX) .*/\1 16/' \
     -e 's/^(#define JS_ATOF_POLL_CHARS) .*/\1 (JS_CANONICAL_NUMERIC_CHARS_MAX + 1)/' "$out/quickjs/quickjs.c"
@@ -1076,7 +1078,7 @@ do_diff() { # maintainers: regenerate patches/ from an edited clone (after `engi
   # that crashed in a test leaves a log beside the module, with this machine's paths in it: not it.
   git -C "$zl" add -N .
   git -C "$zl" diff --binary HEAD -- . ':(exclude)zipline/native/quickjs' \
-    ':(exclude)zipline/src/jvmMain/resources/jni' \
+    ':(exclude)zipline/src/jvmMain/resources/jni' ':(exclude,glob)**/.DS_Store' \
     ':(exclude,glob)**/hs_err_pid*.log' ':(exclude,glob)**/replay_pid*.log' > "$out/zipline-1.28.0.patch"
   git -C "$zl" reset -q
   wc -l "$out"/*.patch
