@@ -23,8 +23,9 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 
 /**
- * A handler on the navigation event dispatcher, where Compose's own dialogs and popups listen off Android (iOS's edge swipe, the
- * desktop's Escape): the newest enabled handler wins, and this one is newer than its window's. Nothing where there is no owner.
+ * A handler on the navigation event dispatcher, where Compose's own dialogs and popups listen on the desktop (Escape): the newest
+ * enabled handler wins, and this one is newer than its window's. On iOS Compose's dialogs do not listen to the edge swipe: a dialog
+ * and a modal sheet stay open on it. Nothing where there is no owner.
  */
 @Composable
 internal actual fun WindowBackHandler(enabled: Boolean, onBack: () -> Unit) {
