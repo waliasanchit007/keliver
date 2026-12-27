@@ -4,7 +4,9 @@
 //
 //   android-host  releaseRuntimeClasspath of every published module
 //   ios-host      iosArm64CompileKlibraries of every published module
+//   guest-js      jsRuntimeClasspath of every published module (compiled into the guest bundle)
 //   relay         :portal-relay runtimeClasspath
+//   mcp           :portal-mcp runtimeClasspath (in the tools zip)
 //   android-build the Gradle build classpath of this build and of build-support
 //
 // The host templates (scripts/templates) name a few libraries no module of ours brings; they are added
@@ -46,9 +48,13 @@ gradle.allprojects { project ->
       if (project.path == ':portal-relay') {
         write('relay.', project.configurations.getByName('runtimeClasspath'))
       }
+      if (project.path == ':portal-mcp') {
+        write('mcp.', project.configurations.getByName('runtimeClasspath'))
+      }
       if (project.plugins.hasPlugin('com.vanniktech.maven.publish')) {
         write('android-host.', project.configurations.findByName('releaseRuntimeClasspath'))
         write('ios-host.', project.configurations.findByName('iosArm64CompileKlibraries'))
+        write('guest-js.', project.configurations.findByName('jsRuntimeClasspath'))
       }
     }
   }

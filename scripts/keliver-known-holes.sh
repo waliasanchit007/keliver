@@ -5,11 +5,17 @@
 #   keliver-known-holes.sh --lists DIR  ask about lists already resolved into DIR
 #   keliver-known-holes.sh --self-test  no Gradle, no network
 #
-# A hole in what ships (the hosts' release classpaths, the relay) fails; one in a build tool (the
-# Android build classpath, the yarn locks) only warns. scripts/keliver-known-holes-accepted.txt lists
-# accepted ones. Only public package names and versions are sent.
+# A hole in what ships (the hosts' release classpaths, the guest bundle's JS classpath, the relay,
+# portal-mcp) fails; one in a build tool (the Android build classpath, the yarn locks) only warns.
+# scripts/keliver-known-holes-accepted.txt lists accepted ones. Only public package names and
+# versions are sent.
 #
-# Exit codes: 0 pass, 1 a hole in what ships, 2 the lists could not be made, 3 osv.dev not reachable.
+# Two limits. "What ships" means the 0.5 line: hosts built on the released 0.4 line pin other
+# versions and are not covered. Native code (the fork's QuickJS) is looked up only under Zipline's
+# Maven name.
+#
+# Exit codes: 0 pass, 1 a hole in what ships, 2 the lists could not be made, 3 osv.dev not reachable
+# (the nightly job turns 3 into a warning and "NOT CHECKED").
 #
 # Needs JDK 17, an Android SDK (ANDROID_HOME) and python3. No Xcode: the iOS list is resolution only.
 set -u
@@ -37,7 +43,7 @@ else
 fi
 
 # One file per list from the per-project parts. A list with no part is left missing, which fails.
-for list in android-host ios-host relay android-build; do
+for list in android-host ios-host guest-js relay mcp android-build; do
   found=""
   for part in "$parts/$list."*.part; do
     [ -f "$part" ] && found=yes
