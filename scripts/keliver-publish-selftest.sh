@@ -131,7 +131,8 @@ fixture(){ "$JAVA_HOME/bin/java" "$WORK/Fixture.java" "$@" 2>/dev/null; }
 # one-s4 / one-s1: v1's manifest signed again by v1's key, as keliverResign would for sequence 4 (and,
 # wrongly, for 1 again).
 fixture "$WORK/fx/one" One signed "$WORK/fx/one.pub" 1 "$WORK/fx/one-s4=4" "$WORK/fx/one-s1=1"
-fixture "$WORK/fx/unsigned" Unsigned unsigned "$WORK/fx/unsigned.pub" 1
+# No sequence: the signing block writes one only when it signs.
+fixture "$WORK/fx/unsigned" Unsigned unsigned "$WORK/fx/unsigned.pub"
 
 # --- the app: a fake gradlew that "builds" by copying a fixture ---------------
 APP="$WORK/app"
@@ -427,6 +428,7 @@ MANIFEST="$(sha256 "$APP/build/zipline/Development/manifest.zipline.json" | cut 
 "$PUBLISH" "$APP" --inspect > "$WORK/i.log" 2>&1; rc=$?
 APPROVED="$(sed -n 's/^--approved-manifest //p' "$WORK/i.log")"
 [ "$rc" = 0 ] && [ "$APPROVED" = "$MANIFEST" ] && grep -q "mainFunction" "$WORK/i.log" && grep -q "metadata keliver.requires  " "$WORK/i.log" \
+  && grep -q -- "--sign adds  keliver.sequence, keliver.channel" "$WORK/i.log" \
   && [ ! -s "$APP/gradlew.calls" ] && [ "$(snapshot "$APP/build")" = "$BEFORE" ] \
   && ok "--inspect: the hashes and the metadata to approve, with no key and no --out" || { bad "--inspect: exit $rc"; cat "$WORK/i.log"; }
 KELIVER_SIGNING_KEY_FILE="$KEYS/ed25519.priv" "$PUBLISH" "$APP" --out "$SIGNED" --init --skip-build --sign --public-key-file "$KEYS/ed25519.pub" > "$WORK/s3.log" 2>&1; rc=$?

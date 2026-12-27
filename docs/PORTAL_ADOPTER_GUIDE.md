@@ -746,7 +746,7 @@ KELIVER_SIGNING_KEY_FILE=... $KP/keliver-publish . --out site --republish 3 --ex
 says `published v3 (sequence 3, …)`. No signature covers a version number, so this is
 what ties the command to the code you mean; a bundle signed for another sequence is
 refused. Leave it out and the command shows what `v3/` holds (signed sequence, channel,
-app, when it was created) and the command to run, and publishes nothing.
+main function, when it was created) and the command to run, and publishes nothing.
 
 It copies `v3/`'s modules unchanged into the next `v<M>/` and has your app's
 `keliverResign` task (in the same signing block, with the same key) sign the

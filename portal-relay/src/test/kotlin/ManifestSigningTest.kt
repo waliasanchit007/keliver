@@ -192,6 +192,16 @@ class ManifestSigningTest {
   }
 
   @Test
+  fun anOutputThatAlreadySaysWhatSignWritesIsRefused() {
+    for (key in listOf("keliver.channel" to "\"beta\"", "keliver.sequence" to "\"7\"", "keliver.channel" to "null")) {
+      unsignedOutput("one", metadata = ""","metadata":{"${key.first}":${key.second}}""")
+      assertEquals(4, run(listOf(app.path, "--inspect")), log)
+      assertTrue("already has ${key.first} " in log && "--approved-manifest " !in log, log)
+      assertRefused(publish("--init"), "already has ${key.first} ")
+    }
+  }
+
+  @Test
   fun onlyTheHostsKeysMaySign() {
     unsignedOutput("one")
     assertRefused(publish("--init", signingKeys = file("other.priv", next.seedHex)), "not in the public key file")
@@ -248,6 +258,7 @@ class ManifestSigningTest {
       // A value is one quoted line, whatever it holds.
       "  metadata note  \"a\\n--approved-manifest 0\\u001b[2K\\u202e\"",
       "  engine of the modules  quickjs-2026",
+      "  --sign adds  keliver.sequence, keliver.channel, \"channel\" in keliver.requires, keliver.engine quickjs-2026",
     )) {
       assertTrue(line in log.lines(), "'$line' is not a line of: $log")
     }
@@ -257,6 +268,11 @@ class ManifestSigningTest {
     val shown = log.lines().filter { it.startsWith("  ") }
     assertEquals(0, publish("--init", approved = approval()), log)
     assertTrue(log.lines().containsAll(shown), log)
+    // What it said --sign adds is all that differs in the signed metadata.
+    assertEquals(
+      mapOf("keliver.sequence" to "1", "keliver.channel" to "stable", "keliver.requires" to "bridges,channel", "keliver.engine" to "quickjs-2026"),
+      metadata(1) - setOf("keliver.bridges", "note"),
+    )
   }
 
   @Test

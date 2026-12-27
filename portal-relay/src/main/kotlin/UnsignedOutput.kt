@@ -29,6 +29,9 @@ import kotlinx.serialization.json.JsonPrimitive
 internal class UnsignedOutput(val sha256: String, val root: JsonObject, val modules: Map<String, ByteArray>) {
   /** The engine the modules were compiled for, or null for [DEFAULT_ENGINE], which a manifest does not name. */
   val engine: String? = engineOf(modules.values)
+
+  /** [engine], when the manifest does not name one itself: signing adds it. */
+  val addedEngine: String? = engine.takeIf { ENGINE_METADATA_KEY !in (root["metadata"] as? JsonObject).orEmpty() }
 }
 
 /** Reads the output in [dir]; refused when it is signed already, or a module is missing or is not the one the manifest names. */
@@ -40,6 +43,10 @@ internal fun readUnsignedOutput(dir: File): UnsignedOutput {
   val unsigned = (root["unsigned"] as? JsonObject).orEmpty()
   if ((unsigned["signatures"] as? JsonObject).orEmpty().isNotEmpty()) {
     throw PublishRefused("$manifestFile is already signed. --sign signs the output of a build that has no key; publish a signed one with --skip-build alone")
+  }
+  // Shown, then replaced by --sign: whoever approves the output would approve another value than the one signed.
+  (root["metadata"] as? JsonObject).orEmpty().keys.firstOrNull { it == SEQUENCE_METADATA_KEY || it == CHANNEL_METADATA_KEY }?.let {
+    throw PublishRefused("$manifestFile already has $it in its metadata, which only signing writes. Take it out of the app's build (--channel and --signed-channels set the channels) and build again without the key")
   }
   signedAudience(bytes.decodeToString()).problem?.let { throw PublishRefused(it) }
   val modules = (root["modules"] as? JsonObject ?: throw PublishRefused("the manifest has no modules")).entries.associate { (id, m) ->
@@ -62,6 +69,8 @@ internal fun UnsignedOutput.lines(): List<String> =
     modules.map { (url, bytes) -> "${sha256Hex(bytes)}  ${shown(url)}" } +
     signedFieldLines(root) +
     "engine of the modules  ${engine ?: DEFAULT_ENGINE}" +
+    // What signOutput writes over the fields above.
+    "--sign adds  $SEQUENCE_METADATA_KEY, $CHANNEL_METADATA_KEY, \"channel\" in $REQUIRES_METADATA_KEY${addedEngine?.let { ", $ENGINE_METADATA_KEY $it" }.orEmpty()}" +
     // Not signed, but published with the manifest.
     (root["unsigned"] as? JsonObject).orEmpty().filter { (k, v) -> k != "signatures" && v != JsonNull }.map { (k, v) -> "not signed: ${shown(k)}  ${shown(v)}" }
 
