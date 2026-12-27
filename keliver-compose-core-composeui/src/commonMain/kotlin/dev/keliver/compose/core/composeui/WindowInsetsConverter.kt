@@ -47,6 +47,8 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.layout.InsetsSpec
@@ -60,7 +62,45 @@ import dev.keliver.compose.foundation.layout.WindowInsets as K_WindowInsets
  */
 @Composable
 @RedwoodCodegenApi
-public fun K_WindowInsets.toCompose(): WindowInsets = resolveInsets(spec)
+public fun K_WindowInsets.toCompose(): WindowInsets = resolveInsets(spec).let { if (spec.isTheSystems()) it else LimitedInsets(it) }
+
+/** Whether [this] is made of the system's insets alone, none added to another: those are Compose's own object, always. */
+private fun InsetsSpec.isTheSystems(): Boolean = when (this) {
+  is InsetsSpec.Named -> true
+  is InsetsSpec.Fixed, is InsetsSpec.Add -> false
+  is InsetsSpec.Only -> insets.isTheSystems()
+  is InsetsSpec.Union -> a.isTheSystems() && b.isTheSystems()
+  is InsetsSpec.Exclude -> a.isTheSystems() && b.isTheSystems()
+}
+
+/** The most pixels `Constraints` holds of one axis whatever the other has: more than any screen's. */
+private const val MAX_INSET = 0x1FFE
+
+/**
+ * Insets a guest gave numbers for, or added up: each side of the result within what any layout can hold, read as late as Compose reads
+ * the insets themselves. Compose throws while it lays out on a larger one, and on one below zero wherever it does not take it for zero.
+ */
+private class LimitedInsets(private val insets: WindowInsets) : WindowInsets {
+  override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = insets.getLeft(density, layoutDirection).limited()
+
+  override fun getTop(density: Density): Int = insets.getTop(density).limited()
+
+  override fun getRight(density: Density, layoutDirection: LayoutDirection): Int = insets.getRight(density, layoutDirection).limited()
+
+  override fun getBottom(density: Density): Int = insets.getBottom(density).limited()
+
+  private fun Int.limited(): Int {
+    val kept = coerceIn(0, MAX_INSET)
+    if (kept != this) reportMismatchOnce("a window inset below zero or of more than $MAX_INSET pixels is limited to that")
+    return kept
+  }
+
+  override fun equals(other: Any?): Boolean = other is LimitedInsets && insets == other.insets
+
+  override fun hashCode(): Int = insets.hashCode()
+
+  override fun toString(): String = insets.toString()
+}
 
 /** A sheet's `contentWindowInsets`: the lambda Compose evaluates where it needs the insets, resolving the guest's description. */
 @RedwoodCodegenApi

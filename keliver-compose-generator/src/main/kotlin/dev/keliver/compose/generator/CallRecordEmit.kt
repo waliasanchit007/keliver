@@ -1261,7 +1261,8 @@ class CallRecordEmitter(
         }
         return "${p.name} = ${if (p.isIntervals) "" else "*"}a.getValue(\"${p.name}\").jsonArray.map { ${dec(t, "it")} }.$arr"
       }
-      val decoded = dec(t, "it")
+      // A baseline shift is a part of a text's height, which has a limit (LimitedLengths.kt).
+      val decoded = if (c.returns == "androidx.compose.ui.text.style.BaselineShift" && p.name == "multiplier") "limitedBaselineShift(${dec(t, "it")})" else dec(t, "it")
 
       // Absent is "not passed" (Compose's default); a JSON null is an explicit null, which a nullable
       // type's decoder turns into null (M3), so the default applies only when the key is absent.

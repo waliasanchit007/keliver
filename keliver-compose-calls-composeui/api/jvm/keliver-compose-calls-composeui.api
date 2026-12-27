@@ -19,6 +19,11 @@ public final class dev/keliver/calls/composeui/GeneratedScopeReplayKt {
 	public static synthetic fun replaySemanticsPropertyReceiver$default (Landroidx/compose/ui/semantics/SemanticsPropertyReceiver;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
 }
 
+public final class dev/keliver/calls/composeui/LimitedLengthsKt {
+	public static final fun limitedLength-0680j_4 (F)F
+	public static final fun limitedTextUnit (FZ)J
+}
+
 public abstract interface class dev/keliver/calls/composeui/OuterContentColor {
 	public abstract fun contentColor-ijrfgN4 (I)Landroidx/compose/ui/graphics/Color;
 }

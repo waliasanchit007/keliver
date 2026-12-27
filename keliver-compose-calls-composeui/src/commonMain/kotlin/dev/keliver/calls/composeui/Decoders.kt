@@ -21,8 +21,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.semantics.RoleCodec
 import dev.keliver.compose.ui.unit.DpCodec
@@ -51,7 +49,7 @@ internal fun decodeColor(j: JsonElement): Color {
   return if (k == dev.keliver.compose.ui.graphics.Color.Unspecified) Color.Unspecified else Color(k.argb)
 }
 
-internal fun decodeDp(j: JsonElement): Dp = Dp(DpCodec.fromJson(j).value)
+internal fun decodeDp(j: JsonElement): Dp = limitedLength(Dp(DpCodec.fromJson(j).value))
 
 /** The guest's hand-mirrored `Role` (an int on the wire, MS4-45's `role` setter) as Compose's. */
 internal fun decodeRole(j: JsonElement): androidx.compose.ui.semantics.Role? = roleOfInt(RoleCodec.fromJson(j).value)
@@ -73,8 +71,7 @@ internal fun roleOfInt(value: Int): androidx.compose.ui.semantics.Role? = when (
 internal fun decodeTextUnit(j: JsonElement): TextUnit {
   val k = TextUnitCodec.fromJson(j)
   return when {
-    k.isSp -> k.value.sp
-    k.isEm -> k.value.em
+    k.isSp || k.isEm -> limitedTextUnit(k.value, k.isSp)
     else -> TextUnit.Unspecified
   }
 }

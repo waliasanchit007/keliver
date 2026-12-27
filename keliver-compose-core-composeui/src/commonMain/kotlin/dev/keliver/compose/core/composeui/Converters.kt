@@ -67,11 +67,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupProperties
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.calls.composeui.limitedLength
+import dev.keliver.calls.composeui.limitedTextUnit
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
 import dev.keliver.compose.foundation.ScrollStateWire as K_ScrollStateWire
 import dev.keliver.compose.foundation.layout.Arrangement as K_Arrangement
@@ -124,14 +124,15 @@ import dev.keliver.widget.Widget
 // The value converters an app group's renderers call (MS4-11: an app component taking a Color, a Dp, a Shape, …) are
 // public for generated code only, as coil's are: @RedwoodCodegenApi is a non-public marker, so no API dump changes.
 @RedwoodCodegenApi
-public fun K_Dp.toCompose(): Dp = Dp(value)
+public fun K_Dp.toCompose(): Dp = limitedLength(Dp(value))
+
+/** For Compose's size modifiers, where `Infinity` means "no limit"; anywhere else it is a length no layout can hold. */
+internal fun K_Dp.toComposeSize(): Dp = Dp(value).limitedSizeLength()
 
 @RedwoodCodegenApi
-public fun K_TextUnit.toCompose(): TextUnit = when {
-  // NaN and infinity throw where text is measured.
-  !value.isFinite() -> TextUnit.Unspecified
-  type == K_TextUnitType.Sp -> value.sp
-  type == K_TextUnitType.Em -> value.em
+public fun K_TextUnit.toCompose(): TextUnit = when (type) {
+  K_TextUnitType.Sp -> limitedTextUnit(value, isSp = true)
+  K_TextUnitType.Em -> limitedTextUnit(value, isSp = false)
   else -> TextUnit.Unspecified
 }
 
@@ -170,26 +171,16 @@ private fun Widget<*>.drawsOneTab(): Boolean = this is ComposeUiGenTab1 || this 
 @RedwoodCodegenApi
 public fun TextUnit.asLineHeight(): TextUnit = if (this != TextUnit.Unspecified && value < 0f) TextUnit.Unspecified else this
 
-/** Further than any screen reaches; Compose throws while it lays out on a size it cannot represent (inside a scroll nothing else limits it). */
-private const val MAX_BASELINE_DISTANCE = 100_000f
-
-/** A distance of `paddingFrom`/`paddingFromBaseline` a layout can hold. `Unspecified` (NaN) stays, and Compose refuses a negative one itself. */
-@RedwoodCodegenApi
-public fun Dp.asBaselineDistance(): Dp = if (value > MAX_BASELINE_DISTANCE) Dp(MAX_BASELINE_DISTANCE) else this
-
 /**
- * The same in text units, and in both directions: Compose refuses no negative one, and a huge negative one overflows into a huge
- * padding. Compose throws while it lays out on an `em`, which has no size outside a text: left out, and reported once.
+ * A distance of `paddingFrom`/`paddingFromBaseline` in text units. Compose throws while it lays out on an `em`, which has no size
+ * outside a text: left out, and reported once. [toCompose] has limited the others.
  */
 @RedwoodCodegenApi
-public fun TextUnit.asBaselineDistance(): TextUnit = when {
-  isEm -> {
-    reportMismatchOnce("paddingFrom: a distance in em has no size outside a text; use sp or dp. Left out")
-    TextUnit.Unspecified
-  }
-  isSp && value > MAX_BASELINE_DISTANCE -> MAX_BASELINE_DISTANCE.sp
-  isSp && value < -MAX_BASELINE_DISTANCE -> (-MAX_BASELINE_DISTANCE).sp
-  else -> this
+public fun TextUnit.asBaselineDistance(): TextUnit = if (isEm) {
+  reportMismatchOnce("paddingFrom: a distance in em has no size outside a text; use sp or dp. Left out")
+  TextUnit.Unspecified
+} else {
+  this
 }
 
 @Composable
@@ -406,7 +397,8 @@ public fun K_Arrangement.Horizontal.toCompose(): Arrangement.Horizontal = when (
   "sb" -> Arrangement.SpaceBetween
   "sa" -> Arrangement.SpaceAround
   "sp" -> (this as K_Arrangement.SpacedAligned).let { s ->
-    s.bias?.let { Arrangement.spacedBy(s.space.toCompose(), BiasAlignment.Horizontal(it)) } ?: Arrangement.spacedBy(s.space.toCompose())
+    val space = s.space.toCompose().asSpacing()
+    s.bias?.let { Arrangement.spacedBy(space, BiasAlignment.Horizontal(it)) } ?: Arrangement.spacedBy(space)
   }
   "start" -> Arrangement.Start
   else -> unknownName("horizontal arrangement $code", Arrangement.Start)
@@ -420,7 +412,8 @@ public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code
   "sb" -> Arrangement.SpaceBetween
   "sa" -> Arrangement.SpaceAround
   "sp" -> (this as K_Arrangement.SpacedAligned).let { s ->
-    s.bias?.let { Arrangement.spacedBy(s.space.toCompose(), BiasAlignment.Vertical(it)) } ?: Arrangement.spacedBy(s.space.toCompose())
+    val space = s.space.toCompose().asSpacing()
+    s.bias?.let { Arrangement.spacedBy(space, BiasAlignment.Vertical(it)) } ?: Arrangement.spacedBy(space)
   }
   "top" -> Arrangement.Top
   else -> unknownName("vertical arrangement $code", Arrangement.Top)
@@ -459,8 +452,10 @@ public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
 /** MS4-38: a grid's columns or rows. The host computes the lines from its measured size. */
 internal fun dev.keliver.compose.foundation.lazy.grid.GridCells.toCompose(): androidx.compose.foundation.lazy.grid.GridCells = when (this) {
   is dev.keliver.compose.foundation.lazy.grid.GridCells.Fixed -> androidx.compose.foundation.lazy.grid.GridCells.Fixed(limitedCells(count))
-  is dev.keliver.compose.foundation.lazy.grid.GridCells.Adaptive -> androidx.compose.foundation.lazy.grid.GridCells.Adaptive(limitedCell(minSize.toCompose()))
-  is dev.keliver.compose.foundation.lazy.grid.GridCells.FixedSize -> androidx.compose.foundation.lazy.grid.GridCells.FixedSize(limitedCell(size.toCompose()))
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.Adaptive ->
+    limitedCell(minSize.toCompose()).let { SpacedCells(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(it), it, fixed = false) }
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.FixedSize ->
+    limitedCell(size.toCompose()).let { SpacedCells(androidx.compose.foundation.lazy.grid.GridCells.FixedSize(it), it, fixed = true) }
 }
 
 /** The most cells to a grid's line, far over what a screen shows: Compose makes an array of them while it measures. */
@@ -502,8 +497,10 @@ public fun limitedSteps(steps: Int): Int {
 /** MS4-38: a staggered grid's lanes. */
 internal fun dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.toCompose(): androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells = when (this) {
   is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(limitedCells(count))
-  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive(limitedCell(minSize.toCompose()))
-  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize(limitedCell(size.toCompose()))
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive ->
+    limitedCell(minSize.toCompose()).let { SpacedStaggeredCells(androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive(it), it, fixed = false) }
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize ->
+    limitedCell(size.toCompose()).let { SpacedStaggeredCells(androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize(it), it, fixed = true) }
 }
 
 /** MS4-38: a pager's page size. */
@@ -516,7 +513,7 @@ internal fun dev.keliver.compose.foundation.pager.PageSize.toCompose(): androidx
 internal fun dev.keliver.compose.foundation.text.input.TextFieldLineLimits.toCompose(): androidx.compose.foundation.text.input.TextFieldLineLimits = when (this) {
   dev.keliver.compose.foundation.text.input.TextFieldLineLimits.SingleLine -> androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine
   is dev.keliver.compose.foundation.text.input.TextFieldLineLimits.MultiLine ->
-    androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(minHeightInLines, maxHeightInLines)
+    androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(limitedMinLines(minHeightInLines, maxHeightInLines), maxHeightInLines)
 }
 
 /** A popup's offset from where its alignment puts it. */
