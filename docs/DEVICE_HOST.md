@@ -585,7 +585,8 @@ What each start does, whatever the policy, and why none weakens a check:
   An answer that names another release keeps the halted one off the screen, however slow the download; but the host still
   shows it when it cannot know: the lookup fails or gives no answer within 3 s, or the release the
   lookup named does not load. Under an index or app that chose `network-first` it shows only after a
-  failure, never because of the 3 s.
+  failure, never because of the 3 s. Neither a start in which crash rollback goes back nor `wipeGuestData()` shows it while the
+  release that ran is kept and can load.
 
 Each start logs one `start policy:` line (logcat tag `KeliverHost`; the iOS console) with the
 policy, where it came from (the app's setting or the index's override, and an override the app
@@ -1042,7 +1043,8 @@ bundle that proved healthy on this install may run below the floor, and only:
   highest set aside is at or above the floor), and
 - from this install's own copy of its signed manifest, kept when it loaded from
   the network and promoted when it proved healthy (or from Zipline's cache,
-  when that still holds it), never from the network. Zipline verifies its
+  when that still holds it; no other release the cache holds is taken
+  instead), never from the network. Zipline verifies its
   signature again; its modules come from the cache, or from the network by the
   sha256 each has in that signed manifest. The kept copy is served for its
   manifest URL until the host pins another URL; pinning the same URL again
@@ -2061,10 +2063,13 @@ A result is built whole in the app's memory before the guest has any of it, so a
 of ten columns of 20 characters are about 4 Mi: a screen that meets the limit reads what nobody can look at. The error says what to do: read in
 pages, `… ORDER BY id LIMIT 200 OFFSET 400`. The 30 seconds are there because Android counts all rows of a query before the host gets the
 first. The time a statement waits for the one before it does not count. On iOS one value is at most 64 MiB; Android hands over about 2 MB in one row.
+Measured on an Android 7 emulator: the largest allowed result, 8 Mi characters that are not Latin, arrives in 2.4 s on a 128 MB heap; on a
+48 MB heap the screen that asked fails with an out-of-memory error, and the app goes on.
 The first limit counts what a statement returns: a sort (`ORDER BY` without an index) or `group_concat` builds its data inside SQLite before
 the first row is counted, and only the time ends that.
 
-On iOS an argument over 64 MiB fails the call. On both platforms `SELECT *` has the columns its table has now, also right after the guest's
+On iOS an argument over 64 MiB fails the call. A statement with more arguments than it has parameters fails on both hosts (iOS used to
+ignore the surplus). On both platforms `SELECT *` has the columns its table has now, also right after the guest's
 own `ALTER TABLE`.
 
 **A statement ends with its guest.** When the app's session closes, the guest is ended (0.5) or `wipeGuestData()` is called (0.5), a read
@@ -2146,8 +2151,14 @@ let gone = try await Keliver.shared.wipeGuestData()
   is given to no guest: a load deletes it first, or fails.
 - The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The guest starts from the
   phone: the release that ran, or a newer one that was complete and waited for the next start (this is one). When the last check did not
-  name that newer one or one after it, it may have been withdrawn: then the release that ran is loaded from the server, and the newer one starts only when that
-  fails (offline, say), as at any start whose lookup fails.
+  name that newer one or one after it, it may have been withdrawn, and the release that ran starts again:
+  - from the manifest crash rollback keeps of it, once it has proved healthy here: the server is not asked for it, so it starts at once,
+    offline too. Its files come from the phone, and from the server if the phone no longer has them.
+  - without a kept manifest (it has not proved healthy yet, it loaded only from the cache, its manifest was too large to keep, or crash
+    rollback is off): from the server.
+
+  Only when that load fails does the newer one start, as at any start whose lookup fails: at once when offline, after up to a minute on a
+  slow server.
 - With more than one `KeliverHost` in a process (Android), call it on each, one after the other: they share one database, and each ends
   only its own guest.
 - `session(id)` says who the person is; it deletes only the saved pictures and prefetched responses of others. Call both.
