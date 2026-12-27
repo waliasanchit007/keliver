@@ -79,12 +79,13 @@ class RoundTripTest {
    * Loads the guest with [bind] binding the host's side ([main] standing in for the app's main
    * thread), runs each of [steps] in the guest, then [beforeClose] while the guest is still open
    * (closing it cancels the host's calls, so what the guest's own cancel did is checked there),
-   * and returns what the guest answered.
+   * then [afterClose] once it is closed, and returns what the guest answered.
    */
   private fun roundTrip(
     bind: (Zipline, CoroutineContext) -> Unit,
     vararg steps: String,
     beforeClose: suspend (RoundTripDriver) -> Unit = {},
+    afterClose: suspend () -> Unit = {},
   ): List<String> {
     val ziplineThread = ziplineDispatcher()
     val main = newSingleThreadContext("main")
@@ -101,6 +102,10 @@ class RoundTripTest {
         } finally {
           zipline.close()
         }
+      }.also {
+        // As in a host: the guest's thread goes with the guest, the app's main thread stays.
+        ziplineThread.close()
+        runBlocking { afterClose() }
       }
     } finally {
       ziplineThread.close()
@@ -193,8 +198,8 @@ class RoundTripTest {
         withTimeout(5_000) { called.await() }
         assertFalse(cancelled.isCompleted)
       },
+      afterClose = { withTimeout(5_000) { cancelled.await() } },
     )
-    runBlocking { withTimeout(5_000) { cancelled.await() } }
   }
 
   @Test fun aFailureOnTheHostReachesTheGuestAsOneLine() {
