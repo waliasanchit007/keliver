@@ -127,8 +127,7 @@ import dev.keliver.widget.Widget
 public fun K_Dp.toCompose(): Dp = limitedLength(Dp(value))
 
 /** For Compose's size modifiers, where `Infinity` means "no limit"; anywhere else it is a length no layout can hold. */
-@RedwoodCodegenApi
-public fun K_Dp.toComposeSize(): Dp = if (value.isInfinite()) Dp(value) else toCompose()
+internal fun K_Dp.toComposeSize(): Dp = Dp(value).limitedSizeLength()
 
 @RedwoodCodegenApi
 public fun K_TextUnit.toCompose(): TextUnit = when (type) {
@@ -398,7 +397,8 @@ public fun K_Arrangement.Horizontal.toCompose(): Arrangement.Horizontal = when (
   "sb" -> Arrangement.SpaceBetween
   "sa" -> Arrangement.SpaceAround
   "sp" -> (this as K_Arrangement.SpacedAligned).let { s ->
-    s.bias?.let { Arrangement.spacedBy(s.space.toCompose(), BiasAlignment.Horizontal(it)) } ?: Arrangement.spacedBy(s.space.toCompose())
+    val space = s.space.toCompose().asSpacing()
+    s.bias?.let { Arrangement.spacedBy(space, BiasAlignment.Horizontal(it)) } ?: Arrangement.spacedBy(space)
   }
   "start" -> Arrangement.Start
   else -> unknownName("horizontal arrangement $code", Arrangement.Start)
@@ -412,7 +412,8 @@ public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code
   "sb" -> Arrangement.SpaceBetween
   "sa" -> Arrangement.SpaceAround
   "sp" -> (this as K_Arrangement.SpacedAligned).let { s ->
-    s.bias?.let { Arrangement.spacedBy(s.space.toCompose(), BiasAlignment.Vertical(it)) } ?: Arrangement.spacedBy(s.space.toCompose())
+    val space = s.space.toCompose().asSpacing()
+    s.bias?.let { Arrangement.spacedBy(space, BiasAlignment.Vertical(it)) } ?: Arrangement.spacedBy(space)
   }
   "top" -> Arrangement.Top
   else -> unknownName("vertical arrangement $code", Arrangement.Top)
@@ -451,8 +452,10 @@ public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
 /** MS4-38: a grid's columns or rows. The host computes the lines from its measured size. */
 internal fun dev.keliver.compose.foundation.lazy.grid.GridCells.toCompose(): androidx.compose.foundation.lazy.grid.GridCells = when (this) {
   is dev.keliver.compose.foundation.lazy.grid.GridCells.Fixed -> androidx.compose.foundation.lazy.grid.GridCells.Fixed(limitedCells(count))
-  is dev.keliver.compose.foundation.lazy.grid.GridCells.Adaptive -> androidx.compose.foundation.lazy.grid.GridCells.Adaptive(limitedCell(minSize.toCompose()))
-  is dev.keliver.compose.foundation.lazy.grid.GridCells.FixedSize -> androidx.compose.foundation.lazy.grid.GridCells.FixedSize(limitedCell(size.toCompose()))
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.Adaptive ->
+    limitedCell(minSize.toCompose()).let { SpacedCells(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(it), it, fixed = false) }
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.FixedSize ->
+    limitedCell(size.toCompose()).let { SpacedCells(androidx.compose.foundation.lazy.grid.GridCells.FixedSize(it), it, fixed = true) }
 }
 
 /** The most cells to a grid's line, far over what a screen shows: Compose makes an array of them while it measures. */
@@ -494,8 +497,10 @@ public fun limitedSteps(steps: Int): Int {
 /** MS4-38: a staggered grid's lanes. */
 internal fun dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.toCompose(): androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells = when (this) {
   is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(limitedCells(count))
-  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive(limitedCell(minSize.toCompose()))
-  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize(limitedCell(size.toCompose()))
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive ->
+    limitedCell(minSize.toCompose()).let { SpacedStaggeredCells(androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive(it), it, fixed = false) }
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize ->
+    limitedCell(size.toCompose()).let { SpacedStaggeredCells(androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize(it), it, fixed = true) }
 }
 
 /** MS4-38: a pager's page size. */
@@ -508,7 +513,7 @@ internal fun dev.keliver.compose.foundation.pager.PageSize.toCompose(): androidx
 internal fun dev.keliver.compose.foundation.text.input.TextFieldLineLimits.toCompose(): androidx.compose.foundation.text.input.TextFieldLineLimits = when (this) {
   dev.keliver.compose.foundation.text.input.TextFieldLineLimits.SingleLine -> androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine
   is dev.keliver.compose.foundation.text.input.TextFieldLineLimits.MultiLine ->
-    androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(minHeightInLines, maxHeightInLines)
+    androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(limitedMinLines(minHeightInLines, maxHeightInLines), maxHeightInLines)
 }
 
 /** A popup's offset from where its alignment puts it. */

@@ -24,14 +24,17 @@ import dev.keliver.compose.wire.WireMismatches
 
 /*
  * Compose throws while it lays out on a size it cannot hold, where nothing can catch it, so the host's decoders limit the lengths and
- * text sizes a guest sends to what no screen reaches. `Unspecified` (NaN) means something in Compose and stays; so does `Infinity` in
- * the size modifiers, which core's `toComposeSize` keeps. The lengths of a per-frame form (`PerFrame.kt`) only place and draw, where
+ * text sizes a guest sends to what no screen reaches. `Unspecified` (NaN) means something in Compose and stays. The size modifiers have
+ * a limit of their own, with `Infinity` (core's `toComposeSize`). The lengths of a per-frame form (`PerFrame.kt`) only place and draw, where
  * Compose takes any number: they are not limited. A text size in `em` multiplies the one around it, so spans within spans can still
  * reach a size no layout holds, each of them being within the limit.
  */
 
-/** About forty screens. `Constraints` holds 262,142 pixels of one axis, which this is not over at any density up to 5. */
-private const val MAX_LENGTH = 50_000f
+/**
+ * About twenty screens. `Constraints` holds 262,142 pixels of one axis, which this on both sides (a padding) is not over at any density
+ * up to 5.
+ */
+private const val MAX_LENGTH = 25_000f
 
 /** A screen tall, for one line. */
 private const val MAX_SP = 1_000f

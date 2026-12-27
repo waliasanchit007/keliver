@@ -55,20 +55,27 @@ import dev.keliver.compose.core.modifier.GenPadding1
 import dev.keliver.compose.core.modifier.GenPadding3
 import dev.keliver.compose.core.modifier.GenRequiredHeight1
 import dev.keliver.compose.core.modifier.GenSize1
+import dev.keliver.compose.foundation.border
+import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.FlowRow
 import dev.keliver.compose.foundation.layout.IntrinsicSize
+import dev.keliver.compose.foundation.layout.PaddingValues
+import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.WindowInsets
 import dev.keliver.compose.foundation.layout.add
 import dev.keliver.compose.foundation.layout.asPaddingValues
 import dev.keliver.compose.foundation.layout.aspectRatio
 import dev.keliver.compose.foundation.layout.defaultMinSize
+import dev.keliver.compose.foundation.layout.fillMaxHeight
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.foundation.layout.heightIn
 import dev.keliver.compose.foundation.layout.offset
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.paddingFromBaseline
 import dev.keliver.compose.foundation.layout.requiredHeight
 import dev.keliver.compose.foundation.layout.requiredHeightIn
 import dev.keliver.compose.foundation.layout.requiredSize
@@ -83,17 +90,68 @@ import dev.keliver.compose.foundation.layout.windowInsetsBottomHeight
 import dev.keliver.compose.foundation.layout.windowInsetsPadding
 import dev.keliver.compose.foundation.layout.windowInsetsStartWidth
 import dev.keliver.compose.foundation.layout.windowInsetsTopHeight
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.LazyRow
+import dev.keliver.compose.foundation.lazy.grid.GridCells
+import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
+import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.PageSize
+import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.shape.CutCornerShape
+import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.foundation.text.BasicText
+import dev.keliver.compose.foundation.text.BasicTextField
 import dev.keliver.compose.foundation.text.InlineTextContent
 import dev.keliver.compose.foundation.text.appendInlineContent
+import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
+import dev.keliver.compose.foundation.text.input.rememberTextFieldState
 import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.Badge
+import dev.keliver.compose.material3.BadgedBox
+import dev.keliver.compose.material3.BottomAppBar
+import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.CircularProgressIndicator
+import dev.keliver.compose.material3.HorizontalDivider
+import dev.keliver.compose.material3.Icon
+import dev.keliver.compose.material3.LargeTopAppBar
+import dev.keliver.compose.material3.LinearProgressIndicator
+import dev.keliver.compose.material3.MediumTopAppBar
+import dev.keliver.compose.material3.OutlinedTextField
+import dev.keliver.compose.material3.PrimaryScrollableTabRow
+import dev.keliver.compose.material3.SegmentedButton
+import dev.keliver.compose.material3.SegmentedButtonDefaults
+import dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow
+import dev.keliver.compose.material3.Slider
+import dev.keliver.compose.material3.Surface
+import dev.keliver.compose.material3.Tab
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.TextField
+import dev.keliver.compose.material3.TopAppBar
+import dev.keliver.compose.material3.TopAppBarDefaults
+import dev.keliver.compose.material3.VerticalDivider
+import dev.keliver.compose.material3.carousel.HorizontalCenteredHeroCarousel
+import dev.keliver.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel
+import dev.keliver.compose.material3.carousel.rememberCarouselState
+import dev.keliver.compose.material3.rememberTopAppBarState
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.draw.clip
+import dev.keliver.compose.ui.draw.scale
+import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.SolidColor
+import dev.keliver.compose.ui.graphics.vector.ImageVector
+import dev.keliver.compose.ui.graphics.vector.addPathNodes
 import dev.keliver.compose.ui.text.Placeholder
 import dev.keliver.compose.ui.text.PlaceholderVerticalAlign
 import dev.keliver.compose.ui.text.SpanStyle
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.buildAnnotatedString
+import dev.keliver.compose.ui.text.style.BaselineShift
+import dev.keliver.compose.ui.text.style.TextGeometricTransform
+import dev.keliver.compose.ui.text.style.TextIndent
 import dev.keliver.compose.ui.text.withStyle
 import dev.keliver.compose.ui.unit.Dp as GuestDp
 import dev.keliver.compose.ui.unit.TextUnit
@@ -161,6 +219,218 @@ class HugeSizesTest {
     "the fontSize of a style" to { v -> Text("font", style = TextStyle(fontSize = v.sp)) },
     "the fontSize of a span" to { v -> Text(buildAnnotatedString { withStyle(SpanStyle(fontSize = v.sp)) { append("font") } }) },
   )
+
+  private val lengths = listOf(Float.NaN, -1e30f, -100f, -5f, 0f, 1e-30f, 110f, 300f, 2.5e4f, 5e4f, 1e30f)
+  private val fractions = listOf(-1e30f, -1f, 0f, 1e-30f, 3f, 200f, 1e30f)
+  private val counts = listOf(-2e9f, -1f, 0f, 1f, 1_000f, 1e4f, 2e9f)
+
+  /** Every other number a layout uses: lengths of widgets (many of them used twice, or times a count), fractions, weights and counts. */
+  @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+  private val more: List<Triple<String, List<Float>, @Composable (Float) -> Unit>> = listOf(
+    Triple("a padding in a height of its content", lengths) { v -> Box(Modifier.height(IntrinsicSize.Min).padding(v.dp)) { Text("a") } },
+    Triple("a size in a height of its content", lengths) { v -> Box(Modifier.height(IntrinsicSize.Min).size(v.dp)) { Text("a") } },
+    Triple("a size in a width of its content", lengths) { v -> Box(Modifier.width(IntrinsicSize.Max).size(v.dp)) { Text("a") } },
+    // Two of the largest size do not fit in one: `Constraints` holds one, and what a screen adds up stays its own.
+    Triple("two sizes in a height of their content", lengths.filter { it <= 2.5e4f }) { v ->
+      Column(Modifier.height(IntrinsicSize.Min)) {
+        Box(Modifier.size(v.dp))
+        Box(Modifier.size(v.dp))
+      }
+    },
+    Triple("a style's text indent", lengths) { v -> Text("a b c", style = TextStyle(textIndent = TextIndent(v.sp, v.sp))) },
+    Triple("a style's text scale", fractions) { v -> Text("a b c", style = TextStyle(textGeometricTransform = TextGeometricTransform(v, 0f))) },
+    Triple("a style's text skew", fractions) { v -> Text("a b c", style = TextStyle(textGeometricTransform = TextGeometricTransform(1f, v))) },
+    Triple("a style's baseline shift", fractions) { v -> Text(buildAnnotatedString { withStyle(SpanStyle(baselineShift = BaselineShift(v))) { append("a") } }) },
+    Triple("minLines", counts) { v -> Text("a", minLines = v.toInt()) },
+    Triple("minLines of large text", counts) { v -> Text("a", fontSize = 60.sp, minLines = v.toInt()) },
+    Triple("maxLines", counts) { v -> Text("a", maxLines = v.toInt()) },
+    Triple("minLines of a BasicText", counts) { v -> BasicText("a", minLines = v.toInt()) },
+    Triple("minLines of a TextField", counts) { v -> TextField("a", {}, minLines = v.toInt()) },
+    Triple("minLines of an OutlinedTextField", counts) { v -> OutlinedTextField("a", {}, minLines = v.toInt()) },
+    Triple("minLines of a BasicTextField", counts) { v -> BasicTextField("a", {}, minLines = v.toInt()) },
+    Triple("the line limits of a TextField", counts.filter { it >= 1f }) { v ->
+      TextField(rememberTextFieldState("a"), lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = v.toInt()))
+    },
+    Triple("fillMaxWidth", fractions) { v -> Box(Modifier.fillMaxWidth(v)) { Text("a") } },
+    Triple("fillMaxHeight", fractions) { v -> Box(Modifier.height(500.dp)) { Box(Modifier.fillMaxHeight(v)) { Text("a") } } },
+    Triple("fillMaxSize", fractions) { v -> Box(Modifier.size(500.dp)) { Box(Modifier.fillMaxSize(v)) { Text("a") } } },
+    Triple("fillParentMaxHeight", fractions) { v -> LazyColumn(Modifier.height(500.dp)) { item { Box(Modifier.fillParentMaxHeight(v)) { Text("a") } } } },
+    Triple("fillParentMaxWidth", fractions) { v -> LazyRow { item { Box(Modifier.fillParentMaxWidth(v)) { Text("a") } } } },
+    Triple("fillParentMaxSize", fractions) { v -> LazyRow(Modifier.height(500.dp)) { item { Box(Modifier.fillParentMaxSize(v)) { Text("a") } } } },
+    Triple("weight", fractions) { v ->
+      Row {
+        Box(Modifier.weight(v)) { Text("a") }
+        Box(Modifier.weight(v)) { Text("b") }
+        Box(Modifier.weight(1f)) { Text("c") }
+      }
+    },
+    Triple("weight in a height", fractions) { v ->
+      Column(Modifier.height(500.dp)) {
+        Box(Modifier.weight(v)) { Text("a") }
+        Box(Modifier.weight(v, fill = false)) { Text("b") }
+      }
+    },
+    Triple("maxItemsInEachRow", counts) { v -> FlowRow(maxItemsInEachRow = v.toInt()) { repeat(3) { Text("a") } } },
+    Triple("maxLines of a FlowRow", counts) { v -> FlowRow(maxLines = v.toInt()) { repeat(3) { Text("a") } } },
+    Triple("the spacing of a Column", lengths) { v -> Column(verticalArrangement = Arrangement.spacedBy(v.dp)) { repeat(3) { Text("a") } } },
+    Triple("the spacing of a Row", lengths) { v -> Row(horizontalArrangement = Arrangement.spacedBy(v.dp)) { repeat(3) { Text("a") } } },
+    Triple("the spacing of a Row with weights", lengths) { v ->
+      Row(horizontalArrangement = Arrangement.spacedBy(v.dp)) { repeat(9) { Box(Modifier.weight(1f)) { Text("a") } } }
+    },
+    Triple("the spacing of a Row in a height of its content", lengths) { v ->
+      Row(Modifier.width(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(v.dp)) { repeat(9) { Text("a") } }
+    },
+    Triple("the spacings of a FlowRow", lengths) { v ->
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(v.dp), verticalArrangement = Arrangement.spacedBy(v.dp)) { repeat(9) { Text("a") } }
+    },
+    Triple("the spacing and padding of a LazyColumn", lengths) { v ->
+      LazyColumn(Modifier.height(300.dp), verticalArrangement = Arrangement.spacedBy(v.dp), contentPadding = PaddingValues(v.dp)) { items(5) { Text("a") } }
+    },
+    Triple("the content padding of a LazyRow", lengths) { v -> LazyRow(contentPadding = PaddingValues(v.dp)) { items(5) { Text("a") } } },
+    Triple("the spacing of a grid", lengths) { v ->
+      LazyVerticalGrid(GridCells.Fixed(3), Modifier.height(300.dp), horizontalArrangement = Arrangement.spacedBy(v.dp), verticalArrangement = Arrangement.spacedBy(v.dp)) {
+        items(7) { Text("a") }
+      }
+    },
+    Triple("the spacing of a grid of many columns", lengths) { v ->
+      LazyVerticalGrid(GridCells.Fixed(10_000), Modifier.height(300.dp), horizontalArrangement = Arrangement.spacedBy(v.dp)) { items(7) { Text("a") } }
+    },
+    Triple("the content padding of a grid", lengths) { v ->
+      LazyVerticalGrid(GridCells.Fixed(3), Modifier.height(300.dp), contentPadding = PaddingValues(v.dp)) { items(7) { Text("a") } }
+    },
+    Triple("the cells of an adaptive grid", lengths.filter { it > 0f }) { v -> LazyVerticalGrid(GridCells.Adaptive(v.dp), Modifier.height(300.dp)) { items(7) { Text("a") } } },
+    Triple("the cells of a grid of a fixed size", lengths.filter { it > 0f }) { v -> LazyVerticalGrid(GridCells.FixedSize(v.dp), Modifier.height(300.dp)) { items(7) { Text("a") } } },
+    Triple("the spacing of an adaptive grid", lengths) { v ->
+      LazyVerticalGrid(GridCells.Adaptive(100.dp), Modifier.height(300.dp), horizontalArrangement = Arrangement.spacedBy(v.dp)) { items(7) { Text("a") } }
+    },
+    Triple("the spacing of a grid of a fixed size", lengths) { v ->
+      LazyVerticalGrid(GridCells.FixedSize(100.dp), Modifier.height(300.dp), horizontalArrangement = Arrangement.spacedBy(v.dp)) { items(7) { Text("a") } }
+    },
+    Triple("the spacings of a staggered grid", lengths) { v ->
+      LazyVerticalStaggeredGrid(
+        StaggeredGridCells.Fixed(3),
+        Modifier.height(300.dp),
+        verticalItemSpacing = v.dp,
+        horizontalArrangement = Arrangement.spacedBy(v.dp),
+      ) { items(7) { Text("a") } }
+    },
+    Triple("the spacing of an adaptive staggered grid", lengths) { v ->
+      LazyVerticalStaggeredGrid(StaggeredGridCells.Adaptive(100.dp), Modifier.height(300.dp), horizontalArrangement = Arrangement.spacedBy(v.dp)) {
+        items(7) { Text("a") }
+      }
+    },
+    Triple("the spacing of a staggered grid of a fixed size", lengths) { v ->
+      LazyVerticalStaggeredGrid(StaggeredGridCells.FixedSize(100.dp), Modifier.height(300.dp), horizontalArrangement = Arrangement.spacedBy(v.dp)) {
+        items(7) { Text("a") }
+      }
+    },
+    Triple("the content padding of a staggered grid", lengths) { v ->
+      LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(3), Modifier.height(300.dp), contentPadding = PaddingValues(v.dp)) { items(7) { Text("a") } }
+    },
+    Triple("the spacing of a pager", lengths) { v -> HorizontalPager(rememberPagerState { 5 }, Modifier.height(100.dp), pageSpacing = v.dp) { Text("a") } },
+    Triple("the spacing of a pager of fixed pages", lengths) { v ->
+      HorizontalPager(rememberPagerState { 5 }, Modifier.height(100.dp), pageSize = PageSize.Fixed(100.dp), pageSpacing = v.dp) { Text("a") }
+    },
+    Triple("the pages of a pager", lengths) { v -> HorizontalPager(rememberPagerState { 5 }, Modifier.height(100.dp), pageSize = PageSize.Fixed(v.dp)) { Text("a") } },
+    Triple("the content padding of a pager", lengths) { v -> HorizontalPager(rememberPagerState { 5 }, Modifier.height(100.dp), contentPadding = PaddingValues(v.dp)) { Text("a") } },
+    Triple("the items of a browse carousel", lengths) { v -> HorizontalMultiBrowseCarousel(rememberCarouselState { 5 }, v.dp, Modifier.height(100.dp)) { Text("a") } },
+    Triple("the spacing of a browse carousel", lengths) { v ->
+      HorizontalMultiBrowseCarousel(rememberCarouselState { 5 }, 100.dp, Modifier.height(100.dp), itemSpacing = v.dp) { Text("a") }
+    },
+    Triple("the least small item of a browse carousel", lengths) { v ->
+      HorizontalMultiBrowseCarousel(rememberCarouselState { 5 }, 100.dp, Modifier.height(100.dp), minSmallItemWidth = v.dp) { Text("a") }
+    },
+    Triple("the largest small item of a browse carousel", lengths) { v ->
+      HorizontalMultiBrowseCarousel(rememberCarouselState { 5 }, 100.dp, Modifier.height(100.dp), maxSmallItemWidth = v.dp) { Text("a") }
+    },
+    Triple("the content padding of a browse carousel", lengths) { v ->
+      HorizontalMultiBrowseCarousel(rememberCarouselState { 5 }, 100.dp, Modifier.height(100.dp), contentPadding = PaddingValues(v.dp)) { Text("a") }
+    },
+    Triple("the items of an uncontained carousel", lengths) { v -> HorizontalUncontainedCarousel(rememberCarouselState { 5 }, v.dp, Modifier.height(100.dp)) { Text("a") } },
+    Triple("the spacing of an uncontained carousel", lengths) { v ->
+      HorizontalUncontainedCarousel(rememberCarouselState { 5 }, 100.dp, Modifier.height(100.dp), itemSpacing = v.dp) { Text("a") }
+    },
+    Triple("the content padding of an uncontained carousel", lengths) { v ->
+      HorizontalUncontainedCarousel(rememberCarouselState { 5 }, 100.dp, Modifier.height(100.dp), contentPadding = PaddingValues(v.dp)) { Text("a") }
+    },
+    Triple("the items of a hero carousel", lengths) { v -> HorizontalCenteredHeroCarousel(rememberCarouselState { 5 }, Modifier.height(100.dp), maxItemWidth = v.dp) { Text("a") } },
+    Triple("the spacing of a hero carousel", lengths) { v -> HorizontalCenteredHeroCarousel(rememberCarouselState { 5 }, Modifier.height(100.dp), itemSpacing = v.dp) { Text("a") } },
+    Triple("the least small item of a hero carousel", lengths) { v ->
+      HorizontalCenteredHeroCarousel(rememberCarouselState { 5 }, Modifier.height(100.dp), minSmallItemWidth = v.dp) { Text("a") }
+    },
+    Triple("the largest small item of a hero carousel", lengths) { v ->
+      HorizontalCenteredHeroCarousel(rememberCarouselState { 5 }, Modifier.height(100.dp), maxSmallItemWidth = v.dp) { Text("a") }
+    },
+    Triple("the content padding of a hero carousel", lengths) { v ->
+      HorizontalCenteredHeroCarousel(rememberCarouselState { 5 }, Modifier.height(100.dp), contentPadding = PaddingValues(v.dp)) { Text("a") }
+    },
+    Triple("edgePadding of a scrollable tab row", lengths) { v -> PrimaryScrollableTabRow(0, edgePadding = v.dp) { repeat(3) { Tab(it == 0, {}) { Text("a") } } } },
+    Triple("minTabWidth of a scrollable tab row", lengths) { v -> PrimaryScrollableTabRow(0, minTabWidth = v.dp) { repeat(3) { Tab(it == 0, {}) { Text("a") } } } },
+    Triple("a top app bar's height", lengths) { v -> TopAppBar({ Text("a") }, expandedHeight = v.dp) },
+    Triple("a scrolling top app bar's height", lengths) { v ->
+      TopAppBar({ Text("a") }, expandedHeight = v.dp, scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior())
+    },
+    Triple("a scrolling top app bar's offsets", fractions) { v ->
+      TopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState(v, v)))
+    },
+    Triple("a scrolling large app bar's offsets", fractions) { v ->
+      LargeTopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState(v, v)))
+    },
+    Triple("an icon's own size", lengths) { v ->
+      // In a row that scrolls in a column that does, neither side of it is limited.
+      val icon = ImageVector.Builder("own", v.dp, v.dp, 24f, 24f).addPath(addPathNodes("M0 0h24v24h-24z"), fill = SolidColor(Color.Red)).build()
+      LazyRow { item { Icon(icon, null) } }
+    },
+    Triple("both small items of a browse carousel", lengths) { v ->
+      HorizontalMultiBrowseCarousel(rememberCarouselState { 5 }, v.dp, Modifier.height(100.dp), v.dp, minSmallItemWidth = v.dp, maxSmallItemWidth = (-5).dp) { Text("a") }
+    },
+    Triple("a medium app bar's expanded height", lengths) { v -> MediumTopAppBar({ Text("a") }, expandedHeight = v.dp) },
+    Triple("a medium app bar's collapsed height", lengths) { v -> MediumTopAppBar({ Text("a") }, collapsedHeight = v.dp) },
+    Triple("both heights of a scrolling large app bar", lengths) { v ->
+      LargeTopAppBar({ Text("a") }, collapsedHeight = v.dp, expandedHeight = v.dp, scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior())
+    },
+    Triple("the thickness of a HorizontalDivider", lengths) { v -> HorizontalDivider(thickness = v.dp) },
+    Triple("the thickness of a VerticalDivider", lengths) { v -> Row(Modifier.height(40.dp)) { VerticalDivider(thickness = v.dp) } },
+    Triple("the stroke and gap of a circular indicator", lengths) { v -> CircularProgressIndicator({ 0.4f }, strokeWidth = v.dp, gapSize = v.dp) },
+    Triple("the gap of a linear indicator", lengths) { v -> LinearProgressIndicator({ 0.4f }, gapSize = v.dp) },
+    Triple("the space of a segmented row", lengths) { v ->
+      SingleChoiceSegmentedButtonRow(space = v.dp) { repeat(3) { SegmentedButton(it == 0, {}, SegmentedButtonDefaults.itemShape(it, 3)) { Text("a") } } }
+    },
+    Triple("the content padding of a Button", lengths) { v -> Button({}, contentPadding = PaddingValues(v.dp)) { Text("a") } },
+    Triple("the content padding of a TextField", lengths) { v -> TextField(rememberTextFieldState("a"), label = { Text("b") }, contentPadding = PaddingValues(v.dp)) },
+    Triple("the content padding of an OutlinedTextField", lengths) { v ->
+      OutlinedTextField(rememberTextFieldState("a"), label = { Text("b") }, contentPadding = PaddingValues(v.dp))
+    },
+    Triple("the content padding of a BottomAppBar", lengths) { v -> BottomAppBar(contentPadding = PaddingValues(v.dp)) { Text("a") } },
+    Triple("elevations", lengths) { v -> Surface(tonalElevation = v.dp, shadowElevation = v.dp) { Text("a") } },
+    Triple("a corner", lengths) { v -> Surface(shape = RoundedCornerShape(v.dp)) { Text("a") } },
+    Triple("a cut corner", lengths) { v -> Box(Modifier.size(40.dp).clip(CutCornerShape(v.dp))) },
+    Triple("a border", lengths) { v -> Box(Modifier.size(40.dp).border(v.dp, Color.Red, RoundedCornerShape(4.dp))) },
+    Triple("a distance from a baseline", lengths) { v -> Text("a", Modifier.paddingFromBaseline(top = v.dp, bottom = v.dp)) },
+    Triple("a distance from a baseline in sp", lengths) { v -> Text("a", Modifier.paddingFromBaseline(top = v.sp, bottom = v.sp)) },
+    Triple("a scale", fractions) { v -> Box(Modifier.scale(v)) { Text("a") } },
+    Triple("a slider's value", fractions) { v -> Slider(v, {}) },
+    Triple("a slider's range", fractions) { v -> Slider(0f, {}, valueRange = v..1e30f, steps = 3) },
+    Triple("a badge's offset", lengths) { v -> BadgedBox({ Badge(Modifier.offset(v.dp, v.dp)) { Text("1") } }) { Text("a") } },
+  )
+
+  @Test fun noNumberOfALayoutEndsTheHost() {
+    val thrown = mutableListOf<String>()
+    quietly {
+      for ((name, values, content) in more) {
+        for (value in values) {
+          try {
+            draw(5f) { content(value) }
+          } catch (_: SerializationException) {
+            assertTrue(value.isNaN(), "$name($value) is not sent")
+          } catch (e: Throwable) {
+            thrown += "$name($value): ${e::class.simpleName}: ${e.message?.take(110)}"
+          }
+        }
+      }
+    }
+    assertTrue(thrown.isEmpty(), "${thrown.size} throw:\n" + thrown.joinToString("\n"))
+  }
 
   /** Each value in each place, in a scroll (where nothing else limits a height), measured and drawn at a phone's density. */
   @Test fun noLengthEndsTheHost() {
@@ -286,10 +556,26 @@ class HugeSizesTest {
           Box(Modifier.padding(v.dp))
           Text("a", fontSize = v.sp)
           Box(Modifier.requiredSize((v / 200).dp))
+          Text("a", minLines = v.toInt())
+          PrimaryScrollableTabRow(0, minTabWidth = -v.dp) { Tab(true, {}) { Text("a") } }
+          HorizontalUncontainedCarousel(rememberCarouselState { 2 }, 100.dp, Modifier.height(100.dp), contentPadding = PaddingValues((v / 1_000).dp)) { Text("a") }
         }
       }
     }
-    assertEquals(3, said.size, said.joinToString("\n"))
+    // A length, a text size, a size of both axes, the lines, the tab width and the carousel.
+    assertEquals(6, said.size, said.joinToString("\n"))
+  }
+
+  /** A size the ratio makes too long is a smaller one of that ratio. */
+  @Test fun aLimitedRatioIsKept() {
+    val said = mutableListOf<String>()
+    quietly(said::add) {
+      // As wide as the window it would be some 500,000 pixels high.
+      val size = sizeOf { limitedAspectRatio(0.002f, false) }
+      assertEquals(0.002f, size.width / size.height.toFloat(), 0.0001f, size.toString())
+      assertTrue(size.height > 10_000, size.toString())
+    }
+    assertEquals(1, said.size, said.joinToString("\n"))
   }
 
   /** Compose draws these: the limits leave them as they are, `Infinity` and `Unspecified` included. */
@@ -322,7 +608,17 @@ class HugeSizesTest {
         }
       }
       for (v in listOf(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -20f, 50_000f)) assertEquals(NativeDp(v), GuestDp(v).toComposeSize())
-      for (v in listOf(-20f, 50_000f)) assertEquals(NativeDp(v), GuestDp(v).toCompose())
+      for (v in listOf(-20f, 25_000f)) assertEquals(NativeDp(v), GuestDp(v).toCompose())
+      // The numbers of the widgets' layouts, below zero where Compose allows it.
+      for (v in listOf(-1_000f, -8f, 0f, 1_000f)) assertEquals(NativeDp(v), NativeDp(v).asSpacing())
+      for (v in listOf(-32f, -8f, 0f, 1f, 200f)) assertEquals(NativeDp(v), NativeDp(v).asSegmentedSpace())
+      for (v in listOf(-45f, 0f, 52f, 400f)) assertEquals(NativeDp(v), NativeDp(v).asTabRowEdge(90.nativeDp))
+      for (v in listOf(-20f, 0f, 8f)) assertEquals(NativeDp(v), NativeDp(v).asCarouselSpacing(NativeDp.Unspecified))
+      for (v in listOf(1f, 186f, 1_000f)) assertEquals(NativeDp(v), NativeDp(v).asCarouselItem())
+      for (v in listOf(0f, 0.3f, 1f, 1.5f, 10f)) assertEquals(v, v.asParentFraction())
+      for (v in listOf(-0.5f, 0.5f, 10f)) assertEquals(v, v.asBaselineShift())
+      assertEquals(1_000, limitedMinLines(1_000, Int.MAX_VALUE))
+      assertEquals(3, limitedMinLines(2_000_000, 3))
       assertTrue(GuestDp(Float.NaN).toCompose().value.isNaN())
       assertTrue(GuestDp(Float.NaN).toComposeSize().value.isNaN())
       assertEquals(1_000.nativeSp, 1_000.sp.toCompose())

@@ -346,14 +346,19 @@ internal fun animatedFloatState(ref: AnimatedRef, target: Float, debugLabel: Str
 }
 
 @Composable
-internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
+internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp = animated(refs, name, ::limitedLength)
+
+/** As [animated], for a length of a size modifier (`toComposeSize`). */
+@Composable
+internal fun Dp.animatedSize(refs: List<ExtraAnimated>, name: String): Dp = animated(refs, name, Dp::limitedSizeLength)
+
+/** The target was limited where it was decoded; a spec (its easing, a keyframe) can take the value past it, so [limited] comes again. */
+@Composable
+private inline fun Dp.animated(refs: List<ExtraAnimated>, name: String, limited: (Dp) -> Dp): Dp {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
-  // The target was limited where it was decoded; a spec (its easing, a keyframe) can take the value past it. Only a size's target is
-  // ever `Infinity` (toComposeSize), and there it stays.
-  val now = animatedDpState(ref, this, last.label).value
-  return if (value.isInfinite() && now.value.isInfinite()) now else limitedLength(now)
+  return limited(animatedDpState(ref, this, last.label).value)
 }
 
 /** As [animatedFloatState], for a `Dp`. */

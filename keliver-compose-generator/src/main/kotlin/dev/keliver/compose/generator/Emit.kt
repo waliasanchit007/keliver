@@ -1425,7 +1425,7 @@ class Emitter(
           }
         }
         when (c.kind) {
-          ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
+          ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")}${carouselRoom(w, imports)},\n")
           ParamKind.SLOT -> {
             val line = "        $n = ${hostSlot(w, cls, c)},\n"
             if (c.hostDefaultSlot) splitLines[n] = line
@@ -1835,9 +1835,14 @@ class Emitter(
 
   /**
    * `paddingFrom` and `paddingFromBaseline` (§52) read their distances while the host lays out, where [modifierCall]'s
-   * `harmlessModifier` cannot catch what Compose refuses: an `em`. The suffix keeps it out.
+   * `harmlessModifier` cannot catch what Compose refuses: an `em`. The suffix keeps it out. So does the one of a `fillParentMax*`
+   * fraction, which makes a size of the list's.
    */
-  private fun baselineRange(d: DeclInfo, t: TypeRef, imports: MutableSet<String>): String {
+  private fun layoutRange(d: DeclInfo, t: TypeRef, imports: MutableSet<String>): String {
+    if (config.group != "gatea" && d.pkg == "androidx.compose.foundation.lazy" && d.name.startsWith("fillParentMax")) {
+      imports += "dev.keliver.compose.core.composeui.asParentFraction"
+      return ".asParentFraction()"
+    }
     if (t.fq != "androidx.compose.ui.unit.TextUnit" || d.pkg != "androidx.compose.foundation.layout" || !d.name.startsWith("paddingFrom")) return ""
     imports += "dev.keliver.compose.core.composeui.asBaselineDistance"
     return ".asBaselineDistance()"
@@ -1875,7 +1880,10 @@ class Emitter(
     n == "lineHeight" && t.fq == "androidx.compose.ui.unit.TextUnit" -> ".asLineHeight()"
     t.fq != "kotlin.Int" -> ""
     n == "maxLines" -> ".coerceAtLeast(1)"
-    n == "minLines" -> if (d.params.takeWhile { it.name != n }.any { it.name == "maxLines" }) ".coerceIn(1, maxLines)" else ".coerceAtLeast(1)"
+    n == "minLines" -> {
+      val most = if (d.params.takeWhile { it.name != n }.any { it.name == "maxLines" }) "maxLines" else "Int.MAX_VALUE"
+      ".let { dev.keliver.compose.core.composeui.limitedMinLines(it, $most) }"
+    }
     n == "steps" -> ".let { dev.keliver.compose.core.composeui.limitedSteps(it) }"
     else -> ""
   }
@@ -1896,8 +1904,38 @@ class Emitter(
         imports += "dev.keliver.compose.core.composeui.tabIndexWithin"
         "tabIndexWithin(selectedTabIndex, tabs)"
       }
-      else -> n
+      else -> limitedLayoutArgument(d, n, ::called)?.let { (function, arguments) ->
+        imports += "dev.keliver.compose.core.composeui.$function"
+        "$n.$function($arguments)"
+      } ?: n
     }
+  }
+
+  /**
+   * A length Compose adds up, divides by or takes twice while it lays out, by widget and parameter: core composeui's function for it
+   * (LimitedLayouts.kt), and that one's arguments. Null for every other.
+   */
+  private fun limitedLayoutArgument(d: DeclInfo, n: String, called: (String) -> Boolean): Pair<String, String>? = when {
+    d.name.endsWith("Carousel") -> when (n) {
+      "preferredItemWidth", "itemWidth" -> "asCarouselItem" to ""
+      "maxItemWidth" -> "asLargestCarouselItem" to ""
+      "itemSpacing" -> "asCarouselSpacing" to listOf("preferredItemWidth", "itemWidth", "maxItemWidth").first(called)
+      "minSmallItemWidth" -> "asLeastSmallItem" to ""
+      "maxSmallItemWidth" -> "asMostSmallItem" to "minSmallItemWidth"
+      else -> null
+    }
+    d.name.endsWith("TabRow") && n == "minTabWidth" -> "asTabWidth" to ""
+    d.name.endsWith("TabRow") && n == "edgePadding" -> "asTabRowEdge" to if (called("minTabWidth")) "minTabWidth" else "90.dp"
+    d.name.endsWith("TopAppBar") && n == "expandedHeight" && called("collapsedHeight") -> "notBelowCollapsed" to "collapsedHeight"
+    d.name.endsWith("SegmentedButtonRow") && n == "space" -> "asSegmentedSpace" to ""
+    else -> null
+  }
+
+  /** `.roomForItems(contentPadding)` after a carousel's modifier: Compose cannot lay one out whose padding leaves no room for an item. */
+  private fun carouselRoom(w: Plan.Generated, imports: MutableSet<String>): String {
+    if (config.group == "gatea" || w.decl.pkg != "androidx.compose.material3.carousel" || w.called.none { it.param.name == "contentPadding" }) return ""
+    imports += "dev.keliver.compose.core.composeui.roomForItems"
+    return ".roomForItems(contentPadding)"
   }
 
   /**
@@ -2116,7 +2154,7 @@ class Emitter(
             else -> "." + hostConversion(t)
           }
           // The guest's animated reference (`animate*AsState`) runs here, as the real one (Gate B-e).
-          val anim = if (c in animated) ".animated(pending, \"$n\")" else ""
+          val anim = if (c in animated) ".animated${if (conv == ".toComposeSize()") "Size" else ""}(pending, \"$n\")" else ""
           if (t.fq in TypeMap.callRecord) {
             // MS4-17h (§40): a record this host cannot make (a newer guest's) leaves the modifier off, reported once (`replayAs`).
             locals += "val $n = e.$n.replayAs<${t.fq}>() ?: return@run $receiver"
@@ -2131,10 +2169,10 @@ class Emitter(
               "val $n: ${t.fq}<${t.args.joinToString(", ") { it.fq }}>? = " +
                 "if (e.${n}IsDefault) ${c.param.defaultText} else if (e.$n.isExplicitNull()) null else e.$n$conv"
             } else {
-              "val $n = (if (e.${n}IsDefault) ${c.param.defaultText} else e.$n$conv${baselineRange(d, t, imports)})$anim"
+              "val $n = (if (e.${n}IsDefault) ${c.param.defaultText} else e.$n$conv${layoutRange(d, t, imports)})$anim"
             }
           } else {
-            locals += "val $n = e.$n$conv${baselineRange(d, t, imports)}$anim"
+            locals += "val $n = e.$n$conv${layoutRange(d, t, imports)}$anim"
           }
           args += "$n = $n"
         }
