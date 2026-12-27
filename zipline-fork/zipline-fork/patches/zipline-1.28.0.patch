@@ -6811,10 +6811,10 @@ index a789fb7..1e01191 100644
      return "${record.level}: ${record.message}"
 diff --git a/zipline/src/jvmTest/kotlin/app/cash/zipline/NativeMemoryTest.kt b/zipline/src/jvmTest/kotlin/app/cash/zipline/NativeMemoryTest.kt
 new file mode 100644
-index 0000000..9921623
+index 0000000..199a699
 --- /dev/null
 +++ b/zipline/src/jvmTest/kotlin/app/cash/zipline/NativeMemoryTest.kt
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,94 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -6841,7 +6841,7 @@ index 0000000..9921623
 +
 +/**
 + * Keliver's fork, 1.28.0-keliver.3: the JNI layer frees the buffer of every string it hands out.
-+ * Until then each one stayed allocated, also after `close()`: 400 MB for this test.
++ * Until then each one stayed allocated, also after `close()`: 800 MB for this test.
 + */
 +class NativeMemoryTest {
 +  @Test fun stringsHandedOutDoNotGrowTheProcess() {
@@ -6859,12 +6859,14 @@ index 0000000..9921623
 +      handOut(20_000)
 +      val heapBefore = ManagementFactory.getMemoryMXBean().heapMemoryUsage.committed
 +      val before = residentBytes()!!
-+      handOut(100_000)
++      handOut(200_000)
 +      val heapGrowth = ManagementFactory.getMemoryMXBean().heapMemoryUsage.committed - heapBefore
 +      val growth = residentBytes()!! - before - maxOf(0L, heapGrowth)
 +
-+      println("NativeMemoryTest: ${growth / MIB} MiB more resident memory after 100,000 strings of 4,000 bytes")
-+      assertTrue(growth < 150 * MIB, "resident memory grew by ${growth / MIB} MiB")
++      println("NativeMemoryTest: ${growth / MIB} MiB more resident memory after 200,000 strings of 4,000 bytes")
++      // Between the two: the leak's 800 MB, and what the Java heap's own pages come and go by (up to
++      // 180 MiB seen on macOS with G1; none with the serial collector, over 550,000 strings).
++      assertTrue(growth < 400 * MIB, "resident memory grew by ${growth / MIB} MiB")
 +    }
 +  }
 +
