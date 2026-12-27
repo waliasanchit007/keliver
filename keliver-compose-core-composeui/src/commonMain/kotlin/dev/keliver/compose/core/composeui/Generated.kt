@@ -28,16 +28,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.captionBarPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.mandatorySystemGesturesPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -46,22 +43,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFrom
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredHeightIn
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.requiredSizeIn
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.safeGesturesPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.systemGesturesPadding
 import androidx.compose.foundation.layout.waterfallPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsEndWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -166,10 +156,36 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.asBaselineDistance
+import dev.keliver.compose.core.composeui.asCarouselItem
+import dev.keliver.compose.core.composeui.asCarouselSpacing
+import dev.keliver.compose.core.composeui.asLargestCarouselItem
+import dev.keliver.compose.core.composeui.asLeastSmallItem
 import dev.keliver.compose.core.composeui.asLineHeight
+import dev.keliver.compose.core.composeui.asMostSmallItem
+import dev.keliver.compose.core.composeui.asParentFraction
+import dev.keliver.compose.core.composeui.asSegmentedSpace
+import dev.keliver.compose.core.composeui.asTabRowEdge
+import dev.keliver.compose.core.composeui.asTabWidth
 import dev.keliver.compose.core.composeui.harmlessModifier
 import dev.keliver.compose.core.composeui.keptWithin
+import dev.keliver.compose.core.composeui.limitedAspectRatio
+import dev.keliver.compose.core.composeui.limitedDefaultMinSize
+import dev.keliver.compose.core.composeui.limitedHeight
+import dev.keliver.compose.core.composeui.limitedHeightIn
+import dev.keliver.compose.core.composeui.limitedRequiredHeight
+import dev.keliver.compose.core.composeui.limitedRequiredHeightIn
+import dev.keliver.compose.core.composeui.limitedRequiredSize
+import dev.keliver.compose.core.composeui.limitedRequiredSizeIn
+import dev.keliver.compose.core.composeui.limitedRequiredWidth
+import dev.keliver.compose.core.composeui.limitedRequiredWidthIn
+import dev.keliver.compose.core.composeui.limitedSize
+import dev.keliver.compose.core.composeui.limitedSizeIn
+import dev.keliver.compose.core.composeui.limitedWidth
+import dev.keliver.compose.core.composeui.limitedWidthIn
+import dev.keliver.compose.core.composeui.notBelowCollapsed
+import dev.keliver.compose.core.composeui.roomForItems
 import dev.keliver.compose.core.composeui.tabIndexWithin
+import dev.keliver.compose.core.composeui.toComposeSize
 import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDraggable
@@ -690,7 +706,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
       val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText1.frameHooks?.dispose() } }
       if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenBasicText1.hooks().composed(text.toString()) }
@@ -768,7 +784,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
       val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText1.frameHooks?.dispose() } }
@@ -859,7 +875,7 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
       val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText2.frameHooks?.dispose() } }
@@ -925,7 +941,7 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
       val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText2.frameHooks?.dispose() } }
       if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenBasicText2.hooks().composed(text.toString()) }
@@ -4126,7 +4142,7 @@ internal class ComposeUiGenTextField3 : GenTextField3<@Composable (Modifier) -> 
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
       val reconciled = rememberReconciledValue(value, p_valueAnswered, onValueChange)
@@ -4238,7 +4254,7 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
@@ -4350,7 +4366,7 @@ internal class ComposeUiGenOutlinedTextField3 : GenOutlinedTextField3<@Composabl
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
       val reconciled = rememberReconciledValue(value, p_valueAnswered, onValueChange)
@@ -4462,7 +4478,7 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
@@ -4803,7 +4819,7 @@ internal class ComposeUiGenBasicTextField3 : GenBasicTextField3<@Composable (Mod
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val visualTransformation = p_visualTransformationResult?.let { rememberHostVisualTransformation(it, value.text) } ?: (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val cursorBrush = (p_cursorBrush as dev.keliver.compose.ui.graphics.Brush?)?.toCompose() ?: SolidColor(Color.Black)
       val reconciled = rememberReconciledValue(value, p_valueAnswered, onValueChange)
@@ -4881,7 +4897,7 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(mayEmptyField(code)); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
-      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).let { dev.keliver.compose.core.composeui.limitedMinLines(it, maxLines) }
       val visualTransformation = p_visualTransformationResult?.let { rememberHostVisualTransformation(it, value) } ?: (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val cursorBrush = (p_cursorBrush as dev.keliver.compose.ui.graphics.Brush?)?.toCompose() ?: SolidColor(Color.Black)
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
@@ -5106,7 +5122,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
         navigationIcon = { RevealNavigationIcon { this@ComposeUiGenMediumTopAppBar1.navigationIcon.RenderPlace(null, window = false) } },
         actions = { this@ComposeUiGenMediumTopAppBar1.actions.RenderPlace(this, window = false) },
         collapsedHeight = collapsedHeight,
-        expandedHeight = expandedHeight,
+        expandedHeight = expandedHeight.notBelowCollapsed(collapsedHeight, TopAppBarDefaults.MediumAppBarExpandedHeight, TopAppBarDefaults.MediumAppBarCollapsedHeight),
         windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
@@ -5152,7 +5168,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
         navigationIcon = { RevealNavigationIcon { this@ComposeUiGenLargeTopAppBar1.navigationIcon.RenderPlace(null, window = false) } },
         actions = { this@ComposeUiGenLargeTopAppBar1.actions.RenderPlace(this, window = false) },
         collapsedHeight = collapsedHeight,
-        expandedHeight = expandedHeight,
+        expandedHeight = expandedHeight.notBelowCollapsed(collapsedHeight, TopAppBarDefaults.LargeAppBarExpandedHeight, TopAppBarDefaults.LargeAppBarCollapsedHeight),
         windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
@@ -5505,12 +5521,12 @@ internal class ComposeUiGenHorizontalMultiBrowseCarousel1 : GenHorizontalMultiBr
       if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalMultiBrowseCarousel1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(
         state = state,
-        preferredItemWidth = preferredItemWidth,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalMultiBrowseCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalMultiBrowseCarousel1),
-        itemSpacing = itemSpacing,
+        preferredItemWidth = preferredItemWidth.asCarouselItem(),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalMultiBrowseCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalMultiBrowseCarousel1).roomForItems(contentPadding),
+        itemSpacing = itemSpacing.asCarouselSpacing(preferredItemWidth.asCarouselItem()),
         userScrollEnabled = userScrollEnabled,
-        minSmallItemWidth = minSmallItemWidth,
-        maxSmallItemWidth = maxSmallItemWidth,
+        minSmallItemWidth = minSmallItemWidth.asLeastSmallItem(),
+        maxSmallItemWidth = maxSmallItemWidth.asMostSmallItem(minSmallItemWidth),
         contentPadding = contentPadding,
         content = { page -> lazyPage(this@ComposeUiGenHorizontalMultiBrowseCarousel1.content, count_contentBefore, page, lazyHost_content) },
       )
@@ -5560,9 +5576,9 @@ internal class ComposeUiGenHorizontalUncontainedCarousel1 : GenHorizontalUnconta
       if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalUncontainedCarousel1.hooks().registerLazyRows(8) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.material3.carousel.HorizontalUncontainedCarousel(
         state = state,
-        itemWidth = itemWidth,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalUncontainedCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalUncontainedCarousel1),
-        itemSpacing = itemSpacing,
+        itemWidth = itemWidth.asCarouselItem(),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalUncontainedCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalUncontainedCarousel1).roomForItems(contentPadding),
+        itemSpacing = itemSpacing.asCarouselSpacing(itemWidth.asCarouselItem()),
         userScrollEnabled = userScrollEnabled,
         contentPadding = contentPadding,
         content = { page -> lazyPage(this@ComposeUiGenHorizontalUncontainedCarousel1.content, count_contentBefore, page, lazyHost_content) },
@@ -5619,12 +5635,12 @@ internal class ComposeUiGenHorizontalCenteredHeroCarousel1 : GenHorizontalCenter
       if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalCenteredHeroCarousel1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(
         state = state,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalCenteredHeroCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalCenteredHeroCarousel1),
-        maxItemWidth = maxItemWidth,
-        itemSpacing = itemSpacing,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalCenteredHeroCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalCenteredHeroCarousel1).roomForItems(contentPadding, maxItemWidth),
+        maxItemWidth = maxItemWidth.asLargestCarouselItem(),
+        itemSpacing = itemSpacing.asCarouselSpacing(maxItemWidth),
         userScrollEnabled = userScrollEnabled,
-        minSmallItemWidth = minSmallItemWidth,
-        maxSmallItemWidth = maxSmallItemWidth,
+        minSmallItemWidth = minSmallItemWidth.asLeastSmallItem(),
+        maxSmallItemWidth = maxSmallItemWidth.asMostSmallItem(minSmallItemWidth),
         contentPadding = contentPadding,
         content = { page -> lazyPage(this@ComposeUiGenHorizontalCenteredHeroCarousel1.content, count_contentBefore, page, lazyHost_content) },
       )
@@ -5738,9 +5754,9 @@ internal class ComposeUiGenPrimaryScrollableTabRow1 : GenPrimaryScrollableTabRow
         scrollState = scrollState,
         containerColor = containerColor,
         contentColor = contentColor,
-        edgePadding = edgePadding,
+        edgePadding = edgePadding.asTabRowEdge(minTabWidth),
         divider = { this@ComposeUiGenPrimaryScrollableTabRow1.divider.RenderPlace(null, window = false) },
-        minTabWidth = minTabWidth,
+        minTabWidth = minTabWidth.asTabWidth(),
         tabs = { this@ComposeUiGenPrimaryScrollableTabRow1.tabs.RenderPlace(null, window = false) },
       )
     }
@@ -5784,9 +5800,9 @@ internal class ComposeUiGenSecondaryScrollableTabRow1 : GenSecondaryScrollableTa
         scrollState = scrollState,
         containerColor = containerColor,
         contentColor = contentColor,
-        edgePadding = edgePadding,
+        edgePadding = edgePadding.asTabRowEdge(minTabWidth),
         divider = { this@ComposeUiGenSecondaryScrollableTabRow1.divider.RenderPlace(null, window = false) },
-        minTabWidth = minTabWidth,
+        minTabWidth = minTabWidth.asTabWidth(),
         tabs = { this@ComposeUiGenSecondaryScrollableTabRow1.tabs.RenderPlace(null, window = false) },
       )
     }
@@ -5823,7 +5839,7 @@ internal class ComposeUiGenScrollableTabRow1 : GenScrollableTabRow1<@Composable 
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenScrollableTabRow1),
         containerColor = containerColor,
         contentColor = contentColor,
-        edgePadding = edgePadding,
+        edgePadding = edgePadding.asTabRowEdge(90.dp),
         divider = { this@ComposeUiGenScrollableTabRow1.divider.RenderPlace(null, window = false) },
         tabs = { this@ComposeUiGenScrollableTabRow1.tabs.RenderPlace(null, window = false) },
       )
@@ -6725,7 +6741,7 @@ internal class ComposeUiGenSingleChoiceSegmentedButtonRow1 : GenSingleChoiceSegm
       val space = (p_space as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SegmentedButtonDefaults.BorderWidth
       androidx.compose.material3.SingleChoiceSegmentedButtonRow(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSingleChoiceSegmentedButtonRow1),
-        space = space,
+        space = space.asSegmentedSpace(),
         content = { this@ComposeUiGenSingleChoiceSegmentedButtonRow1.content.RenderPlace(this, window = false) },
       )
     }
@@ -6749,7 +6765,7 @@ internal class ComposeUiGenMultiChoiceSegmentedButtonRow1 : GenMultiChoiceSegmen
       val space = (p_space as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SegmentedButtonDefaults.BorderWidth
       androidx.compose.material3.MultiChoiceSegmentedButtonRow(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenMultiChoiceSegmentedButtonRow1),
-        space = space,
+        space = space.asSegmentedSpace(),
         content = { this@ComposeUiGenMultiChoiceSegmentedButtonRow1.content.RenderPlace(this, window = false) },
       )
     }
@@ -7313,22 +7329,22 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenWrapContentSize1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentSize") { m.wrapContentSize(align = align, unbounded = unbounded) } }
         is GenWrapContentWidth1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentWidth") { m.wrapContentWidth(align = align, unbounded = unbounded) } }
         is GenWrapContentHeight1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentHeight") { m.wrapContentHeight(align = align, unbounded = unbounded) } }
-        is GenRequiredSize1 -> run { val size = e.size.toCompose(); harmlessModifier(m, "requiredSize") { m.requiredSize(size = size) } }
-        is GenRequiredSize2 -> run { val width = e.width.toCompose(); val height = e.height.toCompose(); harmlessModifier(m, "requiredSize") { m.requiredSize(width = width, height = height) } }
-        is GenRequiredWidth1 -> run { val width = e.width.toCompose(); harmlessModifier(m, "requiredWidth") { m.requiredWidth(width = width) } }
-        is GenRequiredHeight1 -> run { val height = e.height.toCompose(); harmlessModifier(m, "requiredHeight") { m.requiredHeight(height = height) } }
+        is GenRequiredSize1 -> run { val size = e.size.toComposeSize(); harmlessModifier(m, "requiredSize") { m.limitedRequiredSize(size = size) } }
+        is GenRequiredSize2 -> run { val width = e.width.toComposeSize(); val height = e.height.toComposeSize(); harmlessModifier(m, "requiredSize") { m.limitedRequiredSize(width = width, height = height) } }
+        is GenRequiredWidth1 -> run { val width = e.width.toComposeSize(); harmlessModifier(m, "requiredWidth") { m.limitedRequiredWidth(width = width) } }
+        is GenRequiredHeight1 -> run { val height = e.height.toComposeSize(); harmlessModifier(m, "requiredHeight") { m.limitedRequiredHeight(height = height) } }
         is GenRequiredWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "requiredWidth") { m.requiredWidth(intrinsicSize = intrinsicSize) } }
         is GenRequiredHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "requiredHeight") { m.requiredHeight(intrinsicSize = intrinsicSize) } }
-        is GenRequiredSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); harmlessModifier(m, "requiredSizeIn") { m.requiredSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
-        is GenRequiredWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "requiredWidthIn") { m.requiredWidthIn(min = min, max = max) } }
-        is GenRequiredHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "requiredHeightIn") { m.requiredHeightIn(min = min, max = max) } }
-        is GenSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); harmlessModifier(m, "sizeIn") { m.sizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
-        is GenWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "widthIn") { m.widthIn(min = min, max = max) } }
-        is GenHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "heightIn") { m.heightIn(min = min, max = max) } }
-        is GenDefaultMinSize1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); harmlessModifier(m, "defaultMinSize") { m.defaultMinSize(minWidth = minWidth, minHeight = minHeight) } }
+        is GenRequiredSizeIn1 -> run { val minWidth = e.minWidth.toComposeSize(); val minHeight = e.minHeight.toComposeSize(); val maxWidth = e.maxWidth.toComposeSize(); val maxHeight = e.maxHeight.toComposeSize(); harmlessModifier(m, "requiredSizeIn") { m.limitedRequiredSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
+        is GenRequiredWidthIn1 -> run { val min = e.min.toComposeSize(); val max = e.max.toComposeSize(); harmlessModifier(m, "requiredWidthIn") { m.limitedRequiredWidthIn(min = min, max = max) } }
+        is GenRequiredHeightIn1 -> run { val min = e.min.toComposeSize(); val max = e.max.toComposeSize(); harmlessModifier(m, "requiredHeightIn") { m.limitedRequiredHeightIn(min = min, max = max) } }
+        is GenSizeIn1 -> run { val minWidth = e.minWidth.toComposeSize(); val minHeight = e.minHeight.toComposeSize(); val maxWidth = e.maxWidth.toComposeSize(); val maxHeight = e.maxHeight.toComposeSize(); harmlessModifier(m, "sizeIn") { m.limitedSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
+        is GenWidthIn1 -> run { val min = e.min.toComposeSize(); val max = e.max.toComposeSize(); harmlessModifier(m, "widthIn") { m.limitedWidthIn(min = min, max = max) } }
+        is GenHeightIn1 -> run { val min = e.min.toComposeSize(); val max = e.max.toComposeSize(); harmlessModifier(m, "heightIn") { m.limitedHeightIn(min = min, max = max) } }
+        is GenDefaultMinSize1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); harmlessModifier(m, "defaultMinSize") { m.limitedDefaultMinSize(minWidth = minWidth, minHeight = minHeight) } }
         is GenWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "width") { m.width(intrinsicSize = intrinsicSize) } }
         is GenHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "height") { m.height(intrinsicSize = intrinsicSize) } }
-        is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; harmlessModifier(m, "aspectRatio") { m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) } }
+        is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; harmlessModifier(m, "aspectRatio") { m.limitedAspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) } }
         is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; harmlessModifier(m, "selectable") { m.selectable(selected = selected, enabled = enabled, role = role, interactionSource = interaction, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
         is GenSelectableGroup1 -> harmlessModifier(m, "selectableGroup") { m.selectableGroup() }
         is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; harmlessModifier(m, "toggleable") { m.toggleable(value = value, enabled = enabled, role = role, interactionSource = interaction, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) } }
@@ -7341,10 +7357,10 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); harmlessModifier(m, "padding") { m.padding(horizontal = horizontal, vertical = vertical) } }
         is GenPadding3 -> run { val start = e.start.toCompose(); val top = e.top.toCompose(); val end = e.end.toCompose(); val bottom = e.bottom.toCompose(); harmlessModifier(m, "padding") { m.padding(start = start, top = top, end = end, bottom = bottom) } }
         is GenPadding4 -> run { val paddingValues = e.paddingValues.toCompose(); harmlessModifier(m, "padding") { m.padding(paddingValues = paddingValues) } }
-        is GenSize1 -> run { val size = e.size.toCompose().animated(pending, "size"); harmlessModifier(m, "size") { m.size(size = size) } }
-        is GenSize2 -> run { val width = e.width.toCompose().animated(pending, "width"); val height = e.height.toCompose().animated(pending, "height"); harmlessModifier(m, "size") { m.size(width = width, height = height) } }
-        is GenWidth1 -> run { val width = e.width.toCompose().animated(pending, "width"); harmlessModifier(m, "width") { m.width(width = width) } }
-        is GenHeight1 -> run { val height = e.height.toCompose().animated(pending, "height"); harmlessModifier(m, "height") { m.height(height = height) } }
+        is GenSize1 -> run { val size = e.size.toComposeSize().animatedSize(pending, "size"); harmlessModifier(m, "size") { m.limitedSize(size = size) } }
+        is GenSize2 -> run { val width = e.width.toComposeSize().animatedSize(pending, "width"); val height = e.height.toComposeSize().animatedSize(pending, "height"); harmlessModifier(m, "size") { m.limitedSize(width = width, height = height) } }
+        is GenWidth1 -> run { val width = e.width.toComposeSize().animatedSize(pending, "width"); harmlessModifier(m, "width") { m.limitedWidth(width = width) } }
+        is GenHeight1 -> run { val height = e.height.toComposeSize().animatedSize(pending, "height"); harmlessModifier(m, "height") { m.limitedHeight(height = height) } }
         is GenFillMaxWidth1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxWidth") { m.fillMaxWidth(fraction = fraction) } }
         is GenFillMaxHeight1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxHeight") { m.fillMaxHeight(fraction = fraction) } }
         is GenFillMaxSize1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxSize") { m.fillMaxSize(fraction = fraction) } }
@@ -7397,21 +7413,21 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenWaterfallPadding1 -> harmlessModifier(m, "waterfallPadding") { m.waterfallPadding() }
         is GenSystemGesturesPadding1 -> harmlessModifier(m, "systemGesturesPadding") { m.systemGesturesPadding() }
         is GenMandatorySystemGesturesPadding1 -> harmlessModifier(m, "mandatorySystemGesturesPadding") { m.mandatorySystemGesturesPadding() }
-        is GenPaddingFromBaseline1 -> run { val top = e.top.toCompose().asBaselineDistance(); val bottom = e.bottom.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
+        is GenPaddingFromBaseline1 -> run { val top = e.top.toCompose(); val bottom = e.bottom.toCompose(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
         is GenPaddingFromBaseline2 -> run { val top = e.top.toCompose().asBaselineDistance(); val bottom = e.bottom.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
-        is GenPaddingFrom1 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose().asBaselineDistance(); val after = e.after.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
+        is GenPaddingFrom1 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose(); val after = e.after.toCompose(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
         is GenPaddingFrom2 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose().asBaselineDistance(); val after = e.after.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
         is GenLazyItemScopeFillParentMaxSize1 -> run {
           val scope = nearestScope(null, androidx.compose.foundation.lazy.LazyItemScope::class) as? androidx.compose.foundation.lazy.LazyItemScope
-          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxSize", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxSize") { m.fillParentMaxSize(fraction = fraction) } } }
+          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxSize", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction.asParentFraction(); harmlessModifier(m, "fillParentMaxSize") { m.fillParentMaxSize(fraction = fraction) } } }
         }
         is GenLazyItemScopeFillParentMaxWidth1 -> run {
           val scope = nearestScope(null, androidx.compose.foundation.lazy.LazyItemScope::class) as? androidx.compose.foundation.lazy.LazyItemScope
-          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxWidth", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxWidth") { m.fillParentMaxWidth(fraction = fraction) } } }
+          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxWidth", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction.asParentFraction(); harmlessModifier(m, "fillParentMaxWidth") { m.fillParentMaxWidth(fraction = fraction) } } }
         }
         is GenLazyItemScopeFillParentMaxHeight1 -> run {
           val scope = nearestScope(null, androidx.compose.foundation.lazy.LazyItemScope::class) as? androidx.compose.foundation.lazy.LazyItemScope
-          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxHeight", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxHeight") { m.fillParentMaxHeight(fraction = fraction) } } }
+          if (scope == null) { reportMissingModifierScope("LazyItemScope.fillParentMaxHeight", "androidx.compose.foundation.lazy.LazyItemScope", null); m } else with(scope) { run { val fraction = e.fraction.asParentFraction(); harmlessModifier(m, "fillParentMaxHeight") { m.fillParentMaxHeight(fraction = fraction) } } }
         }
         is GenCarouselItemScopeMaskClip1 -> run {
           val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
@@ -7468,9 +7484,9 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?, inPlaceTo
       e is GenColumnScopeAlign1 && scope is androidx.compose.foundation.layout.ColumnScope -> with(scope) { run { val alignment = e.alignment.toCompose(); harmlessModifier(m, "align") { m.align(alignment = alignment) } } }
       e is GenBoxScopeAlign1 && scope is androidx.compose.foundation.layout.BoxScope -> with(scope) { run { val alignment = e.alignment.toCompose(); harmlessModifier(m, "align") { m.align(alignment = alignment) } } }
       e is GenBoxScopeMatchParentSize1 && scope is androidx.compose.foundation.layout.BoxScope -> with(scope) { harmlessModifier(m, "matchParentSize") { m.matchParentSize() } }
-      inPlaceToo && e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxSize") { m.fillParentMaxSize(fraction = fraction) } } }
-      inPlaceToo && e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxWidth") { m.fillParentMaxWidth(fraction = fraction) } } }
-      inPlaceToo && e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxHeight") { m.fillParentMaxHeight(fraction = fraction) } } }
+      inPlaceToo && e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction.asParentFraction(); harmlessModifier(m, "fillParentMaxSize") { m.fillParentMaxSize(fraction = fraction) } } }
+      inPlaceToo && e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction.asParentFraction(); harmlessModifier(m, "fillParentMaxWidth") { m.fillParentMaxWidth(fraction = fraction) } } }
+      inPlaceToo && e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction.asParentFraction(); harmlessModifier(m, "fillParentMaxHeight") { m.fillParentMaxHeight(fraction = fraction) } } }
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
       e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
       e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }

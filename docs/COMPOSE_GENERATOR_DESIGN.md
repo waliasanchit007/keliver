@@ -5497,8 +5497,8 @@ uses one. The values lock does not change: the two lines were already call recor
 may take a **required** call record (scoped ones could since §40). A nullable or defaulted one is still not generated.
 
 **Harmless on the host.** A line the host cannot make leaves that modifier off, reported once. A negative `Dp` distance, which Compose's
-factory refuses, leaves the modifier off too. Two values throw in Compose only while it lays out, where nothing can catch them, so
-`asBaselineDistance()` keeps them out: an `em` distance is unspecified, and a distance is at most 100 000 dp or sp.
+factory refuses, leaves the modifier off too. Two values throw in Compose only while it lays out, where nothing can catch them: an `em`
+distance, which `asBaselineDistance()` makes unspecified, and a very large one, which the converters limit as every other length.
 
 **Compile errors that say what to use:** `alignBy { measured -> … }`, a `Column`'s `alignBy(verticalAlignmentLine)` (Compose has no
 vertical line of its own, so it only takes a custom one), `HorizontalAlignmentLine(…)`, `VerticalAlignmentLine(…)` and `Modifier.layout`.

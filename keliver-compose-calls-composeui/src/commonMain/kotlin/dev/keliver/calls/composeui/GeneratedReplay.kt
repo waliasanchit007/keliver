@@ -3090,7 +3090,7 @@ public object GeneratedReplay {
       direction = a.getValue("direction").let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.LayoutDirection) }
     )
   private fun c657(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.style.BaselineShift(
-      multiplier = a.getValue("multiplier").let { decodeFloat(it) }
+      multiplier = a.getValue("multiplier").let { limitedBaselineShift(decodeFloat(it)) }
     )
   private fun c658(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.style.BaselineShift.None
   private fun c659(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.style.BaselineShift.Subscript
