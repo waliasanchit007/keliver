@@ -124,11 +124,15 @@ private class SqlWords(val sql: String) {
 
 /**
  * What one result may hold, in characters (UTF-8 bytes on iOS): each value counts its own and [OVERHEAD] more, and each row [OVERHEAD]. A
- * result is built whole in the app's memory before the guest has any of it, so one without an end would end the app. 16 Mi is far over
- * what a screen reads at once (10,000 rows of ten columns are about 4 Mi), and takes some 50 MB while it is handed over, which the phones
- * the hosts run on have.
+ * result is built whole in the app's memory before the guest has any of it, so one without an end would end the app. 8 Mi is far over
+ * what a screen reads at once (10,000 rows of ten columns of 20 characters are about 4 Mi).
+ *
+ * What it takes at its peak, worked out and not measured, for text that is not Latin (two bytes a character): the rows 16 MB, the JSON
+ * they are handed over in 32 MB (its buffer doubles as it grows, and holds the old one and the new one for a moment), and the string made
+ * of that 16 MB: about 65 MB. Latin text takes about half where a string keeps it in one byte a character. A control character
+ * is six characters in JSON, so a result of nothing else would take several times as much.
  */
-internal const val MAX_RESULT_CHARS = 16L * 1024 * 1024
+internal const val MAX_RESULT_CHARS = 8L * 1024 * 1024
 
 /** What a row, and a value of any length, takes beside its characters. */
 private const val OVERHEAD = 16L
@@ -154,11 +158,18 @@ internal class ResultSize(private val most: Long = MAX_RESULT_CHARS) {
 internal fun guestSqlReads(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("select", "values", "pragma", "explain")
 
 /**
+ * Whether [sql] may change which columns a table has, by its first word: ROLLBACK undoes a change. No pragma that [checkGuestSql] allows
+ * does. The Android host asks (AndroidSqlHost.kt); the iOS host prepares each statement anew.
+ */
+internal fun guestSqlChangesSchema(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("create", "alter", "drop", "rollback")
+
+/**
  * Runs the guest's statements so that each can be ended from outside: SQLite does not stop by itself, and one that never ends would keep
  * a thread and the only connection for good.
  *
  * - A statement whose call is cancelled (the app's session closed, the guest was ended, or wiped on the 0.5 line) is ended: a read at
- *   once, a write [writeGraceMillis] later, because what a screen saves as it closes should be saved.
+ *   once, a write [writeGraceMillis] later, because what a screen saves as it closes should be saved. One that still waits for the
+ *   statement before it does not begin: after a wipe it would write the old guest's data into the new database.
  * - A read that takes longer than [readMillis], or a write or a batch longer than [writeMillis], is ended with an error for the guest.
  *   Nobody waits that long for a screen, and Android counts all rows of a query before the host gets the first, so there [ResultSize]
  *   alone does not end a query without an end.

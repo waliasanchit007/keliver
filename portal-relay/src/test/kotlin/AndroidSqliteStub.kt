@@ -27,9 +27,11 @@ import java.sql.Types
 
 /**
  * What the Android host's AndroidSqlHost.kt, compiled into these tests, takes from Android's SQLite, over a real one. As on
- * Android, a transaction belongs to the thread that began it, and a query runs at the first [SQLiteCursor.moveToNext].
+ * Android, a transaction belongs to the thread that began it, a query runs at the first [SQLiteCursor.moveToNext], and a statement
+ * is kept by its text: used again, it has the columns it had when it was first prepared, whatever happened to its tables since.
  */
 internal class SQLiteDatabase private constructor(private val connection: Connection) {
+  private val prepared = mutableMapOf<String, PreparedSql>()
   private var successful = false
   private var owner: Thread? = null
 
@@ -42,7 +44,8 @@ internal class SQLiteDatabase private constructor(private val connection: Connec
 
   fun rawQueryWithFactory(factory: CursorFactory, sql: String, args: Array<String>, editTable: String, signal: CancellationSignal): SQLiteCursor {
     check(owner == null || owner == Thread.currentThread()) { "another thread's transaction: Android would wait for it" }
-    val query = SQLiteQuery(connection.prepareStatement(sql.trim()), signal)
+    val text = sql.trim()
+    val query = SQLiteQuery(prepared.getOrPut(text) { PreparedSql(connection.prepareStatement(text)) { prepared -= text } }, signal)
     args.forEachIndexed { i, arg -> query.bindString(i + 1, arg) }
     return factory.newCursor(this, object : SQLiteCursorDriver {}, editTable, query)
   }
@@ -60,9 +63,13 @@ internal class SQLiteDatabase private constructor(private val connection: Connec
 
   fun endTransaction() {
     check(owner == Thread.currentThread()) { "no transaction of this thread" }
-    if (successful) connection.commit() else connection.rollback()
-    connection.autoCommit = true
     owner = null
+    try {
+      // Throws when SQLite has undone the transaction itself, as it does when a write in it is interrupted; it is over all the same.
+      if (successful) connection.commit() else connection.rollback()
+    } finally {
+      runCatching { connection.autoCommit = true }
+    }
   }
 
   companion object {
@@ -73,17 +80,11 @@ internal class SQLiteDatabase private constructor(private val connection: Connec
 
 internal interface SQLiteCursorDriver
 
-internal class SQLiteQuery(val statement: PreparedStatement, val signal: CancellationSignal) {
-  fun bindNull(index: Int) = statement.setNull(index, Types.NULL)
-
-  fun bindString(index: Int, value: String) = statement.setString(index, value)
-}
-
-@Suppress("UNUSED_PARAMETER")
-internal class SQLiteCursor(driver: SQLiteCursorDriver, editTable: String?, private val query: SQLiteQuery) : Closeable {
-  private val statement = query.statement
-  private var ran = false
-  private var rows: ResultSet? = null
+internal class PreparedSql(val statement: PreparedStatement, private val onForget: () -> Unit) {
+  fun forget() {
+    statement.close()
+    onForget()
+  }
 
   /** This JDBC driver throws when a statement has none. */
   val columnCount: Int = try {
@@ -91,18 +92,38 @@ internal class SQLiteCursor(driver: SQLiteCursorDriver, editTable: String?, priv
   } catch (_: SQLException) {
     0
   }
+}
+
+internal class SQLiteQuery(val prepared: PreparedSql, val signal: CancellationSignal) {
+  fun bindNull(index: Int) = prepared.statement.setNull(index, Types.NULL)
+
+  fun bindString(index: Int, value: String) = prepared.statement.setString(index, value)
+}
+
+@Suppress("UNUSED_PARAMETER")
+internal class SQLiteCursor(driver: SQLiteCursorDriver, editTable: String?, private val query: SQLiteQuery) : Closeable {
+  private val statement = query.prepared.statement
+  private var ran = false
+  private var atEnd = false
+  private var rows: ResultSet? = null
+  val columnCount: Int = query.prepared.columnCount
 
   fun moveToNext(): Boolean {
     if (!ran) {
       ran = true
       query.signal.whileRunning(statement::cancel) { if (statement.execute()) rows = statement.resultSet }
     }
-    return query.signal.whileRunning(statement::cancel) { rows?.next() == true }
+    return query.signal.whileRunning(statement::cancel) { rows?.next() == true }.also { atEnd = !it }
   }
 
   fun isNull(column: Int): Boolean = rows!!.getString(column + 1) == null
 
   fun getString(column: Int): String = rows!!.getString(column + 1)
 
-  override fun close() = statement.close()
+  /** Kept for the next use when it returned rows, to the last one. This JDBC driver would leave the others running, so they are forgotten. */
+  override fun close() {
+    if (!atEnd || columnCount == 0) return query.prepared.forget()
+    rows?.close()
+    statement.clearParameters()
+  }
 }

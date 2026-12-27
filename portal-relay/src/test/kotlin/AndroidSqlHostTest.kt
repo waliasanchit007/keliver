@@ -86,6 +86,59 @@ class AndroidSqlHostTest {
     }
   }
 
+  /** A batch gets the same few seconds as a write, then it is undone whole. */
+  @Test fun aBatchUnderWayIsUndoneWhenItsCallIsCancelled(): Unit = runBlocking {
+    host.execute("CREATE TABLE t(v TEXT)", emptyList())
+    host.execute("INSERT INTO t VALUES (?)", listOf("kept"))
+    val long = "UPDATE t SET v = (SELECT count(*) FROM ${counting(300_000_000)})"
+    val call = CoroutineScope(Dispatchers.Default).launch {
+      host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (?)", listOf("undone")), SqlStatement(long, emptyList())))
+    }
+    delay(300)
+    assertTrue(call.isActive)
+    call.cancel()
+    assertTrue(withTimeoutOrNull(10_000) { call.join() } != null, "it still runs")
+    assertEquals(listOf<String?>("kept"), first("SELECT v FROM t"))
+    host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (?)", listOf("next"))))
+    assertEquals(listOf<String?>("kept", "next"), first("SELECT v FROM t"))
+  }
+
+  /** Android keeps a prepared statement by its text, with the columns it had then: the guest's migrations change them. */
+  @Test fun aQueryHasTheColumnsItsTableHasNow(): Unit = runBlocking {
+    val all = "SELECT * FROM notes WHERE id = 1 -- every column"
+    suspend fun run(sql: String) = host.execute(sql, emptyList())
+    suspend fun row() = run(all).rows.single().values
+    fun batch(vararg sql: String) = sql.map { SqlStatement(it, emptyList()) }
+    run("CREATE TABLE notes(id INTEGER, v TEXT)")
+    run("INSERT INTO notes VALUES (1, 'a')")
+    assertEquals(listOf<String?>("1", "a"), row())
+    run("/* 2 */ ALTER TABLE notes ADD COLUMN stars INTEGER DEFAULT 3")
+    assertEquals(listOf<String?>("1", "a", "3"), row())
+    // In a batch.
+    host.executeBatch(batch("ALTER TABLE notes ADD COLUMN four INTEGER DEFAULT 4", all))
+    assertEquals(listOf<String?>("1", "a", "3", "4"), row())
+    // In a batch that is undone after it read the new columns itself.
+    assertFailsWith<Exception> { host.executeBatch(batch("ALTER TABLE notes ADD COLUMN five INTEGER DEFAULT 5", all, "INSERT INTO nowhere VALUES (1)")) }
+    assertEquals(listOf<String?>("1", "a", "3", "4"), row())
+    // In the guest's own transaction, undone by the guest, or by SQLite because a write in it fails.
+    run("CREATE TABLE one(id INTEGER PRIMARY KEY)")
+    run("INSERT INTO one VALUES (1)")
+    for (undo in listOf<suspend () -> Unit>({ run("ROLLBACK") }, { assertFailsWith<Exception> { run("INSERT OR ROLLBACK INTO one VALUES (1)") } })) {
+      run("BEGIN")
+      run("ALTER TABLE notes ADD COLUMN five INTEGER DEFAULT 5")
+      assertEquals(listOf<String?>("1", "a", "3", "4", "5"), row())
+      undo()
+      assertEquals(listOf<String?>("1", "a", "3", "4"), row())
+    }
+    run("DROP TABLE notes")
+    run("CREATE TABLE notes(id INTEGER)")
+    run("INSERT INTO notes VALUES (1)")
+    assertEquals(listOf<String?>("1"), row())
+    // SQLite keeps the text of a CREATE: it stays the guest's own.
+    run("CREATE VIEW ids AS SELECT id FROM notes")
+    assertEquals(listOf<String?>("CREATE VIEW ids AS SELECT id FROM notes"), first("SELECT sql FROM sqlite_master WHERE name = 'ids'"))
+  }
+
   @Test fun whatAWriteChangedIsCounted(): Unit = runBlocking {
     suspend fun affected(sql: String, vararg args: String?) = host.execute(sql, args.toList()).rowsAffected
     assertEquals(0L, affected("CREATE TABLE t(k TEXT PRIMARY KEY, v TEXT)"))

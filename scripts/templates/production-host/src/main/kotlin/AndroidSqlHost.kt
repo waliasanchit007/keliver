@@ -40,6 +40,13 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
   private val turn = Mutex()
   private val endable = EndableStatements()
 
+  /**
+   * How often the guest's tables may have changed. Android keeps prepared statements by their text and reads how many columns one has
+   * before SQLite prepares it again, so after a change the same query would return the old columns: this number, as a comment at its end,
+   * makes it another text ([run]). In [turn].
+   */
+  private var schema = 0
+
   override suspend fun execute(sql: String, args: List<String?>): SqlRows = withContext(Dispatchers.IO) {
     checkGuestSql(sql)
     val end = CancellationSignal()
@@ -52,11 +59,13 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
     turn.withLock {
       endable.run(reads = false, end::cancel) {
         var affected = 0L
+        val before = schema
         db.beginTransaction() // The transaction is this thread's: nothing in it may suspend.
         try {
           statements.forEach { affected += run(it.sql, it.args, end).rowsAffected }
           db.setTransactionSuccessful()
         } finally {
+          if (schema != before) schema++ // If it is undone, its changes are too.
           db.endTransaction()
         }
         SqlRows(rowsAffected = affected)
@@ -68,7 +77,9 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
     val trimmed = sql.trim()
     fun begins(verb: String) = trimmed.startsWith(verb, ignoreCase = true)
     if (begins("SELECT") || begins("PRAGMA")) {
-      return db.rawQuery(sql, args.map { it ?: "" }.toTypedArray(), end).use { c ->
+      // On a line of its own: the guest's text may end in a comment.
+      val query = if (schema == 0) sql else "$sql\n/* $schema */"
+      return db.rawQuery(query, args.map { it ?: "" }.toTypedArray(), end).use { c ->
         val size = ResultSize()
         val rows = mutableListOf<SqlRow>()
         while (c.moveToNext()) {
@@ -87,9 +98,16 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
       args.forEachIndexed { i, a -> if (a == null) query.bindNull(i + 1) else query.bindString(i + 1, a) }
       SQLiteCursor(driver, table, query)
     }
-    db.rawQueryWithFactory(bind, sql, emptyArray<String>(), "", end).use { c ->
-      check(c.columnCount == 0) { "HostSqlDriver: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
-      c.moveToNext() // Runs it.
+    var ran = false
+    try {
+      db.rawQueryWithFactory(bind, sql, emptyArray<String>(), "", end).use { c ->
+        check(c.columnCount == 0) { "HostSqlDriver: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
+        c.moveToNext() // Runs it.
+      }
+      ran = true
+    } finally {
+      // One that fails may have undone the guest's own transaction, with the changes in it.
+      if (!ran || guestSqlChangesSchema(sql)) schema++
     }
     return SqlRows(
       rowsAffected = when {
