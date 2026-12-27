@@ -31,6 +31,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Known holes (osv.dev) in the third-party libraries. A hole in what ships (the hosts' release
+  # classpaths, the relay) is red; one in a build tool is only listed. Red too when the lists cannot be
+  # made or osv.dev cannot be asked: not checked is not a pass. Dependency resolution only, so Linux
+  # does for the iOS list as well. The table is in the job summary.
+  known-holes:
+    name: known holes in dependencies
+    if: github.repository == 'waliasanchit007/keliver'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version-file: .github/workflows/.java-version
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Self-test (no network)
+        run: scripts/keliver-known-holes.sh --self-test
+      - name: Resolve and ask osv.dev
+        run: |
+          set -o pipefail
+          scripts/keliver-known-holes.sh 2>&1 | tee known-holes.txt
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '### Known holes in dependencies'
+            echo '```'
+            sed -n '/^list  /,$p' known-holes.txt 2>/dev/null || echo 'the scan did not run'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: build apiCheck (shard ${{ strategy.job-index }} of ${{ strategy.job-total }})
     # Only on the main repository: a fork's copy of this schedule does nothing.

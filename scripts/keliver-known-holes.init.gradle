@@ -1,0 +1,71 @@
+// For scripts/keliver-known-holes.sh only: writes the third-party libraries this checkout resolves, as
+// group:artifact:version lines, one file per list and project under -DkeliverKnownHoles.out=<dir>.
+// Dependency resolution only; nothing is compiled.
+//
+//   android-host  releaseRuntimeClasspath of every published module
+//   ios-host      iosArm64CompileKlibraries of every published module
+//   relay         :portal-relay runtimeClasspath
+//   android-build the Gradle build classpath of this build and of build-support
+//
+// The host templates (scripts/templates) name a few libraries no module of ours brings; they are added
+// to :keliver-host here so both host lists cover them.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+def outDir = System.getProperty('keliverKnownHoles.out')
+if (outDir == null) throw new GradleException('keliver-known-holes: -DkeliverKnownHoles.out=<dir> is needed')
+
+// The templates' literal coordinates (no placeholder): what an app's host adds beside our modules.
+def templateLibraries = { File root, List<String> templates ->
+  templates.collectMany { name ->
+    def file = new File(root, "scripts/templates/$name/build.gradle")
+    if (!file.isFile()) throw new GradleException("keliver-known-holes: $file is missing")
+    (file.text =~ /(?m)^\s*(?:implementation|api)\s+'([^'@$:]+:[^'@$:]+:[0-9][^'@$:]*)'/).collect { it[1] }
+  }.unique()
+}
+
+gradle.allprojects { project ->
+  project.tasks.register('keliverKnownHolesDeps') { task ->
+    task.doLast {
+      def build = project.gradle.parent == null ? '' : 'included'
+      def write = { String list, configuration ->
+        if (configuration == null) return
+        def lines = configuration.incoming.resolutionResult.allDependencies.collect { dependency ->
+          if (!dependency.hasProperty('selected')) {
+            throw new GradleException("keliver-known-holes: unresolved in ${project.path} " +
+              "${configuration.name}: ${dependency.attempted}")
+          }
+          dependency.selected.id
+        }.findAll { it instanceof ModuleComponentIdentifier }
+          .collect { "${it.group}:${it.module}:${it.version}".toString() }.unique().sort()
+        if (lines.isEmpty()) return
+        def name = "$list$build${project.path.replace(':', '_')}.part"
+        new File(outDir, name).text = lines.join('\n') + '\n'
+      }
+      write('android-build.', project.buildscript.configurations.findByName('classpath'))
+      if (project.gradle.parent != null) return
+      if (project.path == ':portal-relay') {
+        write('relay.', project.configurations.getByName('runtimeClasspath'))
+      }
+      if (project.plugins.hasPlugin('com.vanniktech.maven.publish')) {
+        write('android-host.', project.configurations.findByName('releaseRuntimeClasspath'))
+        write('ios-host.', project.configurations.findByName('iosArm64CompileKlibraries'))
+      }
+    }
+  }
+}
+
+if (gradle.parent == null) {
+  gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    def host = root.project(':keliver-host')
+    templateLibraries(root.projectDir, ['production-host', 'production-host-embed']).each {
+      host.dependencies.add('androidMainImplementation', it)
+    }
+    templateLibraries(root.projectDir, ['ios-host']).each {
+      host.dependencies.add('iosArm64MainImplementation', it)
+    }
+    root.tasks.named('keliverKnownHolesDeps') { task ->
+      task.dependsOn(root.gradle.includedBuild('build-support').task(':keliverKnownHolesDeps'))
+    }
+  }
+}
