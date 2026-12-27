@@ -6301,7 +6301,7 @@ public final class dev/keliver/compose/wire/PerFrameForm$Companion {
 
 public final class dev/keliver/compose/wire/PerFrameFormException : java/lang/IllegalArgumentException {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;)V
+	public final fun getReason ()Ljava/lang/String;
 }
 
 public final class dev/keliver/compose/wire/PerFrameFormKt {
@@ -6527,6 +6527,7 @@ public final class dev/keliver/compose/wire/WireMismatches {
 }
 
 public final class dev/keliver/compose/wire/WireMismatchesKt {
+	public static final fun wireCode (Ljava/lang/Integer;)Ljava/lang/String;
 	public static final fun wireName (Ljava/lang/String;)Ljava/lang/String;
 }
 

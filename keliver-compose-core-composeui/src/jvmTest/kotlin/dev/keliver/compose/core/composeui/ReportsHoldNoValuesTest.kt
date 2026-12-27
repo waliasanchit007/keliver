@@ -31,9 +31,12 @@ import dev.keliver.compose.foundation.layout.HorizontalArrangementCodec
 import dev.keliver.compose.foundation.layout.InsetsSpec
 import dev.keliver.compose.foundation.layout.VerticalArrangementCodec
 import dev.keliver.compose.ui.graphics.ColorCodec
+import dev.keliver.compose.ui.graphics.FilterQualityCodec
 import dev.keliver.compose.ui.graphics.ShapeCodec
 import dev.keliver.compose.ui.layout.ContentScaleCodec
 import dev.keliver.compose.ui.text.TextStyleCodec
+import dev.keliver.compose.ui.text.style.TextAlignCodec
+import dev.keliver.compose.ui.text.style.TextOverflowCodec
 import dev.keliver.compose.wire.AnnotatedStringWire
 import dev.keliver.compose.wire.CallRecordWire
 import dev.keliver.compose.wire.PerFrameForm
@@ -103,9 +106,28 @@ class ReportsHoldNoValuesTest {
       CallRecordWire(Json.parseToJsonElement("""{"call":1,"args":"$SECRET"}""")).replayAs<TextStyle>()
     }
     reported("call record ? cannot be made") { CallRecordWire(Json.parseToJsonElement("""{"call":"$SECRET"}""")).replayAs<TextStyle>() }
-    reported("a per-frame form this host cannot evaluate") {
-      rememberHostPerFrameFloat(PerFrameForm(Json.parseToJsonElement("""{"v":1,"out":["$SECRET"],"fb":[0.5]}""")))
+    fun form(why: String, json: String) {
+      GeneratedMismatches.reset() // two forms have the same reason, which is told once
+      reported("a per-frame form this host cannot evaluate ($why)") { rememberHostPerFrameFloat(PerFrameForm(Json.parseToJsonElement(json))) }
     }
+    form("it is malformed", """{"v":1,"out":["$SECRET"],"fb":[0.5]}""")
+    form("it has a part that is not known to this host", """{"v":1,"$SECRET":1,"out":[{"k":1}],"fb":[0.5]}""")
+    form("it has a part that is not known to this host", """{"v":2,"ctor":"Layer:$SECRET","out":[{"k":1}],"fb":[0.5]}""")
+    form("its version is not known to this host", """{"v":4111,"out":[{"k":1}],"fb":[0.5]}""")
+  }
+
+  @Test fun aNameReadInAPlaceThisHostDoesNotKnow() {
+    fun outer(name: String) = JsonObject(mapOf("ref" to JsonPrimitive(name), "up" to JsonPrimitive(1)))
+    reported("the colour (not a name)") { ColorCodec.fromJson(outer("ZzDefaults.$SECRET")).toCompose() }
+    reported("the colour ZzDefaults.color") { ColorCodec.fromJson(outer("ZzDefaults.color")).toCompose() }
+    reported("the shape ZzDefaults.shape") { ShapeCodec.fromJson(outer("ZzDefaults.shape")).toCompose() }
+  }
+
+  @Test fun numbersThatStandForAConstant() {
+    reported("text alignment ? ") { TextAlignCodec.fromJson(JsonPrimitive(41_110_000)).toCompose() }
+    reported("text overflow ? ") { TextOverflowCodec.fromJson(JsonPrimitive(41_110_000)).toCompose() }
+    reported("filter quality ? ") { FilterQualityCodec.fromJson(JsonPrimitive(41_110_000)).toCompose() }
+    reported("text alignment 77 ") { TextAlignCodec.fromJson(JsonPrimitive(77)).toCompose() }
   }
 
   @Test fun anAnnotatedStringWithPartsOfANewerGuest() {

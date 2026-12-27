@@ -61,7 +61,7 @@ public object PerFrameLayerForm {
     if (ctor == null || !ctor.startsWith(PREFIX)) return null
     val names = ctor.removePrefix(PREFIX).split(',')
     if (names.isEmpty() || names.any { it !in SETTERS } || names.toSet().size != names.size) {
-      throw PerFrameFormException("Keliver: a per-frame form this host cannot evaluate: an unknown layer setter list '$ctor'")
+      throw PerFrameFormException("Keliver: a per-frame form this host cannot evaluate: an unknown layer setter list '$ctor'", PerFrameRefusal.UNKNOWN_PART)
     }
     return names
   }

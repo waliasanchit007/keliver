@@ -27,7 +27,9 @@ import dev.keliver.compose.wire.wireName
  * (`FontFamily.named("Brand")`) and painters (`hostPainter("logo")`). A guest has no resources of its
  * own (docs/COMPOSE_GENERATOR_DESIGN.md §11), so it names the host's. Register at start-up, before the
  * first screen. A name the host does not know falls back (the default font family, an empty painter)
- * and is reported once to the mismatch channel; it never crashes the host.
+ * and is reported once to the mismatch channel; it never crashes the host. That report shows the name only
+ * when it is written as a name in code is: "Open Sans" and "icons/logo" are good names here, and are reported
+ * as `(not a name)`: one line for all such font families, one for all such painters.
  *
  * **One host per process.** The registry is process-global: the host's converters are called from
  * generated replay code with no host parameter, so a second host in the same process would share it.

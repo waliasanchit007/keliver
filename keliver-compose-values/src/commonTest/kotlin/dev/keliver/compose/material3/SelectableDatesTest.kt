@@ -133,7 +133,8 @@ class SelectableDatesTest {
     assertFalse(answer.isSelectableDate(day(2027, 3, 3)))
     assertFalse(answer.isSelectableYear(2020) || answer.isSelectableDate(day(2020, 5, 5)))
     assertEquals(1, reported.size, "once for all the months, whose messages differ: $reported")
-    assertTrue("no calendar for 2020" in reported.single(), reported.single())
+    assertTrue("IllegalStateException" in reported.single(), reported.single())
+    assertFalse("no calendar" in reported.single(), "the app's own text: ${reported.single()}")
   }
 
   /** For the month on screen it is as in Compose: the calendar would throw while it composes, and so does the app's composition. */

@@ -114,6 +114,7 @@ import dev.keliver.compose.ui.window.DialogProperties as K_DialogProperties
 import dev.keliver.compose.ui.window.PopupProperties as K_PopupProperties
 import dev.keliver.compose.wire.DefaultsValue
 import dev.keliver.compose.wire.SaidOnce
+import dev.keliver.compose.wire.wireCode
 import dev.keliver.compose.wire.wireName
 import dev.keliver.widget.Widget
 
@@ -197,7 +198,7 @@ public fun K_Color.toCompose(): Color {
 private fun resolveColor(name: String, up: Int): Color {
   if (name == "LocalContentColor") return contentColorAt(up)
   if (!name.startsWith("colorScheme.")) {
-    return (if (up == 0) defaultsColor(name) else atPlace(up, "the colour ${wireName(name)}") { defaultsColor(name) }) ?: unknownName("colour ${wireName(name)}", Color.Unspecified)
+    return (if (up == 0) defaultsColor(name) else atPlace(up, "the colour", name) { defaultsColor(name) }) ?: unknownName("colour ${wireName(name)}", Color.Unspecified)
   }
   val s = hostColorScheme() // the host's own, inside a guest's theme scope too (ThemeScope.kt)
   return when (name.removePrefix("colorScheme.")) {
@@ -272,7 +273,7 @@ public fun K_Shape.toCompose(): Shape = when (this) {
   // A reference is a CornerBasedShape too (MS4-14d), so it comes first: its own corners are the guest's READ of the theme, not a shape to build.
   is K_ShapeReference -> if (!name.startsWith("shapes.")) {
     // A generated `*Defaults` shape (`ButtonDefaults.shape`).
-    (if (up == 0) defaultsShape(name) else atPlace(up, "the shape ${wireName(name)}") { defaultsShape(name) }) ?: unknownName("shape ${wireName(name)}", RectangleShape)
+    (if (up == 0) defaultsShape(name) else atPlace(up, "the shape", name) { defaultsShape(name) }) ?: unknownName("shape ${wireName(name)}", RectangleShape)
   } else {
     hostShapes().let { s ->
       when (name.removePrefix("shapes.")) {
@@ -354,7 +355,7 @@ public fun K_TextAlign.toCompose(): TextAlign = when (this) {
   K_TextAlign.Start -> TextAlign.Start
   K_TextAlign.End -> TextAlign.End
   K_TextAlign.Unspecified -> TextAlign.Unspecified
-  else -> unknownName("text alignment $value", TextAlign.Unspecified)
+  else -> unknownName("text alignment ${wireCode(value)}", TextAlign.Unspecified)
 }
 
 @RedwoodCodegenApi
@@ -364,7 +365,7 @@ public fun K_TextOverflow.toCompose(): TextOverflow = when (this) {
   K_TextOverflow.StartEllipsis -> TextOverflow.StartEllipsis
   K_TextOverflow.MiddleEllipsis -> TextOverflow.MiddleEllipsis
   K_TextOverflow.Clip -> TextOverflow.Clip
-  else -> unknownName("text overflow $value", TextOverflow.Clip)
+  else -> unknownName("text overflow ${wireCode(value)}", TextOverflow.Clip)
 }
 
 /** A name or number inside a value that this host does not know: reported once, and [instead] is drawn. */
@@ -549,7 +550,7 @@ public fun K_FilterQuality.toCompose(): FilterQuality = when (this) {
   K_FilterQuality.Medium -> FilterQuality.Medium
   K_FilterQuality.High -> FilterQuality.High
   K_FilterQuality.Low -> FilterQuality.Low
-  else -> unknownName("filter quality $value", FilterQuality.Low)
+  else -> unknownName("filter quality ${wireCode(value)}", FilterQuality.Low)
 }
 
 /** An int this host does not know is null, so no role is set (never Button); as [dev.keliver.calls.composeui] `roleOfInt`. */
@@ -735,7 +736,7 @@ internal fun K_BlendMode.toCompose(): BlendMode = when (this) {
   K_BlendMode.Color -> BlendMode.Color
   K_BlendMode.Luminosity -> BlendMode.Luminosity
   K_BlendMode.SrcIn -> BlendMode.SrcIn
-  else -> unknownName("blend mode $value", BlendMode.SrcIn)
+  else -> unknownName("blend mode ${wireCode(value)}", BlendMode.SrcIn)
 }
 
 /** The guest passed an explicit `null` where Compose's default is not null (design §5). */

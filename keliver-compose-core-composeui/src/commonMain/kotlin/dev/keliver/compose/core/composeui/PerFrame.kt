@@ -62,7 +62,7 @@ private fun hostForm(form: PerFrameForm?, components: Int): HostForm = remember(
       compiled.input3?.let(::checkInput)
       HostForm(compiled, form.fallback()!!)
     } catch (e: PerFrameFormException) {
-      reportMismatchOnce("a per-frame form this host cannot evaluate; drawn at its value at rest")
+      reportMismatchOnce("a per-frame form this host cannot evaluate (${e.reason}); drawn at its value at rest")
       HostForm(null, form.fallback()?.takeIf { it.size == components } ?: FloatArray(components))
     } catch (e: Exception) {
       // The input's animation cannot be set up here (a spec this host cannot decode, an infinite transition without its

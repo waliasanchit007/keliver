@@ -15,6 +15,9 @@
  */
 package dev.keliver.compose.wire
 
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+
 /**
  * A name INSIDE a value that this side does not know (a newer guest's `GridCells` kind, a brush kind, an inset name): no lock level
  * can see it, so a value decoder that meets one gives a harmless value, never throws (a released host cannot be patched), and says so
@@ -38,32 +41,35 @@ public object WireMismatches {
 
 /**
  * What a report channel has said, so that each thing is said once. It keeps [MOST] of them, since a guest can send any number of
- * names: the next one is answered with a line that says so, and nothing more is told.
+ * names: the next one is answered with a line that says so, and nothing more is told. On a host the channels pass their reports on to
+ * one, so there [MOST] counts them all together. Any thread may use it: values are decoded on another one than they are drawn on.
  */
 @KeliverGeneratedApi
+@OptIn(ExperimentalAtomicApi::class)
 public class SaidOnce {
-  private val said = mutableSetOf<Any>()
-  private var full = false
+  /** Never changed in place; [Full] is in it once the line about the rest was told. */
+  private val said = AtomicReference(emptySet<Any>())
 
   /** What was told so far. */
-  public val about: Set<Any> get() = said.toSet()
+  public val about: Set<Any> get() = said.load() - Full
 
-  /** Gives [message] to [sink], unless [about] was told before. */
+  /** Gives [message] to [sink], unless [about] was told before. The [sink] is called after [about] is kept, under no lock. */
   public fun tell(about: Any, sink: (String) -> Unit, message: () -> String) {
-    if (full || about in said) return
-    if (said.size >= MOST) {
-      full = true
-      sink("more than $MOST different reports; the others are not told")
+    while (true) {
+      val before = said.load()
+      if (about in before || before.size > MOST) return
+      val isFull = before.size == MOST
+      if (!said.compareAndSet(before, before + (if (isFull) Full else about))) continue
+      sink(if (isFull) "more than $MOST different reports; the others are not told" else message())
       return
     }
-    said += about
-    sink(message())
   }
 
   public fun clear() {
-    said.clear()
-    full = false
+    said.store(emptySet())
   }
+
+  private object Full
 
   public companion object {
     public const val MOST: Int = 256
@@ -72,7 +78,10 @@ public class SaidOnce {
 
 /**
  * [text], which the wire gives where a name belongs (an icon's, a key, a kind), as a report may show it: itself when it is written as
- * a name in code is, else a fixed text. What stands there may be anything, and a report can reach the log of a release app.
+ * a name in code is, else `(not a name)`. What stands there may be anything, and a report can reach the log of a release app.
+ *
+ * A name in code is at most 64 ASCII letters, digits (at most four), `_`, `.` and `-`, and begins with a letter, `_` or `?`. So any
+ * single word passes, whatever it means, and a name with a space or a slash in it does not, though it may be a right one.
  */
 @KeliverGeneratedApi
 public fun wireName(text: String): String {
@@ -82,6 +91,10 @@ public fun wireName(text: String): String {
     text.count { it in '0'..'9' } <= 4
   return if (isName) text else "(not a name)"
 }
+
+/** [code], a number the wire gives where a constant's belongs, as a report may show it: itself up to three digits, else `?`. */
+@KeliverGeneratedApi
+public fun wireCode(code: Int?): String = if (code != null && code in -999..999) "$code" else "?"
 
 private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
 

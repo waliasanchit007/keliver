@@ -16,6 +16,7 @@
 package dev.keliver.compose.ui.text
 
 import dev.keliver.compose.ui.graphics.BrushCodec
+import dev.keliver.compose.wire.wireCode
 import dev.keliver.compose.wire.wireName
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -107,7 +108,7 @@ public object StyleWireCheck {
   private fun code(out: MutableList<String>, what: String, json: JsonElement, known: (Int) -> Boolean) {
     val p = json as? JsonPrimitive ?: return
     val c = p.intOrNull
-    if (c == null || !known(c)) out += "$what has the code '${c?.takeIf { it in -999..999 } ?: "?"}', which this host does not know"
+    if (c == null || !known(c)) out += "$what has the code '${wireCode(c)}', which this host does not know"
   }
 
   /** `["s",c]`, `["l",colors,stops,[x,y],[x,y],tile]`, `["r",colors,stops,[x,y]|null,radius|null,tile]`, `["w",colors,stops,[x,y]|null]`. */
