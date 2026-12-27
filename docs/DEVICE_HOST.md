@@ -238,6 +238,12 @@ What the 0.5 line changes in what is written:
   host embedded into an AGP 9 app no longer applies the plugin AGP 9 refuses.
   The module gets compileSdk 37, and the scaffolder says the app needs AGP
   9.1.1 or newer, and warns when it reads an older one.
+- **A dependency scanner** will report libraries the Android Gradle plugin itself
+  brings (Bouncy Castle, jose4j, jdom2, commons-lang3, Guava) for every app built
+  with it. They run at build time and are not in the APK. The scaffolded builds
+  do not override them; an app that wants newer ones raises them in its root
+  build file with `buildscript { dependencies { constraints { classpath
+  'group:artifact:version' } } }`, and should then run its release build.
 - **The iOS host** and **the device target** take their Zipline, Kotlin and
   Compose from the same table. Neither has an AGP.
 - **Images:** the Android hosts (standalone and `--embed`) and the iOS host
