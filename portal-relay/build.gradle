@@ -260,6 +260,8 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
      'main/kotlin/BundleDownloads.kt', 'line-0.5/ios/CertificateKey.kt',
      // wipeGuestData(): the calls of a guest from before the wipe, and the database that is deleted while the host runs.
      'line-0.5/kotlin/GuestWipe.kt', 'line-0.5/test/kotlin/GuestWipeTest.kt',
+     // hideContent's rules, without the part on Android's windows (below).
+     'line-0.5/android/KeliverHideContent.kt', 'line-0.5/test/kotlin/HideContentTest.kt',
     ].each { path ->
       def source = new File(templates, path)
       def text = source.getText('UTF-8')
@@ -277,6 +279,11 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
         def cut = text.indexOf('  @Test fun anAppsClientNeedsAPolicy()')
         if (cut < 0 || text.indexOf('@Test', cut + 10) >= 0) throw new GradleException("${source.name}: anAppsClientNeedsAPolicy is not its last test")
         text = text.substring(0, cut).stripTrailing() + '\n}\n'
+      }
+      if (source.name == 'KeliverHideContent.kt') {
+        def cut = text.indexOf('/** [ContentHiding] on real windows.')
+        if (cut < 0) throw new GradleException("${source.name}: where its Android part begins was not found")
+        text = text.substring(0, cut).replaceAll(/(?m)^import android.*\n/, '').stripTrailing() + '\n'
       }
       def pkg = source.name in ['BundleIndex.kt', 'CrashRollback.kt', 'StartPolicy.kt', 'OwnStorageRefusedTest.kt', 'EarlyStart.kt', 'EarlyStartTest.kt',
                                 'BundleHttpRules.kt', 'KeliverBundleHttp.kt', 'BundleHttpTest.kt', 'BundleDownloads.kt', 'CertificateKey.kt',

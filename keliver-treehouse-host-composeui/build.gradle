@@ -39,6 +39,8 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
     exclude 'CallGatesProgressTest.kt'
     // It needs the host's BundleIndex.kt, which this module does not compile: portal-relay's tests compile and run it.
     exclude 'OwnStorageRefusedTest.kt'
+    // They test host files this module does not compile (EarlyStart.kt, GuestWipe.kt, KeliverHideContent.kt and others): the same.
+    exclude 'EarlyStartTest.kt', 'CrashLateReleaseTest.kt', 'BundleHttpTest.kt', 'GatedHostSqlDriverTest.kt', 'GuestWipeTest.kt', 'HideContentTest.kt'
   }
   // The screen-reader check needs the JVM stand-in's counter and runComposeUiTest: this module only, never a scaffolded host.
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/test-jvm/kotlin'))
