@@ -1412,7 +1412,7 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   - A release build drops what a guest prints. `guestLogInRelease` (iOS: `GUEST_LOG_IN_RELEASE`) keeps it in the log.
   - When the release that the lookup named does not load during crash rollback, the host falls back to the kept release.
   - An older release out of Zipline's cache is no longer taken for the newer one that the lookup named, so the update is offered.
-  - The iOS host has the late crash check that the Android host has: the scaffolder left it out.
+  - An iOS host keeps the manifest of a release that has loaded, so a later start can go back to it. Only the Android host did.
 - **iOS hosts of both lines keep the record of the last good release when the app is stopped as they write it.** Before, its
   sequence could be missing at the next start.
 
