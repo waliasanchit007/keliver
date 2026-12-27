@@ -21,7 +21,7 @@ import dev.keliver.compose.coil.widget.KeliverComposeCoilWidgetFactory
 import dev.keliver.compose.core.composeui.*
 
 /** Calls the real `coil3.compose.AsyncImage`. */
-internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+internal class ComposeUiGenAsyncImage1(private val imageLoader: coil3.ImageLoader?) : GenAsyncImage1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -66,6 +66,7 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
       val filterQuality = (p_filterQuality as dev.keliver.compose.ui.graphics.FilterQuality?)?.toCompose() ?: DefaultFilterQuality
       val clipToBounds = (p_clipToBounds as kotlin.Boolean?) ?: true
       coil3.compose.AsyncImage(
+        imageLoader = imageLoader ?: coil3.SingletonImageLoader.get(coil3.compose.LocalPlatformContext.current),
         model = model,
         contentDescription = contentDescription,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAsyncImage1),
@@ -82,7 +83,7 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
 }
 
 /** Calls the real `coil3.compose.AsyncImage`. */
-internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+internal class ComposeUiGenAsyncImage2(private val imageLoader: coil3.ImageLoader?) : GenAsyncImage2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -142,6 +143,7 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
       val filterQuality = (p_filterQuality as dev.keliver.compose.ui.graphics.FilterQuality?)?.toCompose() ?: DefaultFilterQuality
       val clipToBounds = (p_clipToBounds as kotlin.Boolean?) ?: true
       coil3.compose.AsyncImage(
+        imageLoader = imageLoader ?: coil3.SingletonImageLoader.get(coil3.compose.LocalPlatformContext.current),
         model = model,
         contentDescription = contentDescription,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAsyncImage2),
@@ -162,10 +164,15 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
   }
 }
 
-/** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
-public class ComposeUiKeliverComposeCoilWidgetFactory : KeliverComposeCoilWidgetFactory<@Composable (Modifier) -> Unit> {
-  override fun GenAsyncImage1(): GenAsyncImage1<@Composable (Modifier) -> Unit> = ComposeUiGenAsyncImage1()
-  override fun GenAsyncImage2(): GenAsyncImage2<@Composable (Modifier) -> Unit> = ComposeUiGenAsyncImage2()
+/**
+ * The generated widgets' factory; extras (hand-written) are the only hand-written renderers.
+ *
+ * [imageLoader] loads the guest's images. Without one they go through the process's `SingletonImageLoader`: what an app's own
+ * loader adds to a request (a login header) then goes to every address a guest names.
+ */
+public class ComposeUiKeliverComposeCoilWidgetFactory(private val imageLoader: coil3.ImageLoader? = null) : KeliverComposeCoilWidgetFactory<@Composable (Modifier) -> Unit> {
+  override fun GenAsyncImage1(): GenAsyncImage1<@Composable (Modifier) -> Unit> = ComposeUiGenAsyncImage1(imageLoader)
+  override fun GenAsyncImage2(): GenAsyncImage2<@Composable (Modifier) -> Unit> = ComposeUiGenAsyncImage2(imageLoader)
 }
 
 /**

@@ -34,7 +34,7 @@ other.
 4. Merge, then tag the merge commit `vX.Y.Z` (annotated) and push the tag.
    A `v*` tag also runs `publish.yml` (GitHub Packages).
 5. Publish to Maven Central by hand:
-   `gh workflow run publish-maven-central.yml -f ref=vX.Y.Z`
+   `gh workflow run publish-maven-central.yml -f ref=vX.Y.Z -f confirm_version=X.Y.Z`
    (it refuses a tag that does not match `KELIVER_VERSION`).
 6. Check that every published pom resolves from `repo1.maven.org`, and record
    the release in `docs/CURRENT_STATE.md` and `docs/DELIVERY_PLAN.md`.
@@ -124,8 +124,9 @@ Bump `KELIVER_VERSION` first (A: the Libraries section, steps 1–2, on the cand
 | # | Step | Who | Command | Worked when |
 |---|---|---|---|---|
 | R1 | Merge the freeze PR, pre-gate locally | M | `publishToMavenLocal -PkeliverVersion=0.5.0 -DRELEASE_SIGNING_ENABLED=false`, `apiCheck` | both pass |
+| R1a | The owner's repository settings for releases, before R2: the `maven-central` environment, the secrets moved into it and the repository copies deleted, the tag rule, private vulnerability reporting | O | [`docs/MAVEN_CENTRAL_SETUP.md`](docs/MAVEN_CENTRAL_SETUP.md), "The `maven-central` environment", steps 1–7 | every step done |
 | R2 | Tag the merge commit `v0.5.0` (annotated) and push the tag, **on the owner's go** | M, with O's go | `git tag -a v0.5.0 -m ...`; `git push origin v0.5.0` | `publish.yml` green. **The tag itself publishes to GitHub Packages** (a `v*` tag fires `publish.yml`), so R2 waits for the owner's go like R3 |
-| R3 | Publish to Maven Central, on the owner's explicit go | M, with O's go | `gh workflow run publish-maven-central.yml -f ref=v0.5.0` (refuses a tag that differs from `KELIVER_VERSION`) | workflow green |
+| R3 | Publish to Maven Central, on the owner's explicit go | M, with O's go | `gh workflow run publish-maven-central.yml -f ref=v0.5.0 -f confirm_version=0.5.0` (refuses a tag that differs from `KELIVER_VERSION`). Then compare the Central Portal's file list and sha1s with the run's `central-sha1-v0.5.0` artifact and press **Publish**, or **Drop** | every job green, the lists match, the deployment is PUBLISHED |
 | R4 | Every published pom resolves from `repo1.maven.org`; the release is recorded | M | Libraries step 6 | `docs/CURRENT_STATE.md` and `docs/DELIVERY_PLAN.md` updated |
 | R5 | MS5's tools release follows (a separate line: tag `portal-tools-vX.Y.Z`, see above) | M | the Tools bundle section | not this list |
 

@@ -7,7 +7,7 @@
 
 // Library unique name: <dev.keliver:keliver-compose-coil-composeui>
 final class dev.keliver.compose.coil.composeui/ComposeUiKeliverComposeCoilWidgetFactory : dev.keliver.compose.coil.widget/KeliverComposeCoilWidgetFactory<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>> { // dev.keliver.compose.coil.composeui/ComposeUiKeliverComposeCoilWidgetFactory|null[0]
-    constructor <init>() // dev.keliver.compose.coil.composeui/ComposeUiKeliverComposeCoilWidgetFactory.<init>|<init>(){}[0]
+    constructor <init>(coil3/ImageLoader? = ...) // dev.keliver.compose.coil.composeui/ComposeUiKeliverComposeCoilWidgetFactory.<init>|<init>(coil3.ImageLoader?){}[0]
 
     final fun GenAsyncImage1(): dev.keliver.compose.coil.widget/GenAsyncImage1<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>> // dev.keliver.compose.coil.composeui/ComposeUiKeliverComposeCoilWidgetFactory.GenAsyncImage1|GenAsyncImage1(){}[0]
     final fun GenAsyncImage2(): dev.keliver.compose.coil.widget/GenAsyncImage2<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>> // dev.keliver.compose.coil.composeui/ComposeUiKeliverComposeCoilWidgetFactory.GenAsyncImage2|GenAsyncImage2(){}[0]

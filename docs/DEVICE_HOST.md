@@ -107,16 +107,24 @@ from then on:
 - **production only** — every bundle's manifest must verify against
   `src/main/assets/keliver/portal_ed25519.pub`; there is no development path (that is
   what the generic host above is for);
-- **your key, committed** — the scaffolder copies the PUBLIC key from your
-  portal store (`keys/ed25519.pub`; `bin/keliver-store-path.sh <app>` prints
-  where that is), or from `--public-key-file`. It never reads the private key.
-  A missing or malformed key fails the build;
+- **your key, committed** — for a host you will release, make a production key
+  first (`keliver-publish --new-signing-key <dir>`) and pass its PUBLIC half:
+  `--production-key <dir>/ed25519.pub`. The release build then trusts that key
+  alone, and debug builds trust your portal store's, so they keep running what
+  your portal publishes ("Give production a key of its own", below). Without it
+  the scaffolder copies the store's public key (`keys/ed25519.pub`;
+  `bin/keliver-store-path.sh <app>` prints where that is) into every build, and
+  warns that the release build trusts a development key. A missing or malformed
+  key fails the build;
 - **your servers** — `--bundle-server`: the host reads
   `<server>/bundles/index.json` and picks the newest bundle it can run. That is
   the file `keliver-publish` writes, so any static server or CDN works; the
   relay serves it too. Only when the index is a 404 — a relay from tools 0.3.7
   or earlier — does the host ask the relay's
-  `GET /bundles/latest?widgetVersion=&caps=` instead. (Hosts scaffolded before
+  `GET /bundles/latest?widgetVersion=&caps=` instead, and on the 0.5 line only a
+  debug build does: that answer names no hash for the manifest, so any other build
+  logs that `bundles/index.json` is missing and loads nothing from that server
+  (a cached bundle still starts). (Hosts scaffolded before
   this change know only `/bundles/latest`, so they need the relay.) Optionally, `--api-base-url`, which gives guests the
   `HostHttp` capability over real HTTP, confined to that base (no `..`, no
   redirects, no guest `Host` header). Both live in
@@ -125,10 +133,13 @@ from then on:
   `http://10.0.2.2:8077`; a **release** build with an `http://` server fails;
 - `--application-id` defaults to `<your package>.host`;
 - **the key check** — the scaffolder refuses a file whose real path ends in
-  `.priv`, and a key that is not this app's store's `ed25519.pub` whenever the
-  store resolves. A private key has the same format as a public one, so without
-  a store it cannot tell them apart: pass only `ed25519.pub`. It never opens
-  `ed25519.priv`.
+  `.priv`. With `--public-key-file` it also refuses a key that is not this app's
+  store's `ed25519.pub`, whenever the store resolves: a different key has to be
+  named as the production key. With `--production-key` it refuses the store's
+  own key, and a file that holds the same key as an `ed25519.priv` beside it or
+  in the store (it compares them, and prints neither). A private key has the
+  same format as a public one, so it cannot tell every one apart: pass only
+  `ed25519.pub`.
 
 ### Toolchain per line
 
@@ -635,11 +646,15 @@ that opens (on Android also by a screen that comes back to the front).
 - **Reasons**, a fixed set: `sha256-mismatch`, `below-floor`, `set-aside`
   (WS6), `bridge-missing` and `bridge-shape` (B4, below), `bridge-bind` (B5,
   below), `compose-missing` and `compose-legacy` (the 0.5 line's generated API), `engine`,
-  `too-large`, `malformed`, `channel` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
-  `screen-failed`), `previous-good`, `newer-bundle` or `app-view` (for
+  `too-large`, `malformed`, `channel`, `app` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
+  `screen-failed`), `no-answer` and `memory-limit` (the 0.5 line: the guest did
+  not answer in time, or needed more than its memory limit, while it ran or
+  while it loaded; "A guest that does not answer", below), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
-  `schema-mismatch`), or `other`. A relay older than the host refuses an
-  outcome or a reason it does not know, and that report is dropped. The relay
+  `schema-mismatch`), or `other`. The relay stores a reason it does not know,
+  as a newer host's, as `other`, and refuses an outcome it does not know. A
+  relay from before 0.5.0 refuses both, and that report is lost: upgrade the relay
+  before the hosts. The relay
   counts both per bundle (`GET /reports`, `GET /reports/view`).
 
 Where the records go:
@@ -728,7 +743,11 @@ together, counted after decompression and refused while they arrive (`MAX_MANIFE
 16 MiB of memory, or 32 MiB for the moment in which finished files are copied. A download past any
 of these fails the load, so the host falls back to the last good bundle like after any failed
 download (reported as `too-large` or `network`). `keliver-publish` and the relay refuse to publish a
-bundle over those sizes.
+bundle over those sizes. The downloads share no cookies, credentials or disk cache with the rest of
+your app: on iOS they have a session of their own (`bundleSession` in `IosHttp.kt`), and on Android the
+host's OkHttp client has none of the three. A URL protocol that your iOS app registers for the whole
+process (`NSURLProtocol.registerClass`, as some pinning and stubbing libraries do) does not see these
+downloads: that session does not use it.
 An index or a manifest nested deeper than 64 levels (`MAX_JSON_DEPTH`; theirs take 5) is refused
 before it is parsed (`malformed`): the parser may recurse once per level, and an app that ran out of
 stack there would end at every start.
@@ -766,17 +785,26 @@ runs at all: `keliver.minSequence` (Android, `gradle.properties` or
 `keliver.properties`; `KeliverConfig.minSequence` in code) and `MIN_SEQUENCE`
 (iOS, `HostConfig.kt`). **Set it before each store release**, to the newest
 sequence every host may take (`bundles/index.json`: an entry on `stable` with no
-rollout). It is 0, no minimum, until you do. It holds everywhere, crash
+rollout). It holds everywhere, crash
 rollback's own copy included; an app updated past what it has cached starts from
 the network. It is refused as `rollback refused: …` and reported as `below-floor`.
 A minimum above every published sequence shows no bundle, so never set one ahead.
-Every non-debug build prints the sequence it runs bundles from and warns at 0,
+Every non-debug build prints the sequence it runs bundles from,
 and a misspelled `keliver.minSequence` fails the build.
 A debug build has no minimum (a development relay numbers its bundles from 1), so
 try yours in a release build.
 
-**Not protected:** an install of a build with no minimum whose floor is still 0
-accepts any bundle your key signed.
+A host scaffolded for Keliver 0.5 starts at 1: a bundle with no signed sequence is
+refused from your first release on (`keliver-publish` and the relay's publish always
+sign one). Its non-debug build warns while the minimum is still 1, and **fails** at 0
+or empty, saying what to write. To allow any bundle all the same, for bundles
+with no sequence, or because your code sets `KeliverConfig.minSequence` itself (the build
+cannot see that), write `keliver.allowAnySequence=true` (Android, beside
+`keliver.minSequence`) or `ALLOW_ANY_SEQUENCE = true` (iOS, `HostConfig.kt`); the
+build then only warns. A host for Keliver 0.4 starts at 0, no minimum, and warns.
+
+**Not protected:** at 1, a new install runs any bundle your key signed with a sequence;
+with no minimum, any bundle your key signed.
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest
@@ -792,21 +820,22 @@ backwards. Ways a publisher can do that by mistake:
   with the production key.
 
 **Give production a key of its own.** The portal's relay signs every development
-publish for `stable`, with the key in this app's store, and by default the host
-scaffolders embed that same key. So with one key, each development bundle a relay
-ever made is one your released app accepts: it may be half-finished work, or call
-a test server. The build's minimum may not stop it, because a relay numbers its
-bundles by its own versions, which can run ahead of your published sequences. An
-attacker needs a copy of such a bundle and control of your bundle server (or a
-certificate the phone trusts for it); a key of its own closes this, and keeps the
-signing key off developers' machines:
+publish for `stable`, with the key in this app's store, and without
+`--production-key` the host scaffolders embed that same key (and say so). So with
+one key, each development bundle a relay ever made is one your released app
+accepts: it may be half-finished work, or call a test server. The build's minimum
+may not stop it, because a relay numbers its bundles by its own versions, which can
+run ahead of your published sequences. A key of its own separates the two, and
+keeps the signing key off developers' machines:
 - `keliver-publish --new-signing-key <dir>` makes it. Only the publish job has the
   private half (`KELIVER_SIGNING_KEY_FILE`), with `--public-key-file <dir>/ed25519.pub`.
-- Scaffold the hosts with `--public-key-file <dir>/ed25519.pub`. An app already in a
-  store moves to the new key by a rotation (`KEY_ROTATION.md`).
-- Such a host refuses your relay's bundles. For development, a debug build can trust the
-  store's PUBLIC key (`keys/ed25519.pub`, never `ed25519.priv`) instead, without touching
-  what a release embeds:
+- Scaffold the hosts (Android and iOS, `--embed` too) with
+  `--production-key <dir>/ed25519.pub`. An app already in a store moves to the new key
+  by a rotation (`KEY_ROTATION.md`).
+- The release build of such a host refuses your relay's bundles. Its debug builds trust
+  the store's PUBLIC key (`keys/ed25519.pub`, never `ed25519.priv`) instead:
+  `--production-key` writes it where they look, without touching what a release embeds.
+  In a host you already have, or one scaffolded where no store was found, add it by hand:
   - Android: put it in `src/debug/keliver/portal_ed25519.pub` of the host module
     (`host-android/`, or `keliver-host/` when embedded). The file is optional, outside
     assets and not packaged; it is read and checked as the one under `src/main`, and
@@ -822,8 +851,8 @@ signing key off developers' machines:
   saying so. Release builds are unchanged.
 
 **Rolling back** is therefore publishing again, never serving an older index:
-`keliver-publish --republish <v>` publishes v`<v>`'s unchanged modules as a new
-`v<N>/` at the next sequence, signed by the app's `keliverResign` task. Hosts
+`keliver-publish --republish <v> --expect-sequence <n>` (`<n>`: the sequence v`<v>`
+was published as) publishes v`<v>`'s unchanged modules as a new `v<N>/` at the next sequence, signed by the app's `keliverResign` task. Hosts
 take it because it is newer.
 
 **Crash rollback** (WS6, both hosts; `CrashRollback.kt`, the same file in each).
@@ -857,7 +886,9 @@ sequence:
   background first, which clears the marker.
 
 A bundle **proves healthy** once screens have shown it for the crash window
-with no failure. At the **threshold** it is **set aside**: persisted, and
+with no failure and its code then answers: the host sends the guest's thread a
+task that does nothing, and writes the bundle down as healthy only when that
+task has run. Code that is still busy is waited for, and stays on trial. At the **threshold** it is **set aside**: persisted, and
 skipped on the network and on a cache start until a newer sequence is
 published. Then the host goes back to the newest bundle that proved healthy on
 this install, in the same process when it can, or, with none (a first install,
@@ -876,12 +907,79 @@ after it proved healthy is never counted, so a bundle that crashes only on a
 route the user opens later than the window (10 s on show by default) is never
 set aside; raise the window (`crashWindowMillis`, `CRASH_WINDOW_MILLIS`) to
 watch longer, at the cost of a slower verdict. Android before 11 cannot tell a
-crash from a force-stop, so there both count.
+crash from a force-stop, so there both count. And a user who leaves the app
+before a busy guest reaches its time limit (next section) leaves nothing to
+count: an app ended in the background is no failure, so such a bundle stays on
+trial, neither set aside nor healthy, until a start in which it is watched for
+long enough.
 
 | Setting | Android (`KeliverConfig`) | iOS (`HostConfig.kt`) | Default |
 |---|---|---|---|
 | Failures that set a bundle aside (0 turns crash rollback off) | `crashThreshold` | `CRASH_THRESHOLD` | 2 |
 | How long screens show a new bundle before it proves healthy | `crashWindowMillis` | `CRASH_WINDOW_MILLIS` | 10 000 ms |
+
+**A guest that does not answer, or needs too much memory** (the 0.5 line's
+hosts). A guest runs on a thread and in an engine of its own, and each has a
+limit. A guest that goes over one is ended, never the app. **All Keliver screens
+on show share one guest**, so all of them stop, not only the one that did it;
+the app's own screens go on:
+
+| Setting | Android (`KeliverConfig`) | iOS (`HostConfig.kt`) | Default |
+|---|---|---|---|
+| How long one task of the guest (a frame, an event, a timer, the start of its code) may keep its thread | `guestTurnLimitMillis` | `GUEST_TURN_LIMIT_MILLIS` | 10 000 ms |
+| How much memory its engine may use | `guestMemoryLimitBytes` | `GUEST_MEMORY_LIMIT_BYTES` | 256 MiB |
+
+0 turns a limit off, and a negative value is refused at start. Debug and
+release builds have the same defaults.
+
+- **What the user sees:** what they see when a screen's code throws: your
+  `onUnavailable` (outcome `screen-failed`), or the default screen, "Not
+  available" ("This screen stopped" in a debug build). As after any such
+  failure that screen has no Try again button; the code runs again when it is
+  loaded again (an update, or the app's next start). Code that goes over a limit
+  while it loads is "not loaded", and that screen has Try again.
+- **What you see:** a `screen-failed` report for each screen that showed the
+  code, with the reason `no-answer` or `memory-limit`. Its detail, which stays in the app, is "the
+  screen's code did not answer for 10 s, and was ended" or "the screen's code needed more memory than its limit of 256 MiB". While the
+  code loads, it is a load that failed (`not-loaded`), with the same reason and
+  detail. The engine often has no memory left for a message, and a guest's
+  `throw Error()` has none either: the detail then says only that "the engine
+  gave no message for it", and the reason is `exception` (`other` for a load).
+  On iOS it can be `memory-limit` there too (the last point of this list).
+- **Crash rollback counts it** as it counts any failure of a bundle on trial.
+- **What counts as time:** what one task of the guest runs. Every task starts at
+  zero, so a screen that works for 5 seconds on its first frame, or for a little
+  in every frame, is not ended.
+- **How exact it is:** the engine looks at the clock every some 10 000 steps of
+  the guest. For light steps that is many times a millisecond, and a plain loop is ended after
+  about 10 s. **Heavy steps can stretch the 10 s**: between two looks there can be
+  seconds of sorting, parsing or long texts, one long operation (a large
+  `JSON.parse`), one long call into the host, or a pause of the process. The host
+  cannot tell these apart, so each such gap is counted for at most a tenth of the
+  limit: a few in one task do not end an honest guest, ten long ones do. With gaps
+  of 5 s, that is after about 50 s. The guest is ended only once the operation it
+  is in has returned.
+- **A state to restore is not kept past a first composition of more than 2 s.**
+  See "What a screen saves", below.
+- **Kotlin code in the guest cannot catch** the end by time. It can catch
+  running out of memory, and then goes on.
+- The memory is the engine's: images and what the host draws are not in it.
+<!-- Remove once the fork can close such an engine safely (1.28.0-keliver.3). -->
+- **On iOS, a guest whose engine had no memory left even for a message** keeps
+  that memory until the app's next start: such an engine cannot be closed safely.
+  So that this happens once and not again and again, **the app then loads no more
+  Keliver code until its next start**: no update, and no Try again. Code that
+  runs already goes on. Each such load is `not-loaded` (or `update-failed`) with
+  the reason `memory-limit`, which the log and your `onUnavailable` get too; the
+  message says why, and a debug build shows it. Crash rollback counts the first
+  failure, not these refusals.
+  In one rare case the app still ends there; crash rollback counts it as it
+  counts a crash.
+
+A failure in a guest's timer, or in handing it the host's answer to a call, ends
+its screen in the same way on this line. Hosts of the 0.4 line have neither
+limit (their published libraries have no place for them): a guest there that
+does not answer keeps its thread, but does not prove healthy.
 
 **How it keeps the floor.** The floor is unchanged: it still rises as soon as a
 load succeeded, and nothing below it runs, with **one** exception. The newest
@@ -909,7 +1007,7 @@ healthy bundle, or the running one when an update was set aside),
 `newer-bundle` (the index already offers a newer one) or `app-view` (nothing to
 go back to; reported once, by the start that set the bundle aside, not by every
 later start that shows the app's view). A manifest refused for being set aside
-reports `set-aside`. A relay older than the host rejects (400) every report
+reports `set-aside`. A relay from before these existed rejects (400) every report
 with an outcome or reason it does not know, so it loses both `crash-rollback`
 and `set-aside` reports: upgrade the relay that collects them.
 Counted failures that are below the threshold are not reported; a guest that
@@ -948,14 +1046,33 @@ before: one from an older signing block (`keliver-publish` warns; run
 `keliver-new-publish-target.sh` to replace the block) or from a development build.
 Promotion signs nothing, so it can only offer a bundle where it was signed for:
 publish what you mean to promote with `--channel beta --signed-channels beta,stable`,
-or, if you did not, `--republish <version> --channel stable` signs the same code again.
+or, if you did not, `--republish <version> --expect-sequence <n> --channel stable` signs the same code again.
 Signing for both also lets the server offer it to everyone before you promote it.
+
+**The signed app** (hosts scaffolded for Keliver 0.5.0 and later). One signing key may
+serve two of your apps, so the manifest also names the app it is for: `keliver.app`,
+the `appName` of `keliver.portal.json`. `keliver-new-publish-target.sh` writes that
+setting once, from `rootProject.name`, and the signing block signs it into every
+compile; both host scaffolders copy it into the host (`keliver.appName` on Android,
+`APP_NAME` in `HostConfig.kt`; `rootProject.name` while no `appName` is set). A host
+refuses a bundle that names another app, on the network and from its cache (`app
+refused: …`, reported as `app`).
+- **Keep `appName` once an app is installed**, also when you rename the Gradle
+  project: installed hosts refuse every bundle signed under another name.
+- When you add `appName` yourself, use the name your installed hosts carry
+  (`keliver.appName` / `APP_NAME`), or `rootProject.name` if no 0.5 host exists yet.
+- Two apps with the same `appName` are not told apart: give each its own.
+- A bundle that names no app runs as before (an older signing block, or no
+  `appName`), and so does any bundle on a host that knows no name (an empty
+  setting, the 0.4 line). To refuse those pairs too, add `app` to
+  `keliver.requires` (below): then the bundle must name an app and the host must know its own.
+- `--republish` and `--promote` keep the name the bundle was signed with.
 
 **What a bundle requires of its host.** `keliver.requires`, also signed, lists names
 of checks a host must know: a host refuses a bundle that names one it does not
 (`requires refused: …`, reported as `requires`), so a check added after your app
 shipped is never silently skipped by the installs that lack it. This host knows the
-fields it enforces, `sequence`, `channel`, `bridges`, `engine` and `compose`; the
+fields it enforces, `sequence`, `channel`, `bridges`, `engine`, `compose` and `app`; the
 signing block writes `channel`. To require something your own host kit adds, put
 the name in the guest's build (`zipline { metadata.put('keliver.requires', '<name>') }`)
 and in `HOST_REQUIREMENTS` (`BundleIndex.kt`, both hosts). The publisher copies any
@@ -1643,6 +1760,10 @@ their state by their order. The scaffolded host does both.
   the pause is saved, so what changed between the pause and the stop is lost; if neither came, nothing is saved. An answer that comes later is not used.
   Leaving a guest screen in a native `NavHost` or tab that keeps its state waits in the same way: up to 200 ms for each such screen, on the
   main thread, with no answer from a pause to fall back on.
+- A state that was given back to a guest whose **first composition has run for more than 2 seconds** and has not ended when the app saves
+  again (a rotation, or the app left at that moment). The state may be what keeps the guest busy, and saved again it would do so at every
+  start; so nothing is saved, and the next start is clean. Within the 2 seconds the state is saved again as it was, so two quick rotations
+  lose nothing. So is a state that no guest was given yet, because the code is still loading.
 - What a widget of the host keeps for itself in `rememberSaveable`. The guest's state is what counts, and it draws the widget again.
 - A state whose guest then does not load. The state is taken as the host starts, before the code has loaded; when the load fails and there is
   no cached release to fall back on, the person sees "not loaded", and **Try again starts clean**, on the same release too. Nothing logs it.
@@ -1693,19 +1814,17 @@ the empty file `portal-app.db.lock` in `noBackupFilesDir/keliver`). One that wai
 it is, and it moves at a later start; it does not move while a process that waited too long still has it open.
 An app that bound its own `"storage"` service has one thing to do: ["Storage for guests"](#storage-for-guests-the-05-lines-hosts).
 
-**The keyboard on iOS: not yet checked.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`,
-`FocusableAboveKeyboard`, which moves the whole scene up by what the keyboard covers of the focused field. The source read
-(`ComposeSceneMediator`, the `jb-main` branch, not the 1.12.2 tag; the offset's own file, `OffsetToFocusedRect`, was not read)
-shows it takes the focused rect and the ime inset, so it may not add to `imePadding()`; third-party reports say it can. The
-simulator row (software keyboard shown, Cmd+K):
+**The keyboard on iOS.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`, `FocusableAboveKeyboard`, which moves
+the whole scene up by what the keyboard covers of the focused field. It does not add to a screen's own `imePadding()`. Checked on an
+iPhone 13 (2026-12-27, release build), with a line of text at the top and a `TextField` at the bottom:
 
-| Screen | Do | Expected, as with one owner of the keyboard | A double move looks like |
-|---|---|---|---|
-| `Column(Modifier.fillMaxSize().safeDrawingPadding())` with a `Text` at the top, a `Spacer(Modifier.weight(1f))` and a `TextField` at the bottom | tap the field | the field sits directly on the keyboard, the top `Text` stays at the top | the top `Text` leaves the screen, or a gap above the keyboard |
-| the same with `.imePadding()` removed (`statusBarsPadding()` only) | tap the field | the scene pans up and the field is visible | the field is hidden |
+| Screen | After a tap on the field |
+|---|---|
+| `Column(Modifier.fillMaxSize().safeDrawingPadding())` | the field sits directly on the keyboard, the top line stays where it was |
+| the same without room for the keyboard (`statusBarsPadding()` only) | the scene moves up: the field sits directly on the keyboard, the top line leaves the screen |
 
-If the first row fails, the host's fix is `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }` in `MainViewController.kt`;
-it then behaves as Android: a screen without `imePadding()` is covered by the keyboard.
+On Android the second screen's field is covered. For the same on iOS, set `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }`
+in `MainViewController.kt`.
 
 ### What HostHttp carries
 
@@ -1782,6 +1901,15 @@ crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and
   bytes as for the rest. A prefetched answer (`KeliverPrefetch`) is text, so a level 2 request never takes one.
 - **The name** is `HOST_HTTP_SERVICE` (`"HostHttp"`, `dev.keliver.http`) in the hosts, in guests and in your own host.
 
+### The guest's SQL
+
+A guest gets one database, its own, and opens no other file. Both hosts (Android and iOS, embedded ones too) refuse, before anything
+runs, a statement that is `ATTACH`, `DETACH` or `VACUUM` (`VACUUM INTO` too), and the pragmas `temp_store_directory`,
+`data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`. A batch with such a statement runs none of its
+statements. The call fails with a message that begins with `HostSqlDriver refused:` and says what to do instead. Tables, columns and
+texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
+The check is `GuestSql.kt`, the same file in both hosts.
+
 ### Storage for guests (the 0.5 line's hosts)
 
 The 0.5 line's hosts also bind `HostStorage` (`keliver-storage`), under `HOST_STORAGE_SERVICE` (`"storage"`), and declare
@@ -1834,7 +1962,7 @@ python3, building needs macOS with Xcode) writes `host-ios/`:
   `PRODUCT_NAME` must differ from `KeliverHost`; the scaffolder sees to that.
 
 ```bash
-keliver-new-ios-host.sh --bundle-server URL [--api-base-url URL] [--bundle-id ID] [--public-key-file PATH] [--channel NAME]
+keliver-new-ios-host.sh --bundle-server URL [--api-base-url URL] [--bundle-id ID] [--production-key PATH | --public-key-file PATH] [--channel NAME]
 ```
 
 It behaves like the Android host in §2:
@@ -2010,6 +2138,25 @@ For development, `Info.plist` gets an App Transport Security exception only
 for the `http://` hosts you scaffolded with. There is none for `https://`, and
 none in a release build.
 
+**App size** (0.5 hosts; unreleased, tools after 0.3.18). A new host builds its release framework with Kotlin/Native's
+`smallBinary` option (`build.gradle`, in `t.binaries.framework`): smaller code, which Kotlin calls experimental and says can cost
+speed in some cases. Measured on 2026-12-26 with one app of three small screens, all of its code in one stripped arm64 executable:
+
+| | without the option | with it | the same screens in Compose alone, without the option |
+|---|---|---|---|
+| the executable | 43.0 MB | 36.0 MB | 21.9 MB |
+| packed (gzip), about its part of a download | 13.9 MB | 11.9 MB | 8.0 MB |
+
+On an iPhone 13 (2026-12-27, 16 starts of each build in turn, medians, without / with the option): the stored bundle's code was
+loaded 101 / 117 ms after the start, the first frame came 76 / 77 ms after the tap that opens the Keliver screen, and ten flings
+through a long list missed the same number of frames (78 to 80 / 75 to 82). On an iOS 26 simulator the first frame came as soon
+with it as without (25 launches of each). Not measured: memory. Measure your own app's slowest screen. To switch the option
+off, delete its line; a debug build never has it, and a host made earlier does not get it.
+
+Linking that framework needs memory: the default host just fits in 4 GB, and one with every component group needs more than 5.
+A new 0.5 host's `gradle.properties` therefore gives Gradle 6 GB (`org.gradle.jvmargs=-Xmx6g`), the embedded host's too. A host made
+earlier has 4: raise it there when a release build ends with `Java heap space`.
+
 **Measured** on iOS simulators (the evidence is in the Keliver repository,
 `docs/superpowers/evidence/ios-host-*`, and its `ios-host.yml` CI runs):
 - signed v1 loads;
@@ -2035,7 +2182,8 @@ signed channel and requirements are held to as there.
 
 **The guest's database** (`HostSqlDriver`) is in Application Support, in a directory
 excluded from iCloud and computer backups; `BACKUP_GUEST_DATABASE = true` in
-`HostConfig.kt` puts it where the app's backups reach (§4, "Backups").
+`HostConfig.kt` puts it where the app's backups reach (§4, "Backups"). The guest's SQL
+stays in it, as on Android (§2, "The guest's SQL").
 
 **Crash rollback** is as on Android (§2, "Crash rollback"), with
 `CRASH_THRESHOLD` and `CRASH_WINDOW_MILLIS` in `HostConfig.kt` and its ledger in
@@ -2047,7 +2195,9 @@ in the simulator, let it show for the window first, or set `CRASH_THRESHOLD`
 to 0 while you do (and in CI scenarios that terminate the app soon after a new
 bundle shows). An app the user sends to the background, or swipes away from
 the switcher, is not counted: the background clears the marker first. Reports
-reach `Keliver.onReport`.
+reach `Keliver.onReport`. The limits of a guest that does not answer or needs
+too much memory (§2) are `GUEST_TURN_LIMIT_MILLIS` and `GUEST_MEMORY_LIMIT_BYTES`
+in `HostConfig.kt`.
 
 
 ## 4. Embedding the host in an existing app
@@ -2058,13 +2208,14 @@ edited; the scaffolder prints what to add. In the tools bundle from 0.3.8.
 
 ```bash
 keliver-new-production-host.sh --embed --into DIR [--module keliver-host] --bundle-server URL \
-    [--api-base-url URL] [--public-key-file PATH] [--channel NAME]
+    [--api-base-url URL] [--production-key PATH | --public-key-file PATH] [--channel NAME]
 keliver-new-ios-host.sh --embed --into DIR [--module keliver-host-ios] --bundle-server URL \
-    [--api-base-url URL] [--public-key-file PATH] [--channel NAME]
+    [--api-base-url URL] [--production-key PATH | --public-key-file PATH] [--channel NAME]
 ```
 
 Run them from your Keliver app's root (the one with `keliver.portal.json`), as
-for §2 and §3: they read its package and its store's public key, and the iOS
+for §2 and §3: they read its package and its store's public key (which only debug
+builds trust when you pass `--production-key`, as you should for a release), and the iOS
 one copies its Gradle wrapper. The key checks, URL rules and refusals are the
 same, and so is the host's behaviour: production only, the lookup first, the
 verified cache, the rollback floor, channels, rollouts and host-version gates.
@@ -2177,7 +2328,9 @@ for byte):
   text: look for "HostHttp refused: " in it (the reference app's
   `device/Main.kt` does, for X11).
   Without a policy every path under the API base is allowed, as before: an
-  app embedding Keliver screens should set one. Redirects are never followed
+  app embedding Keliver screens should set one. (On the 0.5 line a release
+  build with an API base prints a note about it, set or not: the policy is
+  code, which the build does not see.) Redirects are never followed
   and the method-override and path-override headers (`X-HTTP-Method-Override`,
   `X-Original-URL` and kin) are dropped either way (the path-override ones from
   0.3.15). From 0.3.15 the URL is also checked again after your client's
@@ -2297,7 +2450,13 @@ for byte):
   other place, or one from before you changed the switch, is moved at the next start.
   If both places have one, the host uses the one for the switch, keeps the other as it
   is, and logs that once per start.
-  The Android standalone host sets `allowBackup="false"`; a library can't, so if your
+  The Android standalone host sets `allowBackup="false"`, and on the 0.5 line names data
+  extraction rules (`src/main/res/xml/keliver_transfer.xml`), because from Android 12 on
+  `allowBackup` does not stop a move from phone to phone: the host's preferences stay
+  behind, and the guest's database with them unless `keliver.backupGuestDatabase=true`.
+  Your own files still move; add an `<exclude>` for any that must not. Its activity also
+  has an empty `taskAffinity`, so no other app's activity is placed in your app's task.
+  A library can't set these, so if your
   app allows backups, also exclude the host's shared preferences (`keliver-host.xml`:
   the floor and the install id) with `dataExtractionRules` and
   `fullBackupContent`, or a restored device starts with another device's floor
@@ -2325,13 +2484,32 @@ for byte):
   1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.
 
-**Images (the 0.5 line, Android and iOS).** The guest's images load through Coil's singleton image loader, and an embedded host never replaces it: your
-app keeps its own loader, with its cache and its login headers, and the guest's images go through it. Without one, Coil's default loader is used and
-nothing is to be done. Your loader must be able to fetch `https://` addresses (Coil finds the fetcher that comes with the host by itself; a loader
-built with `serviceLoaderEnabled(false)` must add one) and to decode what your screens show (SVG needs `coil-svg`). It now also asks the servers of the
-guest's images, so an interceptor that adds login headers must look at the host first. On iOS the two share a loader only when your app uses Coil from
-the same framework (Compose Multiplatform); Coil in another framework is another singleton, and the guest's images then use Coil's default loader. A
-standalone host sets Keliver's loader.
+**Images (the 0.5 line, Android and iOS).** The guest's images load through a loader of the host's own (`KeliverImage.guestImageLoader`), which sends no
+interceptor's header and no cookie of your app's. An embedded host never replaces Coil's singleton, which stays your app's; a standalone host has the
+process to itself and makes its loader the singleton too.
+
+- **Limits.** An image that brings more than 20 MiB (counted as it arrives), or whose header names more pixels than the platform's bound, is not loaded:
+  the guest gets an ordinary image error (`onError`, the error painter) and the log says so once. The bound is 210 million pixels on Android, whose decoder
+  reads the image at about the size asked for, and 50 million on iOS, where Coil unpacks the whole image first (4 bytes a pixel) and then scales it.
+  So a 200-megapixel photo (16,320 x 12,240) loads on Android; on iOS a 48-megapixel one (8,064 x 6,048) loads and one of 108 or 200 megapixels does
+  not, so serve a smaller copy of such photos. Each must be within 20 MiB too.
+  A format the platform's decoder cannot read the size of (an SVG with `coil-svg`) has only the download limit.
+  An image that was cut off while it arrived is not downloaded again until the app starts again: the last 200 such addresses are remembered (in memory
+  only), and each gets the same image error at once. One whose server says its length first is asked for each time, and nothing of it is read.
+  The download limit is on what comes from the network: a file that a standalone host's 0.4 version left in Coil's cache on the device is not
+  checked for its bytes after the update, only for its pixels.
+  On iOS the host reads an image's whole file (at most the 20 MiB) into memory for a moment to learn its size, for every image it decodes.
+- **Memory and disk beside your app's loader.** The two loaders share nothing, so an embedded host's is kept smaller than Coil's default: a memory cache of
+  10% of what Coil counts with instead of 20% on Android (of the app's heap) and 15% on iOS (51 MB instead of 77 MB, of the 512 MB Coil counts with there),
+  and at most 64 MiB on disk, in a directory of its own (`keliver_image_cache`). A standalone host's has Coil's defaults.
+- **To share your app's loader instead**: `KeliverConfig.fromBuild(this, shareAppImageLoader = true)` on Android,
+  `Keliver.shared.shareAppImageLoader = true` before the first screen on iOS (where it is the same loader only when your app uses Coil from the same
+  framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits do not hold. Your loader must be able to fetch
+  `https://` addresses (Coil finds the fetcher that comes with the host by itself; one built with `serviceLoaderEnabled(false)` must add one) and to decode
+  what your screens show, and an interceptor that adds login headers must look at the request's host first: the addresses come from the guest's data.
+  A standalone host ignores the setting.
+
+The 0.4 line's host has a loader of its own, as before, without these limits.
 
 **iOS: a framework build.** `DIR/keliver-host-ios/` is the `KeliverHost`
 framework's Gradle build (the same Kotlin as `host-ios/`) with its own wrapper,
@@ -2385,7 +2563,7 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   dropped, and from tools 0.3.16 the path-override ones
   (`X-Original-URL` and kin) too. Not restricted: the query string and other
   headers. Without a policy every path under the API base is allowed, as
-  before. It is pure Kotlin, so its tests run on the JVM:
+  before, so set one; a 0.5 release build with an API base prints a note about it, set or not. It is pure Kotlin, so its tests run on the JVM:
   `./gradlew -p host-ios jvmTest`.
 - **`requestHeaders`** (B2, from tools 0.3.16): your app's
   credentials for guests' HostHttp requests, in place of Android's own

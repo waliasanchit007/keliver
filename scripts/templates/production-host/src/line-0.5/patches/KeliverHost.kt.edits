@@ -9,6 +9,45 @@ The blocks that name storage and HostHttp are the 0.5 line's services: storage b
 @file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.treehouse.KeliverFrameFoldApi::class)
 @@@END
 
+The guest's images: a loader of the host's own with Keliver's limits, or the app's (KeliverLine.kt, lineImageLoader).
+
+@@@FIND
+  val minSequence: Long = 0,
+@@@WITH
+  val minSequence: Long = 0,
+  /**
+   * An `--embed` host only: true loads the guests' images through your app's own Coil loader (its
+   * `SingletonImageLoader`), with its cache, interceptors and cookies. Keliver's limits on an image's
+   * download and size do not hold there, and an interceptor that adds login headers must look at the
+   * request's host first: the addresses come from the guest's data. False, the default: a loader of
+   * the host's own, which sends nothing of your app's. A standalone host has only its own.
+   */
+  val shareAppImageLoader: Boolean = false,
+@@@END
+
+@@@FIND
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+@@@WITH
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      /** Guests' images through your app's Coil loader (KeliverConfig.shareAppImageLoader). */
+      shareAppImageLoader: Boolean = false,
+@@@END
+
+@@@FIND
+      minSequence = minSequence,
+@@@WITH
+      minSequence = minSequence,
+      shareAppImageLoader = shareAppImageLoader,
+@@@END
+
+@@@FIND
+  internal val imageLoader: ImageLoader by lazy { ImageLoader.Builder(this.context).build() }
+@@@WITH
+  internal val imageLoader: ImageLoader? by lazy {
+    lineImageLoader(config.shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(this.context, besideAppLoader = beside) }
+  }
+@@@END
+
 @@@FIND
   private val sqlHost by lazy { AndroidSqlHost(this.context) }
 @@@WITH
@@ -29,6 +68,42 @@ The blocks that name storage and HostHttp are the 0.5 line's services: storage b
         add(dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2)
       }
       add(dev.keliver.storage.HOST_STORAGE_CAPABILITY)
+@@@END
+
+The host knows its app's name (keliver.appName), so it refuses a bundle signed for another app; empty: it does not look.
+
+@@@FIND
+  private val audience = BundleAudience(config.channel, config.minSequence)
+@@@WITH
+  private val audience = BundleAudience(config.channel, config.minSequence, app = BuildConfig.KELIVER_APP_NAME.ifEmpty { null })
+@@@END
+
+Only a debug build asks bundles/latest when the server has no index: that answer names no hash to hold the manifest to.
+
+@@@FIND
+ *   or earlier) does it ask the relay's /bundles/latest instead.
+@@@WITH
+ *   or earlier) does a DEBUG build ask the relay's /bundles/latest instead; any
+ *   other build says what is missing and takes nothing.
+@@@END
+
+@@@FIND
+   * bundles/index.json; on a 404 for it, asks the relay's bundles/latest.
+@@@WITH
+   * bundles/index.json; on a 404 for it, a DEBUG build asks the relay's bundles/latest.
+@@@END
+
+@@@FIND
+        Log.d(TAG, "no bundles/index.json at $server; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
+        onIndex(null)
+@@@WITH
+        onIndex(null)
+        // bundles/latest names no sha256 for its manifest, so only a debug build follows it.
+        if (!BuildConfig.DEBUG) {
+          Log.e(TAG, "bundle index: HTTP 404: no bundles/index.json at $server, and this build asks for nothing else. Publish with keliver-publish and serve the index it writes")
+          return@runCatching null
+        }
+        Log.d(TAG, "no bundles/index.json at $server; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
 @@@END
 
 A screen opened without a route can close itself too.
@@ -58,6 +133,47 @@ The guest is told of the HTTP service exactly when bindServices binds it, below.
     val spec = object : KeliverSpec<PortalPresenter>() {
 @@@WITH
     val spec = object : KeliverSpec<PortalPresenter>(httpBound = apiBase != null) {
+      override val guestTurnLimitMillis get() = config.guestTurnLimitMillis
+      override val guestMemoryLimitBytes get() = config.guestMemoryLimitBytes
+@@@END
+
+What the guest may use before it is ended: this line's Treehouse has the limits.
+
+@@@FIND
+  val minSequence: Long = 0,
+@@@WITH
+  val minSequence: Long = 0,
+  /**
+   * How long the guest's code may keep its thread for one task (a frame, an event, a timer) before it is ended as a failure of the
+   * screen, in milliseconds; 0: no limit (docs/DEVICE_HOST.md, "A guest that does not answer, or needs too much memory").
+   */
+  val guestTurnLimitMillis: Long = 10_000,
+  /** How much memory the guest's engine may use before its code fails, in bytes; 0: no limit. */
+  val guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
+@@@END
+
+@@@FIND
+    require(minSequence >= 0) { "KeliverConfig.minSequence: $minSequence is below 0 (0: no minimum)" }
+@@@WITH
+    require(minSequence >= 0) { "KeliverConfig.minSequence: $minSequence is below 0 (0: no minimum)" }
+    require(guestTurnLimitMillis >= 0) { "KeliverConfig.guestTurnLimitMillis: $guestTurnLimitMillis is below 0 (0: no limit)" }
+    require(guestMemoryLimitBytes >= 0) { "KeliverConfig.guestMemoryLimitBytes: $guestMemoryLimitBytes is below 0 (0: no limit)" }
+@@@END
+
+@@@FIND
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+@@@WITH
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      guestTurnLimitMillis: Long = 10_000,
+      guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
+@@@END
+
+@@@FIND
+      minSequence = minSequence,
+@@@WITH
+      minSequence = minSequence,
+      guestTurnLimitMillis = guestTurnLimitMillis,
+      guestMemoryLimitBytes = guestMemoryLimitBytes,
 @@@END
 
 @@@FIND

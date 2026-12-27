@@ -769,6 +769,50 @@ class SavedStateTest {
     assertEquals(null, saver.save())
   }
 
+  private fun restoredSaver(bytes: ByteArray) = GuestStateSaver(bytes, { GuestStateOwner(emptyMap()) }, saves).also(saves::add)
+
+  private val savedBefore = writeGuestStateHeader(bundle, emptyMap()) + "{}".encodeToByteArray()
+
+  /** Two rotations while a slow phone draws the first frame: the person's text and back stack are still there. */
+  @Test
+  fun aSaveDuringTheFirstCompositionKeepsWhatWasRestored() {
+    val first = restoredSaver(savedBefore)
+    assertEquals("{}", first.save().text(), "no guest has been given it")
+    val guest = Asked(bundle, answer("its own")).apply { started = false }
+    assertEquals("{}", first.guestStarting(guest)?.content)
+    time += 1_900.milliseconds
+    val saved = first.save()
+    assertEquals("{}", saved.text())
+    assertEquals("{}", first.save().text(), "saved twice")
+
+    val second = restoredSaver(saved!!)
+    val next = Asked(bundle).apply { started = false }
+    assertEquals("{}", second.guestStarting(next)?.content)
+    time += 1_900.milliseconds
+    assertEquals("{}", second.save().text(), "this guest's time is its own")
+    assertEquals(emptyList(), guest.reports + next.reports)
+
+    guest.started = true
+    assertEquals("its own", first.save().text())
+  }
+
+  /** The state may be what keeps the guest busy: saved again, it would do so at every start of the app. */
+  @Test
+  fun whatAGuestDoesNotFinishComposingWithIsNotSavedAgain() {
+    val saver = restoredSaver(savedBefore)
+    val guest = Asked(bundle, answer("its own")).apply { started = false }
+    saver.guestStarting(guest)
+    time += 1_000.milliseconds
+    assertEquals("{}", saver.save().text())
+    time += 1_100.milliseconds
+    assertEquals(null, saver.save())
+    assertContains(guest.reports.single(), "first composition")
+    assertEquals(null, saver.save())
+
+    guest.started = true
+    assertEquals("its own", saver.save().text())
+  }
+
   @Test
   fun anAnswerIsDroppedWhenTheScreenResumes() {
     val guest = Asked(bundle, answer("before the dialog"), answer("after it"))

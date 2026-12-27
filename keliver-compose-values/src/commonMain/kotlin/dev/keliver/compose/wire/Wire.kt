@@ -65,7 +65,16 @@ public abstract class JsonCodec<T>(name: String) : KSerializer<T> {
 
   override fun deserialize(decoder: Decoder): T {
     val json = (decoder as JsonDecoder).decodeJsonElement()
-    return decodeOrElse(descriptor.serialName.removePrefix("dev.keliver.compose."), json, ::fromJson) { harmlessFor(json) }
+    val name = descriptor.serialName.removePrefix("dev.keliver.compose.")
+    if (!WireDepth.isWithin(json)) return tooDeep(name)
+    return decodeOrElse(name, json, ::fromJson) { harmlessFor(json) }
+  }
+
+  /** Not [harmlessFor]: that reads the value, which takes the same calls as decoding it. */
+  @OptIn(KeliverGeneratedApi::class)
+  private fun tooDeep(name: String): T {
+    WireMismatches.report("a $name nested deeper than ${WireDepth.MAX} levels is not read; a default is used instead")
+    return harmless()
   }
 }
 

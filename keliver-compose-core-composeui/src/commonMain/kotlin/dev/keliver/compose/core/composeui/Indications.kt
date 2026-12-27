@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.RedwoodCodegenApi::class)
+@file:OptIn(dev.keliver.RedwoodCodegenApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.unit.DpCodec
-import kotlinx.serialization.json.Json
+import dev.keliver.compose.wire.WireDepth
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
@@ -56,7 +56,7 @@ private const val RIPPLE_CALL = 305
 
 /** A recorded `ripple` call, or null when [wire] is not one this host can read (reported once). Every part is decoded here. */
 private fun ripple(wire: String): Ripple? = try {
-  val call = Json.parseToJsonElement(wire).jsonObject
+  val call = WireDepth.parse(wire).jsonObject
   require(call["call"]?.jsonPrimitive?.int == RIPPLE_CALL) { "not a ripple call" }
   val args = call["args"]?.jsonObject ?: JsonObject(emptyMap())
   Ripple(

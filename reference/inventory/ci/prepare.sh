@@ -587,8 +587,15 @@ if [ "$DEVICE_KIND" = physical ]; then
       || { bad "W7: the test CA overlay failed for the existing app's $t build"; cat "$EV/w7-test-ca-embed.log"; }
   done
 fi
-grep -q "^warning:" "$EV/w2-embed-scaffold.log" && bad "W2: --embed warned about the existing app's build: $(grep '^warning:' "$EV/w2-embed-scaffold.log" | head -2 | tr '\n' ' ')" \
-  || ok "W2: the existing app's build declares what the library needs (no warning)"
+# One warning is not about the app's build: this host embeds the development key. Scaffolders with --production-key give it.
+W2_KEY_WARNING="warning: the RELEASE build of this host trusts this app's DEVELOPMENT key ($STORE/keys/ed25519.pub), so it would run every bundle a development portal signs. Give a host you release a key of its own (--production-key)."
+W2_WARNED="$(grep '^warning:' "$EV/w2-embed-scaffold.log" | grep -vxF -- "$W2_KEY_WARNING")"
+[ -n "$W2_WARNED" ] && bad "W2: --embed warned about the existing app's build: $(head -2 <<< "$W2_WARNED" | tr '\n' ' ')" \
+  || ok "W2: the existing app's build declares what the library needs (no warning about it)"
+if [ -n "$("$PROD_SCAFFOLD" --help 2>/dev/null | grep -e --production-key)" ]; then
+  [ "$(grep -cxF -- "$W2_KEY_WARNING" "$EV/w2-embed-scaffold.log")" = 1 ] \
+    && ok "W2: --embed warned once that the release build trusts the development key" || bad "W2: --embed did not warn once about the development key"
+fi
 ( cd "$EMB_APP" && gradle_retry ./gradlew --console=plain assembleDebug -Pkeliver.updates=next-launch ) > "$EV/w2-embed-build.log" 2>&1 \
   && cp "$(find "$EMB_APP/app/build/outputs/apk/debug" -name '*.apk' | head -1)" "$EV/embed-app.apk" \
   && ok "W2: the existing app built with the embedded host, from Maven Central" \

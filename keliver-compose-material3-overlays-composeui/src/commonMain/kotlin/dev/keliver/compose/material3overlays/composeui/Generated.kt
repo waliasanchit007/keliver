@@ -614,7 +614,7 @@ internal class ComposeUiGenTooltipBox1 : GenTooltipBox1<@Composable (Modifier) -
       if (positionProvider != null)
       androidx.compose.material3.TooltipBox(
         positionProvider = positionProvider,
-        tooltip = { this@ComposeUiGenTooltipBox1.tooltip.RenderPlace(this, window = false) },
+        tooltip = { InItsOwnWindow { this@ComposeUiGenTooltipBox1.tooltip.RenderPlace(this, window = false) } },
         state = rememberWindowTooltipState(state),
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipBox1),
         onDismissRequest = onDismissRequest,

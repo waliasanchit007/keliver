@@ -344,8 +344,22 @@ data class PortalConfig(
    * (`ComposeCatalog.DEFAULT_APP_GROUPS`: core, coil, values, icons-core).
    */
   val composeGroups: List<String>? = null,
+  /** The port `keliver-portal` serves the editor on; null: [port] + 19 (8096 beside 8077). */
+  val editorPort: Int? = null,
+  /**
+   * More pages on this machine that may use the relay, by exact origin (`http://localhost:3000`): the
+   * relay answers a web page only when it is the editor ([EditorOrigins]). For an editor served some
+   * other way than by `keliver-portal` or `keliver-dev.sh`. Loopback origins only.
+   */
+  val editorOrigins: List<String> = emptyList(),
 ) {
   init {
+    require(editorPort == null || editorPort in 1..65535) { "editorPort must be a port number (1-65535), not $editorPort" }
+    editorOrigins.forEach { origin ->
+      require(RelayAccess.originAllowed(origin)) {
+        "editorOrigins entries must be exact loopback origins, like http://localhost:3000 (no path): $origin"
+      }
+    }
     composeGroups?.let { groups ->
       require(groups.none { it.isBlank() } && groups.distinct().size == groups.size) { "composeGroups must be distinct group names: $groups" }
     }

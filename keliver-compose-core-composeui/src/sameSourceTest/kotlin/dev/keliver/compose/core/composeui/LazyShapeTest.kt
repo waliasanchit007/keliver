@@ -58,7 +58,7 @@ class LazyShapeTest {
     assertFalse(shape.sticks)
     assertFalse(shape.spans)
     assertEquals(1, shape.spanAt(7))
-    assertEquals(listOf(0, 4, 8), shape.lineStarts(total = 10, lanes = 4).toList())
+    assertEquals(listOf(0, 4, 8), shape.lineStarts(total = 10, lanes = 4)!!.toList())
     assertEquals(listOf(0, 1, 2), LazyItems(List(3) { null }, 0, 0, shape).let { items -> List(items.size, items::indexOf) })
   }
 
@@ -100,9 +100,9 @@ class LazyShapeTest {
       spans("1,2,1*2,3,1*2,2")
     }
     // Of 3 cells: header 0 | 1 (2) 2 | 3, then 4 (3) alone | 5 | header 6 | 7 (2) 8 | 9 ...
-    assertEquals(listOf(0, 1, 3, 4, 5, 6, 7, 9), shape.lineStarts(total = 12, lanes = 3).toList())
+    assertEquals(listOf(0, 1, 3, 4, 5, 6, 7, 9), shape.lineStarts(total = 12, lanes = 3)!!.toList())
     // A span wider than the line is the line; one cell to a line is one item.
-    assertEquals(List(12) { it }, shape.lineStarts(total = 12, lanes = 1).toList())
+    assertEquals(List(12) { it }, shape.lineStarts(total = 12, lanes = 1)!!.toList())
   }
 
   @Test fun theStuckHeaderIsNotARowOfTheViewport() {
