@@ -143,6 +143,38 @@ class GuestLimitsAppTest {
     assertEndedOnce("the screen's code did not answer for 8 s")
   }
 
+  @Test
+  fun theHostGetsWhatTheGuestPrints() {
+    val printed = Channel<String>(Channel.UNLIMITED)
+    runApp("prints", onPrint = { level, message, throwable -> printed.trySend("$level: $message, ${throwable != null}") }) {
+      repeat(2) { assertEquals("frame", next()) }
+      // The first is from before the code has loaded.
+      assertEquals(listOf("warn: loading, false", "info: one, false", "error: two, true"), List(3) { printed.tryReceive().getOrNull() })
+      assertEquals(null, printed.tryReceive().getOrNull())
+    }
+  }
+
+  @Test
+  fun aListenerThatFailsCostsThePrintAndNotTheGuest() {
+    val prints = Channel<Unit>(Channel.UNLIMITED)
+    runApp(
+      "prints",
+      onPrint = { _, _, _ ->
+        prints.trySend(Unit)
+        error("the log is full")
+      },
+    ) {
+      repeat(3) { assertEquals("frame", next()) }
+      repeat(3) { assertTrue(prints.tryReceive().isSuccess) }
+    }
+  }
+
+  @Test
+  fun aGuestThatPrintsWithoutEndIsEndedOnce() = runApp("printsForEver", turnLimitMillis = 1_000, onPrint = { _, _, _ -> }) {
+    assertEquals("frame", next())
+    assertEndedOnce("the screen's code did not answer for 1 s")
+  }
+
   /** What the app told its host, in order. */
   private class RunningApp(
     private val told: Channel<String>,
@@ -198,6 +230,7 @@ class GuestLimitsAppTest {
     turnLimitMillis: Long? = null,
     loads: Boolean = true,
     loopsWhileItLoads: Boolean = false,
+    onPrint: ((String, String, Throwable?) -> Unit)? = null,
     block: suspend RunningApp.() -> Unit,
   ) = runBlocking<Unit> {
     val told = Channel<String>(Channel.UNLIMITED)
@@ -262,6 +295,11 @@ class GuestLimitsAppTest {
     val listener = object : EventListener() {
       override fun ziplineCreated(zipline: Zipline) {
         if (loopsWhileItLoads) zipline.quickJs.evaluate("globalThis.loopsWhileItLoads = true")
+        if (onPrint != null) zipline.quickJs.evaluate("globalThis.printsWhileItLoads = true")
+      }
+
+      override fun guestLog(level: String, message: String, throwable: Throwable?) {
+        if (onPrint != null) onPrint(level, message, throwable) else super.guestLog(level, message, throwable)
       }
 
       override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {

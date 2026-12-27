@@ -26,6 +26,7 @@ import dev.keliver.protocol.Id
 import dev.keliver.protocol.ModifierTag
 import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.WidgetTag
+import kotlin.concurrent.Volatile
 import kotlin.native.ObjCName
 
 @ObjCName("EventListener", exact = true)
@@ -398,6 +399,31 @@ public open class EventListener {
   public open fun serviceLeaked(
     name: String,
   ) {
+  }
+
+  /** Where [guestLog] writes by default. Set before each print by the publisher whose guest prints: one listener may serve several. */
+  @Volatile
+  internal var platformLog: PlatformLog? = null
+
+  /**
+   * Invoked when the guest prints something, with `println()`, `console.log()` or similar. The base function writes it to the platform's
+   * log, **in release apps too**, where others may read it. To drop what the guest prints, or to send it elsewhere, override this and do
+   * not call the base function. The base function writes nothing for a listener that Treehouse does not use itself, such as one that another
+   * listener forwards to, and nothing once the code is unloaded.
+   *
+   * Invoked on the Zipline thread, while the guest waits: the time this takes is the guest's ([TreehouseApp.Spec.guestTurnLimitMillis]).
+   * A guest may print without end, so an override that hands prints to another thread needs a bound on how many wait there. If this throws
+   * an exception, that print is lost and the guest goes on. The first time, the platform's log says so, without what was printed.
+   *
+   * @param level the name of the `console` function, like `log`, `info`, `warn` or `error`.
+   * @param throwable the error that was printed with [message], if any.
+   */
+  public open fun guestLog(
+    level: String,
+    message: String,
+    throwable: Throwable?,
+  ) {
+    platformLog?.write(level, message, throwable)
   }
 
   /**

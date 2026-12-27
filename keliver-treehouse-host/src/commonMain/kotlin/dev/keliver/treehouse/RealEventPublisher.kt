@@ -39,6 +39,19 @@ import kotlin.concurrent.Volatile
  */
 internal const val FIRST_GC_BYTES: Long = 32L * 1024 * 1024
 
+/**
+ * The platform's log as Zipline writes it: the base function of its listener, which needs a [Zipline] and does not use it. Kept apart from
+ * the publisher, and [zipline] only while it is open, because a host's listener may live as long as the process and holds this.
+ */
+internal class PlatformLog : app.cash.zipline.EventListener() {
+  @Volatile
+  var zipline: Zipline? = null
+
+  fun write(level: String, message: String, throwable: Throwable?) {
+    guestLog(zipline ?: return, level, message, throwable)
+  }
+}
+
 @OptIn(KeliverSchemaMismatchApi::class, KeliverGuestStateApi::class)
 internal class RealEventPublisher(
   listener: EventListener,
@@ -206,11 +219,32 @@ internal class RealEventPublisher(
       listener?.serviceLeaked(name)
     }
 
+    override fun guestLog(zipline: Zipline, level: String, message: String, throwable: Throwable?) {
+      // After close() nobody can say whether this host wants the guest's output in the platform's log: dropped.
+      val listener = listener ?: return
+      platformLog.zipline = zipline
+      listener.platformLog = platformLog
+      try {
+        listener.guestLog(level, message, throwable)
+      } catch (e: Exception) {
+        // Zipline would give it to the guest, whose print never fails otherwise.
+        if (guestLogFailed) return
+        guestLogFailed = true
+        platformLog.write("error", "EventListener.guestLog failed with ${e::class.simpleName}: what the guest printed is lost", null)
+      }
+    }
+
     override fun ziplineClosed(zipline: Zipline) {
       onZiplineClosed(zipline)
+      platformLog.zipline = null
       listener!!.codeUnloaded()
     }
   }
+
+  private val platformLog = PlatformLog()
+
+  /** Told once: a guest may print in every frame. */
+  private var guestLogFailed = false
 
   override val widgetProtocolMismatchHandler = RealProtocolMismatchHandler()
 
@@ -276,6 +310,7 @@ internal class RealEventPublisher(
   }
 
   override fun close() {
+    platformLog.zipline = null
     listener = null
   }
 }

@@ -44,6 +44,9 @@ internal const val DEFAULT_GUEST_MEMORY_LIMIT_BYTES: Long = 256L * 1024 * 1024
  */
 internal val NO_TEXT: Set<String> = setOf("JavaScript threw a value that cannot be converted to a string", "null")
 
+/** A line of the engine's stack: `    at draw (screen.js:8:3)`, `    at push (native)` or `    at <anonymous>`. */
+private val STACK_LINE = Regex("""    at (.+ \(.+\)|\S+)""")
+
 /** What a guest may use before it is ended. 0 is no limit. */
 internal class GuestLimits(
   val turnMillis: Long = DEFAULT_GUEST_TURN_LIMIT_MILLIS,
@@ -278,10 +281,13 @@ internal class GuestGuard(
     }
   }
 
-  /** On iOS the guest's stack follows the message, on lines of its own. */
+  /** A message may begin with blank lines. On iOS the guest's stack follows it, on lines of its own, or "undefined" if there is none. */
   private fun Throwable.hasNoText(): Boolean {
-    val text = message.orEmpty().substringBefore('\n')
-    return text.isBlank() || text in NO_TEXT
+    val lines = message.orEmpty().lines()
+    val first = lines.indexOfFirst { it.isNotBlank() }
+    if (first == -1) return true
+    val text = lines[first]
+    return text in NO_TEXT || STACK_LINE.matches(text) || (first > 0 && first == lines.lastIndex && text == "undefined")
   }
 
   /** The second is the engine's error as a guest's exception that crossed the bridge names it. */
