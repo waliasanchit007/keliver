@@ -67,11 +67,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupProperties
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.calls.composeui.limitedLength
+import dev.keliver.calls.composeui.limitedTextUnit
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
 import dev.keliver.compose.foundation.ScrollStateWire as K_ScrollStateWire
 import dev.keliver.compose.foundation.layout.Arrangement as K_Arrangement
@@ -124,14 +125,12 @@ import dev.keliver.widget.Widget
 // The value converters an app group's renderers call (MS4-11: an app component taking a Color, a Dp, a Shape, …) are
 // public for generated code only, as coil's are: @RedwoodCodegenApi is a non-public marker, so no API dump changes.
 @RedwoodCodegenApi
-public fun K_Dp.toCompose(): Dp = Dp(value)
+public fun K_Dp.toCompose(): Dp = limitedLength(Dp(value))
 
 @RedwoodCodegenApi
-public fun K_TextUnit.toCompose(): TextUnit = when {
-  // NaN and infinity throw where text is measured.
-  !value.isFinite() -> TextUnit.Unspecified
-  type == K_TextUnitType.Sp -> value.sp
-  type == K_TextUnitType.Em -> value.em
+public fun K_TextUnit.toCompose(): TextUnit = when (type) {
+  K_TextUnitType.Sp -> limitedTextUnit(value, isSp = true)
+  K_TextUnitType.Em -> limitedTextUnit(value, isSp = false)
   else -> TextUnit.Unspecified
 }
 

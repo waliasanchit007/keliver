@@ -2087,6 +2087,11 @@ class Emitter(
     return ".pressScrollContainer(state = state, enabled = $enabled, owner = $owner)"
   }
 
+  /** `size`, `requiredWidthIn`, `defaultMinSize`, …: the modifiers of Compose's `Size.kt` that take lengths (not an `IntrinsicSize` or a fraction). */
+  private fun isSizeInDp(d: DeclInfo): Boolean = d.pkg == "androidx.compose.foundation.layout" &&
+    Regex("(required)?([sS]ize|[wW]idth|[hH]eight)(In)?|defaultMinSize").matches(d.name) &&
+    d.params.isNotEmpty() && d.params.all { it.type.fq == "androidx.compose.ui.unit.Dp" }
+
   private fun modifierCall(mod: Plan.Generated, receiver: String, imports: MutableSet<String>): String {
     val d = mod.decl
     val args = mutableListOf<String>()
@@ -2165,14 +2170,18 @@ class Emitter(
     }
     // A number a factory refuses (a negative padding, a zero weight) leaves that one modifier off: a released host never throws.
     // The Gate A prototype's group has a host of its own, without core's helper.
-    val plain = "$receiver.${d.name}(${args.joinToString(", ")})"
+    // A size modifier is the host's own form of it, which keeps two very large axes within what a layout can hold (LimitedSizes.kt).
+    val limited = config.group != "gatea" && d.kind == DeclKind.MODIFIER && isSizeInDp(d)
+    val name = if (limited) "limited" + d.name.replaceFirstChar { it.uppercase() } else d.name
+    if (limited) imports += "dev.keliver.compose.core.composeui.$name"
+    val plain = "$receiver.$name(${args.joinToString(", ")})"
     val call = if (config.group == "gatea") {
       plain
     } else {
       imports += "dev.keliver.compose.core.composeui.harmlessModifier"
       "harmlessModifier($receiver, \"${d.name}\") { $plain }"
     } + scrollContainerMark(mod, "owner")
-    if (d.kind == DeclKind.MODIFIER) imports += "${d.pkg}.${d.name}"
+    if (d.kind == DeclKind.MODIFIER && !limited) imports += "${d.pkg}.${d.name}"
     return if (locals.isEmpty()) call else "run { ${locals.joinToString("; ")}; $call }"
   }
 

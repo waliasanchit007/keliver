@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.calls.composeui.limitedLength
 import dev.keliver.compose.animation.EnterTransition as K_EnterTransition
 import dev.keliver.compose.animation.ExitTransition as K_ExitTransition
 import dev.keliver.compose.animation.SlideOffset
@@ -349,7 +350,8 @@ internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
-  return animatedDpState(ref, this, last.label).value
+  // The target was limited where it was decoded; a spec (its easing, a keyframe) can take the value past it.
+  return limitedLength(animatedDpState(ref, this, last.label).value)
 }
 
 /** As [animatedFloatState], for a `Dp`. */

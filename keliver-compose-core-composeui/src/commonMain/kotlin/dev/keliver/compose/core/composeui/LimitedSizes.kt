@@ -1,0 +1,151 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredHeightIn
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredSizeIn
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.requiredWidthIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import dev.keliver.RedwoodCodegenApi
+
+/*
+ * Compose's size modifiers, as the generated renderers call them. Compose keeps the width and the height of a measurement in one
+ * number, so a very large size of one axis leaves less room for the other, and two that do not fit together throw while the host lays
+ * out, where nothing can catch it. A length alone is limited by the converters (`limitedLength`); here the axis beside a very large one
+ * is limited to what fits. Every size up to [ORDINARY] goes to Compose's modifier as it is, and a larger one that fits is not changed.
+ */
+
+/** At any density a screen has (up to 5), a length that fits beside every other a guest can send. */
+private const val ORDINARY = 1_500f
+
+private fun Dp.isLarge(): Boolean = value > ORDINARY && value != Float.POSITIVE_INFINITY
+
+/** The most pixels beside [px] of the other axis: `Constraints` has 31 bits for the two, split 18+13, 16+15, 15+16 or 13+18. */
+private fun roomBeside(px: Int): Int = when {
+  px < 0x1FFF -> 0x3FFFE
+  px < 0x7FFF -> 0xFFFE
+  px < 0xFFFF -> 0x7FFE
+  else -> 0x1FFE
+}
+
+/** The larger of the two that is a length: `Unspecified` and `Infinity` ask for no size. */
+private fun largest(a: Dp, b: Dp): Dp = if (b.isLarge() && !(a.isLarge() && a > b)) b else a
+
+/** Limits the height a very large [width] is measured with. [required]: the width is not held within the parent's. */
+private fun Modifier.besideWidth(width: Dp, required: Boolean = false): Modifier = if (!width.isLarge()) {
+  this
+} else {
+  layout { measurable, given ->
+    val asked = width.roundToPx().let { if (required) it else it.coerceAtMost(given.maxWidth) }
+    val placeable = measurable.measure(given.copy(minHeight = given.minHeight.fitted(asked), maxHeight = given.maxHeight.fitted(asked)))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+  }
+}
+
+/** As [besideWidth], for the width beside a very large [height]. */
+private fun Modifier.besideHeight(height: Dp, required: Boolean = false): Modifier = if (!height.isLarge()) {
+  this
+} else {
+  layout { measurable, given ->
+    val asked = height.roundToPx().let { if (required) it else it.coerceAtMost(given.maxHeight) }
+    val placeable = measurable.measure(given.copy(minWidth = given.minWidth.fitted(asked), maxWidth = given.maxWidth.fitted(asked)))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+  }
+}
+
+private fun Int.fitted(beside: Int): Int {
+  val room = roomBeside(beside)
+  if (this == Constraints.Infinity || this <= room) return this
+  reportMismatchOnce("a size too large in both directions for a layout to hold; one of them is limited")
+  return room
+}
+
+@RedwoodCodegenApi
+public fun Modifier.limitedWidth(width: Dp): Modifier = besideWidth(width).width(width)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedHeight(height: Dp): Modifier = besideHeight(height).height(height)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedSize(size: Dp): Modifier = if (size.isLarge()) limitedWidth(size).limitedHeight(size) else size(size)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedSize(width: Dp, height: Dp): Modifier =
+  if (width.isLarge() || height.isLarge()) limitedWidth(width).limitedHeight(height) else size(width, height)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedWidthIn(min: Dp, max: Dp): Modifier = besideWidth(largest(min, max)).widthIn(min, max)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedHeightIn(min: Dp, max: Dp): Modifier = besideHeight(largest(min, max)).heightIn(min, max)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedSizeIn(minWidth: Dp, minHeight: Dp, maxWidth: Dp, maxHeight: Dp): Modifier =
+  if (largest(minWidth, maxWidth).isLarge() || largest(minHeight, maxHeight).isLarge()) {
+    limitedWidthIn(minWidth, maxWidth).limitedHeightIn(minHeight, maxHeight)
+  } else {
+    sizeIn(minWidth, minHeight, maxWidth, maxHeight)
+  }
+
+@RedwoodCodegenApi
+public fun Modifier.limitedDefaultMinSize(minWidth: Dp, minHeight: Dp): Modifier = if (minWidth.isLarge() || minHeight.isLarge()) {
+  besideWidth(minWidth).defaultMinSize(minWidth = minWidth).besideHeight(minHeight).defaultMinSize(minHeight = minHeight)
+} else {
+  defaultMinSize(minWidth, minHeight)
+}
+
+@RedwoodCodegenApi
+public fun Modifier.limitedRequiredWidth(width: Dp): Modifier = besideWidth(width, required = true).requiredWidth(width)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedRequiredHeight(height: Dp): Modifier = besideHeight(height, required = true).requiredHeight(height)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedRequiredSize(size: Dp): Modifier =
+  if (size.isLarge()) limitedRequiredWidth(size).limitedRequiredHeight(size) else requiredSize(size)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedRequiredSize(width: Dp, height: Dp): Modifier =
+  if (width.isLarge() || height.isLarge()) limitedRequiredWidth(width).limitedRequiredHeight(height) else requiredSize(width, height)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedRequiredWidthIn(min: Dp, max: Dp): Modifier =
+  besideWidth(largest(min, max), required = true).requiredWidthIn(min, max)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedRequiredHeightIn(min: Dp, max: Dp): Modifier =
+  besideHeight(largest(min, max), required = true).requiredHeightIn(min, max)
+
+@RedwoodCodegenApi
+public fun Modifier.limitedRequiredSizeIn(minWidth: Dp, minHeight: Dp, maxWidth: Dp, maxHeight: Dp): Modifier =
+  if (largest(minWidth, maxWidth).isLarge() || largest(minHeight, maxHeight).isLarge()) {
+    limitedRequiredWidthIn(minWidth, maxWidth).limitedRequiredHeightIn(minHeight, maxHeight)
+  } else {
+    requiredSizeIn(minWidth, minHeight, maxWidth, maxHeight)
+  }
