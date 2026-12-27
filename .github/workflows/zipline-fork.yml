@@ -20,8 +20,8 @@
 #        on bigint-ops.js);
 #     2. `apply.sh jni-all`: the JNI library for every host upstream ships (Linux, macOS, Windows;
 #        arm64 and x86-64) with the pinned zig, as upstream's release workflow builds them;
-#     3. the host tests on the JVM (:zipline:jvmTest, :zipline-bytecode:test) and the iOS simulator;
-#        then again with the test JavaScript linked with Long as BigInt (-PziplineForkLongAsBigInt:
+#     3. the host tests on the JVM (:zipline:jvmTest, :zipline-bytecode:test) and the iOS simulator,
+#        and the loader's on both (:zipline-loader); then Zipline's own again with the test JavaScript linked with Long as BigInt (-PziplineForkLongAsBigInt:
 #        EncodingTest's Longs at and beyond 2^53 cross the bridge as BigInt); bigint-ops.js through
 #        Zipline's engine on the JVM;
 #     4. `apply.sh android`: the AAR for four ABIs (flags, 16 KB alignment). Zipline's device tests
@@ -199,8 +199,10 @@ jobs:
         run: |
           status=0
           scripts/zipline-fork.sh test "$WORK" --continue \
-            :zipline:jvmTest :zipline-bytecode:test :zipline:iosSimulatorArm64Test || status=$?
-          scripts/zipline-fork.sh results "$WORK" jvmTest zipline-bytecode/test iosSimulatorArm64Test || status=1
+            :zipline:jvmTest :zipline-bytecode:test :zipline:iosSimulatorArm64Test \
+            :zipline-loader:jvmTest :zipline-loader:iosSimulatorArm64Test || status=$?
+          scripts/zipline-fork.sh results "$WORK" jvmTest zipline-bytecode/test iosSimulatorArm64Test \
+            zipline-loader/jvmTest zipline-loader/iosSimulatorArm64Test || status=1
           exit "$status"
 
       - name: Host tests again, the test JavaScript linked with Long as BigInt
