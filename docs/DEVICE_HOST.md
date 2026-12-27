@@ -264,7 +264,7 @@ origin:
 | lookup | what loads |
 |---|---|
 | answers | the newest compatible bundle, from the network; once it loads, Zipline pins it in its cache |
-| fails, and a bundle loaded before | the bundle pinned in Zipline's cache — the last one that loaded from the network — with its manifest verified again against the key; it stays in use until the process restarts |
+| fails, and a bundle loaded before | the last good bundle, from Zipline's cache (or by its own manifest, when the cache hands over another: "Start policy", "The release that starts from the phone"), with its manifest verified again against the key; it stays in use until the process restarts |
 | fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again, and so does a Keliver screen that comes back to the front, and the default screen's Try again |
 
 With nothing loaded before and no kept crash-rollback bundle to start from, a lookup request whose
@@ -323,9 +323,12 @@ the new key starts with an empty cache instead of one it cannot verify. That
 key-change path is reasoned from Zipline's source, not run on a device.
 
 When the lookup answers but the bundle itself then fails to download or verify,
-the host **falls back to the last good bundle**: the one pinned in Zipline's
-cache, which it restarts from exactly as in the second row above (the floor
-holds, and the manifest is verified against the key again). Only when no
+the host **falls back to the last good bundle**: the last one it recorded, which
+it restarts from exactly as in the second row above (the floor holds, and the
+manifest is verified against the key again). Zipline's cache hands over the
+manifest it stored last, so when that is another release, which never ran here,
+it is refused, and the recorded one starts from its own manifest ("Start
+policy", "The release that starts from the phone"). Only when no
 bundle has loaded before for this key and server, or the cached one fails too,
 does it show "Bundle did not load". The host then looks up and loads again in
 the same process (both hosts; the first three from the release after tools
@@ -556,6 +559,15 @@ What each start does, whatever the policy, and why none weakens a check:
   manifest through the same guards). Every network load goes through the same pinning client
   (index sha256, floor, set-aside, bridges). A key the app no longer trusts has no cache (one cache
   per key), so it starts `network-first`; keys do not expire.
+- **The release that starts from the phone** is one that has run here, or the last good one the host recorded (what loaded
+  last, or, on the 0.5 line, what loaded late for the next start). Zipline's cache hands over the manifest it stored last,
+  whatever is asked for. When that is another release, which was only downloaded, the host refuses it (`cached bundle refused:`
+  in the log) and the recorded one starts from the manifest crash rollback keeps of it: no server is asked for that, so it
+  starts without waiting, offline too, with its files from the phone as long as they are still there. The report says
+  `loaded` from `network` for such a start, as after crash rollback. Without a kept manifest (it has not proved healthy yet, it loaded only
+  from the cache, its manifest was too large to keep, or crash rollback is off) it comes from the server by its URL, and
+  offline the bundle did not load, and is tried again as after any failed load. An install whose record has no sequence (from an older host) starts what the
+  cache holds, as before, until its next load from the network.
 - **The index's sha256:** `parallel` confirms the cached release only when the lookup names its
   manifest URL **and** holds it to the sha256 of the manifest bytes that release last loaded from
   (recorded with the last good bundle). When the index holds that URL to another sha256 (the
@@ -585,8 +597,10 @@ What each start does, whatever the policy, and why none weakens a check:
   An answer that names another release keeps the halted one off the screen, however slow the download; but the host still
   shows it when it cannot know: the lookup fails or gives no answer within 3 s, or the release the
   lookup named does not load. Under an index or app that chose `network-first` it shows only after a
-  failure, never because of the 3 s. Neither a start in which crash rollback goes back nor `wipeGuestData()` shows it while the
-  release that ran is kept and can load.
+  failure, never because of the 3 s. A start in which crash rollback goes back never shows it, and `wipeGuestData()` does not
+  while the release that ran is kept and can load, unless the last check named it. Once a start has loaded the release that the answer
+  named, that one is the recorded one, and no later start shows the halted one, offline either, although its files are still on the
+  phone ("The release that starts from the phone", above); it runs only when a lookup names it again.
 
 Each start logs one `start policy:` line (logcat tag `KeliverHost`; the iOS console) with the
 policy, where it came from (the app's setting or the index's override, and an override the app
@@ -955,7 +969,9 @@ bundle left behind (data it migrated, say) can make it fail too. If it reaches
 the threshold, it is forgotten along with its kept manifest, and the host shows
 the app's own view, without retrying, until a newer sequence is published. (A
 download failure, such as a module gone from the server, is not counted for it
-either: that start shows `not-loaded`, and the next tries again.)
+either: that start shows `not-loaded`, and the next tries again. It does not
+show a newer release that is on the phone but never ran here in its place: that
+one runs once a lookup names it.)
 
 **What it does not see.** A bundle is judged only during its window. A crash
 after it proved healthy is never counted, so a bundle that crashes only on a
