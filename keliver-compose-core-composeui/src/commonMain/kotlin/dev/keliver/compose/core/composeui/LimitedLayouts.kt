@@ -95,7 +95,7 @@ internal fun Dp.notBelowCollapsed(collapsed: Dp, expanded: Dp, collapsedByDefaul
 
 /**
  * The width of the items of a browse or an uncontained carousel. Compose lays out a width of 0 (a screen that measures first has it for
- * one frame) with an item or a few, but runs out of memory at a part of a dp.
+ * one frame) with an item or a few, but can run out of memory at a part of a dp.
  */
 internal fun Dp.asCarouselItem(): Dp {
   if (value >= 1f || value == 0f) return this
@@ -151,8 +151,8 @@ private class RoomForItemsNode(var padding: PaddingValues, var largestItem: Dp) 
       val placeable = measurable.measure(constraints)
       return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
-    // A carousel of no width shows nothing in Compose either.
-    if (constraints.maxWidth > 0) {
+    // No width, of the carousel or of its largest item, is no mistake: a screen that measures first has it for one frame.
+    if (constraints.maxWidth > 0 && largestItem.value != 0f) {
       reportMismatchOnce(
         if (noItem) {
           "a hero carousel's maxItemWidth is below 1 dp; nothing is shown"

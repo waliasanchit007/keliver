@@ -1919,7 +1919,10 @@ class Emitter(
     d.name.endsWith("Carousel") -> when (n) {
       "preferredItemWidth", "itemWidth" -> "asCarouselItem" to ""
       "maxItemWidth" -> "asLargestCarouselItem" to ""
-      "itemSpacing" -> "asCarouselSpacing" to listOf("preferredItemWidth", "itemWidth", "maxItemWidth").first(called)
+      // By the width the items get, which an unspecified one is not; a hero carousel's is Compose's to choose where it is unspecified.
+      "itemSpacing" ->
+        "asCarouselSpacing" to
+          if (called("maxItemWidth")) "maxItemWidth" else listOf("preferredItemWidth", "itemWidth").first(called) + ".asCarouselItem()"
       "minSmallItemWidth" -> "asLeastSmallItem" to ""
       "maxSmallItemWidth" -> "asMostSmallItem" to "minSmallItemWidth"
       else -> null
