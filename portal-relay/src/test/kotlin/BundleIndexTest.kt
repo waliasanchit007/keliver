@@ -23,16 +23,19 @@ import hosttemplate.CrashGuard
 import hosttemplate.CrashKind
 import hosttemplate.CrashStep
 import hosttemplate.CrashStore
+import hosttemplate.DEFAULT_ENGINE
 import hosttemplate.HostFacts
 import hosttemplate.KeptBundle
 import hosttemplate.MAX_INDEX_BYTES
 import hosttemplate.MAX_JSON_DEPTH
 import hosttemplate.ManifestPinningHttpClient
 import hosttemplate.cachedBundleProblem
+import hosttemplate.cachedManifestProblem
 import hosttemplate.crashGoingBackTo
 import hosttemplate.crashRollbackDetail
 import hosttemplate.indexStartPolicy
 import hosttemplate.jsonDepthProblem
+import hosttemplate.keptAsStored
 import hosttemplate.manifestPathOk
 import hosttemplate.manifestSequence
 import hosttemplate.pickFromIndex
@@ -469,6 +472,188 @@ class BundleIndexTest {
     assertEquals(null, cachedBundleProblem(6, 6, guard))
     // Without crash rollback, the floor alone.
     assertTrue("below 5" in cachedBundleProblem(4, 5, null)!!)
+  }
+
+  @Test
+  fun goingBackTakesOnlyTheKeptReleaseFromTheCache() {
+    // 5 (the floor) is set aside, and 6, which never ran here, is what Zipline's cache holds.
+    val guard = setAsideGuard()
+    assertTrue("this start is for sequence 4" in cachedBundleProblem(6, 5, guard, expected = 4)!!)
+    assertTrue(cachedBundleProblem(5, 5, guard, expected = 4)!!.startsWith("set aside:"))
+    assertTrue("no signed sequence" in cachedBundleProblem(null, 5, guard, expected = 4)!!)
+    assertEquals(null, cachedBundleProblem(4, 5, guard, expected = 4))
+    // Refused there, Zipline asks for the manifest: the kept one, also offline.
+    val client = ManifestPinningHttpClient(Fake(emptyMap()), V5, null, floor = { 5 }, crash = guard)
+    client.pinLocal(guard.rollbackTo(5)!!)
+    assertEquals(M4.encodeUtf8(), runBlocking { client.download(V4, emptyList()) })
+    // An update ran in the same app since: the exception is over, and the app may start again from the cache.
+    assertEquals(null, cachedBundleProblem(6, 6, guard, expected = 4))
+    assertTrue("below 6" in cachedBundleProblem(4, 6, guard, expected = 4)!!)
+    // Both hosts' checker asks through this one.
+    val metadata = mapOf("keliver.sequence" to "6")
+    assertTrue("this start is for sequence 4" in cachedManifestProblem(metadata, 5, guard, emptyMap(), DEFAULT_ENGINE, expected = 4)!!)
+  }
+
+  @Test
+  fun fromTheCacheRunsOnlyAReleaseThatHasRunHereOrTheRecordedOne() {
+    // 4 has run here (the floor); the cache holds 5, downloaded later, which never ran.
+    for (guard in listOf(null, CrashGuard(MapStore(mutableMapOf()), "c"))) {
+      val problem = cachedBundleProblem(5, 4, guard, expected = 4)!!
+      assertTrue("sequence 5" in problem && "this start is for sequence 4" in problem, problem)
+      assertEquals("other", reportReason("fell-back", problem), "none of the reasons that blame a bundle")
+      assertNull(cachedBundleProblem(5, 4, guard, expected = 5), "recorded: it waited for this start")
+      assertNull(cachedBundleProblem(4, 4, guard, expected = 5), "it has run here")
+      assertNull(cachedBundleProblem(5, 4, guard, expected = null), "an older host's install recorded none")
+      assertTrue("below 4" in cachedBundleProblem(3, 4, guard, expected = 3)!!, "the record never lowers the floor")
+      assertTrue(cachedBundleProblem(null, 0, guard, expected = 4) != null, "a bundle with no sequence is not the recorded one")
+    }
+    val metadata = mapOf("keliver.sequence" to "5")
+    assertTrue("sequence 5" in cachedManifestProblem(metadata, 4, null, emptyMap(), DEFAULT_ENGINE, expected = 4)!!)
+  }
+
+  /**
+   * What the hosts do at a cached start, in their order, over a cache that answers as Zipline's does: the manifest it
+   * stored last, whatever URL is asked for; one it has already keeps its place.
+   */
+  private inner class Phone(val server: MutableMap<String, ByteString>) {
+    private val cache = mutableListOf<String>()
+    private val store = MapStore(mutableMapOf())
+    val crash = CrashGuard(store, "c")
+    var floor = 0L
+    var recorded: Triple<String, Long, String>? = null
+    var asked = 0
+
+    private val network = object : ZiplineHttpClient() {
+      override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
+        asked++
+        return server[url] ?: throw IOException("offline")
+      }
+    }
+
+    fun client(url: String, sha256: String? = null) = ManifestPinningHttpClient(network, url, sha256, floor = { floor }, crash = crash)
+
+    private fun ran(text: String) {
+      val sequence = manifestSequence(text)!!
+      crash.loadStarting(sequence)
+      floor = maxOf(floor, sequence)
+    }
+
+    fun fromNetwork(client: ManifestPinningHttpClient, url: String, runs: Boolean = true): Long {
+      val text = runBlocking { client.download(url, emptyList()) }.utf8()
+      if (text !in cache) cache += text
+      if (runs) ran(text)
+      val sequence = manifestSequence(text)!!
+      recorded = Triple(url, sequence, client.servedSha256(url)!!)
+      crash.loaded(sequence, url, client.servedManifest(url))
+      return sequence
+    }
+
+    /** A start of the recorded release: from the cache if that may run, else by its URL. */
+    fun fromCache(client: ManifestPinningHttpClient = client(recorded!!.first)): Long {
+      val (url, sequence) = recorded!!
+      client.serveStored(url) { keptAsStored(crash.kept(), recorded?.second, recorded?.third) }
+      val held = cache.lastOrNull()
+      if (held != null && cachedBundleProblem(manifestSequence(held), floor, crash, expected = sequence) == null) {
+        ran(held)
+        crash.loaded(manifestSequence(held), null, null)
+        return manifestSequence(held)!!
+      }
+      return fromNetwork(client, url)
+    }
+  }
+
+  private val V6 = "https://cdn.example/bundles/v6/manifest.zipline.json"
+  private val M6 = """{"modules":{},"metadata":{"keliver.sequence":"6"}}"""
+
+  /** 4 ran here; 5 loaded late and waits for the next start; then 5 is withdrawn, and a start loads what the server names: 4. */
+  private fun phoneWithAWithdrawnRelease(healthy: Boolean = true): Phone {
+    val phone = Phone(mutableMapOf(V4 to M4.encodeUtf8(), V5 to M5.encodeUtf8()))
+    phone.fromNetwork(phone.client(V4), V4)
+    if (healthy) assertTrue(phone.crash.healthy(4))
+    phone.fromNetwork(phone.client(V5), V5, runs = false)
+    assertEquals(4L, phone.fromNetwork(phone.client(V4), V4))
+    assertEquals(4L, phone.floor)
+    return phone
+  }
+
+  @Test
+  fun aWithdrawnReleaseThatNeverRanDoesNotShowAtAnyLaterStart() {
+    val phone = phoneWithAWithdrawnRelease()
+    val before = phone.asked
+    repeat(3) {
+      assertEquals(4L, phone.fromCache(), "start ${it + 2} after the withdrawal")
+      assertEquals(4L, phone.floor)
+    }
+    assertEquals(before, phone.asked, "4 starts from its kept manifest: no server is asked")
+    // Also when there is no network at all.
+    phone.server.clear()
+    assertEquals(4L, phone.fromCache())
+    // 4 stays what crash rollback can go back to.
+    assertEquals(KeptBundle(4, V4, M4), phone.crash.kept())
+  }
+
+  @Test
+  fun whatIsPublishedAfterAWithdrawalGoesOnAsUsual() {
+    // 5 again, with other bytes: the one the index names now is what loads, and what later starts show.
+    val again = """{"modules":{},"metadata":{"keliver.sequence":"5","b":"1"}}""".encodeUtf8()
+    val phone = phoneWithAWithdrawnRelease()
+    assertEquals(4L, phone.fromCache())
+    phone.server[V5] = again
+    assertEquals(5L, phone.fromNetwork(phone.client(V5, again.sha256().hex()), V5))
+    assertEquals(5L, phone.fromCache())
+    // And a newer one.
+    phone.server[V6] = M6.encodeUtf8()
+    assertEquals(6L, phone.fromNetwork(phone.client(V6), V6))
+    assertEquals(6L, phone.fromCache())
+  }
+
+  @Test
+  fun withoutAKeptManifestTheRecordedReleaseComesFromTheServerOrDoesNotLoad() {
+    val phone = phoneWithAWithdrawnRelease(healthy = false)
+    assertNull(phone.crash.kept())
+    val before = phone.asked
+    assertEquals(4L, phone.fromCache())
+    assertEquals(before + 1, phone.asked)
+    phone.server.clear()
+    assertFailsWith<IOException> { phone.fromCache() }
+    assertEquals(4L, phone.floor, "and the withdrawn one did not run instead")
+  }
+
+  @Test
+  fun theStoredCopyServesItsReleaseUntilItsUrlIsPinnedAgain() = runBlocking {
+    val guard = CrashGuard(MapStore(mutableMapOf()), "c").also { g ->
+      g.loadStarting(4)
+      g.loaded(4, V4, M4)
+      assertTrue(g.healthy(4))
+    }
+    val other = """{"modules":{},"metadata":{"keliver.sequence":"4","b":"1"}}""".encodeUtf8()
+    val client = ManifestPinningHttpClient(Fake(mapOf(V4 to other, V5 to M5.encodeUtf8())), V4, null, floor = { 4 }, crash = guard)
+    client.serveStored(V4) { keptAsStored(guard.kept(), 4, M4.encodeUtf8().sha256().hex()) }
+    // The lookup's answer is pinned while the stored one loads beside it: the copy stays, for a restart after a crash too.
+    client.pin(V5, null)
+    client.loadDone()
+    assertEquals(M4.encodeUtf8(), client.download(V4, emptyList()))
+    assertEquals(M4, client.servedManifest(V4))
+    assertEquals(M5.encodeUtf8(), client.download(V5, emptyList()))
+    // The index names that URL with other bytes: they come from the network.
+    client.pin(V4, other.sha256().hex())
+    assertEquals(other, client.download(V4, emptyList()))
+    // Every check a downloaded manifest passes holds for the copy.
+    val above = ManifestPinningHttpClient(Fake(emptyMap()), V4, null, floor = { 5 }, crash = guard)
+    above.serveStored(V4) { guard.kept() }
+    assertTrue("below 5" in assertFailsWith<IOException> { above.download(V4, emptyList()) }.message!!)
+  }
+
+  @Test
+  fun onlyTheRecordedReleasesOwnManifestIsItsStoredCopy() {
+    val kept = KeptBundle(4, V4, M4)
+    val sha256 = M4.encodeUtf8().sha256().hex()
+    assertEquals(kept, keptAsStored(kept, 4, sha256))
+    assertEquals(kept, keptAsStored(kept, 4, null)) // no sha256 recorded: its sequence
+    assertNull(keptAsStored(kept, 5, sha256))
+    assertNull(keptAsStored(kept, 4, sha)) // published again with other bytes since
+    assertNull(keptAsStored(kept, null, null))
+    assertNull(keptAsStored(null, 4, sha256))
   }
 
   @Test

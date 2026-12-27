@@ -94,6 +94,8 @@ ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 ctx.minimum_version = ssl.TLSVersion.TLSv1_2
 ctx.load_cert_chain(cert, key)
 server = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler, directory=root))
-server.socket = ctx.wrap_socket(server.socket, server_side=True)
+# Each connection shakes hands in its own thread: in the accept loop, one client that connects and
+# stays silent would keep every other request waiting.
+server.socket = ctx.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
 out.write(f"serving {root} on https://127.0.0.1:{port}\n")
 server.serve_forever()

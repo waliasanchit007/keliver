@@ -202,3 +202,24 @@ Changes since:
   for a guest over one of the 0.5 line's limits; the KDoc of `KeliverHost.kt` and `MainViewController.kt` lists them. A 0.4 host never
   sends them: its library has no such limits. Rewritten with `--write-manifests`.
 - All four, deliberately (the security round lands together): the changes above in one tree. Rewritten with `--write-manifests`.
+- All four, deliberately (three small refusals and a log line). `GuestSql.kt` refuses `PRAGMA writable_schema`; `ExternalLinkPolicy.kt`
+  (Android) refuses an `intent:` link that names neither data nor a package; a release build's log line for a guest that ended says the
+  report's reason word beside the exception's class (`guestFailureForLog` in `BundleIndex.kt`, called by `KeliverHost.kt` and
+  `MainViewController.kt`). Rewritten with `--write-manifests`.
+- All four, deliberately (a guest's query cannot take the app's memory or keep the database). In `GuestSql.kt` one result has a limit and
+  a statement can be ended; `AndroidSqlHost.kt` and `IosSqlHost.kt` use both, one statement at a time on Android too, as on iOS. Tests:
+  `GuestSqlTest.kt` (not in the Android library module) and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (review of the same change). `GuestSql.kt`: one result holds at most 8 Mi characters. `AndroidSqlHost.kt`: a query has the
+  columns its table has now. `IosSqlHost.kt`: an argument SQLite does not take fails the call. `StartPolicy.kt`, called by `KeliverHost.kt` and
+  `MainViewController.kt`: a stored release that has not run here is asked about first (a 0.4 host records a release as it runs, so it does not meet
+  this). Tests: `StartPolicyTest.kt` and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (third review of the same change). When crash rollback goes back to the kept release, no other sequence is taken
+  from Zipline's cache: `BundleIndex.kt` (`cachedBundleProblem`), asked by `KeliverHost.kt` and `MainViewController.kt`. `CrashRollback.kt` has
+  `kept()`, which only the 0.5 line calls. Test: `CrashRollbackTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (fourth review of the same change). From Zipline's cache runs only a release that has run here or the one the host
+  recorded as its last good one; when the cache hands over another, the recorded one starts from the manifest crash rollback keeps of it, else
+  from the server. `BundleIndex.kt` (`cachedBundleProblem`, `keptAsStored`, `serveStored`), used by `KeliverHost.kt` and
+  `MainViewController.kt`. A 0.4 host meets it when an update was downloaded and did not run. Test: `BundleIndexTest.kt` in `portal-relay`.
+  Rewritten with `--write-manifests`.
+- `ios.sha256` and `ios-embed.sha256`, deliberately (the same change): `build.gradle` declares kotlinx-coroutines for `commonMain` too, because
+  the shared `GuestSql.kt` uses it. Without it the host built for iOS, but its JVM tests (`jvmTest`) did not compile on the 0.4 line.

@@ -16,7 +16,9 @@ import androidx.browser.customtabs.CustomTabsIntent
  * - `intent:` is handled only as a browser would, and stricter: the intent is
  *   a VIEW (or names no action), names no component and no selector, is
  *   limited to activities that declare BROWSABLE, keeps none of the link's
- *   launch flags and grants no URI permission. It is refused when it names or
+ *   launch flags and grants no URI permission. It is refused when it names
+ *   neither data nor a package (Android would offer apps that have nothing to
+ *   do with the link; a MIME type alone is no data), when it names or
  *   resolves to this app (its own deep links included), or carries a `file:`,
  *   `content:`, `http:`, `javascript:`, `data:` or `intent:` URI. Otherwise it
  *   reaches any app with a BROWSABLE activity for it, custom schemes included;
@@ -76,6 +78,7 @@ object ExternalLinkPolicy {
    */
   internal fun intentRefusal(action: String?, targetPackage: String?, dataScheme: String?, thisPackage: String, resolvesToThisApp: Boolean): String? = when {
     action != null && action != Intent.ACTION_VIEW -> "an intent: link may only VIEW (it asks for $action)"
+    dataScheme == null && targetPackage == null -> "an intent: link that names nothing to open"
     targetPackage == thisPackage || resolvesToThisApp -> "an intent: link may not open this app"
     dataScheme != null && dataScheme.lowercase() in REFUSED_DATA_SCHEMES -> "an intent: link may not carry a ${dataScheme.lowercase()}: URI"
     else -> null

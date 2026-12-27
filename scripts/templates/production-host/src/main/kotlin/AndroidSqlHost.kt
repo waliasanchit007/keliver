@@ -2,13 +2,15 @@
  * The Android side of Keliver's data-layer wire (HostSqlDriver): ONE dumb SQLite executor.
  * The guest owns schema/queries/migrations (they ship OTA in the bundle);
  * this class never knows what tables exist. It serves that one database: a statement that
- * reaches past it is refused (GuestSql.kt). The file is kept out of backups and device
+ * reaches past it is refused, and one that runs too long or returns too much is ended (GuestSql.kt). The file is kept out of backups and device
  * transfers unless keliver.backupGuestDatabase says otherwise (GuestDatabase.kt).
  */
 package @@PACKAGE@@
 
 import android.content.Context
+import android.database.sqlite.SQLiteCursor
 import android.database.sqlite.SQLiteDatabase
+import android.os.CancellationSignal
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -19,6 +21,8 @@ import dev.keliver.portal.sql.SqlRows
 import dev.keliver.portal.sql.SqlStatement
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class AndroidSqlHost(context: Context) : HostSqlDriver {
@@ -32,42 +36,92 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
     null,
   )
 
+  // One connection, one statement at a time, so that the wait for another one is not counted as this one's time.
+  private val turn = Mutex()
+  private val endable = EndableStatements()
+
+  /**
+   * How often the guest's tables may have changed. Android keeps prepared statements by their text and reads how many columns one has
+   * before SQLite prepares it again, so after a change the same query would return the old columns: this number, as a comment at its end,
+   * makes it another text ([run]). In [turn].
+   */
+  private var schema = 0
+
   override suspend fun execute(sql: String, args: List<String?>): SqlRows = withContext(Dispatchers.IO) {
     checkGuestSql(sql)
-    val trimmed = sql.trim()
-    if (trimmed.startsWith("SELECT", ignoreCase = true) || trimmed.startsWith("PRAGMA", ignoreCase = true)) {
-      db.rawQuery(sql, args.map { it ?: "" }.toTypedArray()).use { c ->
-        val rows = mutableListOf<SqlRow>()
-        while (c.moveToNext()) {
-          rows += SqlRow((0 until c.columnCount).map { i -> if (c.isNull(i)) null else c.getString(i) })
-        }
-        SqlRows(rows = rows)
-      }
-    } else {
-      db.compileStatement(sql).use { stmt ->
-        args.forEachIndexed { i, a -> if (a == null) stmt.bindNull(i + 1) else stmt.bindString(i + 1, a) }
-        val affected = when {
-          trimmed.startsWith("INSERT", ignoreCase = true) -> if (stmt.executeInsert() >= 0) 1L else 0L
-          trimmed.startsWith("UPDATE", ignoreCase = true) ||
-            trimmed.startsWith("DELETE", ignoreCase = true) -> stmt.executeUpdateDelete().toLong()
-          else -> { stmt.execute(); 0L }
+    val end = CancellationSignal()
+    turn.withLock { endable.run(guestSqlReads(sql), end::cancel) { run(sql, args, end) } }
+  }
+
+  override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = withContext(Dispatchers.IO) {
+    statements.forEach { checkGuestSql(it.sql) } // All of them, before any of them runs.
+    val end = CancellationSignal()
+    turn.withLock {
+      endable.run(reads = false, end::cancel) {
+        var affected = 0L
+        val before = schema
+        db.beginTransaction() // The transaction is this thread's: nothing in it may suspend.
+        try {
+          statements.forEach { affected += run(it.sql, it.args, end).rowsAffected }
+          db.setTransactionSuccessful()
+        } finally {
+          if (schema != before) schema++ // If it is undone, its changes are too.
+          db.endTransaction()
         }
         SqlRows(rowsAffected = affected)
       }
     }
   }
 
-  override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = withContext(Dispatchers.IO) {
-    statements.forEach { checkGuestSql(it.sql) } // All of them, before any of them runs.
-    var affected = 0L
-    db.beginTransaction()
-    try {
-      statements.forEach { affected += execute(it.sql, it.args).rowsAffected }
-      db.setTransactionSuccessful()
-    } finally {
-      db.endTransaction()
+  private fun run(sql: String, args: List<String?>, end: CancellationSignal): SqlRows {
+    val trimmed = sql.trim()
+    fun begins(verb: String) = trimmed.startsWith(verb, ignoreCase = true)
+    if (begins("SELECT") || begins("PRAGMA")) {
+      // On a line of its own: the guest's text may end in a comment.
+      val query = if (schema == 0) sql else "$sql\n/* $schema */"
+      return db.rawQuery(query, args.map { it ?: "" }.toTypedArray(), end).use { c ->
+        val size = ResultSize()
+        val rows = mutableListOf<SqlRow>()
+        while (c.moveToNext()) {
+          size.addRow()
+          rows += SqlRow(
+            (0 until c.columnCount).map { i ->
+              (if (c.isNull(i)) null else c.getString(i)).also { size.addValue(it?.length ?: 0) }
+            },
+          )
+        }
+        SqlRows(rows = rows)
+      }
     }
-    SqlRows(rowsAffected = affected)
+    // A write goes through a cursor too: Android's SQLiteStatement cannot be ended while it runs.
+    val bind = SQLiteDatabase.CursorFactory { _, driver, table, query ->
+      args.forEachIndexed { i, a -> if (a == null) query.bindNull(i + 1) else query.bindString(i + 1, a) }
+      SQLiteCursor(driver, table, query)
+    }
+    var ran = false
+    try {
+      db.rawQueryWithFactory(bind, sql, emptyArray<String>(), "", end).use { c ->
+        check(c.columnCount == 0) { "HostSqlDriver: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
+        c.moveToNext() // Runs it.
+      }
+      ran = true
+    } finally {
+      // One that fails may have undone the guest's own transaction, with the changes in it.
+      if (!ran || guestSqlChangesSchema(sql)) schema++
+    }
+    return SqlRows(
+      rowsAffected = when {
+        begins("INSERT") -> minOf(changes(), 1L)
+        begins("UPDATE") || begins("DELETE") -> changes()
+        else -> 0L
+      },
+    )
+  }
+
+  /** The rows the last write changed. It has happened, so this is not ended with it. */
+  private fun changes(): Long = db.rawQuery("SELECT changes()", emptyArray<String>(), CancellationSignal()).use { c ->
+    c.moveToNext()
+    c.getString(0).toLong()
   }
 }
 

@@ -264,7 +264,7 @@ origin:
 | lookup | what loads |
 |---|---|
 | answers | the newest compatible bundle, from the network; once it loads, Zipline pins it in its cache |
-| fails, and a bundle loaded before | the bundle pinned in Zipline's cache — the last one that loaded from the network — with its manifest verified again against the key; it stays in use until the process restarts |
+| fails, and a bundle loaded before | the last good bundle, from Zipline's cache (or by its own manifest, when the cache hands over another: "Start policy", "The release that starts from the phone"), with its manifest verified again against the key; it stays in use until the process restarts |
 | fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again, and so does a Keliver screen that comes back to the front, and the default screen's Try again |
 
 With nothing loaded before and no kept crash-rollback bundle to start from, a lookup request whose
@@ -323,9 +323,12 @@ the new key starts with an empty cache instead of one it cannot verify. That
 key-change path is reasoned from Zipline's source, not run on a device.
 
 When the lookup answers but the bundle itself then fails to download or verify,
-the host **falls back to the last good bundle**: the one pinned in Zipline's
-cache, which it restarts from exactly as in the second row above (the floor
-holds, and the manifest is verified against the key again). Only when no
+the host **falls back to the last good bundle**: the last one it recorded, which
+it restarts from exactly as in the second row above (the floor holds, and the
+manifest is verified against the key again). Zipline's cache hands over the
+manifest it stored last, so when that is another release, which never ran here,
+it is refused, and the recorded one starts from its own manifest ("Start
+policy", "The release that starts from the phone"). Only when no
 bundle has loaded before for this key and server, or the cached one fails too,
 does it show "Bundle did not load". The host then looks up and loads again in
 the same process (both hosts; the first three from the release after tools
@@ -369,19 +372,55 @@ from a warm cache, every check clean); hosts scaffolded by tools 0.3.18 and befo
 | policy | what a start does | a newer release, published since the last start |
 |---|---|---|
 | `network-first` | the table above | shows at this start |
-| `parallel` (default) | starts loading the cached release at once, in a Treehouse app of its own, while the lookup runs; shows it only once the lookup names that same manifest (or fails, or runs out its 10 s, exactly when `network-first` would show the cache too). When the lookup names another one, that app is closed (nothing of it shows) and the named one loads from the network in a new app, as `network-first` loads it | shows at this start |
+| `parallel` (default) | starts loading the cached release at once, in a Treehouse app of its own, while the lookup runs; shows it once the lookup names that same manifest, or fails, and on the 0.5 line after 3 s at the latest (below; the 0.4 line: once the lookup has run out its 10 s). When the lookup names another one, that app is closed (nothing of it shows) and the named one loads from the network in a new app, as `network-first` loads it | shows at this start, if it has loaded within 3 s; else as an update, or at the next start |
 | `cache-first` | shows the cached release at once and looks up in the background | shows at the **next** start: a background lookup that found it makes that next start `network-first` (or earlier, as an update: below) |
+
+**A start does not wait for a slow server** (the 0.5 line, both hosts, both kinds). With a good release
+stored on the phone, the screen shows it at the latest about 3 s after the start
+(`SHOW_STORED_AFTER_MILLIS`, `BundleIndex.kt`), whether the lookup has not answered or the release it named is
+still loading. The lookup and the download go on, with their own limits (10 s and 60 s):
+
+| the server | what the person sees |
+|---|---|
+| answers in time, nothing newer | the stored release, once the answer is there |
+| answers, and the newer release has loaded within 3 s | the newer release |
+| is silent, or its answer trickles in | the stored release after 3 s |
+| answers, but the newer release takes longer than 3 s | the stored release after 3 s |
+
+- **What comes later is an update**, and never replaces the screen by itself. The newer release loads beside
+  the running one. When it is complete, it is kept for the next start, and the host's `UPDATES` setting
+  applies as to any update: with `on-resume`, a return to the app swaps it in, and so does your own
+  `checkForUpdate()`. A check that finds it still loading applies it as soon as it has loaded.
+- **The 3 s count from the start**, but nothing shows early while no screen is on show: an app that was left
+  before then decides when a screen comes back, and shows the newer release if it has loaded by then.
+- **Not shown early:** a release that crash rollback set aside, or any stored release while a rollback is in
+  force; one that is below the floor; one that is not older than the release the lookup named (it may have
+  loaded late and never run here, and the server may have halted it since: the start then waits for the
+  named release, and shows the stored one only when that fails to load); and any stored release under
+  `network-first`, whether the app or the index chose it. That is how a release owner makes hosts wait for the server: `--set-start-policy
+  network-first`. A start that is `network-first` only because a newer release was seen before does show the
+  stored one after 3 s: it still asks for the newer one first.
+- **The report says which it was:** `loaded` from `cache` with the reason `slow-lookup` (no answer yet) or
+  `slow-download` (the newer release had not loaded). An ordinary start's `loaded` has no reason.
+- **With nothing stored**, nothing changes.
+
+The rules are in `EarlyStart.kt` (the same file in both hosts), with tests on a fake clock in
+`EarlyStartTest.kt`. Not yet timed on a phone.
 
 **Under `parallel`, the cached release's code starts during the lookup**, held: its guest code is
 evaluated and its presenter is created while the lookup runs, but what it sends out waits. A
 `HostHttp` request, and the app's own code behind a bridge call (the context the host hands a
 binding as `scope.main`), wait until the release shows; when the lookup names another release and
 it is dropped, they fail without being sent (a bridge call's guest gets a failure, a fire-and-forget
-call is not run). For a release that shows, the gate is one read per call. Of crash rollback's
+call is not run). A release that is known to be the older or the newer of two (a `network-first` start's
+stored release, and any newer release loading beside a stored one, from the 0.5 line) reaches the app's
+local database, `HostSqlDriver` and key-value storage, only once it shows, too. For a release that shows,
+the gate is one read per call. Of crash rollback's
 records, only its "not yet healthy" marker is written while it is held (it is the release the host
 would show, so a process that dies while it evaluates counts against it), cleared when it is
 dropped; its exceptions, its load's outcome, the floor and the last good bundle wait until it shows
-and are discarded when it is dropped. Not held: `HostSqlDriver` (a dropped release can have read or
+and are discarded when it is dropped. Not held: `HostSqlDriver` of `parallel`'s cached release (it
+is most often the one that shows; dropped, it can have read or
 written the app's local database at start-up), and a bridge binding that runs the app's code on a
 context of its own rather than `scope.main`. The same holds for an update loading in a new app
 (below) until it is swapped in, except the marker: an update loads while another app runs, and the
@@ -499,14 +538,18 @@ lets the override apply. The start's log line says when an override was refused.
 What each start does, whatever the policy, and why none weakens a check:
 - **First install, a new key, a moved bundle server** (nothing cached for this key and origin):
   `network-first`.
-- **Offline:** all three show the cached release; `network-first` and `parallel` after the lookup
-  gives up (10 s), `cache-first` at once.
+- **Offline:** all three show the cached release; `network-first` after the lookup
+  gives up (10 s), `parallel` then or after 3 s (the 0.4 line: 10 s), `cache-first` at once.
 - **Crash rollback** (a bundle set aside, at this start or before, and not yet passed by a newer
   sequence): `network-first`, which decides between a newer release, the kept healthy bundle and
   the app's own view exactly as before.
 - **A newer release seen but not yet loaded** (a background or update lookup found a sequence above
-  the floor): `network-first`, so `parallel` does not load code it knows is old, and `cache-first`
-  applies what it found.
+  the floor): `network-first`, so `parallel` does not show code it knows is old, and `cache-first`
+  applies what it found. On the 0.5 line the stored release loads beside the lookup all the same, held, and
+  shows only if the lookup fails or the newer one has not loaded after 3 s. In such a start it is held to the
+  sha256 recorded when it last loaded.
+- **A stored release that has not run here** (it loaded late, for this start, so its sequence is above the floor): `network-first`,
+  also when a later check named an older release again. The server may have withdrawn it, so it is asked first.
 - **No lookup recorded for this channel** (the first start after this host version, or after the
   channel changed): `cache-first` starts `network-first`, so it never shows another channel's
   cached code without a lookup. `parallel` needs no record: its lookup decides.
@@ -516,6 +559,15 @@ What each start does, whatever the policy, and why none weakens a check:
   manifest through the same guards). Every network load goes through the same pinning client
   (index sha256, floor, set-aside, bridges). A key the app no longer trusts has no cache (one cache
   per key), so it starts `network-first`; keys do not expire.
+- **The release that starts from the phone** is one that has run here, or the last good one the host recorded (what loaded
+  last, or, on the 0.5 line, what loaded late for the next start). Zipline's cache hands over the manifest it stored last,
+  whatever is asked for. When that is another release, which was only downloaded, the host refuses it (`cached bundle refused:`
+  in the log) and the recorded one starts from the manifest crash rollback keeps of it: no server is asked for that, so it
+  starts without waiting, offline too, with its files from the phone as long as they are still there. The report says
+  `loaded` from `network` for such a start, as after crash rollback. Without a kept manifest (it has not proved healthy yet, it loaded only
+  from the cache, its manifest was too large to keep, or crash rollback is off) it comes from the server by its URL, and
+  offline the bundle did not load, and is tried again as after any failed load. An install whose record has no sequence (from an older host) starts what the
+  cache holds, as before, until its next load from the network.
 - **The index's sha256:** `parallel` confirms the cached release only when the lookup names its
   manifest URL **and** holds it to the sha256 of the manifest bytes that release last loaded from
   (recorded with the last good bundle). When the index holds that URL to another sha256 (the
@@ -539,7 +591,16 @@ What each start does, whatever the policy, and why none weakens a check:
 - **A kill switch:** the index has none that stops cached code, under any policy. `rollout: 0`
   halts a release for hosts that have not run it; a host that already ran it has it as its floor,
   so its lookup finds nothing newer (or names that same release), and it shows the cached release
-  under `network-first` too. Only a newer sequence replaces it.
+  under `network-first` too. Only a newer sequence replaces it. On the 0.5 line a host can also have
+  downloaded a release without running it (it loaded late, for the next start). That start asks the server
+  first, under `cache-first` too, and `wipeGuestData()` does not start such a release unless the last check named it or a newer one.
+  An answer that names another release keeps the halted one off the screen, however slow the download; but the host still
+  shows it when it cannot know: the lookup fails or gives no answer within 3 s, or the release the
+  lookup named does not load. Under an index or app that chose `network-first` it shows only after a
+  failure, never because of the 3 s. A start in which crash rollback goes back never shows it, and `wipeGuestData()` does not
+  while the release that ran is kept and can load, unless the last check named it. Once a start has loaded the release that the answer
+  named, that one is the recorded one, and no later start shows the halted one, offline either, although its files are still on the
+  phone ("The release that starts from the phone", above); it runs only when a lookup names it again.
 
 Each start logs one `start policy:` line (logcat tag `KeliverHost`; the iOS console) with the
 policy, where it came from (the app's setting or the index's override, and an override the app
@@ -547,7 +608,9 @@ refused) and what this start does and why (for crash rollback, which of its cond
 `parallel` start logs a second `start policy: parallel:` line once its lookup is done: what it
 decided, and, when it confirms the cache, what the lookup named, as `network-first`'s `loading`
 line says it (`the lookup confirms the cached release: <manifest URL> (index sequence N, channel …,
-host version …, manifest sha256 …)`). The decision is one pure function, `chooseStart` (`StartPolicy.kt`, the same file in both
+host version …, manifest sha256 …)`). When the stored release shows after 3 s, a line says so and why (`the stored
+release shows now, and what is newer is an update`), and a later one what the lookup then found (`the lookup, late, …`)
+or that the newer release has loaded. The decision is one pure function, `chooseStart` (`StartPolicy.kt`, the same file in both
 hosts), with its tests in `StartPolicyTest.kt`.
 
 Measured on a low-end Android phone (`network-first` against `parallel`: cold start from a warm
@@ -649,7 +712,10 @@ that opens (on Android also by a screen that comes back to the front).
   `too-large`, `malformed`, `channel`, `app` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
   `screen-failed`), `no-answer` and `memory-limit` (the 0.5 line: the guest did
   not answer in time, or needed more than its memory limit, while it ran or
-  while it loaded; "A guest that does not answer", below), `previous-good`, `newer-bundle` or `app-view` (for
+  while it loaded; "A guest that does not answer", below), `slow-lookup` and `slow-download` (for `loaded`, the
+  0.5 line: the stored release showed because the server was slow; "Start policy", above), `pin-mismatch` (the 0.5 line: the
+  bundle server has none of the keys your app pins; "Hardening the connection to the bundle server", below), `wiped` (for `loaded`, the 0.5 line: the guest started again after
+  `wipeGuestData()`; "Sign-out: wiping the guest's data", below), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. The relay stores a reason it does not know,
   as a newer host's, as `other`, and refuses an outcome it does not know. A
@@ -663,8 +729,10 @@ Where the records go:
   - Here the record also carries `detail`, the full error message. It can hold
     addresses, file paths or URLs, so it is never sent anywhere by the host.
   - It can also quote what the guest was handling (a JSON parser's error quotes the
-    answer), so a release build's log names the exception's class only, and for a
-    bundle that was refused the reason's category (the report's `reason`). It has
+    answer), so a release build's log names the exception's class only, for a
+    bundle that was refused the reason's category (the report's `reason`), and for
+    code that threw or was ended while it ran one word beside the class
+    (`no-answer`, `memory-limit`, or `screen-failed` for anything else). It has
     no URL (each is `<url>`) and nothing the bundle server answered. A debug
     build's log has the message, the stack, the URLs and the answers.
   - Forward what you need to your own analytics.
@@ -754,7 +822,8 @@ stack there would end at every start.
 
 **When a good bundle is cached, a whole load has 60 s** (`LOAD_BUDGET_MILLIS`): the manifest and
 every module share it, so a server that lets each file arrive just in time cannot hold the app on
-its loading view; after 60 s the host shows the cached bundle. What arrived stays cached, so a
+its loading view; after 60 s the host shows the cached bundle (on the 0.5 line it is on show after 3 s already,
+"Start policy" above, unless the start is `network-first` by choice; the 60 s then end the download). What arrived stays cached, so a
 person on a slow connection gets the new bundle over a few starts: a 2 MB one at 12 KB/s in about
 four. For that, modules download side by side for the first 10 s only, and one at a time after
 that. With nothing cached there is nothing to show instead, and only the files' own times hold.
@@ -900,7 +969,9 @@ bundle left behind (data it migrated, say) can make it fail too. If it reaches
 the threshold, it is forgotten along with its kept manifest, and the host shows
 the app's own view, without retrying, until a newer sequence is published. (A
 download failure, such as a module gone from the server, is not counted for it
-either: that start shows `not-loaded`, and the next tries again.)
+either: that start shows `not-loaded`, and the next tries again. It does not
+show a newer release that is on the phone but never ran here in its place: that
+one runs once a lookup names it.)
 
 **What it does not see.** A bundle is judged only during its window. A crash
 after it proved healthy is never counted, so a bundle that crashes only on a
@@ -980,7 +1051,8 @@ bundle that proved healthy on this install may run below the floor, and only:
   highest set aside is at or above the floor), and
 - from this install's own copy of its signed manifest, kept when it loaded from
   the network and promoted when it proved healthy (or from Zipline's cache,
-  when that still holds it), never from the network. Zipline verifies its
+  when that still holds it; no other release the cache holds is taken
+  instead), never from the network. Zipline verifies its
   signature again; its modules come from the cache, or from the network by the
   sha256 each has in that signed manifest. The kept copy is served for its
   manifest URL until the host pins another URL; pinning the same URL again
@@ -1818,6 +1890,90 @@ iPhone 13 (2026-12-27, release build), with a line of text at the top and a `Tex
 On Android the second screen's field is covered. For the same on iOS, set `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }`
 in `MainViewController.kt`.
 
+### Hardening the connection to the bundle server
+
+The 0.5 line's hosts, standalone and embedded. A bundle is safe on any connection: its manifest is held to your signing key, and each
+file to the manifest. An app that wants more of the connection itself sets `bundleHttp`, once, before the host starts:
+
+```kotlin
+// Android: with the rest of the host's configuration
+KeliverConfig.fromBuild(
+  context,
+  bundleHttp = KeliverBundleHttp(
+    publicKeyPins = listOf("sha256/<the key in use>", "sha256/<the key that comes next>"),
+    clientCertificate = null, // an X509KeyManager, for a server that asks for your app's certificate
+    headers = { mapOf("X-Gateway-Token" to token()) }, // null: none
+  ),
+)
+```
+
+```swift
+// iOS: before the first screen, or Keliver.shared.start(). Swift passes all three, nil for what you do not use
+Keliver.shared.bundleHttp = KeliverBundleHttp(
+  publicKeyPins: ["sha256/<the key in use>", "sha256/<the key that comes next>"],
+  clientCertificate: nil, // URLCredential(identity:certificates:persistence:)
+  headers: { done in done(["X-Gateway-Token": token]) }
+)
+```
+
+It covers the index, the manifests, the modules and a debug build's live updates. It does not cover guests' HostHttp requests (they have
+`httpClient` on Android and `requestHeaders` on iOS, §4), images, or the host's reports.
+
+| Setting | What it does |
+|---|---|
+| `publicKeyPins` | The server's certificates (its own, or an authority's above it) must hold one of these keys. The phone's own trust is still asked for first. A pin is `sha256/` and the base64 of the SHA-256 of the certificate's public key, the same text on both platforms: `openssl x509 -in server.pem -pubkey -noout \| openssl pkey -pubin -outform der \| openssl dgst -sha256 -binary \| base64`. Give at least **two different** keys, the one in use and the one that replaces it, kept somewhere else: with one, no installed app gets a bundle after that key changes, so one alone is refused when the setting is made (an exception on Android, the end of the process on iOS), and so is text that is not a pin |
+| `clientCertificate` | Your app's certificate and key, shown to a server that asks for one |
+| `headers` | Headers for a gateway in front of the server. Asked for before each request: on a thread of its own on Android, perhaps several at once, and on the main thread on iOS. When there is no answer within 5 s, null, an exception (Android), a header the host sets itself (`Host`, `Range`, `Accept-Encoding`, …) or a value that is not printable ASCII, that request is not sent. The host never logs or reports a value |
+
+What the setting cannot do: turn off the signature, the floor, the limits on size and time, or the rules for addresses. With it set, two
+things get stricter, so that your headers and your certificate go to your bundle server only: **no redirect is followed**, and a file
+on another origin than the bundle server's is not fetched.
+
+When a check fails, the server counts as **not reached**: the stored release starts, as without a network, and with none stored the
+person sees "No bundle". The report says why: a failed pin has the reason `pin-mismatch` (also for a stored release that started because
+of it, with `loaded`), headers that were not there have `config`. The next lookup tries again.
+
+Worth knowing:
+- Pins and certificates need TLS. With an `http://` server (debug builds only) they are not checked, and the log says so. A debug build
+  pointed at another server (the debug link) holds that one to the same pins.
+- Set it before the start. Once the host has started, iOS logs a line and what was already asked for went without it.
+- Pinning protects against a certificate from an authority the phone trusts but you do not. It also means that a server moved to a key you
+  did not pin sends nothing to installed apps until they are updated from the store. Watch for `pin-mismatch` in the reports.
+- Android's own `<pin-set>` in a network security configuration works too, for the whole app; its failures are reported as an ordinary
+  network failure.
+
+### Hiding the content outside the app
+
+The 0.5 line's hosts, standalone and embedded. One setting, off by default:
+
+```kotlin
+// Android: with the rest of the host's configuration
+KeliverConfig.fromBuild(context, hideContent = true)
+```
+
+```swift
+// iOS: before the first screen
+Keliver.shared.hideContent = true
+```
+
+| | Android | iOS |
+|---|---|---|
+| The picture in the recents list, or the app switcher | empty | a plain cover in the system's background colour |
+| Screenshots and screen recordings | the system refuses a screenshot, and a recording shows black | **not stopped**: iOS has no switch for it |
+| How | `FLAG_SECURE` on the window of the activity that shows a Keliver screen; the dialogs, sheets and menus a screen opens take it over | a view over the window that shows a Keliver screen, from the moment the app stops being active until it is active again |
+
+- It lasts as long as a Keliver screen is on show there. Your app's own screens stay yours: an activity you made secure yourself, before the
+  Keliver screen was on it, stays secure, and a window without a Keliver screen is never covered.
+- On iOS the cover also shows while a system prompt (Face ID, a permission) or the Control Centre is in front of the app.
+- On Android a dialog, sheet or menu takes the setting when it opens or is next updated. One that is already open when you change the
+  setting keeps the old one until then: set it before the screen opens one.
+- A Keliver screen in a dialog window of your own (Android's `DialogFragment`) needs the flag from you: the host sets it on the activity.
+- `KeliverHost.hideContent` (Android) and `Keliver.shared.hideContent` (iOS) can be changed at any time, on the main thread. For some screens
+  only, let the screen say so through a bridge of yours: [the recipe](BRIDGES_HOWTO.md#hide-the-content-of-some-screens-only).
+
+The rules have unit tests on both platforms (`HideContentTest.kt`, `HideContentIosTest.kt`). What the recents list and the app switcher
+show has not yet been looked at on a phone.
+
 ### What HostHttp carries
 
 A guest's request travels to the host as one `HttpRequest` and the answer comes back as one `HttpResponse`. What a host can carry has a
@@ -1897,10 +2053,37 @@ crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and
 
 A guest gets one database, its own, and opens no other file. Both hosts (Android and iOS, embedded ones too) refuse, before anything
 runs, a statement that is `ATTACH`, `DETACH` or `VACUUM` (`VACUUM INTO` too), and the pragmas `temp_store_directory`,
-`data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`. A batch with such a statement runs none of its
+`data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`, and `writable_schema` (it opens SQLite's own table of
+the tables to plain writes: use `CREATE`, `ALTER` and `DROP`). A batch with such a statement runs none of its
 statements. The call fails with a message that begins with `HostSqlDriver refused:` and says what to do instead. Tables, columns and
 texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
 The check is `GuestSql.kt`, the same file in both hosts.
+
+**How much, and how long.** The same file holds two limits, which are the host's, not the guest's to change:
+
+| | Limit | Past it |
+|---|---|---|
+| One result (of a call, or of a statement in a batch) | 8 Mi (8,388,608) characters, all rows together; each row and each value counts 16 more. On iOS: bytes of UTF-8 | the statement is ended, the call fails, and a batch is undone |
+| One read (`SELECT`, `VALUES`, `PRAGMA`, `EXPLAIN`) | 30 seconds | the same |
+| One write, or one batch | 2 minutes | the same |
+
+A result is built whole in the app's memory before the guest has any of it, so a query without an end would end the app. 10,000 rows
+of ten columns of 20 characters are about 4 Mi: a screen that meets the limit reads what nobody can look at. The error says what to do: read in
+pages, `… ORDER BY id LIMIT 200 OFFSET 400`. The 30 seconds are there because Android counts all rows of a query before the host gets the
+first. The time a statement waits for the one before it does not count. On iOS one value is at most 64 MiB; Android hands over about 2 MB in one row.
+Measured on an Android 7 emulator: the largest allowed result, 8 Mi characters that are not Latin, arrives in 2.4 s on a 128 MB heap; on a
+48 MB heap the screen that asked fails with an out-of-memory error, and the app goes on.
+The first limit counts what a statement returns: a sort (`ORDER BY` without an index) or `group_concat` builds its data inside SQLite before
+the first row is counted, and only the time ends that.
+
+On iOS an argument over 64 MiB fails the call. A statement with more arguments than it has parameters fails on both hosts (iOS used to
+ignore the surplus). On both platforms `SELECT *` has the columns its table has now, also right after the guest's
+own `ALTER TABLE`.
+
+**A statement ends with its guest.** When the app's session closes, the guest is ended (0.5) or `wipeGuestData()` is called (0.5), a read
+that still runs is ended at once. A write or a batch that has begun may take 5 more seconds, so what a screen saves as it closes is saved; one
+that takes longer is ended and undone. One that still waits for the statement before it does not begin, so it is not saved: save when
+something changes, not only as the screen closes. A guest whose engine could not be closed (it ran out of its memory) is the exception: its statement ends by the limits above.
 
 ### Storage for guests (the 0.5 line's hosts)
 
@@ -1914,7 +2097,7 @@ again. A value (and a key) is at most **1 MiB** of UTF-8 (`HOST_STORAGE_MAX_VALU
 what must not be readable on the device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
 
 **`session(id)` does not separate it.** The guest's database and its storage belong to the install, not to a person: when A signs out and B
-signs in, B's guest reads what A's wrote. Have the guest delete it at sign-out (`for (key in storage.keys("")) storage.set(key, null)` on the
+signs in, B's guest reads what A's wrote. Call `wipeGuestData()` at sign-out ("Sign-out: wiping the guest's data", below), have the guest delete it (`for (key in storage.keys("")) storage.set(key, null)` on the
 `HostStorage` it took, and its own tables), or begin every key with the person's id.
 
 **An app that bound its own storage.** A 0.4 host bound none, so an app could bind a `HostStorage` of its own (on `DataStore`, on
@@ -1943,6 +2126,51 @@ The mark is written last, so a copy that was interrupted goes on at the next sta
 the old service in the app for as long as people may update from a version that wrote to it, and take the copy out of the guest before you
 remove it from the app.
 
+### Sign-out: wiping the guest's data
+
+The 0.5 line's hosts, standalone and embedded. `wipeGuestData()` leaves nothing of the person who signs out in the guest or in its files, and
+starts the guest again on its first screen:
+
+```kotlin
+// Android: from a coroutine that outlives the screen
+keliver.session(null)
+val gone = keliver.wipeGuestData()
+```
+
+```swift
+// iOS
+Keliver.shared.session(id: nil)
+let gone = try await Keliver.shared.wipeGuestData()
+```
+
+| | |
+|---|---|
+| **Deleted** | the guest's database with its journals, and `HostStorage`, which is a table in it; the saved first pictures; the images it loaded; prefetched responses nobody took; the memory of the running guest and of every screen it keeps. What Android saved with an activity is not deleted there (the system holds it), but no guest gets it any more |
+| **Kept** | the bundle on this phone, the rollback floor, crash rollback's record, the install id, the start policy's records. An update that was still loading is dropped, and the next check finds it again |
+| **Yours to clear** | your tokens; your cookies and HTTP cache (also of the `httpClient` you gave the host); what your own bridges stored; your Coil loader's cache, when you set `shareAppImageLoader`; web views |
+
+- **Nothing crosses over.** From the moment the wipe begins, no request, database statement or bridge call of the old guest goes out, and
+  one that is under way is cancelled or gets no answer (a database write that has begun has up to 5 seconds to finish, and the wipe waits for it; one that waits for its turn does not begin). The new guest's calls wait until the old data is gone. A request the server has
+  already received is the server's: end the session there too. A bridge function that is running on your side goes on to its next
+  suspension point and is cancelled there.
+- **Call it at any time**, from any thread: while a bundle loads, during an update, twice in a row, with no screen on show, before the first start.
+  It finishes even when the caller is cancelled. When the app is ended in the middle, the next start deletes the rest first.
+- **`true`** when all of it is gone. **`false`** when a file could not be deleted; the log says so. Call it again. A database that is still there
+  is given to no guest: a load deletes it first, or fails.
+- The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The guest starts from the
+  phone: the release that ran, or a newer one that was complete and waited for the next start (this is one). When the last check did not
+  name that newer one or one after it, it may have been withdrawn, and the release that ran starts again:
+  - from the manifest crash rollback keeps of it, once it has proved healthy here: the server is not asked for it, so it starts at once,
+    offline too. Its files come from the phone, and from the server if the phone no longer has them.
+  - without a kept manifest (it has not proved healthy yet, it loaded only from the cache, its manifest was too large to keep, or crash
+    rollback is off): from the server.
+
+  Only when that load fails does the newer one start, as at any start whose lookup fails: at once when offline, after up to a minute on a
+  slow server.
+- With more than one `KeliverHost` in a process (Android), call it on each, one after the other: they share one database, and each ends
+  only its own guest.
+- `session(id)` says who the person is; it deletes only the saved pictures and prefetched responses of others. Call both.
+
 ## 3. Your own production iOS host
 
 `keliver-new-ios-host.sh` (run from the app root; scaffolding needs bash and
@@ -1962,12 +2190,13 @@ It behaves like the Android host in §2:
   `HostConfig.kt`. Without a valid key the host fetches nothing and shows a
   refusal. There is no unverified fallback.
 - **Startup.** The lookup runs first (10 s), then Zipline's verified cache when
-  the lookup fails, then "No bundle". As on Android, when a bundle that the
+  the lookup fails (under `parallel` on the 0.5 line, 3 s after the start at the latest), then "No bundle". As on Android, when a bundle that the
   lookup names then fails to load (a download error, a `manifestSha256`
   mismatch, the floor), the host falls back to the cached last good bundle,
   and shows "Bundle did not load" only without one; see §2. There is one
   Zipline cache per key, and manifest URLs are followed only on the bundle
-  server's origin. (Zipline's downloads follow HTTP redirects, as on Android.)
+  server's origin. (Zipline's downloads follow HTTP redirects, as on Android,
+  unless you set `bundleHttp`; §2, "Hardening the connection to the bundle server".)
   That is the `network-first` start policy; the default is `parallel`, as on
   Android, and `START_POLICY` in `HostConfig.kt` chooses another, with the same
   names and behaviour as Android's (§2, "Start policy").
@@ -2337,7 +2566,8 @@ for byte):
   tools 0.3.16, `TRACE`, `TRACK` and `CONNECT` are refused
   through your client even when the policy allows them: a `TRACE` would echo
   your interceptor's headers back to the guest. Your client is used only for
-  HostHttp.
+  HostHttp; the bundle server's connection has `bundleHttp` (0.5 line; §2,
+  "Hardening the connection to the bundle server").
 - **`KeliverPrefetch`** (NF4, cold start; unreleased, tools after 0.3.18): the
   GETs your first screen makes as soon as it shows, sent by the host while the
   bundle loads:
@@ -2381,8 +2611,9 @@ for byte):
   host. `intent:` is handled as a browser handles it, and stricter: a VIEW
   only, no component or selector, BROWSABLE activities only, none of the
   link's flags (no URI grants, no task games), never this app (named, or one
-  of its own deep links), and no `file:`, `content:`, `http:`, `javascript:`,
-  `data:` or `intent:` data; an https `browser_fallback_url` when nothing
+  of its own deep links), never one that names neither data nor a package
+  (Android would offer unrelated apps), and no `file:`, `content:`, `http:`,
+  `javascript:`, `data:` or `intent:` data; an https `browser_fallback_url` when nothing
   handles it. Otherwise it reaches any app with a BROWSABLE activity for it,
   custom schemes included. Everything else, `http` included, is refused and
   logged.

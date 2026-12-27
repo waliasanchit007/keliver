@@ -204,7 +204,7 @@ grep -A1 '^  jsonDepthProblem(json)?.let { throw IOException(it) }$' "${M%/*}/Bu
   && ok "an index or manifest nested too deep is refused before it is parsed" || bad "the bundle server's JSON is parsed at any depth"
 # W4.2: the rollback floor is read per key, guards the network load and the cache
 # start, and rises only from a verified successful load.
-grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M" \
+grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, expected = prefs.recordedSequence(cacheName))' "$M" \
   && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), lastGood, null, floor, crash, hostEngine, audience = audience)' "$M" \
   && grep -q 'putLong(floorKey(it), sequence)' "$M" && grep -q 'prefs.raiseFloor(floorNames, sequence)' "$M" \
   && grep -q 'edit().apply { lower.forEach { putLong(floorKey(it), sequence) } }.commit()' "$M" \
@@ -247,13 +247,14 @@ grep -A1 '^  override suspend fun execute(' "${M%/*}/AndroidSqlHost.kt" | grepq 
 # server's answer: KeliverHost.kt logs through its own Log, never android.util.Log.
 grep -q '^  private fun line(text: String) = urlsForLog(text, BuildConfig.DEBUG)$' "$M" && ! grep -q '^import android.util.Log$' "$M" \
   && grep -q 'logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))' "$M" \
+  && grep -q 'logFailure("uncaughtException", exception, guestFailureForLog(exception, BuildConfig.DEBUG))' "$M" \
   && grep -q 'Log.e(TAG, "cached bundle refused: ${refusalForLog(problem, BuildConfig.DEBUG)}")' "$M" \
   && [ "$(grep -c 'logFailure("' "$M")" = 2 ] && grep -q 'if (BuildConfig.DEBUG) Log.e(TAG, text, exception) else Log.e(TAG, text)' "$M" \
   && ! grep -qE 'Log\.[a-z]\(.*exception\.message|did not load \(\$reason\)|threw: \$\{it\.message\}' "$M" \
-  && ok "a release build's log names an exception's class only" || bad "a release build's log can carry an exception's text"
+  && ok "a release build's log names an exception's class and a reason word only" || bad "a release build's log can carry an exception's text"
 # B4: the bridge check runs where the floor's does: on the cache start (the network load's is
 # inside ManifestPinningHttpClient, in BundleIndex.kt), and a refused manifest is unloadable.
-grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
+grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, expected = expected())' \
   && grep -q 'manifestBridgeProblem(metadata\[BRIDGES_METADATA_KEY\], bridges)' "$(dirname "$M")/BundleIndex.kt" \
   && grep -q '"bridge refused:" in reason' "$M" \
   && grep -q 'manifestBridgeProblem(manifestBridges(json), bridges())' "$(dirname "$M")/BundleIndex.kt" \
@@ -267,7 +268,7 @@ grep -q '  bridges: List<KeliverBridgeBinding> = emptyList(),' "$M" && grep -q '
   && grep -q 'private val servedBridges: Map<String, HostBridge> = servedBridgesOf(config.bridges.map { it.declared })' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -cE 'HostFacts\(.*, servedBridges[,)]' "$M")" ] \
   && [ "$(grep -c 'ManifestPinningHttpClient(' "$M")" = "$(grep -c 'ManifestPinningHttpClient(.*) { servedBridges }' "$M")" ] \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M")" ] \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, servedBridges, hostEngine, audience, expected = (prefs\.recordedSequence\(cacheName\)|\{ [a-z]+\.sequence \})\)' "$M")" ] \
   && ! grep -q 'ServedBridges' "$M" "$(dirname "$M")/BundleIndex.kt" \
   && grep -A10 'override suspend fun bindServices' "$M" | grepq -q 'bindAppBridges(config.bridges, bridgeBinds, ::bridgeDebugLog, { load?.isCancelled == true })' \
   && grep -A10 'override suspend fun bindServices' "$M" | grepq -q 'KeliverBridgeScope(zipline, main, ::bridgeDebugLog)' \
@@ -495,7 +496,7 @@ B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"
 grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$B" \
   && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$B" \
   && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$B")" = 2 ] \
-  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
+  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, expected = expected())' \
   && grep -q 'manifestComposeProblem(metadata\[COMPOSE_METADATA_KEY\], compose, legacy)' "$B" \
   && grep -q '"compose refused" in d -> "compose-missing"' "$B" \
   && grep -q '"compose refused:" in reason' "$M" \
@@ -508,8 +509,8 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -c 'engine = hostEngine)' "$M")" ] \
   && [ "$(grep -c 'ManifestPinningHttpClient(Bounded' "$M")" = "$(grep -c 'crash, hostEngine, audience = audience) { servedBridges }' "$M")" ] \
   && ! grep -q 'AcceptCachedBundle(floor, crash, servedBridges)' "$M" \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M")" ] \
-  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, servedBridges, hostEngine, audience, expected = (prefs\.recordedSequence\(cacheName\)|\{ [a-z]+\.sequence \})\)' "$M")" ] \
+  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, expected = expected())' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$B" \
   && [ "$(grep -c 'engineProblem(manifestEngine(' "$B")" = 3 ] \
   && grep -q '"engine refused:" in reason' "$M" \
@@ -548,7 +549,10 @@ C="${M%/*}/CrashRollback.kt"
   && grep -q 'CrashGuard(PrefsCrashStore(prefs), cacheName, config.crashThreshold, android.os.Process.myPid(), System::currentTimeMillis)' "$M" \
   && grep -q 'if (v == null) remove(k) else putString(k, v) } }.commit()' "$M" \
   && grep -q '  val crashThreshold: Int = DEFAULT_CRASH_THRESHOLD,' "$M" && grep -q '  val crashWindowMillis: Long = DEFAULT_CRASH_WINDOW_MILLIS,' "$M" \
-  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash)' "${M%/*}/BundleIndex.kt" \
+  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash, expected)' "${M%/*}/BundleIndex.kt" \
+  && [ "$(grep -cE 'AcceptCachedBundle\(floor, .*, expected = \{ (back|kept)\.sequence \}\)' "$M")" = 2 ] \
+  && grep -q '^    if (freshness is AcceptCachedBundle) serveRecorded(prefs, cacheName, ziplineHttp, manifestUrl, ' "$M" \
+  && grep -A1 'ziplineHttp.pinFallback(fallback)$' "$M" | grepq -q 'serveRecorded(prefs, cacheName, ziplineHttp, fallback, crash)' \
   && grep -q 'report(CRASH_ROLLBACK_OUTCOME, step.sequence, null, detail)' "$M" \
   && grep -q 'Request.Builder().url(url).header("Connection", "close")' "$M" \
   && grep -q 'Log.e(TAG, "!!!!!!!! CRASH ROLLBACK !!!!!!!!")' "$M" \
@@ -982,7 +986,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   KH="${KF%/*}/KeliverHost.kt"; KS="${KF%/*}/KeliverScreen.kt"
   [ -n "$PHL" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$KH" \
     && grep -q 'KeliverCachedFrames.startChosen($' "$KH" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),' "$KH" \
-    && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$KH" \
+    && grep -q 'else -> KeliverCachedFrames.lookupNamed(answer.manifestSha256)' "$KH" \
     && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$KH" \
     && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$KH" \
     && grep -q 'KeliverCachedFrames.loadFailed()' "$KH" && grep -q '^  fun session(id: String?) {$' "$KH" \
@@ -1004,8 +1008,8 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   [ -n "$PHL" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { why ->$' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^      request.queryPairs().forEach' "${KF%/*}/OkHttpHostHttp.kt" && grep -q '^ *request.responseOf($' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
-    && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, if (held)' "$KH" \
-    && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)' "$KH" \
+    && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, EraHostHttp(if (held)' "$KH" \
+    && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, SqlHostStorage(sql))' "$KH" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
     && grep -q "implementation 'dev.keliver:keliver-storage:$v'" "$HF" \
     && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] && [ -f "$KT/OwnStorageRefusedTest.kt" ] \
@@ -1015,6 +1019,40 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
     && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \
     || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
+  # A start does not wait for a slow server: the stored release shows after SHOW_STORED_AFTER_MILLIS, what is newer is an update.
+  early=0
+  for f in EarlyStart.kt GatedHostSqlDriver.kt; do
+    sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/$f" | cmp -s - "${KF%/*}/$f" && [ -f "$KT/${f%.kt}Test.kt" ] \
+      && [ ! -e "$H/src/main/kotlin/com/example/demo/host/$f" ] && early=$((early+1))
+  done
+  [ -n "$PHL" ] && [ "$early" = 2 ] && grep -q 'showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) {' "$KH" \
+    && grep -q 'mayShowStoredEarly(' "$KH" && grep -q 'if (gateDatabase) GatedHostSqlDriver(sqlHost, fence.calls) else sqlHost' "$KH" \
+    && ok "early start: an app on $v shows its stored release after 3 s, with the tests of it, and a release that has not shown reaches no database; the 0.4 line has neither" \
+    || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt, their use or their tests, for an app on $v"
+  # wipeGuestData(), for a sign-out: every call of a guest goes through its era, and the database can be deleted while the host runs.
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
+    && [ -f "$KT/GuestWipeTest.kt" ] && grep -q '^  suspend fun wipeGuestData(): Boolean = ' "$KH" \
+    && grep -q '^        val sql = EraSqlDriver(' "$KH" && grep -q '^          val ours = EraDispatcher(Dispatchers.Main, era)$' "$KH" \
+    && grep -q 'startAfterWipe(storedSequence, floor(), named, ranSequence, keptOne?.sequence)' "$KH" && grep -q '^      fromKept?.let(ziplineHttp::pinLocal)$' "$KH" \
+    && grep -q '^internal fun deleteGuestDatabase(' "${KF%/*}/AndroidSqlHost.kt" \
+    && ! grep -rq 'wipeGuestData' "$H/src/main/kotlin" && [ ! -e "$H/src/main/kotlin/com/example/demo/host/GuestWipe.kt" ] \
+    && ok "sign-out: the host of an app on $v has wipeGuestData(), with the tests of it; the 0.4 line does not" \
+    || bad "sign-out: GuestWipe.kt, its use in KeliverHost.kt or AndroidSqlHost.kt, or its test, for an app on $v"
+  # The app's stricter connection to the bundle server: everything from it goes over that one client, a guest's own requests do not.
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/BundleHttpRules.kt" | cmp -s - "${KF%/*}/BundleHttpRules.kt" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/android/KeliverBundleHttp.kt" | cmp -s - "${KF%/*}/KeliverBundleHttp.kt" \
+    && [ -f "$KT/BundleHttpTest.kt" ] && grep -q '^    val okhttp = bundleClient(server)$' "$KH" \
+    && grep -q 'if (config.bundleHttp == null) okhttp else OkHttpClient(), apiBase' "$KH" \
+    && [ ! -e "$H/src/main/kotlin/com/example/demo/host/KeliverBundleHttp.kt" ] && [ ! -e "$H/src/main/kotlin/com/example/demo/host/BundleHttpRules.kt" ] \
+    && ok "bundle server: an app on $v can pin its keys, show a certificate and add headers (KeliverConfig.bundleHttp); the 0.4 line has no such setting" \
+    || bad "bundle server: KeliverBundleHttp.kt, BundleHttpRules.kt, their use or their test, for an app on $v"
+  # Keeping the content out of screenshots and the recents list: one setting, off, and every Keliver screen counts for its window.
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/android/KeliverHideContent.kt" | cmp -s - "${KF%/*}/KeliverHideContent.kt" \
+    && [ -f "$KT/HideContentTest.kt" ] && grep -q '^  val hideContent: Boolean = false,$' "$KH" && grep -q '^      hideContent = hideContent,$' "$KH" \
+    && grep -q '^  ContentHidingEffect(host.contentHiding, screenActivity)' "${KF%/*}/KeliverScreen.kt" \
+    && [ ! -e "$H/src/main/kotlin/com/example/demo/host/KeliverHideContent.kt" ] && ! grep -rq 'hideContent' "$H/src/main/kotlin" \
+    && ok "hidden content: an app on $v can keep its screens out of screenshots and the recents list (hideContent, off by default); the 0.4 line has no such setting" \
+    || bad "hidden content: KeliverHideContent.kt, its use in KeliverHost.kt or KeliverScreen.kt, or its test, for an app on $v"
   # HostHttp level 3: how far a request is, for a guest that asks, and a held app's waits for its gate.
   [ -n "$PHL" ] && grep -q '^    listener.reporting { counter -> exchange(request, counter) }$' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \
@@ -1474,13 +1512,15 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$HF" \
     && grep -qx "  testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1'" "$HF" \
     && grep -qx "  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'" "$HF" \
-    && ok "0.5 line ($v): keliver-image (no Coil pin), OkHttp and mockwebserver3 5.5.1, coroutines 1.11.0" \
+    && grep -q "^  testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0' //" "$HF" \
+    && grep -q "^  testImplementation 'com.squareup.okhttp3:okhttp-tls:5.5.1' //" "$HF" \
+    && ok "0.5 line ($v): keliver-image (no Coil pin), OkHttp, mockwebserver3 and okhttp-tls 5.5.1, coroutines 1.11.0 (and coroutines-test for its tests)" \
     || bad "0.5 line ($v): $(grep -hE "coil|keliver-image|okhttp|coroutines" "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
 done
 grep -qx "  implementation 'io.coil-kt.coil3:coil-compose-core:3.3.0'" "$H/build.gradle" && grep -qx "  implementation 'io.coil-kt.coil3:coil-network-okhttp:3.3.0'" "$H/build.gradle" \
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.1.0'" "$H/build.gradle" && grep -qx "  testImplementation 'com.squareup.okhttp3:mockwebserver3:5.1.0'" "$H/build.gradle" \
   && grep -qx "  implementation 'io.coil-kt.coil3:coil-network-okhttp:3.3.0'" "$L/build.gradle" && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.1.0'" "$L/build.gradle" \
-  && ! grep -q 'keliver-image' "$H/build.gradle" "$L/build.gradle" \
+  && ! grep -qE 'keliver-image|coroutines-test' "$H/build.gradle" "$L/build.gradle" \
   && ok "0.4 line: Coil 3.3.0 and OkHttp 5.1.0 pinned, no keliver-image (host and library, as before)" \
   || bad "0.4 line: the image dependencies changed: $(grep -hE "coil|keliver-image|okhttp" "$H/build.gradle" "$L/build.gradle" | tr -s ' ' | tr '\n' '|')"
 KELIVER_HOST_AGP_VERSION=8.12.0 bash -c 'cd "$1" && rm -rf host-android && "$2" --bundle-server "$3" --public-key-file "$4"' _ "$DISP/fork-0-5-0" "$SCAFFOLD" "$SERVER" "$KEY" > /dev/null 2>&1; rc=$?

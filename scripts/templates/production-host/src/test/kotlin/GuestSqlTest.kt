@@ -3,10 +3,17 @@ package @@PACKAGE@@
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
-/** What a guest's SQL may not do (GuestSql.kt), and that nothing else is refused. */
+/** What a guest's SQL may not do (GuestSql.kt), that nothing else is refused, and when a statement is ended. */
 class GuestSqlTest {
   private fun assertRefused(what: String, sql: String) {
     val refusal = guestSqlRefusal(sql)
@@ -52,7 +59,7 @@ class GuestSqlTest {
   }
 
   @Test fun pragmasThatReachOutsideAreRefused() {
-    for (name in listOf("temp_store_directory", "data_store_directory", "lock_proxy_file", "soft_heap_limit", "hard_heap_limit")) {
+    for (name in listOf("temp_store_directory", "data_store_directory", "lock_proxy_file", "soft_heap_limit", "hard_heap_limit", "writable_schema")) {
       assertRefused("PRAGMA $name", "PRAGMA $name = 'x'")
       assertRefused("PRAGMA $name", "pragma ${name.uppercase()}('x')")
       assertRefused("PRAGMA $name", "PRAGMA main.$name")
@@ -116,5 +123,94 @@ class GuestSqlTest {
       refused.message,
     )
     checkGuestSql("SELECT 1")
+  }
+
+  @Test fun oneResultHoldsRowsAndCharactersTogetherUpToTheLimit() {
+    // A screen that reads 10,000 rows of ten columns of twenty characters.
+    val screen = ResultSize()
+    repeat(10_000) {
+      screen.addRow()
+      repeat(10) { screen.addValue(20) }
+    }
+    val small = ResultSize(most = 100)
+    small.addRow()
+    small.addValue(68)
+    val refused = assertFailsWith<IllegalArgumentException> { small.addRow() }
+    assertEquals(
+      "HostSqlDriver refused: the result is larger than one call returns (100 characters, all its rows together). Read it in pages, with LIMIT and OFFSET.",
+      refused.message,
+    )
+    assertFailsWith<IllegalArgumentException> { ResultSize().addValue(MAX_RESULT_CHARS.toInt()) }
+    // Empty rows count too.
+    assertFailsWith<IllegalArgumentException> { ResultSize().run { while (true) addRow() } }
+  }
+
+  @Test fun onlyWhatSurelyReadsCountsAsARead() {
+    for (sql in listOf("SELECT 1", " /* */ select 1", "-- x\nVALUES (1)", "PRAGMA user_version", "EXPLAIN DELETE FROM t")) assertTrue(guestSqlReads(sql), sql)
+    for (sql in listOf("INSERT INTO t SELECT 1", "WITH a AS (SELECT 1) DELETE FROM t", "BEGIN", "")) assertFalse(guestSqlReads(sql), sql)
+  }
+
+  /** A statement that ends only when it is interrupted, as SQLite's: an interrupt before it runs is not heard. */
+  private class Endless(private val workMillis: Long = 60_000) {
+    val running = CompletableDeferred<Unit>()
+
+    @Volatile var interrupts = 0
+
+    fun interrupt() {
+      interrupts++
+    }
+
+    fun run(): String {
+      Thread.sleep(20)
+      val before = interrupts
+      running.complete(Unit)
+      val until = System.nanoTime() + workMillis * 1_000_000
+      while (System.nanoTime() < until) {
+        if (interrupts > before) error("interrupted")
+        Thread.sleep(1)
+      }
+      return "done"
+    }
+  }
+
+  private val quick = EndableStatements(readMillis = 1_000, writeMillis = 2_000, writeGraceMillis = 400, lookMillis = 5)
+
+  @Test fun aReadEndsWhenItsCallIsCancelledAndNothingInterruptsTheNextOne() = runBlocking {
+    val read = Endless()
+    val call = CoroutineScope(Dispatchers.Default).launch { quick.run(reads = true, read::interrupt) { read.run() } }
+    read.running.await()
+    call.cancel()
+    withTimeout(5_000) { call.join() }
+    val interrupts = read.interrupts
+    assertTrue(interrupts > 0)
+    assertEquals("done", quick.run(reads = true, read::interrupt) { Endless(workMillis = 50).run() })
+    assertEquals(interrupts, read.interrupts)
+  }
+
+  @Test fun aWriteMayFinishAfterItsCallIsCancelledButNotRunForever() = runBlocking {
+    var saved = ""
+    val short = Endless(workMillis = 50)
+    val saving = CoroutineScope(Dispatchers.Default).launch { quick.run(reads = false, short::interrupt) { saved = short.run() } }
+    short.running.await()
+    saving.cancel()
+    withTimeout(5_000) { saving.join() }
+    assertEquals("done" to 0, saved to short.interrupts)
+
+    val endless = Endless()
+    val stuck = CoroutineScope(Dispatchers.Default).launch { quick.run(reads = false, endless::interrupt) { endless.run() } }
+    endless.running.await()
+    stuck.cancel()
+    withTimeout(5_000) { stuck.join() }
+    assertTrue(endless.interrupts > 0)
+  }
+
+  @Test fun aStatementThatRunsTooLongEndsWithAnErrorThatSaysWhatToDo() = runBlocking {
+    for ((reads, seconds, instead) in listOf(Triple(true, 1, "LIMIT and OFFSET"), Triple(false, 2, "fewer rows"))) {
+      val endless = Endless()
+      val ended = assertFailsWith<IllegalStateException> { quick.run(reads, endless::interrupt) { endless.run() } }
+      assertTrue("more than $seconds seconds" in ended.message!! && instead in ended.message!!, ended.message)
+    }
+    // An error of the statement's own stays as it is.
+    assertEquals("no such table", assertFailsWith<IllegalStateException> { quick.run(reads = true, {}) { error("no such table") } }.message)
   }
 }
