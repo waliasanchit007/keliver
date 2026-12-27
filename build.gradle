@@ -162,6 +162,16 @@ buildscript {
 
 apply plugin: 'org.jetbrains.dokka'
 
+// The Kotlin plugin's JS and wasm test and bundling tools (kotlin-js-store/yarn.lock). Two of mocha's
+// libraries stay on versions with known holes inside the range mocha asks for, so they are lifted past
+// it (scripts/keliver-known-holes.sh). Everything else is fixed inside its range: delete the lock and
+// run `kotlinUpgradeYarnLock` to take newer releases. Drop a line once mocha asks for that version.
+plugins.withType(org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin) {
+  def yarn = extensions.getByType(org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension)
+  yarn.resolution('serialize-javascript', '7.1.3')
+  yarn.resolution('diff', '8.0.3')
+}
+
 afterEvaluate {
   spotless {
     kotlin {
