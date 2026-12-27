@@ -30,6 +30,29 @@ internal const val SHOWN_EARLY_DOWNLOAD = "shown early: the release the lookup n
 internal fun mayShowStoredEarly(policy: KeliverStartPolicy, mode: KeliverStartPolicy, cached: Boolean, crashRollback: Boolean): Boolean =
   cached && !crashRollback && policy != KeliverStartPolicy.NETWORK_FIRST && mode != KeliverStartPolicy.CACHE_FIRST
 
+/**
+ * Whether the stored release ([stored]: its sequence as recorded; null: from before one was) may show before the one the server named
+ * ([named]) has loaded. Only when the named one is newer: a stored release may never have run here (it loaded late, for this start),
+ * and a server that names an older one, or the same sequence built again, may have halted it. Then the start waits for the named
+ * release, as it does with nothing stored, and falls back to the stored one only when that fails.
+ */
+internal fun storedMayShowBefore(stored: Long?, named: Long?): Boolean = named != null && named > (stored ?: 0)
+
+/** What becomes of a release that loaded beside the stored one, after that one showed. */
+internal enum class LateLoad { FAILED, BELOW_FLOOR, SWAP_IN, KEEP }
+
+/**
+ * [loaded]: whether it loaded; [sequence]: the one its manifest signs; [floor]: the rollback floor now, which the running release may
+ * have raised since that manifest was checked; [waits]: whether it is for the next start, no check having asked for it meanwhile.
+ * Below the floor nothing is recorded or swapped in: the next start would refuse it, and have nothing to show.
+ */
+internal fun afterLateLoad(loaded: Boolean, sequence: Long?, floor: Long, waits: Boolean): LateLoad = when {
+  !loaded -> LateLoad.FAILED
+  (sequence ?: 0) < floor -> LateLoad.BELOW_FLOOR
+  waits -> LateLoad.KEEP
+  else -> LateLoad.SWAP_IN
+}
+
 /** What the host does when [showStoredInTime] says so. Main thread. [A]: the lookup's answer; [L]: a load held in an app of its own. */
 internal interface EarlyStart<A : Any, L : Any> {
   /** Whether the stored release is what [answer] names, or the lookup failed (null): it is the one to show. Logs what the lookup said. */
@@ -37,6 +60,9 @@ internal interface EarlyStart<A : Any, L : Any> {
 
   /** Shows the stored release, as confirmed by [answer], or as what is left when the lookup failed (null). */
   fun showStored(answer: A?)
+
+  /** Whether the stored release may show while the one [answer] names still loads (the function of the same name). Logs it when not. */
+  fun storedMayShowBefore(answer: A): Boolean
 
   /** Loads the release [answer] names, held. [outcome] is completed with whether it loaded, and cancelled if the host drops it. */
   fun load(answer: A, outcome: CompletableDeferred<Boolean>): L
@@ -60,7 +86,7 @@ internal interface EarlyStart<A : Any, L : Any> {
 /**
  * One start with a stored release loading in an app of its own ([storedLoaded]: whether it loaded). The answer and the named
  * release have until [afterMillis] from now, and until a screen is on show ([onShow]: nobody waits before that); then the stored
- * release shows, if it loaded. An answer that is there at that very moment wins. Returns when nothing is left to wait for.
+ * release shows, if it loaded and is older than the named one ([storedMayShowBefore]). An answer that is there at that very moment wins. Returns when nothing is left to wait for.
  */
 internal suspend fun <A : Any, L : Any> showStoredInTime(
   host: EarlyStart<A, L>,
@@ -97,10 +123,11 @@ internal suspend fun <A : Any, L : Any> showStoredInTime(
       return@coroutineScope
     }
     val outcome = CompletableDeferred<Boolean>()
+    val storedMayShow = host.storedMayShowBefore(named)
     val load = host.load(named, outcome)
     val inTime = select {
       outcome.onJoin { true }
-      timeUp.onAwait { yield().let { outcome.isCompleted } }
+      if (storedMayShow) timeUp.onAwait { yield().let { outcome.isCompleted } }
     }
     if (inTime) {
       host.showNamed(load)

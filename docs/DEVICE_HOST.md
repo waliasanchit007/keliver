@@ -385,8 +385,10 @@ still loading. The lookup and the download go on, with their own limits (10 s an
 - **The 3 s count from the start**, but nothing shows early while no screen is on show: an app that was left
   before then decides when a screen comes back, and shows the newer release if it has loaded by then.
 - **Not shown early:** a release that crash rollback set aside, or any stored release while a rollback is in
-  force; one that is below the floor; and any stored release under `network-first`, whether the app or the
-  index chose it. That is how a release owner makes hosts wait for the server: `--set-start-policy
+  force; one that is below the floor; one that is not older than the release the lookup named (it may have
+  loaded late and never run here, and the server may have halted it since: the start then waits for the
+  named release, and shows the stored one only when that fails to load); and any stored release under
+  `network-first`, whether the app or the index chose it. That is how a release owner makes hosts wait for the server: `--set-start-policy
   network-first`. A start that is `network-first` only because a newer release was seen before does show the
   stored one after 3 s: it still asks for the newer one first.
 - **The report says which it was:** `loaded` from `cache` with the reason `slow-lookup` (no answer yet) or
@@ -569,7 +571,12 @@ What each start does, whatever the policy, and why none weakens a check:
 - **A kill switch:** the index has none that stops cached code, under any policy. `rollout: 0`
   halts a release for hosts that have not run it; a host that already ran it has it as its floor,
   so its lookup finds nothing newer (or names that same release), and it shows the cached release
-  under `network-first` too. Only a newer sequence replaces it.
+  under `network-first` too. Only a newer sequence replaces it. On the 0.5 line a host can also have
+  downloaded a release without running it (it loaded late, for the next start). An answer that names
+  another release keeps the halted one off the screen, however slow the download; but the host still
+  shows it when it cannot know: the lookup fails or gives no answer within 3 s, or the release the
+  lookup named does not load. Under an index or app that chose `network-first` it shows only after a
+  failure, never because of the 3 s.
 
 Each start logs one `start policy:` line (logcat tag `KeliverHost`; the iOS console) with the
 policy, where it came from (the app's setting or the index's override, and an override the app
@@ -1939,6 +1946,8 @@ Keliver.shared.hideContent = true
 - It lasts as long as a Keliver screen is on show there. Your app's own screens stay yours: an activity you made secure yourself, before the
   Keliver screen was on it, stays secure, and a window without a Keliver screen is never covered.
 - On iOS the cover also shows while a system prompt (Face ID, a permission) or the Control Centre is in front of the app.
+- On Android a dialog, sheet or menu takes the setting when it opens or is next updated. One that is already open when you change the
+  setting keeps the old one until then: set it before the screen opens one.
 - A Keliver screen in a dialog window of your own (Android's `DialogFragment`) needs the flag from you: the host sets it on the activity.
 - `KeliverHost.hideContent` (Android) and `Keliver.shared.hideContent` (iOS) can be changed at any time, on the main thread. For some screens
   only, let the screen say so through a bridge of yours: [the recipe](BRIDGES_HOWTO.md#hide-the-content-of-some-screens-only).
@@ -2103,8 +2112,8 @@ let gone = try await Keliver.shared.wipeGuestData()
   It finishes even when the caller is cancelled. When the app is ended in the middle, the next start deletes the rest first.
 - **`true`** when all of it is gone. **`false`** when a file could not be deleted; the log says so. Call it again. A database that is still there
   is given to no guest: a load deletes it first, or fails.
-- The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The release that ran starts again,
-  from the phone; a newer one that waits for the next start still waits for it.
+- The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The guest starts from the
+  phone: the release that ran, or a newer one that was complete and waited for the next start (this is one).
 - With more than one `KeliverHost` in a process (Android), call it on each, one after the other: they share one database, and each ends
   only its own guest.
 - `session(id)` says who the person is; it deletes only the saved pictures and prefetched responses of others. Call both.

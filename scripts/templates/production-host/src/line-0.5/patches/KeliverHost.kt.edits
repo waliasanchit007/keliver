@@ -307,6 +307,10 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
           stored.show()
         }
 
+        override fun storedMayShowBefore(answer: Lookup): Boolean = storedMayShowBefore(storedSequence, answer.sequence).also { may ->
+          if (!may) Log.i(TAG, "start policy: ${choice.mode.wireName}: the stored release is not older than the one the lookup named: it does not show before that one has loaded, or failed")
+        }
+
         // The named release loads in a new app, as network-first loads it, with the W5 fall-back to the cached bundle; held, because
         // the stored one may show first.
         override fun load(answer: Lookup, outcome: CompletableDeferred<Boolean>): AppLoad {
@@ -373,20 +377,28 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
           if (updateInNewApp !== named) return // given up on (checkForUpdate)
           updateInNewApp = null
           val url = checkNotNull(this.named).manifestUrl
-          when {
-            !loaded -> {
+          val text = http.servedManifest(url)
+          val release = text?.let { loadedRelease(ZiplineManifest.decodeJson(it)) }
+          // The floor as it is now: the release that shows may have raised it since this one's manifest was checked.
+          when (afterLateLoad(loaded, release?.sequence ?: this.named?.sequence, floor(), waits = waitingUpdate === named)) {
+            LateLoad.FAILED -> {
               http.loadDone()
               named.settle() // the update's failure, as checkForUpdate reports one
               named.drop()
             }
-            waitingUpdate !== named -> swapIn(named) // a check asked for it meanwhile (a return to the app)
-            else -> {
+            LateLoad.BELOW_FLOOR -> {
+              http.loadDone()
+              pending = null
+              Log.i(TAG, "start policy: the release $url has loaded, but a newer one has run here since: it is not kept")
+              named.drop()
+            }
+            LateLoad.SWAP_IN -> swapIn(named) // a check asked for it meanwhile (a return to the app)
+            LateLoad.KEEP -> {
               // For the next start: recorded as the last good release (Zipline's cache holds it now), then closed. The floor stays
               // where it is until this release runs, so the next start is network-first, as after any newer release found.
               http.loadDone()
               pending = null
-              http.servedManifest(url)?.let { text ->
-                val release = loadedRelease(ZiplineManifest.decodeJson(text))
+              if (text != null && release != null) {
                 recordLastGood(prefs, cacheName, url, http.servedSha256(url), release)
                 crash.loaded(release.sequence, url, text) // kept to go back to, once it proves healthy
               }
@@ -582,6 +594,7 @@ detail = listOfNotNull("the lookup failed and nothing is cached", lookupStopped)
   /**
    * Whether the activities that show a Keliver screen are kept out of screenshots, screen recordings and the recents list. It starts as
    * [KeliverConfig.hideContent]. On the main thread a change is in force when this returns; from another thread, soon after.
+   * A dialog, sheet or menu that is already open takes it only when it is next updated: set it before the screen opens one.
    */
   @Volatile
   var hideContent: Boolean = config.hideContent
@@ -922,7 +935,8 @@ import kotlinx.coroutines.sync.withLock
   /**
    * For a sign-out: ends the guest that runs, deletes everything guests stored on this phone (their database and key-value storage,
    * the saved first pictures, the images they loaded, prefetched responses, what screens kept in memory or saved with the activity),
-   * then starts the guest again on its first screen, from the release that ran. The bundle on this phone, the rollback floor and crash
+   * then starts the guest again on its first screen, from the release that ran (or a newer one that was complete on this phone and
+   * waited for the next start). The bundle on this phone, the rollback floor and crash
    * rollback's record stay. No request, database statement or bridge call of the old guest reaches the new one, or the server after
    * this began.
    *
@@ -1047,7 +1061,7 @@ import kotlinx.coroutines.sync.withLock
 @@@FIND
     val thisSession = Session(
 @@@WITH
-    // wipeGuestData(): the release that ran, from Zipline's cache; one that had not loaded yet, as this load asked for it.
+    // wipeGuestData(): the release that ran, or the complete one that waited, from Zipline's cache; one that had not loaded yet, as this load asked for it.
     val restart = { ran: Boolean ->
       val url = if (ran) ranUrl else flow.value
       if (ran) ziplineHttp.pin(url, null) // held to what it was held to; an update's URL may have been pinned since

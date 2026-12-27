@@ -24,7 +24,10 @@ internal class ContentHiding<W : Any>(
 
   private val windows = LinkedHashMap<W, Shown>()
 
-  /** Takes effect at once in every window that shows a screen. */
+  /**
+   * Takes effect at once in every activity's window that shows a screen. A Compose dialog, sheet or menu that is already open takes
+   * the change only when it is next updated: Compose copies the flag to it when it opens or updates.
+   */
   var hide: Boolean = hide
     set(value) {
       field = value

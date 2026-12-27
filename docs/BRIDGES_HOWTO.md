@@ -299,7 +299,9 @@ KeliverBridgeBinding(name: ScreenPrivacyBridge.shared.NAME,
 
 Both run on the main thread (`it.main`, `scope.main`), where the setting is in force at once. If the guest starts
 again while a private screen is open (an update, `wipeGuestData()`), the content stays hidden until the next
-private screen is left: too much is hidden, never too little.
+private screen is left: too much is hidden, never too little. One thing to keep out of it: do not mark a private
+screen with `cachedFrame`. In a host with `cachedFrames` on (it ships off) its saved picture is drawn before the guest runs,
+so before the guest can hide it.
 
 ## Wire the module: one line
 

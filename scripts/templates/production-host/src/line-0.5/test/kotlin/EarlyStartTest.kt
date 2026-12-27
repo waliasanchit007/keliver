@@ -21,12 +21,18 @@ class EarlyStartTest {
     val said = mutableListOf<String>()
     var dropAt: Long? = null
 
+    /** The stored release's sequence, and the others': the server names a newer one unless a test says otherwise. */
+    var storedSequence = 1L
+    var sequences = mapOf("new" to 2L)
+    var floor = 1L
+
     private fun say(what: String) {
       said += "${scope.currentTime} $what"
     }
 
     override fun storedIsRight(answer: String?) = answer == null || answer == "stored"
     override fun showStored(answer: String?) = say("stored: ${answer ?: "lookup failed"}")
+    override fun storedMayShowBefore(answer: String) = storedMayShowBefore(storedSequence, sequences[answer])
     override fun load(answer: String, outcome: CompletableDeferred<Boolean>): String {
       say("load $answer")
       loads?.let { (after, loaded) ->
@@ -44,10 +50,64 @@ class EarlyStartTest {
       return answer
     }
     override fun showNamed(named: String) = say("named: $named")
-    override fun showStoredEarly(waiting: String?) = say("early, waiting for ${waiting ?: "the lookup"}")
+    override fun showStoredEarly(waiting: String?) {
+      floor = maxOf(floor, storedSequence) // it runs now
+      say("early, waiting for ${waiting ?: "the lookup"}")
+    }
     override fun loadsLate(answer: String?): Boolean = (answer != null && answer != "stored").also { say("late: $answer") }
     override fun lateLoadStarted(late: String) = say("late load: $late")
-    override fun updateLoaded(named: String, loaded: Boolean) = say("update $named ${if (loaded) "loaded" else "failed"}")
+    override fun updateLoaded(named: String, loaded: Boolean) {
+      val what = afterLateLoad(loaded, sequences[named], floor, waits = true)
+      say("update $named " + if (what == LateLoad.KEEP) "loaded" else if (what == LateLoad.FAILED) "failed" else "$what")
+    }
+  }
+
+  /**
+   * A start whose stored release, of sequence [stored], loaded late once and never ran here (the floor is still 1), and whose server
+   * names "other", of sequence [named], after 200 ms; that one takes 20 s to load, or to fail.
+   */
+  private fun afterALateLoad(stored: Long, named: Long?, loaded: Boolean = true): Host {
+    lateinit var host: Host
+    runTest {
+      host = Host(this, 20_000L to loaded)
+      host.storedSequence = stored
+      host.sequences = if (named == null) emptyMap() else mapOf("other" to named)
+      showStoredInTime(host, SHOW_STORED_AFTER_MILLIS, CompletableDeferred(true), MutableStateFlow(true)) {
+        delay(200)
+        "other"
+      }
+    }
+    return host
+  }
+
+  @Test fun aReleaseTheServerHaltedBeforeItRanHereIsNotShownEarly() {
+    val waited = listOf("200 load other", "20200 named: other")
+    // Sequence 2 loaded late and was never shown; the server halted it, and names 1 again.
+    val host = afterALateLoad(stored = 2, named = 1)
+    assertEquals(waited, host.said)
+    assertEquals(1L, host.floor)
+    // The same sequence built again, and a server that gives no sequence: nothing says that the stored one may run.
+    assertEquals(waited, afterALateLoad(stored = 2, named = 2).said)
+    assertEquals(waited, afterALateLoad(stored = 2, named = null).said)
+    // One that does not load is the host's to fall back from, as with a fast answer.
+    assertEquals(waited, afterALateLoad(stored = 2, named = 1, loaded = false).said)
+    // A newer one than the stored one: the stored one shows, as ever.
+    assertEquals(
+      listOf("200 load other", "3000 early, waiting for other", "20200 update other loaded"),
+      afterALateLoad(stored = 2, named = 3).said,
+    )
+  }
+
+  @Test fun nothingBelowTheFloorIsRecordedOrSwappedIn() {
+    // The running release raised the floor to 2 after the manifest of 1 was checked.
+    assertEquals(LateLoad.BELOW_FLOOR, afterLateLoad(loaded = true, sequence = 1, floor = 2, waits = true))
+    assertEquals(LateLoad.BELOW_FLOOR, afterLateLoad(loaded = true, sequence = 1, floor = 2, waits = false))
+    assertEquals(LateLoad.BELOW_FLOOR, afterLateLoad(loaded = true, sequence = null, floor = 2, waits = true))
+    assertEquals(LateLoad.KEEP, afterLateLoad(loaded = true, sequence = 2, floor = 2, waits = true))
+    assertEquals(LateLoad.SWAP_IN, afterLateLoad(loaded = true, sequence = 3, floor = 2, waits = false))
+    assertEquals(LateLoad.FAILED, afterLateLoad(loaded = false, sequence = 3, floor = 2, waits = false))
+    // An app whose releases have no sequence has no floor.
+    assertEquals(LateLoad.KEEP, afterLateLoad(loaded = true, sequence = null, floor = 0, waits = true))
   }
 
   /** A start whose lookup answers [answer] after [answerAfter]; the stored release loads after [storedAfter], or fails. */
