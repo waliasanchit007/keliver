@@ -23,23 +23,27 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.WireMismatches
 
 /*
- * Compose throws while it lays out on a size it cannot hold, where nothing can catch it, so the host's decoders limit every length and
- * text size a guest sends to what no screen reaches. `Unspecified` (NaN) and `Infinity` mean something in Compose and stay.
+ * Compose throws while it lays out on a size it cannot hold, where nothing can catch it, so the host's decoders limit the lengths and
+ * text sizes a guest sends to what no screen reaches. `Unspecified` (NaN) means something in Compose and stays; so does `Infinity` in
+ * the size modifiers, which core's `toComposeSize` keeps. The lengths of a per-frame form (`PerFrame.kt`) only place and draw, where
+ * Compose takes any number: they are not limited. A text size in `em` multiplies the one around it, so spans within spans can still
+ * reach a size no layout holds, each of them being within the limit.
  */
 
 /** About forty screens. `Constraints` holds 262,142 pixels of one axis, which this is not over at any density up to 5. */
 private const val MAX_LENGTH = 50_000f
 
-/** Several screens tall, for one line. */
-private const val MAX_SP = 5_000f
+/** A screen tall, for one line. */
+private const val MAX_SP = 1_000f
 
 /** Times the size of the text around. */
-private const val MAX_EM = 100f
+private const val MAX_EM = 10f
 
 @KeliverGeneratedApi
 public fun limitedLength(length: Dp): Dp {
-  val kept = kept(length.value, MAX_LENGTH)
-  if (kept == length.value || length.value.isNaN()) return length
+  if (length.value.isNaN()) return length
+  val kept = length.value.coerceIn(-MAX_LENGTH, MAX_LENGTH)
+  if (kept == length.value) return length
   WireMismatches.report("a length of more than ${MAX_LENGTH.toInt()} dp is limited to that")
   return Dp(kept)
 }
@@ -49,9 +53,7 @@ public fun limitedLength(length: Dp): Dp {
 public fun limitedTextUnit(value: Float, isSp: Boolean): TextUnit {
   if (!value.isFinite()) return TextUnit.Unspecified
   val most = if (isSp) MAX_SP else MAX_EM
-  val kept = kept(value, most)
+  val kept = value.coerceIn(-most, most)
   if (kept != value) WireMismatches.report("a text size of more than ${most.toInt()} ${if (isSp) "sp" else "em"} is limited to that")
   return if (isSp) kept.sp else kept.em
 }
-
-private fun kept(value: Float, most: Float): Float = if (value.isFinite()) value.coerceIn(-most, most) else value

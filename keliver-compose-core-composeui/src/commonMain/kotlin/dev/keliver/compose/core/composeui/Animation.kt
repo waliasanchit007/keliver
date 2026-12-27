@@ -350,8 +350,10 @@ internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
-  // The target was limited where it was decoded; a spec (its easing, a keyframe) can take the value past it.
-  return limitedLength(animatedDpState(ref, this, last.label).value)
+  // The target was limited where it was decoded; a spec (its easing, a keyframe) can take the value past it. Only a size's target is
+  // ever `Infinity` (toComposeSize), and there it stays.
+  val now = animatedDpState(ref, this, last.label).value
+  return if (value.isInfinite() && now.value.isInfinite()) now else limitedLength(now)
 }
 
 /** As [animatedFloatState], for a `Dp`. */

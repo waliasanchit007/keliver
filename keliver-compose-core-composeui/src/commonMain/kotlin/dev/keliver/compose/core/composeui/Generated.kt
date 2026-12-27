@@ -28,7 +28,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.captionBarPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -160,6 +159,7 @@ import dev.keliver.compose.core.composeui.asBaselineDistance
 import dev.keliver.compose.core.composeui.asLineHeight
 import dev.keliver.compose.core.composeui.harmlessModifier
 import dev.keliver.compose.core.composeui.keptWithin
+import dev.keliver.compose.core.composeui.limitedAspectRatio
 import dev.keliver.compose.core.composeui.limitedDefaultMinSize
 import dev.keliver.compose.core.composeui.limitedHeight
 import dev.keliver.compose.core.composeui.limitedHeightIn
@@ -174,6 +174,7 @@ import dev.keliver.compose.core.composeui.limitedSizeIn
 import dev.keliver.compose.core.composeui.limitedWidth
 import dev.keliver.compose.core.composeui.limitedWidthIn
 import dev.keliver.compose.core.composeui.tabIndexWithin
+import dev.keliver.compose.core.composeui.toComposeSize
 import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDraggable
@@ -7317,22 +7318,22 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenWrapContentSize1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentSize") { m.wrapContentSize(align = align, unbounded = unbounded) } }
         is GenWrapContentWidth1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentWidth") { m.wrapContentWidth(align = align, unbounded = unbounded) } }
         is GenWrapContentHeight1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentHeight") { m.wrapContentHeight(align = align, unbounded = unbounded) } }
-        is GenRequiredSize1 -> run { val size = e.size.toCompose(); harmlessModifier(m, "requiredSize") { m.limitedRequiredSize(size = size) } }
-        is GenRequiredSize2 -> run { val width = e.width.toCompose(); val height = e.height.toCompose(); harmlessModifier(m, "requiredSize") { m.limitedRequiredSize(width = width, height = height) } }
-        is GenRequiredWidth1 -> run { val width = e.width.toCompose(); harmlessModifier(m, "requiredWidth") { m.limitedRequiredWidth(width = width) } }
-        is GenRequiredHeight1 -> run { val height = e.height.toCompose(); harmlessModifier(m, "requiredHeight") { m.limitedRequiredHeight(height = height) } }
+        is GenRequiredSize1 -> run { val size = e.size.toComposeSize(); harmlessModifier(m, "requiredSize") { m.limitedRequiredSize(size = size) } }
+        is GenRequiredSize2 -> run { val width = e.width.toComposeSize(); val height = e.height.toComposeSize(); harmlessModifier(m, "requiredSize") { m.limitedRequiredSize(width = width, height = height) } }
+        is GenRequiredWidth1 -> run { val width = e.width.toComposeSize(); harmlessModifier(m, "requiredWidth") { m.limitedRequiredWidth(width = width) } }
+        is GenRequiredHeight1 -> run { val height = e.height.toComposeSize(); harmlessModifier(m, "requiredHeight") { m.limitedRequiredHeight(height = height) } }
         is GenRequiredWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "requiredWidth") { m.requiredWidth(intrinsicSize = intrinsicSize) } }
         is GenRequiredHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "requiredHeight") { m.requiredHeight(intrinsicSize = intrinsicSize) } }
-        is GenRequiredSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); harmlessModifier(m, "requiredSizeIn") { m.limitedRequiredSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
-        is GenRequiredWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "requiredWidthIn") { m.limitedRequiredWidthIn(min = min, max = max) } }
-        is GenRequiredHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "requiredHeightIn") { m.limitedRequiredHeightIn(min = min, max = max) } }
-        is GenSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); harmlessModifier(m, "sizeIn") { m.limitedSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
-        is GenWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "widthIn") { m.limitedWidthIn(min = min, max = max) } }
-        is GenHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "heightIn") { m.limitedHeightIn(min = min, max = max) } }
+        is GenRequiredSizeIn1 -> run { val minWidth = e.minWidth.toComposeSize(); val minHeight = e.minHeight.toComposeSize(); val maxWidth = e.maxWidth.toComposeSize(); val maxHeight = e.maxHeight.toComposeSize(); harmlessModifier(m, "requiredSizeIn") { m.limitedRequiredSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
+        is GenRequiredWidthIn1 -> run { val min = e.min.toComposeSize(); val max = e.max.toComposeSize(); harmlessModifier(m, "requiredWidthIn") { m.limitedRequiredWidthIn(min = min, max = max) } }
+        is GenRequiredHeightIn1 -> run { val min = e.min.toComposeSize(); val max = e.max.toComposeSize(); harmlessModifier(m, "requiredHeightIn") { m.limitedRequiredHeightIn(min = min, max = max) } }
+        is GenSizeIn1 -> run { val minWidth = e.minWidth.toComposeSize(); val minHeight = e.minHeight.toComposeSize(); val maxWidth = e.maxWidth.toComposeSize(); val maxHeight = e.maxHeight.toComposeSize(); harmlessModifier(m, "sizeIn") { m.limitedSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
+        is GenWidthIn1 -> run { val min = e.min.toComposeSize(); val max = e.max.toComposeSize(); harmlessModifier(m, "widthIn") { m.limitedWidthIn(min = min, max = max) } }
+        is GenHeightIn1 -> run { val min = e.min.toComposeSize(); val max = e.max.toComposeSize(); harmlessModifier(m, "heightIn") { m.limitedHeightIn(min = min, max = max) } }
         is GenDefaultMinSize1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); harmlessModifier(m, "defaultMinSize") { m.limitedDefaultMinSize(minWidth = minWidth, minHeight = minHeight) } }
         is GenWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "width") { m.width(intrinsicSize = intrinsicSize) } }
         is GenHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "height") { m.height(intrinsicSize = intrinsicSize) } }
-        is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; harmlessModifier(m, "aspectRatio") { m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) } }
+        is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; harmlessModifier(m, "aspectRatio") { m.limitedAspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) } }
         is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; harmlessModifier(m, "selectable") { m.selectable(selected = selected, enabled = enabled, role = role, interactionSource = interaction, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
         is GenSelectableGroup1 -> harmlessModifier(m, "selectableGroup") { m.selectableGroup() }
         is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; harmlessModifier(m, "toggleable") { m.toggleable(value = value, enabled = enabled, role = role, interactionSource = interaction, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) } }
@@ -7345,10 +7346,10 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); harmlessModifier(m, "padding") { m.padding(horizontal = horizontal, vertical = vertical) } }
         is GenPadding3 -> run { val start = e.start.toCompose(); val top = e.top.toCompose(); val end = e.end.toCompose(); val bottom = e.bottom.toCompose(); harmlessModifier(m, "padding") { m.padding(start = start, top = top, end = end, bottom = bottom) } }
         is GenPadding4 -> run { val paddingValues = e.paddingValues.toCompose(); harmlessModifier(m, "padding") { m.padding(paddingValues = paddingValues) } }
-        is GenSize1 -> run { val size = e.size.toCompose().animated(pending, "size"); harmlessModifier(m, "size") { m.limitedSize(size = size) } }
-        is GenSize2 -> run { val width = e.width.toCompose().animated(pending, "width"); val height = e.height.toCompose().animated(pending, "height"); harmlessModifier(m, "size") { m.limitedSize(width = width, height = height) } }
-        is GenWidth1 -> run { val width = e.width.toCompose().animated(pending, "width"); harmlessModifier(m, "width") { m.limitedWidth(width = width) } }
-        is GenHeight1 -> run { val height = e.height.toCompose().animated(pending, "height"); harmlessModifier(m, "height") { m.limitedHeight(height = height) } }
+        is GenSize1 -> run { val size = e.size.toComposeSize().animated(pending, "size"); harmlessModifier(m, "size") { m.limitedSize(size = size) } }
+        is GenSize2 -> run { val width = e.width.toComposeSize().animated(pending, "width"); val height = e.height.toComposeSize().animated(pending, "height"); harmlessModifier(m, "size") { m.limitedSize(width = width, height = height) } }
+        is GenWidth1 -> run { val width = e.width.toComposeSize().animated(pending, "width"); harmlessModifier(m, "width") { m.limitedWidth(width = width) } }
+        is GenHeight1 -> run { val height = e.height.toComposeSize().animated(pending, "height"); harmlessModifier(m, "height") { m.limitedHeight(height = height) } }
         is GenFillMaxWidth1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxWidth") { m.fillMaxWidth(fraction = fraction) } }
         is GenFillMaxHeight1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxHeight") { m.fillMaxHeight(fraction = fraction) } }
         is GenFillMaxSize1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxSize") { m.fillMaxSize(fraction = fraction) } }
@@ -7401,9 +7402,9 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenWaterfallPadding1 -> harmlessModifier(m, "waterfallPadding") { m.waterfallPadding() }
         is GenSystemGesturesPadding1 -> harmlessModifier(m, "systemGesturesPadding") { m.systemGesturesPadding() }
         is GenMandatorySystemGesturesPadding1 -> harmlessModifier(m, "mandatorySystemGesturesPadding") { m.mandatorySystemGesturesPadding() }
-        is GenPaddingFromBaseline1 -> run { val top = e.top.toCompose().asBaselineDistance(); val bottom = e.bottom.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
+        is GenPaddingFromBaseline1 -> run { val top = e.top.toCompose(); val bottom = e.bottom.toCompose(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
         is GenPaddingFromBaseline2 -> run { val top = e.top.toCompose().asBaselineDistance(); val bottom = e.bottom.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
-        is GenPaddingFrom1 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose().asBaselineDistance(); val after = e.after.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
+        is GenPaddingFrom1 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose(); val after = e.after.toCompose(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
         is GenPaddingFrom2 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose().asBaselineDistance(); val after = e.after.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
         is GenLazyItemScopeFillParentMaxSize1 -> run {
           val scope = nearestScope(null, androidx.compose.foundation.lazy.LazyItemScope::class) as? androidx.compose.foundation.lazy.LazyItemScope

@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.isSatisfiedBy
+import androidx.compose.ui.util.fastRoundToInt
 import dev.keliver.RedwoodCodegenApi
 
 /*
@@ -149,3 +153,43 @@ public fun Modifier.limitedRequiredSizeIn(minWidth: Dp, minHeight: Dp, maxWidth:
   } else {
     requiredSizeIn(minWidth, minHeight, maxWidth, maxHeight)
   }
+
+/** Of a size [limitedAspectRatio] had to limit, the longer side: two sides of it fit in one measurement. */
+private const val LONGEST_BY_RATIO = 32_000
+
+/**
+ * Compose's `aspectRatio`, which measures its content at exactly the size the ratio makes of one side, however long the other becomes.
+ * Where that size fits, nothing changes. Where it does not, the content gets a smaller one of the same ratio.
+ */
+@RedwoodCodegenApi
+public fun Modifier.limitedAspectRatio(ratio: Float, matchHeightConstraintsFirst: Boolean): Modifier = layout { measurable, given ->
+  val asked = given.sizeOfRatio(ratio, matchHeightConstraintsFirst)
+  val placeable = measurable.measure(
+    if (asked.width <= roomBeside(0) && asked.height <= roomBeside(asked.width)) {
+      given
+    } else {
+      reportMismatchOnce("an aspectRatio that makes a side too long for a layout to hold; the size is limited, the ratio kept")
+      if (ratio < 1f) {
+        Constraints(maxWidth = (LONGEST_BY_RATIO * ratio).toInt().coerceAtMost(asked.width), maxHeight = MOST_OF_BOTH)
+      } else {
+        Constraints(maxWidth = MOST_OF_BOTH, maxHeight = (LONGEST_BY_RATIO / ratio).toInt().coerceAtMost(asked.height))
+      }
+    },
+  )
+  layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}.aspectRatio(ratio, matchHeightConstraintsFirst)
+
+/** The most pixels both axes of one measurement can have. */
+private const val MOST_OF_BOTH = 0x7FFE
+
+/** The size Compose's `aspectRatio` finds, by its own steps: the first of the four sides that makes a size within [this], else the first at all. */
+private fun Constraints.sizeOfRatio(ratio: Float, matchHeightConstraintsFirst: Boolean): IntSize {
+  fun ofWidth(width: Int) = IntSize(width, (width / ratio).fastRoundToInt()).takeIf { width != Constraints.Infinity && it.height > 0 }
+  fun ofHeight(height: Int) = IntSize((height * ratio).fastRoundToInt(), height).takeIf { height != Constraints.Infinity && it.width > 0 }
+  val sizes = if (matchHeightConstraintsFirst) {
+    listOf(ofHeight(maxHeight), ofWidth(maxWidth), ofHeight(minHeight), ofWidth(minWidth))
+  } else {
+    listOf(ofWidth(maxWidth), ofHeight(maxHeight), ofWidth(minWidth), ofHeight(minHeight))
+  }
+  return sizes.firstOrNull { it != null && isSatisfiedBy(it) } ?: sizes.firstOrNull { it != null } ?: IntSize.Zero
+}

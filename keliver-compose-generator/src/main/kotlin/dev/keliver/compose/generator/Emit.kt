@@ -1835,11 +1835,10 @@ class Emitter(
 
   /**
    * `paddingFrom` and `paddingFromBaseline` (§52) read their distances while the host lays out, where [modifierCall]'s
-   * `harmlessModifier` cannot catch what Compose refuses: an `em`, and a size no layout can have. The suffix keeps both out.
+   * `harmlessModifier` cannot catch what Compose refuses: an `em`. The suffix keeps it out.
    */
   private fun baselineRange(d: DeclInfo, t: TypeRef, imports: MutableSet<String>): String {
-    val distance = t.fq == "androidx.compose.ui.unit.Dp" || t.fq == "androidx.compose.ui.unit.TextUnit"
-    if (!distance || d.pkg != "androidx.compose.foundation.layout" || !d.name.startsWith("paddingFrom")) return ""
+    if (t.fq != "androidx.compose.ui.unit.TextUnit" || d.pkg != "androidx.compose.foundation.layout" || !d.name.startsWith("paddingFrom")) return ""
     imports += "dev.keliver.compose.core.composeui.asBaselineDistance"
     return ".asBaselineDistance()"
   }
@@ -2107,7 +2106,15 @@ class Emitter(
           args += "$n"
         }
         ParamKind.VALUE -> {
-          val conv = if (TypeMap.isPrimitive(t)) "" else "." + hostConversion(t)
+          val conv = when {
+            TypeMap.isPrimitive(t) -> ""
+            // `Infinity` means "no limit" to these, and nothing to any other modifier (Compose throws on it in `defaultMinSize` too).
+            config.group != "gatea" && isSizeInDp(d) && d.name != "defaultMinSize" -> {
+              imports += "dev.keliver.compose.core.composeui.toComposeSize"
+              ".toComposeSize()"
+            }
+            else -> "." + hostConversion(t)
+          }
           // The guest's animated reference (`animate*AsState`) runs here, as the real one (Gate B-e).
           val anim = if (c in animated) ".animated(pending, \"$n\")" else ""
           if (t.fq in TypeMap.callRecord) {
@@ -2170,8 +2177,9 @@ class Emitter(
     }
     // A number a factory refuses (a negative padding, a zero weight) leaves that one modifier off: a released host never throws.
     // The Gate A prototype's group has a host of its own, without core's helper.
-    // A size modifier is the host's own form of it, which keeps two very large axes within what a layout can hold (LimitedSizes.kt).
-    val limited = config.group != "gatea" && d.kind == DeclKind.MODIFIER && isSizeInDp(d)
+    // A size modifier and `aspectRatio` are the host's own forms of them, which keep a size within what a layout can hold (LimitedSizes.kt).
+    val limited = config.group != "gatea" && d.kind == DeclKind.MODIFIER &&
+      (isSizeInDp(d) || (d.pkg == "androidx.compose.foundation.layout" && d.name == "aspectRatio"))
     val name = if (limited) "limited" + d.name.replaceFirstChar { it.uppercase() } else d.name
     if (limited) imports += "dev.keliver.compose.core.composeui.$name"
     val plain = "$receiver.$name(${args.joinToString(", ")})"

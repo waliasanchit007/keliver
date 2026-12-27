@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupProperties
 import dev.keliver.RedwoodCodegenApi
@@ -127,6 +126,10 @@ import dev.keliver.widget.Widget
 @RedwoodCodegenApi
 public fun K_Dp.toCompose(): Dp = limitedLength(Dp(value))
 
+/** For Compose's size modifiers, where `Infinity` means "no limit"; anywhere else it is a length no layout can hold. */
+@RedwoodCodegenApi
+public fun K_Dp.toComposeSize(): Dp = if (value.isInfinite()) Dp(value) else toCompose()
+
 @RedwoodCodegenApi
 public fun K_TextUnit.toCompose(): TextUnit = when (type) {
   K_TextUnitType.Sp -> limitedTextUnit(value, isSp = true)
@@ -169,26 +172,16 @@ private fun Widget<*>.drawsOneTab(): Boolean = this is ComposeUiGenTab1 || this 
 @RedwoodCodegenApi
 public fun TextUnit.asLineHeight(): TextUnit = if (this != TextUnit.Unspecified && value < 0f) TextUnit.Unspecified else this
 
-/** Further than any screen reaches; Compose throws while it lays out on a size it cannot represent (inside a scroll nothing else limits it). */
-private const val MAX_BASELINE_DISTANCE = 100_000f
-
-/** A distance of `paddingFrom`/`paddingFromBaseline` a layout can hold. `Unspecified` (NaN) stays, and Compose refuses a negative one itself. */
-@RedwoodCodegenApi
-public fun Dp.asBaselineDistance(): Dp = if (value > MAX_BASELINE_DISTANCE) Dp(MAX_BASELINE_DISTANCE) else this
-
 /**
- * The same in text units, and in both directions: Compose refuses no negative one, and a huge negative one overflows into a huge
- * padding. Compose throws while it lays out on an `em`, which has no size outside a text: left out, and reported once.
+ * A distance of `paddingFrom`/`paddingFromBaseline` in text units. Compose throws while it lays out on an `em`, which has no size
+ * outside a text: left out, and reported once. [toCompose] has limited the others.
  */
 @RedwoodCodegenApi
-public fun TextUnit.asBaselineDistance(): TextUnit = when {
-  isEm -> {
-    reportMismatchOnce("paddingFrom: a distance in em has no size outside a text; use sp or dp. Left out")
-    TextUnit.Unspecified
-  }
-  isSp && value > MAX_BASELINE_DISTANCE -> MAX_BASELINE_DISTANCE.sp
-  isSp && value < -MAX_BASELINE_DISTANCE -> (-MAX_BASELINE_DISTANCE).sp
-  else -> this
+public fun TextUnit.asBaselineDistance(): TextUnit = if (isEm) {
+  reportMismatchOnce("paddingFrom: a distance in em has no size outside a text; use sp or dp. Left out")
+  TextUnit.Unspecified
+} else {
+  this
 }
 
 @Composable

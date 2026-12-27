@@ -61,7 +61,7 @@ private fun ripple(wire: String): Ripple? = try {
   val args = call["args"]?.jsonObject ?: JsonObject(emptyMap())
   Ripple(
     bounded = args["bounded"]?.jsonPrimitive?.boolean ?: true,
-    radius = args["radius"]?.let { Dp(DpCodec.fromJson(it).value) } ?: Dp.Unspecified,
+    radius = args["radius"]?.let { DpCodec.fromJson(it).toCompose() } ?: Dp.Unspecified,
     color = args["color"]?.let { ColorCodec.fromJson(it) },
   )
 } catch (e: IllegalArgumentException) {
