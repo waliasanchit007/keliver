@@ -52,7 +52,7 @@ class GuestSqlTest {
   }
 
   @Test fun pragmasThatReachOutsideAreRefused() {
-    for (name in listOf("temp_store_directory", "data_store_directory", "lock_proxy_file", "soft_heap_limit", "hard_heap_limit")) {
+    for (name in listOf("temp_store_directory", "data_store_directory", "lock_proxy_file", "soft_heap_limit", "hard_heap_limit", "writable_schema")) {
       assertRefused("PRAGMA $name", "PRAGMA $name = 'x'")
       assertRefused("PRAGMA $name", "pragma ${name.uppercase()}('x')")
       assertRefused("PRAGMA $name", "PRAGMA main.$name")

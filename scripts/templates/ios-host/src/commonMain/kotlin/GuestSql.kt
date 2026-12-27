@@ -11,7 +11,8 @@ internal fun checkGuestSql(sql: String) {
 
 /**
  * Why [sql] is refused, or null when it may run: ATTACH and DETACH (another database file), VACUUM (it writes
- * the database to another file, and VACUUM INTO leaves one there), and the pragmas in [OUTSIDE_PRAGMAS].
+ * the database to another file, and VACUUM INTO leaves one there), the pragmas in [OUTSIDE_PRAGMAS], and
+ * PRAGMA writable_schema (it opens SQLite's own schema table to INSERT, UPDATE and DELETE).
  *
  * Only the statement's own first word decides, found as SQLite finds it, so a table or a text with one of
  * these names is not refused. The hosts run the first statement of a text and nothing after it. EXPLAIN is
@@ -37,7 +38,11 @@ internal fun guestSqlRefusal(sql: String): String? {
     "pragma" -> {
       var name = text.name()
       if (text.dot()) name = text.name()
-      if (name in OUTSIDE_PRAGMAS) "PRAGMA $name is refused: it reaches past the guest's own database. Leave it out." else null
+      when (name) {
+        in OUTSIDE_PRAGMAS -> "PRAGMA $name is refused: it reaches past the guest's own database. Leave it out."
+        "writable_schema" -> "PRAGMA writable_schema is refused: SQLite keeps its schema table itself. Change tables with CREATE, ALTER and DROP."
+        else -> null
+      }
     }
     else -> null
   }

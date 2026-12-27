@@ -168,7 +168,7 @@ class IosSqlHostTest {
     val copy = "$other-copy"
     val host = IosSqlHost(directory = support, backUp = false)
     host.write("kept")
-    for (text in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "/**/ \u000BATTACH '$other' AS other", "PRAGMA \u000Bsoft_heap_limit=0", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
+    for (text in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "/**/ \u000BATTACH '$other' AS other", "PRAGMA \u000Bsoft_heap_limit=0", "PRAGMA writable_schema=ON", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
       val refused = assertFailsWith<IllegalArgumentException>(text) { runBlocking { host.execute(text, emptyList()) } }
       assertTrue(refused.message!!.startsWith("HostSqlDriver refused: "), refused.message)
     }

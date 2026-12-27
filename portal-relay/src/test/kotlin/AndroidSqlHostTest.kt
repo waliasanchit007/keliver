@@ -50,7 +50,7 @@ class AndroidSqlHostTest {
 
   @Test fun theAppsOtherDatabasesAreNotOpened(): Unit = runBlocking {
     val copy = File(root, "copy.db")
-    for (sql in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "/**/ \u000BATTACH '$other' AS other", "PRAGMA \u000Bsoft_heap_limit=0", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
+    for (sql in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "/**/ \u000BATTACH '$other' AS other", "PRAGMA \u000Bsoft_heap_limit=0", "PRAGMA writable_schema=ON", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {
       val refused = assertFailsWith<IllegalArgumentException>(sql) { host.execute(sql, emptyList()) }
       assertTrue(refused.message!!.startsWith("HostSqlDriver refused: "), refused.message)
     }
