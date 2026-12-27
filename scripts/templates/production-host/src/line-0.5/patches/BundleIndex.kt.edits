@@ -26,6 +26,17 @@ internal const val SHOW_STORED_AFTER_MILLIS = 3_000L
     outcome == "refused" -> "config"
 @@@END
 
+The app's own settings for the bundle server's connection (KeliverBundleHttp.kt) stopped the request. After a screen's failure, whose text
+is the guest's.
+
+@@@FIND
+    outcome == "screen-failed" -> "exception"
+@@@WITH
+    outcome == "screen-failed" -> "exception"
+    PIN_REFUSED in detail -> "pin-mismatch"
+    BUNDLE_HEADERS_REFUSED in detail -> "config"
+@@@END
+
 @@@FIND
 internal val HOST_SERVICE_NAMES = setOf("HostSqlDriver", "HostHttp")
 @@@WITH

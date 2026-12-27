@@ -1026,6 +1026,14 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'mayShowStoredEarly(' "$KH" && grep -q 'if (gateDatabase) GatedHostSqlDriver(sqlHost, fence.calls) else sqlHost' "$KH" \
     && ok "early start: an app on $v shows its stored release after 3 s, with the tests of it, and a release that has not shown reaches no database; the 0.4 line has neither" \
     || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt, their use or their tests, for an app on $v"
+  # The app's stricter connection to the bundle server: everything from it goes over that one client, a guest's own requests do not.
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/BundleHttpRules.kt" | cmp -s - "${KF%/*}/BundleHttpRules.kt" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/android/KeliverBundleHttp.kt" | cmp -s - "${KF%/*}/KeliverBundleHttp.kt" \
+    && [ -f "$KT/BundleHttpTest.kt" ] && grep -q '^    val okhttp = bundleClient(server)$' "$KH" \
+    && grep -q 'if (config.bundleHttp == null) okhttp else OkHttpClient(), apiBase' "$KH" \
+    && [ ! -e "$H/src/main/kotlin/com/example/demo/host/KeliverBundleHttp.kt" ] && [ ! -e "$H/src/main/kotlin/com/example/demo/host/BundleHttpRules.kt" ] \
+    && ok "bundle server: an app on $v can pin its keys, show a certificate and add headers (KeliverConfig.bundleHttp); the 0.4 line has no such setting" \
+    || bad "bundle server: KeliverBundleHttp.kt, BundleHttpRules.kt, their use or their test, for an app on $v"
   # HostHttp level 3: how far a request is, for a guest that asks, and a held app's waits for its gate.
   [ -n "$PHL" ] && grep -q '^    listener.reporting { counter -> exchange(request, counter) }$' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \
@@ -1486,7 +1494,8 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -qx "  testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1'" "$HF" \
     && grep -qx "  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'" "$HF" \
     && grep -q "^  testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0' //" "$HF" \
-    && ok "0.5 line ($v): keliver-image (no Coil pin), OkHttp and mockwebserver3 5.5.1, coroutines 1.11.0 (and coroutines-test for its tests)" \
+    && grep -q "^  testImplementation 'com.squareup.okhttp3:okhttp-tls:5.5.1' //" "$HF" \
+    && ok "0.5 line ($v): keliver-image (no Coil pin), OkHttp, mockwebserver3 and okhttp-tls 5.5.1, coroutines 1.11.0 (and coroutines-test for its tests)" \
     || bad "0.5 line ($v): $(grep -hE "coil|keliver-image|okhttp|coroutines" "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
 done
 grep -qx "  implementation 'io.coil-kt.coil3:coil-compose-core:3.3.0'" "$H/build.gradle" && grep -qx "  implementation 'io.coil-kt.coil3:coil-network-okhttp:3.3.0'" "$H/build.gradle" \

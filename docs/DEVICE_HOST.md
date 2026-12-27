@@ -682,7 +682,8 @@ that opens (on Android also by a screen that comes back to the front).
   `screen-failed`), `no-answer` and `memory-limit` (the 0.5 line: the guest did
   not answer in time, or needed more than its memory limit, while it ran or
   while it loaded; "A guest that does not answer", below), `slow-lookup` and `slow-download` (for `loaded`, the
-  0.5 line: the stored release showed because the server was slow; "Start policy", above), `previous-good`, `newer-bundle` or `app-view` (for
+  0.5 line: the stored release showed because the server was slow; "Start policy", above), `pin-mismatch` (the 0.5 line: the
+  bundle server has none of the keys your app pins; "Hardening the connection to the bundle server", below), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. The relay stores a reason it does not know,
   as a newer host's, as `other`, and refuses an outcome it does not know. A
@@ -1862,6 +1863,58 @@ iPhone 13 (2026-12-27, release build), with a line of text at the top and a `Tex
 On Android the second screen's field is covered. For the same on iOS, set `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }`
 in `MainViewController.kt`.
 
+### Hardening the connection to the bundle server
+
+The 0.5 line's hosts, standalone and embedded. A bundle is safe on any connection: its manifest is held to your signing key, and each
+file to the manifest. An app that wants more of the connection itself sets `bundleHttp`, once, before the host starts:
+
+```kotlin
+// Android: with the rest of the host's configuration
+KeliverConfig.fromBuild(
+  context,
+  bundleHttp = KeliverBundleHttp(
+    publicKeyPins = listOf("sha256/<the key in use>", "sha256/<the key that comes next>"),
+    clientCertificate = null, // an X509KeyManager, for a server that asks for your app's certificate
+    headers = { mapOf("X-Gateway-Token" to token()) }, // null: none
+  ),
+)
+```
+
+```swift
+// iOS: before the first screen, or Keliver.shared.start(). Swift passes all three, nil for what you do not use
+Keliver.shared.bundleHttp = KeliverBundleHttp(
+  publicKeyPins: ["sha256/<the key in use>", "sha256/<the key that comes next>"],
+  clientCertificate: nil, // URLCredential(identity:certificates:persistence:)
+  headers: { done in done(["X-Gateway-Token": token]) }
+)
+```
+
+It covers the index, the manifests, the modules and a debug build's live updates. It does not cover guests' HostHttp requests (they have
+`httpClient` on Android and `requestHeaders` on iOS, §4), images, or the host's reports.
+
+| Setting | What it does |
+|---|---|
+| `publicKeyPins` | The server's certificates (its own, or an authority's above it) must hold one of these keys. The phone's own trust is still asked for first. A pin is `sha256/` and the base64 of the SHA-256 of the certificate's public key, the same text on both platforms: `openssl x509 -in server.pem -pubkey -noout \| openssl pkey -pubin -outform der \| openssl dgst -sha256 -binary \| base64`. Give at least **two different** keys, the one in use and the one that replaces it, kept somewhere else: with one, no installed app gets a bundle after that key changes, so one alone is refused when the setting is made (an exception on Android, the end of the process on iOS), and so is text that is not a pin |
+| `clientCertificate` | Your app's certificate and key, shown to a server that asks for one |
+| `headers` | Headers for a gateway in front of the server. Asked for before each request: on a thread of its own on Android, perhaps several at once, and on the main thread on iOS. When there is no answer within 5 s, null, an exception (Android), a header the host sets itself (`Host`, `Range`, `Accept-Encoding`, …) or a value that is not printable ASCII, that request is not sent. The host never logs or reports a value |
+
+What the setting cannot do: turn off the signature, the floor, the limits on size and time, or the rules for addresses. With it set, two
+things get stricter, so that your headers and your certificate go to your bundle server only: **no redirect is followed**, and a file
+on another origin than the bundle server's is not fetched.
+
+When a check fails, the server counts as **not reached**: the stored release starts, as without a network, and with none stored the
+person sees "No bundle". The report says why: a failed pin has the reason `pin-mismatch` (also for a stored release that started because
+of it, with `loaded`), headers that were not there have `config`. The next lookup tries again.
+
+Worth knowing:
+- Pins and certificates need TLS. With an `http://` server (debug builds only) they are not checked, and the log says so. A debug build
+  pointed at another server (the debug link) holds that one to the same pins.
+- Set it before the start. Once the host has started, iOS logs a line and what was already asked for went without it.
+- Pinning protects against a certificate from an authority the phone trusts but you do not. It also means that a server moved to a key you
+  did not pin sends nothing to installed apps until they are updated from the store. Watch for `pin-mismatch` in the reports.
+- Android's own `<pin-set>` in a network security configuration works too, for the whole app; its failures are reported as an ordinary
+  network failure.
+
 ### What HostHttp carries
 
 A guest's request travels to the host as one `HttpRequest` and the answer comes back as one `HttpResponse`. What a host can carry has a
@@ -2012,7 +2065,8 @@ It behaves like the Android host in §2:
   mismatch, the floor), the host falls back to the cached last good bundle,
   and shows "Bundle did not load" only without one; see §2. There is one
   Zipline cache per key, and manifest URLs are followed only on the bundle
-  server's origin. (Zipline's downloads follow HTTP redirects, as on Android.)
+  server's origin. (Zipline's downloads follow HTTP redirects, as on Android,
+  unless you set `bundleHttp`; §2, "Hardening the connection to the bundle server".)
   That is the `network-first` start policy; the default is `parallel`, as on
   Android, and `START_POLICY` in `HostConfig.kt` chooses another, with the same
   names and behaviour as Android's (§2, "Start policy").
@@ -2382,7 +2436,8 @@ for byte):
   tools 0.3.16, `TRACE`, `TRACK` and `CONNECT` are refused
   through your client even when the policy allows them: a `TRACE` would echo
   your interceptor's headers back to the guest. Your client is used only for
-  HostHttp.
+  HostHttp; the bundle server's connection has `bundleHttp` (0.5 line; §2,
+  "Hardening the connection to the bundle server").
 - **`KeliverPrefetch`** (NF4, cold start; unreleased, tools after 0.3.18): the
   GETs your first screen makes as soon as it shows, sent by the host while the
   bundle loads:

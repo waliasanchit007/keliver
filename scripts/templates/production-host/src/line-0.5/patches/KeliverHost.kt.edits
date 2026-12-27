@@ -460,7 +460,115 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
 @@@FIND
         report("loaded", sequence, if (url == null) "cache" else "network")
 @@@WITH
-        report("loaded", sequence, if (url == null) "cache" else "network", shownEarly.orEmpty())
+        report("loaded", sequence, if (url == null) "cache" else "network", shownEarly ?: lookupStopped.takeIf { url == null }.orEmpty())
+@@@END
+
+The connection to the bundle server as the app hardened it (android/KeliverBundleHttp.kt), and its reason in the report when a server does
+not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp keeps a plain client, or the app's httpClient.
+
+@@@FIND
+  val minSequence: Long = 0,
+@@@WITH
+  val minSequence: Long = 0,
+  /**
+   * A stricter connection to the bundle server ([KeliverBundleHttp]): key pins, your app's certificate, headers for a gateway.
+   * Null, the default: the phone's own checks.
+   */
+  val bundleHttp: KeliverBundleHttp? = null,
+@@@END
+
+@@@FIND
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+@@@WITH
+      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      bundleHttp: KeliverBundleHttp? = null,
+@@@END
+
+@@@FIND
+      minSequence = minSequence,
+@@@WITH
+      minSequence = minSequence,
+      bundleHttp = bundleHttp,
+@@@END
+
+@@@FIND
+    val okhttp = OkHttpClient()
+    // A server with a user, query or fragment is refused too
+@@@WITH
+    // A server with a user, query or fragment is refused too
+@@@END
+
+@@@FIND
+    val apiBase = config.apiBaseUrl?.takeIf { it.isNotBlank() }?.toHttpUrlOrNull()
+@@@WITH
+    val okhttp = bundleClient(server)
+    if (config.bundleHttp?.needsTls == true && !server.isHttps) {
+      Log.w(TAG, "bundleHttp: the bundle server is http, so your key pins and your certificate are not used: only an https server has keys to check")
+    }
+    val apiBase = config.apiBaseUrl?.takeIf { it.isNotBlank() }?.toHttpUrlOrNull()
+@@@END
+
+@@@FIND
+      ?: OkHttpHostHttp(okhttp, apiBase, config.requestPolicy, prefetched = prefetched)
+@@@WITH
+      // Your settings for the bundle server's connection are not for the guests' requests.
+      ?: OkHttpHostHttp(if (config.bundleHttp == null) okhttp else OkHttpClient(), apiBase, config.requestPolicy, prefetched = prefetched)
+@@@END
+
+@@@FIND
+  private val noSessionClient by lazy { OkHttpClient() }
+@@@WITH
+  private val noSessionClient by lazy { config.bundleServer.toHttpUrlOrNull()?.let(::bundleClient) ?: OkHttpClient() }
+@@@END
+
+@@@FIND
+detail = "the lookup failed and nothing is cached")
+@@@WITH
+detail = listOfNotNull("the lookup failed and nothing is cached", lookupStopped).joinToString(": "))
+@@@END
+
+@@@FIND
+      Log.d(TAG, "update check: the lookup failed")
+      return@withContext KeliverUpdateCheck.Failed("the lookup failed")
+@@@WITH
+      Log.d(TAG, "update check: the lookup failed")
+      return@withContext KeliverUpdateCheck.Failed(lookupStopped?.let { "the lookup failed: $it" } ?: "the lookup failed")
+@@@END
+
+@@@FIND
+      Log.d(TAG, "update check: the first bundle did not load, and the lookup failed")
+      return KeliverUpdateCheck.Failed("the lookup failed")
+@@@WITH
+      Log.d(TAG, "update check: the first bundle did not load, and the lookup failed")
+      return KeliverUpdateCheck.Failed(lookupStopped?.let { "the lookup failed: $it" } ?: "the lookup failed")
+@@@END
+
+@@@FIND
+    val deadline = SystemClock.elapsedRealtime() + LOOKUP_BUDGET_MILLIS
+@@@WITH
+    lookupStopped = null
+    val deadline = SystemClock.elapsedRealtime() + LOOKUP_BUDGET_MILLIS
+@@@END
+
+@@@FIND
+  }.onFailure {
+    if (BuildConfig.DEBUG) Log.e(TAG, "bundle lookup failed", it)
+@@@WITH
+  }.onFailure {
+    lookupStopped = (it as? BundleHttpRefused)?.message
+    if (BuildConfig.DEBUG) Log.e(TAG, "bundle lookup failed", it)
+@@@END
+
+@@@FIND
+  /** The bundle to load: its manifest URL, the sha256 the index holds it to
+@@@WITH
+  /** What everything from the bundle server comes over: a plain client, or the app's stricter one ([KeliverConfig.bundleHttp]). */
+  private fun bundleClient(server: HttpUrl): OkHttpClient = config.bundleHttp?.client(server) ?: OkHttpClient()
+
+  /** Why [KeliverConfig.bundleHttp] stopped the last lookup, for the reports; null: it did not. */
+  @Volatile private var lookupStopped: String? = null
+
+  /** The bundle to load: its manifest URL, the sha256 the index holds it to
 @@@END
 
 @@@FIND

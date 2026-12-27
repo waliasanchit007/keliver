@@ -607,7 +607,109 @@ private fun raiseFloor(trust: ProductionTrust.Verified, sequence: Long) {
 @@@FIND
       report("loaded", sequence, if (url == null) "cache" else "network")
 @@@WITH
-      report("loaded", sequence, if (url == null) "cache" else "network", shownEarly.orEmpty())
+      report("loaded", sequence, if (url == null) "cache" else "network", shownEarly ?: lookupStopped.takeIf { url == null }.orEmpty())
+@@@END
+
+The connection to the bundle server as the app hardened it (ios/KeliverBundleHttp.kt), and its reason in the report when a server does not
+pass: the lookup's own failure is only logged otherwise.
+
+@@@FIND
+  /**
+   * NF4 (cold start): the GETs your first Keliver screen makes as soon as it shows, in Swift:
+@@@WITH
+  /**
+   * A stricter connection to the bundle server ([KeliverBundleHttp]): key pins, your app's certificate, headers for a gateway.
+   * Null, the default: the phone's own checks. Set it before the host starts (before the first screen, or [start]).
+   */
+  public var bundleHttp: KeliverBundleHttp? = null
+    set(value) {
+      if (started) log("bundleHttp set after the host started: what it has already asked the bundle server went without it. Set it before start()")
+      field = value
+    }
+
+  /** [bundleHttp] for the server [url] is on; null: the app set none. */
+  internal fun bundleAccess(url: String): BundleAccess? = bundleHttp?.let { settings -> BundleServer.parse(url)?.let { BundleAccess(settings, it) } }
+
+  /** Why [bundleHttp] stopped the last lookup, for the reports; null: it did not. */
+  @Volatile internal var lookupStopped: String? = null
+
+  /**
+   * NF4 (cold start): the GETs your first Keliver screen makes as soon as it shows, in Swift:
+@@@END
+
+@@@FIND
+detail = s.text, sequence = s.sequence, report = s.report)
+@@@WITH
+detail = listOfNotNull(s.text, lookupStopped.takeIf { s.retry && s.outcome == null }).joinToString(" "), sequence = s.sequence, report = s.report)
+@@@END
+
+@@@FIND
+      log("update check: the lookup failed")
+      return KeliverUpdateCheck("failed", -1, false, "the lookup failed")
+@@@WITH
+      log("update check: the lookup failed")
+      return KeliverUpdateCheck("failed", -1, false, lookupStopped?.let { "the lookup failed: $it" } ?: "the lookup failed")
+@@@END
+
+@@@FIND
+      log("update check: the first bundle did not load, and the lookup failed")
+      return KeliverUpdateCheck("failed", -1, false, "the lookup failed")
+@@@WITH
+      log("update check: the first bundle did not load, and the lookup failed")
+      return KeliverUpdateCheck("failed", -1, false, lookupStopped?.let { "the lookup failed: $it" } ?: "the lookup failed")
+@@@END
+
+@@@FIND
+        readBundleEvents(url, onListening
+@@@WITH
+        readBundleEvents(url, bundleAccess(base), onListening
+@@@END
+
+@@@FIND
+  Keliver.hostChecksPassed()
+@@@WITH
+  Keliver.hostChecksPassed()
+  if (Keliver.bundleHttp?.needsTls == true && server.origin.scheme != "https") {
+    log("bundleHttp: the bundle server is http, so your key pins and your certificate are not used: only an https server has keys to check")
+  }
+@@@END
+
+@@@FIND
+  // Short: offline, this decides how long the app waits before it starts from the cache.
+@@@WITH
+  Keliver.lookupStopped = null
+  // Short: offline, this decides how long the app waits before it starts from the cache.
+@@@END
+
+@@@FIND
+MAX_INDEX_BYTES, timeout = -deadline.elapsedNow())
+  }
+@@@WITH
+MAX_INDEX_BYTES, timeout = -deadline.elapsedNow(), access = Keliver.bundleAccess(server.base))
+  }
+@@@END
+
+@@@FIND
+MAX_INDEX_BYTES, timeout = -deadline.elapsedNow())
+  if (status !in 200 until 300) {
+@@@WITH
+MAX_INDEX_BYTES, timeout = -deadline.elapsedNow(), access = Keliver.bundleAccess(server.base))
+  if (status !in 200 until 300) {
+@@@END
+
+@@@FIND
+}.onFailure { log("bundle lookup failed: ${loadFailureForLog(it, debugBinary)}") }.getOrNull()
+@@@WITH
+}.onFailure {
+  Keliver.lookupStopped = (it as? BundleHttpRefused)?.message
+  log("bundle lookup failed: ${loadFailureForLog(it, debugBinary)}")
+}.getOrNull()
+@@@END
+
+@@@FIND
+ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl,
+@@@WITH
+ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(access = Keliver.bundleAccess(manifestUrl)), manifestUrl,
 @@@END
 
 @@@FIND

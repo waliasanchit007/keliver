@@ -201,7 +201,13 @@ class HostReportsTest {
   @Test
   fun theLinesOwnReasonsAreAccepted() {
     val r = HostReports(dir())
-    for ((detail, reason) in listOf(hostline_0_5.SHOWN_EARLY_LOOKUP to "slow-lookup", hostline_0_5.SHOWN_EARLY_DOWNLOAD to "slow-download")) {
+    val own = listOf(
+      hostline_0_5.SHOWN_EARLY_LOOKUP to "slow-lookup",
+      hostline_0_5.SHOWN_EARLY_DOWNLOAD to "slow-download",
+      hostline_0_5.PIN_REFUSED to "pin-mismatch",
+      hostline_0_5.BUNDLE_HEADERS_REFUSED to "config",
+    )
+    for ((detail, reason) in own) {
       assertEquals(reason, hostline_0_5.reportReason("loaded", detail))
       assertNull(r.accept(report(outcome = "loaded").replace("\"reason\":\"\"", "\"reason\":\"$reason\"")))
       assertEquals(reason, r.newestReason())

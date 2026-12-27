@@ -983,6 +983,16 @@ done
   && [ "$(grep -c '^      *gateDatabase = ' "$MV")" = 2 ] && grep -q 'if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql' "$MV" \
   && ok "early start: an app on 0.5.0 shows its stored release after 3 s in its iOS host, and a release that has not shown reaches no database; the 0.4 line has neither" \
   || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt or their use in the iOS host of an app on 0.5.0"
+# The app's stricter connection to the bundle server, as in the Android host: the lookup, the manifests, the modules and live updates.
+bundlehttp=0
+for f in kotlin/BundleHttpRules.kt ios/KeliverBundleHttp.kt ios/CertificateKey.kt; do
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/$f" | cmp -s - "${KF%/*}/${f#*/}" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/${f#*/}" ] && bundlehttp=$((bundlehttp+1))
+done
+[ -n "$PH" ] && [ "$bundlehttp" = 3 ] && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/BundleHttpIosTest.kt" ] \
+  && [ "$(grep -c 'access = Keliver.bundleAccess(server.base))' "$MV")" = 2 ] \
+  && grep -q 'NSURLSessionZiplineHttpClient(access = Keliver.bundleAccess(manifestUrl))' "$MV" && grep -q 'readBundleEvents(url, bundleAccess(base), ' "$MV" \
+  && ok "bundle server: an app on 0.5.0 can pin its keys, show a certificate and add headers in its iOS host (Keliver.bundleHttp); the 0.4 line has no such setting" \
+  || bad "bundle server: KeliverBundleHttp.kt, BundleHttpRules.kt, CertificateKey.kt, their use or their test, for an app on 0.5.0"
 # HostHttp level 3, as in the Android host: how far a request is, for a guest that asks, and a held app's waits for its gate.
 [ -n "$PH" ] && grep -q '^    listener.reporting { counter -> guestExchange(request, counter) }$' "${KF%/*}/IosHttp.kt" \
   && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \
