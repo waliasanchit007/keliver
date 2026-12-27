@@ -252,16 +252,69 @@ uncatchable for the script. These keep it so until the call ends:
 | `Set.prototype.isDisjointFrom`, `isSupersetOf`, `Iterator.prototype.flatMap` | check the result of closing an iterator |
 | `JS_IteratorNext`, `JS_TryGetPropertyInt64`, `JS_DeletePropertyInt64`, `Array.prototype.join`, `fill` | poll the handler: loops over a length the script chooses (`drop`, `reverse`, `slice`, `splice`, `sort`, `flat`, `concat`, `copyWithin`) end |
 | `JS_GetPropertyInt64` | polls: `String.raw`, `Array.from`, `JSON.stringify` and the results of a pattern |
-| `js_count_chars`, `js_poll_chars` (new) | 16 characters gone over count as one poll. Making or comparing a long string (`js_alloc_string`, `js_string_eq`, `js_string_compare`, `js_string_rope_compare`) brings the next poll closer; the searches of `indexOf`, `lastIndexOf`, `includes`, `replace`, `replaceAll` and `split`, and the `$` patterns of a replacement, poll themselves |
-| `Array.prototype.includes`, `indexOf` and `sort`, `js_regexp_replace`, `JS_RegExpExec`, a proxy's `ownKeys` check | poll for each element, comparison, match or key |
+| `js_count_chars`, `js_poll_chars`, `js_count_step`, `js_count_runtime_work` (new) | native work brings the next poll closer: 16 characters or bytes gone over, or one link followed, count as one step of 10,000. The table below says where |
+| `__js_poll_interrupts` | keeps an exception that is pending when a handler's script runs |
+| `js_regexp_exec`, `js_regexp_replace` | hold the compiled pattern while it runs: the handler may run a script that replaces it |
+| `lre_exec_backtrack` | polls at every instruction, for each character of a back reference and in the search for a saved capture |
 | `lre_compile` (`re_poll`, new) | a long pattern takes the square of its length in places (alternatives, lookbehind, classes, names): each MiB moved or searched asks the handler |
-| `unicode_normalize` (`sort_cc_run`, new) | a long run of combining marks is sorted in one pass, not in the square of its length, as there is nothing to poll there; a failed allocation frees its buffer and throws |
+| `unicode_normalize` (`sort_cc_run`, new) | a long run of combining marks is sorted in one pass, not in the square of its length; polls between its steps; a failed allocation frees its buffer and throws |
+| `JSMapRecord` | keeps the key's hash, so that a lookup compares keys only when their hashes are equal |
 | `JS_IsUncatchableException` (new) | for who takes an exception and throws it again: `JS_Throw` makes every exception catchable. `finalization-registry.c` uses it |
 | `JS_IsFreeingRuntime` (new) | true once `JS_FreeRuntime` has begun; `finalization-registry.c` calls no JavaScript then |
 
-These loops were found by reading, so the list may not be complete. Known and left: a single pass
-over the input is not interrupted, and neither is one `Map` lookup or property lookup, however many
-keys share a hash or objects a prototype chain.
+**Every built-in function a script can call, by the work one call does.** The aim: no call runs
+longer than about 2 seconds on a slow phone without asking the handler, and repeated calls add up
+to a poll. "Polled" asks in the middle of the call. "Counted" finishes the step it is in, and the
+handler is asked soon after.
+
+| Group | Constant work | Grows with a length the script chooses: counted or polled |
+|---|---|---|
+| Object, Reflect, Proxy | `getPrototypeOf`, `preventExtensions`, one property by name | polled: own names, `keys`, `values`, `entries`, `assign`, spread, `freeze`, `seal`, `isFrozen`, `fromEntries`, `groupBy`, a proxy's `ownKeys`. Counted: names collected and sorted, prototype chains (reads, `in`, `instanceof`, `setPrototypeOf`), long names |
+| Function, generators, Promise | calling, `next`, `then`, resolving | counted: argument lists (`apply`, spread, bound; at most 65,534), `toString`. Polled: iterating (`Promise.all` and the like) |
+| Error | creating one | counted: the stack trace, which also ends at 16 MiB |
+| Array, Iterator | `at`, `push`, `pop`, `isArray` | polled: whatever reads, writes, compares or calls back element by element, on arrays and array-likes, and iterator helpers. Counted: moving or copying the elements of a plain array (`shift`, `unshift`, `slice`, `reverse`, `with`, spread, `length = 0`) |
+| String, Symbol | `at`, `charAt`, `charCodeAt`, `codePointAt`, `length`, joining two strings | polled: searches, `split`, `replace`, `trim`, case, `normalize`, `pad`, `repeat`, `isWellFormed`. Counted: copying, comparing, `localeCompare`, the HTML functions, a string used as a property name or a symbol's key |
+| RegExp | flags, `lastIndex` | polled: compiling, matching, `replace`, `split`, `source`, `escape` |
+| JSON | | polled: `parse` (each value), `stringify` (each value, and inside long strings), `rawJSON` |
+| Number, Math, Boolean, Date | arithmetic, number to text, all of Date (`parse` reads 127 characters) | polled between steps: text to number (`Number`, `parseInt`, `parseFloat`). `Math.max` and the like: at most 65,534 arguments |
+| Globals | `isNaN`, `isFinite` | polled: `encodeURI`, `decodeURI`, their component forms, `escape`, `unescape`. Counted: `gc()`, by the memory in use, as is a collection that starts by itself |
+| BigInt | numbers of up to 64 bits | polled: `toString`, text to BigInt. Counted: arithmetic, shifts, comparing, `**`, `asIntN`, `asUintN` |
+| Map, Set, WeakMap, WeakSet | `size`, `has` and `get` with a short key | polled: `forEach`, building from an iterable, `groupBy`, the Set operations with another collection. Counted: hashing and comparing long keys, entries that share a hash, growing the table, `clear`, copying a Set |
+| ArrayBuffer, typed arrays, `Uint8Array` base64 and hex | `length`, `at`, `subarray`, a detach | polled: array-likes and iterables as a source, conversion between element types, callbacks, `join`, `sort`. Counted: allocating, `fill`, `set`, `slice`, `copyWithin`, `reverse`, `with`, searches, `resize`, `transfer`, base64 and hex |
+| DataView, Atomics, WeakRef, FinalizationRegistry | all. `Atomics.wait` throws: Zipline does not allow it to block | |
+
+**The third group, work that grows and is neither counted nor polled:**
+
+- **Freeing memory.** When the last reference to a large structure goes away, all of it is freed at
+  once. For 64 MB that is about 15 ms on a Mac (61 ms for four million objects), and it cannot add
+  up: what is freed was counted when it was made.
+- **Compiling JavaScript.** Only the host compiles; a guest has no `eval` and no `Function`
+  constructor.
+
+**Counted, but one run is finished first.** The longest time without asking, measured with inputs of
+64 MB on an arm64 Mac (JVM). A slow phone takes about 12 times as long:
+
+| | Mac | Slow phone, estimated |
+|---|---|---|
+| Copying a long string (`a.link(a)`) | 155 ms | 1.9 s |
+| `JSON.parse` of one long string | 142 ms | 1.7 s |
+| A long string as a new `Map` key | 136 ms | 1.6 s |
+| Collecting and sorting a million number-like property names | 121 ms | 1.5 s |
+| `normalize`, between two steps | 117 ms | 1.4 s |
+| A garbage collection with four million objects | 106 ms | 1.3 s |
+| Text to number | 85 ms | 1.0 s |
+| A long string as a property name or symbol key | 72 ms | 0.9 s |
+| base64 and hex | 71 ms | 0.9 s |
+| BigInt multiplication, division and `**` near the largest size (a million bits) | 63 ms | 0.8 s |
+| Copying a plain array of four million elements | 60 ms | 0.7 s |
+| Everything else | under 50 ms | under 0.6 s |
+
+These grow with the memory the engine may use, so a host that wants a shorter wait sets a lower
+`memoryLimit`. The largest case was a heap of about 3 GB, freed after running out of memory: 0.6 s
+on the Mac. Not measured: one lookup among long keys made to share a hash; it goes over those keys
+once. The groups come from reading every function table of the engine, so a loop can still have been
+missed. `NativeWorkTest` repeats a call from each group, on every host, and expects the handler to
+be asked.
 
 There is no guard in `JS_Throw` that keeps a pending interruption: one can stay pending after a normal
 return (below), and would then swallow the next, unrelated exception.

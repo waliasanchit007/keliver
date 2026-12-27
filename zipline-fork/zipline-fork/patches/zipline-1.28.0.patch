@@ -4314,7 +4314,7 @@ index 9a1c757..9318204 100644
     *   is null unless [applicationLoadStart] is overridden to return something else.
     */
 diff --git a/zipline/src/hostMain/kotlin/app/cash/zipline/InterruptHandler.kt b/zipline/src/hostMain/kotlin/app/cash/zipline/InterruptHandler.kt
-index e6ae4d5..3362249 100644
+index e6ae4d5..ad5b54e 100644
 --- a/zipline/src/hostMain/kotlin/app/cash/zipline/InterruptHandler.kt
 +++ b/zipline/src/hostMain/kotlin/app/cash/zipline/InterruptHandler.kt
 @@ -12,6 +12,8 @@
@@ -4326,7 +4326,7 @@ index e6ae4d5..3362249 100644
   */
  package app.cash.zipline
  
-@@ -22,6 +24,19 @@ fun interface InterruptHandler {
+@@ -22,6 +24,23 @@ fun interface InterruptHandler {
     * interruptions. Operations performed on the [QuickJs] during interruption are not themselves
     * subject to interruption.
     *
@@ -4340,8 +4340,12 @@ index e6ae4d5..3362249 100644
 +   * text, and after an exception of the host's own that JavaScript caught, it can be that exception.
 +   * Remember that you returned true; don't read the message.
 +   *
-+   * QuickJS's built-in functions call this too where their work can grow faster than their input. A
-+   * single pass over a large string or array is finished first.
++   * QuickJS's built-in functions count the work they do on large inputs, and call this too. One step
++   * of a built-in function is finished first: copying a large string, multiplying two large BigInts
++   * or collecting garbage, for example. The more memory the engine may use, the longer that takes.
++   *
++   * How often this is called depends on that work too, and the first call can come at the very start
++   * of a script. To limit how long a script runs, look at the time, not at the number of calls.
 +   *
     * @return true to halt execution of JavaScript with an error.
     */
@@ -4727,6 +4731,349 @@ index 0000000..4c2f3e8
 +    /** Small steps, so that each run is out of memory in another place. */
 +    const val STEP_BYTES = 104L
 +    const val STEPS = 1000
++  }
++}
+diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/NativeWorkTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/NativeWorkTest.kt
+new file mode 100644
+index 0000000..be5b64a
+--- /dev/null
++++ b/zipline/src/hostTest/kotlin/app/cash/zipline/NativeWorkTest.kt
+@@ -0,0 +1,337 @@
++/*
++ * Copyright (C) 2026 Keliver contributors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package app.cash.zipline
++
++import kotlin.test.AfterTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++import kotlin.time.Duration.Companion.seconds
++import kotlin.time.TimeSource
++
++/**
++ * Keliver's fork, 1.28.0-keliver.3: the engine's native functions count the work they do, so that
++ * the interrupt handler is asked however little JavaScript runs in between. The groups are those of
++ * the table in the fork's BACKPORTS.md.
++ *
++ * Each script repeats one call a few hundred times: far too few for the calls themselves to ask the
++ * handler [POLLS] times. A script that ends has not counted its work.
++ */
++class NativeWorkTest {
++  private val quickJs = QuickJs.create()
++
++  @AfterTest fun tearDown() {
++    quickJs.close()
++  }
++
++  private fun assertAllCounted(
++    setUp: String,
++    vararg calls: String,
++    repeats: Int = 600,
++  ) {
++    quickJs.evaluate(setUp)
++    val notCounted = calls.mapNotNull { call ->
++      var polls = 0
++      quickJs.interruptHandler = object : InterruptHandler {
++        override fun poll() = ++polls >= POLLS
++      }
++      val started = TimeSource.Monotonic.markNow()
++      val result = runCatching {
++        quickJs.evaluate("(function() { for (var i = 0; i < $repeats; i++) { $call; } })()")
++      }
++      val took = started.elapsedNow()
++      quickJs.interruptHandler = null
++      val message = result.exceptionOrNull()?.message
++      when {
++        message == null -> "$call: ended after $polls polls, $took"
++        !message.startsWith("interrupted") -> "$call: $message"
++        took > 30.seconds -> "$call: $took"
++        else -> null
++      }
++    }
++    assertEquals(listOf(), notCounted, notCounted.joinToString("\n"))
++    assertEquals(42, quickJs.evaluate("(function() { return 6 * 7; })()"))
++  }
++
++  @Test fun strings() = assertAllCounted(
++    """
++    var n = 65536, a = 'a'.repeat(n), aCopy = ['a'.repeat(n - 1), 'a'].join('');
++    var ab = [a, 'b'].join(''), ba = ['b', a].join(''), map = new Map([[1, 1]]);
++    var spaces = ' '.repeat(n), digits = '1'.repeat(n), wide = '\u0416'.repeat(n);
++    var accents = 'e\u0301'.repeat(n / 2), sigmas = '\u03a3'.repeat(n / 16);
++    var percent = '%41'.repeat(n / 4);
++    """,
++    "ab.indexOf('b')",
++    "ba.lastIndexOf('b')",
++    "ab.includes('b')",
++    "a.indexOf(aCopy)",
++    "a.startsWith(aCopy)",
++    "a.endsWith(aCopy)",
++    "a.replace(aCopy, '')",
++    "a === aCopy",
++    "a < aCopy",
++    "a.slice(1)",
++    "a.repeat(2)",
++    "a.padStart(n + 9)",
++    "ab.split('b')",
++    "a.charAt.call(['a', a], 0)",
++    "spaces.trim()",
++    "wide.toLowerCase()",
++    "a.toUpperCase()",
++    "sigmas.toLowerCase()",
++    "accents.normalize()",
++    "accents.localeCompare(accents)",
++    "wide.isWellFormed()",
++    "wide.toWellFormed()",
++    "a.link(a)",
++    "map.get(a)",
++    "map.set(a + i, 1); map.delete(a + i)",
++    "Number(digits)",
++    "parseInt(digits)",
++    "parseFloat(digits)",
++    "encodeURIComponent(wide)",
++    "encodeURI(a)",
++    "decodeURIComponent(percent)",
++    "decodeURI(a)",
++    "escape(wide)",
++    "unescape(percent)",
++    "JSON.stringify(a)",
++    "JSON.parse('\"' + a + '\"')",
++    "JSON.rawJSON(digits)",
++    "RegExp.escape(a)",
++  )
++
++  @Test fun regularExpressions() {
++    assertAllCounted(
++      """
++      var half = 'a'.repeat(30000);
++      var twice = new RegExp('^(a*)b' + '(?=\\1)'.repeat(1000));
++      var twiceIgnoringCase = new RegExp('^(a*)b' + '(?=\\1)'.repeat(1000), 'i');
++      var twiceButNotQuite = new RegExp('^(a*)b(?:' + '(?!\\1)|'.repeat(1000) + 'c)');
++      var backwards = new RegExp('(?:' + '(?<=\\1b(a*))'.repeat(10) + ')$');
++      """,
++      "twice.exec(half + 'b' + half)",
++      "twiceIgnoringCase.exec(half + 'b' + half)",
++      "twiceButNotQuite.exec(half + 'b' + half)",
++      "backwards.exec(half + 'b' + half)",
++      repeats = 2,
++    )
++    assertAllCounted(
++      """
++      var straight = new RegExp('a'.repeat(5000) + 'b'), text = 'a'.repeat(20000);
++      var short = 'a'.repeat(3000);
++      """,
++      "straight.exec(text)",
++      "/a*b/y.exec(short)",
++      "/^a*b/.test(short)",
++      "short.replace(/^a*b/, '')",
++      "short.split(/a{2999}/)",
++    )
++  }
++
++  /** The handler may run a script that compiles another pattern into the RegExp that is running. */
++  @Test fun aPatternIsKeptWhileItRuns() {
++    quickJs.evaluate("var pattern = /(?:a*)*b|a$/, text = 'a'.repeat(18), count = 0;")
++    for (call in listOf("pattern.exec(text)[0]", "text.replace(pattern, 'c').slice(-1)")) {
++      quickJs.evaluate("pattern.compile('(?:a*)*b|a$')")
++      var polls = 0
++      quickJs.interruptHandler = object : InterruptHandler {
++        override fun poll(): Boolean {
++          // The first poll can come before the search starts, the later ones come during it.
++          if (++polls >= 2) quickJs.evaluate("pattern.compile('x' + ++count); null")
++          return false
++        }
++      }
++      val result = quickJs.evaluate(call)
++      quickJs.interruptHandler = null
++      assertEquals(if ("exec" in call) "a" else "c", result)
++      assertTrue(polls >= 2)
++    }
++  }
++
++  @Test fun bigInts() = assertAllCounted(
++    """
++    var a = 3n ** 40000n, b = 7n ** 11000n, decimal = a.toString(), hex = '0x' + a.toString(16);
++    var equal = a + 1n - 1n;
++    """,
++    "a * b",
++    "a * -b",
++    "(a * b) / a",
++    "(a * b) % b",
++    "b ** 3n",
++    "a.toString()",
++    "a.toString(36)",
++    "a.toString(16)",
++    "a.toLocaleString()",
++    "BigInt(decimal)",
++    "BigInt(hex)",
++    "a == decimal",
++    "a < decimal",
++    "a + b",
++    "a - b",
++    "-a",
++    "a & b",
++    "a << 100n",
++    "a >> 100n",
++    "BigInt.asUintN(60000, a)",
++    "a === equal",
++    "a < equal",
++    repeats = 3000,
++  )
++
++  /** One conversion of the largest numbers asks too, not only the next call. */
++  @Test fun largeBigInts() = assertAllCounted(
++    "var a = 2n ** 300000n - 1n, decimal = '7'.repeat(90000);",
++    "a.toString()",
++    "BigInt(decimal)",
++    repeats = 1,
++  )
++
++  @Test fun typedArrays() = assertAllCounted(
++    """
++    var n = 65536, bytes = new Uint8Array(n), doubles = new Float64Array(n / 8);
++    var other = new Int8Array(n), plain = { length: n / 16 };
++    var resizable = new ArrayBuffer(0, { maxByteLength: n });
++    var last = new Uint8Array(n); last[n - 1] = 1;
++    var first = new Uint32Array(n / 4); first[0] = 1;
++    var base64 = bytes.toBase64(), hex = bytes.toHex();
++    class Bytes extends Uint8Array { static get [Symbol.species]() { return Int8Array; } }
++    var species = new Bytes(n / 16);
++    """,
++    "bytes.sort()",
++    "doubles.sort()",
++    "doubles.toSorted()",
++    "bytes.fill(1)",
++    "bytes.fill(1, 1)",
++    "doubles.fill(1)",
++    "bytes.reverse()",
++    "bytes.toReversed()",
++    "bytes.slice(1)",
++    "species.slice(1)",
++    "bytes.copyWithin(1, 0)",
++    "bytes.set(last)",
++    "bytes.set(plain)",
++    "bytes.set(other)",
++    "last.indexOf(1)",
++    "last.indexOf(2)",
++    "last.includes(1)",
++    "first.lastIndexOf(1)",
++    "doubles.indexOf(2)",
++    "bytes.with(0, 1)",
++    "bytes.join()",
++    "bytes.map(x => x)",
++    "new Uint8Array(n)",
++    "new Uint8Array(bytes)",
++    "new Uint8Array(other)",
++    "new Uint8Array(plain)",
++    "Uint8Array.from(plain)",
++    "bytes.toBase64()",
++    "bytes.toHex()",
++    "Uint8Array.fromBase64(base64)",
++    "Uint8Array.fromHex(hex)",
++    "bytes.setFromBase64(base64)",
++    "bytes.setFromHex(hex)",
++    "bytes.buffer.slice(0)",
++    "new ArrayBuffer(n).transfer(n + 1)",
++    "resizable.resize(0); resizable.resize(n)",
++  )
++
++  @Test fun arrays() = assertAllCounted(
++    """
++    var n = 20000, a = Array(n).fill(1), b = a.slice(), last = a.slice(), empty = Array(n);
++    last[n - 1] = 2;
++    function f() {}
++    """,
++    "a.shift(); a.push(1)",
++    "a.unshift(1); a.pop()",
++    "a.slice(1)",
++    "a.concat(b)",
++    "a.splice(1, 0, 1); a.splice(1, 1)",
++    "a.toSpliced(1, 1)",
++    "a.with(1, 1)",
++    "a.toReversed()",
++    "a.reverse()",
++    "a.toSorted()",
++    "a.sort()",
++    "a.fill(1)",
++    "a.copyWithin(1, 0)",
++    "a.flat()",
++    "a.join()",
++    "last.indexOf(2)",
++    "last.includes(2)",
++    "[...a]",
++    "f(...a)",
++    "f.apply(null, a)",
++    "Array.of(...a)",
++    "Array.from(a)",
++    "[].concat(a).length = 0",
++    "Math.max(...a)",
++    "String.fromCharCode(...a)",
++    "new Set(a)",
++    "JSON.stringify(a)",
++  )
++
++  @Test fun objectsAndCollections() = assertAllCounted(
++    """
++    var n = 5000, object = {}, names = [], values = new Set();
++    for (var i = 0; i < n; i++) { object['name' + i] = i; names.push('name' + i); values.add(i); }
++    var entries = Object.entries(object), json = JSON.stringify(object), map = new Map(entries);
++    var deep = {}, constructor = function() {};
++    for (var i = 0; i < 20000; i++) deep = Object.create(deep);
++    var bound = function() {};
++    bound = bound.bind(null, ...Array(20000).fill(1));
++    var named = function() { return new Error().stack; };
++    Object.defineProperty(named, 'name', { value: 'n'.repeat(65536) });
++    """,
++    "Object.keys(object)",
++    "Object.values(object)",
++    "Object.entries(object)",
++    "Object.assign({}, object)",
++    "Object.getOwnPropertyDescriptors(object)",
++    "Object.fromEntries(entries)",
++    "Object.isFrozen(object)",
++    "Object.seal({ ...object })",
++    "Object.groupBy(names, name => name)",
++    "Reflect.ownKeys(object)",
++    "Reflect.ownKeys(new Proxy(object, {}))",
++    "for (var name in object) break",
++    "JSON.stringify(object)",
++    "JSON.parse(json)",
++    "var copy = { ...object }",
++    "named()",
++    "deep.missing",
++    "deep['missing' + (i & 1)]",
++    "'missing' in deep",
++    "deep instanceof constructor",
++    "constructor.prototype.isPrototypeOf(deep)",
++    "Reflect.set(deep, 'missing' + i, 1, {})",
++    "Object.setPrototypeOf({}, deep)",
++    "new Map(map)",
++    "new Set(values)",
++    "values.union(values)",
++    "values.intersection(values)",
++    "values.difference(values)",
++    "values.isSubsetOf(values)",
++    "values.forEach(x => x)",
++    "new Set(values).clear()",
++    "bound()",
++    "gc()",
++  )
++
++  private companion object {
++    const val POLLS = 20
 +  }
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJs2026InboundChannelTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJs2026InboundChannelTest.kt
@@ -5212,10 +5559,10 @@ index 0000000..28fb06e
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt
 new file mode 100644
-index 0000000..9549c13
+index 0000000..9e61d18
 --- /dev/null
 +++ b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt
-@@ -0,0 +1,904 @@
+@@ -0,0 +1,903 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -5923,13 +6270,6 @@ index 0000000..9549c13
 +    val engine = QuickJs.create()
 +    val callChannel = LoggingCallChannel()
 +    engine.initOutboundChannel(callChannel)
-+    var polls = 0
-+    engine.interruptHandler = object : InterruptHandler {
-+      override fun poll(): Boolean {
-+        polls++
-+        return true
-+      }
-+    }
 +    // A job that never runs is all that holds the registered value.
 +    engine.evaluate(
 +      """
@@ -5945,7 +6285,13 @@ index 0000000..9549c13
 +      })()
 +      """.trimIndent(),
 +    )
-+    assertEquals(0, polls)
++    var polls = 0
++    engine.interruptHandler = object : InterruptHandler {
++      override fun poll(): Boolean {
++        polls++
++        return true
++      }
++    }
 +    engine.close()
 +    assertEquals(listOf(), callChannel.log.toList())
 +    assertEquals(0, polls)
@@ -6122,10 +6468,10 @@ index 0000000..9549c13
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/UndecodableCallTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/UndecodableCallTest.kt
 new file mode 100644
-index 0000000..6cbc6ae
+index 0000000..c9c53d0
 --- /dev/null
 +++ b/zipline/src/hostTest/kotlin/app/cash/zipline/UndecodableCallTest.kt
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,133 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -6241,7 +6587,8 @@ index 0000000..6cbc6ae
 +    bindEcho()
 +    var polls = 0
 +    zipline.quickJs.interruptHandler = object : InterruptHandler {
-+      override fun poll() = ++polls < 1_000
++      // The first poll can come before the first call: only the later ones say stop.
++      override fun poll() = ++polls in 2 until 1_000
 +    }
 +    // The host's own exception is the one it gets, as the last one JavaScript was given.
 +    assertFailsWith<SerializationException> {
@@ -6254,7 +6601,7 @@ index 0000000..6cbc6ae
 +      )
 +    }
 +    zipline.quickJs.interruptHandler = null
-+    assertTrue(polls in 1..10, "$polls polls")
++    assertTrue(polls in 2..10, "$polls polls")
 +    assertCallsStillWork()
 +  }
 +}
