@@ -209,3 +209,7 @@ Changes since:
 - All four, deliberately (a guest's query cannot take the app's memory or keep the database). In `GuestSql.kt` one result has a limit and
   a statement can be ended; `AndroidSqlHost.kt` and `IosSqlHost.kt` use both, one statement at a time on Android too, as on iOS. Tests:
   `GuestSqlTest.kt` (not in the Android library module) and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (review of the same change). `GuestSql.kt`: one result holds at most 8 Mi characters. `AndroidSqlHost.kt`: a query has the
+  columns its table has now. `IosSqlHost.kt`: an argument SQLite does not take fails the call. `StartPolicy.kt`, called by `KeliverHost.kt` and
+  `MainViewController.kt`: a stored release that has not run here is asked about first (a 0.4 host records a release as it runs, so it does not meet
+  this). Tests: `StartPolicyTest.kt` and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.
