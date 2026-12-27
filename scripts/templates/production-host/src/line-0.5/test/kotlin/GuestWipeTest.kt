@@ -246,12 +246,24 @@ class GuestWipeTest {
 
   @Test
   fun aStoredReleaseTheServerNoLongerNamesDoesNotStartAfterTheWipe() {
-    assertTrue("the one that ran", storedMayShowAfterWipe(stored = 5, floor = 5, named = 5))
-    assertTrue("a complete one that waited, still named", storedMayShowAfterWipe(stored = 6, floor = 5, named = 6))
-    assertTrue("older than the one named", storedMayShowAfterWipe(stored = 6, floor = 5, named = 7))
-    assertFalse("withdrawn: a check names 5 again", storedMayShowAfterWipe(stored = 6, floor = 5, named = 5))
-    assertFalse("no check on this channel named anything", storedMayShowAfterWipe(stored = 6, floor = 5, named = null))
-    assertTrue("from before its sequence was recorded: it ran", storedMayShowAfterWipe(stored = null, floor = 5, named = null))
+    fun after(stored: Long?, named: Long?) = startAfterWipe(stored, floor = 5, named = named, ran = 5, kept = null)
+    assertEquals("the one that ran", AfterWipe.STORED, after(stored = 5, named = 5))
+    assertEquals("a complete one that waited, still named", AfterWipe.STORED, after(stored = 6, named = 6))
+    assertEquals("older than the one named", AfterWipe.STORED, after(stored = 6, named = 7))
+    assertEquals("withdrawn: a check names 5 again", AfterWipe.SERVER, after(stored = 6, named = 5))
+    assertEquals("no check on this channel named anything", AfterWipe.SERVER, after(stored = 6, named = null))
+    assertEquals("from before its sequence was recorded: it ran", AfterWipe.STORED, after(stored = null, named = null))
+  }
+
+  @Test
+  fun theReleaseThatRanStartsFromItsKeptManifestAfterTheWipe() {
+    fun after(stored: Long?, named: Long?, ran: Long?, kept: Long?, floor: Long = 5) = startAfterWipe(stored, floor, named, ran, kept)
+    assertEquals("6 was withdrawn: no server is asked", AfterWipe.KEPT, after(stored = 6, named = 5, ran = 5, kept = 5))
+    assertEquals("no check on this channel named anything", AfterWipe.KEPT, after(stored = 6, named = null, ran = 5, kept = 5))
+    assertEquals("5 ran, and has not proved healthy: 4 is the kept one", AfterWipe.SERVER, after(stored = 6, named = 5, ran = 5, kept = 4))
+    assertEquals("the one that ran has no sequence", AfterWipe.SERVER, after(stored = 6, named = 5, ran = null, kept = null))
+    assertEquals("crash rollback went back to 4, below the floor", AfterWipe.KEPT, after(stored = 6, named = 5, ran = 4, kept = 4))
+    assertEquals("the stored one may show: as before", AfterWipe.STORED, after(stored = 6, named = 6, ran = 5, kept = 5))
   }
 
   @Test

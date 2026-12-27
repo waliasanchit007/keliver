@@ -213,3 +213,6 @@ Changes since:
   columns its table has now. `IosSqlHost.kt`: an argument SQLite does not take fails the call. `StartPolicy.kt`, called by `KeliverHost.kt` and
   `MainViewController.kt`: a stored release that has not run here is asked about first (a 0.4 host records a release as it runs, so it does not meet
   this). Tests: `StartPolicyTest.kt` and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (third review of the same change). When crash rollback goes back to the kept release, no other sequence is taken
+  from Zipline's cache: `BundleIndex.kt` (`cachedBundleProblem`), asked by `KeliverHost.kt` and `MainViewController.kt`. `CrashRollback.kt` has
+  `kept()`, which only the 0.5 line calls. Test: `CrashRollbackTest.kt`. Rewritten with `--write-manifests`.

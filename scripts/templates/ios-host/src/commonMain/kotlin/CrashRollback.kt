@@ -462,7 +462,14 @@ internal class CrashGuard(
     if (!enabled) return null
     val l = ledger()
     if (l.healthy <= 0 || l.setAside <= l.healthy || l.setAside < floor) return null
-    return KeptBundle.decode(store.read(healthyKey))?.takeIf { it.sequence == l.healthy }
+    return kept()
+  }
+
+  /** The newest bundle that proved healthy on this install, with its kept manifest, whether or not a newer one is set aside; null when none is kept. */
+  fun kept(): KeptBundle? {
+    if (!enabled) return null
+    val healthy = ledger().healthy
+    return KeptBundle.decode(store.read(healthyKey))?.takeIf { it.sequence == healthy }
   }
 }
 

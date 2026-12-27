@@ -34,12 +34,29 @@ internal const val GUEST_WIPED = "started again after wipeGuestData()"
 internal const val GUEST_WIPES = "guestWipes"
 internal const val GUEST_WIPE_UNFINISHED = "guestWipeUnfinished"
 
+/** What the guest starts again from after a wipe ([startAfterWipe]). */
+internal enum class AfterWipe {
+  /** The stored release, from Zipline's cache. */
+  STORED,
+
+  /** The release that ran, from the manifest crash rollback keeps of it: no server is asked for it. */
+  KEPT,
+
+  /** The release that ran, from the server; the stored one when that fails. */
+  SERVER,
+}
+
 /**
- * Whether the guest may start again from the stored release ([stored]: its sequence; null: not recorded), which a wipe does without
- * asking the server: it has run here ([floor]: the newest sequence that has), or the last check on this channel named it or a newer one
- * ([named]; null: none did). Else it was downloaded, never ran, and may have been withdrawn since: the release that ran is loaded again.
+ * The stored release ([stored]: its sequence; null: not recorded) when it has run here ([floor]: the newest sequence that has), or the
+ * last check on this channel named it or a newer one ([named]; null: none did). Else it was downloaded, never ran, and may have been
+ * withdrawn since: the release that ran ([ran]) is loaded again, from its kept manifest when it is the one crash rollback keeps
+ * ([kept]: CrashGuard.kept's sequence; null: none).
  */
-internal fun storedMayShowAfterWipe(stored: Long?, floor: Long, named: Long?): Boolean = (stored ?: 0) <= maxOf(floor, named ?: 0)
+internal fun startAfterWipe(stored: Long?, floor: Long, named: Long?, ran: Long?, kept: Long?): AfterWipe = when {
+  (stored ?: 0) <= maxOf(floor, named ?: 0) -> AfterWipe.STORED
+  ran != null && ran == kept -> AfterWipe.KEPT
+  else -> AfterWipe.SERVER
+}
 
 /**
  * The time between two wipes, for the calls of the guests that start in it. Once it has [ended], a call of theirs never returns: it

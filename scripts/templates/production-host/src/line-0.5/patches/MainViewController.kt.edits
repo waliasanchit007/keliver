@@ -1181,7 +1181,8 @@ private fun createApp(
 @@@WITH
   val hold = StartHold(held != null, onKept)
   val seat = GuestSeat()
-  var ranUrl = manifestUrl // the release whose code loaded last (main thread)
+  var ranUrl = manifestUrl // the release whose code loaded last, and its sequence (main thread)
+  var ranSequence: Long? = null
 @@@END
 
 @@@FIND
@@ -1212,6 +1213,7 @@ KeliverBridgeScope(zipline, bridgeContext(era), Keliver::bridgeDebugLog)
           if (fence.live) {
             hold.onOutcome(loaded = true) {
               ranUrl = url ?: flow.value
+              ranSequence = sequence
               Keliver.codeLoaded(sequence, url)
             }
           }
@@ -1222,18 +1224,24 @@ KeliverBridgeScope(zipline, bridgeContext(era), Keliver::bridgeDebugLog)
 @@@WITH
   // wipeGuestData(): the release that ran, or the complete one that waited, from Zipline's cache; one that had not loaded yet, as this load asked for it.
   val restart = { ran: Boolean ->
-    val url = if (ran) ranUrl else flow.value
     val storedSequence = recordedSequence(trust)
     val (checkedChannel, newestSeen) = recordedLookup(cacheName(trust))
     // Zipline's cache gives the stored release, whatever the URL. When that one may have been withdrawn, the release that ran comes
-    // from the server; if that fails, the stored one, as at any start whose lookup fails.
-    val again = ran && !storedMayShowAfterWipe(storedSequence, floor(), newestSeen.takeIf { checkedChannel == CHANNEL })
-    if (again) log("wipeGuestData(): the stored release (sequence $storedSequence) has not run here and the last check did not name it: loading the one that ran from the server")
+    // from the manifest crash rollback keeps of it, or else from the server; if that fails, the stored one, as at any start whose
+    // lookup fails.
+    val keptOne = keptForEngine(crash.kept(), hostEngine, hostAudience) { log(it) }
+    val from = if (ran) startAfterWipe(storedSequence, floor(), newestSeen.takeIf { checkedChannel == CHANNEL }, ranSequence, keptOne?.sequence) else null
+    val again = from == AfterWipe.KEPT || from == AfterWipe.SERVER
+    if (again) {
+      log("wipeGuestData(): the stored release (sequence $storedSequence) has not run here and the last check did not name it: loading the one that ran from " + if (from == AfterWipe.KEPT) "its kept manifest" else "the server")
+    }
+    val fromKept = keptOne.takeIf { from == AfterWipe.KEPT }
+    val url = fromKept?.manifestUrl ?: if (ran) ranUrl else flow.value
     Keliver.running(
       createApp(
         trust, url, null, // held to what it was held to
         lookup, if (again) DefaultFreshnessCheckerNotFresh else if (ran) AcceptCachedBundle(floor, crash, served, hostEngine) else freshnessSwitch.current,
-        apiBase, fallback = if (again) NSUserDefaults.standardUserDefaults.stringForKey(lastGoodKey(trust)) else if (ran || fellBack) null else fallback, parts = shared,
+        apiBase, fallback = if (again) NSUserDefaults.standardUserDefaults.stringForKey(lastGoodKey(trust)) else if (ran || fellBack) null else fallback, kept = fromKept, parts = shared,
         loadInNewApp = loadInNewApp ?: updatesInNewApp(trust, lookup, apiBase, shared),
       ),
     )

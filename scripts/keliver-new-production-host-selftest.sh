@@ -254,7 +254,7 @@ grep -q '^  private fun line(text: String) = urlsForLog(text, BuildConfig.DEBUG)
   && ok "a release build's log names an exception's class and a reason word only" || bad "a release build's log can carry an exception's text"
 # B4: the bridge check runs where the floor's does: on the cache start (the network load's is
 # inside ManifestPinningHttpClient, in BundleIndex.kt), and a refused manifest is unloadable.
-grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
+grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, goingBackTo = goingBackTo)' \
   && grep -q 'manifestBridgeProblem(metadata\[BRIDGES_METADATA_KEY\], bridges)' "$(dirname "$M")/BundleIndex.kt" \
   && grep -q '"bridge refused:" in reason' "$M" \
   && grep -q 'manifestBridgeProblem(manifestBridges(json), bridges())' "$(dirname "$M")/BundleIndex.kt" \
@@ -268,7 +268,7 @@ grep -q '  bridges: List<KeliverBridgeBinding> = emptyList(),' "$M" && grep -q '
   && grep -q 'private val servedBridges: Map<String, HostBridge> = servedBridgesOf(config.bridges.map { it.declared })' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -cE 'HostFacts\(.*, servedBridges[,)]' "$M")" ] \
   && [ "$(grep -c 'ManifestPinningHttpClient(' "$M")" = "$(grep -c 'ManifestPinningHttpClient(.*) { servedBridges }' "$M")" ] \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M")" ] \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, servedBridges, hostEngine, audience(, goingBackTo = [a-z]+\.sequence)?\)' "$M")" ] \
   && ! grep -q 'ServedBridges' "$M" "$(dirname "$M")/BundleIndex.kt" \
   && grep -A10 'override suspend fun bindServices' "$M" | grepq -q 'bindAppBridges(config.bridges, bridgeBinds, ::bridgeDebugLog, { load?.isCancelled == true })' \
   && grep -A10 'override suspend fun bindServices' "$M" | grepq -q 'KeliverBridgeScope(zipline, main, ::bridgeDebugLog)' \
@@ -496,7 +496,7 @@ B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"
 grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$B" \
   && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$B" \
   && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$B")" = 2 ] \
-  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
+  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, goingBackTo = goingBackTo)' \
   && grep -q 'manifestComposeProblem(metadata\[COMPOSE_METADATA_KEY\], compose, legacy)' "$B" \
   && grep -q '"compose refused" in d -> "compose-missing"' "$B" \
   && grep -q '"compose refused:" in reason' "$M" \
@@ -509,8 +509,8 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -c 'engine = hostEngine)' "$M")" ] \
   && [ "$(grep -c 'ManifestPinningHttpClient(Bounded' "$M")" = "$(grep -c 'crash, hostEngine, audience = audience) { servedBridges }' "$M")" ] \
   && ! grep -q 'AcceptCachedBundle(floor, crash, servedBridges)' "$M" \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M")" ] \
-  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, servedBridges, hostEngine, audience(, goingBackTo = [a-z]+\.sequence)?\)' "$M")" ] \
+  && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, goingBackTo = goingBackTo)' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$B" \
   && [ "$(grep -c 'engineProblem(manifestEngine(' "$B")" = 3 ] \
   && grep -q '"engine refused:" in reason' "$M" \
@@ -549,7 +549,8 @@ C="${M%/*}/CrashRollback.kt"
   && grep -q 'CrashGuard(PrefsCrashStore(prefs), cacheName, config.crashThreshold, android.os.Process.myPid(), System::currentTimeMillis)' "$M" \
   && grep -q 'if (v == null) remove(k) else putString(k, v) } }.commit()' "$M" \
   && grep -q '  val crashThreshold: Int = DEFAULT_CRASH_THRESHOLD,' "$M" && grep -q '  val crashWindowMillis: Long = DEFAULT_CRASH_WINDOW_MILLIS,' "$M" \
-  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash)' "${M%/*}/BundleIndex.kt" \
+  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash, goingBackTo)' "${M%/*}/BundleIndex.kt" \
+  && [ "$(grep -cE 'AcceptCachedBundle\(floor, .*, goingBackTo = (back|kept)\.sequence\)' "$M")" = 2 ] \
   && grep -q 'report(CRASH_ROLLBACK_OUTCOME, step.sequence, null, detail)' "$M" \
   && grep -q 'Request.Builder().url(url).header("Connection", "close")' "$M" \
   && grep -q 'Log.e(TAG, "!!!!!!!! CRASH ROLLBACK !!!!!!!!")' "$M" \
@@ -1030,6 +1031,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
     && [ -f "$KT/GuestWipeTest.kt" ] && grep -q '^  suspend fun wipeGuestData(): Boolean = ' "$KH" \
     && grep -q '^        val sql = EraSqlDriver(' "$KH" && grep -q '^          val ours = EraDispatcher(Dispatchers.Main, era)$' "$KH" \
+    && grep -q 'startAfterWipe(storedSequence, floor(), named, ranSequence, keptOne?.sequence)' "$KH" && grep -q '^      fromKept?.let(ziplineHttp::pinLocal)$' "$KH" \
     && grep -q '^internal fun deleteGuestDatabase(' "${KF%/*}/AndroidSqlHost.kt" \
     && ! grep -rq 'wipeGuestData' "$H/src/main/kotlin" && [ ! -e "$H/src/main/kotlin/com/example/demo/host/GuestWipe.kt" ] \
     && ok "sign-out: the host of an app on $v has wipeGuestData(), with the tests of it; the 0.4 line does not" \
