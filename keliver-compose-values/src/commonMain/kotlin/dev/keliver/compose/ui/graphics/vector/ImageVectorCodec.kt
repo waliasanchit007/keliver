@@ -31,6 +31,7 @@ import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.RefusedForm
 import dev.keliver.compose.wire.finiteFloatOrNull
+import dev.keliver.compose.wire.wireName
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -179,13 +180,13 @@ private fun writePath(path: VectorPath): JsonElement {
   return JsonObject(mapOf("d" to text) + (if (black) mapOf("f" to paint(BlackFill)) else emptyMap()) + o)
 }
 
+/** An app's own icon of this [name], in a report. */
+@KeliverGeneratedApi
+public fun ownIconLabel(name: String): String = "the app's own icon " + if (name.isEmpty()) "with no name" else "'${wireName(name)}'"
+
 /** Reads an own icon, or throws a [RefusedForm] with the reason. */
 private class OwnIconReader(private val json: JsonObject) {
-  // An icon with no name is told apart by what it says: its size and the start of its first path.
-  private val label by lazy {
-    val name = (json["n"] as? JsonPrimitive)?.content.orEmpty().take(40)
-    if (name.isEmpty()) "the app's own icon with no name (${json.toString().take(60)})" else "the app's own icon '$name'"
-  }
+  private val label by lazy { ownIconLabel((json["n"] as? JsonPrimitive)?.content.orEmpty()) }
   private var nodes = 0
   private var characters = 0
   private var gradientColors = 0
@@ -198,8 +199,8 @@ private class OwnIconReader(private val json: JsonObject) {
     val (w, h) = if (s.size == 1) listOf(s[0], s[0]) else s.take(2)
     val (vw, vh) = if (s.size == 4) s.drop(2) else listOf(w, h)
     val drawn = ImageVectorCodec.MIN_SIZE_DP..ImageVectorCodec.MAX_SIZE_DP
-    if (w !in drawn || h !in drawn) refuse("is $w x $h dp (from 0.1 to ${ImageVectorCodec.MAX_SIZE_DP.toInt()} is drawn)")
-    if (vw <= 0f || vh <= 0f) refuse("has a viewport of $vw x $vh")
+    if (w !in drawn || h !in drawn) refuse("has a size that is not drawn (0.1 to ${ImageVectorCodec.MAX_SIZE_DP.toInt()} dp is)")
+    if (vw <= 0f || vh <= 0f) refuse("has a viewport of no size")
     ImageVector.own(
       name = json["n"]?.text("n") ?: DefaultGroupName,
       defaultWidth = Dp(w),
@@ -224,7 +225,7 @@ private class OwnIconReader(private val json: JsonObject) {
 
   /** A newer guest's key would draw something else than it says: refused, not passed over. */
   private fun JsonObject.closed(known: Set<String>) {
-    for (key in keys) if (key !in known) refuse("has a key this host does not know ('${key.take(16)}')")
+    for (key in keys) if (key !in known) refuse("has a key this host does not know ('${wireName(key)}')")
   }
 
   private fun JsonElement.text(key: String): String = (this as? JsonPrimitive)?.takeIf { it.isString }?.content ?: unknown(key)

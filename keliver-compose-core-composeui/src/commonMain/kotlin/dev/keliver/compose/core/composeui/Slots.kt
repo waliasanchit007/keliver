@@ -63,7 +63,7 @@ public fun ProvideHostPadding(handle: Int, padding: PaddingValues, content: @Com
 internal fun resolveHostPadding(handle: Int): PaddingValues = LocalHostPaddings.current[handle]
   ?: run {
     reportMismatchOnce(
-      "Scaffold innerPadding (handle $handle): the host has no padding for it; zero padding instead. " +
+      "Scaffold innerPadding: the host has no padding for it; zero padding instead. " +
         "innerPadding is valid only inside the Scaffold content it was passed to; do not keep it or hand it to another slot.",
     )
     PaddingValues(0.dp)

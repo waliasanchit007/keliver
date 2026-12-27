@@ -825,7 +825,7 @@ class RecordedScopeTest {
       release.drawRect(Color.Blue, size = Size(10f, 10f))
       assertEquals(2, release.recorded.size, "only the failed commands are left out")
       assertEquals(1, reports.size, "the same failure is reported once")
-      assertTrue("TextOverflow" in reports.single(), reports.single())
+      assertTrue("IllegalArgumentException" in reports.single() && "TextOverflow" !in reports.single(), reports.single())
 
       // A failure inside a nested block leaves out its command; the block's other commands and the block stay.
       val nested = scope(debug = false)

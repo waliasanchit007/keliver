@@ -74,6 +74,7 @@ import dev.keliver.compose.ui.text.style.LineHeightStyle as K_LineHeightStyle
 import dev.keliver.compose.ui.text.style.TextDirection as K_TextDirection
 import dev.keliver.compose.ui.text.style.TextMotion as K_TextMotion
 import dev.keliver.compose.wire.AnnotatedStringWire
+import dev.keliver.compose.wire.wireName
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -145,7 +146,7 @@ internal class ParsedAnnotatedString private constructor(
     fun of(wire: AnnotatedStringWire?, send: State<(Int) -> Unit>): ParsedAnnotatedString {
       if (wire == null) return ParsedAnnotatedString("", emptyList())
       // The reports name the annotation's kind and the error's class, never the text or the wire (user text must not reach
-      // the host's log), so the set of messages is small and `GeneratedMismatches.seen` stays bounded.
+      // the host's log), so the set of messages is small.
       val root: JsonArray
       val text: String
       val annotations: JsonArray
@@ -190,12 +191,12 @@ internal class ParsedAnnotatedString private constructor(
       return filterNot { it in dropped }
     }
 
-    /** An annotation's kind for a report: short, and never more than the first element's text. */
-    private fun kindOf(json: JsonElement): String = (json as? JsonArray)?.getOrNull(0)?.let { (it as? JsonPrimitive)?.content }?.take(8) ?: "?"
+    /** An annotation's kind for a report. */
+    private fun kindOf(json: JsonElement): String = (json as? JsonArray)?.getOrNull(0)?.let { (it as? JsonPrimitive)?.content }?.let(::wireName) ?: "?"
 
     private fun reportUnknownKeys(json: JsonElement, known: Set<String>, what: String) {
       val keys = (json as? JsonObject)?.keys ?: return
-      for (key in keys) if (key !in known) reportMismatchOnce("annotated string: a $what field '${key.take(24)}' is not known to this host (a newer guest's); dropped")
+      for (key in keys) if (key !in known) reportMismatchOnce("annotated string: a $what field '${wireName(key)}' is not known to this host (a newer guest's); dropped")
     }
 
     /** A style value Compose rejects; [message] is a fixed phrase naming it. */
@@ -230,7 +231,7 @@ internal class ParsedAnnotatedString private constructor(
       val start = a[1].jsonPrimitive.int
       val end = a[2].jsonPrimitive.int
       if (start < 0 || end > length || start > end) {
-        reportMismatchOnce("annotated string: a '${kind.take(8)}' annotation outside the text; skipped")
+        reportMismatchOnce("annotated string: a '${wireName(kind)}' annotation outside the text; skipped")
         return null
       }
       fun listener(id: Int): LinkInteractionListener? = if (id < 0) null else LinkInteractionListener { send.value(id) }
@@ -253,7 +254,7 @@ internal class ParsedAnnotatedString private constructor(
         AnnotatedStringWire.CLICKABLE -> Link(start, end, null, a[3].jsonPrimitive.content, styles(4), listener(a.getOrNull(5)?.jsonPrimitive?.int ?: -1))
         AnnotatedStringWire.STRING -> StringAnnotation(start, end, a[3].jsonPrimitive.content, a[4].jsonPrimitive.content)
         else -> {
-          reportMismatchOnce("annotated string: an annotation of kind '${kind.take(8)}' (a newer guest) is skipped")
+          reportMismatchOnce("annotated string: an annotation of kind '${wireName(kind)}' (a newer guest) is skipped")
           null
         }
       }

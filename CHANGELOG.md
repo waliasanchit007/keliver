@@ -1445,7 +1445,7 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   (released wire strings are read back by the host's own readers), #640 and #642 (the nightly runs), #641 (a retried
   download), #647 (golden pictures of two machines) and #649 (Android lint on pull requests).
 
-### The security round (#652 to #663, merged from 2026-12-27)
+### The security round (#652 to #665, merged from 2026-12-27)
 
 Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came in through #660.
 
@@ -1517,6 +1517,10 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
 - **The Zipline fork `1.28.0-keliver.3` (#658)** frees memory that calls between Kotlin and JavaScript kept, passes exceptions of a
   host's code to the guest on iOS where some ended the app, limits what a guest can make the engine build for the host, and takes the
   engine's own fixes up to 2026-12-27. `zipline-fork/zipline-fork/README.md` has the list.
+- **What a host library writes to the platform's log holds no value of a screen or a user (#665):** no text, date, number, address or
+  error message. A report names the argument, the kind of error and the host's own limit; a name from the bundle is shown only
+  when it is written as a name in code is, else as `(not a name)`. A host tells at most 256 different
+  reports in all, then says once that it tells no more.
 - Until the Zipline fork `1.28.0-keliver.3`, on iOS: after a guest's engine ran out of memory without a message, the app loads no
   new Keliver code until its next start (#654).
 
