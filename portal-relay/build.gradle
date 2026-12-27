@@ -253,6 +253,8 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
      'main/kotlin/BundleIndex.kt', 'main/kotlin/CrashRollback.kt', 'main/kotlin/StartPolicy.kt', 'line-0.5/test/kotlin/OwnStorageRefusedTest.kt',
      // A start that does not wait for a slow server, which reads the line's constant and reasons.
      'line-0.5/kotlin/EarlyStart.kt', 'line-0.5/test/kotlin/EarlyStartTest.kt',
+     // Crash rollback with the line's edit (a release that loaded late), under the shared tests and its own.
+     'test/kotlin/CrashRollbackTest.kt', 'line-0.5/test/kotlin/CrashLateReleaseTest.kt',
      // An app's stricter connection to its bundle server, under the host's own download limits; iOS reads a certificate's key itself.
      'line-0.5/kotlin/BundleHttpRules.kt', 'line-0.5/android/KeliverBundleHttp.kt', 'line-0.5/test/kotlin/BundleHttpTest.kt',
      'main/kotlin/BundleDownloads.kt', 'line-0.5/ios/CertificateKey.kt',
@@ -278,7 +280,7 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
       }
       def pkg = source.name in ['BundleIndex.kt', 'CrashRollback.kt', 'StartPolicy.kt', 'OwnStorageRefusedTest.kt', 'EarlyStart.kt', 'EarlyStartTest.kt',
                                 'BundleHttpRules.kt', 'KeliverBundleHttp.kt', 'BundleHttpTest.kt', 'BundleDownloads.kt', 'CertificateKey.kt',
-                                'GuestWipe.kt', 'GuestWipeTest.kt'] ? 'hostline_0_5' : 'hosthttptemplate'
+                                'GuestWipe.kt', 'GuestWipeTest.kt', 'CrashRollbackTest.kt', 'CrashLateReleaseTest.kt'] ? 'hostline_0_5' : 'hosthttptemplate'
       new File(out, source.name).setText(text.replace('@@PACKAGE@@', pkg), 'UTF-8')
     }
   }
