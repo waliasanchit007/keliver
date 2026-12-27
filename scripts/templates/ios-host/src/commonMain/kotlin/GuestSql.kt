@@ -1,8 +1,20 @@
 /*
  * The guest gets its own database and nothing else: what its SQL may not do, checked before a statement
- * runs (AndroidSqlHost.kt, IosSqlHost.kt). One file for both hosts: keep them the same.
+ * runs (AndroidSqlHost.kt, IosSqlHost.kt), how large one result may be, and when a statement that runs is
+ * ended. One file for both hosts: keep them the same.
  */
 package @@PACKAGE@@
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Throws, before anything runs, when [sql] would reach past the guest's own database. A batch checks all of its statements first. */
 internal fun checkGuestSql(sql: String) {
@@ -11,7 +23,8 @@ internal fun checkGuestSql(sql: String) {
 
 /**
  * Why [sql] is refused, or null when it may run: ATTACH and DETACH (another database file), VACUUM (it writes
- * the database to another file, and VACUUM INTO leaves one there), and the pragmas in [OUTSIDE_PRAGMAS].
+ * the database to another file, and VACUUM INTO leaves one there), the pragmas in [OUTSIDE_PRAGMAS], and
+ * PRAGMA writable_schema (it opens SQLite's own schema table to INSERT, UPDATE and DELETE).
  *
  * Only the statement's own first word decides, found as SQLite finds it, so a table or a text with one of
  * these names is not refused. The hosts run the first statement of a text and nothing after it. EXPLAIN is
@@ -37,7 +50,11 @@ internal fun guestSqlRefusal(sql: String): String? {
     "pragma" -> {
       var name = text.name()
       if (text.dot()) name = text.name()
-      if (name in OUTSIDE_PRAGMAS) "PRAGMA $name is refused: it reaches past the guest's own database. Leave it out." else null
+      when (name) {
+        in OUTSIDE_PRAGMAS -> "PRAGMA $name is refused: it reaches past the guest's own database. Leave it out."
+        "writable_schema" -> "PRAGMA writable_schema is refused: SQLite keeps its schema table itself. Change tables with CREATE, ALTER and DROP."
+        else -> null
+      }
     }
     else -> null
   }
@@ -102,5 +119,102 @@ private class SqlWords(val sql: String) {
      * itself does not begin white space with a vertical tab, and refuses such a statement.
      */
     const val SPACES = " \t\n\u000B\u000C\r\uFEFF"
+  }
+}
+
+/**
+ * What one result may hold, in characters (UTF-8 bytes on iOS): each value counts its own and [OVERHEAD] more, and each row [OVERHEAD]. A
+ * result is built whole in the app's memory before the guest has any of it, so one without an end would end the app. 8 Mi is far over
+ * what a screen reads at once (10,000 rows of ten columns of 20 characters are about 4 Mi).
+ *
+ * What it takes at its peak, worked out and not measured, for text that is not Latin (two bytes a character): the rows 16 MB, the JSON
+ * they are handed over in 32 MB (its buffer doubles as it grows, and holds the old one and the new one for a moment), and the string made
+ * of that 16 MB: about 65 MB. Latin text takes about half where a string keeps it in one byte a character. A control character
+ * is six characters in JSON, so a result of nothing else would take several times as much.
+ */
+internal const val MAX_RESULT_CHARS = 8L * 1024 * 1024
+
+/** What a row, and a value of any length, takes beside its characters. */
+private const val OVERHEAD = 16L
+
+/** Adds up one statement's result while its rows are read, and throws once it is over [most]. */
+internal class ResultSize(private val most: Long = MAX_RESULT_CHARS) {
+  private var size = 0L
+
+  fun addRow() = add(0)
+
+  /** Called before the value is copied where the host can, so that one huge value is not copied either. */
+  fun addValue(length: Int) = add(length.toLong())
+
+  private fun add(length: Long) {
+    size += length + OVERHEAD
+    require(size <= most) {
+      "HostSqlDriver refused: the result is larger than one call returns ($most characters, all its rows together). Read it in pages, with LIMIT and OFFSET."
+    }
+  }
+}
+
+/** Whether [sql] only reads, by its first word. One that begins with WITH may write, and counts as a write. */
+internal fun guestSqlReads(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("select", "values", "pragma", "explain")
+
+/**
+ * Whether [sql] may change which columns a table has, by its first word: ROLLBACK undoes a change. No pragma that [checkGuestSql] allows
+ * does. The Android host asks (AndroidSqlHost.kt); the iOS host prepares each statement anew.
+ */
+internal fun guestSqlChangesSchema(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("create", "alter", "drop", "rollback")
+
+/**
+ * Runs the guest's statements so that each can be ended from outside: SQLite does not stop by itself, and one that never ends would keep
+ * a thread and the only connection for good.
+ *
+ * - A statement whose call is cancelled (the app's session closed, the guest was ended, or wiped on the 0.5 line) is ended: a read at
+ *   once, a write [writeGraceMillis] later, because what a screen saves as it closes should be saved. One that still waits for the
+ *   statement before it does not begin: after a wipe it would write the old guest's data into the new database.
+ * - A read that takes longer than [readMillis], or a write or a batch longer than [writeMillis], is ended with an error for the guest.
+ *   Nobody waits that long for a screen, and Android counts all rows of a query before the host gets the first, so there [ResultSize]
+ *   alone does not end a query without an end.
+ */
+internal class EndableStatements(
+  private val readMillis: Long = 30_000,
+  private val writeMillis: Long = 120_000,
+  private val writeGraceMillis: Long = 5_000,
+  private val lookMillis: Long = 100,
+) {
+  /**
+   * What [statement] returns or throws. It runs on one thread from its begin to its end, and cannot suspend. [interrupt] ends it, from
+   * another thread: it is called again and again until the statement is over, and never afterwards.
+   */
+  suspend fun <T> run(reads: Boolean, interrupt: () -> Unit, statement: () -> T): T {
+    val call = currentCoroutineContext().job
+    call.ensureActive()
+    val most = if (reads) readMillis else writeMillis
+    var tooLong = false
+    // Not a child of the call, which may be cancelled. Time is counted in looks, so the time a phone slept does not count.
+    val watch = CoroutineScope(Dispatchers.Default).launch {
+      var ran = 0L
+      var unheard = 0L
+      while (true) {
+        delay(lookMillis)
+        ran += lookMillis
+        if (!call.isActive) unheard += lookMillis
+        if (!call.isActive && (reads || unheard >= writeGraceMillis)) {
+          interrupt()
+        } else if (ran >= most) {
+          tooLong = true
+          interrupt()
+        }
+      }
+    }
+    val result = runCatching(statement)
+    // Waited for: an interrupt that came later would end the next statement.
+    withContext(NonCancellable) { watch.cancelAndJoin() }
+    if (result.isFailure) {
+      call.ensureActive()
+      check(!tooLong) {
+        val instead = if (reads) "Read less at a time: in pages, with LIMIT and OFFSET, or over an index." else "Change fewer rows at a time."
+        "HostSqlDriver ended the statement: it ran for more than ${most / 1000} seconds. $instead"
+      }
+    }
+    return result.getOrThrow()
   }
 }

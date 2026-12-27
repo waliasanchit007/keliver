@@ -231,3 +231,110 @@ public class HostHttpRefused(why: String) : HostHttpFailed(HostHttpFailureKind.R
       if (appOwnsCredentials) {
         // Your credentials come from requestHeaders alone.
 @@@END
+
+The bundle server's connection, as the app hardened it (Keliver.bundleHttp, ios/KeliverBundleHttp.kt); null: as it was.
+
+@@@FIND
+internal suspend fun sendBounded(request: NSURLRequest, maxBytes: Long, timeout: Duration): Pair<Int, ByteString> {
+  if (!timeout.isPositive()) throw IOException("the bundle lookup used up its time")
+  return withTimeoutOrNull(timeout) {
+    suspendCancellableCoroutine { continuation ->
+@@@WITH
+internal suspend fun sendBounded(request: NSURLRequest, maxBytes: Long, timeout: Duration, access: BundleAccess? = null): Pair<Int, ByteString> {
+  if (!timeout.isPositive()) throw IOException("the bundle lookup used up its time")
+  return withTimeoutOrNull(timeout) {
+    val ready = access?.prepared(request) ?: request
+    suspendCancellableCoroutine { continuation ->
+@@@END
+
+@@@FIND
+        delegate = BoundedFetch(maxBytes) { continuation.resumeWith(it) },
+        delegateQueue = null,
+      )
+      val task = session.dataTaskWithRequest(request)
+@@@WITH
+        delegate = BoundedFetch(maxBytes, access = access) { continuation.resumeWith(it) },
+        delegateQueue = null,
+      )
+      val task = session.dataTaskWithRequest(ready)
+@@@END
+
+@@@FIND
+  private val loadTooLarge: String = tooLarge,
+  private val done: (Result<Pair<Int, ByteString>>) -> Unit,
+) : NSObject(), NSURLSessionDataDelegateProtocol {
+  private val data = NSMutableData()
+  private var status = 0
+  private var refused: String? = null
+@@@WITH
+  private val loadTooLarge: String = tooLarge,
+  private val access: BundleAccess? = null,
+  private val done: (Result<Pair<Int, ByteString>>) -> Unit,
+) : NSObject(), NSURLSessionDataDelegateProtocol {
+  private val data = NSMutableData()
+  private var status = 0
+  private var refused: String? = null
+  private var stopped: String? = null // by [access]
+
+  override fun URLSession(
+    session: NSURLSession,
+    task: NSURLSessionTask,
+    didReceiveChallenge: platform.Foundation.NSURLAuthenticationChallenge,
+    completionHandler: (platform.Foundation.NSURLSessionAuthChallengeDisposition, platform.Foundation.NSURLCredential?) -> Unit,
+  ) = if (access == null) {
+    completionHandler(platform.Foundation.NSURLSessionAuthChallengePerformDefaultHandling, null)
+  } else {
+    access.answer(didReceiveChallenge, refuse = { stopped = it }, done = completionHandler)
+  }
+
+  // Null: the 3xx itself is the answer.
+  override fun URLSession(
+    session: NSURLSession,
+    task: NSURLSessionTask,
+    willPerformHTTPRedirection: NSHTTPURLResponse,
+    newRequest: NSURLRequest,
+    completionHandler: (NSURLRequest?) -> Unit,
+  ) = completionHandler(newRequest.takeIf { access == null })
+@@@END
+
+@@@FIND
+    val why = refused
+    done(
+      when {
+        why != null -> Result.failure(IOException(why))
+@@@WITH
+    val why = refused
+    val stop = stopped
+    done(
+      when {
+        stop != null -> Result.failure(BundleHttpRefused(stop))
+        why != null -> Result.failure(IOException(why))
+@@@END
+
+@@@FIND
+  private val session: NSURLSession = bundleSession,
+  private val maxBytes: Long = MAX_DOWNLOAD_BYTES,
+) : ZiplineHttpClient() {
+@@@WITH
+  private val session: NSURLSession = bundleSession,
+  private val maxBytes: Long = MAX_DOWNLOAD_BYTES,
+  private val access: BundleAccess? = null,
+) : ZiplineHttpClient() {
+@@@END
+
+@@@FIND
+    ).apply { requestHeaders.forEach { (k, v) -> addValue(v, forHTTPHeaderField = k) } }
+@@@WITH
+    ).apply { requestHeaders.forEach { (k, v) -> addValue(v, forHTTPHeaderField = k) } }
+    val ready = access?.prepared(request) ?: request
+@@@END
+
+@@@FIND
+      val task = session.dataTaskWithRequest(request)
+      val arriving = continuation.context[ArrivingBytes]
+      task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes), arriving, loadTooLarge(url)) { continuation.resumeWith(it) }
+@@@WITH
+      val task = session.dataTaskWithRequest(ready)
+      val arriving = continuation.context[ArrivingBytes]
+      task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes), arriving, loadTooLarge(url), access) { continuation.resumeWith(it) }
+@@@END

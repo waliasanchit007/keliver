@@ -197,6 +197,24 @@ class HostReportsTest {
     )
   }
 
+  /** The words only the 0.5 line's hosts send (patches/BundleIndex.kt.edits). */
+  @Test
+  fun theLinesOwnReasonsAreAccepted() {
+    val r = HostReports(dir())
+    val own = listOf(
+      hostline_0_5.SHOWN_EARLY_LOOKUP to "slow-lookup",
+      hostline_0_5.SHOWN_EARLY_DOWNLOAD to "slow-download",
+      hostline_0_5.PIN_REFUSED to "pin-mismatch",
+      hostline_0_5.GUEST_WIPED to "wiped",
+      hostline_0_5.BUNDLE_HEADERS_REFUSED to "config",
+    )
+    for ((detail, reason) in own) {
+      assertEquals(reason, hostline_0_5.reportReason("loaded", detail))
+      assertNull(r.accept(report(outcome = "loaded").replace("\"reason\":\"\"", "\"reason\":\"$reason\"")))
+      assertEquals(reason, r.newestReason())
+    }
+  }
+
   private fun HostReports.newestReason() =
     ((summary(recent = 1)["recent"] as JsonArray).single() as JsonObject)["reason"]!!.jsonPrimitive.content
 

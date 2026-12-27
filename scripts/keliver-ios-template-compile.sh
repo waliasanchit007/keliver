@@ -99,8 +99,8 @@ PY
   }
   t="templates/production-host/src/line-0.5/patches/MainViewController.kt.edits"
   # shellcheck disable=SC2016 # Kotlin's $it
-  broken "PR #575's error (0a6684419): Platform.isDebugBinary without its opt-in in MainViewController.kt" "$t" \
-    '{ if (Keliver.showsDeveloperText) log("cachedFrame: $it") }' '{ if (kotlin.native.Platform.isDebugBinary) log("cachedFrame: $it") }' "ERROR ${SC#"$ROOT"/}/scripts/$t:" 0.5 debug
+  broken "an error in a line the 0.5 patches give MainViewController.kt (as PR #575 had, 0a6684419)" "$t" \
+    '{ if (Keliver.showsDeveloperText) log("cachedFrame: $it") }' '{ val selfCheck: Int = "text"; log("cachedFrame: $it") }' "ERROR ${SC#"$ROOT"/}/scripts/$t:" 0.5 debug
   t="templates/ios-host/src/notiming/kotlin/KeliverTiming.kt"
   broken "an error in a file only a release build compiles" "$t" \
     'package @@PACKAGE@@' $'package @@PACKAGE@@\n\ninternal val selfCheck: Int = "text"' "ERROR ${SC#"$ROOT"/}/scripts/$t:" 0.4 release

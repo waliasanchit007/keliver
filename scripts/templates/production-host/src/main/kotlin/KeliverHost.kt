@@ -236,6 +236,8 @@ private fun checkedChannelKey(cacheName: String) = "checkedChannel-$cacheName"
 /** A stored value of the wrong type (only tampering writes one) reads as none. */
 private fun SharedPreferences.stringOrNull(key: String): String? = runCatching { getString(key, null) }.getOrNull()
 private fun SharedPreferences.longOrNull(key: String): Long? = runCatching { if (contains(key)) getLong(key, 0L) else null }.getOrNull()
+/** The sequence of the last good release as recorded (null: none), read when the cache is judged: an app may start again after a newer one was recorded. */
+private fun SharedPreferences.recordedSequence(cacheName: String): () -> Long? = { longOrNull(lastGoodSequenceKey(cacheName)) }
 /** W6: the report URL's client: 10 s in all, nothing retried, no redirect followed. */
 internal fun reportHttpClient(): OkHttpClient =
   OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).retryOnConnectionFailure(false)
@@ -1066,7 +1068,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       StartFacts(
         policy, cached = lastGood != null, crashRollback = rollbackWhy != null, channel = config.channel,
         checkedChannel = prefs.stringOrNull(checkedChannelKey(cacheName)), newestSeen = prefs.longOrNull(newestSeenKey(cacheName)), floor = floor(),
-        crashRollbackWhy = rollbackWhy,
+        crashRollbackWhy = rollbackWhy, storedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName)),
       ),
     )
     Log.i(TAG, choice.logLine(policy))
@@ -1082,7 +1084,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       // One factory (so one Zipline cache) for this start's apps: the cached one, and each one a
       // newer release loads in (the one a PARALLEL lookup names, or an update).
       val factory = appFactory(verifier, cacheName, http)
-      val cached = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)
+      val cached = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, expected = prefs.recordedSequence(cacheName))
       // After a start from the cache, Zipline takes no further manifest into that app: an update
       // (on resume, live, checkForUpdate) loads in a new app, swapped in once it has loaded; when it
       // fails, the running one stays (checkForUpdate).
@@ -1156,10 +1158,10 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       back != null -> {
         Log.w(TAG, "crash rollback: sequence ${crash.setAside()} is set aside; starting from sequence ${back.sequence}, the newest that proved healthy on this install (its kept manifest)")
         reportSetAside(startStep, crashGoingBackTo(back.sequence))
-        // From Zipline's cache when it holds that bundle; otherwise from the kept manifest, never the network.
+        // From Zipline's cache when it holds that very bundle; otherwise from the kept manifest, never the network.
         val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), back.manifestUrl, null, floor, crash, hostEngine, audience = audience) { servedBridges }
         http.pinLocal(back)
-        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, back.manifestUrl, AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience), lookup, fallback = null)
+        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, back.manifestUrl, AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, expected = { back.sequence }), lookup, fallback = null)
       }
       crash.floorSetAside(floor()) -> {
         // Nothing this install ran before the set-aside bundle is left: the app's own view.
@@ -1180,7 +1182,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         // lastGood from the network, and a lookup that failed proves nothing about
         // that server (it may have failed the lookup on purpose).
         val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), lastGood, null, floor, crash, hostEngine, audience = audience) { servedBridges }
-        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, lastGood, AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience), lookup, fallback = null)
+        startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, lastGood, AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, expected = prefs.recordedSequence(cacheName)), lookup, fallback = null)
       }
       else -> {
         reportSetAside(startStep, CRASH_TO_APP_VIEW)
@@ -1434,6 +1436,18 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     )
 
   /**
+   * A start from the cache at [url]: when Zipline's cache does not hold the recorded release ([AcceptCachedBundle]
+   * refuses another), its manifest comes from the one crash rollback keeps of it, else from the server; with neither,
+   * the bundle did not load, and is tried again as after any failed load. Call it after the pin of [url].
+   */
+  private fun serveRecorded(prefs: SharedPreferences, cacheName: String, http: ManifestPinningHttpClient, url: String, crash: CrashGuard) {
+    http.serveStored(url) {
+      keptAsStored(keptForEngine(crash.kept(), hostEngine, audience), prefs.longOrNull(lastGoodSequenceKey(cacheName)), prefs.stringOrNull(lastGoodShaKey(cacheName)))
+        ?.also { Log.i(TAG, "Zipline's cache does not hand over sequence ${it.sequence}: it starts from its kept manifest") }
+    }
+  }
+
+  /**
    * An update loaded in a new app ([KeliverHost.Session.loadInNewApp]) takes the running app's
    * place: the running one's events stop counting now, and it is closed once no screen draws it
    * ([retire]). Main thread.
@@ -1514,6 +1528,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     loadInNewApp: ((String, String?) -> Unit)? = null,
   ): AppLoad? {
     val floor = lookup.floor
+    if (freshness is AcceptCachedBundle) serveRecorded(prefs, cacheName, ziplineHttp, manifestUrl, checkNotNull(this.crash))
     val flow = MutableStateFlow(manifestUrl)
     // One checker for the app's life, switched for the fall-back (W5): Treehouse
     // reads the spec's checker each time it (re)starts its loader.
@@ -1560,10 +1575,10 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     // WS6: crash rollback's ledger (run() set it before creating this app).
     val crash = checkNotNull(this.crash)
     // WS6: back to the bundle that proved healthy here, into this app: from Zipline's cache when it
-    // holds it, otherwise from its kept manifest (never the network); stop() then start(), as the
-    // fall-back does.
+    // holds that very one, otherwise from its kept manifest (never the network); stop() then start(),
+    // as the fall-back does.
     val rollBack = { kept: KeptBundle ->
-      freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)
+      freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, expected = { kept.sequence })
       ziplineHttp.pinLocal(kept)
       app.stop()
       flow.value = kept.manifestUrl
@@ -1626,8 +1641,9 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         mutableEvents.tryEmit(KeliverUpdateEvent.FellBack(reason))
         report("fell-back", detail = reason)
         Log.d(TAG, "the bundle did not load; falling back to the cached last good bundle (last loaded from $fallback)")
-        freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)
+        freshnessSwitch.current = AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience, expected = prefs.recordedSequence(cacheName))
         ziplineHttp.pinFallback(fallback)
+        serveRecorded(prefs, cacheName, ziplineHttp, fallback, crash)
         // stop() then start(): after a failed first load the app is still
         // "starting", which restart() would leave alone.
         app.stop()
@@ -2101,7 +2117,9 @@ private class SwitchableFreshness(@Volatile var current: FreshnessChecker) : Fre
  * back to the last good bundle (W5): accept the bundle Zipline pinned in
  * its cache, whatever its age. Zipline still verifies its manifest against the
  * key before loading it. If the cache holds nothing (cleared, or a new key's
- * cache), Zipline goes on to the network, which fails and reports codeLoadFailed.
+ * cache), or another release than the recorded one, Zipline goes on to fetch the
+ * manifest: this install's kept one serves (KeliverHost.serveRecorded), else the
+ * server's, and with neither codeLoadFailed is reported.
  */
 private class AcceptCachedBundle(
   private val floor: () -> Long,
@@ -2109,6 +2127,8 @@ private class AcceptCachedBundle(
   private val bridges: Map<String, HostBridge>,
   private val engine: String,
   private val audience: BundleAudience,
+  /** The one release that may run from the cache without having run here: the recorded one, or the one crash rollback goes back to (cachedBundleProblem). */
+  private val expected: () -> Long?,
 ) : FreshnessChecker {
   // The rollback floor holds here too: Zipline hands over the pinned manifest
   // after verifying it. A refused cache is not used; Zipline then fetches the
@@ -2120,7 +2140,7 @@ private class AcceptCachedBundle(
     // to another engine must not run the bundle its old engine cached).
     // MS4-23's generated-API levels too: a generated group (or level) it lacks (cachedManifestProblem).
     // And whom it is for: an app updated to another channel, or past the cached bundle's sequence.
-    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience) ?: return true
+    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, expected = expected()) ?: return true
     Log.e(TAG, "cached bundle refused: ${refusalForLog(problem, BuildConfig.DEBUG)}")
     return false
   }
@@ -2155,7 +2175,7 @@ private class LoggingEventListenerFactory(
 
 /**
  * A failed load's or a guest's exception in the log: all of it in a debug build; in any other what
- * [said] says, a load's class and category ([loadFailureForLog]), a guest's class alone ([failureForLog]).
+ * [said] says, a load's class and category ([loadFailureForLog]), a guest's class and why it ended ([guestFailureForLog]).
  */
 private fun logFailure(what: String, exception: Throwable, said: String) {
   val text = "$what: $said"
@@ -2271,7 +2291,7 @@ private class LoggingEventListener(
       Log.d(TAG, "a replaced app's late close is ignored: ${failureForLog(exception, BuildConfig.DEBUG)}")
       return
     }
-    logFailure("uncaughtException", exception, failureForLog(exception, BuildConfig.DEBUG))
+    logFailure("uncaughtException", exception, guestFailureForLog(exception, BuildConfig.DEBUG))
     fence.run { onUncaught(count(CrashKind.EXCEPTION)) }
   }
   // The memory profile (M5): a runtime, before any code loaded.

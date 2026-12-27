@@ -229,7 +229,7 @@ LINE_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies")"
 # MS4-32 slice 2 (D4): the line's generated-API libraries the shared source set (HostFeatures.kt, which reads
 # each group's `ComposeApi` constants; compiled for the JVM target's checks too) needs, and the optional
 # groups (the Android host's src/line-<line>/groups/): pickers and overlays, only on request. The 0.4 line has
-# neither, and its output is unchanged.
+# neither.
 LINE_COMMON_DEPENDENCIES=""
 GROUP_FILES=""
 if [ -d "$LINE_SRC/../groups" ]; then
@@ -413,13 +413,10 @@ src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, a
     coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed, \
     min_sequence, sequence_check, sequence_note, config_checks, framework = sys.argv[1:35]
 s = open(src, encoding='utf-8').read()
-# The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
-# placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
+# The line's shared-source-set libraries (the 0.5 line's generated API constants), at the placeholder's indent;
+# a line without any (0.4) loses the placeholder's whole line.
 s = re.sub(r'(?m)^([ \t]*)@@LINE_COMMON_DEPENDENCIES@@\n',
-           lambda m: ('%scommonMain {\n%s  dependencies {\n%s%s  }\n%s}\n' % (
-               m.group(1), m.group(1),
-               ''.join(m.group(1) + '    ' + d + '\n' for d in common_deps.splitlines()), m.group(1), m.group(1)))
-           if common_deps else '', s)
+           lambda m: ''.join(m.group(1) + d + '\n' for d in common_deps.splitlines()), s)
 # The line's framework settings, at the placeholder's indent; a line without any loses the placeholder's whole line.
 s = re.sub(r'(?m)^([ \t]*)@@LINE_FRAMEWORK@@\n', lambda m: ''.join(m.group(1) + d + '\n' for d in framework.splitlines()), s)
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
@@ -512,6 +509,11 @@ fi
 if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
   subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/SqlHostStorage.kt"
 fi
+# A start that does not wait for a slow server, the database gate of a release that has not shown yet, and the rules of an app's
+# own bundle connection settings, and the wipe of what the guest stored. The 0.4 line has none of them.
+for f in EarlyStart.kt GatedHostSqlDriver.kt BundleHttpRules.kt GuestWipe.kt; do
+  if [ -f "$LINE_SRC/$f" ]; then subst "$LINE_SRC/$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$f"; fi
+done
 # MS4-14b: the 0.5 line's iOS platform file (its Material 3 theme has no dynamic colour here). The 0.4 line has no ios/
 # directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../ios" ]; then

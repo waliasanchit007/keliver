@@ -23,9 +23,13 @@ has(){
 took_release(){
   local f="$1" url="$2" n="$3" extra="${4:-}"
   if has "$f" "loading $url (index sequence $n$extra"; then
-    # From the network: a cached load (a parallel start's dropped one, or the W5 fall-back) is not it.
+    # Not when the stored release showed first, the server being slow: what the lookup named is then an update (EarlyStart.kt).
+    ! grep -qF "the stored release shows now" "$f" || return 1
+    # From the network: a cached load (a start's dropped one, or the W5 fall-back) is not it.
     grep -qE "codeLoadSuccess modules=[0-9]+ sequence=$n source=network" "$f"
-  elif has "$f" "start policy: parallel: the lookup confirms the cached release: $url (index sequence $n$extra"; then
+  elif has "$f" "start policy: parallel: the lookup confirms the cached release: $url (index sequence $n$extra" \
+    || has "$f" "start policy: network-first: the lookup confirms the cached release: $url (index sequence $n$extra" \
+    || has "$f" "the lookup, late, found nothing newer: $url (index sequence $n$extra"; then
     grep -qE "codeLoadSuccess modules=[0-9]+ sequence=$n source=cache" "$f" \
       && ! grep "codeLoadSuccess" "$f" | grep -qv "sequence=$n source=cache"
   else
@@ -51,7 +55,7 @@ cache_start_after_failed_lookup(){
   local f="$1" from="${2:-}"
   grep -qF "lookup failed; starting from the cached bundle (last loaded from $from" "$f" && return 0
   grep -qF "starting from the cached bundle (last loaded from $from" "$f" \
-    && grep -qF "start policy: parallel: the lookup failed: the cached release, as network-first would show" "$f"
+    && grep -qE "start policy: parallel: the lookup(, late,)? failed" "$f"
 }
 
 # refused_release FILE URL WHY: this start went to URL (network-first on its lookup's word, or a parallel start from the
@@ -61,11 +65,12 @@ refused_release(){
   grep -qF "$why" "$f" && ! grep -q "codeLoadSuccess" "$f" || return 1
   grep -qF "KeliverHost: loading $url (" "$f" && return 0
   grep -qF "KeliverHost: starting from the cached bundle (last loaded from $url)" "$f" \
-    && grep -qF "start policy: parallel: the lookup confirms the cached release: $url (" "$f"
+    && grep -qE "start policy: (parallel|network-first): the lookup(, late, found nothing newer| confirms the cached release): " "$f" \
+    && grep -F "start policy: " "$f" | grep -qF ": $url ("
 }
 
 # lookups_in FILE: how many lookups named a release to start (one line per such lookup, either
 # policy): the host's own "loading <url> (" line, not a reason line that quotes a URL after "loading".
 lookups_in(){
-  grep -cE "KeliverHost: loading https?://[^ ]+ \(|KeliverHost: start policy: parallel: the lookup confirms the cached release: https?://" "$1"
+  grep -cE "KeliverHost: loading https?://[^ ]+ \(|KeliverHost: start policy: (parallel|network-first): the lookup( confirms the cached release|, late, found nothing newer): https?://" "$1"
 }

@@ -269,6 +269,22 @@ class CrashRollbackTest {
     assertFalse(g.floorSetAside(6))
   }
 
+  @Test fun theHealthyBundleIsKeptWithNothingSetAsideToo() {
+    val g = guard()
+    assertNull(g.kept())
+    g.runsHealthy(4)
+    assertEquals(4, assertNotNull(g.kept()).sequence)
+    assertNull(g.rollbackTo(4), "kept, and nothing to go back from")
+    g.loadStarting(5)
+    assertEquals(4, assertNotNull(g.kept()).sequence, "5 is on trial")
+    // 5 proves healthy from the cache, which hands no manifest over: 4's is not 5's.
+    g.loaded(5, null, null)
+    assertTrue(g.healthy(5))
+    assertNull(g.kept())
+    g.runsHealthy(6)
+    assertNull(guard(threshold = 0).kept(), "crash rollback is off")
+  }
+
   /** 4 proved healthy, 5 (the floor) was set aside: the host goes back to 4. */
   private fun CrashGuard.wentBackTo4() {
     runsHealthy(4)

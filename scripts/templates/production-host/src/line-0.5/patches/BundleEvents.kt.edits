@@ -1,0 +1,63 @@
+The 0.5 line's edits to the iOS host's BundleEvents.kt: a debug build's live updates go over the connection the app hardened
+(Keliver.bundleHttp, ios/KeliverBundleHttp.kt), as every other request to the bundle server does. Applied by scripts/keliver-line-edits.py;
+the 0.4 line's host is unchanged.
+
+@@@FIND
+internal suspend fun readBundleEvents(url: String, onListening: () -> Unit, onEvent: (String) -> Unit): LiveStreamEnd =
+  suspendCancellableCoroutine { continuation ->
+    val request = NSMutableURLRequest(
+      uRL = NSURL(string = url) ?: throw IOException("not a URL: $url"),
+      cachePolicy = NSURLRequestReloadIgnoringLocalCacheData,
+      timeoutInterval = 45.0,
+    ).apply { setValue("text/event-stream", forHTTPHeaderField = "Accept") }
+@@@WITH
+internal suspend fun readBundleEvents(url: String, access: BundleAccess? = null, onListening: () -> Unit, onEvent: (String) -> Unit): LiveStreamEnd {
+  val asked = NSMutableURLRequest(
+    uRL = NSURL(string = url) ?: throw IOException("not a URL: $url"),
+    cachePolicy = NSURLRequestReloadIgnoringLocalCacheData,
+    timeoutInterval = 45.0,
+  ).apply { setValue("text/event-stream", forHTTPHeaderField = "Accept") }
+  val request = access?.prepared(asked) ?: asked
+  return suspendCancellableCoroutine { continuation ->
+@@@END
+
+@@@FIND
+      delegate = EventStream(onListening, onEvent) { if (continuation.isActive) continuation.resumeWith(it) },
+@@@WITH
+      delegate = EventStream(access, onListening, onEvent) { if (continuation.isActive) continuation.resumeWith(it) },
+@@@END
+
+@@@FIND
+    task.resume()
+    session.finishTasksAndInvalidate()
+  }
+@@@WITH
+    task.resume()
+    session.finishTasksAndInvalidate()
+  }
+}
+@@@END
+
+@@@FIND
+private class EventStream(
+@@@WITH
+private class EventStream(
+  private val access: BundleAccess?,
+@@@END
+
+@@@FIND
+  private var heard = false
+@@@WITH
+  private var heard = false
+
+  override fun URLSession(
+    session: NSURLSession,
+    task: NSURLSessionTask,
+    didReceiveChallenge: platform.Foundation.NSURLAuthenticationChallenge,
+    completionHandler: (platform.Foundation.NSURLSessionAuthChallengeDisposition, platform.Foundation.NSURLCredential?) -> Unit,
+  ) = if (access == null) {
+    completionHandler(platform.Foundation.NSURLSessionAuthChallengePerformDefaultHandling, null)
+  } else {
+    access.answer(didReceiveChallenge, refuse = { failure = it }, done = completionHandler)
+  }
+@@@END

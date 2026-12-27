@@ -226,9 +226,9 @@ grep -A3 '^  override suspend fun execute(' "$K/IosSqlHost.kt" | grepq -q '^    
 grep -q '^private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")$' "$K/MainViewController.kt" \
   && grep -q 'log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
   && grep -q 'log("cached bundle refused: ${refusalForLog(problem, debugBinary)}")' "$K/MainViewController.kt" \
-  && grep -q 'log("uncaughtException: ${failureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
+  && grep -q 'log("uncaughtException: ${guestFailureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
   && ! grep -qE 'log\(.*exception\.message|did not load \(\$reason\)|threw: \$\{it\.message\}' "$K/MainViewController.kt" \
-  && ok "a release build's log names an exception's class only" || bad "a release build's log can carry an exception's text"
+  && ok "a release build's log names an exception's class and a reason word only" || bad "a release build's log can carry an exception's text"
 # W2: one host per process (Keliver), started once; every view controller only observes it.
 grep -q '^public object Keliver {' "$K/MainViewController.kt" && grep -q 'if (started) return' "$K/MainViewController.kt" \
   && grep -q 'public fun MainViewController(): UIViewController = Keliver.viewController()' "$K/MainViewController.kt" \
@@ -239,12 +239,12 @@ grep -q '^public object Keliver {' "$K/MainViewController.kt" && grep -q 'if (st
 # keys (the highest), and written under each.
 grep -q 'integerForKey(floorKey(it))' "$K/MainViewController.kt" && grep -q 'floorAcross(trust.publicKeysHex.map' "$K/MainViewController.kt" \
   && grep -q 'raiseFloor(trust, sequence)' "$K/MainViewController.kt" && grep -q 'raiseFloor(trust, floor())' "$K/MainViewController.kt" \
-  && grep -q 'val floor = { floorOf(trust) }' "$K/MainViewController.kt" && grep -q 'AcceptCachedBundle(floor, crash, Keliver.served, hostEngine)' "$K/MainViewController.kt" \
+  && grep -q 'val floor = { floorOf(trust) }' "$K/MainViewController.kt" && grep -q 'AcceptCachedBundle(floor, crash, Keliver.served, hostEngine, expected = { recordedSequence(trust) })' "$K/MainViewController.kt" \
   && grep -q 'manifestSequence(manifest.metadata)' "$K/MainViewController.kt" && grep -q 'sequence?.let(onSequence)' "$K/MainViewController.kt" \
   && ok "W4.2: the rollback floor guards the network load and the cache start, and rises after a load" \
   || bad "W4.2: the rollback floor is not wired"
 # B4: the bridge check runs where the floor's does, and a refused manifest is unloadable.
-grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience)' \
+grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, expected = expected())' \
   && grep -q 'manifestBridgeProblem(metadata\[BRIDGES_METADATA_KEY\], bridges)' "$K/BundleIndex.kt" \
   && grep -q '"bridge refused:" in reason' "$K/MainViewController.kt" \
   && grep -q 'manifestBridgeProblem(manifestBridges(json), bridges())' "$K/BundleIndex.kt" \
@@ -258,7 +258,7 @@ grep -q '  public var bridges: List<KeliverBridgeBinding> = emptyList()' "$V" \
   && grep -A8 '    if (started) return' "$V" | grepq -q 'served = servedBridgesOf(bridges.map { it.declared })' \
   && [ "$(grep -c 'HostFacts(' "$V")" = "$(grep -cE 'HostFacts\(.*, (Keliver\.)?served[,)]' "$V")" ] \
   && [ "$(grep -c 'ManifestPinningHttpClient(' "$V")" = "$(grep -c 'ManifestPinningHttpClient(.*) { served }' "$V")" ] \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$V")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, (Keliver\.)?served, hostEngine\)' "$V")" ] \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$V")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, (Keliver\.)?served, hostEngine, expected = \{ (recordedSequence\(trust\)|back\.sequence) \}\)' "$V")" ] \
   && ! grep -q 'ServedBridges' "$V" "$K/BundleIndex.kt" \
   && grep -q 'val bridges = Keliver.startedBridges' "$V" \
   && grep -A8 'override suspend fun bindServices' "$V" | grepq -q 'bindAppBridges(bridges, bridgeBinds, Keliver::bridgeDebugLog, { load?.isCancelled == true })' \
@@ -540,7 +540,7 @@ grep -q 'HostFacts(installId(), hostVersion(), floor(), Keliver.served, setAside
 grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$K/BundleIndex.kt" \
   && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$K/BundleIndex.kt")" = 2 ] \
-  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience)' \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, expected = expected())' \
   && grep -q 'manifestComposeProblem(metadata\[COMPOSE_METADATA_KEY\], compose, legacy)' "$K/BundleIndex.kt" \
   && grep -q '"compose refused" in d -> "compose-missing"' "$K/BundleIndex.kt" \
   && grep -q '"compose refused:" in reason' "$K/MainViewController.kt" \
@@ -551,7 +551,7 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewC
   && [ "$(grep -c 'HostFacts(' "$K/MainViewController.kt")" = "$(grep -c 'engine = hostEngine)' "$K/MainViewController.kt")" ] \
   && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience)' "$K/MainViewController.kt" \
   && ! grep -q 'AcceptCachedBundle(floor, crash, [A-Za-z.]*served)' "$K/MainViewController.kt" \
-  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience)' \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, expected = expected())' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'engineProblem(manifestEngine(' "$K/BundleIndex.kt")" = 3 ] \
   && grep -q '"engine refused:" in reason' "$K/MainViewController.kt" \
@@ -584,7 +584,10 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && grep -q 'report = setAsideNow != null)' "$V" \
   && grep -q 'CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD)' "$V" && grep -q 'return defaults.synchronize()' "$V" \
   && grep -q '^internal const val CRASH_THRESHOLD: Int = 2$' "$K/HostConfig.kt" && grep -q '^internal const val CRASH_WINDOW_MILLIS: Long = 10_000L$' "$K/HostConfig.kt" \
-  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash)' "$K/BundleIndex.kt" \
+  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash, expected)' "$K/BundleIndex.kt" \
+  && [ "$(grep -c 'AcceptCachedBundle(floor, .*, expected = { back.sequence })' "$K/MainViewController.kt")" = 2 ] \
+  && grep -q '^  if (freshness is AcceptCachedBundle) serveRecorded(trust, pinning, manifestUrl, crash)$' "$K/MainViewController.kt" \
+  && grep -A1 'pinning.pinFallback(fallback)$' "$K/MainViewController.kt" | grepq -q 'serveRecorded(trust, pinning, fallback, crash)' \
   && grep -q 'report(CRASH_ROLLBACK_OUTCOME, step.sequence, "", detail)' "$V" \
   && grep -q 'if (kotlin.native.Platform.isDebugBinary) log("!!!!!!!! CRASH ROLLBACK !!!!!!!!")' "$V" \
   && [ "$(grep -c '    syncCrashWindow()$' "$V")" -ge 2 ] && grep -q 'delay(CRASH_WINDOW_MILLIS.milliseconds)' "$V" \
@@ -948,7 +951,7 @@ grep -q '^## Images' "$E5/EMBED.md" && grep -q 'shareAppImageLoader' "$E5/EMBED.
 MV="${KF%/*}/MainViewController.kt"
 [ -n "$PH" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$MV" \
   && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor($' "$MV" && grep -q 'if (Keliver.showsDeveloperText) log("cachedFrame: $it")' "$MV" \
-  && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$MV" \
+  && grep -q 'else -> KeliverCachedFrames.lookupNamed(answer.manifestSha256)' "$MV" \
   && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$MV" \
   && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$MV" \
   && grep -q 'KeliverCachedFrames.loadFailed()' "$MV" && grep -q '^  public fun session(id: String?) {$' "$MV" \
@@ -963,8 +966,8 @@ MV="${KF%/*}/MainViewController.kt"
 [ -n "$PH" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { refused(it) }$' "${KF%/*}/IosHttp.kt" \
   && grep -q '^    val answer = sendForAnswer(session, call, maxBodyBytes, counter)$' "${KF%/*}/IosHttp.kt" && grep -q '^    return request.responseOf($' "${KF%/*}/IosHttp.kt" \
   && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
-  && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)' "$MV" \
-  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, shared.storage)' "$MV" \
+  && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, EraHostHttp(http, era))' "$MV" \
+  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, SqlHostStorage(guestSql))' "$MV" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverHostHttpAnswer.kt" | cmp -s - "${KF%/*}/KeliverHostHttpAnswer.kt" \
   && grep -q "implementation 'dev.keliver:keliver-storage:0.5.0'" "$HF" \
@@ -973,6 +976,42 @@ MV="${KF%/*}/MainViewController.kt"
   && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
   && ok "HTTP and storage: an app on 0.5.0 gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database in its iOS host; the 0.4 line has neither" \
   || bad "HTTP and storage: the 0.5 line's IosHttp.kt edits, KeliverHostHttpAnswer.kt, SqlHostStorage.kt, their bindings or their test, for an app on 0.5.0"
+# A start does not wait for a slow server, as in the Android host: the stored release shows after SHOW_STORED_AFTER_MILLIS.
+early=0
+for f in EarlyStart.kt GatedHostSqlDriver.kt; do
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/$f" | cmp -s - "${KF%/*}/$f" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/$f" ] && early=$((early+1))
+done
+[ -n "$PH" ] && [ "$early" = 2 ] && grep -q '^    showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {' "$MV" \
+  && grep -q 'mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null)' "$MV" \
+  && [ "$(grep -c '^      *gateDatabase = ' "$MV")" = 2 ] && grep -q 'if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql' "$MV" \
+  && ok "early start: an app on 0.5.0 shows its stored release after 3 s in its iOS host, and a release that has not shown reaches no database; the 0.4 line has neither" \
+  || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt or their use in the iOS host of an app on 0.5.0"
+# wipeGuestData(), for a sign-out, as in the Android host.
+[ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/GuestWipeIosTest.kt" ] && grep -q '^  public suspend fun wipeGuestData(): Boolean = ' "$MV" \
+  && grep -q '^      val guestSql = EraSqlDriver(sql, era)$' "$MV" && grep -q '^    val ours = EraDispatcher(Dispatchers.Main, era)$' "$MV" \
+  && grep -q 'startAfterWipe(storedSequence, floor(), .*, ranSequence, keptOne?.sequence)' "$MV" && grep -q ' kept = fromKept, parts = shared,$' "$MV" \
+  && grep -q '^internal fun deleteGuestDatabase(' "${KF%/*}/IosSqlHost.kt" \
+  && ! grep -rq 'wipeGuestData' "$H/src/iosMain" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/GuestWipe.kt" ] \
+  && ok "sign-out: the iOS host of an app on 0.5.0 has wipeGuestData(), with a test of it; the 0.4 line does not" \
+  || bad "sign-out: GuestWipe.kt, its use in MainViewController.kt or IosSqlHost.kt, or its test, in the iOS host of an app on 0.5.0"
+# The cover for the app switcher: one setting, off, and every Keliver screen counts for its window.
+[ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverHideContent.kt" | cmp -s - "${KF%/*}/KeliverHideContent.kt" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/HideContentIosTest.kt" ] && grep -q '^  public var hideContent: Boolean$' "$MV" \
+  && grep -q '^  private val contentCover = ContentCover()$' "$MV" && grep -q '^      contentCover.screenMade(it)$' "$MV" \
+  && ! grep -rq 'hideContent' "$H/src/iosMain" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/KeliverHideContent.kt" ] \
+  && ok "hidden content: the iOS host of an app on 0.5.0 can cover its screens in the app switcher (hideContent, off by default); the 0.4 line has no such setting" \
+  || bad "hidden content: KeliverHideContent.kt, its use in MainViewController.kt, or its test, in the iOS host of an app on 0.5.0"
+# The app's stricter connection to the bundle server, as in the Android host: the lookup, the manifests, the modules and live updates.
+bundlehttp=0
+for f in kotlin/BundleHttpRules.kt ios/KeliverBundleHttp.kt ios/CertificateKey.kt; do
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/$f" | cmp -s - "${KF%/*}/${f#*/}" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/${f#*/}" ] && bundlehttp=$((bundlehttp+1))
+done
+[ -n "$PH" ] && [ "$bundlehttp" = 3 ] && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/BundleHttpIosTest.kt" ] \
+  && [ "$(grep -c 'access = Keliver.bundleAccess(server.base))' "$MV")" = 2 ] \
+  && grep -q 'NSURLSessionZiplineHttpClient(access = Keliver.bundleAccess(manifestUrl))' "$MV" && grep -q 'readBundleEvents(url, bundleAccess(base), ' "$MV" \
+  && ok "bundle server: an app on 0.5.0 can pin its keys, show a certificate and add headers in its iOS host (Keliver.bundleHttp); the 0.4 line has no such setting" \
+  || bad "bundle server: KeliverBundleHttp.kt, BundleHttpRules.kt, CertificateKey.kt, their use or their test, for an app on 0.5.0"
 # HostHttp level 3, as in the Android host: how far a request is, for a guest that asks, and a held app's waits for its gate.
 [ -n "$PH" ] && grep -q '^    listener.reporting { counter -> guestExchange(request, counter) }$' "${KF%/*}/IosHttp.kt" \
   && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \

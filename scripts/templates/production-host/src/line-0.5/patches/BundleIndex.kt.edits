@@ -2,6 +2,42 @@ The 0.5 line's edit to BundleIndex.kt (both hosts): the host binds storage too (
 so an app's bridge cannot take that name. On the 0.4 line it could, and an app's own storage under it holds values the host's does not:
 the refusal says how to bring them over, because an app that only drops its service would find its storage empty and nothing said.
 
+And how long a start with a good stored release waits for the server before it shows that one (EarlyStart.kt), with the two reasons a
+report then has.
+
+@@@FIND
+internal const val LOOKUP_BUDGET_MILLIS = 10_000L
+@@@WITH
+internal const val LOOKUP_BUDGET_MILLIS = 10_000L
+
+/**
+ * How long after its start a host with a good stored release shows that one, when the lookup has not answered or the release it
+ * named has not loaded: both go on, with their own limits, and what they bring is an update ([showStoredInTime]; docs/DEVICE_HOST.md,
+ * "Start policy"). Longer than a healthy network needs, and as long as a person looks at a loading screen without doubt.
+ */
+internal const val SHOW_STORED_AFTER_MILLIS = 3_000L
+@@@END
+
+@@@FIND
+    outcome == "refused" -> "config"
+@@@WITH
+    detail == SHOWN_EARLY_LOOKUP -> "slow-lookup"
+    detail == SHOWN_EARLY_DOWNLOAD -> "slow-download"
+    detail == GUEST_WIPED -> "wiped"
+    outcome == "refused" -> "config"
+@@@END
+
+The app's own settings for the bundle server's connection (KeliverBundleHttp.kt) stopped the request. After a screen's failure, whose text
+is the guest's.
+
+@@@FIND
+    outcome == "screen-failed" -> "exception"
+@@@WITH
+    outcome == "screen-failed" -> "exception"
+    PIN_REFUSED in detail -> "pin-mismatch"
+    BUNDLE_HEADERS_REFUSED in detail -> "config"
+@@@END
+
 @@@FIND
 internal val HOST_SERVICE_NAMES = setOf("HostSqlDriver", "HostHttp")
 @@@WITH
