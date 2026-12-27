@@ -188,6 +188,8 @@ To change one, read the old name too and move what is there, as the database and
 | `highestSequence`, with `-<key>` | the rollback floor | the protection: an older signed release runs again |
 | `crashLedger`, `crashCandidate`, `crashHealthy`, each `-<key>` | crash rollback's records: `2;trial;failures;running;setAside;healthy;pid;markedAt` (a `1;` record is still read), and a kept release as `sequence`, URL and manifest on lines of their own | a release that was set aside is tried again, and there is none to go back to |
 | `startPolicyOverride`, `newestSeenSequence`, `checkedChannel`, each `-<key>` | what the last lookup said about the start | one start by the app's own setting |
+| `crashLate`, with `-<key>` (0.5 line) | the kept manifest of a release that loaded for a later start, written as `crashHealthy` is | that release cannot be gone back to when its first start reads the cache |
+| `guestWipes`, `guestWipeUnfinished` (0.5 line) | how many times the guest's data was wiped, and whether the last wipe has yet to finish | a wipe that was cut short is not finished, and a frame saved before a wipe may show |
 | `installId` | staged rollouts and reports | the install's place in every rollout |
 | `keliver-frames`, files `*.klvf` that begin with `KLVF` and a version byte (1) | saved first frames: Android `noBackupFilesDir`, iOS `Library/Caches` | one start without a frame; another format raises the version |
 | `keliver-state 1`, under the key `dev.keliver.guestState` | the guest's state in the activity's saved state | what a screen had saved; another format raises the number |

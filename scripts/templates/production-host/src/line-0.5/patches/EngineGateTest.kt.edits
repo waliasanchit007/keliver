@@ -1,0 +1,9 @@
+The 0.5 line's edit to EngineGateTest.kt: a 0.5 host takes only index entries of the generated API, which carry a `compose` constraint
+(BundleIndex.kt), so the test's entries carry one too, with no group: every host has what it needs, and the engine alone decides.
+See scripts/keliver-line-edits.py; each FIND text occurs exactly once in test/kotlin/EngineGateTest.kt, or the scaffolder refuses.
+
+@@@FIND
+    val c = listOfNotNull(engine?.let { "\"engine\":$it" }, constraints).joinToString(",")
+@@@WITH
+    val c = listOfNotNull("\"compose\":{}", engine?.let { "\"engine\":$it" }, constraints).joinToString(",")
+@@@END

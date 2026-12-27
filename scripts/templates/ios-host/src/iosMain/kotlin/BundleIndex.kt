@@ -871,6 +871,9 @@ internal class ManifestPinningHttpClient(
   /** WS6: manifest URL -> this install's own copy of its manifest, served without the network. Copied on write. */
   @Volatile private var local: Map<String, KeptBundle> = emptyMap()
 
+  /** The recorded release's manifest URL, and this install's own copy of its manifest, when there is one ([serveStored]). */
+  @Volatile private var stored: Pair<String, () -> KeptBundle?>? = null
+
   /** The manifest each pinned URL last served, after its checks (WS6 keeps the one that proves healthy). Copied on write. */
   @Volatile private var served: Map<String, ByteString> = emptyMap()
 
@@ -923,6 +926,22 @@ internal class ManifestPinningHttpClient(
     local = mapOf(kept.manifestUrl to kept)
   }
 
+  /**
+   * A start from the cache asks for the recorded release at [manifestUrl]. When Zipline's cache holds
+   * another one, or none ([cachedBundleProblem]), Zipline fetches that URL: serve it this install's own
+   * manifest ([copy], asked at each download: [keptAsStored]), so that it starts at once, and offline too;
+   * its modules come from Zipline's cache by their sha256. The copy passes every check a downloaded
+   * manifest does but the index's sha256, as the cached release would: it is held to the recorded one.
+   * No copy: the server's. Neither: the load fails, and the host says that the bundle did not load, and
+   * loads again when it is asked to.
+   *
+   * Until [manifestUrl] is [pin]ned again, for what the server has there now. Another URL's pin leaves
+   * it: a newer release loads beside the stored one. Call it after the [pin] of its own URL.
+   */
+  fun serveStored(manifestUrl: String, copy: () -> KeptBundle?) {
+    stored = manifestUrl to copy
+  }
+
   /** The manifest [manifestUrl] last served (pinned URLs only), as text; null when none did. */
   fun servedManifest(manifestUrl: String): String? = served[manifestUrl]?.utf8()
 
@@ -942,6 +961,7 @@ internal class ManifestPinningHttpClient(
     loadBytes = MutableStateFlow(0L)
     pinned = pinned + (manifestUrl to (sha256 ?: pinned[manifestUrl]))
     local = local.filterKeys { it == manifestUrl } // WS6: the kept manifest serves only until another URL is pinned
+    if (stored?.first == manifestUrl) stored = null
   }
 
   /** The sha256 [manifestUrl] is held to, or null (none, or not pinned). */
@@ -956,12 +976,19 @@ internal class ManifestPinningHttpClient(
       engineProblem(manifestEngine(kept.manifest), engine)?.let { throw IOException(it) }
       return kept.manifest.encodeUtf8().also { served = served + (url to it) }
     }
-    val body = fetch(url, requestHeaders)
+    val copy = stored?.takeIf { it.first == url }?.second?.invoke()?.takeIf { it.manifestUrl == url }
+    val body = if (copy == null) {
+      fetch(url, requestHeaders)
+    } else {
+      loadBytes = MutableStateFlow(0L) // a manifest starts a load
+      limit?.manifestArrived()
+      copy.manifest.encodeUtf8()
+    }
     val pinned = pinned
     if (url in pinned) {
       if (body.size > MAX_MANIFEST_BYTES) throw IOException(tooLarge(url, MAX_MANIFEST_BYTES))
       val sha256 = pinned[url]
-      if (sha256 != null) {
+      if (sha256 != null && copy == null) {
         val actual = body.sha256().hex()
         if (actual != sha256) throw IOException("manifest sha256 mismatch: $url is $actual, the index says $sha256")
       }
@@ -1049,16 +1076,35 @@ private fun LoadLimit?.leftOf(budget: Long): Long = if (this == null) budget els
  * Why a bundle in Zipline's cache (a verified manifest at [sequence]) must not run on a cache
  * start: W4's floor and a set-aside sequence (WS6), except that the bundle crash rollback goes
  * back to ([CrashGuard.rollbackTo]) may run below the floor.
+ *
+ * And it must be the release this start is for. Zipline's cache hands over the manifest it stored
+ * last, whatever URL is asked for, so it can be one that was only downloaded, never ran here, and
+ * may have been withdrawn since. A release above the floor runs from the cache only when it is
+ * [expected]: the last good one the host recorded, or, while crash rollback goes back, the kept one.
+ * Null: none recorded (an install from before the record), so the floor alone decides. Refused, the
+ * release this start is for loads by its URL: from the manifest this install keeps of it
+ * ([ManifestPinningHttpClient.serveStored], [ManifestPinningHttpClient.pinLocal]), else from the server.
  */
-internal fun cachedBundleProblem(sequence: Long?, floor: Long, crash: CrashGuard?): String? {
-  if (crash != null && sequence != null && sequence == crash.rollbackTo(floor)?.sequence) return null
-  return rollbackProblem(sequence, floor) ?: crash?.setAsideProblem(sequence)
+internal fun cachedBundleProblem(sequence: Long?, floor: Long, crash: CrashGuard?, expected: Long? = null): String? {
+  if (sequence != null && sequence == crash?.rollbackTo(floor)?.sequence) return null
+  rollbackProblem(sequence, floor)?.let { return it }
+  crash?.setAsideProblem(sequence)?.let { return it }
+  if (expected == null || sequence == expected || (sequence != null && sequence <= floor)) return null
+  return "the cache holds ${if (sequence == null) "a bundle with no sequence" else "sequence $sequence"}, which has not run here; this start is for sequence $expected"
 }
 
 /**
+ * The manifest crash rollback keeps ([kept]: CrashGuard.kept), when it is the last good release's as the host
+ * recorded it ([sequence]; [sha256]: its manifest's, null when not recorded). Null otherwise: not healthy yet, loaded
+ * only from the cache, too large to keep, or crash rollback is off.
+ */
+internal fun keptAsStored(kept: KeptBundle?, sequence: Long?, sha256: String?): KeptBundle? =
+  kept?.takeIf { it.sequence == sequence && (sha256 == null || it.manifest.encodeUtf8().sha256().hex() == sha256) }
+
+/**
  * Why a bundle in Zipline's cache (its verified manifest's [metadata]) must not run on a cache start
- * (MS4-32 slice 1; both hosts' AcceptCachedBundle ask it): the floor and a set-aside sequence
- * ([cachedBundleProblem]), whom the bundle is for ([audienceProblem]), B4's bridge check, NF2's engine check, then MS4-23's generated-API levels
+ * (MS4-32 slice 1; both hosts' AcceptCachedBundle ask it): the floor, a set-aside sequence and
+ * another release than this start is for ([cachedBundleProblem]), whom the bundle is for ([audienceProblem]), B4's bridge check, NF2's engine check, then MS4-23's generated-API levels
  * ([manifestComposeProblem]: a missing level, or, when the host does not render the legacy schema
  * ([legacy] false), a manifest with no `keliver.compose` field). Null: the cache may be used.
  */
@@ -1071,7 +1117,8 @@ internal fun cachedManifestProblem(
   compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
   legacy: Boolean = HOST_SERVES_LEGACY,
   audience: BundleAudience = BundleAudience(),
-): String? = cachedBundleProblem(manifestSequence(metadata), floor, crash)
+  expected: Long? = null,
+): String? = cachedBundleProblem(manifestSequence(metadata), floor, crash, expected)
   ?: audienceProblem(metadata, audience)
   ?: manifestBridgeProblem(metadata[BRIDGES_METADATA_KEY], bridges)
   ?: engineProblem(metadata[ENGINE_METADATA_KEY], engine)
@@ -1144,6 +1191,19 @@ internal fun reportReason(outcome: String, detail: String): String {
 internal fun failureForLog(e: Throwable, debugBuild: Boolean): String {
   val name = e::class.simpleName ?: "an exception"
   return if (debugBuild) e.message ?: name else name
+}
+
+/**
+ * [failureForLog] for a guest that was ended. In a release build the class name is obfuscated, so the
+ * report's word follows it: `no-answer` or `memory-limit` ([reportReason]) for a guest over a limit,
+ * else `screen-failed`, the report's outcome. Never the message, nor a word taken from the guest's own.
+ */
+internal fun guestFailureForLog(e: Throwable, debugBuild: Boolean): String {
+  val said = failureForLog(e, debugBuild)
+  if (debugBuild) return said
+  val outcome = "screen-failed"
+  val reason = reportReason(outcome, e.message.orEmpty())
+  return "$said, ${if (reason == "exception") outcome else reason}"
 }
 
 /**

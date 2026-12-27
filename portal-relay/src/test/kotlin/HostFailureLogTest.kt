@@ -15,6 +15,7 @@
  */
 import hosttemplate.answerForLog
 import hosttemplate.failureForLog
+import hosttemplate.guestFailureForLog
 import hosttemplate.jsonDepthProblem
 import hosttemplate.loadFailureForLog
 import hosttemplate.reasonForLog
@@ -46,6 +47,22 @@ class HostFailureLogTest {
     assertEquals(" (other)", reasonForLog(e.message, debugBuild = false))
     assertEquals(" (${e.message})", reasonForLog(e.message, debugBuild = true))
     assertEquals("NumberFormatException", failureForLog(runCatching { Json.parseToJsonElement("""{"a":"Asha"}""").jsonObject["a"]!!.jsonPrimitive.int }.exceptionOrNull()!!, false))
+  }
+
+  /** A class name in a release build is obfuscated, so the line for an ended guest has the report's word too, never the text. */
+  @Test
+  fun aReleaseLogSaysWhyAGuestEnded() {
+    val ended = mapOf(
+      "the screen's code did not answer for 10 s, and was ended" to "no-answer",
+      "the screen's code needed more memory than its limit of 256 MiB" to "memory-limit",
+      "Unexpected JSON token at \$.phone: +91 98765 43210" to "screen-failed",
+      "a timeout the guest names itself" to "screen-failed",
+    )
+    for ((text, word) in ended) {
+      assertEquals("IllegalStateException, $word", guestFailureForLog(IllegalStateException(text), debugBuild = false))
+      assertEquals(text, guestFailureForLog(IllegalStateException(text), debugBuild = true))
+    }
+    assertEquals("IllegalStateException, screen-failed", guestFailureForLog(IllegalStateException(), debugBuild = false))
   }
 
   /** Why a bundle was refused is in a release log as the category a report sends, never as the text. */
@@ -158,7 +175,7 @@ class HostFailureLogTest {
     for ((path, lines) in hosts()) {
       val bad = lines.filter { line -> logged.containsMatchIn(line) && own.none { it in line } && "if (BuildConfig.DEBUG) Log" !in line }
       assertEquals(emptyList(), bad, path)
-      assertEquals(2, lines.count { "logFailure(\"" in it || "log(\"codeLoadFailed: \${loadFailureForLog" in it || "log(\"uncaughtException: \${failureForLog" in it }, path)
+      assertEquals(2, lines.count { "logFailure(\"" in it || "log(\"codeLoadFailed: \${loadFailureForLog" in it || "log(\"uncaughtException: \${guestFailureForLog" in it }, path)
     }
   }
 }

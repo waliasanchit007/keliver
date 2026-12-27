@@ -22,6 +22,9 @@ import kotlin.test.assertTrue
 class RevealFeatureTest {
   private val marks = mutableListOf<String>()
 
+  /** What the line says in a build that measures the layout shift (a debug build), and only there. */
+  private val probe = if (PLATFORM_MEASURES_SHIFT) " shiftProbe=on" else ""
+
   @BeforeTest
   fun fresh() {
     KeliverRevealCounts.reset()
@@ -53,7 +56,7 @@ class RevealFeatureTest {
   @Test
   fun nothingReportedIsNothingLogged() {
     assertFalse(KeliverRevealCounts.anyReported())
-    assertEquals("reveal: live=0 (ms) timeout=0 cancelTimeout=0", KeliverRevealCounts.line())
+    assertEquals("reveal: live=0 (ms) timeout=0 cancelTimeout=0$probe", KeliverRevealCounts.line())
   }
 
   @Test
@@ -71,7 +74,7 @@ class RevealFeatureTest {
     assertEquals(3, KeliverRevealCounts.count("nav.revealSkipped"))
     assertEquals(listOf(38L, 52L), KeliverRevealCounts.liveTimes())
     assertEquals(
-      "reveal: live=2 (ms 38 52) timeout=1 cancelTimeout=1 declined[item:noNavigation]=1 skipped[item:notPrepared]=2 skipped[item:outstanding]=1",
+      "reveal: live=2 (ms 38 52) timeout=1 cancelTimeout=1$probe declined[item:noNavigation]=1 skipped[item:notPrepared]=2 skipped[item:outstanding]=1",
       KeliverRevealCounts.line(),
     )
   }
@@ -89,7 +92,7 @@ class RevealFeatureTest {
     assertEquals(4, KeliverRevealCounts.count("nav.disposed"))
     assertEquals(1, KeliverRevealCounts.countDetail("nav.disposed", "removedShown"))
     assertEquals(
-      "reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=2 disposed=4 removedShown=1 " +
+      "reveal: live=0 (ms) timeout=0 cancelTimeout=0$probe parked=2 disposed=4 removedShown=1 " +
         "parked[item]=2 disposed[item:removedShown]=1 disposed[item:dropped]=1 disposed[-:popped]=2",
       KeliverRevealCounts.line(),
     )
@@ -101,17 +104,17 @@ class RevealFeatureTest {
     KeliverRevealCounts.record("nav.layoutShift", "item", "0.0")
     KeliverRevealCounts.record("nav.layoutShift", "item", "0.5")
     assertEquals(
-      "reveal: live=1 (ms 38) timeout=0 cancelTimeout=0 shift=2 (dp 0.0 0.5) maxdp=0.5",
+      "reveal: live=1 (ms 38) timeout=0 cancelTimeout=0$probe shift=2 (dp 0.0 0.5) maxdp=0.5",
       KeliverRevealCounts.line(),
     )
     KeliverRevealCounts.reset()
-    assertEquals("reveal: live=0 (ms) timeout=0 cancelTimeout=0", KeliverRevealCounts.line(), "reset forgets the shifts")
+    assertEquals("reveal: live=0 (ms) timeout=0 cancelTimeout=0$probe", KeliverRevealCounts.line(), "reset forgets the shifts")
   }
 
   @Test
   fun aLineWithRevealsAndNoParksIsUnchanged() {
     KeliverRevealCounts.record("nav.revealLive", "item", "38")
-    assertEquals("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0", KeliverRevealCounts.line())
+    assertEquals("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0$probe",KeliverRevealCounts.line())
   }
 
   @Test

@@ -1,0 +1,2 @@
+testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:@@COROUTINES_VERSION@@' // EarlyStartTest: a clock of its own
+testImplementation 'com.squareup.okhttp3:okhttp-tls:@@OKHTTP_VERSION@@' // BundleHttpTest: a server with a certificate

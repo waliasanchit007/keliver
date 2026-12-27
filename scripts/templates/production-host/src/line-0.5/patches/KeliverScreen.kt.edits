@@ -8,6 +8,7 @@ See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/ko
 @@@WITH
   val stateKey = screenStateKey() // above key(app), which is another object in every process
   val screenActivity = androidx.compose.ui.platform.LocalContext.current.findActivity()
+  ContentHidingEffect(host.contentHiding, screenActivity) // KeliverConfig.hideContent (KeliverHideContent.kt)
 @@@END
 
 @@@FIND
@@ -20,6 +21,14 @@ See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/ko
         } else {
           loading()
         }
+@@@END
+
+After a sign-out's wipe (KeliverHost.wipeGuestData) the old guest's picture does not stay up while the new one loads.
+
+@@@FIND
+            var front by remember { mutableStateOf(s.app) }
+@@@WITH
+            var front by remember(s.wipes) { mutableStateOf(s.app) }
 @@@END
 
 @@@FIND

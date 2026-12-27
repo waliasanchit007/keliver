@@ -2,11 +2,18 @@
 
 `patches/quickjs-2026-06-04-backports.patch` is the QuickJS 2026-06-04 release plus fixes taken
 from Bellard's repository (github.com/bellard/quickjs). This file records the triage of every
-upstream commit from `04be246` to `e585640` (master on 2026-11-10) that touches the engine files
-Zipline vendors (`quickjs.c`, `quickjs.h`, `libregexp`, `libunicode`, `cutils`, `dtoa`, the atom
-and opcode tables). Each change in the patch is marked in the source with
-`Keliver fork (NF2): backport of bellard/quickjs <sha>`, except four size guards that are the
-fork's own, marked `Keliver fork (NF2): not in bellard/quickjs` ("Keliver-only fixes", below).
+upstream commit from `04be246` to `a62efe5` (master, **last looked at 2026-12-27**) that touches the
+engine files Zipline vendors (`quickjs.c`, `quickjs.h`, `libregexp`, `libunicode`, `cutils`, `dtoa`,
+the atom and opcode tables). Each change in the patch is marked in the source with
+`Keliver fork (NF2): backport of bellard/quickjs <sha>`, except the four size guards, the four
+Map and Set fixes, the suspended limits and the interruption fixes that are the fork's own, marked `Keliver fork (NF2): not in bellard/quickjs`
+("Keliver-only fixes", below).
+
+**A look is due before each Keliver release:** triage the commits after the one named above, add
+them to the table, and move the commit and the date. Look at Zipline's trunk
+(github.com/cashapp/zipline) at the same time. Zipline was last looked at on 2026-12-27, from
+1.28.0 up to `eb45ce3` (2026-12-17), and nothing was taken: dependency and CI updates, and a
+heartbeat for the development server (`3bd6497`, `e958134`), which Keliver does not use.
 
 The rules applied:
 
@@ -29,6 +36,54 @@ emits; the reader changes only validate input, fix leaks, or set property flags 
 
 | Commit | Verdict | Reason |
 |---|---|---|
+| a62efe5, fe8a8bd Intl | out of scope | Intl |
+| 83a4ce6, 31bec68, 84add02 Temporal | out of scope | Temporal |
+| 21d1c2c test262 | not needed | tests |
+| 878348d legacy RegExp features | out of scope | feature |
+| 05ea3cc BigInt comparison | **taken** | both hunks, relational and equality: `Long` as BigInt |
+| e665695 Temporal | out of scope | Temporal |
+| 916d17e, 41e5cae Intl | out of scope | Intl |
+| 8509f00 content type in TypedArray.prototype.set | not needed | spec |
+| 53d79c2 order of steps in Date.prototype.setYear | not needed | spec |
+| 3ec3803 iterator closing | not needed | spec |
+| 6daaa0f, 6c79a50 | not needed | no memory effect; tests |
+| 0100e10 optimisation | not needed | performance |
+| 7cef0c6 Promise.allSettled flag | not needed | spec |
+| 84142c4 BigInt typed array from an empty non-BigInt one | not needed | spec |
+| faeb394 `this` in groupBy | not needed | spec |
+| 12bdf7c RegExp buffer boundaries | out of scope | feature |
+| 377a45b, acb82c6 iterator helpers' return, Iterator.prototype.constructor | not needed | spec, no memory fix |
+| 1cbb32a order of the Array length checks | not needed | spec |
+| c7addb3, c11aabf follow-ups of 8922f5a | not needed | they fix code the release does not have |
+| 585a4ab return() in spread calls | not needed | spec |
+| 5e3c867 double free in js_iterator_zip | not needed | the release has no `Iterator.zip` |
+| a02eef1 array iterator (#647) | **taken** | `next()` holds the array while it reads its length |
+| dab790c immutable buffers | out of scope | feature |
+| 1febd3c, 3fe7cd5 Proxy invariants and other conformance | not needed | spec |
+| 8922f5a Map and Set rewritten | not needed as a whole | a rewrite with two follow-ups so far; what the release's code needed is fixed in place ("Keliver-only fixes", below) |
+| 802848b `length` with a destructured rest parameter | not needed | spec |
+| 3882abf, 88d5d76 quickjs-libc, documentation | not needed | not in Zipline |
+| 0e04abf error type in ArrayBuffer.prototype.transfer | not needed | spec |
+| 4133ff4 | **partly** (one hunk) | the leak in `js_object_isSealed`; the rest has no memory effect |
+| 5e0646c indexOf and includes on an array that grows during the call | not needed | a wrong result only; every read is bounds-checked |
+| 6d0b7e1 CreateDataProperty in the Array constructor | not needed | spec |
+| a6eea6a, 4cbdf17 | not needed | no memory effect |
+| 9984f4f, 96faa78, ef661c3, 55436af, b5fe2d4 | not needed | no memory effect |
+| 9032e44 closure variable count | **taken** | the count is stored on 16 bits: more is a SyntaxError. Kotlin/JS output is far below it |
+| 3cd97a8 | not needed | goes on with an exception pending; nothing is read or written out of bounds |
+| fa8665b array methods poll the interrupt handler | **taken** | `every` and its siblings, `reduce`, `includes`, `indexOf`, `lastIndexOf` and `find` can be stopped by a host's `interruptHandler` on an array-like of any length |
+| 2519774 size computations | not needed | not reachable at sizes a device can allocate; the ones a 32-bit host reaches are guarded ("Keliver-only fixes", below) |
+| a6da4a3 | not needed | the same reason as e8b6919, below |
+| 0a0f817 | not needed | no memory effect |
+| 1eb3862 NaN-boxing | out of scope | NaN-boxing (e621135) not taken |
+| 1eba383, 76feca5 `with` | not needed | Kotlin/JS emits no `with`; its loops already poll the interrupt handler |
+| 7e59fe8, c4b449c, c9d81f5, fbc494b, 2f97a49, 8cf856b | not needed | no memory effect |
+| dfe36a8 leaks | **taken** | leaks on error paths; adapted to the release's code |
+| b833931 | **taken** | the prototype leaked on an error path |
+| 557d843, d28175a | **taken** | a chain of bound functions, or of iterator helpers, throws "stack overflow" |
+| b50e8fc | **taken** | a string that is an atom is no longer extended in place |
+| 3579302 | **taken** | an exception was used as an object |
+| 64049e7 | **taken** | the compiler checks the index before it emits it |
 | e585640 intl DateTimeFormat OOM leaks | out of scope | Intl |
 | 3cbe3f2 OOB in Intl.NumberFormat | out of scope | Intl |
 | 681f105 intl buffer overflow | out of scope | Intl |
@@ -159,7 +214,149 @@ nothing twice and leaks nothing.
 
 ## Keliver-only fixes
 
-Upstream master (`e585640`) has none of these. Each guards an allocation sized `sizeof(X) * n`,
+### Map and Set (from `1.28.0-keliver.3`)
+
+Freeing a key or a value can run JavaScript at once: Zipline's `FinalizationRegistry` calls back
+when an object is freed, and that callback can use the same Map or Set. It can also free an
+iterator that holds the next record. Upstream rewrote this code (`8922f5a`, with two follow-ups
+by 2026-12-27) and has no such registry; the fork keeps the release's code and orders its steps:
+
+| Function | What it does now |
+|---|---|
+| `map_delete_record_internal` | finishes the record first and frees the key and the value last |
+| `js_map_set` | stores the new value, then frees the old one |
+| `js_map_clear` | holds the current record while it reads the next one, ends at the record that was the last when it began, and takes out records that a growing hash table put back; entries a callback adds stay |
+| `js_map_forEach` | frees the callback's result before it reads the next record |
+
+`QuickJsHardeningTest` runs them on every host.
+
+### Compiling without the memory limit (from `1.28.0-keliver.3`)
+
+`JS_SuspendLimits` and `JS_RestoreLimits` (`quickjs.c`, `quickjs.h`) lift the memory limit and turn
+automatic garbage collection off while the host compiles. The release's compiler does not survive a
+failed allocation (`js_create_function` and what it frees on the way out, in several places), and
+the fork gives guests no `eval`, so only the host compiles. With no collection, no finalization
+callback runs in between. `MemoryLimitTest` runs out of memory at 1,000 different places in each of
+four ways, and closes the engine each time.
+
+### Interruptions (from `1.28.0-keliver.3`)
+
+A host's time limit is its `interruptHandler`, and QuickJS makes the exception of an interruption
+uncatchable for the script. These keep it so until the call ends:
+
+| Where | What it does now |
+|---|---|
+| `JS_ThrowInterrupted` | the handler is asked again at the next poll, not 10,000 polls later. That stops the code around an interruption that ended early: one inside an async function, a Promise's executor or `Promise.all`, or in a finalization callback |
+| `JS_CallInternal`, at `exception:` | an interruption stays uncatchable when its stack trace cannot be allocated. And if the handler's last answer was stop, it is asked again before a `catch` or `finally` block gets an exception: whatever native code has made of that interruption, the script does not catch it while the handler says stop. The exception is kept if the handler runs scripts of its own that throw |
+| `JS_IteratorClose` | does not call the script's `return()` for an interruption, and keeps an interruption of `return()` itself |
+| `Set.prototype.isDisjointFrom`, `isSupersetOf`, `Iterator.prototype.flatMap` | check the result of closing an iterator |
+| `JS_IteratorNext`, `JS_TryGetPropertyInt64`, `JS_DeletePropertyInt64`, `Array.prototype.join`, `fill` | poll the handler: loops over a length the script chooses (`drop`, `reverse`, `slice`, `splice`, `sort`, `flat`, `concat`, `copyWithin`) end |
+| `JS_GetPropertyInt64` | polls: `String.raw`, `Array.from`, `JSON.stringify` and the results of a pattern |
+| `js_count_chars`, `js_poll_chars`, `js_count_step`, `js_count_runtime_work` (new) | native work brings the next poll closer: 16 characters or bytes gone over, or one link followed, count as one step of 10,000. The table below says where |
+| `JS_AtomIsNumericIndex1`, `js_atof` | looking up a property (get, `in`, set, define, delete) never asks the handler, whose script could change the object being looked at. A name longer than 25 characters is not a number written as JavaScript writes it, so it is not converted; and text to number asks the handler only from 1,024 characters |
+| `js_typed_array_sort` (without a comparator) | above 4,096 elements it sorts a copy and writes it back, because the handler may resize the buffer. So near the memory limit a sort can throw "out of memory" where it used to sort in place |
+| `__js_poll_interrupts` | keeps an exception that is pending when a handler's script runs |
+| `js_regexp_exec`, `js_regexp_replace` | hold the compiled pattern while it runs: the handler may run a script that replaces it |
+| `lre_exec_backtrack` | polls at every instruction, for each character of a back reference and in the search for a saved capture |
+| `lre_compile` (`re_poll`, new) | a long pattern takes the square of its length in places (alternatives, lookbehind, classes, names): each MiB moved or searched asks the handler |
+| `unicode_normalize` (`sort_cc_run`, new) | a long run of combining marks is sorted in one pass, not in the square of its length; polls between its steps; a failed allocation frees its buffer and throws |
+| `JSMapRecord` | keeps the key's hash, so that a lookup compares keys only when their hashes are equal |
+| `JS_IsUncatchableException` (new) | for who takes an exception and throws it again: `JS_Throw` makes every exception catchable. `finalization-registry.c` uses it |
+| `JS_IsFreeingRuntime` (new) | true once `JS_FreeRuntime` has begun; `finalization-registry.c` calls no JavaScript then |
+
+**Every built-in function a script can call, by the work one call does.** The aim: no call runs
+longer than about 2 seconds on a slow phone without asking the handler, and repeated calls add up
+to a poll. "Polled" asks in the middle of the call. "Counted" finishes the step it is in, and the
+handler is asked soon after.
+
+| Group | Constant work | Grows with a length the script chooses: counted or polled |
+|---|---|---|
+| Object, Reflect, Proxy | `getPrototypeOf`, `preventExtensions`, one property by name | polled: own names, `keys`, `values`, `entries`, `assign`, spread, `freeze`, `seal`, `isFrozen`, `fromEntries`, `groupBy`, a proxy's `ownKeys`. Counted: names collected and sorted, prototype chains (reads, `in`, `instanceof`, `setPrototypeOf`), long names |
+| Function, generators, Promise | calling, `next`, `then`, resolving | counted: argument lists (`apply`, spread, bound; at most 65,534), `toString`. Polled: iterating (`Promise.all` and the like) |
+| Error | creating one | counted: the stack trace, which also ends at 16 MiB |
+| Array, Iterator | `at`, `push`, `pop`, `isArray` | polled: whatever reads, writes, compares or calls back element by element, on arrays and array-likes, and iterator helpers. Counted: moving or copying the elements of a plain array (`shift`, `unshift`, `slice`, `reverse`, `with`, spread, `length = 0`) |
+| String, Symbol | `at`, `charAt`, `charCodeAt`, `codePointAt`, `length`, joining two strings | polled: searches, `split`, `replace`, `trim`, case, `normalize`, `pad`, `repeat`, `isWellFormed`. Counted: copying, comparing, `localeCompare`, the HTML functions, a string used as a property name or a symbol's key |
+| RegExp | flags, `lastIndex` | polled: compiling, matching, `replace`, `split`, `source`, `escape` |
+| JSON | | polled: `parse` (each value), `stringify` (each value, and inside long strings), `rawJSON` |
+| Number, Math, Boolean, Date | arithmetic, number to text, all of Date (`parse` reads 127 characters) | polled between steps: text to number (`Number`, `parseInt`, `parseFloat`). `Math.max` and the like: at most 65,534 arguments |
+| Globals | `isNaN`, `isFinite` | polled: `encodeURI`, `decodeURI`, their component forms, `escape`, `unescape`. Counted: `gc()`, by the memory in use, as is a collection that starts by itself |
+| BigInt | numbers of up to 64 bits | polled: `toString`, text to BigInt. Counted: arithmetic, shifts, comparing, `**`, `asIntN`, `asUintN` |
+| Map, Set, WeakMap, WeakSet | `size`, `has` and `get` with a short key | polled: `forEach`, building from an iterable, `groupBy`, the Set operations with another collection. Counted: hashing and comparing long keys, entries that share a hash, growing the table, `clear`, copying a Set |
+| ArrayBuffer, typed arrays, `Uint8Array` base64 and hex | `length`, `at`, `subarray`, a detach | polled: array-likes and iterables as a source, conversion between element types, callbacks, `join`, `sort`. Counted: allocating, `fill`, `set`, `slice`, `copyWithin`, `reverse`, `with`, searches, `resize`, `transfer`, base64 and hex |
+| DataView, Atomics, FinalizationRegistry | all. `Atomics.wait` throws: Zipline does not allow it to block | |
+
+**The third group, work that grows and is neither counted nor polled:**
+
+- **Freeing memory.** When the last reference to a large structure goes away, all of it is freed at
+  once. For 64 MB that is about 15 ms on a Mac (61 ms for four million objects), and it cannot add
+  up: what is freed was counted when it was made.
+- **Compiling JavaScript.** Only the host compiles; a guest has no `eval` and no `Function`
+  constructor.
+
+**Counted, but one run is finished first.** The longest time without asking, measured with inputs of
+64 MB on an arm64 Mac (JVM). A slow phone takes about 12 times as long:
+
+| | Mac | Slow phone, estimated |
+|---|---|---|
+| Copying a long string (`a.link(a)`) | 155 ms | 1.9 s |
+| `JSON.parse` of one long string | 142 ms | 1.7 s |
+| A long string as a new `Map` key | 136 ms | 1.6 s |
+| Collecting and sorting a million number-like property names | 121 ms | 1.5 s |
+| `normalize`, between two steps | 117 ms | 1.4 s |
+| A garbage collection with four million objects | 106 ms | 1.3 s |
+| Text to number | 85 ms | 1.0 s |
+| A long string as a property name or symbol key | 72 ms | 0.9 s |
+| base64 and hex | 71 ms | 0.9 s |
+| BigInt multiplication, division and `**` near the largest size (a million bits) | 63 ms | 0.8 s |
+| Copying a plain array of four million elements | 60 ms | 0.7 s |
+| Everything else | under 50 ms | under 0.6 s |
+
+These grow with the memory the engine may use, so a host that wants a shorter wait sets a lower
+`memoryLimit`. The largest case was a heap of about 3 GB, freed after running out of memory: 0.6 s
+on the Mac. Not measured: one lookup among long keys made to share a hash; it goes over those keys
+once. The groups come from reading every function table of the engine, so a loop can still have been
+missed. `NativeWorkTest` repeats a call from each group, on every host, and expects the handler to
+be asked.
+
+**What the counting costs on a phone.** `android/speed.js` on a Galaxy A12 (arm64), the fastest run
+of each workload in ms:
+
+| | `1.28.0-keliver.2` | `1.28.0-keliver.3` | |
+|---|---|---|---|
+| loop | 129 | 126 | −2 % |
+| objects | 118 | 118 | 0 % |
+| calls | 14 | 15 | +7 % |
+| arrays | 69 | 75 | +9 % |
+| array functions on array-likes | 45 | 49 | +9 % |
+| iterators | 30 | 32 | +7 % |
+| Map and Set | 50 | 43 | −14 % |
+| strings | 88 | 79 | −10 % |
+| JSON | 104 | 104 | 0 % |
+| BigInt | 117 | 113 | −3 % |
+| RegExp | 74 | 73 | −1 % |
+
+The clock counts whole milliseconds, so one millisecond of the short ones is up to 7 %.
+
+A handler may run a script, so no engine function may poll while it holds something that script can
+free or change. `apply.sh check-handler` looks for that: it lowers most poll limits, so that about
+950 calls ask the handler at nearly every step, runs a script there (and in a second run says stop)
+and watches the memory with the address sanitizer. Three limits stay: a typed array of up to 4,096
+elements is sorted in place without a poll, `normalize` asks every 1,024 characters, and compiling a
+pattern every 1 MiB of work. The walk's inputs are too small for the polls behind these. Run it after
+each edit of `quickjs.c`; where it is not clear that a poll is safe, count instead.
+
+There is no guard in `JS_Throw` that keeps a pending interruption: one can stay pending after a normal
+return (below), and would then swallow the next, unrelated exception.
+
+Left as upstream has it: an interruption inside an async function or a Promise's executor ends there.
+The promise is rejected, or may stay pending: the call that rejects it is interrupted too while the
+handler says stop. That second exception stays pending until the next one replaces it, and nobody
+sees it. Zipline never runs promise jobs in the engine, so nothing continues from there by
+itself. `QuickJsHardeningTest` runs all of this on every host.
+
+### Size guards
+
+Upstream master (`a62efe5`) has none of these. Each guards an allocation sized `sizeof(X) * n`,
 where a script controls `n`, against `size_t` wrapping on a 32-bit host (armeabi-v7a, x86: there
 `JSValue` and `JSPropertyEnum` are 8 bytes, so any `n` over 2^29 wraps to a few bytes and the
 loop that fills the table writes past it). Kotlin/JS output reaches none of them, and guest code

@@ -230,6 +230,10 @@ LINE_SRC="$TEMPLATES/src/line-$KELIVER_LINE/kotlin"
 # at the templates' @@LINE_DEPENDENCIES@@. Both lines' are the legacy Keliver Material ones for now.
 [ -f "$LINE_SRC/../dependencies" ] || fail "these templates have no dependency list for the $KELIVER_LINE line ($LINE_SRC/../dependencies)."
 LINE_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies")"
+# What the line's own tests need more than the template's list has. The embedded library ships no tests.
+if ! $EMBED && [ -f "$LINE_SRC/../dependencies-test" ]; then
+  LINE_DEPENDENCIES="$LINE_DEPENDENCIES"$'\n'"$(cat "$LINE_SRC/../dependencies-test")"
+fi
 # MS4-32 slice 2 (D4): the 0.5 line's optional groups (src/line-<line>/groups/): pickers and overlays,
 # shipped only on request (--pickers, --overlays). The line's KeliverLine.kt and HostFeatures.kt call
 # pickersFactory()/overlaysFactory() and pickersLevels()/overlaysLevels(), which the staged group file
@@ -864,6 +868,11 @@ fi
 if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
   subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/main/kotlin/$PKG_PATH/SqlHostStorage.kt"
 fi
+# A start that does not wait for a slow server, the database gate of a release that has not shown yet, and the rules of an app's
+# own bundle connection settings, and the wipe of what the guest stored. The 0.4 line has none of them.
+for f in EarlyStart.kt GatedHostSqlDriver.kt BundleHttpRules.kt GuestWipe.kt; do
+  if [ -f "$LINE_SRC/$f" ]; then subst "$LINE_SRC/$f" "$STAGE/src/main/kotlin/$PKG_PATH/$f"; fi
+done
 # MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
 # android/ directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../android" ]; then

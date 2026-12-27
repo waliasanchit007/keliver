@@ -95,6 +95,7 @@ dependencies {
   testImplementation projects.keliverStorage
   testImplementation projects.portalSql
   testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1' // libs.okhttp's version
+  testImplementation 'com.squareup.okhttp3:okhttp-tls:5.5.1' // the 0.5 hosts' BundleHttpTest
   testImplementation 'org.xerial:sqlite-jdbc:3.49.1.0'
 }
 
@@ -245,10 +246,22 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
      'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt', 'line-0.5/test/kotlin/OkHttpHostHttpProgressTest.kt',
      // A held app's calls wait for its gate (StartPolicy.kt's, compiled above), the line's own call among them.
      'main/kotlin/CallGates.kt', 'test/kotlin/CallGatesTest.kt', 'line-0.5/test/kotlin/CallGatesProgressTest.kt',
+     'line-0.5/kotlin/GatedHostSqlDriver.kt', 'line-0.5/test/kotlin/GatedHostSqlDriverTest.kt',
      // C16: the guest frame profile's window with the 0.5 line's split, under the 0.4 line's tests and its own.
      'timing/kotlin/KeliverFrames.kt', 'testDebug/kotlin/FrameWindowTest.kt', 'line-0.5/testDebug/kotlin/FrameSplitTest.kt',
      // BundleIndex.kt, what it reads beside it, and the test of its 0.5 edit: the line's package (below).
      'main/kotlin/BundleIndex.kt', 'main/kotlin/CrashRollback.kt', 'main/kotlin/StartPolicy.kt', 'line-0.5/test/kotlin/OwnStorageRefusedTest.kt',
+     // A start that does not wait for a slow server, which reads the line's constant and reasons.
+     'line-0.5/kotlin/EarlyStart.kt', 'line-0.5/test/kotlin/EarlyStartTest.kt',
+     // Crash rollback with the line's edit (a release that loaded late), under the shared tests and its own.
+     'test/kotlin/CrashRollbackTest.kt', 'line-0.5/test/kotlin/CrashLateReleaseTest.kt',
+     // An app's stricter connection to its bundle server, under the host's own download limits; iOS reads a certificate's key itself.
+     'line-0.5/kotlin/BundleHttpRules.kt', 'line-0.5/android/KeliverBundleHttp.kt', 'line-0.5/test/kotlin/BundleHttpTest.kt',
+     'main/kotlin/BundleDownloads.kt', 'line-0.5/ios/CertificateKey.kt',
+     // wipeGuestData(): the calls of a guest from before the wipe, and the database that is deleted while the host runs.
+     'line-0.5/kotlin/GuestWipe.kt', 'line-0.5/test/kotlin/GuestWipeTest.kt',
+     // hideContent's rules, without the part on Android's windows (below).
+     'line-0.5/android/KeliverHideContent.kt', 'line-0.5/test/kotlin/HideContentTest.kt',
     ].each { path ->
       def source = new File(templates, path)
       def text = source.getText('UTF-8')
@@ -267,7 +280,14 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
         if (cut < 0 || text.indexOf('@Test', cut + 10) >= 0) throw new GradleException("${source.name}: anAppsClientNeedsAPolicy is not its last test")
         text = text.substring(0, cut).stripTrailing() + '\n}\n'
       }
-      def pkg = source.name in ['BundleIndex.kt', 'CrashRollback.kt', 'StartPolicy.kt', 'OwnStorageRefusedTest.kt'] ? 'hostline_0_5' : 'hosthttptemplate'
+      if (source.name == 'KeliverHideContent.kt') {
+        def cut = text.indexOf('/** [ContentHiding] on real windows.')
+        if (cut < 0) throw new GradleException("${source.name}: where its Android part begins was not found")
+        text = text.substring(0, cut).replaceAll(/(?m)^import android.*\n/, '').stripTrailing() + '\n'
+      }
+      def pkg = source.name in ['BundleIndex.kt', 'CrashRollback.kt', 'StartPolicy.kt', 'OwnStorageRefusedTest.kt', 'EarlyStart.kt', 'EarlyStartTest.kt',
+                                'BundleHttpRules.kt', 'KeliverBundleHttp.kt', 'BundleHttpTest.kt', 'BundleDownloads.kt', 'CertificateKey.kt',
+                                'GuestWipe.kt', 'GuestWipeTest.kt', 'CrashRollbackTest.kt', 'CrashLateReleaseTest.kt'] ? 'hostline_0_5' : 'hosthttptemplate'
       new File(out, source.name).setText(text.replace('@@PACKAGE@@', pkg), 'UTF-8')
     }
   }

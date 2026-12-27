@@ -80,6 +80,7 @@ import dev.keliver.treehouse.RecordingRules
 import dev.keliver.treehouse.RetainedNavigation
 import dev.keliver.treehouse.SchemaMismatch
 import dev.keliver.treehouse.StateSnapshot
+import dev.keliver.treehouse.StateStore
 import dev.keliver.treehouse.StoredFrame
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
@@ -101,6 +102,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The schemes a screen's link opens (`LocalUriHandler.current.openUri`, or a tapped link). The one list to edit: add your app's own
@@ -219,6 +222,18 @@ internal fun lineImageLoader(shareAppImageLoader: Boolean, own: (besideAppLoader
 
 /** The protocol the host speaks to the guest's widgets: the generated root's, every group's. */
 internal val LINE_HOST_PROTOCOL_FACTORY = KeliverComposeHostProtocol.Factory
+
+/** What a guest hands over to the next code of the same start (an update in place), in memory; `wipeGuestData()` clears it. */
+internal class GuestStates : StateStore {
+  private val turn = Mutex()
+  private val states = HashMap<String, StateSnapshot>()
+
+  override suspend fun put(id: String, value: StateSnapshot): Unit = turn.withLock { states[id] = value }
+
+  override suspend fun get(id: String): StateSnapshot? = turn.withLock { states[id] }
+
+  suspend fun clear(): Unit = turn.withLock { states.clear() }
+}
 
 /**
  * The host's Treehouse spec: it hands the guest the host features this host implements (this line's HostFeatures.kt), the HTTP
@@ -753,6 +768,7 @@ internal object KeliverCachedFrames {
     account = Account()
     guestStarted = false
     savedFramesOff = false
+    wipes = { 0 }
   }
 
   /** The account the host was last told of ([seen]: at all; [id] null: signed out), and how many times one may have been replaced under a guest. */
@@ -815,7 +831,30 @@ internal object KeliverCachedFrames {
       now.id == null -> "signed out"
       else -> "id:${now.id}"
     }
-    return GuestStateOwner(mapOf("session" to session, "route" to route), now.replaced)
+    // What was saved before a wipe has another number, so it is not given back. An app that never wipes has the owner it always had.
+    val wipe = wipes().takeIf { it > 0 }?.let { mapOf("wipe" to "$it") }.orEmpty()
+    return GuestStateOwner(mapOf("session" to session, "route" to route) + wipe, now.replaced)
+  }
+
+  /** How often this phone's guests were wiped (the host's own record of it, which outlives the process). */
+  @Volatile var wipes: () -> Int = { 0 }
+
+  /**
+   * The host's `wipeGuestData()`: every stored frame goes, whoever's it is, and those in memory; the guest that runs records nothing and
+   * saves nothing with its screens any more, until [beginStart]. [store] as in [session], and called under the same lock. Never throws:
+   * false when the store could not delete them.
+   */
+  fun wipe(store: FrameStore?): Boolean {
+    savedFramesOff = true
+    val wiring = installed
+    val before = account
+    account = Account(before.seen, before.id, before.replaced + 1)
+    wiring?.sessionChanging()
+    wiring?.startMode = null
+    val deleted = runCatching { (wiring?.store ?: store)?.clearAll() }.isSuccess
+    runCatching { wiring?.userChanged() }
+    if (!deleted) runCatching { wiring?.report("failed:wipe") }
+    return deleted
   }
 
   /** The app changed data on a native screen (D12): the frames of [route] go. */

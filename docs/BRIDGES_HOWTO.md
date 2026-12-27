@@ -209,6 +209,100 @@ class CartPresenterTest {
 The generated classes themselves are tested in
 [`keliver-bridge-fixture`](../keliver-bridge-fixture/src/jvmTest/kotlin/dev/keliver/bridge/fixture/GeneratedBridgeTest.kt).
 
+## Hide the content of some screens only
+
+A recipe: a statement or a card number stays out of screenshots and the recents list (on iOS: out of the app
+switcher; iOS does not let an app stop a screenshot), and the other screens do not. For the whole app you need no
+bridge, only [the host's setting](DEVICE_HOST.md#hiding-the-content-outside-the-app). This uses the same setting,
+switched by the screen.
+
+The bridge and the guest's half are compiled and tested in
+[`ScreenPrivacy.kt`](../keliver-bridge-fixture/src/commonMain/kotlin/dev/keliver/bridge/fixture/ScreenPrivacy.kt)
+([its tests](../keliver-bridge-fixture/src/jvmTest/kotlin/dev/keliver/bridge/fixture/ScreenPrivacyTest.kt)): copy
+both classes. The bridge goes into your interface module:
+
+```kotlin
+@KeliverBridge(name = "ScreenPrivacy", version = 1)
+interface ScreenPrivacy {
+  /** Hides the app's content outside the app, or stops hiding it. Returns once that is so. */
+  suspend fun hideContent(hide: Boolean)
+}
+```
+
+`PrivateScreens` counts the private screens that are open, because two overlap while one replaces the other. Make
+one for the guest (`PrivateScreens(ScreenPrivacyBridge.take(Zipline.get()))`), and wrap each private screen
+(**this composable is not compiled here**):
+
+```kotlin
+@Composable
+fun PrivateScreen(screens: PrivateScreens, failed: @Composable () -> Unit, content: @Composable () -> Unit) {
+  var state by remember { mutableStateOf("waiting") }
+  LaunchedEffect(screens) {
+    try {
+      screens.whileOpen { state = "hidden" }
+    } catch (e: BridgeCallFailed) {
+      state = "failed"
+    }
+  }
+  when (state) {
+    "hidden" -> content()
+    "failed" -> failed()
+  }
+}
+```
+
+The content is drawn only once the host hides it, about a frame later than otherwise.
+
+In the hosts, only the guest that hid the content last may show it again: during an update the old guest leaves
+its screen after the new one has opened it. The Android host (the class is tested with the guest's half; the
+binding is **not compiled**), in the list of `bridges`, with `keliver` your `KeliverHost`:
+
+```kotlin
+class AppScreenPrivacy(private val set: (Boolean) -> Unit) : ScreenPrivacy {
+  override suspend fun hideContent(hide: Boolean) {
+    if (hide) last = this else if (last !== this) return
+    set(hide)
+  }
+
+  private companion object {
+    var last: AppScreenPrivacy? = null
+  }
+}
+
+KeliverBridgeBinding(ScreenPrivacyBridge.NAME, ScreenPrivacyBridge.VERSION, ScreenPrivacyBridge.SHAPE) {
+  // A new one each time code loads.
+  ScreenPrivacyBridge.bind(it.zipline, AppScreenPrivacy { hide -> keliver.hideContent = hide }, it.main, it.log)
+}
+```
+
+The iOS host (**not compiled**):
+
+```swift
+final class AppScreenPrivacy: ScreenPrivacyCallbacks {
+  private static var last: AppScreenPrivacy?
+
+  func hideContent(hide: Bool, call: BridgeCall, done: @escaping () -> Void, fail: @escaping (String) -> Void) {
+    if hide { Self.last = self }
+    if Self.last === self { Keliver.shared.hideContent = hide }
+    done()
+  }
+}
+
+KeliverBridgeBinding(name: ScreenPrivacyBridge.shared.NAME,
+                     version: ScreenPrivacyBridge.shared.VERSION,
+                     shape: ScreenPrivacyBridge.shared.SHAPE) { scope in
+  // A new one each time code loads.
+  ScreenPrivacyBridge.shared.bind(zipline: scope.zipline, callbacks: AppScreenPrivacy(),
+                                  context: scope.main, log: scope.log)
+}
+```
+
+Both run on the main thread (`it.main`, `scope.main`), where the setting is in force at once. If the guest starts
+again while a private screen is open (an update, `wipeGuestData()`), the content stays hidden until the next
+private screen is left: too much is hidden, never too little. One thing to keep out of it: do not mark a private
+screen with `cachedFrame`. In a host with `cachedFrames` on (it ships off) its saved picture is drawn before the guest runs,
+so before the guest can hide it.
+
 ## Wire the module: one line
 
 On the 0.5 line, name the module in your app's `keliver.portal.json`:

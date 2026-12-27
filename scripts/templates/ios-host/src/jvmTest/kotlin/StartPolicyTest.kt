@@ -30,7 +30,8 @@ class StartPolicyTest {
     checkedChannel: String? = "stable",
     newestSeen: Long? = 5,
     floor: Long = 5,
-  ) = StartFacts(EffectiveStartPolicy(policy, "test"), cached, crashRollback, "stable", checkedChannel, newestSeen, floor)
+    stored: Long? = null,
+  ) = StartFacts(EffectiveStartPolicy(policy, "test"), cached, crashRollback, "stable", checkedChannel, newestSeen, floor, storedSequence = stored)
 
   @Test fun names() {
     assertEquals(listOf("network-first", "parallel", "cache-first"), KeliverStartPolicy.entries.map { it.wireName })
@@ -81,6 +82,8 @@ class StartPolicyTest {
       if (f.crashRollback) assertEquals(nf, mode, "$f")
       // A newer release seen on this channel and not run yet: network-first, so it loads now.
       if (f.checkedChannel == f.channel && f.newestSeen != null && f.newestSeen > f.floor) assertEquals(nf, mode, "$f")
+      // A stored release that never ran here: network-first, so the server is asked about it before it shows.
+      if ((f.storedSequence ?: 0) > f.floor) assertEquals(nf, mode, "$f")
       // Cache-first never shows code without a lookup on this channel recorded.
       if (mode == cacheFirst) assertEquals(f.channel, f.checkedChannel, "$f")
     }
@@ -104,6 +107,12 @@ class StartPolicyTest {
     assertEquals(nf, chooseStart(facts(cacheFirst, newestSeen = 9, floor = 8)).mode)
     // The last lookup named something below the floor (a halted rollout the host already ran): the cache is current.
     assertEquals(cacheFirst, chooseStart(facts(cacheFirst, newestSeen = 4, floor = 5)).mode)
+    // 6 was downloaded and never ran, then the server withdrew it and a check named 5 again: 6 does not show unasked.
+    val unrun = chooseStart(facts(cacheFirst, newestSeen = 5, floor = 5, stored = 6))
+    assertEquals(nf, unrun.mode)
+    assertTrue("sequence 6" in unrun.reason, unrun.reason)
+    assertEquals(nf, chooseStart(facts(parallel, newestSeen = 5, floor = 5, stored = 6)).mode)
+    assertEquals(cacheFirst, chooseStart(facts(cacheFirst, stored = 5)).mode)
     // No lookup recorded, or one for another channel: cache-first waits for one; parallel's own lookup decides.
     assertEquals(nf, chooseStart(facts(cacheFirst, checkedChannel = null, newestSeen = null)).mode)
     assertEquals(nf, chooseStart(facts(cacheFirst, checkedChannel = "beta")).mode)
@@ -641,8 +650,8 @@ class StartPolicyTest {
   /** Every combination of the facts, for each policy. */
   private fun allFacts(): List<StartFacts> = buildList {
     for (policy in KeliverStartPolicy.entries) for (cached in listOf(true, false)) for (crash in listOf(true, false))
-      for (checked in listOf("stable", "beta", null)) for (seen in listOf(null, 3L, 5L, 7L)) for (floor in listOf(0L, 5L)) {
-        add(StartFacts(EffectiveStartPolicy(policy, "test"), cached, crash, "stable", checked, seen, floor))
+      for (checked in listOf("stable", "beta", null)) for (seen in listOf(null, 3L, 5L, 7L)) for (floor in listOf(0L, 5L)) for (stored in listOf(null, 5L, 6L)) {
+        add(StartFacts(EffectiveStartPolicy(policy, "test"), cached, crash, "stable", checked, seen, floor, storedSequence = stored))
       }
   }
 }

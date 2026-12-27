@@ -15,6 +15,10 @@
 #                             match and exit 0, the unpatched ones must not match; and size-guards.js on
 #                             every build and run-js, one process per case, each of which must print its
 #                             size-guards.expected lines (the patched ones exiting 0)
+#   apply.sh check-handler <work> [case]   by hand, after engine and after each edit of quickjs.c: the engine
+#                             under the address sanitizer, with an interrupt handler that runs a script at
+#                             nearly every step of about 950 cases (handler-walk/), one process per
+#                             case, and again with a handler that says stop
 #   apply.sh qjs32host <work>   Linux x86-64 with gcc-multilib (CI's host32 job): qjs for a 32-bit host
 #                             (QuickJS's CONFIG_M32: gcc -m32, 4-byte size_t, NaN-boxing, 32-bit limbs),
 #                             the patched engine and the unpatched release; every file compiled with a
@@ -28,7 +32,9 @@
 #                             check each ABI's libquickjs.so is in it, built with those flags, and (64-bit
 #                             ABIs) every LOAD segment aligned for 16 KB pages (llvm-readelf from the NDK),
 #                             and shipped stripped (-Wl,--strip-all: no .debug_*, .symtab or .strtab) with
-#                             the Java_app_cash_zipline_ JNI exports in .dynsym
+#                             the Java_app_cash_zipline_ JNI exports in .dynsym, and with its build
+#                             protections: GNU_RELRO, BIND_NOW, a GNU_STACK that is not executable, and
+#                             __stack_chk_fail in .dynsym
 #   apply.sh qjs-android <work>   after android: build android/run-js.c on the fork's engine and on the
 #                             unpatched release with the NDK, per ABI, with the AAR's compile line for
 #                             quickjs.c (its target and every flag; for check-bigint-device)
@@ -96,7 +102,7 @@
 set -euo pipefail
 shopt -s nullglob
 here="$(cd "$(dirname "$0")" && pwd)"
-cmd="${1:?usage: apply.sh clone|engine|jni|jni-all|jni-from|qjs|check-bigint|qjs32host|check-bigint32|android|qjs-android|check-bigint-device|ios|check-bigint-zipline|test|results|publish|release|check-release|check-capabilities|check-upload-gate|check-natives|sha1-manifest|jvm-test-dist|diff|all <work dir> [...]}"
+cmd="${1:?usage: apply.sh clone|engine|jni|jni-all|jni-from|qjs|check-bigint|check-handler|qjs32host|check-bigint32|android|qjs-android|check-bigint-device|ios|check-bigint-zipline|test|results|publish|release|check-release|check-capabilities|check-upload-gate|check-natives|sha1-manifest|jvm-test-dist|diff|all <work dir> [...]}"
 work="${2:?work dir}"
 mkdir -p "$work"
 work="$(cd "$work" && pwd)"
@@ -112,7 +118,7 @@ FORK_VERSION=1.28.0-q20260604
 # The release's coordinates: the one place they are written (zipline-build.init.gradle gets the
 # group as -PziplineForkRelease; use-release.init.gradle and the workflow read both from here).
 RELEASE_GROUP=dev.keliver.zipline
-RELEASE_VERSION=1.28.0-keliver.2
+RELEASE_VERSION=1.28.0-keliver.3
 # The version of vanniktech's maven-publish plugin Zipline's build uploads with. What `release
 # --central` relies on from it was read from this version's bytecode (the fork's README, "What the
 # upload relies on"): the bundle zip is written right before the upload and never deleted, and a
@@ -383,6 +389,26 @@ do_check_bigint() {
   return $fail
 }
 
+do_check_handler() { # handler-walk/: a script from the interrupt handler at nearly every step, under the address sanitizer
+  local n="$zl/zipline/native" out="$work/build/handler-walk" c
+  rm -rf "$out"; mkdir -p "$out"; cp -R "$n/quickjs" "$n/common" "$out/"
+  # Ask at every step, and after 16 characters where a loop waits for 4096. Left as they are: the typed
+  # array sort in place, normalize's 1,024 characters, a pattern's 1 MiB (BACKPORTS.md). js_atof's own limit goes down
+  # to just above the longest canonical numeric string, which a property lookup may still convert.
+  sed -i.orig -E -e 's/^(#define JS_INTERRUPT_COUNTER_INIT) .*/\1 1/' -e 's/^(#define JS_(POLL|SEARCH)_CHARS_MAX) .*/\1 16/' \
+    -e 's/^(#define JS_ATOF_POLL_CHARS) .*/\1 (JS_CANONICAL_NUMERIC_CHARS_MAX + 1)/' "$out/quickjs/quickjs.c"
+  sed -i.orig -E 's/^(#define INTERRUPT_COUNTER_INIT) .*/\1 1/' "$out/quickjs/libregexp.c"
+  for c in JS_INTERRUPT_COUNTER_INIT JS_POLL_CHARS_MAX JS_SEARCH_CHARS_MAX JS_ATOF_POLL_CHARS; do
+    [ "$(diff "$out/quickjs/quickjs.c.orig" "$out/quickjs/quickjs.c" | grep -c "^> #define $c ")" = 1 ] \
+      || { echo "check-handler: quickjs.c does not define $c once" >&2; exit 1; }
+  done
+  clang -std=gnu99 -O1 -g -w -fwrapv -fno-omit-frame-pointer -fsanitize=address -D_GNU_SOURCE \
+    "-DCONFIG_VERSION=\"$QJS_VERSION\"" -I"$out" "$here/handler-walk/handler-walk.c" "$out/common/global-gc.c" \
+    "$out/quickjs/cutils.c" "$out/quickjs/dtoa.c" "$out/quickjs/libregexp.c" "$out/quickjs/libunicode.c" \
+    "$out/quickjs/quickjs.c" -lm -o "$out/handler-walk"
+  "$out/handler-walk" "$here/handler-walk/handler-walk.js" ${3:+"$3"}
+}
+
 zipline_gradle() { # Zipline's own wrapper; an installed NDK instead of AGP's download (zipline-build.init.gradle)
   (cd "$zl" && ./gradlew --console=plain --no-daemon -I "$here/zipline-build.init.gradle" \
     "-PziplineForkNdkVersion=$NDK_VERSION" "-PziplineForkSourceRef=$SOURCE_REF" "$@")
@@ -413,6 +439,26 @@ sys.exit(sys.argv[1] + ": no compile line for quickjs.c")
 ' "$cc"
 }
 
+check_protections() { # <llvm-readelf> <libquickjs.so> <abi>: the build protections, read from the result
+  local segments dynamic symbols stack bad=0
+  segments="$("$1" -lW "$2")"; dynamic="$("$1" -dW "$2")"; symbols="$("$1" --dyn-syms -W "$2")"
+  grep -q '^ *GNU_RELRO ' <<<"$segments" \
+    || { echo "android: $3: libquickjs.so has no GNU_RELRO segment (-Wl,-z,relro)" >&2; bad=1; }
+  grep -Eq '\((BIND_NOW|FLAGS)\).*BIND_NOW|\(BIND_NOW\)|\(FLAGS_1\).*NOW' <<<"$dynamic" \
+    || { echo "android: $3: libquickjs.so is not BIND_NOW (-Wl,-z,now)" >&2; bad=1; }
+  # The flags are what is between the six addresses and sizes, and the alignment: "RW", "RWE", "R E".
+  # Without the segment the stack may be executable, so it must be there.
+  stack="$(awk '$1 == "GNU_STACK" {f = "flags:"; for (i = 7; i < NF; i++) f = f $i; print f}' <<<"$segments")"
+  case "$stack" in
+    "") echo "android: $3: libquickjs.so has no GNU_STACK segment (-Wl,-z,noexecstack)" >&2; bad=1 ;;
+    *E*) echo "android: $3: libquickjs.so asks for an executable stack ($stack)" >&2; bad=1 ;;
+  esac
+  grep -Eq ' __stack_chk_fail(@|$| )' <<<"$symbols" \
+    || { echo "android: $3: libquickjs.so does not use __stack_chk_fail (-fstack-protector-strong)" >&2; bad=1; }
+  [ $bad = 0 ] && echo "android: $3: GNU_RELRO, BIND_NOW, GNU_STACK $stack, __stack_chk_fail"
+  return $bad
+}
+
 do_android() { # the AAR, from Zipline's own build (zipline-android-ndk's CMake and release flags)
   zipline_gradle :zipline-android-ndk:assembleRelease
   local aar="$zl/zipline-android-ndk/build/outputs/aar/zipline-android-ndk-release.aar"
@@ -440,7 +486,7 @@ do_android() { # the AAR, from Zipline's own build (zipline-android-ndk's CMake 
     line="$(aar_compile_line "$abi" | tr '\0' ' ')" || true
     [ -n "$line" ] || { echo "android: $abi: no compile line for quickjs.c" >&2; fail=1; continue; }
     for flag in -fwrapv -Os -DNDEBUG -fvisibility=hidden -fstrict-aliasing -fomit-frame-pointer -g0 \
-        "-DCONFIG_VERSION=\"$QJS_VERSION\""; do
+        -fstack-protector-strong -D_FORTIFY_SOURCE=2 "-DCONFIG_VERSION=\"$QJS_VERSION\""; do
       grep -qF -- " $flag " <<<" $line " || { echo "android: $abi: quickjs.c not built with $flag" >&2; fail=1; }
     done
     # 16 KB pages (Android 15+ devices with 16 KB pages, and Play, require it of 64-bit libraries):
@@ -477,6 +523,7 @@ do_android() { # the AAR, from Zipline's own build (zipline-android-ndk's CMake 
     else
       echo "android: $abi: $jni_exports Java_app_cash_zipline_ exports in .dynsym"
     fi
+    check_protections "$bin/llvm-readelf" "$so" "$abi" || fail=1
     base_size="$(awk -v f="jni/$abi/libquickjs.so" '$4 == f {print $1}' <<<"$base_listing")"
     [ -n "$base_size" ] && base_size=", $ZIPLINE_TAG's $base_size ($(awk -v a="$size" -v b="$base_size" 'BEGIN {printf "%+.1f%%", (a - b) * 100 / b}'))"
     echo "android: $abi libquickjs.so $size bytes$base_size, LOAD align ${aligns% } (quickjs.c: -Os -DNDEBUG -fwrapv)"
@@ -1027,10 +1074,12 @@ do_diff() { # maintainers: regenerate patches/ from an edited clone (after `engi
   for f in $QJS_FILES; do cp "$s/$f" "$tmp/a/$f"; cp "$q/$f" "$tmp/b/$f"; done
   (cd "$tmp" && diff -ru a b > "$out/quickjs-$QJS_VERSION-backports.patch") || true
   rm -rf "$tmp"
-  # Zipline: everything else, against the tag. New files (tests) need git's intent-to-add.
+  # Zipline: everything else, against the tag. New files (tests) need git's intent-to-add. A JVM
+  # that crashed in a test leaves a log beside the module, with this machine's paths in it: not it.
   git -C "$zl" add -N .
   git -C "$zl" diff --binary HEAD -- . ':(exclude)zipline/native/quickjs' \
-    ':(exclude)zipline/src/jvmMain/resources/jni' > "$out/zipline-1.28.0.patch"
+    ':(exclude)zipline/src/jvmMain/resources/jni' ':(exclude,glob)**/.DS_Store' \
+    ':(exclude,glob)**/hs_err_pid*.log' ':(exclude,glob)**/replay_pid*.log' > "$out/zipline-1.28.0.patch"
   git -C "$zl" reset -q
   wc -l "$out"/*.patch
 }
@@ -1042,6 +1091,7 @@ case "$cmd" in
   jni) do_jni "$@" ;;
   qjs) do_qjs ;;
   check-bigint) do_check_bigint ;;
+  check-handler) do_check_handler "$@" ;;
   qjs32host) do_qjs32host ;;
   check-bigint32) do_check_bigint32 ;;
   android) do_android ;;

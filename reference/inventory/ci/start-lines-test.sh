@@ -78,6 +78,23 @@ took_release "$T/par-other" "$U4" 4 && case_bad "parallel: the cache ran sequenc
 grep -v "confirms" "$T/par" > "$T/par-none"
 took_release "$T/par-none" "$U4" 4 && case_bad "parallel: nothing confirmed" || case_ok
 
+# A server slower than 3 s: the stored release showed first (EarlyStart.kt).
+EARLY="KeliverHost: start policy: parallel: the lookup has not answered after 3000 ms: the stored release shows now, and what is newer is an update"
+{ grep -v "confirms" "$T/par"; echo "$EARLY"; echo "KeliverHost: start policy: parallel: the lookup, late, found nothing newer: $U4 $SRC4"; } > "$T/late-same"
+took_release "$T/late-same" "$U4" 4 && case_ok || case_bad "early: the late lookup named v4"
+[ "$(lookups_in "$T/late-same")" = 1 ] && case_ok || case_bad "early: one lookup"
+{ grep -v "confirms" "$T/par"; echo "$EARLY"; echo "KeliverHost: start policy: parallel: the lookup, late, found sequence 5; it loads now, for the next start or a check that applies it"
+  echo "KeliverHost: loading $U5 (index sequence 5, channel stable (host: stable), host version 1, manifest sha256 0123456789ab…); rollback floor 4"
+  echo "KeliverHost: codeLoadSuccess modules=42 sequence=5 source=network"; } > "$T/late-new"
+took_release "$T/late-new" "$U5" 5 && case_bad "early: v5 loaded for the next start, it is not what this one runs" || case_ok
+[ "$(lookups_in "$T/late-new")" = 1 ] && case_ok || case_bad "early: one lookup named v5"
+{ grep -v "confirms" "$T/par"; echo "$EARLY"; echo "KeliverHost: start policy: parallel: the lookup, late, failed"; } > "$T/late-fail"
+cache_start_after_failed_lookup "$T/late-fail" && case_ok || case_bad "early: the lookup failed late"
+took_release "$T/late-fail" "$U4" 4 && case_bad "early: no lookup named v4" || case_ok
+# A network-first start (a newer release was seen before) whose lookup names the stored release after all.
+sed 's/start policy: parallel: the lookup/start policy: network-first: the lookup/' "$T/par" > "$T/nf-confirms"
+took_release "$T/nf-confirms" "$U4" 4 && case_ok || case_bad "network-first: the stored release confirmed"
+
 # A failed lookup, then the cache: network-first and parallel.
 echo "KeliverHost: lookup failed; starting from the cached bundle (last loaded from $U4); rollback floor 9" > "$T/fail-nf"
 printf '%s\n' "KeliverHost: starting from the cached bundle (last loaded from $U4); rollback floor 9" \
