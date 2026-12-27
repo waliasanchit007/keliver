@@ -9,7 +9,7 @@ b984d2f4ab97ef48fb2999fc8f3a910e2215bd8e159f3b2b7b03c66aaf4178ca  ./iosApp/Info.
 922fb83637fa0f05a5a98e7c5650d03bd28ac98c06bc9a05ce60712a49b3a723  ./iosApp/iOSApp.swift
 d1f3693dfcb8aa047ddf379d26a384cf9390a9d8f602a6bdc6da9e67bbd3ffca  ./settings.gradle
 ce12e37767d35ae51d54682bdf11caae86ccd6728b5dc590fffbb06460f268d6  ./src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt
-f9dbb7284bea29a85b6b7ae84fbcf6192728fb5ca44ce91c3a7db9d64db26ba7  ./src/commonMain/kotlin/com/example/demo/host/GuestSql.kt
+2222ddef2d9adc96a6aa57ff996276208b0ac2b09bc1395ab954c99c613b42e4  ./src/commonMain/kotlin/com/example/demo/host/GuestSql.kt
 745f873cd6cc48663365d4391a6290ef6ec674bc23f57c6405bab3242349ef6f  ./src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt
 7daed59b1fc99c2a1bfd9d28ccb0d8ff72ed35b73387529b3801fac8ed451920  ./src/commonMain/kotlin/com/example/demo/host/KeliverRoute.kt
 9fcb04a55d27f0c291f9dfa662b005473ca89edbc586cf460b054cabd8f1f895  ./src/commonMain/kotlin/com/example/demo/host/LookupStall.kt
@@ -28,7 +28,7 @@ a9d23d63d06c5a855e8c96e25dfda66f6705dbdd7e352b4a02f1df7cfb69062d  ./src/iosMain/
 e9ce1a961ee77f203b608d47494da56a8c74c08335d475018f0e7040d6e565d3  ./src/iosMain/kotlin/com/example/demo/host/HostConfig.kt
 d49af96bd55252eac27c3f9e730d15f237ef8773682a280e775118e9531a1147  ./src/iosMain/kotlin/com/example/demo/host/HostPrefetch.kt
 26725deac5727022d26a0d882ed177923ccecd30b2c50b7a87615e01943aeaef  ./src/iosMain/kotlin/com/example/demo/host/IosHttp.kt
-7b2bb11e0a15c05d0916f6c0e891db74513db2b43a23dafe1c1a6f4e80e2088c  ./src/iosMain/kotlin/com/example/demo/host/IosSqlHost.kt
+154ba53c82d3c909d850350586d95b70cef11f585c7f46151ca4bf010c88600a  ./src/iosMain/kotlin/com/example/demo/host/IosSqlHost.kt
 fe6338a6a84972a9aac5e25d4a7a46a1003f1c9b15d00a6dd37c375cdde1256d  ./src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt
 6a0dec49e48417739172f71e390dd018dea6fba0b1a86f2fa3276b5ec0109942  ./src/iosMain/kotlin/com/example/demo/host/KeliverScreenHost.kt
 756fa0014ceb958e9b2b018f7031859c65e2ca08e4c500b0e79c70effab058c6  ./src/iosMain/kotlin/com/example/demo/host/MainViewController.kt
@@ -41,14 +41,14 @@ ece8cc69f913789b15dd5e214dc7abb321ee4f5c473effb9640e6077f0268aed  ./src/iosMain/
 6fa027cbb5116b144a17cbc87728d98b43130dfd8b3826b6293faa9ececeec12  ./src/iosTest/kotlin/com/example/demo/host/BundleDownloadTest.kt
 033982937dc0b2c828de85a6f8501835682da0102da4d4de5ecaf72825136fb0  ./src/iosTest/kotlin/com/example/demo/host/HostPrefetchRaceTest.kt
 1c902c0f5b376c97d961a3184b3cf6a09a50c1e72ed6e7053ff8326638754c92  ./src/iosTest/kotlin/com/example/demo/host/HostPrefetchTest.kt
-85f5dbc332c42019e8e0ec990d5ca7124a4ef1f74c9576a726f22aca87c21903  ./src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt
+adb1c00736ed8c54f51f0131a49f60635d37ab5f4d5822b00c56897cc6a8d6c1  ./src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt
 6d62c28bfa47100fa82955111f7fc309ffbab86317b902df1e6f187a93254f0a  ./src/iosTest/kotlin/com/example/demo/host/ProcessHostHttpTest.kt
 9109a923e6183ed1cc55693d42f5aa27596ea6a8b03a9068e9ad8aa1d9bf84bd  ./src/iosTest/kotlin/com/example/demo/host/StartGateTest.kt
 d70bae70cbc18203346e39c8990d753781befe8d3920852633bb8ad74023ffe4  ./src/iosTest/kotlin/com/example/demo/host/UrlSessionErrorTest.kt
 16bf3cf1a30074472f05c262fa3b491bed251783f9f91c8988ca7f92222b8662  ./src/jvmTest/kotlin/com/example/demo/host/CrashRollbackTest.kt
 cb9e986b7d3f5504b0b87daa2068395e8541b658bd23fa6344b6dae7f9872682  ./src/jvmTest/kotlin/com/example/demo/host/DebugBundleLink.kt
 e792de3e150656927931a8c86b98e1c3bd91b826849de21972dbee79a3ad3bec  ./src/jvmTest/kotlin/com/example/demo/host/DebugBundleLinkTest.kt
-22ea9382840ccff7f62191ba3fb81c6596f426cd9083ae990b19674168f49d4e  ./src/jvmTest/kotlin/com/example/demo/host/GuestSqlTest.kt
+e8baa3ec78a0674824ce6f79b6de787398b62e2da32de2d00083d54e7bc47e0d  ./src/jvmTest/kotlin/com/example/demo/host/GuestSqlTest.kt
 f2a60c78a9c0d282ccb3c091579dffeba6de061a66bacd7b4b912238e0e4a2df  ./src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt
 918be25175d2e99cc618708046addd917f7d831be0152f1e6e0f93a82cf81732  ./src/jvmTest/kotlin/com/example/demo/host/KeliverRouteTest.kt
 f4db86518e7c820dae4f345e0606802f8882107307231c36eea925bc3e3a1a10  ./src/jvmTest/kotlin/com/example/demo/host/LookupStallTest.kt

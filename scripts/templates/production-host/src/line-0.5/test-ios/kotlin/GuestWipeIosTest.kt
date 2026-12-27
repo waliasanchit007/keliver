@@ -10,8 +10,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,7 +65,7 @@ class GuestWipeIosTest {
     host.fill()
     val era = GuestEra(begun = true)
     val long = "SELECT count(*) FROM (WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n LIMIT 300000000) SELECT i FROM n)"
-    val call = CoroutineScope(Dispatchers.Default).launch { EraSqlDriver(host, era).execute(long, emptyList()) }
+    val call = launch { EraSqlDriver(host, era).execute(long, emptyList()) } // from a thread that is not the database's, as a guest's is
     delay(300)
     era.end()
     assertTrue(withTimeout(10_000) { host.wipe() })
