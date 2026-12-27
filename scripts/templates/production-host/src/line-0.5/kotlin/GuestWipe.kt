@@ -35,9 +35,17 @@ internal const val GUEST_WIPES = "guestWipes"
 internal const val GUEST_WIPE_UNFINISHED = "guestWipeUnfinished"
 
 /**
+ * Whether the guest may start again from the stored release ([stored]: its sequence; null: not recorded), which a wipe does without
+ * asking the server: it has run here ([floor]: the newest sequence that has), or the last check on this channel named it or a newer one
+ * ([named]; null: none did). Else it was downloaded, never ran, and may have been withdrawn since: the release that ran is loaded again.
+ */
+internal fun storedMayShowAfterWipe(stored: Long?, floor: Long, named: Long?): Boolean = (stored ?: 0) <= maxOf(floor, named ?: 0)
+
+/**
  * The time between two wipes, for the calls of the guests that start in it. Once it has [ended], a call of theirs never returns: it
  * does not fail, because a guest that is being closed, or was not shown yet, would take that for an error of its own. What was under
- * way is cancelled: a request, and a statement (a write has a few seconds to finish, unheard: EndableStatements). [begun] false: the wipe before it is still deleting, and calls wait.
+ * way is cancelled: a request, and a statement (a write that runs has a few seconds to finish, unheard: EndableStatements; one that
+ * waits for its turn does not begin). [begun] false: the wipe before it is still deleting, and calls wait.
  */
 internal class GuestEra(begun: Boolean) {
   private val begun = CompletableDeferred<Unit>().also { if (begun) it.complete(Unit) }

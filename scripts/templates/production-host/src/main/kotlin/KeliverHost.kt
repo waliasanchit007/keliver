@@ -1066,7 +1066,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       StartFacts(
         policy, cached = lastGood != null, crashRollback = rollbackWhy != null, channel = config.channel,
         checkedChannel = prefs.stringOrNull(checkedChannelKey(cacheName)), newestSeen = prefs.longOrNull(newestSeenKey(cacheName)), floor = floor(),
-        crashRollbackWhy = rollbackWhy,
+        crashRollbackWhy = rollbackWhy, storedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName)),
       ),
     )
     Log.i(TAG, choice.logLine(policy))

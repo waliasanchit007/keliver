@@ -1669,6 +1669,7 @@ private suspend fun startHost(): HostState {
     StartFacts(
       policy, cached = lastGood != null, crashRollback = rollbackWhy != null, channel = CHANNEL,
       checkedChannel = checkedChannel, newestSeen = newestSeen, floor = floor(), crashRollbackWhy = rollbackWhy,
+      storedSequence = NSUserDefaults.standardUserDefaults.let { if (it.objectForKey(lastGoodSequenceKey(trust)) != null) it.integerForKey(lastGoodSequenceKey(trust)) else null },
     ),
   )
   log(choice.logLine(policy))

@@ -1223,11 +1223,17 @@ KeliverBridgeScope(zipline, bridgeContext(era), Keliver::bridgeDebugLog)
   // wipeGuestData(): the release that ran, or the complete one that waited, from Zipline's cache; one that had not loaded yet, as this load asked for it.
   val restart = { ran: Boolean ->
     val url = if (ran) ranUrl else flow.value
+    val storedSequence = recordedSequence(trust)
+    val (checkedChannel, newestSeen) = recordedLookup(cacheName(trust))
+    // Zipline's cache gives the stored release, whatever the URL. When that one may have been withdrawn, the release that ran comes
+    // from the server; if that fails, the stored one, as at any start whose lookup fails.
+    val again = ran && !storedMayShowAfterWipe(storedSequence, floor(), newestSeen.takeIf { checkedChannel == CHANNEL })
+    if (again) log("wipeGuestData(): the stored release (sequence $storedSequence) has not run here and the last check did not name it: loading the one that ran from the server")
     Keliver.running(
       createApp(
         trust, url, null, // held to what it was held to
-        lookup, if (ran) AcceptCachedBundle(floor, crash, served, hostEngine) else freshnessSwitch.current,
-        apiBase, fallback = if (ran || fellBack) null else fallback, parts = shared,
+        lookup, if (again) DefaultFreshnessCheckerNotFresh else if (ran) AcceptCachedBundle(floor, crash, served, hostEngine) else freshnessSwitch.current,
+        apiBase, fallback = if (again) NSUserDefaults.standardUserDefaults.stringForKey(lastGoodKey(trust)) else if (ran || fellBack) null else fallback, parts = shared,
         loadInNewApp = loadInNewApp ?: updatesInNewApp(trust, lookup, apiBase, shared),
       ),
     )

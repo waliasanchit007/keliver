@@ -245,6 +245,16 @@ class GuestWipeTest {
   }
 
   @Test
+  fun aStoredReleaseTheServerNoLongerNamesDoesNotStartAfterTheWipe() {
+    assertTrue("the one that ran", storedMayShowAfterWipe(stored = 5, floor = 5, named = 5))
+    assertTrue("a complete one that waited, still named", storedMayShowAfterWipe(stored = 6, floor = 5, named = 6))
+    assertTrue("older than the one named", storedMayShowAfterWipe(stored = 6, floor = 5, named = 7))
+    assertFalse("withdrawn: a check names 5 again", storedMayShowAfterWipe(stored = 6, floor = 5, named = 5))
+    assertFalse("no check on this channel named anything", storedMayShowAfterWipe(stored = 6, floor = 5, named = null))
+    assertTrue("from before its sequence was recorded: it ran", storedMayShowAfterWipe(stored = null, floor = 5, named = null))
+  }
+
+  @Test
   fun theReportSaysWhyTheGuestLoadedAgain() {
     assertEquals("wiped", reportReason("loaded", GUEST_WIPED))
   }

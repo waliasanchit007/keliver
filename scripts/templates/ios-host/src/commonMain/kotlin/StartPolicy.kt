@@ -93,6 +93,8 @@ internal fun effectiveStartPolicy(setting: KeliverStartPolicy?, storedOverride: 
  *   (null: none recorded).
  * - [newestSeen]: the sequence that lookup named (null: none recorded); [floor]: the rollback
  *   floor, the newest sequence this install has run.
+ * - [storedSequence]: the cached release's own sequence (null: not recorded). Above the floor it was
+ *   downloaded for this start and has never run here, and the server may have withdrawn it since.
  */
 internal data class StartFacts(
   val policy: EffectiveStartPolicy,
@@ -103,6 +105,7 @@ internal data class StartFacts(
   val newestSeen: Long?,
   val floor: Long,
   val crashRollbackWhy: String? = null,
+  val storedSequence: Long? = null,
 )
 
 /**
@@ -138,6 +141,9 @@ internal fun chooseStart(facts: StartFacts): StartChoice {
   val sameChannel = facts.checkedChannel == facts.channel
   if (sameChannel && facts.newestSeen != null && facts.newestSeen > facts.floor) {
     return StartChoice(nf, "the last lookup found sequence ${facts.newestSeen}, newer than ${facts.floor}, the newest run here")
+  }
+  if (facts.storedSequence != null && facts.storedSequence > facts.floor) {
+    return StartChoice(nf, "the stored release, sequence ${facts.storedSequence}, has not run here (the newest that has is ${facts.floor}): the server is asked before it shows")
   }
   return when (policy) {
     KeliverStartPolicy.PARALLEL -> StartChoice(policy, "the cached release loads while the lookup runs; it shows once the lookup confirms it or fails")

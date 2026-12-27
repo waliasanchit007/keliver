@@ -1064,11 +1064,17 @@ import kotlinx.coroutines.sync.withLock
     // wipeGuestData(): the release that ran, or the complete one that waited, from Zipline's cache; one that had not loaded yet, as this load asked for it.
     val restart = { ran: Boolean ->
       val url = if (ran) ranUrl else flow.value
+      val storedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName))
+      val named = if (prefs.stringOrNull(checkedChannelKey(cacheName)) == config.channel) prefs.longOrNull(newestSeenKey(cacheName)) else null
+      // Zipline's cache gives the stored release, whatever the URL. When that one may have been withdrawn, the release that ran comes
+      // from the server; if that fails, the stored one, as at any start whose lookup fails.
+      val again = ran && !storedMayShowAfterWipe(storedSequence, floor(), named)
+      if (again) Log.i(TAG, "wipeGuestData(): the stored release (sequence $storedSequence) has not run here and the last check did not name it: loading the one that ran from the server")
       if (ran) ziplineHttp.pin(url, null) // held to what it was held to; an update's URL may have been pinned since
       startTreehouse(
         prefs, factory, cacheName, floorNames, okhttp, ziplineHttp, apiBase, url,
-        if (ran) AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience) else freshnessSwitch.current,
-        lookup, fallback = if (ran || fellBack) null else fallback,
+        if (again) DefaultFreshnessCheckerNotFresh else if (ran) AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience) else freshnessSwitch.current,
+        lookup, fallback = if (again) prefs.stringOrNull(lastGoodKey(cacheName)) else if (ran || fellBack) null else fallback,
         loadInNewApp = loadInNewApp ?: updatesInNewApp(prefs, factory, cacheName, floorNames, okhttp, ziplineHttp, apiBase, lookup),
       )
       Unit
