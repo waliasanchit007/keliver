@@ -208,15 +208,24 @@ internal object RefusedImages {
   )
 
   fun tooManyPixels(size: SourceSize, limit: Long): IOException {
-    val why = "it is ${size.width} x ${size.height} pixels, more than $limit in all (KeliverImageLimits.maxSourcePixels)"
+    val most = "more than $limit in all (KeliverImageLimits.maxSourcePixels)"
     if (!saidPixels) {
       saidPixels = true
-      say(why)
+      say("it has too many pixels, $most")
     }
-    return IOException("the image is not loaded: $why")
+    return IOException("the image is not loaded: it is ${size.width} x ${size.height} pixels, $most")
   }
 
-  private fun say(why: String) = println("keliver: an image is not loaded: $why. Serve a smaller image, or raise the host's limit. Said once.")
+  /** For tests: where the lines go. */
+  internal var sink: (String) -> Unit = { println(it) }
+
+  /** For tests: forget what was said. */
+  internal fun reset() {
+    saidBytes = false
+    saidPixels = false
+  }
+
+  private fun say(why: String) = sink("keliver: an image is not loaded: $why. Serve a smaller image, or raise the host's limit. Said once.")
 }
 
 /** [KeliverImageLimits.maxSourcePixels]'s default here. */

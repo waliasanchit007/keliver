@@ -66,6 +66,24 @@ class GuestImageLoaderTest {
     assertTrue("30000 x 30000 pixels" in said, said)
   }
 
+  /** The error goes to the app and names the size; the host's line can reach the log of a release app, and names its own limit only. */
+  @Test fun theHostsLineHoldsNeitherTheAddressNorTheImagesSize() = runTest {
+    val lines = mutableListOf<String>()
+    val sink = RefusedImages.sink
+    RefusedImages.reset()
+    RefusedImages.sink = { lines += it }
+    try {
+      loader(FakeClient(png(1234, 1235)), KeliverImageLimits(maxSourcePixels = 399)).load().refusal()
+      loader(FakeClient(png(20, 20)), KeliverImageLimits(maxDownloadBytes = 10)).load().refusal()
+    } finally {
+      RefusedImages.sink = sink
+      RefusedImages.reset()
+    }
+    assertEquals(2, lines.size, "$lines")
+    assertTrue("399" in lines[0] && "maxSourcePixels" in lines[0], lines[0])
+    for (value in listOf("1234", "1235", "example.invalid", "a.png")) assertTrue(lines.none { value in it }, "$value: $lines")
+  }
+
   @Test fun theBoundIsOnThePixelsOfTheHeader() = runTest {
     val image = png(20, 20)
     val loaded = assertIs<SuccessResult>(loader(FakeClient(image), KeliverImageLimits(maxSourcePixels = 400)).load())

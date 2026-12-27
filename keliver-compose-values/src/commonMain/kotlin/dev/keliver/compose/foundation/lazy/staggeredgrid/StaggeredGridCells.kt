@@ -83,7 +83,7 @@ public object StaggeredGridCellsCodec : JsonCodec<StaggeredGridCells>("dev.keliv
       "f" -> StaggeredGridCells.Fixed(a[1].jsonPrimitive.int)
       "a" -> StaggeredGridCells.Adaptive(Dp(a[1].jsonPrimitive.float))
       "s" -> StaggeredGridCells.FixedSize(Dp(a[1].jsonPrimitive.float))
-      else -> unknownForm("a StaggeredGridCells kind '${kind.take(16)}'", StaggeredGridCells.Fixed(1))
+      else -> unknownForm("a StaggeredGridCells kind", kind, StaggeredGridCells.Fixed(1))
     }
   }
 }

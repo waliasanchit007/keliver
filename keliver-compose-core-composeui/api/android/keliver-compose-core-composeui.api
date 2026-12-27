@@ -2,6 +2,10 @@ public final class dev/keliver/compose/core/composeui/AnimationKt {
 	public static final fun composeSpec (Ldev/keliver/compose/animation/core/AnimationSpecWire;Lkotlin/jvm/functions/Function1;)Landroidx/compose/animation/core/AnimationSpec;
 }
 
+public final class dev/keliver/compose/core/composeui/CallRecordParamsKt {
+	public static final fun reportCallRecord (Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;)V
+}
+
 public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCoreWidgetFactory : dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
 	public static final field $stable I
 	public fun <init> ()V

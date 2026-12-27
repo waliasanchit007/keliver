@@ -147,7 +147,7 @@ private class GuestProgressListener(asked: RequestProgress) : HostHttpProgressLi
     try {
       listener()
     } catch (e: Exception) {
-      if (!saidItThrew) println("keliver-http: a progress listener threw, and the request goes on: $e")
+      if (!saidItThrew) println("keliver-http: a progress listener threw, and the request goes on: ${e::class.simpleName}")
       saidItThrew = true
     }
   }

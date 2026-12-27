@@ -101,7 +101,7 @@ public object ShapesCodec : JsonCodec<Shapes>("dev.keliver.compose.Shapes") {
         "medium" -> shapes.copy(medium = read(shapes.medium))
         "large" -> shapes.copy(large = read(shapes.large))
         "extraLarge" -> shapes.copy(extraLarge = read(shapes.extraLarge))
-        else -> unknownForm("the theme shape '${name.take(32)}'", shapes)
+        else -> unknownForm("the theme shape", name, shapes)
       }
     }
     return shapes

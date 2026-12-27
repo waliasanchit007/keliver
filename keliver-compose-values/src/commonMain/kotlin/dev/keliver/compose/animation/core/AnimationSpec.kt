@@ -25,6 +25,7 @@ import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.SaidOnce
 import dev.keliver.compose.wire.toCompact
 import dev.keliver.compose.wire.unknownForm
 import kotlin.math.abs
@@ -361,14 +362,12 @@ public val AnimationSpec<*>.wire: AnimationSpecWire get() = AnimationSpecWire(sp
 @KeliverGeneratedApi
 public object AnimationMismatches {
   public var sink: (String) -> Unit = { println("keliver-compose: $it") }
-  private val seen = mutableSetOf<String>()
+  private val said = SaidOnce()
 
-  public fun report(message: String) {
-    if (seen.add(message)) sink(message)
-  }
+  public fun report(message: String): Unit = said.tell(message, sink) { message }
 
   /** For tests: forget what was reported. */
-  public fun reset(): Unit = seen.clear()
+  public fun reset(): Unit = said.clear()
 }
 
 private fun easingJson(easing: Easing): JsonElement = when (easing) {
@@ -532,5 +531,5 @@ private fun decodeBasic(o: JsonObject): DecodedSpec {
   o["spring"]?.jsonArray?.let { a -> return DecodedSpec.Spring(a[0].jsonPrimitive.float, a[1].jsonPrimitive.float, o["vt"]) }
   o["snap"]?.let { return DecodedSpec.Snap(it.jsonPrimitive.int) }
   check("null" !in o) { "AnimationSpecWire.ExplicitNull is a marker, not a spec: ask isExplicitNull() before decode() ($o)" }
-  return unknownForm("an animation spec ${o.keys}", DecodedSpec.Spring(1f, 1500f, null))
+  return unknownForm("an animation spec", o.keys.firstOrNull().orEmpty(), DecodedSpec.Spring(1f, 1500f, null))
 }

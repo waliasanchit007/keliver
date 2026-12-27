@@ -488,6 +488,9 @@ class WindowsAndDatesTest {
       check(real!!)
       // After the check: an unreadable rule is reported once somebody asks it, which a picker does as it is drawn.
       assertEquals(reports, reported.size, "$init: $reported")
+      // A report can reach the log of a release app: the argument's name, never the date or what else stood there.
+      val values = Regex("""\d{4,}|Wheel|weekdays|"all"""").findAll(init).map { it.value.trim('"') }.toList()
+      assertTrue(values.none { value -> reported.any { value in it } }, "$init: $reported")
     }
     WireMismatches.sink = { reported += it }
     try {

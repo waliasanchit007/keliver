@@ -201,7 +201,7 @@ internal class ComposeUiExtraThemeScope :
  * A smallest tap target Compose can lay out: `Dp.Unspecified` (none) as it is, a negative one 0, and one no screen can hold, which
  * fails the layout in Compose, [LARGEST_TAP_TARGET].
  */
-private fun Dp.asTapTarget(): Dp = if (value.isNaN()) this else coerceIn(0.dp, LARGEST_TAP_TARGET).also { if (it != this) reportMismatchOnce("a minimum interactive component size of $this; $it instead") }
+private fun Dp.asTapTarget(): Dp = if (value.isNaN()) this else coerceIn(0.dp, LARGEST_TAP_TARGET).also { if (it != this) reportMismatchOnce("a minimum interactive component size outside 0 to $LARGEST_TAP_TARGET; the nearest is used") }
 
 private val LARGEST_TAP_TARGET = 1000.dp
 
@@ -314,4 +314,4 @@ private fun K_Shapes.toCompose(): Shapes {
 /** The guest's shape, or the [host]'s (reported) when it is a reference to one this host resolves to another kind of shape. */
 @Composable
 private fun K_CornerBasedShape.toCorners(host: CornerBasedShape): CornerBasedShape = toCompose() as? CornerBasedShape
-  ?: host.also { reportMismatchOnce("a theme shape $this is not a corner-based shape on this host; the host theme's is used") }
+  ?: host.also { reportMismatchOnce("a theme shape is not a corner-based shape on this host; the host theme's is used") }

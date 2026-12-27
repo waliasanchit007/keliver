@@ -114,7 +114,7 @@ internal fun decodeContentTransform(text: String, scope: androidx.compose.animat
     }
     ContentTransform(enter, exit, o["z"]?.jsonPrimitive?.float ?: 0f, size)
   } catch (e: Exception) {
-    GeneratedMismatches.report("content transform (${e::class.simpleName}: ${e.message})")
+    GeneratedMismatches.report("a content transform this host cannot read (${e::class.simpleName}); the content changes at once")
     none
   }
 }
