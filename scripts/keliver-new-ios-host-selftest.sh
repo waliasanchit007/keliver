@@ -991,6 +991,13 @@ done
   && ! grep -rq 'wipeGuestData' "$H/src/iosMain" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/GuestWipe.kt" ] \
   && ok "sign-out: the iOS host of an app on 0.5.0 has wipeGuestData(), with a test of it; the 0.4 line does not" \
   || bad "sign-out: GuestWipe.kt, its use in MainViewController.kt or IosSqlHost.kt, or its test, in the iOS host of an app on 0.5.0"
+# The cover for the app switcher: one setting, off, and every Keliver screen counts for its window.
+[ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverHideContent.kt" | cmp -s - "${KF%/*}/KeliverHideContent.kt" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/HideContentIosTest.kt" ] && grep -q '^  public var hideContent: Boolean$' "$MV" \
+  && grep -q '^  private val contentCover = ContentCover()$' "$MV" && grep -q '^      contentCover.screenMade(it)$' "$MV" \
+  && ! grep -rq 'hideContent' "$H/src/iosMain" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/KeliverHideContent.kt" ] \
+  && ok "hidden content: the iOS host of an app on 0.5.0 can cover its screens in the app switcher (hideContent, off by default); the 0.4 line has no such setting" \
+  || bad "hidden content: KeliverHideContent.kt, its use in MainViewController.kt, or its test, in the iOS host of an app on 0.5.0"
 # The app's stricter connection to the bundle server, as in the Android host: the lookup, the manifests, the modules and live updates.
 bundlehttp=0
 for f in kotlin/BundleHttpRules.kt ios/KeliverBundleHttp.kt ios/CertificateKey.kt; do

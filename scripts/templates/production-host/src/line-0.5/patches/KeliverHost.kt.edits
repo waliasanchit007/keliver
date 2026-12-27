@@ -476,6 +476,11 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
    * Null, the default: the phone's own checks.
    */
   val bundleHttp: KeliverBundleHttp? = null,
+  /**
+   * Keeps every activity that shows a Keliver screen out of screenshots, screen recordings and the recents list's picture, for as
+   * long as it shows one. Off by default. To change it later, or for some screens only: [KeliverHost.hideContent].
+   */
+  val hideContent: Boolean = false,
 @@@END
 
 @@@FIND
@@ -483,6 +488,7 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
 @@@WITH
       minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
       bundleHttp: KeliverBundleHttp? = null,
+      hideContent: Boolean = false,
 @@@END
 
 @@@FIND
@@ -490,6 +496,7 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
 @@@WITH
       minSequence = minSequence,
       bundleHttp = bundleHttp,
+      hideContent = hideContent,
 @@@END
 
 @@@FIND
@@ -568,6 +575,24 @@ detail = listOfNotNull("the lookup failed and nothing is cached", lookupStopped)
 
   /** Why [KeliverConfig.bundleHttp] stopped the last lookup, for the reports; null: it did not. */
   @Volatile private var lookupStopped: String? = null
+
+  /** The windows that show this host's screens (KeliverHideContent.kt). Main thread. */
+  internal val contentHiding = windowContentHiding(config.hideContent)
+
+  /**
+   * Whether the activities that show a Keliver screen are kept out of screenshots, screen recordings and the recents list. It starts as
+   * [KeliverConfig.hideContent]. On the main thread a change is in force when this returns; from another thread, soon after.
+   */
+  @Volatile
+  var hideContent: Boolean = config.hideContent
+    set(value) {
+      field = value
+      if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+        contentHiding.hide = value
+      } else {
+        scope.launch { contentHiding.hide = field }
+      }
+    }
 
   /** The bundle to load: its manifest URL, the sha256 the index holds it to
 @@@END

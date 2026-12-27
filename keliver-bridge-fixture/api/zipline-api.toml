@@ -8,6 +8,16 @@ functions = [
   "D37ksH0E",
 ]
 
+[dev.keliver.bridge.fixture.ScreenPrivacyService]
+
+functions = [
+  # fun close(): kotlin.Unit
+  "moYx+T3e",
+
+  # suspend fun hideContent(kotlin.Boolean): kotlin.Unit
+  "I7S1TP1B",
+]
+
 [dev.keliver.bridge.fixture.ShopActionsService]
 
 functions = [

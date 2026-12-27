@@ -634,8 +634,30 @@ pass: the lookup's own failure is only logged otherwise.
   /** Why [bundleHttp] stopped the last lookup, for the reports; null: it did not. */
   @Volatile internal var lookupStopped: String? = null
 
+  private val contentCover = ContentCover()
+
+  /**
+   * Covers the window of every Keliver screen with a plain view while the app is not active, so that the app switcher's picture
+   * shows nothing of it (KeliverHideContent.kt). Off by default; it may change at any time, on the main thread, and is in force when
+   * this returns. iOS lets no app stop a screenshot or a screen recording: neither does this.
+   */
+  public var hideContent: Boolean
+    get() = contentCover.hide
+    set(value) {
+      contentCover.hide = value
+    }
+
   /**
    * NF4 (cold start): the GETs your first Keliver screen makes as soon as it shows, in Swift:
+@@@END
+
+@@@FIND
+    return screen(safeArea, onUnavailable, route, close).also { shownBy = kotlin.native.ref.WeakReference(it) }
+@@@WITH
+    return screen(safeArea, onUnavailable, route, close).also {
+      shownBy = kotlin.native.ref.WeakReference(it)
+      contentCover.screenMade(it)
+    }
 @@@END
 
 @@@FIND

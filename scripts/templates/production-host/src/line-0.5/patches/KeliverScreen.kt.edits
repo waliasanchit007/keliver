@@ -8,6 +8,7 @@ See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/ko
 @@@WITH
   val stateKey = screenStateKey() // above key(app), which is another object in every process
   val screenActivity = androidx.compose.ui.platform.LocalContext.current.findActivity()
+  ContentHidingEffect(host.contentHiding, screenActivity) // KeliverConfig.hideContent (KeliverHideContent.kt)
 @@@END
 
 @@@FIND

@@ -1916,6 +1916,36 @@ Worth knowing:
 - Android's own `<pin-set>` in a network security configuration works too, for the whole app; its failures are reported as an ordinary
   network failure.
 
+### Hiding the content outside the app
+
+The 0.5 line's hosts, standalone and embedded. One setting, off by default:
+
+```kotlin
+// Android: with the rest of the host's configuration
+KeliverConfig.fromBuild(context, hideContent = true)
+```
+
+```swift
+// iOS: before the first screen
+Keliver.shared.hideContent = true
+```
+
+| | Android | iOS |
+|---|---|---|
+| The picture in the recents list, or the app switcher | empty | a plain cover in the system's background colour |
+| Screenshots and screen recordings | the system refuses a screenshot, and a recording shows black | **not stopped**: iOS has no switch for it |
+| How | `FLAG_SECURE` on the window of the activity that shows a Keliver screen; the dialogs, sheets and menus a screen opens take it over | a view over the window that shows a Keliver screen, from the moment the app stops being active until it is active again |
+
+- It lasts as long as a Keliver screen is on show there. Your app's own screens stay yours: an activity you made secure yourself, before the
+  Keliver screen was on it, stays secure, and a window without a Keliver screen is never covered.
+- On iOS the cover also shows while a system prompt (Face ID, a permission) or the Control Centre is in front of the app.
+- A Keliver screen in a dialog window of your own (Android's `DialogFragment`) needs the flag from you: the host sets it on the activity.
+- `KeliverHost.hideContent` (Android) and `Keliver.shared.hideContent` (iOS) can be changed at any time, on the main thread. For some screens
+  only, let the screen say so through a bridge of yours: [the recipe](BRIDGES_HOWTO.md#hide-the-content-of-some-screens-only).
+
+The rules have unit tests on both platforms (`HideContentTest.kt`, `HideContentIosTest.kt`). What the recents list and the app switcher
+show has not yet been looked at on a phone.
+
 ### What HostHttp carries
 
 A guest's request travels to the host as one `HttpRequest` and the answer comes back as one `HttpResponse`. What a host can carry has a

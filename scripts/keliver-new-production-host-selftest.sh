@@ -1042,6 +1042,13 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ ! -e "$H/src/main/kotlin/com/example/demo/host/KeliverBundleHttp.kt" ] && [ ! -e "$H/src/main/kotlin/com/example/demo/host/BundleHttpRules.kt" ] \
     && ok "bundle server: an app on $v can pin its keys, show a certificate and add headers (KeliverConfig.bundleHttp); the 0.4 line has no such setting" \
     || bad "bundle server: KeliverBundleHttp.kt, BundleHttpRules.kt, their use or their test, for an app on $v"
+  # Keeping the content out of screenshots and the recents list: one setting, off, and every Keliver screen counts for its window.
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/android/KeliverHideContent.kt" | cmp -s - "${KF%/*}/KeliverHideContent.kt" \
+    && [ -f "$KT/HideContentTest.kt" ] && grep -q '^  val hideContent: Boolean = false,$' "$KH" && grep -q '^      hideContent = hideContent,$' "$KH" \
+    && grep -q '^  ContentHidingEffect(host.contentHiding, screenActivity)' "${KF%/*}/KeliverScreen.kt" \
+    && [ ! -e "$H/src/main/kotlin/com/example/demo/host/KeliverHideContent.kt" ] && ! grep -rq 'hideContent' "$H/src/main/kotlin" \
+    && ok "hidden content: an app on $v can keep its screens out of screenshots and the recents list (hideContent, off by default); the 0.4 line has no such setting" \
+    || bad "hidden content: KeliverHideContent.kt, its use in KeliverHost.kt or KeliverScreen.kt, or its test, for an app on $v"
   # HostHttp level 3: how far a request is, for a guest that asks, and a held app's waits for its gate.
   [ -n "$PHL" ] && grep -q '^    listener.reporting { counter -> exchange(request, counter) }$' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \
