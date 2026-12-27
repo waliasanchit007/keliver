@@ -545,6 +545,8 @@ What each start does, whatever the policy, and why none weakens a check:
   applies what it found. On the 0.5 line the stored release loads beside the lookup all the same, held, and
   shows only if the lookup fails or the newer one has not loaded after 3 s. In such a start it is held to the
   sha256 recorded when it last loaded.
+- **A stored release that has not run here** (it loaded late, for this start, so its sequence is above the floor): `network-first`,
+  also when a later check named an older release again. The server may have withdrawn it, so it is asked first.
 - **No lookup recorded for this channel** (the first start after this host version, or after the
   channel changed): `cache-first` starts `network-first`, so it never shows another channel's
   cached code without a lookup. `parallel` needs no record: its lookup decides.
@@ -578,8 +580,9 @@ What each start does, whatever the policy, and why none weakens a check:
   halts a release for hosts that have not run it; a host that already ran it has it as its floor,
   so its lookup finds nothing newer (or names that same release), and it shows the cached release
   under `network-first` too. Only a newer sequence replaces it. On the 0.5 line a host can also have
-  downloaded a release without running it (it loaded late, for the next start). An answer that names
-  another release keeps the halted one off the screen, however slow the download; but the host still
+  downloaded a release without running it (it loaded late, for the next start). That start asks the server
+  first, under `cache-first` too, and `wipeGuestData()` does not start such a release unless the last check named it or a newer one.
+  An answer that names another release keeps the halted one off the screen, however slow the download; but the host still
   shows it when it cannot know: the lookup fails or gives no answer within 3 s, or the release the
   lookup named does not load. Under an index or app that chose `network-first` it shows only after a
   failure, never because of the 3 s.
@@ -2050,7 +2053,7 @@ The check is `GuestSql.kt`, the same file in both hosts.
 
 | | Limit | Past it |
 |---|---|---|
-| One result (of a call, or of a statement in a batch) | 16 Mi (16,777,216) characters, all rows together; each row and each value counts 16 more. On iOS: bytes of UTF-8 | the statement is ended, the call fails, and a batch is undone |
+| One result (of a call, or of a statement in a batch) | 8 Mi (8,388,608) characters, all rows together; each row and each value counts 16 more. On iOS: bytes of UTF-8 | the statement is ended, the call fails, and a batch is undone |
 | One read (`SELECT`, `VALUES`, `PRAGMA`, `EXPLAIN`) | 30 seconds | the same |
 | One write, or one batch | 2 minutes | the same |
 
@@ -2058,10 +2061,16 @@ A result is built whole in the app's memory before the guest has any of it, so a
 of ten columns of 20 characters are about 4 Mi: a screen that meets the limit reads what nobody can look at. The error says what to do: read in
 pages, `… ORDER BY id LIMIT 200 OFFSET 400`. The 30 seconds are there because Android counts all rows of a query before the host gets the
 first. The time a statement waits for the one before it does not count. On iOS one value is at most 64 MiB; Android hands over about 2 MB in one row.
+The first limit counts what a statement returns: a sort (`ORDER BY` without an index) or `group_concat` builds its data inside SQLite before
+the first row is counted, and only the time ends that.
+
+On iOS an argument over 64 MiB fails the call. On both platforms `SELECT *` has the columns its table has now, also right after the guest's
+own `ALTER TABLE`.
 
 **A statement ends with its guest.** When the app's session closes, the guest is ended (0.5) or `wipeGuestData()` is called (0.5), a read
-that still runs is ended at once. A write or a batch may take 5 more seconds, so what a screen saves as it closes is saved; one that takes longer
-is ended and undone. A guest whose engine could not be closed (it ran out of its memory) is the exception: its statement ends by the limits above.
+that still runs is ended at once. A write or a batch that has begun may take 5 more seconds, so what a screen saves as it closes is saved; one
+that takes longer is ended and undone. One that still waits for the statement before it does not begin, so it is not saved: save when
+something changes, not only as the screen closes. A guest whose engine could not be closed (it ran out of its memory) is the exception: its statement ends by the limits above.
 
 ### Storage for guests (the 0.5 line's hosts)
 
@@ -2128,7 +2137,7 @@ let gone = try await Keliver.shared.wipeGuestData()
 | **Yours to clear** | your tokens; your cookies and HTTP cache (also of the `httpClient` you gave the host); what your own bridges stored; your Coil loader's cache, when you set `shareAppImageLoader`; web views |
 
 - **Nothing crosses over.** From the moment the wipe begins, no request, database statement or bridge call of the old guest goes out, and
-  one that is under way is cancelled or gets no answer (a database write has up to 5 seconds to finish, and the wipe waits for it). The new guest's calls wait until the old data is gone. A request the server has
+  one that is under way is cancelled or gets no answer (a database write that has begun has up to 5 seconds to finish, and the wipe waits for it; one that waits for its turn does not begin). The new guest's calls wait until the old data is gone. A request the server has
   already received is the server's: end the session there too. A bridge function that is running on your side goes on to its next
   suspension point and is cancelled there.
 - **Call it at any time**, from any thread: while a bundle loads, during an update, twice in a row, with no screen on show, before the first start.
@@ -2136,7 +2145,9 @@ let gone = try await Keliver.shared.wipeGuestData()
 - **`true`** when all of it is gone. **`false`** when a file could not be deleted; the log says so. Call it again. A database that is still there
   is given to no guest: a load deletes it first, or fails.
 - The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The guest starts from the
-  phone: the release that ran, or a newer one that was complete and waited for the next start (this is one).
+  phone: the release that ran, or a newer one that was complete and waited for the next start (this is one). When the last check did not
+  name that newer one or one after it, it may have been withdrawn: then the release that ran is loaded from the server, and the newer one starts only when that
+  fails (offline, say), as at any start whose lookup fails.
 - With more than one `KeliverHost` in a process (Android), call it on each, one after the other: they share one database, and each ends
   only its own guest.
 - `session(id)` says who the person is; it deletes only the saved pictures and prefetched responses of others. Call both.
