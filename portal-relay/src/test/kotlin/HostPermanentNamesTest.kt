@@ -96,7 +96,7 @@ class HostPermanentNamesTest {
       "newestSeenSequence",
       "checkedChannel",
     )
-    val crash = setOf("crashLedger", "crashCandidate", "crashHealthy")
+    val crash = setOf("crashLedger", "crashCandidate", "crashLate", "crashHealthy")
     val floor = "highestSequence"
     assertEquals(own + floor + crash, keys(androidHost, host("$android/CrashRollback.kt")), "the Android host's keys ($PAGE)")
     // iOS writes its floor's key out (below), and its crash store puts the prefix before crash rollback's own keys.
@@ -110,6 +110,13 @@ class HostPermanentNamesTest {
       """INSTALL_ID = "keliver.installId"""",
       """stringForKey("keliver.${'$'}key")""",
       names = own + crash + floor + listOf("installId", "keliver-host"),
+    )
+    holds(
+      "GuestWipe.kt",
+      File(templates, "production-host/src/line-0.5/kotlin/GuestWipe.kt").readText(),
+      """GUEST_WIPES = "guestWipes"""",
+      """GUEST_WIPE_UNFINISHED = "guestWipeUnfinished"""",
+      names = listOf("guestWipes", "guestWipeUnfinished"),
     )
   }
 
@@ -137,19 +144,19 @@ class HostPermanentNamesTest {
         assertTrue(made != null && keyOf.matches(made), "$where: $name is $made ($PAGE)")
       }
     }
-    // Beside those: the functions that take a key (`key`), and crash rollback's store (`k`; `keliver.` and its key on iOS).
+    // Beside those: the functions that take a key (`key`), crash rollback's store (`k`; `keliver.` and its key on iOS), and the wipe's record.
     check(
       "the Android host",
       androidHost,
       Regex("""\b(?:(?:get|put)(?:String|StringSet|Long|Int|Boolean|Float)|(?:string|long)OrNull)\(("[^"]*"|\w+)"""),
-      setOf("key", "k"),
+      setOf("key", "k", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED"),
       Regex(""""\w+-\${'$'}cacheName""""),
     )
     check(
       "the iOS host",
       iosHost,
       Regex("""(?:ForKey\(|forKey = )("[^"]*"|\w+)"""),
-      setOf(""""keliver.${'$'}key"""", """"keliver.${'$'}k""""),
+      setOf(""""keliver.${'$'}key"""", """"keliver.${'$'}k"""", """"keliver.${'$'}GUEST_WIPES"""", """"keliver.${'$'}GUEST_WIPE_UNFINISHED""""),
       Regex(""""keliver\.\w+-(?:\${'$'}cacheName|\${'$'}\{cacheName\(trust\)}|keliver-production-\${'$'}\{publicKeyHex\.lowercase\(\)\.take\(16\)})""""),
     )
     // And no other file of the hosts has a store of its own.
