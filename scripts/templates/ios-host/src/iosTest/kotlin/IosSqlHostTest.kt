@@ -228,6 +228,35 @@ class IosSqlHostTest {
     }
   }
 
+  /** Keliver's AndroidSqlHostTest has the Android host's twin. */
+  @Test
+  fun aBatchUnderWayIsUndoneWhenItsCallIsCancelled() {
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.write("kept")
+    val long = "UPDATE t SET v = (SELECT count(*) FROM ${counting(300_000_000)})"
+    runBlocking {
+      val call = CoroutineScope(Dispatchers.Default).launch { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')"), SqlStatement(long))) }
+      delay(300)
+      assertTrue(call.isActive)
+      call.cancel()
+      assertTrue(withTimeoutOrNull(10_000) { call.join() } != null, "it still runs")
+    }
+    assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
+    // The next batch begins a transaction of its own.
+    assertEquals(1, runBlocking { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('next')"))) }.rowsAffected)
+    assertEquals(listOf("kept", "next"), host.read().map { it.values.single() })
+  }
+
+  /** SQLite refuses an argument over its limit; the statement would run with NULL in its place. */
+  @Test
+  fun anArgumentThatIsTooLongFailsTheCall() {
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.write("kept")
+    val refused = assertFailsWith<IllegalStateException> { host.write("x".repeat(64 * 1024 * 1024 + 1)) }
+    assertTrue("argument 1 of 1" in refused.message!!, refused.message)
+    assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
+  }
+
   /**
    * Whatever SQLite itself runs as one of the refused statements, the check refuses: each statement with every
    * control character, comment and mark, one or two of them, in place of `~`, run on a SQLite without the check.

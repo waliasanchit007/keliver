@@ -229,7 +229,9 @@ class IosSqlHost(
     val stmt = out.value ?: return@memScoped SqlRows()
     try {
       args.forEachIndexed { i, a ->
-        if (a == null) sqlite3_bind_null(stmt, i + 1) else sqlite3_bind_text(stmt, i + 1, a, -1, SQLITE_TRANSIENT)
+        val bound = if (a == null) sqlite3_bind_null(stmt, i + 1) else sqlite3_bind_text(stmt, i + 1, a, -1, SQLITE_TRANSIENT)
+        // Past SQLITE_LIMIT_LENGTH, say. Left out, it would be NULL in the guest's table.
+        check(bound == SQLITE_OK) { "sqlite: argument ${i + 1} of ${args.size}: ${message()} in: $sql" }
       }
       val size = ResultSize()
       val rows = mutableListOf<SqlRow>()
