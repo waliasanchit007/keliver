@@ -61,6 +61,19 @@ class ScreenPrivacyTest {
     }
   }
 
+  /** The same half in Swift, which gets callbacks. */
+  private class AppScreenPrivacyCallbacks(private val set: (Boolean) -> Unit) : ScreenPrivacyCallbacks {
+    override fun hideContent(hide: Boolean, call: BridgeCall, done: () -> Unit, fail: (String) -> Unit) {
+      if (hide) last = this
+      if (last === this) set(hide)
+      done()
+    }
+
+    private companion object {
+      var last: AppScreenPrivacyCallbacks? = null
+    }
+  }
+
   private fun TestScope.guard() = BridgeGuard("ScreenPrivacy", StandardTestDispatcher(testScheduler))
 
   /** What the guest's side of the bridge does, without a Zipline between. */
@@ -77,12 +90,7 @@ class ScreenPrivacyTest {
   }
 
   private fun TestScope.iosHost(host: Host): ScreenPrivacy {
-    val app = object : ScreenPrivacyCallbacks {
-      override fun hideContent(hide: Boolean, call: BridgeCall, done: () -> Unit, fail: (String) -> Unit) {
-        host.hideContent = hide
-        done()
-      }
-    }
+    val app = AppScreenPrivacyCallbacks { host.hideContent = it }
     return ScreenPrivacyCallbackAdapter(app, guard()).asTheGuestSeesIt()
   }
 
@@ -122,18 +130,28 @@ class ScreenPrivacyTest {
     assertFalse(host.hideContent)
   }
 
-  @Test fun aGuestThatAnUpdateReplacedDoesNotShowWhatTheNewOneHides() = runTest {
-    val host = Host()
-    val old = launch { PrivateScreens(androidHost(host)).whileOpen {} }
+  /** An update replaces the guest of [old] with that of [new] while both have a private screen open. */
+  private suspend fun TestScope.theNewGuestDecides(host: Host, old: ScreenPrivacy, new: ScreenPrivacy) {
+    val before = launch { PrivateScreens(old).whileOpen {} }
     runCurrent()
-    val new = launch { PrivateScreens(androidHost(host)).whileOpen {} }
+    val after = launch { PrivateScreens(new).whileOpen {} }
     runCurrent()
-    old.cancel()
+    before.cancel()
     runCurrent()
     assertTrue(host.hideContent)
-    new.cancel()
+    after.cancel()
     runCurrent()
     assertFalse(host.hideContent)
+  }
+
+  @Test fun onAndroidAGuestThatAnUpdateReplacedDoesNotShowWhatTheNewOneHides() = runTest {
+    val host = Host()
+    theNewGuestDecides(host, androidHost(host), androidHost(host))
+  }
+
+  @Test fun onIosAGuestThatAnUpdateReplacedDoesNotShowWhatTheNewOneHides() = runTest {
+    val host = Host()
+    theNewGuestDecides(host, iosHost(host), iosHost(host))
   }
 
   @Test fun aScreenLeftBeforeTheHostAnsweredIsNotDrawn() = runTest {
