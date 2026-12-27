@@ -35,7 +35,6 @@ import dev.keliver.widget.SavedStateRegistry
 import dev.keliver.widget.WidgetSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,9 +51,6 @@ import kotlinx.coroutines.test.runTest
 class GuestStateHostTest {
   private val log = mutableListOf<String>()
 
-  /** What a guest throws when it is asked for its state. */
-  private var snapshotFailure: Exception? = null
-
   @Test
   fun theGuestStartsWithWhatTheKeeperGivesAndAnswersWithWhatItHolds() = runTest {
     val host = Host(this)
@@ -70,22 +66,6 @@ class GuestStateHostTest {
     val answer = guest.requestSnapshot()
     runCurrent()
     assertEquals("one's state", answer.await()?.content)
-    host.close()
-  }
-
-  /** The keeper goes on without the state, so nothing else would learn of it: an engine can be lost by this call. */
-  @Test
-  fun aGuestThatFailsToSayWhatItHoldsIsAlsoToldToItsGuard() = runTest {
-    val host = Host(this)
-    val view = View(Keeper(null))
-    host.content.bind(view)
-    host.load("one")
-    log.clear()
-    snapshotFailure = NullPointerException()
-    val answer = view.guestState.guest!!.requestSnapshot()
-    runCurrent()
-    assertEquals(listOf("one: caught $snapshotFailure"), log)
-    assertFailsWith<NullPointerException> { answer.await() }
     host.close()
   }
 
@@ -217,10 +197,6 @@ class GuestStateHostTest {
 
     override fun onUncaughtException(exception: Throwable) = throw exception
 
-    override fun failureCaught(exception: Throwable) {
-      log += "$name: caught $exception"
-    }
-
     override fun guestStateNotRestored(reason: String) {
       log += "$name: not restored: $reason"
     }
@@ -237,7 +213,6 @@ class GuestStateHostTest {
       }
 
       override fun snapshotState(): StateSnapshot {
-        snapshotFailure?.let { throw it }
         return StateSnapshot("$name's state")
       }
 

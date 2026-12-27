@@ -35,7 +35,7 @@ write these versions; you need them yourself only when you put a host into an ap
 | Compose Multiplatform | 1.12.2; stay on 1.12.x with the 0.5 line |
 | Android | minSdk 23, compileSdk 37 |
 | Android Gradle Plugin | 9.1.1 or later (a new host gets 9.3.3, on Gradle 9.7.1) |
-| Zipline | Keliver's fork, `dev.keliver.zipline` 1.28.0-keliver.2, in place of `app.cash.zipline` |
+| Zipline | Keliver's fork, `dev.keliver.zipline` 1.28.0-keliver.3, in place of `app.cash.zipline` |
 
 There is no `iosX64`. In the guest, Kotlin's `Long` is a JavaScript `BigInt` ([`GUEST_PROFILE.md`](GUEST_PROFILE.md)).
 

@@ -934,8 +934,8 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   keliver_require_isolated_store "$DISP" "$APPF" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
   out="$( cd "$APPF" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
   HF="$APPF/host-android/build.gradle"
-  [ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' version '1.28.0-keliver.2'$" "$HF" \
-    && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.2'" "$HF" && grep -q "implementation 'dev.keliver.zipline:zipline-loader:1.28.0-keliver.2'" "$HF" \
+  [ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' version '1.28.0-keliver.3'$" "$HF" \
+    && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.3'" "$HF" && grep -q "implementation 'dev.keliver.zipline:zipline-loader:1.28.0-keliver.3'" "$HF" \
     && grep -q "id 'org.jetbrains.kotlin.android' version '2.4.21'" "$HF" && grep -q "id 'org.jetbrains.compose' version '1.12.2'" "$HF" \
     && grep -q "implementation 'dev.keliver:keliver-treehouse-host:$v'" "$HF" && ! grep -qE "['\"]app\.cash\.zipline['\":]" "$HF" \
     && ok "NF2: an app on $v gets Keliver's Zipline fork (plugin dev.keliver.zipline, its libraries) on Kotlin 2.4.21, Compose 1.12.2" \
@@ -1439,7 +1439,7 @@ out="$(KELIVER_HOST_KELIVER_VERSION=0.6.0-SNAPSHOT bash -c 'cd "$1" && rm -rf ho
 [ "$rc" = 0 ] && grep -qx "  id 'com.android.application' version '9.3.3'" "$DISP/fork-0-5-0/host-android/build.gradle" \
   && grep -q "implementation 'dev.keliver:keliver-treehouse-host:0.6.0-SNAPSHOT'" "$DISP/fork-0-5-0/host-android/build.gradle" \
   && printf '%s' "$out" | grepq -q "^warning: Keliver 0.6.0-SNAPSHOT is past the newest line this tools bundle knows (0.5): it gets the 0.5 line's toolchain" \
-  && printf '%s' "$out" | grepq -q "^  Keliver          0.6.0-SNAPSHOT (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, AGP 9.3.3, compileSdk 37)$" \
+  && printf '%s' "$out" | grepq -q "^  Keliver          0.6.0-SNAPSHOT (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.3, Kotlin 2.4.21, AGP 9.3.3, compileSdk 37)$" \
   && ok "M1: Keliver 0.6.0-SNAPSHOT scaffolds on the 0.5 line, with a warning, and the summary says which line" \
   || bad "M1: 0.6.0-SNAPSHOT (rc=$rc): $(printf '%s' "$out" | grep -iE 'warning|Keliver  ' | head -2 | tr '\n' ' ')"
 
@@ -1513,7 +1513,7 @@ printf "pluginManagement { repositories { google(); mavenCentral(); gradlePlugin
 printf "plugins {\n  id 'com.android.application' version '9.3.3' apply false\n  id 'app.cash.zipline' version '1.22.0' apply false\n}\n" > "$EXF/build.gradle"
 out="$( cd "$DISP/fork-0-5-0" && "$SCAFFOLD" --embed --into "$EXF" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
 LF="$EXF/keliver-host/build.gradle"
-[ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' // IR rewrite" "$LF" && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.2'" "$LF" \
+[ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' // IR rewrite" "$LF" && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.3'" "$LF" \
   && ! grep -qE "['\"]app\.cash\.zipline['\":]" "$LF" \
   && printf '%s' "$out" | grepq -q "warning: no dev.keliver.zipline plugin found" \
   && printf '%s' "$out" | grepq -q "names app.cash.zipline: Keliver 0.5.0 builds on Keliver's Zipline fork" \
@@ -1541,7 +1541,7 @@ EXS="$DISP/existing-stale-pin"; mkdir -p "$EXS/app"
 printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'\n" > "$EXS/settings.gradle"
 printf "plugins {\n  id 'com.android.application' version '9.3.3' apply false\n  id 'dev.keliver.zipline' version '1.28.0-keliver.1' apply false\n}\n" > "$EXS/build.gradle"
 out2="$( cd "$DISP/fork-0-5-0" && "$SCAFFOLD" --embed --into "$EXS" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc2=$?
-[ "$rc2" = 0 ] && printf '%s' "$out2" | grepq -q "pins the dev.keliver.zipline plugin at 1.28.0-keliver.1, and the library builds on 1.28.0-keliver.2" \
+[ "$rc2" = 0 ] && printf '%s' "$out2" | grepq -q "pins the dev.keliver.zipline plugin at 1.28.0-keliver.1, and the library builds on 1.28.0-keliver.3" \
   && grep -q "version '1.28.0-keliver.1'" "$EXS/build.gradle" \
   && ok "review-340: --embed warns about an existing plugin pin on another version and leaves it" \
   || bad "review-340: --embed's stale plugin pin (rc=$rc2): $(printf '%s' "$out2" | grep warning | tr '\n' ' ')"
@@ -1562,7 +1562,7 @@ grep -rq 'OWNS_WINDOW: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep 
   && ok "MS4-14b: an --embed host leaves the adopter's window and system bars alone" \
   || bad "MS4-14b: the window ownership of the embedded 0.5 host"
 grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" <<<"$out" \
-  && grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" <<<"$out" \
+  && grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.3, Kotlin 2.4.21, compileSdk 37)$" <<<"$out" \
   && ! grep -q "could not read .*AGP version" <<<"$out" \
   && ok "L1: --embed read the app's AGP 9.3.3 from its build.gradle, and says so" || bad "L1: --embed's Kotlin plugin summary: $(printf '%s' "$out" | grep -E 'Kotlin plugin|Keliver  ' | tr '\n' ' ')"
 # L1 (review of #299): the Kotlin plugin line follows the APP's AGP and android.builtInKotlin, not

@@ -8,7 +8,7 @@ and "NF2: the Zipline fork, step 1". Step 4 builds it for Maven Central as
 `dev.keliver.zipline:<upstream artifact name>:<RELEASE_VERSION>` ("Publishing the fork" below). **Published
 2026-11-24:** `dev.keliver.zipline:*:1.28.0-keliver.1` (`zipline-fork.yml` run 45176623004). **Published
 2026-11-29:** `dev.keliver.zipline:*:1.28.0-keliver.2` (run 46167539682, tag `zipline-fork-v1.28.0-keliver.2`);
-Keliver uses it. `1.28.0-keliver.2` (approved by the owner 2026-11-28) is the
+Keliver used it until `.3`. `1.28.0-keliver.2` (approved by the owner 2026-11-28) is the
 same fork with `libquickjs.so` stripped: `-Wl,--strip-all` in the CMakeLists patch removes the
 `.debug_*` sections and the static `.symtab`/`.strtab` that AGP's `-g` left in the AAR (1.1–1.6 MB
 per ABI, 1.6 MB on arm64-v8a; the library is 49–63% smaller). `apply.sh android` fails if any ABI

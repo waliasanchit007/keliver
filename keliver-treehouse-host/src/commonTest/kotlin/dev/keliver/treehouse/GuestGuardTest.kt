@@ -27,7 +27,6 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 
 /** The arithmetic of [GuestGuard], with a clock of its own. The real engine is in GuestLimitsAppTest. */
@@ -144,10 +143,13 @@ class GuestGuardTest {
   /** A guest's `throw Error()` has no message either, so none says nothing about the memory. */
   @Test
   fun anErrorWithoutAMessageIsToldAsThat() {
-    val exception = QuickJsException("")
-    val failure = guard().failureToTell(exception)
-    assertEquals("the screen's code failed, and the engine gave no message for it", failure?.message)
-    assertSame(exception, failure?.cause)
+    // With no memory left the engine throws JavaScript's null, which reads "null". On iOS the stack follows, "undefined" if there is none.
+    for (message in listOf("", "null", "null\nundefined", "JavaScript threw a value that cannot be converted to a string")) {
+      val exception = QuickJsException(message)
+      val failure = guard().failureToTell(exception)
+      assertEquals("the screen's code failed, and the engine gave no message for it", failure?.message)
+      assertSame(exception, failure?.cause)
+    }
   }
 
   /** The host templates' reportReason (BundleIndex.kt) finds its two reasons by these words: change both. */
@@ -156,70 +158,9 @@ class GuestGuardTest {
     val late = guard().started()
     late.turnOf(1_000)
     assertTrue(told.single().message!!.startsWith("the screen's code did not answer for "))
-    val memory = listOf(
-      guard().failureToTell(QuickJsException("out of memory"))?.message.orEmpty(),
-      lostGuard().failureToTell(NullPointerException())?.message.orEmpty(),
-      AbandonedEngines.REFUSAL,
-    )
-    for (message in memory) {
-      assertTrue(message.startsWith("the screen's code "), message)
-      assertContains(message, "more memory than its limit")
-    }
-  }
-
-  private val abandoned = AbandonedEngines()
-
-  private fun lostGuard() = GuestGuard(GuestLimits(), turns, exceptionsSkipFrames = true, abandoned = abandoned)
-
-  @Test
-  fun anEngineThatAnExceptionLeftUncleanIsNotUsedAgain() {
-    val lost = Exception("outer", NullPointerException())
-    val guard = lostGuard()
-    val scope = Job()
-    guard.scope = scope
-    val failure = guard.failureToTell(lost)
-    assertContains(failure?.message.orEmpty(), "as when it needs more memory than its limit of 256 MiB")
-    assertSame(lost, failure?.cause)
-    assertTrue(guard.engineIsLost)
-    assertTrue(abandoned.any)
-    assertTrue(scope.isCancelled)
-    assertNull(guard.failureToTell(IllegalStateException("Zipline closed")))
-  }
-
-  /** The loader's own failures, and those of the app's bindServices, look the same and say nothing about the engine. */
-  @Test
-  fun aFailedLoadLosesTheEngineOnlyWhileTheGuestsCodeRuns() {
-    val exception = NullPointerException()
-    val before = lostGuard()
-    assertSame(exception, before.loadFailureToTell(exception))
-    assertFalse(before.engineIsLost)
-    assertFalse(abandoned.any)
-
-    val during = lostGuard()
-    during.guestCodeLoads = true
-    assertContains(during.loadFailureToTell(exception)?.message.orEmpty(), "as when it needs more memory")
-    assertTrue(during.engineIsLost)
-    assertTrue(abandoned.any)
-  }
-
-  @Test
-  fun aFailureThatWasCaughtIsToldOnlyIfTheEngineIsLostByIt() {
-    val guard = lostGuard().started()
-    guard.failureCaught(IllegalStateException("an old guest cannot say"))
-    assertEquals(emptyList(), told)
-    assertFalse(guard.engineIsLost)
-    repeat(2) { guard.failureCaught(NullPointerException()) }
-    assertTrue(guard.engineIsLost)
-    assertContains(told.single().message.orEmpty(), "as when it needs more memory")
-  }
-
-  @Test
-  fun aNullPointerExceptionIsAnOrdinaryFailureWhereTheEngineCleansUp() {
-    val exception = NullPointerException()
-    val guard = GuestGuard(GuestLimits(), turns, exceptionsSkipFrames = false, abandoned = abandoned)
-    assertSame(exception, guard.failureToTell(exception))
-    assertFalse(guard.engineIsLost)
-    assertFalse(abandoned.any)
+    val memory = guard().failureToTell(QuickJsException("out of memory"))?.message.orEmpty()
+    assertTrue(memory.startsWith("the screen's code "), memory)
+    assertContains(memory, "more memory than its limit")
   }
 
   @Test

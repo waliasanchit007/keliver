@@ -21,7 +21,6 @@ import app.cash.zipline.EngineApi
 import app.cash.zipline.InterruptHandler
 import app.cash.zipline.QuickJs
 import app.cash.zipline.QuickJsException
-import kotlin.concurrent.Volatile
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
@@ -34,19 +33,16 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Delay
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.InternalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 
 internal const val DEFAULT_GUEST_TURN_LIMIT_MILLIS: Long = 10_000
 internal const val DEFAULT_GUEST_MEMORY_LIMIT_BYTES: Long = 256L * 1024 * 1024
 
-// Remove once the fork can close such an engine safely (1.28.0-keliver.3).
 /**
- * True where Zipline calls the engine from Kotlin/Native. With no memory left, the engine cannot give Zipline the text of an error or of
- * a call, and there Zipline then throws a [NullPointerException]. If that happens in a guest's call to the host, it leaves the engine's own
- * frames without cleaning up, and closing such an engine ends the process. Java's exceptions wait until the engine's frames have returned.
+ * What the Zipline fork (since 1.28.0-keliver.3) says when there is no message: the first for a value that is no text, the second for
+ * JavaScript's `null`, which the engine throws when it has no memory left to make an error.
  */
-internal expect val exceptionsSkipTheEnginesFrames: Boolean
+internal val NO_TEXT: Set<String> = setOf("JavaScript threw a value that cannot be converted to a string", "null")
 
 /** What a guest may use before it is ended. 0 is no limit. */
 internal class GuestLimits(
@@ -114,7 +110,7 @@ private open class TurnDispatcher(
    */
   override fun plus(context: CoroutineContext): CoroutineContext {
     val sum = super.plus(context)
-    return if (scopeFailures == null) sum else sum + scopeFailures.newHandler(sum[Job])
+    return if (scopeFailures == null) sum else sum + scopeFailures.newHandler()
   }
 
   /** The loader's dispatcher is the app's: code on one need not be dispatched to be on the other. */
@@ -147,15 +143,14 @@ private class DelayTurnDispatcher(
 internal class ScopeFailures {
   private var newest: Handler? = null
 
-  fun newHandler(scope: Job?): CoroutineExceptionHandler = Handler(scope).also { newest = it }
+  fun newHandler(): CoroutineExceptionHandler = Handler().also { newest = it }
 
   fun ziplineCreated(guard: GuestGuard) {
     newest?.guard = guard
-    guard.scope = newest?.scope
     newest = null
   }
 
-  private class Handler(val scope: Job?) :
+  private class Handler :
     AbstractCoroutineContextElement(CoroutineExceptionHandler),
     CoroutineExceptionHandler {
     var guard: GuestGuard? = null
@@ -167,50 +162,12 @@ internal class ScopeFailures {
   }
 }
 
-// Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-/**
- * Whether an engine had to be left as it is (see [GuestGuard.engineIsLost]). Each one keeps up to the whole memory limit until the process
- * ends, so once there is one, this process loads no more guests. Written and read on the threads of all apps.
- */
-internal class AbandonedEngines {
-  @Volatile
-  var any = false
-
-  companion object {
-    /** The one of this process. Tests, which run many apps in one process, have their own. */
-    val process = AbandonedEngines()
-
-    const val REFUSAL = "the screen's code was not loaded: an earlier screen's code failed as when it needs more memory than its limit, and " +
-      "left an engine that cannot be closed; no more code is loaded until the app's next start"
-  }
-}
-
 /** Holds one Zipline to [limits], and says what its failures are. Confined to the Zipline thread. */
 internal class GuestGuard(
   private val limits: GuestLimits,
   private val turns: GuestTurns,
   private val timeSource: TimeSource = TimeSource.Monotonic,
-  private val exceptionsSkipFrames: Boolean = exceptionsSkipTheEnginesFrames,
-  private val abandoned: AbandonedEngines = AbandonedEngines.process,
 ) : InterruptHandler {
-  /** The Zipline's own scope. Zipline calls the guest only while it is active. */
-  var scope: Job? = null
-
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  /**
-   * The engine may neither run nor be closed any more (see [exceptionsSkipTheEnginesFrames]). It is left as it is, with its memory, until
-   * the process ends. Zipline's exception does not say whether it was thrown in a call to the host, so each one counts.
-   */
-  var engineIsLost = false
-    private set
-
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  /**
-   * While the code loads: whether the guest's code is what runs. The loader and the app's own `bindServices` can throw the same exception,
-   * and say nothing about the engine.
-   */
-  var guestCodeLoads = false
-
   private val turnLimit: Duration = limits.turnMillis.milliseconds
 
   /** The turn [busy] counts, and when it was last added to. */
@@ -239,12 +196,7 @@ internal class GuestGuard(
     if (limits.turnMillis > 0) quickJs.interruptHandler = this
   }
 
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  fun refuseIfAnEngineIsLeft() {
-    if (abandoned.any) throw GuestLimitException(AbandonedEngines.REFUSAL, cause = null)
-  }
-
-  /** The engine asks this every some 10 000 steps. True ends the guest's code, which cannot catch it. */
+  /** The engine asks this every some 10 000 steps, the first time perhaps at once: only time counts here, not how often it asks. True ends the guest's code, which cannot catch it. */
   override fun poll(): Boolean {
     if (overran) return true
     if (turn != turns.turn) {
@@ -253,8 +205,8 @@ internal class GuestGuard(
       lastPoll = timeSource.markNow()
       return false
     }
-    // The engine counts steps, not time. Light steps (a plain loop) take well under a millisecond between two polls; heavy ones (sorting,
-    // parsing, long texts) can take seconds. So can one call into the host, and a pause of the process, which this cannot tell from heavy
+    // The engine counts steps, not time. Light steps (a plain loop) take well under a millisecond between two polls; one heavy one (copying a
+    // very long text, a garbage collection) can take seconds. So can one call into the host, and a pause of the process, which this cannot tell from heavy
     // steps. Alone, none of them is a guest that does not answer; ten in one turn are. A loop of heavy steps is therefore ended later than
     // the limit says: with 5 s between two polls and a limit of 10 s, after some 50 s.
     busy += minOf(lastPoll.elapsedNow(), turnLimit / 10)
@@ -273,7 +225,6 @@ internal class GuestGuard(
 
   /** A timer, or the delivery of a host's answer, failed. That cancels the scope of the Zipline, which cannot go on without it. */
   fun scopeFailed(exception: Throwable) {
-    checkEngine(exception)
     ended = true
     report(exception)
   }
@@ -297,17 +248,6 @@ internal class GuestGuard(
 
   /** What to tell the app about [exception]: a limit by its name, and nothing for what only follows from a failure it was told. */
   fun failureToTell(exception: Throwable): Throwable? {
-    checkEngine(exception)
-    return namedFailure(exception)
-  }
-
-  /** [failureToTell] for a load that failed. */
-  fun loadFailureToTell(exception: Throwable): Throwable? {
-    if (guestCodeLoads) checkEngine(exception)
-    return namedFailure(exception)
-  }
-
-  private fun namedFailure(exception: Throwable): Throwable? {
     // After an overrun [exception] is the better cause: the crash rollback looks for the engine's exception in it.
     val first = if (overran) exception else early ?: exception
     early = null
@@ -318,26 +258,6 @@ internal class GuestGuard(
     told = true
     return failure
   }
-
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  /** A call into the guest failed and its caller goes on without it. That is told only if the engine is lost by it: the guest is then over. */
-  fun failureCaught(exception: Throwable) {
-    if (engineIsLost) return
-    checkEngine(exception)
-    if (engineIsLost) report(exception)
-  }
-
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  private fun checkEngine(exception: Throwable) {
-    if (engineIsLost || limits.memoryBytes == 0L || !exception.anyCause { it.isLostText() }) return
-    engineIsLost = true
-    abandoned.any = true
-    ended = true
-    scope?.cancel()
-  }
-
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  private fun Throwable.isLostText() = exceptionsSkipFrames && this is NullPointerException && message == null
 
   private fun overrunOf(cause: Throwable?) =
     GuestLimitException("the screen's code did not answer for ${limits.turnMillis.inSeconds()}, and was ended", cause)
@@ -350,16 +270,18 @@ internal class GuestGuard(
       limits.memoryBytes > 0 && exception.anyCause { it.isOutOfMemory() } ->
         GuestLimitException("the screen's code needed more memory than $limit", exception)
 
-      // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-      engineIsLost ->
-        GuestLimitException("the screen's code failed and the engine had no message for it, as when it needs more memory than $limit", exception)
-
       // Often this is the memory too: with none left, the engine cannot make its error's message. But a guest's `throw Error()` has none either.
-      exception.anyCause { it is QuickJsException && it.message.isNullOrBlank() } ->
+      exception.anyCause { it is QuickJsException && it.hasNoText() } ->
         IllegalStateException("the screen's code failed, and the engine gave no message for it", exception)
 
       else -> exception
     }
+  }
+
+  /** On iOS the guest's stack follows the message, on lines of its own. */
+  private fun Throwable.hasNoText(): Boolean {
+    val text = message.orEmpty().substringBefore('\n')
+    return text.isBlank() || text in NO_TEXT
   }
 
   /** The second is the engine's error as a guest's exception that crossed the bridge names it. */
