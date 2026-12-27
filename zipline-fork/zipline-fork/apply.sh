@@ -15,6 +15,9 @@
 #                             match and exit 0, the unpatched ones must not match; and size-guards.js on
 #                             every build and run-js, one process per case, each of which must print its
 #                             size-guards.expected lines (the patched ones exiting 0)
+#   apply.sh check-handler <work> [case]   by hand, after engine and after each edit of quickjs.c: the engine
+#                             under the address sanitizer, with an interrupt handler that runs a script at
+#                             every step of about 950 cases (handler-walk/), one process per case
 #   apply.sh qjs32host <work>   Linux x86-64 with gcc-multilib (CI's host32 job): qjs for a 32-bit host
 #                             (QuickJS's CONFIG_M32: gcc -m32, 4-byte size_t, NaN-boxing, 32-bit limbs),
 #                             the patched engine and the unpatched release; every file compiled with a
@@ -98,7 +101,7 @@
 set -euo pipefail
 shopt -s nullglob
 here="$(cd "$(dirname "$0")" && pwd)"
-cmd="${1:?usage: apply.sh clone|engine|jni|jni-all|jni-from|qjs|check-bigint|qjs32host|check-bigint32|android|qjs-android|check-bigint-device|ios|check-bigint-zipline|test|results|publish|release|check-release|check-capabilities|check-upload-gate|check-natives|sha1-manifest|jvm-test-dist|diff|all <work dir> [...]}"
+cmd="${1:?usage: apply.sh clone|engine|jni|jni-all|jni-from|qjs|check-bigint|check-handler|qjs32host|check-bigint32|android|qjs-android|check-bigint-device|ios|check-bigint-zipline|test|results|publish|release|check-release|check-capabilities|check-upload-gate|check-natives|sha1-manifest|jvm-test-dist|diff|all <work dir> [...]}"
 work="${2:?work dir}"
 mkdir -p "$work"
 work="$(cd "$work" && pwd)"
@@ -383,6 +386,25 @@ do_check_bigint() {
     done
   done
   return $fail
+}
+
+do_check_handler() { # handler-walk/: a script from the interrupt handler at every step, under the address sanitizer
+  local n="$zl/zipline/native" out="$work/build/handler-walk" c
+  rm -rf "$out"; mkdir -p "$out"; cp -R "$n/quickjs" "$n/common" "$out/"
+  # Ask at every step, and after 16 characters where a loop waits for 4096. js_atof's own limit goes down
+  # to just above the longest canonical numeric string, which a property lookup may still convert.
+  sed -i.orig -E -e 's/^(#define JS_INTERRUPT_COUNTER_INIT) .*/\1 1/' -e 's/^(#define JS_(POLL|SEARCH)_CHARS_MAX) .*/\1 16/' \
+    -e 's/^(#define JS_ATOF_POLL_CHARS) .*/\1 (JS_CANONICAL_NUMERIC_CHARS_MAX + 1)/' "$out/quickjs/quickjs.c"
+  sed -i.orig -E 's/^(#define INTERRUPT_COUNTER_INIT) .*/\1 1/' "$out/quickjs/libregexp.c"
+  for c in JS_INTERRUPT_COUNTER_INIT JS_POLL_CHARS_MAX JS_SEARCH_CHARS_MAX JS_ATOF_POLL_CHARS; do
+    [ "$(diff "$out/quickjs/quickjs.c.orig" "$out/quickjs/quickjs.c" | grep -c "^> #define $c ")" = 1 ] \
+      || { echo "check-handler: quickjs.c does not define $c once" >&2; exit 1; }
+  done
+  clang -std=gnu99 -O1 -g -w -fwrapv -fno-omit-frame-pointer -fsanitize=address -D_GNU_SOURCE \
+    "-DCONFIG_VERSION=\"$QJS_VERSION\"" -I"$out" "$here/handler-walk/handler-walk.c" "$out/common/global-gc.c" \
+    "$out/quickjs/cutils.c" "$out/quickjs/dtoa.c" "$out/quickjs/libregexp.c" "$out/quickjs/libunicode.c" \
+    "$out/quickjs/quickjs.c" -lm -o "$out/handler-walk"
+  "$out/handler-walk" "$here/handler-walk/handler-walk.js" ${3:+"$3"}
 }
 
 zipline_gradle() { # Zipline's own wrapper; an installed NDK instead of AGP's download (zipline-build.init.gradle)
@@ -1067,6 +1089,7 @@ case "$cmd" in
   jni) do_jni "$@" ;;
   qjs) do_qjs ;;
   check-bigint) do_check_bigint ;;
+  check-handler) do_check_handler "$@" ;;
   qjs32host) do_qjs32host ;;
   check-bigint32) do_check_bigint32 ;;
   android) do_android ;;

@@ -253,6 +253,8 @@ uncatchable for the script. These keep it so until the call ends:
 | `JS_IteratorNext`, `JS_TryGetPropertyInt64`, `JS_DeletePropertyInt64`, `Array.prototype.join`, `fill` | poll the handler: loops over a length the script chooses (`drop`, `reverse`, `slice`, `splice`, `sort`, `flat`, `concat`, `copyWithin`) end |
 | `JS_GetPropertyInt64` | polls: `String.raw`, `Array.from`, `JSON.stringify` and the results of a pattern |
 | `js_count_chars`, `js_poll_chars`, `js_count_step`, `js_count_runtime_work` (new) | native work brings the next poll closer: 16 characters or bytes gone over, or one link followed, count as one step of 10,000. The table below says where |
+| `JS_AtomIsNumericIndex1`, `js_atof` | looking up a property (get, `in`, set, define, delete) never asks the handler, whose script could change the object being looked at. A name longer than 25 characters is not a number written as JavaScript writes it, so it is not converted; and text to number asks the handler only from 1,024 characters |
+| `js_typed_array_sort` (without a comparator) | above 4,096 elements it sorts a copy and writes it back, because the handler may resize the buffer. So near the memory limit a sort can throw "out of memory" where it used to sort in place |
 | `__js_poll_interrupts` | keeps an exception that is pending when a handler's script runs |
 | `js_regexp_exec`, `js_regexp_replace` | hold the compiled pattern while it runs: the handler may run a script that replaces it |
 | `lre_exec_backtrack` | polls at every instruction, for each character of a back reference and in the search for a saved capture |
@@ -281,7 +283,7 @@ handler is asked soon after.
 | BigInt | numbers of up to 64 bits | polled: `toString`, text to BigInt. Counted: arithmetic, shifts, comparing, `**`, `asIntN`, `asUintN` |
 | Map, Set, WeakMap, WeakSet | `size`, `has` and `get` with a short key | polled: `forEach`, building from an iterable, `groupBy`, the Set operations with another collection. Counted: hashing and comparing long keys, entries that share a hash, growing the table, `clear`, copying a Set |
 | ArrayBuffer, typed arrays, `Uint8Array` base64 and hex | `length`, `at`, `subarray`, a detach | polled: array-likes and iterables as a source, conversion between element types, callbacks, `join`, `sort`. Counted: allocating, `fill`, `set`, `slice`, `copyWithin`, `reverse`, `with`, searches, `resize`, `transfer`, base64 and hex |
-| DataView, Atomics, WeakRef, FinalizationRegistry | all. `Atomics.wait` throws: Zipline does not allow it to block | |
+| DataView, Atomics, FinalizationRegistry | all. `Atomics.wait` throws: Zipline does not allow it to block | |
 
 **The third group, work that grows and is neither counted nor polled:**
 
@@ -315,6 +317,11 @@ on the Mac. Not measured: one lookup among long keys made to share a hash; it go
 once. The groups come from reading every function table of the engine, so a loop can still have been
 missed. `NativeWorkTest` repeats a call from each group, on every host, and expects the handler to
 be asked.
+
+A handler may run a script, so no engine function may poll while it holds something that script can
+free or change. `apply.sh check-handler` looks for that: it asks the handler at every step of about
+950 calls, runs a script each time and watches the memory with the address sanitizer. Run it after
+each edit of `quickjs.c`; where it is not clear that a poll is safe, count instead.
 
 There is no guard in `JS_Throw` that keeps a pending interruption: one can stay pending after a normal
 return (below), and would then swallow the next, unrelated exception.

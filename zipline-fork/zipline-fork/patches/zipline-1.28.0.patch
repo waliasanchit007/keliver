@@ -1,3 +1,21 @@
+diff --git a/.DS_Store b/.DS_Store
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d14dc54e44170d63f173a31869da35804fe4e67
+GIT binary patch
+literal 6148
+zcmeHKu};H447EulDnQVY@jd_~$_JoOg2ceq8B|KEQmG{o6b7aY`~VZ5(3OoZKw^WD
+zpFpfk2>WbGsubD@p~{x*m)zNR=O^VH0{~VpniYUD0F+1>!v!*9gy&fcGN&U;gy`4k
+zz$vu4?Mm%9DR|p}F<=b*HwO6Iorf#vKnh*5!|%73@=;5{!AH@fm&9?Sn>5(r<>_$i
+zI(^(8=hd9TD?Q=cLU+5b(=xC;dLCG(lO=EjO=!WH+%DoDyzReF^3R`j@UZuKDQEq4
+zk6!Y9@@Zr8d4!wKoX1Kbk3MB^4t>vaJD&;e+_}jS`CQfpw_mwT*e9RO^ilbI@MeSa
+zF_|p}sAjX276r{31IB<cFl2!52S>^nDQ1HH>LBA=0K$-lz0foF5**_cBgIURW=K#%
+z2_+P@#Xt$Cai@NfVkRizfZBYZ?u^=@px>R=citT^5;SWJ7z3jW1oB$u`oH^g|34aJ
+zZ^nQzFjEX*7}w$|rKGjBkQ~=qM_MOkVZTh!hmg^7>>s!kuabJ9ImZu#kzyuDBP8}C
+M;At>p4E!krpZb-L`~Uy|
+
+literal 0
+HcmV?d00001
+
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
 index 73c0da2..fd88a37 100644
 --- a/gradle/libs.versions.toml
@@ -3309,6 +3327,22 @@ index 519a56a..adb078b 100644
  internal actual fun canSignEcdsaP256() = false
 +
 +internal actual val ecdsaP256KnownFailures = setOf<String>()
+diff --git a/zipline/.DS_Store b/zipline/.DS_Store
+new file mode 100644
+index 0000000000000000000000000000000000000000..bc31dd82d00d1b9c6354339b20eb1e1b174a11f9
+GIT binary patch
+literal 6148
+zcmeH~OKQU~5Qb;clp4CpvP)edH&BCfg3x_&4SnEXZ?X*{_sAWxFI{w(W91*sv_-9<
+zyHLsuNWUI4vi*T24H5BT)6R)zL{y=OvNT3ahDWC+<~)URUZd?E=c|W)J&Y{#H;3fi
+zFR7soJyS=;`(M4??aSG9U)N37HyEv6-?x+9aJ>EQ(f;BwJbe+WUJeL%a{^Al2{-{K
+za8?31v&E`wRj-|Z6L12b1Y~~*D5B9csphQ%RZan*a*fW0w&W5L6HKFNQpF66H596$
+zY$*n7IL3qdMbo6J;l!4Fus!)BdExwYtRJ#Faa8r%2{?h0z=d{aa{e#z%Zw)ZWr+8j
+zfD`y<1bAAn>IFW^&ek8FCueOyxknKbza$M9+QlUR9oa{2@}$lOX~Qp?CRJHQ#&bB-
+NF9I2eS5Dvz1Wt$XEh7K`
+
+literal 0
+HcmV?d00001
+
 diff --git a/zipline/api/android/zipline.api b/zipline/api/android/zipline.api
 index 49ccf89..c57a4bf 100644
 --- a/zipline/api/android/zipline.api
@@ -5559,10 +5593,10 @@ index 0000000..28fb06e
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt
 new file mode 100644
-index 0000000..9e61d18
+index 0000000..9da4c39
 --- /dev/null
 +++ b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt
-@@ -0,0 +1,903 @@
+@@ -0,0 +1,950 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -6237,6 +6271,53 @@ index 0000000..9e61d18
 +    )
 +    quickJs.interruptHandler = null
 +    assertTrue(polls > 10, "$polls polls")
++    assertStillWorks()
++  }
++
++  /**
++   * A name that starts like a number is converted to one when it is looked up over a typed array.
++   * That does not ask the handler, which could let go of the typed array the lookup is in: each
++   * object here is only held as the prototype of `over`, and the memory of what the handler lets go
++   * is filled again.
++   */
++  @Test fun propertyLookupsGoOnAfterTheHandler() {
++    quickJs.evaluate(
++      """
++      var over = {}, plain = {}, kept = [];
++      function release() {
++        var next = new Uint8Array(4);
++        Object.setPrototypeOf(next, Object.create(Uint8Array.prototype));
++        Object.setPrototypeOf(over, next);
++        kept = [];
++        for (var i = 0; i < 400; i++) kept.push('\u00ff'.repeat(8 + i % 100) + i);
++      }
++      release();
++      """.trimIndent(),
++    )
++    val names = listOf("1x", "-1x", "1e999", "1".repeat(3000), "1".repeat(3000) + "x")
++    for (name in names) {
++      quickJs.evaluate("var name = '$name';")
++      for (lookup in listOf(
++        "over[name]",
++        "name in over",
++        "Reflect.set(over, name, 1, plain)",
++        "over[name] = 1; delete over[name]",
++        "Object.defineProperty(over, name, { value: 1, configurable: true }); delete over[name]",
++        "try { Object.defineProperty(Object.getPrototypeOf(over), name, { value: 1 }) } catch (e) {}",
++      )) {
++        var polls = 0
++        quickJs.interruptHandler = object : InterruptHandler {
++          override fun poll(): Boolean {
++            polls++
++            quickJs.evaluate("release(); null")
++            return false
++          }
++        }
++        quickJs.evaluate("(function() { for (var i = 0; i < 40000; i++) { $lookup; } })()")
++        quickJs.interruptHandler = null
++        assertTrue(polls > 1, "$lookup: $polls polls")
++      }
++    }
 +    assertStillWorks()
 +  }
 +
