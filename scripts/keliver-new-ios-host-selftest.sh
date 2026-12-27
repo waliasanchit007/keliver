@@ -948,7 +948,7 @@ grep -q '^## Images' "$E5/EMBED.md" && grep -q 'shareAppImageLoader' "$E5/EMBED.
 MV="${KF%/*}/MainViewController.kt"
 [ -n "$PH" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$MV" \
   && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor($' "$MV" && grep -q 'if (Keliver.showsDeveloperText) log("cachedFrame: $it")' "$MV" \
-  && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$MV" \
+  && grep -q 'else -> KeliverCachedFrames.lookupNamed(answer.manifestSha256)' "$MV" \
   && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$MV" \
   && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$MV" \
   && grep -q 'KeliverCachedFrames.loadFailed()' "$MV" && grep -q '^  public fun session(id: String?) {$' "$MV" \
@@ -964,7 +964,7 @@ MV="${KF%/*}/MainViewController.kt"
   && grep -q '^    val answer = sendForAnswer(session, call, maxBodyBytes, counter)$' "${KF%/*}/IosHttp.kt" && grep -q '^    return request.responseOf($' "${KF%/*}/IosHttp.kt" \
   && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
   && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)' "$MV" \
-  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, shared.storage)' "$MV" \
+  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, storage)' "$MV" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverHostHttpAnswer.kt" | cmp -s - "${KF%/*}/KeliverHostHttpAnswer.kt" \
   && grep -q "implementation 'dev.keliver:keliver-storage:0.5.0'" "$HF" \
@@ -973,6 +973,16 @@ MV="${KF%/*}/MainViewController.kt"
   && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
   && ok "HTTP and storage: an app on 0.5.0 gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database in its iOS host; the 0.4 line has neither" \
   || bad "HTTP and storage: the 0.5 line's IosHttp.kt edits, KeliverHostHttpAnswer.kt, SqlHostStorage.kt, their bindings or their test, for an app on 0.5.0"
+# A start does not wait for a slow server, as in the Android host: the stored release shows after SHOW_STORED_AFTER_MILLIS.
+early=0
+for f in EarlyStart.kt GatedHostSqlDriver.kt; do
+  sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/$f" | cmp -s - "${KF%/*}/$f" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/$f" ] && early=$((early+1))
+done
+[ -n "$PH" ] && [ "$early" = 2 ] && grep -q '^    showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {' "$MV" \
+  && grep -q 'mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null)' "$MV" \
+  && [ "$(grep -c '^      *gateDatabase = ' "$MV")" = 2 ] && grep -q 'if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql' "$MV" \
+  && ok "early start: an app on 0.5.0 shows its stored release after 3 s in its iOS host, and a release that has not shown reaches no database; the 0.4 line has neither" \
+  || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt or their use in the iOS host of an app on 0.5.0"
 # HostHttp level 3, as in the Android host: how far a request is, for a guest that asks, and a held app's waits for its gate.
 [ -n "$PH" ] && grep -q '^    listener.reporting { counter -> guestExchange(request, counter) }$' "${KF%/*}/IosHttp.kt" \
   && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \

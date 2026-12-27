@@ -137,6 +137,8 @@ internal class HostReports(private val dir: File, private val maxLines: Int = MA
       "compose-missing", "compose-legacy", "too-large", "malformed", "channel", "app", "requires",
       // The 0.5 line: a guest over one of its limits.
       "no-answer", "memory-limit",
+      // The 0.5 line, with "loaded": the stored release showed before a slow server's answer, or its named release, was there.
+      "slow-lookup", "slow-download",
       "network", "config", "exception", "previous-good", "newer-bundle", "app-view", "schema-mismatch", "other",
     )
     private val INSTALL_ID = Regex("[A-Za-z0-9-]{1,64}")

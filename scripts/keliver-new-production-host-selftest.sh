@@ -983,7 +983,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   KH="${KF%/*}/KeliverHost.kt"; KS="${KF%/*}/KeliverScreen.kt"
   [ -n "$PHL" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$KH" \
     && grep -q 'KeliverCachedFrames.startChosen($' "$KH" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),' "$KH" \
-    && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$KH" \
+    && grep -q 'else -> KeliverCachedFrames.lookupNamed(answer.manifestSha256)' "$KH" \
     && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$KH" \
     && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$KH" \
     && grep -q 'KeliverCachedFrames.loadFailed()' "$KH" && grep -q '^  fun session(id: String?) {$' "$KH" \
@@ -1006,7 +1006,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '^      request.queryPairs().forEach' "${KF%/*}/OkHttpHostHttp.kt" && grep -q '^ *request.responseOf($' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
     && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, if (held)' "$KH" \
-    && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)' "$KH" \
+    && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, if (gateDatabase) SqlHostStorage(sql) else hostStorage)' "$KH" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
     && grep -q "implementation 'dev.keliver:keliver-storage:$v'" "$HF" \
     && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] && [ -f "$KT/OwnStorageRefusedTest.kt" ] \
@@ -1016,6 +1016,16 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
     && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \
     || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
+  # A start does not wait for a slow server: the stored release shows after SHOW_STORED_AFTER_MILLIS, what is newer is an update.
+  early=0
+  for f in EarlyStart.kt GatedHostSqlDriver.kt; do
+    sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/$f" | cmp -s - "${KF%/*}/$f" && [ -f "$KT/${f%.kt}Test.kt" ] \
+      && [ ! -e "$H/src/main/kotlin/com/example/demo/host/$f" ] && early=$((early+1))
+  done
+  [ -n "$PHL" ] && [ "$early" = 2 ] && grep -q 'showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) {' "$KH" \
+    && grep -q 'mayShowStoredEarly(' "$KH" && grep -q 'if (gateDatabase) GatedHostSqlDriver(sqlHost, fence.calls) else sqlHost' "$KH" \
+    && ok "early start: an app on $v shows its stored release after 3 s, with the tests of it, and a release that has not shown reaches no database; the 0.4 line has neither" \
+    || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt, their use or their tests, for an app on $v"
   # HostHttp level 3: how far a request is, for a guest that asks, and a held app's waits for its gate.
   [ -n "$PHL" ] && grep -q '^    listener.reporting { counter -> exchange(request, counter) }$' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^      return delegate.executeWithProgress(request, listener)$' "${KF%/*}/CallGates.kt" \
@@ -1475,13 +1485,14 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$HF" \
     && grep -qx "  testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1'" "$HF" \
     && grep -qx "  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'" "$HF" \
-    && ok "0.5 line ($v): keliver-image (no Coil pin), OkHttp and mockwebserver3 5.5.1, coroutines 1.11.0" \
+    && grep -q "^  testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0' //" "$HF" \
+    && ok "0.5 line ($v): keliver-image (no Coil pin), OkHttp and mockwebserver3 5.5.1, coroutines 1.11.0 (and coroutines-test for its tests)" \
     || bad "0.5 line ($v): $(grep -hE "coil|keliver-image|okhttp|coroutines" "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
 done
 grep -qx "  implementation 'io.coil-kt.coil3:coil-compose-core:3.3.0'" "$H/build.gradle" && grep -qx "  implementation 'io.coil-kt.coil3:coil-network-okhttp:3.3.0'" "$H/build.gradle" \
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.1.0'" "$H/build.gradle" && grep -qx "  testImplementation 'com.squareup.okhttp3:mockwebserver3:5.1.0'" "$H/build.gradle" \
   && grep -qx "  implementation 'io.coil-kt.coil3:coil-network-okhttp:3.3.0'" "$L/build.gradle" && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.1.0'" "$L/build.gradle" \
-  && ! grep -q 'keliver-image' "$H/build.gradle" "$L/build.gradle" \
+  && ! grep -qE 'keliver-image|coroutines-test' "$H/build.gradle" "$L/build.gradle" \
   && ok "0.4 line: Coil 3.3.0 and OkHttp 5.1.0 pinned, no keliver-image (host and library, as before)" \
   || bad "0.4 line: the image dependencies changed: $(grep -hE "coil|keliver-image|okhttp" "$H/build.gradle" "$L/build.gradle" | tr -s ' ' | tr '\n' '|')"
 KELIVER_HOST_AGP_VERSION=8.12.0 bash -c 'cd "$1" && rm -rf host-android && "$2" --bundle-server "$3" --public-key-file "$4"' _ "$DISP/fork-0-5-0" "$SCAFFOLD" "$SERVER" "$KEY" > /dev/null 2>&1; rc=$?

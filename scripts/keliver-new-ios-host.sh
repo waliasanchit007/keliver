@@ -512,6 +512,10 @@ fi
 if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
   subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/SqlHostStorage.kt"
 fi
+# A start that does not wait for a slow server, and the database gate of a release that has not shown yet. The 0.4 line has neither.
+for f in EarlyStart.kt GatedHostSqlDriver.kt; do
+  if [ -f "$LINE_SRC/$f" ]; then subst "$LINE_SRC/$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$f"; fi
+done
 # MS4-14b: the 0.5 line's iOS platform file (its Material 3 theme has no dynamic colour here). The 0.4 line has no ios/
 # directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../ios" ]; then

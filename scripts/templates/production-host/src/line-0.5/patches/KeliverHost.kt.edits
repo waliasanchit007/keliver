@@ -179,8 +179,9 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
 @@@FIND
         zipline.bind<HostSqlDriver>("HostSqlDriver", sqlHost)
 @@@WITH
-        zipline.bind<HostSqlDriver>("HostSqlDriver", sqlHost)
-        zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)
+        val sql = if (gateDatabase) GatedHostSqlDriver(sqlHost, fence.calls) else sqlHost
+        zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
+        zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, if (gateDatabase) SqlHostStorage(sql) else hostStorage)
 @@@END
 
 @@@FIND
@@ -213,9 +214,13 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
     val floor = { prefs.floor(floorNames) }
 @@@END
 
+A start does not wait for a slow server (EarlyStart.kt): the stored release loads at once also when the start is network-first only
+because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_MILLIS at the latest.
+
 @@@FIND
     Log.i(TAG, choice.logLine(policy))
-    if (lastGood != null
+    if (lastGood != null && choice.mode != KeliverStartPolicy.NETWORK_FIRST) {
+      Log.d(TAG, "starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
 @@@WITH
     Log.i(TAG, choice.logLine(policy))
     // NF5 A5: the start table's decision, and whether crash rollback has a say (then never a frame).
@@ -224,19 +229,275 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
       // With the switch off the preferences are not read at all.
       belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),
     )
-    if (lastGood != null
+    val networkFirst = choice.mode == KeliverStartPolicy.NETWORK_FIRST
+    if (lastGood != null && (!networkFirst || mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null))) {
+      if (networkFirst) {
+        Log.i(TAG, "start policy: network-first: the stored release (last loaded from $lastGood) loads beside the lookup; it shows only if the lookup fails, or if nothing newer has loaded after $SHOW_STORED_AFTER_MILLIS ms")
+      } else {
+        Log.d(TAG, "starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
+      }
 @@@END
 
 @@@FIND
+      // PARALLEL: the cached release loads now, in an app of its own, shown once the lookup confirms
+      // it or fails (with no fall-back, as network-first's start from the cache has none).
+      val held = checkNotNull(
+        startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
+      )
+      val latest = lookUp()
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
-@@@WITH
-      val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
-      // NF5 A5: what the lookup said, before the held app shows (the frame goes the moment it names another release).
-      when {
-        latest == null -> KeliverCachedFrames.lookupFailed()
-        step == ParallelStep.SHOW_CACHED -> KeliverCachedFrames.lookupConfirmed()
-        else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)
+      // What the lookup named and why it may run here (index sequence, channel, host version), as
+      // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
+      val named = if (step == ParallelStep.SHOW_CACHED && latest != null) ": ${latest.manifestUrl} (${latest.source})" else ""
+      Log.i(TAG, "start policy: parallel: $why$named")
+      when (step) {
+        ParallelStep.SHOW_CACHED -> {
+          // If the shown load fails before any code ran (its refetched manifest refused on the
+          // recorded sha256, say), the named release loads from the network, as network-first's would.
+          held.retryFromNetwork(retryAfterShownCache(step, latest?.manifestUrl, latest?.manifestSha256))
+          held.show()
+        }
+        ParallelStep.LOAD_NAMED -> {
+          // Closed: nothing of it shows, and nothing it did counts (LoadFence). The named release
+          // loads in a new app, as network-first loads it, with the W5 fall-back to the cached bundle.
+          held.drop()
+          val named = checkNotNull(latest)
+          Log.d(TAG, "loading ${named.manifestUrl} (${named.source}); rollback floor ${floor()}")
+          http.pin(named.manifestUrl, named.manifestSha256)
+          startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, named.manifestUrl, DefaultFreshnessCheckerNotFresh, lookup, fallback = lastGood)
+        }
       }
+      return
+    }
+@@@WITH
+      // The cached release loads now, in an app of its own, shown once the lookup confirms it or fails (with no fall-back, as
+      // network-first's start from the cache has none), and after SHOW_STORED_AFTER_MILLIS at the latest (EarlyStart.kt).
+      val storedLoaded = CompletableDeferred<Boolean>()
+      val stored = checkNotNull(
+        startTreehouse(
+          prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true,
+          onKept = { storedLoaded.complete(it) }, loadInNewApp = loadInNewApp,
+          // Known to be old already: what it would write to the guests' database waits until it shows.
+          gateDatabase = networkFirst,
+        ),
+      )
+      val storedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName)) ?: 0
+      val steps = object : EarlyStart<Lookup, AppLoad> {
+        private var named: Lookup? = null // the release that loads beside the stored one
+
+        override fun storedIsRight(answer: Lookup?): Boolean {
+          val (step, why) = afterParallelLookup(answer?.manifestUrl, answer?.manifestSha256, lastGood, recordedSha256)
+          val right = step == ParallelStep.SHOW_CACHED
+          // What the lookup named and why it may run here (index sequence, channel, host version), as
+          // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
+          Log.i(TAG, "start policy: ${choice.mode.wireName}: $why" + if (right && answer != null) ": ${answer.manifestUrl} (${answer.source})" else "")
+          if (answer == null && networkFirst) Log.d(TAG, "lookup failed; starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
+          // NF5 A5: what the lookup said, before the held app shows (the frame goes the moment it names another release).
+          when {
+            answer == null -> KeliverCachedFrames.lookupFailed()
+            right && !networkFirst -> KeliverCachedFrames.lookupConfirmed()
+            else -> KeliverCachedFrames.lookupNamed(answer.manifestSha256)
+          }
+          return right
+        }
+
+        override fun showStored(answer: Lookup?) {
+          // If the shown load fails before any code ran (its refetched manifest refused on the
+          // recorded sha256, say), the named release loads from the network, as network-first's would.
+          stored.retryFromNetwork(retryAfterShownCache(ParallelStep.SHOW_CACHED, answer?.manifestUrl, answer?.manifestSha256))
+          stored.show()
+        }
+
+        // The named release loads in a new app, as network-first loads it, with the W5 fall-back to the cached bundle; held, because
+        // the stored one may show first.
+        override fun load(answer: Lookup, outcome: CompletableDeferred<Boolean>): AppLoad {
+          named = answer
+          Log.d(TAG, "loading ${answer.manifestUrl} (${answer.source}); rollback floor ${floor()}")
+          http.pin(answer.manifestUrl, answer.manifestSha256)
+          val load = checkNotNull(
+            startTreehouse(
+              prefs, factory, cacheName, floorNames, okhttp, http, apiBase, answer.manifestUrl, DefaultFreshnessCheckerNotFresh, lookup, fallback = lastGood,
+              held = true,
+              // While the stored release is on trial itself, that trial is the ledger's.
+              besideALiveApp = crash.enabled && storedSequence > crash.ledger().healthy,
+              onKept = { outcome.complete(it) },
+              gateDatabase = true,
+            ),
+          )
+          return AppLoad(
+            load.show, load.settle,
+            drop = {
+              load.drop()
+              outcome.cancel()
+            },
+            load.retryFromNetwork,
+          )
+        }
+
+        override fun showNamed(named: AppLoad) {
+          stored.drop() // closed: nothing of it shows, and nothing it did counts (LoadFence)
+          named.show()
+        }
+
+        override fun showStoredEarly(waiting: AppLoad?) {
+          val why = if (waiting == null) "the lookup has not answered" else "the release the lookup named has not loaded"
+          Log.i(TAG, "start policy: ${choice.mode.wireName}: $why after $SHOW_STORED_AFTER_MILLIS ms: the stored release shows now, and what is newer is an update")
+          shownEarly = if (waiting == null) SHOWN_EARLY_LOOKUP else SHOWN_EARLY_DOWNLOAD
+          if (waiting != null) lateLoadStarted(waiting) // before show(), which ends the time limit of a load it finds alone
+          KeliverCachedFrames.lookupFailed() // nothing confirmed it, and it shows
+          stored.show()
+        }
+
+        override fun loadsLate(answer: Lookup?): Boolean {
+          val newer = answer?.sequence?.takeIf { it > (mutableBundle.value?.sequence ?: floor()) }
+          val loads = answer != null && newer != null && pending == null && updateInNewApp == null && answer.manifestUrl !in failedUpdates
+          Log.i(
+            TAG,
+            "start policy: ${choice.mode.wireName}: the lookup, late, " + when {
+              answer == null -> "failed"
+              newer == null -> "found nothing newer: ${answer.manifestUrl} (${answer.source})"
+              loads -> "found sequence $newer; it loads now, for the next start or a check that applies it"
+              else -> "found sequence $newer; another update is on its way, or it did not load in this process"
+            },
+          )
+          return loads
+        }
+
+        override fun lateLoadStarted(late: AppLoad) {
+          val lookedUp = checkNotNull(named)
+          pending = Pending(lookedUp.sequence ?: -1, lookedUp.manifestUrl, SystemClock.elapsedRealtime())
+          updateInNewApp = late
+          waitingUpdate = late
+        }
+
+        override fun updateLoaded(named: AppLoad, loaded: Boolean) {
+          if (updateInNewApp !== named) return // given up on (checkForUpdate)
+          updateInNewApp = null
+          val url = checkNotNull(this.named).manifestUrl
+          when {
+            !loaded -> {
+              http.loadDone()
+              named.settle() // the update's failure, as checkForUpdate reports one
+              named.drop()
+            }
+            waitingUpdate !== named -> swapIn(named) // a check asked for it meanwhile (a return to the app)
+            else -> {
+              // For the next start: recorded as the last good release (Zipline's cache holds it now), then closed. The floor stays
+              // where it is until this release runs, so the next start is network-first, as after any newer release found.
+              http.loadDone()
+              pending = null
+              http.servedManifest(url)?.let { text ->
+                val release = loadedRelease(ZiplineManifest.decodeJson(text))
+                recordLastGood(prefs, cacheName, url, http.servedSha256(url), release)
+                crash.loaded(release.sequence, url, text) // kept to go back to, once it proves healthy
+              }
+              Log.i(TAG, "start policy: the newer release $url has loaded; it shows at the next start, or when a check for updates applies it")
+              named.drop()
+            }
+          }
+          waitingUpdate = null
+        }
+      }
+      showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) { lookUp() }
+      return
+    }
+@@@END
+
+@@@FIND
+  /** Manifest URLs that failed to load as updates in this process: not tried again until the next start. */
+@@@WITH
+  /** The [updateInNewApp] that waits for the next start, because the stored release showed before it (EarlyStart.kt), until a check applies it. Main thread. */
+  private var waitingUpdate: AppLoad? = null
+  /** Why the stored release showed before the server had spoken, for its report (EarlyStart.kt); null: it did not. Main thread. */
+  private var shownEarly: String? = null
+  /** Whether a screen is on show ([screensShown]). */
+  private val screenOnShow = MutableStateFlow(false)
+
+  /** Applies the pending update when it has loaded, although it was to wait for the next start; whether it is being applied now. Main thread. */
+  private fun applyPending(apply: Boolean): Boolean {
+    if (apply) waitingUpdate = null
+    return waitingUpdate == null
+  }
+
+  /** Records [release], loaded from [url] with the manifest bytes [sha256] names, as the last good one: what the next start has stored. */
+  private fun recordLastGood(prefs: SharedPreferences, cacheName: String, url: String, sha256: String?, release: LoadedRelease) {
+    // NF2: with the engine that loaded it; NF5 H0: with the release's identity as this load saw it
+    // (its sequence and module digest, ReleaseIdentity.kt). One edit, so written together, and
+    // committed before this returns, as the crash ledger is: a record lost to a kill would name
+    // the previous release (docs/SHOW_BEFORE_COMPUTE.md 2.8).
+    val written = prefs.edit().putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)
+      .apply { if (sha256 != null) putString(lastGoodShaKey(cacheName), sha256) else remove(lastGoodShaKey(cacheName)) }
+      .apply { if (release.sequence != null) putLong(lastGoodSequenceKey(cacheName), release.sequence) else remove(lastGoodSequenceKey(cacheName)) }
+      .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)
+      .commit()
+    if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
+  }
+
+  /** Manifest URLs that failed to load as updates in this process: not tried again until the next start. */
+@@@END
+
+@@@FIND
+      if (SystemClock.elapsedRealtime() - it.at < 120_000) return@withContext KeliverUpdateCheck.Available(it.sequence, applying = true)
+@@@WITH
+      if (SystemClock.elapsedRealtime() - it.at < 120_000) return@withContext KeliverUpdateCheck.Available(it.sequence, applying = applyPending(apply))
+@@@END
+
+@@@FIND
+        updateInNewApp = null
+        Log.d(TAG, "update check: closing the new app sequence ${it.sequence} was loading in")
+@@@WITH
+        updateInNewApp = null
+        waitingUpdate = null
+        Log.d(TAG, "update check: closing the new app sequence ${it.sequence} was loading in")
+@@@END
+
+@@@FIND
+    pending?.let { return@withContext KeliverUpdateCheck.Available(it.sequence, applying = true) }
+@@@WITH
+    pending?.let { return@withContext KeliverUpdateCheck.Available(it.sequence, applying = applyPending(apply)) }
+@@@END
+
+@@@FIND
+        report("loaded", sequence, if (url == null) "cache" else "network")
+@@@WITH
+        report("loaded", sequence, if (url == null) "cache" else "network", shownEarly.orEmpty())
+@@@END
+
+@@@FIND
+            ziplineHttp.loadDone()
+@@@WITH
+            if (url != null || updateInNewApp == null) ziplineHttp.loadDone() // a cached load that shows leaves a newer one's time alone
+@@@END
+
+@@@FIND
+    screensShown++
+@@@WITH
+    screensShown++
+    screenOnShow.value = true
+@@@END
+
+@@@FIND
+    screensShown = (screensShown - 1).coerceAtLeast(0)
+@@@WITH
+    screensShown = (screensShown - 1).coerceAtLeast(0)
+    screenOnShow.value = screensShown > 0
+@@@END
+
+@@@FIND
+    loadInNewApp: ((String, String?) -> Unit)? = null,
+  ): AppLoad? {
+@@@WITH
+    loadInNewApp: ((String, String?) -> Unit)? = null,
+    /** A held app's statements to the guests' database wait until it shows too, and are not run when it is dropped (GatedHostSqlDriver.kt). */
+    gateDatabase: Boolean = false,
+  ): AppLoad? {
+@@@END
+
+@@@FIND
+import kotlinx.coroutines.CoroutineScope
+@@@WITH
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 @@@END
 
 @@@FIND
@@ -298,9 +559,18 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
 @@@END
 
 @@@FIND
+          // NF2: with the engine that loaded it; NF5 H0: with the release's identity as this load saw it
+          // (its sequence and module digest, ReleaseIdentity.kt). One edit, so written together, and
+          // committed before this returns, as the crash ledger is: a record lost to a kill would name
+          // the previous release (docs/SHOW_BEFORE_COMPUTE.md 2.8).
+          val written = prefs.edit().putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)
+            .apply { if (sha256 != null) putString(lastGoodShaKey(cacheName), sha256) else remove(lastGoodShaKey(cacheName)) }
+            .apply { if (release.sequence != null) putLong(lastGoodSequenceKey(cacheName), release.sequence) else remove(lastGoodSequenceKey(cacheName)) }
+            .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)
+            .commit()
           if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
 @@@WITH
-          if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
+          recordLastGood(prefs, cacheName, url, sha256, release)
           // NF5 A5: the release this app loaded, as codeLoadSuccess saw it (the frame is filed under it, and compared with the cached one).
           KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)
 @@@END
