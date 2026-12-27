@@ -426,8 +426,10 @@ if [ -n "$PH" ] && [ -f "$DT" ]; then
     && grep -q '  val spec = object : KeliverSpec<PortalPresenter>() {' "$V" && ! grep -q 'TreehouseApp.Spec<' "$V" \
     && grep -q '        backEnabled = !hidden,' "$V" && ! grep -q 'composeui.TreehouseContent' "$V" \
     && grep -q '      manifestUrl?.let { onLoaded(it, release) }' "$V" \
-    && grep -q 'defaults.setObject(release.moduleDigest, forKey = lastGoodModuleDigestKey(trust))' "$V" \
-    && grep -q "if (!defaults.synchronize()) log(\"the last good bundle's record was not written" "$V" \
+    && grep -q 'val written = lastGoodRecords(trust).write(LastGoodRecord(url, sha256, hostEngine, release.sequence, release.moduleDigest))' "$V" \
+    && grep -q "if (!written) log(\"the last good bundle's record was not written" "$V" \
+    && grep -q 'return store.write(mapOf(recordKey to record.encode()) + older)' "$KC/LastGoodRecord.kt" \
+    && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/LastGoodRecordTest.kt" ] \
     && ok "NF5 H0: the 0.4 line's KeliverLine.kt and HostFeatures.kt (none declared), the host features' test and ReleaseIdentity.kt are the Android host's; the swap's hidden app with backEnabled = false; the last good record with the release's identity, written through" \
     || bad "NF5 H0: host features, ReleaseIdentity.kt, the line's KeliverLine.kt, the hidden app's back or the last good record"
 else
@@ -558,9 +560,9 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewC
   && ok "NF2: the host's engine gates every lookup, and the network load, the kept copy and the cache start refuse another engine's bundle" \
   || bad "NF2: the engine gate is not wired"
 # NF2 (M1): as on Android, another engine's last good or kept bundle is nothing cached.
-grep -A5 'val lastGood = lastGoodForMinimum(' "$K/MainViewController.kt" | grepq -q 'stringForKey(lastGoodEngineKey(trust))' \
-  && [ "$(grep -c 'stringForKey(lastGoodKey(trust))' "$K/MainViewController.kt")" = 1 ] \
-  && grep -q 'defaults.setObject(hostEngine, forKey = lastGoodEngineKey(trust))' "$K/MainViewController.kt" \
+grep -A5 'val lastGood = lastGoodForMinimum(' "$K/MainViewController.kt" | grepq -q '^      recorded?.engine,$' \
+  && [ "$(grep -c 'recorded?.manifestUrl' "$K/MainViewController.kt")" = 1 ] \
+  && grep -q 'write(LastGoodRecord(url, sha256, hostEngine, ' "$K/MainViewController.kt" \
   && [ "$(grep -c 'crash.rollbackTo(' "$K/MainViewController.kt")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine, hostAudience)' "$K/MainViewController.kt")" ] \
   && ok "NF2: a last good or kept bundle for another engine is nothing cached (network-first), and lastGood records its engine" \
   || bad "NF2: the start still counts another engine's cache"
@@ -950,7 +952,7 @@ grep -q '^## Images' "$E5/EMBED.md" && grep -q 'shareAppImageLoader' "$E5/EMBED.
 # screen's frame and the route; every one a no-op while HostFeatures.cachedFrames is off. The 0.4 line's file is byte for byte (below).
 MV="${KF%/*}/MainViewController.kt"
 [ -n "$PH" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$MV" \
-  && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor($' "$MV" && grep -q 'if (Keliver.showsDeveloperText) log("cachedFrame: $it")' "$MV" \
+  && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(recordedSequence(trust), floor()),$' "$MV" && grep -q 'if (Keliver.showsDeveloperText) log("cachedFrame: $it")' "$MV" \
   && grep -q 'else -> KeliverCachedFrames.lookupNamed(answer.manifestSha256)' "$MV" \
   && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$MV" \
   && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$MV" \
@@ -986,6 +988,20 @@ done
   && [ "$(grep -c '^      *gateDatabase = ' "$MV")" = 2 ] && grep -q 'if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql' "$MV" \
   && ok "early start: an app on 0.5.0 shows its stored release after 3 s in its iOS host, and a release that has not shown reaches no database; the 0.4 line has neither" \
   || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt or their use in the iOS host of an app on 0.5.0"
+# What a start does with the stored releases, as in the Android host. CrashRollback.kt is in the shared source set here, and gets the
+# line's edits there: a release that loaded late keeps its manifest (crashLate), too.
+KR="$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
+[ -n "$PH" ] && grep -A3 '^    if (!progress.endsTheLoad(manifestUrl)) {$' "$MV" | grepq -q '^      return$' \
+  && grep -q '^  fun endsTheLoad(manifestUrl: String?): Boolean = manifestUrl != null || modules >= 0$' "$KR" && grep -q 'crashLate-' "$KR" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/StoredCopyListenerTest.kt" ] \
+  && grep -q '^    } else if (fellBackToKept(reason, step)) {$' "$MV" && grep -q 'keptForEngine(crash.fallBackTo(floor(), recorded), hostEngine, hostAudience)' "$MV" \
+  && grep -q '^  fun fallBackTo(floor: Long, recorded: Long?): KeptBundle? =$' "$KR" \
+  && grep -q 'storedIsTheNamed(answer.sequence, floor(), storedOutcome, handedOver)' "$MV" && grep -q '^      onHeldSequence = { handedOver = it },$' "$MV" \
+  && grep -q 'if (hold.active) onHeldSequence?.invoke(sequence)$' "$MV" \
+  && grep -q 'alreadyRuns(latest.manifestUrl == s.manifestUrls.value, s.fromCache, running.sequence.takeIf { it >= 0 }, sequence)) {$' "$MV" \
+  && ! grep -rq 'endsTheLoad\|fallBackTo\|storedIsTheNamed\|alreadyRuns\|crashLate' "$H/src" \
+  && ok "stored releases: the iOS host of an app on 0.5.0 goes on after one that cannot be used, falls back to the kept one during crash rollback, and does not take an older one for the named one; the 0.4 line's files have none of it" \
+  || bad "stored releases: endsTheLoad, fallBackTo, storedIsTheNamed, alreadyRuns, their use, crashLate or the test, in the iOS host of an app on 0.5.0"
 # wipeGuestData(), for a sign-out, as in the Android host.
 [ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
   && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/GuestWipeIosTest.kt" ] && grep -q '^  public suspend fun wipeGuestData(): Boolean = ' "$MV" \

@@ -300,12 +300,8 @@ The guest is told of the HTTP service exactly when bindServices binds it, below.
   installCachedFrames(
     Keliver.frameStore, cacheName(trust), hostEngine, { platformFrameConfiguration() },
     {
-      val defaults = NSUserDefaults.standardUserDefaults
-      recordedFrameRelease(
-        defaults.stringForKey(lastGoodShaKey(trust)),
-        if (defaults.objectForKey(lastGoodSequenceKey(trust)) != null) defaults.integerForKey(lastGoodSequenceKey(trust)) else null,
-        defaults.stringForKey(lastGoodModuleDigestKey(trust)),
-      )
+      val record = lastGoodRecords(trust).read()
+      recordedFrameRelease(record?.manifestSha256, record?.sequence, record?.moduleDigest)
     },
     { Keliver.anyScreenShown() }, { if (Keliver.showsDeveloperText) log("cachedFrame: $it") },
   )
@@ -325,10 +321,7 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
   KeliverCachedFrames.startChosen(
     choice.mode.wireName, crashRollback = rollbackWhy != null,
     // With the switch off the preferences are not read at all.
-    belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(
-      NSUserDefaults.standardUserDefaults.let { if (it.objectForKey(lastGoodSequenceKey(trust)) != null) it.integerForKey(lastGoodSequenceKey(trust)) else null },
-      floor(),
-    ),
+    belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(recordedSequence(trust), floor()),
   )
   val networkFirst = choice.mode == KeliverStartPolicy.NETWORK_FIRST
   if (lastGood != null && (!networkFirst || mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null))) {
@@ -372,24 +365,45 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     // The cached release loads now, in an app of its own, shown once the lookup confirms it or fails (with no fall-back, as
     // network-first's start from the cache has none), and after SHOW_STORED_AFTER_MILLIS at the latest (EarlyStart.kt).
     val storedLoaded = CompletableDeferred<Boolean>()
+    var storedOutcome: Boolean? = null // whether it loaded (null: not yet), and the sequence of what Zipline's cache handed over
+    var handedOver: Long? = null
     var held: AppLoad? = null
     createApp(
       trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it },
-      onKept = { storedLoaded.complete(it) }, loadInNewApp = loadInNewApp,
+      onKept = {
+        if (storedOutcome == null) storedOutcome = it
+        storedLoaded.complete(it)
+      },
+      loadInNewApp = loadInNewApp,
       // Known to be old already: what it would write to the guests' database waits until it shows.
       gateDatabase = networkFirst,
+      onHeldSequence = { handedOver = it },
     )
     val stored = checkNotNull(held)
-    val storedSequence = recordedSequence(trust) ?: 0
+    val sequenceRecorded = recorded?.sequence ?: 0
     val steps = object : EarlyStart<Lookup, AppLoad> {
       private var named: Lookup? = null // the release that loads beside the stored one
 
+      /** The stored release's own once it has loaded, else the recorded one: Zipline's cache may hand over an older one. */
+      private val storedSequence: Long get() = handedOver ?: sequenceRecorded
+
+      override fun waitsForStored(answer: Lookup): Boolean =
+        afterParallelLookup(answer.manifestUrl, answer.manifestSha256, lastGood, recordedSha256).first == ParallelStep.SHOW_CACHED && (answer.sequence ?: 0) > floor()
+
       override fun storedIsRight(answer: Lookup?): Boolean {
         val (step, why) = afterParallelLookup(answer?.manifestUrl, answer?.manifestSha256, lastGood, recordedSha256)
-        val right = step == ParallelStep.SHOW_CACHED
+        val same = step == ParallelStep.SHOW_CACHED
+        val right = same && (answer == null || storedIsTheNamed(answer.sequence, floor(), storedOutcome, handedOver))
         // What the lookup named and why it may run here (index sequence, channel, host version), as
         // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
-        log("start policy: ${choice.mode.wireName}: $why" + if (right && answer != null) ": ${answer.manifestUrl} (${answer.source})" else "")
+        log(
+          "start policy: ${choice.mode.wireName}: " + when {
+            same && !right && storedOutcome == null -> "the stored release has not loaded yet, so that it is the one the lookup named cannot be said: loading that one"
+            same && !right -> "Zipline's cache handed over sequence $handedOver, not sequence ${answer?.sequence}, which the lookup named: loading that one"
+            right && answer != null -> "$why: ${answer.manifestUrl} (${answer.source})"
+            else -> why
+          },
+        )
         if (answer == null && networkFirst) log("lookup failed; starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
         // NF5 A5: what the lookup said, before the held app shows (the frame goes the moment it names another release).
         when {
@@ -526,34 +540,6 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
           s.then()
         }
         HostState.Going -> Unit
-@@@END
-
-@@@FIND
-private fun raiseFloor(trust: ProductionTrust.Verified, sequence: Long) {
-@@@WITH
-/** Records [release], loaded from [url] with the manifest bytes [sha256] names, as the last good one: what the next start has stored. */
-private fun recordLastGood(trust: ProductionTrust.Verified, url: String, sha256: String?, release: LoadedRelease) {
-  val defaults = NSUserDefaults.standardUserDefaults
-  // The old sha256 goes first: a process killed between these writes leaves a URL with none
-  // (the floor only, as before one was recorded), never a URL with another release's.
-  // NF2: the engine likewise: a kill between writes leaves it absent (quickjs-2021), so a host on
-  // another engine counts nothing cached; never this URL named with another host's engine.
-  // NF5 H0: the release's identity as this load saw it (its sequence and module digest,
-  // ReleaseIdentity.kt) likewise: absent after a kill between writes, never another release's.
-  defaults.removeObjectForKey(lastGoodShaKey(trust))
-  defaults.removeObjectForKey(lastGoodEngineKey(trust))
-  defaults.removeObjectForKey(lastGoodSequenceKey(trust))
-  defaults.removeObjectForKey(lastGoodModuleDigestKey(trust))
-  defaults.setObject(url, forKey = lastGoodKey(trust))
-  if (sha256 != null) defaults.setObject(sha256, forKey = lastGoodShaKey(trust))
-  defaults.setObject(hostEngine, forKey = lastGoodEngineKey(trust))
-  release.sequence?.let { defaults.setInteger(it, forKey = lastGoodSequenceKey(trust)) }
-  defaults.setObject(release.moduleDigest, forKey = lastGoodModuleDigestKey(trust))
-  // Written through before this returns, as the crash ledger is (docs/SHOW_BEFORE_COMPUTE.md 2.8).
-  if (!defaults.synchronize()) log("the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
-}
-
-private fun raiseFloor(trust: ProductionTrust.Verified, sequence: Long) {
 @@@END
 
 @@@FIND
@@ -771,7 +757,45 @@ ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(access = Keliver.bundleA
   loadInNewApp: ((String, String?) -> Unit)? = null,
   /** A held app's statements to the guests' database wait until it shows too, and are not run when it is dropped (GatedHostSqlDriver.kt). */
   gateDatabase: Boolean = false,
+  /** A held app's code has loaded: its sequence (null: it signs none), before [onKept] is told. Main thread. */
+  onHeldSequence: ((Long?) -> Unit)? = null,
 ): TreehouseApp<PortalPresenter> {
+@@@END
+
+During crash rollback, a named release that does not load leaves the kept one (CrashRollback.kt.edits, fallBackTo).
+
+@@@FIND
+  // A code load failed (main thread; for a PARALLEL start's first load, once released).
+@@@WITH
+  // WS6: whether the start goes back to the kept bundle, because the release the lookup named did not load and the recorded one is
+  // the one set aside (or was tried). Not from a load of the kept bundle itself.
+  fun fellBackToKept(reason: String, step: CrashStep): Boolean {
+    val recorded = if (fallback != null && !fellBack) recordedSequence(trust) else null
+    val kept = keptForEngine(crash.fallBackTo(floor(), recorded), hostEngine, hostAudience) { log(it) }?.takeIf { it.manifestUrl != flow.value } ?: return false
+    fellBack = true
+    Keliver.reportSetAside(step, crashGoingBackTo(kept.sequence))
+    Keliver.fellBack(reason)
+    log("crash rollback: the bundle did not load${reasonForLog(reason, debugBinary)}; going back to sequence ${kept.sequence}, which proved healthy here")
+    rollBack(kept)
+    return true
+  }
+  // A code load failed (main thread; for a PARALLEL start's first load, once released).
+@@@END
+
+@@@FIND
+    } else if (fallback != null && !fellBack) {
+@@@WITH
+    } else if (fellBackToKept(reason, step)) {
+      return
+    } else if (fallback != null && !fellBack) {
+@@@END
+
+Zipline's cache may hand over an older release than the recorded one, whose URL the session has: that is not the named one.
+
+@@@FIND
+    if ((running.sequence >= 0 && sequence <= running.sequence) || latest.manifestUrl == s.manifestUrls.value) {
+@@@WITH
+    if ((running.sequence >= 0 && sequence <= running.sequence) || alreadyRuns(latest.manifestUrl == s.manifestUrls.value, s.fromCache, running.sequence.takeIf { it >= 0 }, sequence)) {
 @@@END
 
 @@@FIND
@@ -822,29 +846,8 @@ import kotlinx.coroutines.CoroutineScope
 @@@END
 
 @@@FIND
-        val defaults = NSUserDefaults.standardUserDefaults
-        // With the sha256 of the very manifest bytes Zipline verified and loaded (none served: none kept).
-        val sha256 = pinning.servedSha256(url)
-        // The old sha256 goes first: a process killed between these writes leaves a URL with none
-        // (the floor only, as before one was recorded), never a URL with another release's.
-        // NF2: the engine likewise: a kill between writes leaves it absent (quickjs-2021), so a host on
-        // another engine counts nothing cached; never this URL named with another host's engine.
-        // NF5 H0: the release's identity as this load saw it (its sequence and module digest,
-        // ReleaseIdentity.kt) likewise: absent after a kill between writes, never another release's.
-        defaults.removeObjectForKey(lastGoodShaKey(trust))
-        defaults.removeObjectForKey(lastGoodEngineKey(trust))
-        defaults.removeObjectForKey(lastGoodSequenceKey(trust))
-        defaults.removeObjectForKey(lastGoodModuleDigestKey(trust))
-        defaults.setObject(url, forKey = lastGoodKey(trust))
-        if (sha256 != null) defaults.setObject(sha256, forKey = lastGoodShaKey(trust))
-        defaults.setObject(hostEngine, forKey = lastGoodEngineKey(trust))
-        release.sequence?.let { defaults.setInteger(it, forKey = lastGoodSequenceKey(trust)) }
-        defaults.setObject(release.moduleDigest, forKey = lastGoodModuleDigestKey(trust))
-        // Written through before this returns, as the crash ledger is (docs/SHOW_BEFORE_COMPUTE.md 2.8).
-        if (!defaults.synchronize()) log("the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
+        recordLastGood(trust, url, sha256, release)
 @@@WITH
-        // With the sha256 of the very manifest bytes Zipline verified and loaded (none served: none kept).
-        val sha256 = pinning.servedSha256(url)
         recordLastGood(trust, url, sha256, release)
         // NF5 A5: the release this app loaded, as codeLoadSuccess saw it (the frame is filed under it, and compared with the cached one).
         KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)
@@ -860,6 +863,25 @@ import kotlinx.coroutines.CoroutineScope
       // NF5 A5: a load from the cache reports no URL (nothing recorded): its identity is the record's sha256 with this manifest's own sequence and digest.
       if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)
     }
+@@@END
+
+A stored copy that Zipline cannot use is not the end of the load (CodeLoadProgress.endsTheLoad), as on Android. The listener is internal
+for StoredCopyListenerTest.
+
+@@@FIND
+private class LoggingEventListener(
+@@@WITH
+internal class LoggingEventListener(
+@@@END
+
+@@@FIND
+    log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")
+@@@WITH
+    if (!progress.endsTheLoad(manifestUrl)) {
+      log("a stored copy cannot be used, and the load goes on: ${loadFailureForLog(exception, debugBinary)}")
+      return
+    }
+    log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")
 @@@END
 
 @@@FIND
@@ -1208,6 +1230,7 @@ KeliverBridgeScope(zipline, bridgeContext(era), Keliver::bridgeDebugLog)
           if (fence.live) hold.onOutcome(loaded = true) { Keliver.codeLoaded(sequence, url) }
 @@@WITH
           if (fence.live) {
+            if (hold.active) onHeldSequence?.invoke(sequence)
             hold.onOutcome(loaded = true) {
               ranUrl = url ?: flow.value
               ranSequence = sequence
@@ -1238,7 +1261,7 @@ KeliverBridgeScope(zipline, bridgeContext(era), Keliver::bridgeDebugLog)
       createApp(
         trust, url, null, // held to what it was held to
         lookup, if (again) DefaultFreshnessCheckerNotFresh else if (ran) AcceptCachedBundle(floor, crash, served, hostEngine, expected = { recordedSequence(trust) }) else freshnessSwitch.current,
-        apiBase, fallback = if (again) NSUserDefaults.standardUserDefaults.stringForKey(lastGoodKey(trust)) else if (ran || fellBack) null else fallback, kept = fromKept, parts = shared,
+        apiBase, fallback = if (again) lastGoodRecords(trust).read()?.manifestUrl else if (ran || fellBack) null else fallback, kept = fromKept, parts = shared,
         loadInNewApp = loadInNewApp ?: updatesInNewApp(trust, lookup, apiBase, shared),
       ),
     )

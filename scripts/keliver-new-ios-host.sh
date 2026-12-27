@@ -533,11 +533,21 @@ done
 subst "$PH_SRC/main/kotlin/ReleaseIdentity.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/ReleaseIdentity.kt"
 # Pure Kotlin shared with the JVM target that runs its checks (K2: RequestPolicy), and the
 # simulator tests of HostHttp (B2: iosTest).
+# A line's edits apply to commonMain too: the 0.5 line's to CrashRollback.kt, which the Android host has. Not to the tests: the edits
+# to a test are to the Android host's copy of it.
+mkdir -p "$EDIT_TMP"
 for set in commonMain jvmTest iosTest; do
   for f in "$TEMPLATES"/src/$set/kotlin/*.kt; do
-    subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    src="$f"
+    if [ "$set" = commonMain ] && [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+      src="$EDIT_TMP/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
   done
 done
+rm -rf "$EDIT_TMP"
 # The line's own simulator tests (the 0.5 line's HostHttp and storage). The 0.4 line has no test-ios/.
 if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
   for f in "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin"/*.kt; do

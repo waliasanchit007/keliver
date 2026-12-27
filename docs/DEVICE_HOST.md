@@ -330,7 +330,8 @@ manifest it stored last, so when that is another release, which never ran here,
 it is refused, and the recorded one starts from its own manifest ("Start
 policy", "The release that starts from the phone"). Only when no
 bundle has loaded before for this key and server, or the cached one fails too,
-does it show "Bundle did not load". The host then looks up and loads again in
+does it show (during crash rollback a 0.5 host first goes back to the kept
+bundle: "Crash rollback") "Bundle did not load". The host then looks up and loads again in
 the same process (both hosts; the first three from the release after tools
 0.3.18, the others from 0.3.16):
 - the default screen's **Try again** button, or the app's own call to `start()`;
@@ -568,6 +569,17 @@ What each start does, whatever the policy, and why none weakens a check:
   from the cache, its manifest was too large to keep, or crash rollback is off) it comes from the server by its URL, and
   offline the bundle did not load, and is tried again as after any failed load. An install whose record has no sequence (from an older host) starts what the
   cache holds, as before, until its next load from the network.
+- **An older release from the cache is not the one the lookup named** (0.5 line). The recorded release may never have run here (it
+  loaded late), and Zipline's cache may hand over the older one that did. A lookup that names the recorded release then confirms nothing:
+  the host compares the sequence that loaded with the named one, and loads the named one from the network (`Zipline's cache handed over
+  sequence 5, not sequence 6` in the log). For that comparison, and only when the named release has never run here, the start waits
+  until the stored one has loaded, at most the time below. An update check compares in the same way: it does not say `up to date` while
+  an older release than the named one runs.
+- **A stored copy that cannot be used** (damaged, or not signed by a key the app trusts) does not end the start on a 0.5 host: the log
+  says `a stored copy cannot be used, and the load goes on`, and the next stored one or the server's loads. Nothing is reported and
+  crash rollback counts nothing. Stored code that fails as it runs does end the load, and counts.
+- **The record of the last good release** (its URL, sha256, engine, sequence and module digest) is written in one step on both
+  platforms, so a process that is killed meanwhile leaves the old record or the new one, whole.
 - **The index's sha256:** `parallel` confirms the cached release only when the lookup names its
   manifest URL **and** holds it to the sha256 of the manifest bytes that release last loaded from
   (recorded with the last good bundle). When the index holds that URL to another sha256 (the
@@ -963,6 +975,12 @@ published. Then the host goes back to the newest bundle that proved healthy on
 this install, in the same process when it can, or, with none (a first install,
 or an install from before crash rollback), shows the app's own view
 (`onUnavailable`, outcome `crash-rollback`).
+
+When a newer sequence is published and does not load (a 0.5 host; its download
+fails, say), the start goes back to that healthy bundle too, from its kept
+manifest, and reports `fell-back`: the last bundle the host recorded is then
+the one that was set aside, which nothing may run. When the recorded one is
+newer than the one set aside, it is tried first.
 
 The bundle the host goes back to gets **a trial of its own**: what the set-aside
 bundle left behind (data it migrated, say) can make it fail too. If it reaches

@@ -223,3 +223,7 @@ Changes since:
   Rewritten with `--write-manifests`.
 - `ios.sha256` and `ios-embed.sha256`, deliberately (the same change): `build.gradle` declares kotlinx-coroutines for `commonMain` too, because
   the shared `GuestSql.kt` uses it. Without it the host built for iOS, but its JVM tests (`jvmTest`) did not compile on the 0.4 line.
+- `ios.sha256` and `ios-embed.sha256`, deliberately (the record of the last good release is one value). A process killed while `MainViewController.kt`
+  recorded a release could leave its URL without its sequence, and the next start went by the rollback floor alone. The new `LastGoodRecord.kt`
+  writes one value, and reads what a host before it wrote until then. Test: `LastGoodRecordTest.kt`. The Android hosts write it in one edit
+  already and are unchanged. Rewritten with `--write-manifests`.

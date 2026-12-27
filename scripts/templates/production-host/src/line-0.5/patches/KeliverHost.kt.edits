@@ -272,24 +272,46 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
       // The cached release loads now, in an app of its own, shown once the lookup confirms it or fails (with no fall-back, as
       // network-first's start from the cache has none), and after SHOW_STORED_AFTER_MILLIS at the latest (EarlyStart.kt).
       val storedLoaded = CompletableDeferred<Boolean>()
+      var storedOutcome: Boolean? = null // whether it loaded (null: not yet), and the sequence of what Zipline's cache handed over
+      var handedOver: Long? = null
       val stored = checkNotNull(
         startTreehouse(
           prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true,
-          onKept = { storedLoaded.complete(it) }, loadInNewApp = loadInNewApp,
+          onKept = {
+            if (storedOutcome == null) storedOutcome = it
+            storedLoaded.complete(it)
+          },
+          loadInNewApp = loadInNewApp,
           // Known to be old already: what it would write to the guests' database waits until it shows.
           gateDatabase = networkFirst,
+          onHeldSequence = { handedOver = it },
         ),
       )
-      val storedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName)) ?: 0
+      val recordedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName)) ?: 0
       val steps = object : EarlyStart<Lookup, AppLoad> {
         private var named: Lookup? = null // the release that loads beside the stored one
 
+        /** The stored release's own once it has loaded, else the recorded one: Zipline's cache may hand over an older one. */
+        private val storedSequence: Long get() = handedOver ?: recordedSequence
+
+        override fun waitsForStored(answer: Lookup): Boolean =
+          afterParallelLookup(answer.manifestUrl, answer.manifestSha256, lastGood, recordedSha256).first == ParallelStep.SHOW_CACHED && (answer.sequence ?: 0) > floor()
+
         override fun storedIsRight(answer: Lookup?): Boolean {
           val (step, why) = afterParallelLookup(answer?.manifestUrl, answer?.manifestSha256, lastGood, recordedSha256)
-          val right = step == ParallelStep.SHOW_CACHED
+          val same = step == ParallelStep.SHOW_CACHED
+          val right = same && (answer == null || storedIsTheNamed(answer.sequence, floor(), storedOutcome, handedOver))
           // What the lookup named and why it may run here (index sequence, channel, host version), as
           // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
-          Log.i(TAG, "start policy: ${choice.mode.wireName}: $why" + if (right && answer != null) ": ${answer.manifestUrl} (${answer.source})" else "")
+          Log.i(
+            TAG,
+            "start policy: ${choice.mode.wireName}: " + when {
+              same && !right && storedOutcome == null -> "the stored release has not loaded yet, so that it is the one the lookup named cannot be said: loading that one"
+              same && !right -> "Zipline's cache handed over sequence $handedOver, not sequence ${answer?.sequence}, which the lookup named: loading that one"
+              right && answer != null -> "$why: ${answer.manifestUrl} (${answer.source})"
+              else -> why
+            },
+          )
           if (answer == null && networkFirst) Log.d(TAG, "lookup failed; starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
           // NF5 A5: what the lookup said, before the held app shows (the frame goes the moment it names another release).
           when {
@@ -638,7 +660,54 @@ detail = listOfNotNull("the lookup failed and nothing is cached", lookupStopped)
     loadInNewApp: ((String, String?) -> Unit)? = null,
     /** A held app's statements to the guests' database wait until it shows too, and are not run when it is dropped (GatedHostSqlDriver.kt). */
     gateDatabase: Boolean = false,
+    /** A held app's code has loaded: its sequence (null: it signs none), before [onKept] is told. Main thread. */
+    onHeldSequence: ((Long?) -> Unit)? = null,
   ): AppLoad? {
+@@@END
+
+@@@FIND
+            if (fence.live) hold.onOutcome(loaded = true) { codeLoaded(sequence, url) }
+@@@WITH
+            if (!fence.live) return@launch
+            if (hold.active) onHeldSequence?.invoke(sequence)
+            hold.onOutcome(loaded = true) { codeLoaded(sequence, url) }
+@@@END
+
+During crash rollback, a named release that does not load leaves the kept one (CrashRollback.kt.edits, fallBackTo).
+
+@@@FIND
+    // A code load failed (main thread; for a PARALLEL start's first load, once released).
+@@@WITH
+    // WS6: whether the start goes back to the kept bundle, because the release the lookup named did not load and the recorded one is
+    // the one set aside (or was tried). Not from a load of the kept bundle itself.
+    fun fellBackToKept(reason: String, step: CrashStep): Boolean {
+      val recorded = if (fallback != null && !fellBack) prefs.longOrNull(lastGoodSequenceKey(cacheName)) else null
+      val kept = keptForEngine(crash.fallBackTo(floor(), recorded), hostEngine, audience) { Log.w(TAG, it) }?.takeIf { it.manifestUrl != flow.value } ?: return false
+      fellBack = true
+      reportSetAside(step, crashGoingBackTo(kept.sequence))
+      mutableEvents.tryEmit(KeliverUpdateEvent.FellBack(reason))
+      report("fell-back", detail = reason)
+      Log.i(TAG, "crash rollback: the bundle did not load${reasonForLog(reason, BuildConfig.DEBUG)}; going back to sequence ${kept.sequence}, which proved healthy here")
+      rollBack(kept)
+      return true
+    }
+    // A code load failed (main thread; for a PARALLEL start's first load, once released).
+@@@END
+
+@@@FIND
+      } else if (fallback != null && !fellBack) {
+@@@WITH
+      } else if (fellBackToKept(reason, step)) {
+        return
+      } else if (fallback != null && !fellBack) {
+@@@END
+
+Zipline's cache may hand over an older release than the recorded one, whose URL the session has: that is not the named one.
+
+@@@FIND
+    if ((current != null && sequence <= current) || latest.manifestUrl == s.manifestUrls.value) {
+@@@WITH
+    if ((current != null && sequence <= current) || alreadyRuns(latest.manifestUrl == s.manifestUrls.value, s.fromCache, current, sequence)) {
 @@@END
 
 @@@FIND
@@ -750,6 +819,25 @@ import kotlinx.coroutines.CoroutineScope
   }
 
   // WS6: the manifest verified; its modules download next, and then evaluate.
+@@@END
+
+A stored copy that Zipline cannot use is not the end of the load (CodeLoadProgress.endsTheLoad). The listener is internal for
+StoredCopyListenerTest.
+
+@@@FIND
+private class LoggingEventListener(
+@@@WITH
+internal class LoggingEventListener(
+@@@END
+
+@@@FIND
+    logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))
+@@@WITH
+    if (!progress.endsTheLoad(manifestUrl)) {
+      logFailure("a stored copy cannot be used, and the load goes on", exception, loadFailureForLog(exception, BuildConfig.DEBUG))
+      return
+    }
+    logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))
 @@@END
 
 @@@FIND

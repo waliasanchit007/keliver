@@ -1029,6 +1029,20 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'mayShowStoredEarly(' "$KH" && grep -q 'if (gateDatabase) GatedHostSqlDriver(sqlHost, fence.calls) else sqlHost' "$KH" \
     && ok "early start: an app on $v shows its stored release after 3 s, with the tests of it, and a release that has not shown reaches no database; the 0.4 line has neither" \
     || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt, their use or their tests, for an app on $v"
+  # What a start does with the stored releases: one that Zipline cannot use does not end the load, an older one than the named one is not
+  # confirmed as it, and crash rollback's kept one is what a named release that does not load leaves. The 0.4 line has none of it.
+  KR="${KF%/*}/CrashRollback.kt"; H4="$H/src/main/kotlin/com/example/demo/host"
+  [ -n "$PHL" ] && grep -A3 '^    if (!progress.endsTheLoad(manifestUrl)) {$' "$KH" | grepq -q '^      return$' \
+    && grep -q '^  fun endsTheLoad(manifestUrl: String?): Boolean = manifestUrl != null || modules >= 0$' "$KR" \
+    && [ -f "$KT/StoredCopyFailureTest.kt" ] && [ -f "$KT/StoredCopyListenerTest.kt" ] \
+    && grep -q '^      } else if (fellBackToKept(reason, step)) {$' "$KH" && grep -q 'keptForEngine(crash.fallBackTo(floor(), recorded), hostEngine, audience)' "$KH" \
+    && grep -q '^  fun fallBackTo(floor: Long, recorded: Long?): KeptBundle? =$' "$KR" && [ -f "$KT/CrashLateReleaseTest.kt" ] \
+    && grep -q 'storedIsTheNamed(answer.sequence, floor(), storedOutcome, handedOver)' "$KH" && grep -q '^          onHeldSequence = { handedOver = it },$' "$KH" \
+    && grep -q 'if (hold.active) onHeldSequence?.invoke(sequence)$' "$KH" \
+    && grep -q 'alreadyRuns(latest.manifestUrl == s.manifestUrls.value, s.fromCache, current, sequence)) {$' "$KH" \
+    && ! grep -rq 'endsTheLoad\|fallBackTo\|storedIsTheNamed\|alreadyRuns' "$H4" \
+    && ok "stored releases: an app on $v goes on after one that cannot be used, falls back to the kept one during crash rollback, and does not take an older one for the named one; the 0.4 line's files have none of it" \
+    || bad "stored releases: endsTheLoad, fallBackTo, storedIsTheNamed, alreadyRuns, their use or their tests, for an app on $v"
   # wipeGuestData(), for a sign-out: every call of a guest goes through its era, and the database can be deleted while the host runs.
   sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
     && [ -f "$KT/GuestWipeTest.kt" ] && grep -q '^  suspend fun wipeGuestData(): Boolean = ' "$KH" \
