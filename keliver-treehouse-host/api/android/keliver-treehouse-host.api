@@ -84,6 +84,7 @@ public class dev/keliver/treehouse/EventListener {
 	public fun downloadFailed (Ljava/lang/String;Ljava/lang/Exception;Ljava/lang/Object;)V
 	public fun downloadStart (Ljava/lang/String;)Ljava/lang/Object;
 	public fun downloadSuccess (Ljava/lang/String;Ljava/lang/Object;)V
+	public fun guestLog (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
 	public fun guestStateNotRestored (Ljava/lang/String;)V
 	public fun guestStateNotSaved (Ljava/lang/String;)V
 	public fun initializerEnd (Ljava/lang/String;Ljava/lang/Object;)V

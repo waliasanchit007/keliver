@@ -325,11 +325,11 @@ negative padding, zero weight, `maxLines = 0`, negative `steps`, a negative line
 gradient, a reversed slider range) are clamped, replaced or left out; the canvas says what it could not read (§46).
 
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
-1.28.0-keliver.2; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
+1.28.0-keliver.3; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
 (#234, #300). An app on 0.5.0 needs:
 
 - **Kotlin 2.4 or later**: the libraries are Kotlin 2.4 klibs. Zipline comes in as **the
-  Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline` 1.28.0-keliver.2)**: same artifact names
+  Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline` 1.28.0-keliver.3)**: same artifact names
   and packages, Gradle plugin id `dev.keliver.zipline`. Use it instead of `app.cash.zipline`, never
   both: the fork's modules declare upstream's capabilities, so Gradle refuses a classpath with both
   (#294).
@@ -1419,6 +1419,11 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   against `network` still tells whether something answers at a local address. Only the list of origins above closes that.
 - CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
   (released wire strings are read back by the host's own readers) and #640 (the nightly runs).
+- **Keliver builds on its Zipline fork 1.28.0-keliver.3** (`dev.keliver.zipline`), which hardens the engine. An engine with no
+  memory left can now be closed on iOS too, so an app goes on loading Keliver code after such a guest. A call from a guest that
+  the host cannot read fails in that guest; on iOS it ended the app.
+- **`EventListener.guestLog` gets what a guest prints**, so a host can drop it in a release app or send it elsewhere. A host that
+  does not override it has it in the platform's log, as before.
 
 ## Keliver 0.4.1 - 2026-10-27
 
