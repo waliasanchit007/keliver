@@ -102,8 +102,10 @@ public object KeliverImage {
    *   app may use) and at most 64 MiB on disk, in a directory of its own. False: Coil's own default sizes.
    * @param limits What one image may bring; an image above it fails as an ordinary image error.
    * @param allowedImageOrigins The only origins the guest's images may come from, each `https://host` or `https://host:port`
-   *   (`http` too). An http(s) address outside them is refused before any connection, and so is a redirect out of them: this loader
-   *   follows redirects itself, at most 5, and checks each address before it asks it. Null (the default): any http(s) address, and
+   *   (`http` too). A host is ASCII letters, digits, dots and hyphens, an international name in its `xn--` form: a host with an `_`
+   *   and an IPv6 literal (`[::1]`) cannot be listed, and an entry with one is an error. An http(s) address outside them is refused
+   *   before any connection, and so is a redirect out of them: this loader follows redirects itself, at most 5, checks each address
+   *   before it asks it, and sends no `Authorization` or `Cookie` header on to another origin. Null (the default): any http(s) address, and
    *   redirects followed by the HTTP library, as before. **Images are outside a host's `RequestPolicy`**: a guest can put what it
    *   read into an image's address, and send it to any server without a tap. A host that sets a `RequestPolicy` should set this
    *   list too (the policy's origins, with the image services the screens use). The limits and the disk cache are the same either

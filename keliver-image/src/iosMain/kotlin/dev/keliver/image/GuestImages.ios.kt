@@ -26,7 +26,7 @@ import io.ktor.client.engine.darwin.Darwin
 /** A session that neither sends nor keeps the app's cookies, stored credentials or URL cache (Coil has its own disk cache). */
 internal actual fun guestNetworkClient(followRedirects: Boolean): NetworkClient = HttpClient(Darwin) {
   // Ktor's HttpRedirect plugin follows redirects, not the session: the Darwin engine declines each one the session offers
-  // (KtorFetcherTest checks that a redirect then reaches no second server).
+  // (ImageOriginsIosTest checks that a redirect then reaches no second server).
   this.followRedirects = followRedirects
   engine {
     configureSession {

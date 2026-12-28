@@ -57,9 +57,16 @@ internal fun guestImageError(throwable: Throwable): String {
     throwable is coil3.network.HttpException ->
       if (throwable.response.code == 404 || throwable.response.code == 410) GuestImageErrors.NOT_FOUND else GuestImageErrors.NETWORK
     throwable is IllegalStateException || throwable is IllegalArgumentException -> GuestImageErrors.NOT_AN_IMAGE
+    isPlatformDecodeFailure(throwable) -> GuestImageErrors.NOT_AN_IMAGE
     else -> GuestImageErrors.NETWORK
   }
 }
+
+/**
+ * Whether [throwable] is the platform decoder's own failure to read an image: Android's `ImageDecoder.DecodeException` (an
+ * `IOException`, which Coil's decoder for an image in the disk cache throws on Android 9 and later). None elsewhere.
+ */
+internal expect fun isPlatformDecodeFailure(throwable: Throwable): Boolean
 
 /** What Coil said about the image a widget shows, and which of the guest's requests ([request], §50) it answers. */
 internal class ImageReports {

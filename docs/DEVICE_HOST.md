@@ -2746,6 +2746,8 @@ process to itself and makes its loader the singleton too.
 - **What the guest learns of a failed image** is one fixed text of its kind (`ImageStateWire.message`): `refused` (an address the host would not load),
   `not found` (HTTP 404 or 410), `too large` (the limits above), `network` (any other HTTP answer, or a failure of the network), or `not an image`.
   Never the exception's message, which can name an address or a port. Your app's own code (Coil's listeners) still gets the exception.
+  The kind alone does not stop a guest probing your network (`not found` against `network` tells whether something answers at a
+  local address): only the list of origins does.
 - **To share your app's loader instead**: `KeliverConfig.fromBuild(this, shareAppImageLoader = true)` on Android,
   `Keliver.shared.shareAppImageLoader = true` before the first screen on iOS (where it is the same loader only when your app uses Coil from the same
   framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits and list of origins do not hold. Your loader must be able to fetch

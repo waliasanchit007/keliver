@@ -27,6 +27,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.memory.MemoryCache
 import coil3.network.NetworkClient
 import coil3.network.NetworkFetcher
+import coil3.network.NetworkHeaders
 import coil3.network.NetworkRequest
 import coil3.network.NetworkResponse
 import coil3.network.NetworkResponseBody
@@ -134,7 +135,7 @@ internal class LimitedNetworkClient(private val client: NetworkClient, private v
 /**
  * The origins (scheme, host and port) a guest's images may come from, for [KeliverImage.guestImageLoader]. Each entry is
  * `https://host` or `http://host`, with an optional `:port` and nothing after it but an optional `/`; a host is ASCII letters,
- * digits, dots and hyphens (write an international name in its `xn--` form).
+ * digits, dots and hyphens (write an international name in its `xn--` form). A host with an `_` and an IPv6 literal cannot be listed.
  */
 internal class ImageOrigins(entries: Set<String>) {
   private val allowed: Set<String> = entries.mapTo(HashSet()) { entry ->
@@ -200,10 +201,16 @@ internal class ImageOrigins(entries: Set<String>) {
 internal class OriginCheckedNetworkClient(private val client: NetworkClient, private val origins: ImageOrigins) : NetworkClient {
   override suspend fun <T> executeRequest(request: NetworkRequest, block: suspend (response: NetworkResponse) -> T): T {
     var url = request.url
-    repeat(MAX_REDIRECTS + 1) {
+    var asked = request
+    repeat(MAX_REDIRECTS + 1) { hop ->
       if (!origins.allows(url)) throw RefusedImages.outsideOrigins()
+      // As OkHttp and Ktor do: credentials go to the origin they were set for, never on to another one.
+      if (hop > 0 && ImageOrigins.originOf(url)?.key != ImageOrigins.originOf(asked.url)?.key) {
+        asked = asked.copy(headers = asked.headers.without(CREDENTIAL_HEADERS))
+      }
+      asked = asked.copy(url = url)
       var redirect: String? = null
-      val result = client.executeRequest(request.copy(url = url)) { response ->
+      val result = client.executeRequest(asked) { response ->
         val location = response.headers["Location"]
         if (response.code in REDIRECT_CODES && location != null) {
           redirect = resolve(url, location)
@@ -222,11 +229,21 @@ internal class OriginCheckedNetworkClient(private val client: NetworkClient, pri
     const val MAX_REDIRECTS = 5
     private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
 
-    /** [location] read against [base]; what comes out is checked as any address is, so an odd form is refused, never trusted. */
+    /** Not sent on to another origin than the one they were asked of (lower case: [NetworkHeaders] keeps its names so). */
+    private val CREDENTIAL_HEADERS = setOf("authorization", "cookie")
+
+    private fun NetworkHeaders.without(names: Set<String>): NetworkHeaders = NetworkHeaders.Builder().apply {
+      for ((name, values) in asMap()) if (name.lowercase() !in names) set(name, values)
+    }.build()
+
+    /**
+     * [location] read against [base]; what comes out is checked as any address is, so an odd form is refused, never trusted. It
+     * has a scheme only when a `:` comes before any `/`, `?` or `#` (`b.png?t=12:30` is relative).
+     */
     fun resolve(base: String, location: String): String {
       val schemeEnd = location.indexOf(':')
-      val slash = location.indexOf('/')
-      if (schemeEnd > 0 && (slash < 0 || schemeEnd < slash)) return location
+      val beforeScheme = location.indexOfFirst { it == '/' || it == '?' || it == '#' }
+      if (schemeEnd > 0 && (beforeScheme < 0 || schemeEnd < beforeScheme)) return location
       val baseOrigin = ImageOrigins.originOf(base) ?: return location
       val authorityEnd = base.length - baseOrigin.rest.length
       return when {
