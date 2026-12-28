@@ -16,7 +16,17 @@ apply from: rootProject.file('gradle/robolectric-offline.gradle')
 // against the published 0.4.x libraries, in the reference-app and ios-host workflows.) MS4-04: the
 // line's own behavioural checks of the host features it declares (src/line-0.5/test/kotlin/) run
 // here too, against this checkout's libraries.
+// The names in src/line-0.5/test/host-only-tests.txt; a name without its file fails the build (a stale list hides nothing).
+def hostOnlyTests = {
+  def list = rootProject.file('scripts/templates/production-host/src/line-0.5/test/host-only-tests.txt')
+  def names = list.readLines('UTF-8').findAll { it ==~ /^[A-Za-z].*/ }.collect { it.split(/\s+/)[0] }
+  def missing = names.findAll { !new File(list.parentFile, "kotlin/$it").exists() }
+  if (!missing.isEmpty()) throw new GradleException("${list.name} names tests that are not in test/kotlin: $missing")
+  names
+}
+
 def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
+  inputs.file(rootProject.file('scripts/templates/production-host/src/line-0.5/test/host-only-tests.txt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/KeliverLine.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/HostFeatures.kt'))
   // MS4-14b: the theme's platform half. The iOS file (pure Kotlin: no dynamic colour) stands in for the Android one, which needs
@@ -32,17 +42,11 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
     include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
   }
+  // The guests' image origins, which KeliverLine.kt's image loader reads (its test, GuestImageOriginsTest.kt, runs here).
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/GuestImageOrigins.kt'))
+  // Every test of the line but those that need what only a scaffolded host has: one list, with where each runs and why.
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/test/kotlin')) {
-    // It needs the Android host's OkHttpHostHttp.kt and a local server: portal-relay's tests compile and run it.
-    exclude 'OkHttpHostHttpLevel2Test.kt', 'OkHttpHostHttpProgressTest.kt'
-    // It needs the hosts' CallGates.kt: the same.
-    exclude 'CallGatesProgressTest.kt'
-    // It needs the host's BundleIndex.kt, which this module does not compile: portal-relay's tests compile and run it.
-    exclude 'OwnStorageRefusedTest.kt'
-    // They need the host's own listener (KeliverHost.kt): only a scaffolded host compiles and runs them.
-    exclude 'StoredCopyListenerTest.kt', 'GuestLogTest.kt'
-    // They test host files this module does not compile (EarlyStart.kt, GuestWipe.kt, KeliverHideContent.kt and others): the same.
-    exclude 'EarlyStartTest.kt', 'CrashLateReleaseTest.kt', 'StoredCopyFailureTest.kt', 'BundleHttpTest.kt', 'GatedHostSqlDriverTest.kt', 'GuestWipeTest.kt', 'HideContentTest.kt'
+    exclude hostOnlyTests()
   }
   // The screen-reader check needs the JVM stand-in's counter and runComposeUiTest: this module only, never a scaffolded host.
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/test-jvm/kotlin'))
@@ -104,6 +108,8 @@ kotlin {
         implementation projects.keliverComposeCoilComposeui
         implementation projects.keliverComposeCallsComposeui
         implementation libs.coil.compose.full
+        // The line's guest image loader (KeliverLine.kt: KeliverImage.guestImageLoader with the image origins).
+        implementation projects.keliverImage
         // SavedStateTest runs a real guest's `rememberSaveable` through this content.
         implementation projects.keliverTreehouseGuest
       }

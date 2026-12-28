@@ -142,7 +142,7 @@ w8_publish v11 "$W8D/next/ed25519.priv" && grep -q "published v11 (sequence 11, 
   || { bad "K5: publish v11 ($(w8_signatures 11))"; tail -20 "$EV/w8-publish-v11.log"; }
 launch K5-both
 C="$EV/K5-both.console.txt"
-grep -q "codeLoadSuccess modules=[0-9]* sequence=11 source=network" "$C" && grep -q "rollback floor raised: 10 -> 11" "$C" \
+loaded_new "$C" "https://localhost:8443/bundles/v11/manifest.zipline.json" 11 && floor_raised "$C" 10 11 \
   && ok "K5: the two-key host loaded v11, signed by the next key alone (floor 10 -> 11)" \
   || bad "K5: $(grep -E 'KeliverHost|codeLoad' "$C" | head -4 | tr '\n' ' ')"
 reads K5-both Bunker && ok "K5: the screen reads 'Bunker' (v11)" || bad "K5: 'Bunker' is not on the screen"

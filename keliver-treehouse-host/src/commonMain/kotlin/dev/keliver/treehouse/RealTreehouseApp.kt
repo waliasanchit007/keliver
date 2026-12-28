@@ -201,18 +201,32 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   /**
    * Returns null if this app was closed while the code was loading: the code is dropped and its
    * [zipline] closed here, on the Zipline dispatcher. That is not a failure of the code.
+   *
+   * Null too when the app's own [Spec.create] (or another of its callbacks here) throws. No code session
+   * has the [zipline] yet and the scope this runs in has no handler, so the exception would leak the one
+   * and end the process: the Zipline is closed, and the exception told as a failed load.
    */
-  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
   internal fun createCodeSession(zipline: Zipline): ZiplineCodeSession<A>? {
     val spec = spec ?: run {
       zipline.close()
       return null
     }
-    val appService = spec.create(zipline)
-
     // Extract the RealEventPublisher() created in ziplineFlow().
-    val eventListener = zipline.eventListener as RealEventPublisher.ZiplineEventListener
-    val eventPublisher = eventListener.eventPublisher
+    val eventPublisher = (zipline.eventListener as RealEventPublisher.ZiplineEventListener).eventPublisher
+
+    try {
+      return createCodeSession(spec, zipline, eventPublisher)
+    } catch (e: Throwable) {
+      zipline.close()
+      if (e !is Exception) throw e // An Error is no failed load: it ends the process, as anywhere in the host.
+      if (this.spec != null) eventPublisher.onCreateFailed(e) // Closed meanwhile: dropped.
+      return null
+    }
+  }
+
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  private fun createCodeSession(spec: Spec<A>, zipline: Zipline, eventPublisher: RealEventPublisher): ZiplineCodeSession<A> {
+    val appService = spec.create(zipline)
 
     val hostProtocol = hostProtocolFactory.create(
       json = zipline.json,

@@ -288,8 +288,15 @@ case "${KELIVER_SCAFFOLD_FROM:-zip}" in
   repo) PROD_SCAFFOLD="$REPO/scripts/keliver-new-production-host.sh"; PROD_WHICH="this repository's scripts/ (W3, unreleased)" ;;
   *)    bad "KELIVER_SCAFFOLD_FROM must be zip or repo, not ${KELIVER_SCAFFOLD_FROM}"; exit 1 ;;
 esac
+# These hosts are never released, and their release and benchmark builds trust this app's development key: a scaffolder
+# of the 0.5 line that checks it is told so (keliver.releaseTrustsDevelopmentKey=true); an older one has no such flag.
+TRUST_DEV_KEY=""
+# The help is captured first: under pipefail, `--help | grep -q` stopping early can end the writer with SIGPIPE, read as "no flag".
+PROD_HELP="$("$PROD_SCAFFOLD" --help 2>/dev/null || true)"
+case "$PROD_HELP" in *--release-trusts-development-key*) TRUST_DEV_KEY=--release-trusts-development-key ;; esac
+# shellcheck disable=SC2086 # empty, or one word
 ( cd "$APP" && "$PROD_SCAFFOLD" --bundle-server "http://$HOST_ADDR:$RELAY_PORT" \
-    --application-id "$PROD_ID" ) > "$EV/host-scaffold.log" 2>&1 \
+    --application-id "$PROD_ID" $TRUST_DEV_KEY ) > "$EV/host-scaffold.log" 2>&1 \
   && ok "P1: keliver-new-production-host.sh ($PROD_WHICH) scaffolded host-android/" \
   || { bad "P1: the production host was not scaffolded"; cat "$EV/host-scaffold.log"; exit 1; }
 sed 's/^/    /' "$EV/host-scaffold.log"
@@ -334,6 +341,14 @@ else
   grep -oE 'dev\.keliver:[a-z0-9-]+:[0-9.]+' "$EV/host-dependencies.txt" | sort -u > "$EV/host-keliver-artifacts.txt"
 fi
 echo "    $(wc -l < "$EV/host-keliver-artifacts.txt" | tr -d ' ') dev.keliver artifacts, all $(cut -d: -f3 "$EV/host-keliver-artifacts.txt" | sort -u | tr '\n' ' ')"
+# The 0.5 line's host-only tests (scripts/templates/production-host/src/line-0.5/test/host-only-tests.txt) need a
+# scaffolded 0.5 host, and this route builds the only one in CI: its JVM tests run here.
+if [ "$LIBRARIES" = local-maven ]; then
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain -p host-android testDebugUnitTest ) > "$EV/host-unit-tests.log" 2>&1 \
+    && suites="$(find "$APP/host-android/build/test-results/testDebugUnitTest" -name 'TEST-*.xml' | grep -c .)" && [ "$suites" -gt 0 ] \
+    && ok "local-maven: the scaffolded host's JVM tests pass (testDebugUnitTest, $suites suites)" \
+    || { bad "local-maven: the scaffolded host's JVM tests failed"; grep -E 'FAILED|What went wrong' -A3 "$EV/host-unit-tests.log" | head -30; }
+fi
 APK="$(find "$APP/host-android/build/outputs/apk/debug" -name '*.apk' | head -1)"
 cp "$APK" "$EV/production-host.apk"
 sha256 "$EV/production-host.apk" | tee "$EV/production-host.apk.sha256"
@@ -571,8 +586,9 @@ fi
 EMB_APP="$WORK/embed"; rm -rf "$EMB_APP"; cp -R "$REPO/reference/embed/android" "$EMB_APP"
 cp "$APP/gradlew" "$EMB_APP/" && cp -R "$APP/gradle" "$EMB_APP/"
 printf 'sdk.dir=%s\n' "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}" > "$EMB_APP/local.properties"
+# shellcheck disable=SC2086 # empty, or one word (above)
 ( cd "$APP" && "$PROD_SCAFFOLD" --embed --into "$EMB_APP" --bundle-server "https://$HOST_ADDR:8443" \
-    --api-base-url "https://$HOST_ADDR:8443/api" ) > "$EV/w2-embed-scaffold.log" 2>&1 \
+    --api-base-url "https://$HOST_ADDR:8443/api" $TRUST_DEV_KEY ) > "$EV/w2-embed-scaffold.log" 2>&1 \
   && ok "W2: keliver-new-production-host.sh --embed ($PROD_WHICH) wrote keliver-host/ into the existing app (HostHttp to https://$HOST_ADDR:8443/api)" \
   || { bad "W2: --embed failed"; cat "$EV/w2-embed-scaffold.log"; }
 # The app names its links' scheme (KeliverRoute.from's allowedSchemes); a host from tools 0.3.18 or earlier takes none.

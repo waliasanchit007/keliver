@@ -116,7 +116,8 @@ A screen opened without a route can close itself too; one that iOS cannot close 
     return shown != null
 @@@END
 
-The guest's images: a loader of the host's own with Keliver's limits, or the app's (KeliverLine.kt, lineImageLoader).
+The guest's images: a loader of the host's own with Keliver's limits and the image origins (GuestImageOrigins.kt), or the app's
+(KeliverLine.kt, lineImageLoader). The image origins are set beside the request policy: Keliver.shared.imageOrigins.
 
 @@@FIND
 import coil3.PlatformContext
@@ -130,22 +131,50 @@ import coil3.PlatformContext
    * B2: YOUR app's credentials for guests' HostHttp requests, in Swift:
 @@@WITH
   /**
+   * Where guests' images may come from (GuestImageOrigins.kt): set it before the first screen. Null
+   * follows [requestPolicy]: with a policy, only its origin and the bundle server's; without one, any
+   * https address, as before. `ImageOrigins.Also(origins: ["https://images.example.com"])` names more
+   * origins, `ImageOrigins.AnyHttps.shared` allows any address with a policy too. Without a list a
+   * guest can put what it read into an image's address and send it to any server. It does not hold
+   * with [shareAppImageLoader]: the app's loader serves the images then.
+   */
+  public var imageOrigins: ImageOrigins? = null
+    set(value) {
+      if (imageLoaderMade) log("$IMAGE_ORIGINS_SETTING set after the first screen was shown: it applies only when set before it")
+      field = value
+    }
+
+  /**
    * An `--embed` host only: true loads the guests' images through the app's own Coil loader (its
    * `SingletonImageLoader`, in an app that uses Coil from this framework), with its cache,
-   * interceptors and cookies. Keliver's limits on an image's download and size do not hold there, and
-   * an interceptor that adds login headers must look at the request's host first: the addresses come
-   * from the guest's data. False, the default: a loader of the host's own, which sends nothing of the
-   * app's. Set it before the first screen. A standalone host has only its own.
+   * interceptors and cookies. Keliver's limits on an image's download and size, and the image origins
+   * ([imageOrigins]), do not hold there: a guest can then load an image from any address the app's
+   * loader reaches. An interceptor that adds login headers must look at the request's host first: the
+   * addresses come from the guest's data. What still holds: the request policy on HostHttp, and
+   * everything else the host checks. False, the default: a loader of the host's own, which sends
+   * nothing of the app's and keeps the list. Set it before the first screen. A standalone host has
+   * only its own.
    */
   public var shareAppImageLoader: Boolean = false
     set(value) {
       if (imageLoaderMade && value != field) log("shareAppImageLoader set after the first screen was shown: it applies only when set before it")
       field = value
     }
-  private var imageLoaderMade = false
+  private val imageLoaderMade: Boolean get() = images.made
 
   /**
    * B2: YOUR app's credentials for guests' HostHttp requests, in Swift:
+@@@END
+
+The request policy also gives the guests' images their default list, read when the first screen makes the loader.
+
+@@@FIND
+      if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
+@@@WITH
+      if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
+      if (imageLoaderMade && imageLoader != null && imageOrigins !is ImageOrigins.AnyHttps && value != field) {
+        log("requestPolicy set after the first screen was shown: the guests' image origins ($IMAGE_ORIGINS_SETTING) follow the policy that was set then, until the next process start")
+      }
 @@@END
 
 @@@FIND
@@ -155,10 +184,19 @@ import coil3.PlatformContext
       .build()
   }
 @@@WITH
-  internal val imageLoader: ImageLoader? by lazy {
-    imageLoaderMade = true
-    lineImageLoader(shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(PlatformContext.INSTANCE, besideAppLoader = beside) }
-  }
+  /** Made at the first screen, never by a wipe or start(): it reads the settings as they are then (GuestImageLoaderSlot, KeliverLine.kt). */
+  private val images = GuestImageLoaderSlot(
+    make = {
+      val origins = guestImageOriginList(imageOrigins, requestPolicy?.origin, bundleServerSetting().first) {
+        log("$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
+      }
+      lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }
+    },
+    makeForClearing = {
+      lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(PlatformContext.INSTANCE, beside, null, debugBinary, {}) }
+    },
+  )
+  internal val imageLoader: ImageLoader? get() = images.loader
 @@@END
 
 @@@FIND
@@ -382,6 +420,7 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
     val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
+    latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
     // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
@@ -564,7 +603,10 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
         Keliver.waitingUpdate = null
       }
     }
-    showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) { lookupBundle(server, capabilities, facts, cacheName(trust)) }
+    // The index's sequence for the release it names, held with its sha256: a manifest signed for another is refused.
+    showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {
+      lookupBundle(server, capabilities, facts, cacheName(trust))?.also { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
+    }
     return HostState.Going
   }
 @@@END
@@ -795,10 +837,10 @@ ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(access = Keliver.bundleA
 @@@END
 
 @@@FIND
-  loadInNewApp: ((String, String?) -> Unit)? = null,
+  indexSequence: Long? = null,
 ): TreehouseApp<PortalPresenter> {
 @@@WITH
-  loadInNewApp: ((String, String?) -> Unit)? = null,
+  indexSequence: Long? = null,
   /** A held app's statements to the guests' database wait until it shows too, and are not run when it is dropped (GatedHostSqlDriver.kt). */
   gateDatabase: Boolean = false,
   /** A held app's code has loaded: its sequence (null: it signs none), before [onKept] is told. Main thread. */
@@ -1156,13 +1198,8 @@ import kotlinx.coroutines.sync.withLock
     }
   }
 
-  /** The guests' images in the host's own loader; an app's shared one ([shareAppImageLoader]) is the app's to clear. */
-  private fun clearImages(): Boolean = runCatching {
-    imageLoader?.run {
-      memoryCache?.clear()
-      diskCache?.clear()
-    }
-  }.onFailure { log("wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
+  /** The guests' images, before the first screen too, without making the loader before it (GuestImageLoaderSlot.clear). */
+  private fun clearImages(): Boolean = runCatching { images.clear() }.onFailure { log("wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
 
   /** At every start: goes on with a wipe the last process did not finish. The database is deleted before anything opens it ([guestSql]). */
   private fun finishWipe() {

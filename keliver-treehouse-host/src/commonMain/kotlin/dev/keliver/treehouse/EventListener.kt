@@ -93,7 +93,8 @@ public open class EventListener {
 
   /**
    * Invoked when a code load fails. Not always the load's end: a stored copy that cannot be used is
-   * told here too, before [manifestReady], and the load goes on to the network.
+   * told here too, before [manifestReady], and the load goes on to the network. An exception from the
+   * app's own [TreehouseApp.Spec.create] is told here after [codeLoadSuccess]: the code loaded, but does not run.
    *
    * @param startValue the value returned by [codeLoadStart] for the start of this call. This
    *   is null unless [codeLoadStart] is overridden to return something else.

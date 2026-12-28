@@ -262,7 +262,8 @@ class HostHttpLevelTest {
     for (request in served) assertNull(request.servingRefusal(), "$request")
 
     val refused = listOf(
-      "path" to listOf("a/../b", "./a", "a\\b").map { HttpRequest("GET", it) },
+      // "..;x" and ".;x": a server that drops what follows a ';' reads them as ".." and ".".
+      "path" to listOf("a/../b", "./a", "a\\b", "a/..;/b", "..;x/b", ".;/a", "a/.;x/b").map { HttpRequest("GET", it) },
       "method" to listOf("", "G T", "GET\n", "ABCDEFGHIJKLMNOPQ").map { HttpRequest(it, "/a") },
       "header" to listOf("X" to "Zoë", "X" to "a\nb", "X" to "a\u0000", "X" to "a\u007F", "" to "a", "X Y" to "a", "Zoë" to "a")
         .flatMap { listOf(HttpRequest("GET", "/a", headers = mapOf(it)), HttpRequest.of("GET", "/a", headers = listOf("X" to "a", it))) },

@@ -115,13 +115,22 @@ Real users need hosts of your own, with your application id and a production key
    no flag: put the icon's `ImageVector` file in the app ([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
 4. **If your app has accounts, call `session(id)`** before every `start()`, before a `recreate()` that replaces the
    activity, and at each sign-in, sign-out (`null`) and change of user. Without it, what one person typed could come back
-   for another. A screen already open at a change of user is yours to clear. So are the guest's own SQL tables and
-   `KeliverStorage`, which `session(id)` does not separate: clear them at sign-out, or key them by person.
+   for another. A screen already open at a change of user is yours to clear. The guest's own SQL tables and
+   `KeliverStorage` are not separated by `session(id)`: at sign-out call `wipeGuestData()` (`keliver.wipeGuestData()` on
+   Android, `Keliver.shared.wipeGuestData()` on iOS), which deletes them, the saved pictures and the images, and starts the
+   guest again ([`DEVICE_HOST.md`](DEVICE_HOST.md), "Sign-out: wiping the guest's data"); or key them by person.
 5. **Before each store release, set the lowest bundle that build runs:** `keliver.minSequence` (Android) and `MIN_SEQUENCE`
    (iOS), to the newest sequence you have published to everyone. It is 1 until you set it: a new install then
    runs any older bundle your key signed with a sequence. At 0 a release build fails
-   ([`DEVICE_HOST.md`](DEVICE_HOST.md), "The build's minimum").
-6. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), "The build's minimum"). So does a release build that trusts the development key,
+   unless it says it is never released ("A release build refuses the development key").
+6. **Set a `RequestPolicy`, and name your image services.** With a policy, a guest's images come only from the policy's
+   origin and the bundle server's, so a guest cannot send what it read to another server inside an image address. Images
+   from anywhere else stop showing until you name their origins: `imageOrigins = ImageOrigins.Also(setOf("https://images.example.com"))`
+   in `KeliverConfig.fromBuild` (Android), `Keliver.shared.imageOrigins` before the first screen (iOS). The log says once
+   when an image is refused. Sharing your app's own image loader (`shareAppImageLoader`) turns the list off
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), "Images").
+7. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
    ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 4). Your app must build with the versions of section 1; `--embed` warns
    when it reads an Android Gradle Plugin older than 9.1.1, the lowest that Android supports for compileSdk 37.
 

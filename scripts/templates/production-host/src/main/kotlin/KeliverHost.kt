@@ -368,10 +368,10 @@ class KeliverConfig(
       /** NF4: the first screen's requests to send at start (HostPrefetch.kt). */
       prefetch: List<KeliverPrefetch> = emptyList(),
       /** keliver.minSequence (gradle.properties) unless given here. */
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
     ): KeliverConfig = KeliverConfig(
       bundleServer = debugBundleServer(context) ?: BuildConfig.KELIVER_BUNDLE_SERVER,
-      publicKeyHex = BuildConfig.KELIVER_PUBLIC_KEY_HEX.takeIf { it.isNotBlank() },
+      publicKeyHex = buildValue(context, BuildConfig.KELIVER_PUBLIC_KEY_HEX, BuildConfig.KELIVER_RELEASE_PUBLIC_KEY_HEX).takeIf { it.isNotBlank() },
       channel = BuildConfig.KELIVER_CHANNEL,
       apiBaseUrl = BuildConfig.KELIVER_API_BASE_URL.takeIf { it.isNotBlank() },
       updates = when (BuildConfig.KELIVER_UPDATES) {
@@ -380,7 +380,7 @@ class KeliverConfig(
         else -> KeliverUpdates.NEXT_LAUNCH
       },
       reportUrl = BuildConfig.KELIVER_REPORT_URL.takeIf { it.isNotBlank() },
-      nextPublicKeyHex = BuildConfig.KELIVER_NEXT_PUBLIC_KEY_HEX.takeIf { it.isNotBlank() },
+      nextPublicKeyHex = buildValue(context, BuildConfig.KELIVER_NEXT_PUBLIC_KEY_HEX, BuildConfig.KELIVER_RELEASE_NEXT_PUBLIC_KEY_HEX).takeIf { it.isNotBlank() },
       requestPolicy = requestPolicy,
       httpClient = httpClient,
       bridges = bridges,
@@ -431,6 +431,21 @@ internal fun lookupStalled(e: Throwable): Boolean = when {
   e is java.io.IOException -> e.message?.startsWith("unexpected end of stream") == true
   else -> false
 }
+
+/**
+ * A value of this build's BuildConfig: [debugValue] (the build type's own), except in this module's debug variant inside an app
+ * that is not debuggable, where it is [releaseValue]. An app build type that falls back to the module's debug variant (a staging
+ * type, matchingFallbacks) would otherwise run with the debug type's minimum sequence 0 and its development key.
+ */
+private fun <T> buildValue(context: Context, debugValue: T, releaseValue: T): T =
+  if (debugVariantOutsideDebuggableApp(BuildConfig.DEBUG, (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)) {
+    releaseValue
+  } else {
+    debugValue
+  }
+
+/** This module's debug variant ([debugVariant]) in an app that is not debuggable: it takes the release values ([buildValue]). */
+internal fun debugVariantOutsideDebuggableApp(debugVariant: Boolean, debuggableApp: Boolean): Boolean = debugVariant && !debuggableApp
 
 private fun debugBundleServer(context: Context): String? {
   // Both: this module's debug variant (an app build type that falls back to it, a staging build,
@@ -1114,6 +1129,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
       )
       val latest = lookUp()
+      latest?.let { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
       // What the lookup named and why it may run here (index sequence, channel, host version), as
       // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
@@ -1143,7 +1159,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       latest != null -> {
         Log.d(TAG, "loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
         reportSetAside(startStep, CRASH_TO_NEWER)
-        val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine, audience = audience) { servedBridges }
+        val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine, indexSequence = latest.sequence, audience = audience) { servedBridges }
         // A failed load falls back to the cached last good bundle, if there is one (W5).
         startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, latest.manifestUrl, DefaultFreshnessCheckerNotFresh, lookup, fallback = lastGood)
       }
@@ -1845,6 +1861,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       lookupBundle(s.lookup.client, s.lookup.server, s.lookup.capabilities, facts, onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })
     }
     recordSeen(s.lookup.prefs, s.lookup.cacheName, latest)
+    // Whatever then loads it (here, in a new app, or as a reload) is held to this sequence with the sha256.
+    latest?.let { s.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     pending?.let { return@withContext KeliverUpdateCheck.Available(it.sequence, applying = true) }
     if (latest == null) {
       Log.d(TAG, "update check: the lookup failed")
@@ -1912,6 +1930,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       return KeliverUpdateCheck.Failed("the bundle that did not load (${s.failedReason}) is still the newest")
     }
     s.notLoaded = false
+    // The index's sequence for this release, held with its sha256: a manifest signed for another is refused.
+    s.pinning.indexNamed(latest.manifestUrl, latest.manifestSha256, latest.sequence)
     Log.d(TAG, "update check: the first bundle did not load; loading ${latest.manifestUrl} (${latest.source})")
     mutableResumeCheck.value = false // nothing ran, so no screen waits for this check
     mutableState.value = KeliverHostState.Running(s.app)
@@ -2073,24 +2093,33 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   companion object {
     private val claimed = mutableSetOf<String>()
 
-    /**
-     * One host per process per key: two would open two loaders on one Zipline
-     * cache. A second host for the same key fails here, loudly.
-     */
-    private fun claim(cacheName: String) = synchronized(claimed) {
-      check(claimed.add(cacheName)) { "a KeliverHost for $cacheName already exists in this process: create one, in your Application" }
-    }
+    private fun claim(cacheName: String) = synchronized(claimed) { claimHost(claimed, cacheName) }
 
     /**
      * Builds this process's host. Call once, from the app's Application; then
-     * [start] it, or let the first screen. A second host for the same key
-     * throws here.
+     * [start] it, or let the first screen. A second host throws here, for the
+     * same key or another ([claimHost]).
      */
     fun create(context: Context, config: KeliverConfig = KeliverConfig.fromBuild(context)): KeliverHost {
       (decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex) as? ProductionTrust.Verified)?.let { claim(cacheNameFor(it.publicKeyHex)) }
       return KeliverHost(context, config)
     }
   }
+}
+
+/**
+ * One host per process: two hosts for one key would open two loaders on one Zipline cache, and
+ * two for different keys would share the guests' one database and storage (portal-app.db), so
+ * that a release signed by one key reads what a release of the other wrote. The second fails
+ * here, loudly. (Not a file per key: each key rotation would then leave the guests' data behind.)
+ */
+internal fun claimHost(claimed: MutableSet<String>, cacheName: String) {
+  check(cacheName !in claimed) { "a KeliverHost for $cacheName already exists in this process: create one, in your Application" }
+  check(claimed.isEmpty()) {
+    "a KeliverHost for ${claimed.first()} already exists in this process, and $cacheName is another key: " +
+      "the two would share the guests' database and storage; one host, with one key, per app"
+  }
+  claimed.add(cacheName)
 }
 
 /** The app's one freshness checker, delegating to [current] (W5: switched for the fall-back). */

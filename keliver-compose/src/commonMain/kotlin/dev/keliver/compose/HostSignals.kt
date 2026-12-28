@@ -49,13 +49,16 @@ public object HostSignalCodes {
  */
 @ExperimentalKeliverHostFeaturesApi
 public class HostSignalHub(private val onWantedChanged: (Boolean) -> Unit = {}) {
-  /** What a guest does with each signal; called on the guest's main thread, idempotent, may repeat. */
+  /**
+   * What a guest does with each signal; called on the guest's main thread, idempotent, may repeat. Each does nothing by default:
+   * a listener has only those it needs, and a signal added later does not break it.
+   */
   public interface Listener {
-    public fun userInputActive(active: Boolean)
+    public fun userInputActive(active: Boolean) {}
 
-    public fun memoryPressure()
+    public fun memoryPressure() {}
 
-    public fun appInFront(inFront: Boolean)
+    public fun appInFront(inFront: Boolean) {}
   }
 
   private val listeners = mutableListOf<Listener>()

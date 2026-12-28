@@ -70,6 +70,20 @@ class ProcessHostHttpTest {
     assertEquals(count, server.requests.size, server.requests.toString())
   }
 
+  @Test fun aSegmentThatBeginsWithDotsAndASemicolonIsRefusedWithoutARequestPolicyToo() {
+    // Some servers drop what follows a semicolon, so "..;x" there is "..".
+    val http = NSURLSessionHostHttp(base, appHeadersContext = EmptyCoroutineContext, appHeadersTimeout = 2.seconds)
+    for (path in listOf("..;/secret", "a/..;jsessionid=1/secret", ".;/items", "a/.;x")) {
+      val refused = runCatching { runBlocking { http.execute(HttpRequest("GET", path)) } }.exceptionOrNull()
+      // IllegalArgumentException from IosHttp.kt's check, or the 0.5 line's HostHttpFailed from the shared one before it.
+      assertTrue(refused?.message.orEmpty().contains("not a plain relative path"), "$path: $refused")
+    }
+    nothingMoreThan(0)
+    // A semicolon elsewhere is part of the name.
+    runBlocking { http.execute(HttpRequest("GET", "a..;b/items;v=1")) }
+    assertTrue(seen(1))
+  }
+
   @Test fun startTwiceMakesOneHostHttpAndSendsTheDeclaredRequestOnce() {
     val (http, _) = processHttp(inForeground = true)
     http.firstStart(base, null, null, listOf(items))

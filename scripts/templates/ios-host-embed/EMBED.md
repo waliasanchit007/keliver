@@ -26,6 +26,14 @@ standalone host `keliver-new-ios-host.sh` writes). Its settings are in
    build of the framework refuses both an `http://` server and any ATS exception
    in the Info.plist Xcode builds (`$SRCROOT/$INFOPLIST_FILE`).
 4. **Add `KeliverScreen.swift`** (beside this file) to your app target.
+   **Privacy manifest:** the framework is linked into your app, so your app's
+   `PrivacyInfo.xcprivacy` needs these under `NSPrivacyAccessedAPITypes`:
+   `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1` (the rollback
+   floor and the host's other records), `NSPrivacyAccessedAPICategoryFileTimestamp`
+   with `C617.1` (the bundle cache and saved frames) and
+   `NSPrivacyAccessedAPICategorySystemBootTime` with `35F9.1` (time limits).
+   The host sends a random install id to your bundle server: count it when you
+   declare the data your app collects.
 5. **Timing marks (optional, M0):** set the build setting `KELIVER_TIMING = YES`
    in the configurations that should have them: your Debug one, and a
    `Benchmark` configuration (duplicate Release, then also set

@@ -892,8 +892,22 @@ cannot see that), write `keliver.allowAnySequence=true` (Android, beside
 `keliver.minSequence`) or `ALLOW_ANY_SEQUENCE = true` (iOS, `HostConfig.kt`); the
 build then only warns. A host for Keliver 0.4 starts at 0, no minimum, and warns.
 
+**The index's sequence.** The host keeps the sequence the index names for a release with that
+release's sha256, and a manifest signed for another sequence is refused, as a sha256 mismatch
+(`sha256-mismatch`). So an index entry cannot lend a newer sequence's place to an older manifest.
+
 **Not protected:** at 1, a new install runs any bundle your key signed with a sequence;
-with no minimum, any bundle your key signed.
+with no minimum, any bundle your key signed. The index itself is not signed, so whoever
+controls the bundle server (or the route to it, for an `http://` server) can:
+- serve the entry of a release you took out of the index, and serve an entry without the
+  limits the index gave it (its rollout, the host versions it needs): the manifest's signature,
+  the floor, the channel and the app still hold;
+- serve yesterday's index, so hosts are offered no newer release than it named (a host never
+  goes below its floor, so it stays where it is).
+
+The index names no image address: a guest's images come from the signed guest and the data it reads,
+and a 0.5 host with a `RequestPolicy` loads them only from the origins it allows ("Guest images and the
+request policy", below).
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest
@@ -938,6 +952,26 @@ keeps the signing key off developers' machines:
   A debug build that uses it trusts that key INSTEAD of the app's (so it refuses
   production bundles), with a cache and rollback floor of its own, and logs one line
   saying so. Release builds are unchanged.
+
+**A release build refuses the development key** (hosts scaffolded for Keliver 0.5, standalone and
+`--embed`). When they find this app's store, the scaffolders record the development store's PUBLIC key in
+`keliver-development-key.pub` beside the host's build file. Where no store was found (`--public-key-file` alone), nothing is
+recorded and only the debug key below is checked: copy the store's `keys/ed25519.pub` there by hand. Each Android variant that is not `debug`
+has a task, `checkKeliver<Variant>`, that runs before it builds and fails when the variant trusts that key
+(or the debug key above), when its own minimum sequence is below `keliver.minSequence`, or when it has the
+debug key. A build type made with `initWith debug` (a staging type, say) has the debug type's minimum 0 and
+key, so it fails until it starts from `release` or sets its own values. On iOS the release-only check of
+`HostConfig.kt` does the same. For a build that is never released (a measurement, a test), write
+`keliver.releaseTrustsDevelopmentKey=true` (Android, beside `keliver.minSequence`) or
+`RELEASE_TRUSTS_DEVELOPMENT_KEY = true` (iOS, `HostConfig.kt`); the scaffolders write it with
+`--release-trusts-development-key`. The build then only warns. An embedded Android module whose `debug`
+variant is used by an app build type that is not debuggable reads the release values at run time
+(`BuildConfig.KELIVER_RELEASE_*`), never the debug type's minimum and key. No `checkKeliver<Variant>` task runs for
+such a build type, so the host checks it on the device: when the release key is one of the recorded development keys
+(`BuildConfig.KELIVER_REFUSED_DEVELOPMENT_KEYS`, empty with `keliver.releaseTrustsDevelopmentKey=true`), it loads
+nothing and shows why ("Refusing to load"). The build cannot see that case: which app build type falls back to the
+module's `debug` variant, and whether it is debuggable, is decided by your app's build, after this module's. An app build
+type that is debuggable keeps the debug values: never ship one (the stores refuse a debuggable app).
 
 **Rolling back** is therefore publishing again, never serving an older index:
 `keliver-publish --republish <v> --expect-sequence <n>` (`<n>`: the sequence v`<v>`
@@ -1870,8 +1904,8 @@ The guest's own memory may still hold the old user's data, so no screen of it is
 The same user again, and a first call before `start()`, change nothing. A frame on screen at the change goes at once. So after an in-app
 sign-out or account switch the next cold start has no saved frame for the new user; one later start records it. Clearing the old user's data
 from the guest's own state stays your app's job, as before: the rule keeps frames, not live screens, apart.
-**What the rule does not cover: two hosts in one process** (with different bundle keys). The switched-off flag is one per process, so the
-second host's `start()` switches saved frames back on under the first host's guest. Use one host per process (enforced only per key).
+The switched-off flag is one per process, which is right because a process has one host: a second one is refused, whatever its key
+("One host, one key", below).
 
 **What the start does with it** (the 0.5 line's edits to the shared host files, `src/line-0.5/patches/*.edits`, which the scaffolders apply
 before substituting placeholders, so the 0.4 line's output stays byte for byte):
@@ -2232,7 +2266,17 @@ A guest gets one database, its own, and opens no other file. Both hosts (Android
 runs, a statement that is `ATTACH`, `DETACH` or `VACUUM` (`VACUUM INTO` too), and the pragmas `temp_store_directory`,
 `data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`, and `writable_schema` (it opens SQLite's own table of
 the tables to plain writes: use `CREATE`, `ALTER` and `DROP`). A batch with such a statement runs none of its
-statements. The call fails with a message that begins with `HostSqlDriver refused:` and says what to do instead. Tables, columns and
+statements. The call fails in the guest with Zipline's `ZiplineException`. The first line of its message is the host's class name, then
+`HostSqlDriver refused:` and what to do instead; the host's stack frames follow. To tell a refusal from a database that failed, look for the text in that line,
+not at its start (in `jsMain`: Zipline has no wasm target):
+
+```kotlin
+catch (e: ZiplineException) {
+  val refused = "HostSqlDriver refused:" in e.message.orEmpty().lineSequence().first()
+}
+```
+
+`HostSqlDriver ended the statement:` (a limit below) and `HostStorage refused:` are found the same way. Tables, columns and
 texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
 The check is `GuestSql.kt`, the same file in both hosts.
 
@@ -2310,6 +2354,38 @@ The mark is written last, so a copy that was interrupted goes on at the next sta
 the old service in the app for as long as people may update from a version that wrote to it, and take the copy out of the guest before you
 remove it from the app.
 
+### The guest's files on the phone
+
+**One host, one key.** The guest's database and storage are one file per app, whatever the key. So an Android process refuses a
+second `KeliverHost`, for the same key (as before) and now for another key too: two hosts with two keys would hand one guest's data to
+the other's bundles. Not a file per key, because a key changes (a rotation, a move from the development key to a production one) and
+each change would leave the person's data in a file no guest reads. An app that needs two keys has one host, with both (`KeliverConfig`'s
+next key, `KEY_ROTATION.md`). The iOS host is one object, `Keliver.shared`, so it has one key set already.
+
+**iOS: file protection** (hosts scaffolded from these templates). The guest's database with its journals, Zipline's bundle cache and
+the saved first pictures are given the class `NSFileProtectionCompleteUntilFirstUserAuthentication` at each start, the files already
+there too, and a folder's new files take its class. They cannot be read after a restart until the person unlocks the phone once. A
+stronger class is never lowered. An app that must not let anything read them while the phone is locked chooses
+`NSFileProtectionComplete`: `FILE_PROTECTION_COMPLETE = true` in `HostConfig.kt` (the 0.5 line), or the entitlement
+`com.apple.developer.default-data-protection` = `NSFileProtectionComplete` for all the app's files. The cost: while the phone is locked,
+nothing that runs then (a background task, a push that wakes the app) can start the guest or load a bundle; the app does that when it is
+next opened. With `BACKUP_GUEST_DATABASE = true` the database lies beside the app's own files, not in the host's folder: the database
+and the journals there are given the class at each start, but a journal SQLite makes between two starts takes the app's default class,
+not `NSFileProtectionComplete`. An app that needs both sets the entitlement too. Whether a simulator reports the class is not checked:
+look at the attribute on a phone.
+
+**iOS: privacy manifest.** The standalone host's app has `iosApp/PrivacyInfo.xcprivacy`, with the reasons for the required-reason APIs
+the host uses: `UserDefaults` (`CA92.1`, the floor and the host's records), file timestamps (`C617.1`, the cache) and the system boot time
+(`35F9.1`, time limits). An embedded host is in your app: add the same entries to your app's manifest (`EMBED.md`). The host sends a random
+install id to your bundle server; count it in the data your app declares.
+
+**Android: the network.** The standalone 0.5 host has a network security configuration (`res/xml/keliver_network_false.xml`, and
+`keliver_network_true.xml` for a debug build whose server is `http://`) that trusts only the certificate authorities that come with Android,
+so not one that a person or a device policy installed, in a debug build either. Plain http stays where it was allowed before: a debug build
+whose configured server is `http://`. Android 6 (API 23) does not read the file: there an installed authority is trusted. An app that
+must not allow that raises `minSdk` to 24, or pins the server's key (`bundleHttp`'s `publicKeyPins`, above). An embedded host leaves the
+configuration to your app: give it the same.
+
 ### Sign-out: wiping the guest's data
 
 The 0.5 line's hosts, standalone and embedded. `wipeGuestData()` leaves nothing of the person who signs out in the guest or in its files, and
@@ -2351,8 +2427,7 @@ let gone = try await Keliver.shared.wipeGuestData()
 
   Only when that load fails does the newer one start, as at any start whose lookup fails: at once when offline, after up to a minute on a
   slow server.
-- With more than one `KeliverHost` in a process (Android), call it on each, one after the other: they share one database, and each ends
-  only its own guest.
+- A process has one `KeliverHost` (Android) and one `Keliver.shared` (iOS), so there is one guest to end ("One host, one key", above).
 - `session(id)` says who the person is; it deletes only the saved pictures and prefetched responses of others. Call both.
 
 ## 3. Your own production iOS host
@@ -2726,6 +2801,10 @@ for byte):
   - a state-changing method (anything but GET, HEAD, OPTIONS) also needs
     `allowStateChanging`, a per-build switch.
 
+  **Images follow it** (the 0.5 line): with a policy, a guest's images come only from the policy's
+  origin and the bundle server's, unless `KeliverConfig.imageOrigins` says otherwise ("Guest images and
+  the request policy", below). The policy itself checks HostHttp; the image loader checks the image origins.
+
   A refused request fails in the guest with "HostHttp refused: …" and is
   logged (the path only in a debug build); nothing reaches the network.
   A guest on `keliver-http` 0.5 catches `HostHttpFailed` with the kind `Refused`
@@ -2912,14 +2991,31 @@ process to itself and makes its loader the singleton too.
 - **Memory and disk beside your app's loader.** The two loaders share nothing, so an embedded host's is kept smaller than Coil's default: a memory cache of
   10% of what Coil counts with instead of 20% on Android (of the app's heap) and 15% on iOS (51 MB instead of 77 MB, of the 512 MB Coil counts with there),
   and at most 64 MiB on disk, in a directory of its own (`keliver_image_cache`). A standalone host's has Coil's defaults.
-- **Images are outside `RequestPolicy`, unless you set a list of origins.** The policy covers HostHttp only. Without a list, a guest's image may come
-  from any `http(s)` address, and the HTTP library follows its redirects: a guest can put what it read through HostHttp into an image's address
-  (`https://any-host/?d=…`) and send it to any server, without a tap. A host with a `RequestPolicy` should therefore set
-  `KeliverImage.guestImageLoader(context, …, allowedImageOrigins = setOf("https://api.example.com", "https://images.example.com"))`: each entry is a
-  scheme, a host and an optional port, nothing more. An address outside the list is refused before any connection, and the loader then follows
-  redirects itself (at most 5), checking each address before it asks it, so a redirect out of the list is refused too. The limits and the disk cache
-  are the same with the list; an image already in the disk cache is shown without a request; `data:` images and the app's assets need no network and
-  are not affected. The host templates do not set the list yet: a host made from them passes it where it makes the loader.
+- **Guest images and the request policy.** Without a list of origins a guest's image may come from any `http(s)` address, so a guest could put what
+  it read through HostHttp into an image's address (`https://any-host/?d=…`) and send it to any server, without a tap. A 0.5 host therefore sets the
+  image loader's `allowedImageOrigins` from a setting beside the policy: `KeliverConfig.imageOrigins` on Android (`KeliverConfig.fromBuild(this,
+  requestPolicy, imageOrigins = …)`), `Keliver.shared.imageOrigins` on iOS, set before the first screen.
+  - Left unset (null), it follows the policy. **With a `RequestPolicy`**, images come only from the policy's origin and the bundle server's (as the
+    host uses it: in a debug build, the local server it was pointed at, `http` included, so a debug build against a local server still shows that
+    server's images). **Without a policy**, any address, as before.
+  - `ImageOrigins.Also(setOf("https://images.example.com"))` names more origins beside those two (each a scheme, a host and an optional port,
+    nothing more; an entry that is not one fails when the host makes its loader, at the first screen, naming it). `ImageOrigins.AnyHttps` says
+    "any address" with a policy too (on iOS `ImageOrigins.AnyHttps.shared`).
+  - An address outside the list is refused before any connection, and the loader follows redirects itself (at most 5), checking each address
+    before it asks it, so a redirect out of the list is refused too. The guest gets the fixed `refused` text (below). The first such refusal in a
+    process is logged once by the host, naming `imageOrigins`; a debug build's line (on Android, of a debuggable app: `showsDeveloperText`) adds
+    the host the image's address names, and a release line holds no address, host, path or query. The image library logs one line of its own
+    as well, once per process, naming its parameter `allowedImageOrigins` (the one `imageOrigins` sets) and no address. Later refusals are not
+    logged.
+  - The list is read when the host makes its loader, at the first screen. On iOS neither `wipeGuestData()` nor `start()` makes it before then (a
+    wipe before the first screen clears the images on disk without it), so the settings at the first screen are the ones that hold. Setting
+    `requestPolicy` (unless `imageOrigins` is `AnyHttps`), `imageOrigins` or `shareAppImageLoader` after the first screen changes nothing until the next
+    process start, and the log says so. On Android both are in the `KeliverConfig` the host is made with.
+  - The limits and the disk cache are the same with the list; an image already in the disk cache is shown without a request; `data:` images and
+    the app's assets need no network and are not affected. An origin the image library cannot list (an IPv6 address, a host with an `_`) is left
+    out of the defaults, and the host logs it.
+  - The list is the host's own loader's, whether it is the process's only one (standalone) or one beside your app's (`--embed`). An app that shares
+    its own loader instead (below) gets no list: see there.
 - **What the guest learns of a failed image** is one fixed text of its kind (`ImageStateWire.message`): `refused` (an address the host would not load),
   `not found` (HTTP 404 or 410), `too large` (the limits above), `network` (any other HTTP answer, or a failure of the network), or `not an image`.
   Never the exception's message, which can name an address or a port. Your app's own code (Coil's listeners) still gets the exception.
@@ -2927,7 +3023,10 @@ process to itself and makes its loader the singleton too.
   local address): only the list of origins does.
 - **To share your app's loader instead**: `KeliverConfig.fromBuild(this, shareAppImageLoader = true)` on Android,
   `Keliver.shared.shareAppImageLoader = true` before the first screen on iOS (where it is the same loader only when your app uses Coil from the same
-  framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits and list of origins do not hold. Your loader must be able to fetch
+  framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits and the image origins (`imageOrigins`)
+  do not hold: a guest can load an image from any address your loader reaches, and so send what it read to any server inside an image address.
+  The host says so once in the log when a list would otherwise apply. What still holds: the `RequestPolicy` on HostHttp, the fixed text the guest
+  gets for a failed image, and everything else the host checks; to keep the list, leave sharing off. Your loader must be able to fetch
   `https://` addresses (Coil finds the fetcher that comes with the host by itself; one built with `serviceLoaderEnabled(false)` must add one) and to decode
   what your screens show, and an interceptor that adds login headers must look at the request's host first: the addresses come from the guest's data.
   A standalone host ignores the setting.
@@ -2981,7 +3080,9 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   before the host starts. The origin must be `API_BASE_URL`'s (otherwise every
   request is refused) and `https` unless `allowCleartext` (pass your DEBUG flag, never `true`); paths
   are exact pairs relative to the API base; a state-changing method also needs
-  `allowStateChanging`. A refused request fails in the guest ("HostHttp
+  `allowStateChanging`. Images follow it, as on Android (the 0.5 line): with a policy, a guest's images
+  come only from its origin and the bundle server's unless `Keliver.shared.imageOrigins` says otherwise
+  ("Guest images and the request policy"). A refused request fails in the guest ("HostHttp
   refused: …") and nothing is sent; the method-override headers are always
   dropped, and from tools 0.3.16 the path-override ones
   (`X-Original-URL` and kin) too. Not restricted: the query string and other

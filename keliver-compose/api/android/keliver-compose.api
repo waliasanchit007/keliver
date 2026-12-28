@@ -105,9 +105,9 @@ public final class dev/keliver/compose/HostSignalHub {
 }
 
 public abstract interface class dev/keliver/compose/HostSignalHub$Listener {
-	public abstract fun appInFront (Z)V
-	public abstract fun memoryPressure ()V
-	public abstract fun userInputActive (Z)V
+	public fun appInFront (Z)V
+	public fun memoryPressure ()V
+	public fun userInputActive (Z)V
 }
 
 public final class dev/keliver/compose/HostSignalsKt {

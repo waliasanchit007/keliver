@@ -113,7 +113,8 @@ class OkHttpHostHttp(
   /** Refuses what may not be sent (nothing is sent then); otherwise what goes out. */
   private fun check(request: HttpRequest): Checked {
     val segments = request.path.split('/').filter { it.isNotEmpty() }
-    require(segments.none { it == "." || it == ".." || '\\' in it }) {
+    // "..;x" and ".;x" too: a server that drops what follows a ';' reads them as ".." and ".".
+    require(segments.none { it == "." || it == ".." || it.startsWith(".;") || it.startsWith("..;") || '\\' in it }) {
       "HostHttp: '${request.path}' is not a plain relative path under the API base"
     }
     val url = base.newBuilder().apply {

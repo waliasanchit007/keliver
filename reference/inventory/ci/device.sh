@@ -155,6 +155,17 @@ portal_up(){  # $1 app, $2 log
 }
 portal_down(){ ( cd "$1" && "$PORTAL" stop . >/dev/null 2>&1 ); sleep 3; }
 launch(){  # $1 = dev|prod ; $2 = logcat file
+  rm -f "$(slow_log "$2")"
+  launch_once "$@"
+  # A lookup or a download slower than 3 s shows the stored release for that start, and the newer one at the next
+  # (docs/DEVICE_HOST.md, "Start policy"). On a slow emulator that is not what a step tests: one more start, noted.
+  if [ "$1" = prod ] && start_again "$2"; then
+    echo "    $(basename "$2"): the server was slower than 3 s, so this start showed the stored release; starting once more" | tee -a "$EV/android.retries"
+    mv "$2" "$(slow_log "$2")"
+    launch_once "$@"
+  fi
+}
+launch_once(){
   adb -s "$SERIAL" logcat -c || true
   adb -s "$SERIAL" shell am force-stop "$PKGID"
   adb -s "$SERIAL" shell am force-stop "$PROD_ID"
@@ -503,5 +514,7 @@ fi
 # shellcheck source=a1/android-run.sh
 . "$HERE/a1/android-run.sh"
 
+# A repeated start can hide a slow one: say how many there were.
+[ -s "$EV/android.retries" ] && echo "device: $(grep -c . "$EV/android.retries") launch(es) were repeated (android.retries):" && cat "$EV/android.retries"
 echo "device: passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

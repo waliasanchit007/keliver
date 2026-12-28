@@ -73,6 +73,12 @@
 #                      src/debug/keliver/portal_ed25519.pub when the store resolves.
 #                      Refused: a .priv file, the key in an ed25519.priv beside it or
 #                      in the store (compared, never printed), and the store's own key.
+#   --release-trusts-development-key
+#                      (the 0.5 line) for a host that is never released, a measurement
+#                      or a test: its release build may trust the development store's
+#                      key (keliver.releaseTrustsDevelopmentKey=true). Without it, a
+#                      build that is not debug and trusts that key fails. The 0.4
+#                      line has no such check, and ignores it.
 #
 # The host is production-ONLY: it verifies every bundle's signature and has no
 # development path — the tools bundle's generic development host is for that,
@@ -114,7 +120,7 @@ done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
 BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; PRODUCTION_KEY=false; PUBLIC_KEY_FLAG=false; CHANNEL="stable"
-EMBED=false; INTO=""; MODULE="keliver-host"; PICKERS=false; OVERLAYS=false
+EMBED=false; INTO=""; MODULE="keliver-host"; PICKERS=false; OVERLAYS=false; RELEASE_TRUSTS_DEV=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -129,7 +135,8 @@ while [ $# -gt 0 ]; do
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,103p' "$SELF"; exit 0 ;;
+    --release-trusts-development-key) RELEASE_TRUSTS_DEV=true; shift ;;
+    -h|--help)         sed -n '2,109p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -416,6 +423,11 @@ else
   keliver_key_unchecked
   KEY_ORIGIN="$KEY_FILE (NOT checked against a store)"
 fi
+# The development store's key, when known: the 0.5 line records it (keliver-development-key.pub), and a build that is not debug
+# and trusts it fails unless keliver.releaseTrustsDevelopmentKey=true.
+DEV_KEY_HEX=""
+[ -n "$STORE_PUB" ] && DEV_KEY_HEX="$(tr -d '[:space:]' < "$STORE_PUB" | tr 'A-F' 'a-f')"
+[[ "$DEV_KEY_HEX" =~ ^[0-9a-f]{64}$ ]] || DEV_KEY_HEX=""
 
 # K3: what the embedded host makes the existing app depend on, beside what that
 # app declares, printed BEFORE anything is written. Gradle resolves one version
@@ -738,7 +750,9 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   ACTIVITY_ATTRS=$'\n            android:taskAffinity=""\n            android:windowSoftInputMode="adjustResize"\n            android:enableOnBackInvokedCallback="true"'
   # What a move to another phone leaves behind (src/line-0.5/android-res-host/xml): the host's preferences, and the guest's database
   # unless keliver.backupGuestDatabase says it follows the person.
-  APPLICATION_ATTRS=$'\n        android:dataExtractionRules="${keliverTransferRules}"'
+  # The network (src/line-0.5/android-res-host/xml/keliver_network_*.xml): the certificate authorities that come with Android only,
+  # and http only where usesCleartextTraffic already allows it (a debug build whose server is http), which picks the file.
+  APPLICATION_ATTRS=$'\n        android:dataExtractionRules="${keliverTransferRules}"\n        android:networkSecurityConfig="@xml/keliver_network_${usesCleartextTraffic}"'
   LINE_BUILD_CONFIG=$'\n    // What a move to another phone does not copy (src/main/res/xml); the guest\'s database with it, unless you chose otherwise.\n    manifestPlaceholders[\'keliverTransferRules\'] = backupGuestDatabase == \'true\' ? \'@xml/keliver_transfer_with_database\' : \'@xml/keliver_transfer\'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
   LINE_PROPERTIES=$'\n# The screen is edge to edge: the screens handle the window insets (statusBarsPadding,\n# imePadding, a Scaffold\'s padding; docs/DEVICE_HOST.md, "Edge to edge"). true pads the\n# whole screen to the safe area instead, for an app whose screens do not handle them.\n# Empty or false: edge to edge.\nkeliver.padRoot='
   HOST_SCREEN_IMPORT=$'\nimport androidx.compose.foundation.layout.safeDrawingPadding'
@@ -760,6 +774,30 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_SEQUENCE_NOTE=$'\n# It starts at 1: a bundle with no signed sequence is refused. At 0 or empty a\n# release build fails, unless keliver.allowAnySequence=true says that any bundle\n# your key signed may run.\nkeliver.allowAnySequence='
   AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
 fi
+# The 0.5 line: every variant that is not debug checks its own minimum and key, and fails when it trusts the development store's
+# key (recorded in keliver-development-key.pub) unless keliver.releaseTrustsDevelopmentKey=true (src/line-0.5/gradle).
+LINE_RELEASE_KEY=""; LINE_VARIANT_CHECK=""; RECORD_DEV_KEY=false
+if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
+  if $EMBED; then
+    TRUSTS_SETTING="setting('keliver.releaseTrustsDevelopmentKey', '')"
+  else
+    TRUSTS_SETTING="providers.gradleProperty('keliver.releaseTrustsDevelopmentKey').getOrElse('').trim()"
+  fi
+  LINE_RELEASE_KEY="$(cat "$LINE_SRC/../gradle/release-key.gradle")"
+  LINE_RELEASE_KEY="${LINE_RELEASE_KEY//@@RELEASE_TRUSTS_SETTING@@/$TRUSTS_SETTING}"
+  LINE_RELEASE_KEY="${LINE_RELEASE_KEY//@@SETTINGS_FILE@@/$SEQUENCE_FILE}"
+  LINE_VARIANT_CHECK="$(cat "$LINE_SRC/../gradle/variant-check.gradle")"
+  LINE_VARIANT_CHECK="${LINE_VARIANT_CHECK//@@SETTINGS_FILE@@/$SEQUENCE_FILE}"
+  TRUSTS_VALUE=""; $RELEASE_TRUSTS_DEV && TRUSTS_VALUE=true
+  LINE_SEQUENCE_NOTE="$LINE_SEQUENCE_NOTE"$'\n# A build that is not debug and trusts the development store\'s key (keliver-development-key.pub,\n# which signs whatever the development portal publishes) fails, unless this is true: for a host\n# that is never released, a measurement or a test. A host you release trusts a production key\n# of its own (--production-key).\nkeliver.releaseTrustsDevelopmentKey='"$TRUSTS_VALUE"
+  [ -n "$DEV_KEY_HEX" ] && RECORD_DEV_KEY=true
+  if [ "$(printf '%s' "$KEY_HEX" | tr 'A-F' 'a-f')" = "$DEV_KEY_HEX" ] && ! $RELEASE_TRUSTS_DEV; then
+    echo "note: the release build trusts this app's development key: a build that is not debug fails until you pass a production key of its own" >&2
+    echo "      (--production-key), or write keliver.releaseTrustsDevelopmentKey=true in $SEQUENCE_FILE for a host that is never released." >&2
+  fi
+elif $RELEASE_TRUSTS_DEV; then
+  echo "note: --release-trusts-development-key is for the 0.5 line; this app's line has no such check, so it changes nothing." >&2
+fi
 # The app's own name (the 0.5 line): the host refuses a bundle signed for another app (keliver.app; docs/DEVICE_HOST.md, "The signed app").
 APP_NAME=""; LINE_APP_CONFIG=""; LINE_APP_PROPERTY=""
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
@@ -778,13 +816,13 @@ subst() { # <src> <dst>
     "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" \
     "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" \
     "$MIN_SEQUENCE" "$LINE_ANY_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" \
-    "$LINE_APP_CONFIG" "$LINE_APP_PROPERTY" "$APPLICATION_ATTRS" <<'PY'
+    "$LINE_APP_CONFIG" "$LINE_APP_PROPERTY" "$APPLICATION_ATTRS" "$LINE_RELEASE_KEY" "$LINE_VARIANT_CHECK" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
     csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed, \
     activity_attrs, build_config, line_props, screen_import, screen_pad, \
     min_sequence, any_sequence, sequence_check, sequence_note, \
-    app_config, app_property, application_attrs = sys.argv[1:39]
+    app_config, app_property, application_attrs, release_key, variant_check = sys.argv[1:41]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -804,7 +842,8 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'MIN_SEQUENCE': min_sequence, 'LINE_ANY_SEQUENCE': any_sequence,
              'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
              'LINE_APP_CONFIG': app_config, 'LINE_APP_PROPERTY': app_property,
-             'APPLICATION_ATTRS': application_attrs}.items():
+             'APPLICATION_ATTRS': application_attrs,
+             'LINE_RELEASE_KEY': release_key, 'LINE_VARIANT_CHECK': variant_check}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
 open(dst, 'w', encoding='utf-8').write(s)
@@ -869,8 +908,9 @@ if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
   subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/main/kotlin/$PKG_PATH/SqlHostStorage.kt"
 fi
 # A start that does not wait for a slow server, the database gate of a release that has not shown yet, and the rules of an app's
-# own bundle connection settings, and the wipe of what the guest stored. The 0.4 line has none of them.
-for f in EarlyStart.kt GatedHostSqlDriver.kt BundleHttpRules.kt GuestWipe.kt; do
+# own bundle connection settings, the wipe of what the guest stored, and the origins guests' images may come from. The 0.4 line has
+# none of them.
+for f in EarlyStart.kt GatedHostSqlDriver.kt BundleHttpRules.kt GuestWipe.kt GuestImageOrigins.kt; do
   if [ -f "$LINE_SRC/$f" ]; then subst "$LINE_SRC/$f" "$STAGE/src/main/kotlin/$PKG_PATH/$f"; fi
 done
 # MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
@@ -993,6 +1033,10 @@ printf '%s\n' "$KEY_HEX" > "$STAGE/src/main/assets/keliver/portal_ed25519.pub"
 if [ -n "$DEBUG_KEY_HEX" ]; then
   mkdir -p "$STAGE/src/debug/keliver"
   printf '%s\n' "$DEBUG_KEY_HEX" > "$STAGE/src/debug/keliver/portal_ed25519.pub"
+fi
+# The 0.5 line: the development store's public key, so that a release build which trusts it fails (build.gradle, checkKeliver<Variant>).
+if $RECORD_DEV_KEY; then
+  printf '%s\n' "$DEV_KEY_HEX" > "$STAGE/keliver-development-key.pub"
 fi
 cat > "$STAGE/.gitignore" <<'EOF'
 /build/
