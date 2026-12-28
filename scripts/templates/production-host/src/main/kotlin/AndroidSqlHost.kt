@@ -99,7 +99,10 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
       DatabaseUtils.STATEMENT_ABORT -> "ROLLBACK"
       else -> return
     }
-    throw IllegalArgumentException("HostSqlDriver refused: Android takes this statement for $word, which is refused: $NO_TRANSACTION")
+    throw IllegalArgumentException(
+      "HostSqlDriver refused: Android takes this statement for $word, which is refused: $NO_TRANSACTION " +
+        "If it is another statement, rewrite or leave out the comment before it.",
+    )
   }
 
   private fun run(sql: String, args: List<String?>, end: CancellationSignal): SqlRows {

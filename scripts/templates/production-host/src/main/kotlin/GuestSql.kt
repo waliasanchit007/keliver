@@ -141,7 +141,8 @@ private class SqlWords(val sql: String) {
  * What it takes at its peak, worked out and not measured, for text that is not Latin (two bytes a character): the rows 16 MB, the JSON
  * they are handed over in 32 MB (its buffer doubles as it grows, and holds the old one and the new one for a moment), and the string made
  * of that 16 MB: about 65 MB. Latin text takes about half where a string keeps it in one byte a character. A control character
- * is six characters in JSON, so a result of nothing else would take several times as much.
+ * is six characters in JSON, so a result of nothing else would take several times as much. On iOS one Latin value of the largest size that
+ * is read before it is counted (24 MiB) takes about 72 MiB for a moment, and is then refused.
  */
 internal const val MAX_RESULT_CHARS = 8L * 1024 * 1024
 

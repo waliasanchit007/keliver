@@ -507,14 +507,8 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
   /** Records [release], loaded from [url] with the manifest bytes [sha256] names, as the last good one: what the next start has stored. */
   private fun recordLastGood(prefs: SharedPreferences, cacheName: String, url: String, sha256: String?, release: LoadedRelease) {
     // NF2: with the engine that loaded it; NF5 H0: with the release's identity as this load saw it
-    // (its sequence and module digest, ReleaseIdentity.kt). One edit, so written together, and
-    // committed before this returns, as the crash ledger is: a record lost to a kill would name
-    // the previous release (docs/SHOW_BEFORE_COMPUTE.md 2.8).
-    val written = prefs.edit().putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)
-      .apply { if (sha256 != null) putString(lastGoodShaKey(cacheName), sha256) else remove(lastGoodShaKey(cacheName)) }
-      .apply { if (release.sequence != null) putLong(lastGoodSequenceKey(cacheName), release.sequence) else remove(lastGoodSequenceKey(cacheName)) }
-      .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)
-      .commit()
+    // (its sequence and module digest, ReleaseIdentity.kt), in one committed edit (LastGoodStore.kt).
+    val written = prefs.writeLastGood(cacheName, url, sha256, hostEngine, release)
     if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
   }
 
@@ -828,14 +822,8 @@ import kotlinx.coroutines.CoroutineScope
 
 @@@FIND
           // NF2: with the engine that loaded it; NF5 H0: with the release's identity as this load saw it
-          // (its sequence and module digest, ReleaseIdentity.kt). One edit, so written together, and
-          // committed before this returns, as the crash ledger is: a record lost to a kill would name
-          // the previous release (docs/SHOW_BEFORE_COMPUTE.md 2.8).
-          val written = prefs.edit().putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)
-            .apply { if (sha256 != null) putString(lastGoodShaKey(cacheName), sha256) else remove(lastGoodShaKey(cacheName)) }
-            .apply { if (release.sequence != null) putLong(lastGoodSequenceKey(cacheName), release.sequence) else remove(lastGoodSequenceKey(cacheName)) }
-            .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)
-            .commit()
+          // (its sequence and module digest, ReleaseIdentity.kt), in one committed edit (LastGoodStore.kt).
+          val written = prefs.writeLastGood(cacheName, url, sha256, hostEngine, release)
           if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
 @@@WITH
           recordLastGood(prefs, cacheName, url, sha256, release)

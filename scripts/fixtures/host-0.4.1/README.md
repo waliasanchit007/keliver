@@ -236,3 +236,7 @@ Changes since:
   counts a result in characters, as Android does, no longer in bytes. `LastGoodRecord.kt` (iOS) keeps the URL under the older name too, and
   believes the older names when an older host wrote them later. Tests: `GuestSqlTest.kt` (not in the Android library module), `LastGoodRecordTest.kt`
   and `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`. Rewritten with `--write-manifests`.
+- All four, deliberately (second review of the same change). `GuestSql.kt`: a comment only, and the one file that moves on iOS. On Android the
+  record of the last good release moves from `KeliverHost.kt` to the new `LastGoodStore.kt`: when a host from before the record wrote
+  another URL since, what is recorded beside it is another release's and is removed. `AndroidSqlHost.kt`: the refusal of what Android takes for
+  a transaction names the comment. Test: `LastGoodStoreTest.kt` (not in the Android library module). Rewritten with `--write-manifests`.

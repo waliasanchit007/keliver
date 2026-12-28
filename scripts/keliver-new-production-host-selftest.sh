@@ -522,7 +522,9 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
 # to a kept bundle for another engine. lastGood is recorded with the engine that loaded it.
 grep -A5 'val lastGood = lastGoodForMinimum(' "$M" | grepq -q 'prefs.stringOrNull(lastGoodEngineKey(cacheName))' \
   && [ "$(grep -c 'getString(lastGoodKey(cacheName)' "$M")" = 1 ] \
-  && grep -q 'putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)' "$M" \
+  && grep -q 'prefs.writeLastGood(cacheName, url, sha256, hostEngine, release)' "$M" \
+  && grep -q '.putString(lastGoodEngineKey(cacheName), engine)$' "${M%/*}/LastGoodStore.kt" \
+  && grep -A2 'val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)$' "$M" | grepq -q '^    prefs.dropForeignLastGoodParts(cacheName)$' \
   && [ "$(grep -c 'crash.rollbackTo(' "$M")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine, audience)' "$M")" ] \
   && ok "NF2: a last good or kept bundle for another engine is nothing cached (network-first), and lastGood records its engine" \
   || bad "NF2: the start still counts another engine's cache"
@@ -624,8 +626,9 @@ K="${M%/*}"
   && grep -q '    val spec = object : KeliverSpec<PortalPresenter>() {' "$M" && ! grep -q 'TreehouseApp.Spec<' "$M" \
   && grep -q '      backEnabled = !hidden,' "$K/KeliverScreen.kt" && ! grep -q 'composeui.TreehouseContent' "$K/KeliverScreen.kt" \
   && grep -q '    val release = loadedRelease(manifest)' "$M" && grep -q '      manifestUrl?.let { onLoaded(it, release) }' "$M" \
-  && grep -A1 '            .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)' "$M" | grepq -q '^            .commit()$' \
-  && grep -q 'putLong(lastGoodSequenceKey(cacheName), release.sequence)' "$M" \
+  && grep -A1 '^    .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)' "$K/LastGoodStore.kt" | grepq -q '^    .commit()$' \
+  && grep -q 'putLong(lastGoodSequenceKey(cacheName), release.sequence)' "$K/LastGoodStore.kt" \
+  && [ -f "$H/src/test/kotlin/com/example/demo/host/LastGoodStoreTest.kt" ] \
   && ok "NF5 H0: the 0.4 line's KeliverLine.kt and HostFeatures.kt (none declared, none handed over), with the host features' test; the swap's hidden app with backEnabled = false; the last good record with the release's sequence and module digest, committed" \
   || bad "NF5 H0: host features, the line's KeliverLine.kt, the hidden app's back or the last good record"
 refuses "a second run over an existing host-android" "already exists" --bundle-server "$SERVER" --public-key-file "$KEY"
@@ -710,7 +713,7 @@ grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"
 [ ! -e "$LK/HostApp.kt" ] && [ ! -e "$LK/MainActivity.kt" ] && ok "no app shell (HostApp, MainActivity) in the library" || bad "the library carries the app shell"
-same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt GuestSql.kt OkHttpHostHttp.kt GuestContract.kt; do
+same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt LastGoodStore.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt GuestSql.kt OkHttpHostHttp.kt GuestContract.kt; do
   cmp -s "$LK/$f" "$H/src/main/kotlin/com/example/demo/host/$f" || { same=0; bad "$f differs between the library and the standalone host"; }
 done
 [ "$same" = 1 ] && ok "the host Kotlin is byte-identical in the library and the standalone host (one set of sources)"

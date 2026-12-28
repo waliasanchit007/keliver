@@ -206,6 +206,8 @@ class AndroidSqlHostTest {
         )) {
           val refused = assertFailsWith<IllegalArgumentException>(sql) { call() }
           assertTrue(refused.message!!.startsWith("HostSqlDriver refused: ") && "executeBatch" in refused.message!!, refused.message)
+          // Another statement to SQLite: only Android's reading refuses it, and the comment is why.
+          if ("SELECT" in sql) assertTrue("leave out the comment before it" in refused.message!!, refused.message)
         }
       }
     }

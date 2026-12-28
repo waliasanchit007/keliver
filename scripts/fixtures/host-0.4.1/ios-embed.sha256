@@ -6,7 +6,7 @@ d035cd8e485e464c94e27085e69b2ad7d99b8403ad920b9644fbd19f7a2a711a  ./EMBED.md
 db86e18f20b9b7b115dc68f1693c5d073489f9de414d45dc410faef1d2080b6d  ./gradle/wrapper/gradle-wrapper.properties
 d1f3693dfcb8aa047ddf379d26a384cf9390a9d8f602a6bdc6da9e67bbd3ffca  ./settings.gradle
 96b5d3d55a172a4158275480f2f07438d62419ad2c9cc1b6b87570a17c88968a  ./src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt
-0ece3bd91c78c696fd4250187bc54f53888263602df830f598a7f62a7d67fed7  ./src/commonMain/kotlin/com/example/demo/host/GuestSql.kt
+f3596f52736618aabd9524df15c0fffd18b50f8ed47a12f6b73d2d7ee9960533  ./src/commonMain/kotlin/com/example/demo/host/GuestSql.kt
 745f873cd6cc48663365d4391a6290ef6ec674bc23f57c6405bab3242349ef6f  ./src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt
 7daed59b1fc99c2a1bfd9d28ccb0d8ff72ed35b73387529b3801fac8ed451920  ./src/commonMain/kotlin/com/example/demo/host/KeliverRoute.kt
 915a6895dad26b6f4a1a3588bcee8afed83ed3f11f0d6fb283f20c5e2a54b4d2  ./src/commonMain/kotlin/com/example/demo/host/LastGoodRecord.kt

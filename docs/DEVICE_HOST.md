@@ -580,10 +580,14 @@ What each start does, whatever the policy, and why none weakens a check:
   crash rollback counts nothing. Stored code that fails as it runs does end the load, and counts.
 - **The record of the last good release** (its URL, sha256, engine, sequence and module digest) is written in one step on both
   platforms, so a process that is killed meanwhile leaves the old record or the new one, whole.
-- **An app that goes back to a version with an older iOS host** starts from the last good release there too: beside the record, this host
-  leaves the release's URL under the name that older hosts read. What the older host then loads it writes under that name. After the next
-  update this host sees another URL there than in its record, takes that release for the last good one, and records it whole when it loads
-  one from the network. Until then it has no sequence for it, as after a first update, and the rollback floor alone decides.
+- **An app that goes back to a version with an older host** starts from the last good release there too, on both platforms, when both hosts
+  run the same engine (the 0.4 line among itself): this host leaves the release's URL under the name that older hosts read. What the older
+  host then loads it writes under that name. After the next update this host sees that the URL is not the one it recorded, takes that
+  release for the last good one, and uses nothing it recorded of the other (sha256, engine, sequence, digest). Until it loads one from the
+  network it has no sequence for it, as after a first update, and the rollback floor alone decides.
+  Between a 0.5 host (engine `quickjs-2026`) and a 0.4 host (`quickjs-2021`) this does not help, since neither runs the other's releases:
+  the first start after going back needs the server, and so does the first one after the next update. By then the older host's URL
+  hides the record of the 0.5 release, which is not used even though it might have started without a network.
 - **The index's sha256:** `parallel` confirms the cached release only when the lookup names its
   manifest URL **and** holds it to the sha256 of the manifest bytes that release last loaded from
   (recorded with the last good bundle). When the index holds that URL to another sha256 (the
@@ -2091,7 +2095,7 @@ The check is `GuestSql.kt`, the same file in both hosts.
 `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and `RELEASE` are refused as statements, alone and in a batch, with a message that names
 `executeBatch`. A guest that left its own transaction open would stop every later statement of every screen on Android, and on iOS would lose what
 is written after it when the app ends. Android looks for a statement's first word in its own way, so there a statement that Android itself takes for one
-of the first four is refused too. A comment of stars only (`/***/`) at its beginning can make it so: leave that comment out. `ON CONFLICT ROLLBACK`, `INSERT OR ROLLBACK` and a trigger's `RAISE(ROLLBACK, …)` work: in a batch they undo the
+of the first four is refused too. A comment that ends in `**/` before the statement can make it so: leave that comment out. `ON CONFLICT ROLLBACK`, `INSERT OR ROLLBACK` and a trigger's `RAISE(ROLLBACK, …)` work: in a batch they undo the
 whole batch, and the call fails with that statement's error.
 
 **How much, and how long.** The same file holds two limits, which are the host's, not the guest's to change:

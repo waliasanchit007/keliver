@@ -1418,7 +1418,10 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   - An older release out of Zipline's cache is no longer taken for the newer one that the lookup named, so the update is offered.
   - An iOS host keeps the manifest of a release that has loaded, so a later start can go back to it. Only the Android host did.
 - **iOS hosts of both lines keep the record of the last good release when the app is stopped as they write it.** Before, its
-  sequence could be missing at the next start. An app that goes back to a version with an older host still finds its last release.
+  sequence could be missing at the next start. An app that goes back to a version with an older host still finds its last release when
+  both hosts run the same engine. Between 0.5 and 0.4 they do not: the first start after going back, and after the next update, needs the server.
+- **Android hosts of both lines do not mix two releases in that record.** After an app had gone back to a version with an older host and was
+  updated again, the older host's release was taken with the sha256, engine and sequence of the one before.
 - **Hosts of both lines refuse a guest's own `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and `RELEASE`** and name
   `executeBatch` instead. A transaction that a guest left open stopped every later statement on Android; on iOS, writes were lost.
   What Android itself takes for one of these is refused there too.
