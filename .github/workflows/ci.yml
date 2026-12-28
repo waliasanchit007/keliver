@@ -445,6 +445,13 @@ jobs:
         if: matrix.part == 'tests'
         run: scripts/keliver-run-android-selftest.sh "$RUNNER_TEMP/run-android"
 
+      # keliver-portal against a stand-in server: its run directory's mode and
+      # links, and that `stop` signals only processes the launcher can show it
+      # started. Its own processes and two free ports; seconds.
+      - name: keliver-portal run directory and stop
+        if: matrix.part == 'tests'
+        run: bash scripts/keliver-portal-selftest.sh "$RUNNER_TEMP/keliver-portal"
+
       # Enforce the test suite + API binary-compatibility surface.
       # Previously skipped (-x test), which let a stripped test
       # fixture rot the suite undetected — see docs/KNOWN_BUGS.md U13.

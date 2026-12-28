@@ -54,7 +54,10 @@ instead and the failure is reported. Add `--rerun-tasks` to force a clean editor
 rebuild when webpack serves a stale distribution, or `--no-editor-build` to skip
 it. Run state and logs live under `$TMPDIR/keliver-portal/<hash of app dir>`,
 which is how `stop` shuts down exactly the processes this app started — a port
-held by an unrelated project is reported, never killed.
+held by an unrelated project is reported, never killed. Both directories are
+owner-only, and one that is a link or belongs to another user is refused (set
+`TMPDIR` to a directory of your own). `stop` signals a recorded process only if
+it started when the record says; anything else it leaves alone and says so.
 
 ## Quick start
 
