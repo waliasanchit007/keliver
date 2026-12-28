@@ -230,8 +230,9 @@ jobs:
       # this repository: a bot's branch here (a dependency update that moves an action this
       # file runs) is code nobody has reviewed yet. It is judged by the pull request's
       # AUTHOR, so whoever re-runs or pushes to it changes nothing. A push to main, the
-      # schedule and a run started by hand go to IOS_RUNNER as before. If this job fails,
-      # both jobs run hosted.
+      # schedule and a run started by hand go to IOS_RUNNER as before. If this job fails
+      # before this step has written the label, both jobs run hosted; a later failure
+      # leaves the label, which is still the right machine.
       - id: runner
         env:
           LABEL: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)) && vars.IOS_RUNNER || 'macos-15' }}

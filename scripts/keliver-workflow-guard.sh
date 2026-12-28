@@ -12,9 +12,10 @@
 #   4. a job that reads a publishing secret runs in the `maven-central` environment;
 #   5. every Gradle wrapper (and wrapper template) names its distribution's sha256, and two
 #      that name one distribution name the same sha256.
-#   6. a line that reads a runner variable (vars.*_RUNNER) also asks that a pull request's
-#      AUTHOR is the repository's owner: a bot's branch here must not reach a self-hosted
-#      machine before review.
+#   6. a line that reads a runner variable (vars.*_RUNNER, vars['*_RUNNER']), and a line of a
+#      `runs-on:` that says self-hosted, also asks that a pull request's AUTHOR is the
+#      repository's owner: a bot's branch here must not reach a self-hosted machine before
+#      review.
 set -euo pipefail
 
 ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -62,9 +63,21 @@ for f in "${workflows[@]}"; do
   # 6. who may reach a runner a variable names (comments do not count)
   while IFS= read -r line; do
     refuse "$f:${line%%:*}: reads a runner variable without asking github.event.pull_request.user.login == github.repository_owner"
-  done < <(grep -nE 'vars\.[A-Za-z0-9_]*RUNNER' "$f" \
+  done < <(grep -nE "vars(\.|\[[[:space:]]*['\"])[A-Za-z0-9_]*RUNNER" "$f" \
     | grep -vE '^[0-9]+:[[:space:]]*#' \
     | grep -vF 'github.event.pull_request.user.login == github.repository_owner' || true)
+  while IFS= read -r line; do
+    refuse "$f:$line: names a self-hosted runner without asking github.event.pull_request.user.login == github.repository_owner"
+  done < <(awk '
+    /^[ ]*#/ { next }
+    {
+      match($0, /^[ ]*/); indent = RLENGTH
+      if (block && $0 !~ /^[ ]*$/ && indent <= key && $0 !~ /^[ ]*- /) block = 0
+      if (block && $0 !~ /^[ ]*$/ && indent < key) block = 0
+      if ($0 ~ /^[ ]*runs-on:/) { block = 1; key = indent }
+      if (block && tolower($0) ~ /self-hosted/ &&
+          index($0, "github.event.pull_request.user.login == github.repository_owner") == 0) print NR
+    }' "$f")
 
   # 4. publishing secrets only inside the environment
   while IFS= read -r job; do
