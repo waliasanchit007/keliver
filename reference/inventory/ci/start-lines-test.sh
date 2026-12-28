@@ -105,6 +105,8 @@ cache_start_after_failed_lookup "$T/late-fail" && case_ok || case_bad "early: th
 took_release "$T/late-fail" "$U4" 4 && case_bad "early: no lookup named v4" || case_ok
 { cat "$T/late-same"; echo "KeliverHost: uncaughtException java.lang.IllegalStateException: boom"; } > "$T/late-throws"
 start_again "$T/late-throws" && case_bad "start again: a healthy release that threw is in this log" || case_ok
+{ cat "$T/late-same"; echo "12-29 02:00:00.000 1 1 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR)"; } > "$T/late-native"
+start_again "$T/late-native" && case_bad "start again: a native crash is in this log" || case_ok
 [ "$(slow_log /e/P4.console.txt) $(slow_log /e/logcat-v2.txt)" = "/e/P4.slow.console.txt /e/logcat-v2.slow.txt" ] && case_ok || case_bad "slow_log's names"
 # A release new to this install: from the network in this start, or stored by the slow start just before it.
 loaded_new "$T/nf" "$U4" 4 && case_ok || case_bad "new: v4 came from the network"

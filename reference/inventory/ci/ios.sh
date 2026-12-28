@@ -422,6 +422,7 @@ banner(){ ocr "$1" 2>/dev/null | head -4 | grep -qx now; }
 # screenshot taken while it runs, and what that screenshot reads.
 launch(){  # $1 = label; any further arguments go to the app (`-key value`: its UserDefaults)
   local label="$1" pid; shift
+  rm -f "$(slow_log "$EV/$label.console.txt")"
   xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
   xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
   pid=$!

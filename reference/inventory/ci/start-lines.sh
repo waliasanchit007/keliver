@@ -23,7 +23,7 @@ showed_early(){ grep -qF "the stored release shows now" "$1"; }
 # start_again FILE: may the launch helpers start the app once more? Only after an early start in which nothing failed: a crash
 # must stay in the log its step reads (one that proved healthy before counts nothing), and another start would count another.
 start_again(){
-  showed_early "$1" && ! grep -qE "crash rollback: sequence [0-9]+ (failed on this install|SET ASIDE|set aside after)|KeliverHost: uncaughtException|Uncaught Kotlin exception|FATAL EXCEPTION" "$1"
+  showed_early "$1" && ! grep -qE "crash rollback: sequence [0-9]+ (failed on this install|SET ASIDE|set aside after)|KeliverHost: uncaughtException|Uncaught Kotlin exception|FATAL EXCEPTION|Fatal signal" "$1"
 }
 # slow_log FILE: where the launch helpers keep the log of an early start they repeated.
 slow_log(){ case "$1" in *.console.txt) echo "${1%.console.txt}.slow.console.txt" ;; *) echo "${1%.txt}.slow.txt" ;; esac; }
