@@ -1406,6 +1406,17 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   reports in all, then says once that it tells no more.
 - **Zipline fork 1.28.0-keliver.3: a guest's `FinalizationRegistry` callback runs at a safe point,** when the host's call
   returns or after `gc()`, not while the engine is freeing a value.
+- **A guest's images can be kept to a list of origins.** `KeliverImage.guestImageLoader(…, allowedImageOrigins = setOf("https://images.example.com"))`:
+  an `http(s)` image address outside the list is refused before any connection, and so is a redirect out of it (the loader
+  then follows redirects itself, at most 5, and checks each address first). Without the list nothing changes. Images are outside
+  `RequestPolicy`: without the list a guest can put what it read into an image's address and send it to any server, so a host
+  that sets a `RequestPolicy` should set the list too (docs/DEVICE_HOST.md, "Images"). The limits and the guest's disk cache
+  are the same either way. The host templates do not set it yet.
+- **Behaviour change: a guest learns only the kind of a failed image.** The message of `onError`/`onState`'s error state
+  (`ImageStateWire.message`) is now one of `refused`, `not found`, `too large`, `network` or `not an image`. Before, it was the
+  exception's own message, which names addresses and ports. A screen that read that text gets the kind instead; the host app's own
+  code still sees the exception. The kind alone does not stop a guest probing the device's network: `not found` or `not an image`
+  against `network` still tells whether something answers at a local address. Only the list of origins above closes that.
 - CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
   (released wire strings are read back by the host's own readers) and #640 (the nightly runs).
 
