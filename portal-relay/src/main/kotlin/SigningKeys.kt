@@ -139,10 +139,21 @@ internal fun ensureSigningKeys(keysDir: File): Boolean {
  * (`--new-signing-key`), under the rules of the store's own keys: the directory
  * and the one holding it are this user's and nobody else can replace what is in
  * them, the filesystem applies the modes, and nothing existing is replaced.
- * [dir] is created owner-only when missing.
+ * [dir] is created owner-only when missing. Returns [dir] as it was used:
+ * absolute, without `.` and `..`.
  */
-internal fun generateKeyPairIn(dir: File) {
-  val keys = dir.toPath().toAbsolutePath()
+internal fun generateKeyPairIn(dir: File): Path {
+  val named = dir.toPath().toAbsolutePath()
+  // Normalised so that the holding directory is the real one: the parent of `k/.` is `k`.
+  val keys = named.normalize()
+  // By name `link/..` is where the link is; to the filesystem it is where the link leads.
+  var prefix = named.root
+  for (part in named) {
+    if (part.toString() == ".." && Files.isSymbolicLink(prefix)) {
+      throw SigningKeyException("$dir has `..` after a symbolic link; name the directory itself. No key was created.")
+    }
+    prefix = prefix.resolve(part)
+  }
   val createdDir = createKeysDir(keys)
   require(
     !Files.exists(keys.resolve(PRIVATE_KEY_FILE), LinkOption.NOFOLLOW_LINKS) &&
@@ -168,6 +179,7 @@ internal fun generateKeyPairIn(dir: File) {
       e.message.orEmpty().replace(NO_KEY_CREATED, "No key was created. Choose a directory on a filesystem that enforces permissions."),
     )
   }
+  return keys
 }
 
 /**

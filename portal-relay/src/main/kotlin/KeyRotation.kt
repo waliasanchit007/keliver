@@ -23,7 +23,5 @@ import java.io.File
  * the store's own keys ([generateKeyPairIn]). Returns the public key's hex; the
  * private key is never returned, printed or logged.
  */
-internal fun writeNewSigningKey(dir: File): String {
-  generateKeyPairIn(dir)
-  return File(dir, PUBLIC_KEY_FILE).readText().trim()
-}
+internal fun writeNewSigningKey(dir: File): String =
+  File(generateKeyPairIn(dir).toFile(), PUBLIC_KEY_FILE).readText().trim()
