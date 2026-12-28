@@ -1425,14 +1425,16 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
 - **`EventListener.guestLog` gets what a guest prints**, so a host can drop it in a release app or send it elsewhere. A host that
   does not override it has it in the platform's log, as before.
 - **Android: a screen's back callbacks change androidx's back dispatcher on the main thread only.** Before, the guest's thread
-  did, while a back press could be reading the same list. Order is kept, and a back press first makes the changes that wait: a
-  closed screen does not take it, an open one does not miss it.
+  did, while a back press could be reading the same list. The changes of one kind of view (`TreehouseContent`, or
+  `RedwoodLayout`) keep their order; between the two kinds there is none. A press that comes to a Keliver callback first makes
+  the changes that wait, so a closed screen does not take it. A screen that opened just before the press can still miss it:
+  until the main thread has made its change, another enabled callback of the app, or the activity, can take the press first.
 - **`stop()` then `start()` while an update loads: the stopped load's code is closed, never run.** Before, code that arrived
   late could replace the code of the new start.
 - **An exception from `TreehouseApp.Spec.create()` is a failed load.** The engine is closed and `EventListener.codeLoadFailed`
   is called, after `codeLoadSuccess` of the same load. Before, the app ended. An `Error` still ends it.
-- **A content bound to code that crashed while it was loaded in advance shows the crashed state** with its restart. Before, it
-  showed the loading state for ever.
+- **A content bound after its app's code crashed shows the crashed state** with its restart and the newest crash, also when the
+  code was only loaded in advance or crashed with another content. Before, it showed the loading state for ever, or an older crash.
 - **`HostSignalHub.Listener`'s functions do nothing by default:** a listener overrides those it needs.
 - **Scaffolded 0.5 hosts, for the next tools release:**
   - A stored release that Zipline cannot use no longer ends the load: the host logs it and goes on to the server's.
