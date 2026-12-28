@@ -1478,6 +1478,17 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   exception handler, not to the caller of `bind()`, a stack overflow included; only a cancellation and the JVM's other
   `VirtualMachineError`s (out of memory, an internal error) go on up. The frame tap's fold follows the same weights, marks a
   heavier tree inconsistent and never recurses deeply.
+- A path's weight counts drawing layers too: Android draws a frame on a thread (libhwui's RenderThread, about 1 MB of stack)
+  that recurses once per nested drawing layer and ends the process at about 214 to 235 (a tree of 280 clips weighed 1,064,
+  under the limit, and ended the app). A drawing layer weighs 11 units, so a path holds at most 103: a widget weighs the larger
+  of 14 and 11 per layer its host code nests around its content, a modifier element 11 per layer instead of 3 (clip, alpha,
+  shadow, rotate, scale, `graphicsLayer`, `offset {}`, `animateContentSize`, `animateItem`, `sharedElement`: one; the scrolls:
+  three). New schema annotation `@DrawingLayers(count)` (keliver-schema); every member of the core schema and the optional
+  groups declares it (the generator's configs list each generated member, generation fails on one in neither list), and the
+  generated host protocol answers it (new `GeneratedHostProtocol.widgetLayers` / `modifierLayers`, 0 by default) as do the
+  frame rules (new `widgetLayers` / `modifierLayers` maps, required `RecordingRules` parameters), so the live adapter, a
+  preloaded tree, a cached frame and the recorder's fold weigh a tree the same. A schema that declares nothing keeps 14 and 3.
+  The table is in `docs/DEVICE_HOST.md`.
 - A modifier chain is walked, compared, hashed and printed without recursion, however long.
 - A remote object's arguments, a remote command's, and an animation spec sent in a remote command are refused when nested
   deeper than 100 levels, before the host compares or decodes them; the frame tap stops folding a text value nested deeper than

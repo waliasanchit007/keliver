@@ -37,6 +37,11 @@ import org.junit.Test
  *     adb logcat -d -s stack-levels
  *
  * (and the same with each other method).
+ *
+ * `layers`, `clips` and `rotations` are the regression for Android's drawing thread (libhwui's RenderThread, a stack of about
+ * 1 MB, one frame of recursion per nested drawing layer: 214 draw on Android 15, 235 end the process). Weighed by layer
+ * (TreeWeights.LAYER_WEIGHT), each must draw at the limit; with the old weight of 3 an element, 280 clips weighed 1,064 and ended
+ * the app under the limit of 1,134.
  */
 class StackLevelsAndroidTest {
   private fun measure(kind: String) {
@@ -45,13 +50,14 @@ class StackLevelsAndroidTest {
       InstrumentationRegistry.getArguments().getString("stackLevels") == "true",
     )
     val one = NestedLevels.draw(kind, 1)
-    val perLevel = one.nodesPerLevel * TreeWeights.WIDGET_WEIGHT + one.elementsPerLevel * TreeWeights.ELEMENT_WEIGHT
+    // Weighed with the drawing layers, as the host adapter weighs the level (a clip or graphicsLayer element 11, a plain one 3).
+    val perLevel = one.weightPerLevel
 
     // A path is the root, the levels and the marker text at the end.
     fun weight(levels: Int) = 2 * TreeWeights.WIDGET_WEIGHT + levels * perLevel
     val atLimit = (TreeWeights.MAX_TREE_WEIGHT - 2 * TreeWeights.WIDGET_WEIGHT) / perLevel
     log(
-      "$kind: ${one.nodesPerLevel} nodes and ${one.elementsPerLevel} elements a level, weight $perLevel; the limit " +
+      "$kind: ${one.nodesPerLevel} nodes and ${one.elementsPerLevel} elements a level, weight $perLevel (with layers); the limit " +
         "${TreeWeights.MAX_TREE_WEIGHT} is $atLimit levels; drawn on the main thread: ${Looper.getMainLooper().thread.name}",
     )
 

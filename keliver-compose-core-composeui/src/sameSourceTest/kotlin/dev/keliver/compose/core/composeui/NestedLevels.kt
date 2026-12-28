@@ -42,6 +42,7 @@ import dev.keliver.compose.material3.Card
 import dev.keliver.compose.material3.Scaffold
 import dev.keliver.compose.material3.Surface
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.clip
 import dev.keliver.compose.ui.graphics.graphicsLayer
@@ -50,9 +51,13 @@ import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.ChildrenTag
 import dev.keliver.protocol.Create
+import dev.keliver.protocol.FrameCacheTags
 import dev.keliver.protocol.Id
+import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.ModifierChange
 import dev.keliver.protocol.PropertyChange
+import dev.keliver.protocol.host.ProtocolMismatchHandler
+import dev.keliver.protocol.host.TreeWeights
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
@@ -94,7 +99,14 @@ internal object NestedLevels {
    * What [draw] did: the refusal, if any, the guest's nodes and modifier elements per level, and whether the deepest copy's marker
    * drew (every level above it composed).
    */
-  class Drawn(val refused: Throwable?, val nodesPerLevel: Int, val elementsPerLevel: Int, val markerShown: Boolean)
+  class Drawn(
+    val refused: Throwable?,
+    val nodesPerLevel: Int,
+    val elementsPerLevel: Int,
+    val markerShown: Boolean,
+    /** What one level weighs on a path, as the host adapter weighs it: each node and element with its drawing layers (TreeWeights). */
+    val weightPerLevel: Int,
+  )
 
   /** [levels] nested copies of [kind]'s level, drawn under the root. [maxTreeWeight] is the adapter's limit. */
   fun draw(kind: String, levels: Int, maxTreeWeight: Int = 1_000_000_000): Drawn {
@@ -120,12 +132,31 @@ internal object NestedLevels {
         val refused = runCatching { host.applyRaw(batch) }.exceptionOrNull()
         waitForIdle()
         val shown = onAllNodesWithText(MARKER).fetchSemanticsNodes().isNotEmpty()
-        drawn = Drawn(refused, nodes, elements, shown)
+        drawn = Drawn(refused, nodes, elements, shown, weightPerLevel(captured))
       } finally {
         host.close()
       }
     }
     return drawn!!
+  }
+
+  private val protocol = KeliverComposeHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
+
+  /**
+   * One level's weight: every node of the guest's tree but the marker text, with its last modifier change's elements, weighed by the
+   * root's drawing-layer table. Exact where a level is one chain (box, clip, layers, clips, rotations: each node holds the next); for a
+   * kind with nodes beside the chain (a scaffold's bars) it is an upper bound, so the level count "at the limit" is never too high.
+   */
+  @OptIn(KeliverFrameMarksApi::class)
+  private fun weightPerLevel(captured: List<Change>): Int {
+    val marker = captured.filterIsInstance<PropertyChange>().first { MARKER in it.value.toString() }.id
+    val nodes = captured.filterIsInstance<Create>().filter { it.id != marker }
+    val modifiers = captured.filterIsInstance<ModifierChange>().filter { it.id != marker }.groupBy { it.id }.mapValues { it.value.last() }
+    return nodes.sumOf { node ->
+      TreeWeights.widgetWeight(protocol.widgetLayers(node.tag)) +
+        modifiers[node.id]?.elements.orEmpty().filterNot { FrameCacheTags.isReserved(it.tag.value) }
+          .sumOf { TreeWeights.elementWeight(protocol.modifierLayers(it.tag)) }
+    }
   }
 
   private fun nest(captured: List<Change>, levels: Int): Triple<List<Change>, Int, Int> {

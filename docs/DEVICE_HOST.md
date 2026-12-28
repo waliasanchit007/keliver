@@ -1084,7 +1084,7 @@ refusal ends the guest's session as the time and memory limits do
 
 | What | Limit |
 |---|---|
-| A path's weight: 14 per widget (the root too), 3 per modifier element of each widget on it | Half of the UI thread's stack in a release build: its bytes / 1,844, at most 1,134. Android's main thread and an iPhone app linked with an 8 MB main thread: 1,134, 81 widgets without modifiers. An iPhone's default main thread (1,032,192 bytes), a stack the host cannot read (the JVM, a UI thread that is not the main thread) and the editor's canvas in a browser: 559, 39 widgets |
+| A path's weight: 14 per widget (the root too), 3 per modifier element of each widget on it; 11 per drawing layer instead (a widget the larger of 14 and its layers × 11, an element its layers × 11), see below | Half of the UI thread's stack in a release build: its bytes / 1,844, at most 1,134. Android's main thread and an iPhone app linked with an 8 MB main thread: 1,134, 81 widgets without modifiers. An iPhone's default main thread (1,032,192 bytes), a stack the host cannot read (the JVM, a UI thread that is not the main thread) and the editor's canvas in a browser: 559, 39 widgets |
 | Widgets one session holds | 100,000 |
 | Children of one widget under one tag | 10,000 |
 | JSON nested in a value the host decodes further (remote objects and their commands, animation specs, recorded drawing, shapes, brushes, paths, styled text, icons, insets) | 100 levels (icons: 32) |
@@ -1159,18 +1159,61 @@ stack, and a lazy list's prefetch runs from the frame loop, so neither adds to
 the path above it; the guest counts a dialog's content on its path anyway. A
 debug build's frames are about three times larger (about 3.1 MB at 1,134, under
 half of 8 MB; see above for 559). Nested lazy lists and pagers end differently:
-33 levels did not overflow, but the frame took longer than a minute. Android's
-bytes per level have not been measured yet (`StackLevelsAndroidTest`, an
-instrumented test in keliver-compose-core-composeui, measures them on an
-emulator or a device).
+33 levels did not overflow, but the frame took longer than a minute.
+
+**Android's drawing thread.** Measured on arm64 emulators (Android 7 and 15)
+with `StackLevelsAndroidTest`, an instrumented test in
+keliver-compose-core-composeui: Android's main thread (8 MB) is never what
+ends first (a Box 2,286 levels deep, a Scaffold 377, every kind fits at 1,134
+units). Android draws a frame on a second thread, libhwui's RenderThread,
+whose stack is about 1 MB, and it recurses once per nested drawing layer (a
+RenderNode). On Android 15, 214 nested layers draw and 235 end the process
+(a stack overflow in the system's native code, the same in a release and a
+debug build). A clip, a `graphicsLayer` (a rotation), a Card and a Surface
+make one layer each; a vertical scroll and AnimatedVisibility make two a level
+(106 and 103 levels fit, 116 and 113 do not). So a drawing layer weighs 11
+units: a path may hold 103 layers (1,134 / 11), about half of what the thread
+draws. The other half is for the window's and the platform's layers above the
+root, and for a layer a member's count missed. iOS replays Compose's frame on
+a queue of 536,576 bytes and drew at least 804 nested layers.
+
+Each widget and modifier of Keliver's schemas declares the layers its host
+code nests around its content (`@DrawingLayers` in the schema, counted
+whenever a layer exists in some state, a clip while animating, for example),
+and the host weighs by them, the same on every platform:
+
+| Kind | Layers | Weight |
+|---|---|---|
+| A widget without layers, or with one (Box, Text, Icon, Image, IconButton, Slider, a dialog, a popup) | 0 or 1 | 14 |
+| Surface, Card, Button, Chip, ListItem, a text field, AnimatedVisibility, a FAB | 2 | 22 |
+| A lazy list or grid, a pager, a top app bar, AnimatedContent, a modal drawer sheet | 3 | 33 |
+| A carousel, an extended FAB, SnackbarHost, a docked search bar, a modal bottom sheet | 4 | 44 |
+| A scrollable tab row, DateRangePicker | 5 | 55 |
+| A dropdown menu | 6 | 66 |
+| DatePicker | 9 | 99 |
+| A modifier element without a layer (padding, size, background, border, clickable, offset(x, y), zIndex) | 0 | 3 |
+| clip, alpha, shadow, rotate, scale, graphicsLayer, offset {}, animateContentSize, animateItem, sharedElement, a carousel item's maskClip | 1 | 11 |
+| horizontalScroll, verticalScroll | 3 | 33 |
+
+An app's own schema that declares nothing keeps 14 and 3 (an app component is
+weighed the same). A widget of your own schema whose host code nests layers
+around its content (a clip, a `graphicsLayer`, a scroll, a Surface) says so
+with `@DrawingLayers(n)` next to its `@Widget`, and a modifier likewise next to
+its `@Modifier`. Declare it before the member's first release: a count is never
+raised later.
+
+Android 7.0 aborts in the system ("local reference table overflow", in
+RenderNode's removal callback) when more than 512 layers are removed at once.
+That is the platform's limit and ordinary Compose hits it too; no host change
+helps.
 
 The heaviest path of the repository's 812 sample and reference screens weighs
-104 (7 widgets). Three deeper screens of the shapes real apps have
-(`HonestWeightsTest`): navigation around a scaffold around a pager around a
-list of cards with nested rows and columns weighs 238, and with a dialog over
-it 255; 25 widgets nested in sections, each with two or three modifiers (67
-elements), weigh 551, which fits 559 with 8 units to spare. An app with such
-screens links its iPhone app with the 8 MB flag. Pointer input is not measured:
+166 (the DatePicker sample: 3 widgets, a DatePicker 99 of it). Three deeper screens of the
+shapes real apps have (`HonestWeightsTest`): navigation around a scaffold
+around a pager around a list of cards with nested rows and columns weighs 292,
+and with a dialog over it 309; 25 widgets nested in sections, each with two or
+three modifiers (67 elements), weigh 669: past 559, and 59% of 1,134. An app
+with such screens links its iPhone app with the 8 MB flag. Pointer input is not measured:
 the guest API has none. The 0.4 line's hosts have no such limit.
 
 Keliver never lowers these limits in a later version. If you set your own, do
