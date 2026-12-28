@@ -1590,8 +1590,10 @@ reveal's frame and the data's frame (gate B-8, section 7).
 ### I5. Privacy and security
 
 - **Where.** Android: `noBackupFilesDir` (app-private, excluded from Auto Backup and device
-  transfer). iOS: `Library/Caches` with `isExcludedFromBackup`, default file protection. Never
-  shared storage.
+  transfer). iOS: `Library/Caches` with `isExcludedFromBackup`, and the class
+  `NSFileProtectionCompleteUntilFirstUserAuthentication` (or `NSFileProtectionComplete` with
+  `FILE_PROTECTION_COMPLETE`), given by hosts scaffolded from these templates (DEVICE_HOST.md, "iOS: file
+  protection"). Never shared storage.
 - **Never transmitted.** A frame, or any part of it, is never sent off the device: not in
   telemetry (the `cachedFrame.*` records carry reasons, sizes and times, never content), not in
   crash reports (the frame's bytes are never attached; a decode failure reports its reason only),

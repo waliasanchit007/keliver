@@ -19,7 +19,8 @@
 # Android's X4 covers it.)
 echo "--- W2: the host framework embedded in an existing SwiftUI app"
 EMB="$WORK/embed-ios"; rm -rf "$EMB"; cp -R "$REPO/reference/embed/ios" "$EMB"
-( cd "$APP" && "$IOS_SCAFFOLD" --embed --into "$EMB" --bundle-server https://localhost:8443 ) > "$EV/w2-embed-scaffold.log" 2>&1 \
+# shellcheck disable=SC2086 # empty, or one word (ios.sh)
+( cd "$APP" && "$IOS_SCAFFOLD" --embed --into "$EMB" --bundle-server https://localhost:8443 ${TRUST_DEV_KEY:-} ) > "$EV/w2-embed-scaffold.log" 2>&1 \
   && ok "W2: keliver-new-ios-host.sh --embed ($WHICH) wrote keliver-host-ios/ into the existing app" \
   || { bad "W2: --embed failed"; cat "$EV/w2-embed-scaffold.log"; }
 # The app names its links' scheme (KeliverRoute.from's allowedSchemes); a host from tools 0.3.18 or earlier takes none.

@@ -242,3 +242,15 @@ Changes since:
   a transaction names the comment. Test: `LastGoodStoreTest.kt` (not in the Android library module). Rewritten with `--write-manifests`.
 - `android.sha256` and `android-embed.sha256` (third review of the same change). `LastGoodStore.kt`: a comment only, on a record without its URL; `LastGoodStoreTest.kt`:
   a test of it.
+- All four, deliberately (fourth security round). `BundleIndex.kt`: the index's sequence for a release is kept with its sha256, and a
+  manifest signed for another sequence is refused; `KeliverHost.kt` and `MainViewController.kt` pass it on. `KeliverHost.kt`: a second host in one
+  process is refused for another key too (they would share the guest's database), and a debug variant in an app that is not debuggable reads
+  the release minimum and keys (`KELIVER_RELEASE_*`, which `build.gradle` writes on both Android hosts). `OkHttpHostHttp.kt` and `IosHttp.kt`:
+  a path segment that begins with `..;` or `.;` is refused without a policy too. `MainViewController.kt`: the raised floor is written through.
+  `IosSqlHost.kt`: the guest's database and Zipline's cache get a file protection class. iOS `build.gradle`: the checks of `HostConfig.kt`
+  read no commented-out line; the iOS app has `PrivacyInfo.xcprivacy` and `EMBED.md` names its entries. Tests: `HostClaimTest.kt` (new, not in
+  the Android library module), `RequestPolicyTest.kt`, `IosSqlHostTest.kt`, `ProcessHostHttpTest.kt`, and `BundleIndexTest.kt` in `portal-relay`.
+  Rewritten with `--write-manifests`.
+- All four, deliberately (emulator run of the fourth security round). `BundleIndex.kt`: the rollback floor is checked before the index's
+  sequence, so an old release offered under a new sequence is refused as a rollback again. Test: `BundleIndexTest.kt` in `portal-relay`.
+  Rewritten with `--write-manifests`.

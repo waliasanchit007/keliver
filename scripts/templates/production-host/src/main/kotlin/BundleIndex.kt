@@ -7,7 +7,8 @@
  * The index is not signed and doesn't need to be for integrity: what runs is
  * decided by the manifest, which Zipline verifies against this host's key.
  * `manifestSha256` ties an entry to the exact manifest its publisher meant, and
- * is checked on the bytes Zipline loads (ManifestPinningHttpClient).
+ * is checked on the bytes Zipline loads (ManifestPinningHttpClient), with the entry's
+ * `sequence`: a manifest signed for another sequence than the entry names is refused.
  *
  * Rollback protection (W4): every manifest keliver-publish or the relay
  * publishes carries its sequence in its SIGNED metadata ("keliver.sequence").
@@ -828,7 +829,9 @@ internal fun manifestPathOk(path: String): Boolean =
 
 /**
  * Zipline's HTTP client, with the manifest at [manifestUrl] held to [sha256]
- * (when the index gave one) and to the rollback floor, read from [floor] at the
+ * (when the index gave one) and to the index's [indexSequence] with it (a manifest signed
+ * for another sequence is refused: else a server could name the running release at a new
+ * path with a higher sequence, and every check would take it for newer), and to the rollback floor, read from [floor] at the
  * moment the manifest arrives (a restart after a crash sees a floor raised since
  * the host started). Both checks run on the
  * very bytes Zipline then verifies and loads, so there is no second fetch to
@@ -863,10 +866,24 @@ internal class ManifestPinningHttpClient(
   /** This build's channel, lowest sequence and app; a manifest for another is refused ([audienceProblem]). */
   private val audience: BundleAudience = BundleAudience(),
   private val timeSource: TimeSource = TimeSource.Monotonic,
+  /** The sequence the index names for [manifestUrl], held with [sha256] (none without it). */
+  indexSequence: Long? = null,
   private val bridges: () -> Map<String, HostBridge> = { emptyMap() },
 ) : ZiplineHttpClient() {
   /** Manifest URL -> the sha256 the index holds it to (null: the floor only). Copied on write. */
   @Volatile private var pinned: Map<String, String?> = mapOf(manifestUrl to sha256)
+
+  /** Manifest URL -> the sha256 and the sequence the index last named for it ([indexNamed]). Copied on write. */
+  @Volatile private var named: Map<String, Pair<String, Long>> =
+    if (sha256 != null && indexSequence != null) mapOf(manifestUrl to (sha256 to indexSequence)) else emptyMap()
+
+  /**
+   * What an index entry named: [manifestUrl] at [sequence], held to [sha256]. Whenever that URL is held to
+   * that sha256 ([pin]), its manifest must be signed for that sequence too. Either null: nothing to hold.
+   */
+  fun indexNamed(manifestUrl: String, sha256: String?, sequence: Long?) {
+    if (sha256 != null && sequence != null) named = named + (manifestUrl to (sha256 to sequence))
+  }
 
   /** WS6: manifest URL -> this install's own copy of its manifest, served without the network. Copied on write. */
   @Volatile private var local: Map<String, KeptBundle> = emptyMap()
@@ -953,12 +970,14 @@ internal class ManifestPinningHttpClient(
   fun servedSha256(manifestUrl: String): String? = served[manifestUrl]?.sha256()?.hex()
 
   /**
-   * Hold [manifestUrl] to [sha256] and to the floor. A null [sha256] (no index
-   * hash: the last good bundle's URL) keeps a hash the URL is already held to.
+   * Hold [manifestUrl] to [sha256] and to the floor, and to the index's [sequence] for that sha256
+   * ([indexNamed]). A null [sha256] (no index hash: the last good bundle's URL) keeps a hash the URL is
+   * already held to.
    */
-  fun pin(manifestUrl: String, sha256: String?) {
+  fun pin(manifestUrl: String, sha256: String?, sequence: Long? = null) {
     limit = null
     loadBytes = MutableStateFlow(0L)
+    indexNamed(manifestUrl, sha256, sequence)
     pinned = pinned + (manifestUrl to (sha256 ?: pinned[manifestUrl]))
     local = local.filterKeys { it == manifestUrl } // WS6: the kept manifest serves only until another URL is pinned
     if (stored?.first == manifestUrl) stored = null
@@ -988,15 +1007,23 @@ internal class ManifestPinningHttpClient(
     if (url in pinned) {
       if (body.size > MAX_MANIFEST_BYTES) throw IOException(tooLarge(url, MAX_MANIFEST_BYTES))
       val sha256 = pinned[url]
-      if (sha256 != null && copy == null) {
+      val indexSequence = if (sha256 != null && copy == null) {
         val actual = body.sha256().hex()
         if (actual != sha256) throw IOException("manifest sha256 mismatch: $url is $actual, the index says $sha256")
+        named[url]?.takeIf { it.first == sha256 }?.second
+      } else {
+        null
       }
       val json = body.utf8()
       // Before anything parses it, here or in Zipline.
       jsonDepthProblem(json)?.let { throw IOException("the manifest $url is $it") }
       val sequence = manifestSequence(json)
+      // The floor first: an old release offered again under a new sequence is refused as the rollback it is.
       rollbackProblem(sequence, floor())?.let { throw IOException(it) }
+      // The index's entry is its hash and its sequence together. A manifest with no signed sequence is the floor's to refuse.
+      if (indexSequence != null && sequence != null && sequence != indexSequence) {
+        throw IOException("manifest sha256 mismatch: $url has signed sequence $sequence, and the index names $indexSequence for it")
+      }
       crash?.setAsideProblem(sequence)?.let { throw IOException(it) }
       audienceProblem(manifestMetadata(json), audience)?.let { throw IOException(it) }
       manifestBridgeProblem(manifestBridges(json), bridges())?.let { throw IOException(it) }

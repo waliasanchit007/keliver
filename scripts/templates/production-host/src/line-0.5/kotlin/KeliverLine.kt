@@ -46,7 +46,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.ImageLoader
+import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -218,6 +221,87 @@ internal fun lineImageLoader(shareAppImageLoader: Boolean, own: (besideAppLoader
   OWNS_COIL_SINGLETON -> own(false)
   shareAppImageLoader -> null
   else -> own(true)
+}
+
+/**
+ * The host's loader of the guest's images ([lineImageLoader]), which keeps the image origins [origins]
+ * (GuestImageOrigins.kt; null: any address) whether it is the process's only loader or one beside an
+ * app's. An `--embed` app that shares its own loader ([shareAppImageLoader]) gets no list: the guest's
+ * images then go through the app's loader, its interceptors and its cache, and the host says so once in
+ * [log]. The host's HostHttp keeps its request policy either way.
+ */
+internal fun lineGuestImageLoader(
+  context: PlatformContext,
+  shareAppImageLoader: Boolean,
+  origins: Set<String>?,
+  debug: Boolean,
+  log: (String) -> Unit,
+): ImageLoader? {
+  if (!OWNS_COIL_SINGLETON && shareAppImageLoader && origins != null) {
+    log(
+      "shareAppImageLoader is on: the guest's images go through the app's own image loader, so the guest image origins " +
+        "($IMAGE_ORIGINS_SETTING) do not hold for them; the request policy still holds for HostHttp",
+    )
+  }
+  return lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(context, beside, origins, debug, log) }
+}
+
+/**
+ * Keliver's guest image loader with [origins] as its `allowedImageOrigins`, which writes the host's
+ * line ([ImageOriginRefusals]) the first time an image is refused for its origin. [additional] is for tests.
+ */
+internal fun guestImageLoaderFor(
+  context: PlatformContext,
+  besideAppLoader: Boolean,
+  origins: Set<String>?,
+  debug: Boolean,
+  log: (String) -> Unit,
+  additional: ImageLoader.Builder.() -> Unit = {},
+): ImageLoader = dev.keliver.image.KeliverImage.guestImageLoader(context, besideAppLoader = besideAppLoader, allowedImageOrigins = origins) {
+  eventListener(
+    object : coil3.EventListener() {
+      override fun onError(request: ImageRequest, result: ErrorResult) {
+        if (isOutsideImageOrigins(result.throwable.message)) ImageOriginRefusals.line(request.data.toString(), debug)?.let(log)
+      }
+    },
+  )
+  additional()
+}
+
+/**
+ * The iOS host's guest image loader (Keliver.imageLoader): [make] runs when the first screen asks for [loader], so the loader reads
+ * the settings (requestPolicy, imageOrigins, shareAppImageLoader) as they are at that screen, whatever was called before it. A wipe
+ * ([clear]) never makes it. Before it exists, [clear] empties the disk cache through a loader from [makeForClearing], then shuts that
+ * loader down. Coil 3 gives every loader built this way the same disk cache of the process: Coil's singleton, or the library's one
+ * beside an app's loader. So no second cache opens on the directory, and shutdown() leaves that cache open. No memory cache holds a
+ * guest's image before the loader exists. (An Android host's loader reads a config fixed when the host is made: it has no such order.)
+ */
+internal class GuestImageLoaderSlot(private val make: () -> ImageLoader?, private val makeForClearing: () -> ImageLoader?) {
+  @kotlin.concurrent.Volatile
+  var made: Boolean = false
+    private set
+
+  val loader: ImageLoader? by lazy {
+    made = true
+    make()
+  }
+
+  /** Deletes the guests' images, memory and disk; an app's shared loader (a null one) is the app's to clear. */
+  fun clear() {
+    if (made) {
+      loader?.run {
+        memoryCache?.clear()
+        diskCache?.clear()
+      }
+    } else {
+      makeForClearing()?.run {
+        diskCache?.clear()
+        shutdown()
+      }
+      // The first screen may have made the loader meanwhile and read an old image before the disk was cleared.
+      if (made) loader?.memoryCache?.clear()
+    }
+  }
 }
 
 /** The protocol the host speaks to the guest's widgets: the generated root's, every group's. */

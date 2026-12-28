@@ -99,8 +99,8 @@ w8_publish v11 "$W8_NEXT/ed25519.priv" && grep -q "published v11 (sequence 11, c
   && ok "K5: keliver-publish wrote v11 (\"Bunker\"), signed by the next key only (no guard: v10 had it)" \
   || { bad "K5: publish v11 ($(w8_signatures 11))"; tail -20 "$EV/w8-publish-v11.log"; }
 launch prod "$EV/logcat-w8-both-v11.txt"
-grep -q "$HOST_TAG: codeLoadSuccess modules=[0-9]* sequence=11 source=network" "$EV/logcat-w8-both-v11.txt" \
-  && grep -q "$HOST_TAG: rollback floor raised: 10 -> 11" "$EV/logcat-w8-both-v11.txt" \
+loaded_new "$EV/logcat-w8-both-v11.txt" "https://$HOST_ADDR:8443/bundles/v11/manifest.zipline.json" 11 \
+  && floor_raised "$EV/logcat-w8-both-v11.txt" 10 11 \
   && ok "K5: the two-key host loaded v11, signed by the next key alone (floor 10 -> 11)" \
   || bad "K5: $(grep -E "$HOST_TAG|codeLoad" "$EV/logcat-w8-both-v11.txt" | head -4 | tr '\n' ' ')"
 drive title Bunker K5; fold "K5: v11 shows Bunker" $?

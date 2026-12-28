@@ -108,7 +108,8 @@ public object KeliverImage {
    *   before it asks it, and sends no `Authorization` or `Cookie` header on to another origin. Null (the default): any http(s) address, and
    *   redirects followed by the HTTP library, as before. **Images are outside a host's `RequestPolicy`**: a guest can put what it
    *   read into an image's address, and send it to any server without a tap. A host that sets a `RequestPolicy` should set this
-   *   list too (the policy's origins, with the image services the screens use). The limits and the disk cache are the same either
+   *   list too (the policy's origins, with the image services the screens use); the 0.5 host templates set it from their
+   *   `imageOrigins` setting, which by default follows the policy. The limits and the disk cache are the same either
    *   way; an image already in the disk cache is shown without a request. Images that need no network (`data:`, the app's assets)
    *   are not affected.
    * @param additional Extra configuration of the `ImageLoader.Builder`, after the above. Its `components` replace the ones here, the

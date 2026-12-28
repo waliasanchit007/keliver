@@ -173,6 +173,20 @@ framework must `api`-depend on and `export` both your interface module and `keli
 the one line in [Wire the module](#wire-the-module-one-line) writes that wiring (**not compiled**: no
 real module has been built through it yet, and no Swift class has used its export).
 
+## A bridge's arguments come from a guest
+
+Your host code runs with all of your app's rights; the arguments it gets come from a bundle. The bundle is signed, but treat what it
+passes as you would a request from outside: a bug in a screen, or a bundle signed by mistake, should not be able to do more through
+your bridge than a person could do through your app.
+
+- **Allow-list routes.** `openRoute(route)` opens only the routes you name, from a fixed list in your host code; refuse any other, and
+  never pass the text on to a deep-link or web-view loader as it came.
+- **Confirm what moves money natively.** A bridge that starts a payment, a transfer or a change of account details shows your own
+  native confirmation (the amount, the payee, a PIN or biometrics) and does what the person confirmed, not what the guest passed.
+- **Never return a token.** A guest gets the result of an action, not a session token, a password, a key or a whole profile: once in the
+  guest, a value can reach any screen and any request the guest makes. Have the host make the call that needs the token.
+- **Check sizes and formats.** Lengths, numbers and identifiers are checked on your side as for any input.
+
 ## Test it
 
 A fake is a class that implements the interface. No host, no runtime:

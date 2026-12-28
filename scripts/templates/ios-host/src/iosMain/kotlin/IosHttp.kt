@@ -270,7 +270,7 @@ public typealias KeliverRequestHeaders = (method: String, path: String, done: (M
  * The HostHttp capability: guests send a RELATIVE request, and it goes to YOUR
  * API base over real HTTP, and nowhere else. The rules match the Android
  * host's OkHttpHostHttp:
- * - `.` and `..` segments and backslashes are refused;
+ * - `.` and `..` segments (also with `;…` after them) and backslashes are refused;
  * - `Host` and hop-by-hop headers from the guest are dropped;
  * - redirects are not followed;
  * - with a [RequestPolicy], only its origin and its exact `(method, path)`
@@ -350,7 +350,8 @@ internal class NSURLSessionHostHttp(
 
   private suspend fun exchange(request: HttpRequest, prefetchable: Boolean): HttpResponse {
     val segments = request.path.split('/').filter { it.isNotEmpty() }
-    require(segments.none { it == "." || it == ".." || '\\' in it }) {
+    // "..;x" and ".;x" too: a server that drops what follows a ';' reads them as ".." and ".".
+    require(segments.none { it == "." || it == ".." || it.startsWith(".;") || it.startsWith("..;") || '\\' in it }) {
       "HostHttp: '${request.path}' is not a plain relative path under the API base"
     }
     val method = request.method.uppercase()

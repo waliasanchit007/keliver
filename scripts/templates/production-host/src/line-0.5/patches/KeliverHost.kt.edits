@@ -9,7 +9,37 @@ The blocks that name storage and HostHttp are the 0.5 line's services: storage b
 @file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.treehouse.KeliverFrameFoldApi::class)
 @@@END
 
-The guest's images: a loader of the host's own with Keliver's limits, or the app's (KeliverLine.kt, lineImageLoader).
+The guest's images: a loader of the host's own with Keliver's limits and the image origins (GuestImageOrigins.kt), or the app's
+(KeliverLine.kt, lineImageLoader). The image origins are set beside the request policy: KeliverConfig.imageOrigins.
+
+@@@FIND
+  val requestPolicy: RequestPolicy? = null,
+@@@WITH
+  val requestPolicy: RequestPolicy? = null,
+  /**
+   * Where guests' images may come from (GuestImageOrigins.kt). Null follows [requestPolicy]: with a
+   * policy, only its origin and the bundle server's; without one, any https address, as before.
+   * [ImageOrigins.Also] names more origins, [ImageOrigins.AnyHttps] allows any address with a policy
+   * too. Without a list a guest can put what it read into an image's address and send it to any
+   * server. It does not hold with [shareAppImageLoader]: your app's loader serves the images then.
+   */
+  val imageOrigins: ImageOrigins? = null,
+@@@END
+
+@@@FIND
+      requestPolicy: RequestPolicy? = null,
+@@@WITH
+      requestPolicy: RequestPolicy? = null,
+      /** Where guests' images may come from (KeliverConfig.imageOrigins); null follows [requestPolicy]. */
+      imageOrigins: ImageOrigins? = null,
+@@@END
+
+@@@FIND
+      requestPolicy = requestPolicy,
+@@@WITH
+      requestPolicy = requestPolicy,
+      imageOrigins = imageOrigins,
+@@@END
 
 @@@FIND
   val minSequence: Long = 0,
@@ -18,17 +48,19 @@ The guest's images: a loader of the host's own with Keliver's limits, or the app
   /**
    * An `--embed` host only: true loads the guests' images through your app's own Coil loader (its
    * `SingletonImageLoader`), with its cache, interceptors and cookies. Keliver's limits on an image's
-   * download and size do not hold there, and an interceptor that adds login headers must look at the
-   * request's host first: the addresses come from the guest's data. False, the default: a loader of
-   * the host's own, which sends nothing of your app's. A standalone host has only its own.
+   * download and size, and the image origins ([imageOrigins]), do not hold there: a guest can then
+   * load an image from any address your loader reaches. An interceptor that adds login headers must
+   * look at the request's host first: the addresses come from the guest's data. What still holds: the
+   * request policy on HostHttp, and everything else the host checks. False, the default: a loader of
+   * the host's own, which sends nothing of your app's and keeps the list. A standalone host has only its own.
    */
   val shareAppImageLoader: Boolean = false,
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       /** Guests' images through your app's Coil loader (KeliverConfig.shareAppImageLoader). */
       shareAppImageLoader: Boolean = false,
 @@@END
@@ -44,7 +76,11 @@ The guest's images: a loader of the host's own with Keliver's limits, or the app
   internal val imageLoader: ImageLoader by lazy { ImageLoader.Builder(this.context).build() }
 @@@WITH
   internal val imageLoader: ImageLoader? by lazy {
-    lineImageLoader(config.shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(this.context, besideAppLoader = beside) }
+    val origins = guestImageOriginList(config.imageOrigins, config.requestPolicy?.origin?.toString(), config.bundleServer) {
+      Log.w(TAG, "$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
+    }
+    // The refused host is named only where showsDeveloperText holds: a debug build of a debuggable app.
+    lineGuestImageLoader(this.context, config.shareAppImageLoader, origins, showsDeveloperText) { Log.w(TAG, it) }
   }
 @@@END
 
@@ -164,9 +200,9 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       guestTurnLimitMillis: Long = 10_000,
       guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
       guestLogInRelease: Boolean = false,
@@ -295,6 +331,7 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
       )
       val latest = lookUp()
+      latest?.let { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
       // What the lookup named and why it may run here (index sequence, channel, host version), as
       // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
@@ -483,7 +520,10 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
           waitingUpdate = null
         }
       }
-      showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) { lookUp() }
+      // What the lookup names is held to its sequence with its sha256, however it then loads.
+      showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) {
+        lookUp()?.also { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
+      }
       return
     }
 @@@END
@@ -564,9 +604,9 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       bundleHttp: KeliverBundleHttp? = null,
       hideContent: Boolean = false,
 @@@END
@@ -1250,4 +1290,45 @@ loadInNewApp = loadInNewApp, fence = fence,
         // It began to load before a wipe, and shows after it: what it read may be the old session's, so it starts again.
         if (seat.stale) scope.launch { wiping.withLock { if (session?.seat?.stale == true) endGuest()?.invoke() } }
       },
+@@@END
+
+The development key outside a debuggable app: an app build type that is not debuggable and falls back to this module's debug variant
+(matchingFallbacks) has no checkKeliver<Variant> task, and reads the release values at run time (buildValue). When those trust the
+development store's key (keliver-development-key.pub, as BuildConfig.KELIVER_REFUSED_DEVELOPMENT_KEYS; empty with
+keliver.releaseTrustsDevelopmentKey=true), the host loads nothing, as a release build that trusts it fails to build.
+
+@@@FIND
+    val trust = decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex)
+@@@WITH
+    val trust = developmentKeyRefusal(
+      keys = listOf(config.publicKeyHex, config.nextPublicKeyHex),
+      refusedKeys = BuildConfig.KELIVER_REFUSED_DEVELOPMENT_KEYS,
+      debugVariantOutsideDebuggableApp = debugVariantOutsideDebuggableApp(
+        BuildConfig.DEBUG,
+        (this.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+      ),
+    ) ?: decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex)
+@@@END
+
+@@@FIND
+internal fun debugVariantOutsideDebuggableApp(debugVariant: Boolean, debuggableApp: Boolean): Boolean = debugVariant && !debuggableApp
+@@@WITH
+internal fun debugVariantOutsideDebuggableApp(debugVariant: Boolean, debuggableApp: Boolean): Boolean = debugVariant && !debuggableApp
+
+/**
+ * Refused when this module's debug variant runs in an app that is not debuggable ([debugVariantOutsideDebuggableApp]) and one of
+ * [keys] is in [refusedKeys] (the development store's keys, comma-separated, as the build recorded them; empty when
+ * keliver.releaseTrustsDevelopmentKey=true). Such an app build type has no checkKeliver<Variant> task: this is its check. Null otherwise.
+ */
+internal fun developmentKeyRefusal(keys: List<String?>, refusedKeys: String, debugVariantOutsideDebuggableApp: Boolean): ProductionTrust.Refused? {
+  if (!debugVariantOutsideDebuggableApp) return null
+  val refused = refusedKeys.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+  val key = keys.mapNotNull { it?.trim()?.lowercase() }.firstOrNull { it in refused } ?: return null
+  return ProductionTrust.Refused(
+    "This app build type is not debuggable but uses this module's debug variant, and it trusts the development store's key " +
+      "(${key.take(8)}...), which signs whatever the development portal publishes. Give the host a production key of its own " +
+      "(keliver-new-production-host.sh --production-key), or write keliver.releaseTrustsDevelopmentKey=true for a build that is " +
+      "never released. Nothing was loaded.",
+  )
+}
 @@@END
