@@ -172,7 +172,7 @@ The request policy also gives the guests' images their default list, read when t
       if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
 @@@WITH
       if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
-      if (imageLoaderMade && imageOrigins !is ImageOrigins.AnyHttps && value != field) {
+      if (imageLoaderMade && imageLoader != null && imageOrigins !is ImageOrigins.AnyHttps && value != field) {
         log("requestPolicy set after the first screen was shown: the guests' image origins ($IMAGE_ORIGINS_SETTING) follow the policy that was set then, until the next process start")
       }
 @@@END

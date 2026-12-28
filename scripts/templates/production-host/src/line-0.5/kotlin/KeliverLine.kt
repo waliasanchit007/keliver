@@ -298,6 +298,8 @@ internal class GuestImageLoaderSlot(private val make: () -> ImageLoader?, privat
         diskCache?.clear()
         shutdown()
       }
+      // The first screen may have made the loader meanwhile and read an old image before the disk was cleared.
+      if (made) loader?.memoryCache?.clear()
     }
   }
 }
