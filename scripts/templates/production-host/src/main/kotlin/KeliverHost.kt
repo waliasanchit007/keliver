@@ -216,16 +216,21 @@ private fun SharedPreferences.floor(cacheNames: List<String>): Long = floorAcros
 private fun SharedPreferences.raiseFloor(cacheNames: List<String>, sequence: Long) {
   if (sequence == Long.MAX_VALUE) return
   val lower = cacheNames.filter { floor(it) < sequence }
-  if (lower.isEmpty() && floorWritten) return
+  if (lower.isEmpty()) return writeFloorAgain()
   floorWritten = edit().apply { lower.forEach { putLong(floorKey(it), sequence) } }.commit()
   if (!floorWritten) Log.w(TAG, "the rollback floor could not be written; it is written again at the next chance")
 }
 /** False while a raised floor is in memory only (a full disk, say): this process keeps to it, and writes it again ([raiseFloor], [writeFloorAgain]). */
 @Volatile private var floorWritten = true
-/** When a screen shows or hides. A commit() with nothing new still writes what an earlier one could not. */
+/** When a screen shows or hides. */
 private fun SharedPreferences.writeFloorAgain() {
-  if (!floorWritten) floorWritten = edit().commit()
+  if (!floorWritten) floorWritten = edit().putLong(WRITTEN_AT, System.nanoTime()).commit()
 }
+/**
+ * A new value in each commit() whose other values may be in memory already (an earlier one could not write them, or apply() has not
+ * yet): whether a commit() that changes nothing writes is up to the Android version. Nothing reads it.
+ */
+private const val WRITTEN_AT = "writtenAt"
 /** Start policy (StartPolicy.kt): the index's override for this host's channel, kept from the last index read, per key. */
 private fun startOverrideKey(cacheName: String) = "startPolicyOverride-$cacheName"
 /** Start policy: the sequence the last recorded lookup named, and the channel it was for, per key. */
@@ -233,23 +238,18 @@ private fun newestSeenKey(cacheName: String) = "newestSeenSequence-$cacheName"
 private fun checkedChannelKey(cacheName: String) = "checkedChannel-$cacheName"
 /** Start policy: the starts in a row that ran a stored release and ended before their lookup did ([UnfinishedStarts]), per key. */
 private fun startUnfinishedKey(cacheName: String) = "startUnfinished-$cacheName"
-private fun SharedPreferences.unfinishedStarts(cacheName: String) = UnfinishedStarts.decode(stringOrNull(startUnfinishedKey(cacheName)))
-/** In memory now, on the disk (after whatever was applied before it) when the job ends: no start waits for it but the first guest code ([awaitStartWrite]). */
-private fun SharedPreferences.writeUnfinishedStarts(cacheName: String, starts: UnfinishedStarts?, scope: CoroutineScope): Job {
-  edit().putString(startUnfinishedKey(cacheName), starts?.encode()).apply()
-  return scope.launch(Dispatchers.IO) {
-    if (!edit().commit()) Log.w(TAG, "start policy: whether this start finished could not be written")
+private class PrefsStartStore(private val prefs: SharedPreferences, private val cacheName: String) : StartStore {
+  override fun read(): String? = prefs.stringOrNull(startUnfinishedKey(cacheName))
+  override fun set(record: String?) = prefs.edit().putString(startUnfinishedKey(cacheName), record).apply()
+  // With whatever was applied before it.
+  override fun flush() {
+    if (!prefs.edit().putLong(WRITTEN_AT, System.nanoTime()).commit()) Log.w(TAG, "start policy: whether this start finished could not be written")
   }
 }
-/** The lookup has ended: no start in a row is unfinished. Nothing waits for the write; if the process ends first, this start counts as unfinished. */
-private fun SharedPreferences.startFinished(cacheName: String, scope: CoroutineScope) {
-  if (contains(startUnfinishedKey(cacheName))) writeUnfinishedStarts(cacheName, null, scope)
-}
-/** The write that counts this start as unfinished, until its lookup ends. */
-@Volatile private var startWrite: Job? = null
-/** On Zipline's thread, before a load's first guest code, which may end the process: practically always the write is long done. */
+/** This process's start, for a load's first guest code ([StartRecord.awaitWritten]). */
+@Volatile private var startRecord: StartRecord? = null
 private fun awaitStartWrite() {
-  startWrite?.takeUnless { it.isCompleted }?.let { runBlocking { it.join() } }
+  startRecord?.awaitWritten()
 }
 /** A stored value of the wrong type (only tampering writes one) reads as none. */
 private fun SharedPreferences.stringOrNull(key: String): String? = runCatching { getString(key, null) }.getOrNull()
@@ -428,7 +428,7 @@ private class PrefsCrashStore(private val prefs: SharedPreferences) : CrashStore
   override fun read(key: String): String? = runCatching { prefs.getString(key, null) }.getOrNull()
 
   override fun write(values: Map<String, String?>): Boolean =
-    prefs.edit().apply { values.forEach { (k, v) -> if (v == null) remove(k) else putString(k, v) } }.commit()
+    prefs.edit().putLong(WRITTEN_AT, System.nanoTime()).apply { values.forEach { (k, v) -> if (v == null) remove(k) else putString(k, v) } }.commit()
 
   override fun <T> locked(block: () -> T): T = synchronized(this) { block() }
 }
@@ -1075,7 +1075,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val crash = CrashGuard(PrefsCrashStore(prefs), cacheName, config.crashThreshold, android.os.Process.myPid(), System::currentTimeMillis) { Log.w(TAG, it) }
     this.crash = crash
     crash.screens(screensShown > 0) // main thread: a screen may already be waiting for code
-    val startStep = crash.atStart(::lastExitCrashed)
+    val startStep = crash.atStart { pid, markedAt -> lastExit(pid, markedAt)?.crashed }
     crashLog(startStep)
     // Short timeouts: offline, this decides how long the app waits before it
     // starts from the cache. Each lookup gives its calls only what is left of
@@ -1091,15 +1091,26 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here.
     // Known before the lookup: a kept rollback bundle is something to start from, so that start does not wait.
     val back = keptForEngine(crash.rollbackTo(floor()), hostEngine, audience) { Log.w(TAG, it) }
+    val starts = StartRecord(PrefsStartStore(prefs, cacheName)) { block ->
+      val job = scope.launch(Dispatchers.IO) { block() }
+      val wait = { if (!job.isCompleted) runBlocking { job.join() } }
+      wait
+    }
+    startRecord = starts
     val lookUp = suspend {
-      // Nothing cached and nothing kept: a lookup that stalls is "No bundle", so it asks again within its budget.
-      withContext(Dispatchers.IO) { lookupBundle(lookupClient, server, capabilities, facts, onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null) }
-        .also { recordSeen(prefs, cacheName, it) }
+      withContext(Dispatchers.IO) {
+        // Nothing cached and nothing kept: a lookup that stalls is "No bundle", so it asks again within its budget.
+        val latest = lookupBundle(lookupClient, server, capabilities, facts, onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null)
+        // Here, not on the main thread: a stored release that shows by now and froze that thread would keep the answer from every start.
+        recordSeen(prefs, cacheName, latest)
+        starts.lookupAnswered(named = latest != null, latest?.sequence, floor())
+        latest
+      }
     }
     // Start policy (StartPolicy.kt): decided before the lookup, from what earlier lookups left.
     val policy = effectiveStartPolicy(config.startPolicy, prefs.stringOrNull(startOverrideKey(cacheName)), config.startPolicyOverrideAllowed)
     val rollbackWhy = crashRollbackReason(crash, startStep, floor())
-    val earlier = prefs.unfinishedStarts(cacheName).atStart(::lastExitCrashed)
+    val earlier = starts.earlier { pid, markedAt -> lastExit(pid, markedAt)?.endedTheStart }
     val unfinished = earlier.askFirst
     val choice = chooseStart(
       StartFacts(
@@ -1113,7 +1124,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     if (lastGood != null && choice.mode != KeliverStartPolicy.NETWORK_FIRST) {
       Log.d(TAG, "starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
       // Beside the load, which begins at once: only its first guest code waits for the write (awaitStartWrite).
-      startWrite = prefs.writeUnfinishedStarts(cacheName, earlier.oneMore(android.os.Process.myPid(), System.currentTimeMillis()), scope)
+      starts.begins(earlier, android.os.Process.myPid(), System.currentTimeMillis())
       // As the "lookup failed" start below: the cached bundle, held to the key, the floor and set-aside
       // sequences; and, when Zipline's cache misses or refuses it and Zipline fetches its manifest from
       // the network, to the sha256 recorded when it last loaded (null: not recorded, the floor only).
@@ -1152,7 +1163,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, loadInNewApp = loadInNewApp)
         // In the background: what it finds applies from the next start (or as an update, on resume or live).
         val latest = lookUp()
-        prefs.startFinished(cacheName, scope)
+        starts.over()
         val newer = latest?.sequence?.takeIf { it > floor() }
         Log.i(TAG, "start policy: cache-first: the background lookup " + if (newer != null) "found sequence $newer; it loads at the next start" else "found nothing newer")
         return
@@ -1163,7 +1174,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
       )
       val latest = lookUp()
-      prefs.startFinished(cacheName, scope)
+      starts.over()
       latest?.let { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
       // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -1190,7 +1201,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       return
     }
     val latest = lookUp()
-    prefs.startFinished(cacheName, scope)
+    starts.over()
     when {
       latest != null -> {
         Log.d(TAG, "loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
@@ -1238,34 +1249,21 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   }
 
   /**
-   * WS6: whether the process [pid], which set the "not yet healthy" marker (or was counted as an
-   * unfinished start, [UnfinishedStarts]) at [markedAt] (epoch ms), ended in a crash, from the system's record of exactly that process (Android 11+,
-   * ApplicationExitInfo, matched by pid and, unless the clock was set back, not older than the
-   * marker: [exitOfTheMarked]): a Java or native crash,
-   * an ANR or a failed start count, and so does a low-memory kill while it was in the foreground
-   * (the marker is only set while a screen shows, and a foreground app is the last the system
-   * kills for memory, so that is most likely the bundle's own memory; iOS counts its jetsam kills
-   * too). A force-stop, a user's swipe or a low-memory kill in the background do not. Null when
+   * WS6: how the process [pid], which set the "not yet healthy" marker (or was counted as an
+   * unfinished start, [UnfinishedStarts]) at [markedAt] (epoch ms), ended ([processExit]), from the
+   * system's record of exactly that process (Android 11+, ApplicationExitInfo, matched by pid and,
+   * unless the clock was set back, not older than the marker: [exitOfTheMarked]). Null when
    * the system cannot say (before Android 11, a marker without a pid, or no record of that
    * process, as after a reboot): the marker alone counts then.
    */
-  private fun lastExitCrashed(pid: Int, markedAt: Long): Boolean? {
+  private fun lastExit(pid: Int, markedAt: Long): ProcessExit? {
     if (Build.VERSION.SDK_INT < 30 || pid <= 0) return null
     return runCatching {
       val am = context.getSystemService(android.app.ActivityManager::class.java) ?: return null
       val me = android.app.Application.getProcessName()
       val exits = am.getHistoricalProcessExitReasons(context.packageName, pid, 4).filter { it.pid == pid && it.processName == me }
       val exit = exitOfTheMarked(exits, markedAt) { it.timestamp } ?: return null
-      when (exit.reason) {
-        android.app.ApplicationExitInfo.REASON_CRASH,
-        android.app.ApplicationExitInfo.REASON_CRASH_NATIVE,
-        android.app.ApplicationExitInfo.REASON_ANR,
-        android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
-        -> true
-        android.app.ApplicationExitInfo.REASON_LOW_MEMORY ->
-          exit.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-        else -> false
-      }
+      processExit(exit.reason, foreground = exit.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND)
     }.getOrNull()
   }
 
@@ -1897,8 +1895,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val facts = HostFacts(s.lookup.prefs.installId(), config.hostVersion ?: appVersionCode(), s.lookup.floor(), servedBridges, setAside = crash?.setAside() ?: 0, engine = hostEngine)
     val latest = withContext(Dispatchers.IO) {
       lookupBundle(s.lookup.client, s.lookup.server, s.lookup.capabilities, facts, onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })
+        .also { recordSeen(s.lookup.prefs, s.lookup.cacheName, it) } // off the main thread, as a start's
     }
-    recordSeen(s.lookup.prefs, s.lookup.cacheName, latest)
     // Whatever then loads it (here, in a new app, or as a reload) is held to this sequence with the sha256.
     latest?.let { s.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     pending?.let { return@withContext KeliverUpdateCheck.Available(it.sequence, applying = true) }
@@ -1955,8 +1953,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val facts = HostFacts(s.lookup.prefs.installId(), config.hostVersion ?: appVersionCode(), s.lookup.floor(), servedBridges, setAside = crash?.setAside() ?: 0, engine = hostEngine)
     val latest = withContext(Dispatchers.IO) {
       lookupBundle(s.lookup.client, s.lookup.server, s.lookup.capabilities, facts, onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })
+        .also { recordSeen(s.lookup.prefs, s.lookup.cacheName, it) } // off the main thread, as a start's
     }
-    recordSeen(s.lookup.prefs, s.lookup.cacheName, latest)
     // Another check may have started it while this one looked up.
     if (session !== s || !s.notLoaded) return KeliverUpdateCheck.Failed("the bundle is already loading again")
     if (latest == null) {

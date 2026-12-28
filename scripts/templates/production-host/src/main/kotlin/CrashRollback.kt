@@ -138,6 +138,33 @@ internal enum class CrashKind(val text: String) {
 }
 
 /**
+ * How a process ended, as each record that asks reads it. [crashed]: whether crash rollback counts it ([CrashGuard.atStart]).
+ * [endedTheStart]: whether it leaves an unfinished start counted ([UnfinishedStarts.atStart]); null, where the system does not
+ * clearly say that the user or the system stopped the process, does too. The two differ only there: a start counted too many costs
+ * one wait for the server, a crash counted too many gives a release up.
+ */
+internal enum class ProcessExit(val crashed: Boolean, val endedTheStart: Boolean?) {
+  CRASHED(crashed = true, endedTheStart = true),
+  STOPPED(crashed = false, endedTheStart = false),
+  UNCLEAR(crashed = false, endedTheStart = null),
+}
+
+/**
+ * [reason], one of Android's ApplicationExitInfo.REASON_* (as numbers: this file is the iOS host's too), of a process that was in the
+ * [foreground] or not. A low-memory kill in the foreground is a crash: the marker is only set while a screen shows, and a foreground
+ * app is the last the system kills for memory, so that is most likely the bundle's own (iOS counts its jetsam kills too).
+ */
+internal fun processExit(reason: Int, foreground: Boolean): ProcessExit = when (reason) {
+  4, 5, 6, 7 -> ProcessExit.CRASHED // CRASH, CRASH_NATIVE, ANR, INITIALIZATION_FAILURE
+  3 -> if (foreground) ProcessExit.CRASHED else ProcessExit.STOPPED // LOW_MEMORY
+  // PERMISSION_CHANGE, USER_REQUESTED (a force-stop, a swipe), USER_STOPPED, FREEZER, PACKAGE_STATE_CHANGE, PACKAGE_UPDATED
+  8, 10, 11, 14, 15, 16 -> ProcessExit.STOPPED
+  // UNKNOWN 0, EXIT_SELF 1, SIGNALED 2 (a kill for memory too, on a device that cannot say so), EXCESSIVE_RESOURCE_USAGE 9,
+  // DEPENDENCY_DIED 12, OTHER 13, and what a later Android adds
+  else -> ProcessExit.UNCLEAR
+}
+
+/**
  * The install's crash state for one key. [trial]: the sequence on trial (0: none), with its
  * [failures]; [running]: the "started, not yet healthy" marker, with the [pid] of the process that
  * set it and when ([markedAt], epoch ms; both 0 where the host gives none), so the system's exit

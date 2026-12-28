@@ -192,7 +192,8 @@ The request policy also gives the guests' images their default list, read when t
       }
       lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }
         // Null is the app's own loader, whose files are the app's.
-        .also { loader -> appScope.launch(Dispatchers.Default) { loader?.diskCache?.directory?.let { protectGuestImages("$it") } } }
+        // Coil makes the cache when it is first asked for: what fails there fails the images, not the app.
+        .also { loader -> appScope.launch(Dispatchers.Default) { runCatching { loader?.diskCache?.directory?.let { protectGuestImages("$it") } } } }
     },
     makeForClearing = {
       lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(PlatformContext.INSTANCE, beside, null, debugBinary, {}) }
@@ -264,7 +265,7 @@ onLoaded, onSequence, bridgeBinds, fence, reportMismatch, guestPrints,
 @@@FIND
       zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
 @@@WITH
-      Keliver.guestSql.ready() // a database that cannot be opened fails the load
+      Keliver.guestSql.ready() // a database that cannot be opened fails the guest's statements, not the load
       val guestSql = EraSqlDriver(sql, era)
       zipline.bind<HostSqlDriver>("HostSqlDriver", guestSql)
       zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, SqlHostStorage(guestSql))
@@ -421,8 +422,8 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     // it or fails (with no fall-back, as network-first's start from the cache has none).
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
-    val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
-    startFinished(cacheName(trust))
+    val latest = lookupBundle(server, capabilities, facts, cacheName(trust), starts)
+    starts.over()
     latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -608,10 +609,10 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     }
     // The index's sequence for the release it names, held with its sha256: a manifest signed for another is refused.
     showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {
-      lookupBundle(server, capabilities, facts, cacheName(trust))?.also { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
+      lookupBundle(server, capabilities, facts, cacheName(trust), starts)?.also { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     }
     // Only now: a stored release that ends the process while the one the lookup named still loads would keep it out as well.
-    startFinished(cacheName(trust))
+    starts.over()
     return HostState.Going
   }
 @@@END
@@ -1093,8 +1094,10 @@ import kotlinx.coroutines.sync.withLock
       delete = { deleteGuestDatabase() },
       databaseGone = NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_DATABASE_GONE"),
       deleteRest = { clearImages() && framesWiped },
+      log = { log(it) },
       record = { restGone ->
         NSUserDefaults.standardUserDefaults.run {
+          // Two writes, and the app may end between them. The second mark alone means nothing; the first alone deletes the database.
           if (restGone) removeObjectForKey("keliver.$GUEST_WIPE_UNFINISHED")
           if (restGone) removeObjectForKey("keliver.$GUEST_WIPE_DATABASE_GONE") else setBool(true, forKey = "keliver.$GUEST_WIPE_DATABASE_GONE")
           synchronize()
@@ -1131,8 +1134,9 @@ import kotlinx.coroutines.sync.withLock
    * What your app keeps is yours to clear: its tokens, its cookies and HTTP cache, what your bridges store, and with
    * [shareAppImageLoader] your Coil loader's cache. Tell [session] who is signed in now as well.
    *
-   * True when it is all gone; false when a file could not be deleted (the log says so): call it again. A database that is still there
-   * is given to no guest: each load and start deletes it first, or fails. From any thread, at any time, twice in a row too; it goes on
+   * True when it is all gone; false when a file could not be deleted, or the wipe not recorded (the log says so): call it again. No
+   * guest gets the old database: until it is deleted, and that recorded, the new guest loads and shows, but each of its database and
+   * storage calls is refused, after it has tried that again. From any thread, at any time, twice in a row too; it goes on
    * when the caller is cancelled. Swift: `let gone = try await Keliver.shared.wipeGuestData()`. docs/DEVICE_HOST.md, "Sign-out: wiping the guest's data".
    */
   public suspend fun wipeGuestData(): Boolean = appScope.async { wiping.withLock { wipe() } }.await()
@@ -1141,8 +1145,9 @@ import kotlinx.coroutines.sync.withLock
     // Before anything is deleted, so that a process that ends here goes on with it at its next start, and shows nothing saved before.
     val marked = NSUserDefaults.standardUserDefaults.run {
       setInteger(integerForKey("keliver.$GUEST_WIPES") + 1, forKey = "keliver.$GUEST_WIPES")
-      setBool(true, forKey = "keliver.$GUEST_WIPE_UNFINISHED")
+      // Before the next one: left from an earlier wipe beside it, this mark would keep the old database for the next guest.
       removeObjectForKey("keliver.$GUEST_WIPE_DATABASE_GONE")
+      setBool(true, forKey = "keliver.$GUEST_WIPE_UNFINISHED")
       synchronize()
     }
     if (!marked) log("wipeGuestData(): the wipe could not be recorded; it goes on")

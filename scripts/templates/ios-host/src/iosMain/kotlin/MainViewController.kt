@@ -220,24 +220,21 @@ private fun newestSeenKey(cacheName: String) = "keliver.newestSeenSequence-$cach
 private fun checkedChannelKey(cacheName: String) = "keliver.checkedChannel-$cacheName"
 /** Start policy: the starts in a row that ran a stored release and ended before their lookup did ([UnfinishedStarts]), per key. */
 private fun startUnfinishedKey(cacheName: String) = "keliver.startUnfinished-$cacheName"
-private fun unfinishedStarts(cacheName: String) = UnfinishedStarts.decode(NSUserDefaults.standardUserDefaults.stringForKey(startUnfinishedKey(cacheName)))
-/** In memory now, written through (with whatever was set before it) when the job ends: no start waits for it but the first guest code ([awaitStartWrite]). */
-private fun writeUnfinishedStarts(cacheName: String, starts: UnfinishedStarts?): Job {
-  val defaults = NSUserDefaults.standardUserDefaults
-  if (starts == null) defaults.removeObjectForKey(startUnfinishedKey(cacheName)) else defaults.setObject(starts.encode(), forKey = startUnfinishedKey(cacheName))
-  return appScope.launch(Dispatchers.Default) {
+private class DefaultsStartStore(private val cacheName: String) : StartStore {
+  private val defaults = NSUserDefaults.standardUserDefaults
+  override fun read(): String? = defaults.stringForKey(startUnfinishedKey(cacheName))
+  override fun set(record: String?) {
+    if (record == null) defaults.removeObjectForKey(startUnfinishedKey(cacheName)) else defaults.setObject(record, forKey = startUnfinishedKey(cacheName))
+  }
+  // With whatever was set before it.
+  override fun flush() {
     if (!defaults.synchronize()) log("start policy: whether this start finished could not be written")
   }
 }
-/** The lookup has ended: no start in a row is unfinished. Nothing waits for the write; if the process ends first, this start counts as unfinished. */
-private fun startFinished(cacheName: String) {
-  if (NSUserDefaults.standardUserDefaults.objectForKey(startUnfinishedKey(cacheName)) != null) writeUnfinishedStarts(cacheName, null)
-}
-/** The write that counts this start as unfinished, until its lookup ends. */
-@Volatile private var startWrite: Job? = null
-/** On Zipline's thread, before a load's first guest code, which may end the process: practically always the write is long done. */
+/** This process's start, for a load's first guest code ([StartRecord.awaitWritten]). */
+@Volatile private var startRecord: StartRecord? = null
 private fun awaitStartWrite() {
-  startWrite?.takeUnless { it.isCompleted }?.let { runBlocking { it.join() } }
+  startRecord?.awaitWritten()
 }
 
 /**
@@ -1709,7 +1706,13 @@ private suspend fun startHost(): HostState {
   )
   val (checkedChannel, newestSeen) = recordedLookup(cacheName(trust))
   val rollbackWhy = crashRollbackReason(crash, startStep, floor())
-  val earlier = unfinishedStarts(cacheName(trust)) // iOS does not say how the last process ended
+  val starts = StartRecord(DefaultsStartStore(cacheName(trust))) { block ->
+    val job = appScope.launch(Dispatchers.Default) { block() }
+    val wait = { if (!job.isCompleted) runBlocking { job.join() } }
+    wait
+  }
+  startRecord = starts
+  val earlier = starts.earlier() // iOS does not say how the last process ended
   val unfinished = earlier.askFirst
   val choice = chooseStart(
     StartFacts(
@@ -1722,7 +1725,7 @@ private suspend fun startHost(): HostState {
   if (lastGood != null && choice.mode != KeliverStartPolicy.NETWORK_FIRST) {
     log("starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
     // Beside the load, which begins at once: only its first guest code waits for the write (awaitStartWrite).
-    startWrite = writeUnfinishedStarts(cacheName(trust), earlier.oneMore())
+    starts.begins(earlier)
     // As the "lookup failed" start below: the cached bundle, held to the key, the floor and set-aside sequences.
     val cached = AcceptCachedBundle(floor, crash, Keliver.served, hostEngine, expected = { recordedSequence(trust) })
     // One factory (so one Zipline cache) and one pinning client for this start's apps: the cached
@@ -1759,9 +1762,10 @@ private suspend fun startHost(): HostState {
       val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, loadInNewApp = loadInNewApp)
       return HostState.Running(app) {
         // In the background: what it finds applies from the next start (or as an update, on resume or live).
-        appScope.launch {
-          val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
-          startFinished(cacheName(trust))
+        // Not on the main thread, which what shows now may freeze.
+        appScope.launch(Dispatchers.Default) {
+          val latest = lookupBundle(server, capabilities, facts, cacheName(trust), starts)
+          starts.over()
           val newer = latest?.sequence?.takeIf { it > floor() }
           log("start policy: cache-first: the background lookup " + if (newer != null) "found sequence $newer; it loads at the next start" else "found nothing newer")
         }
@@ -1771,8 +1775,8 @@ private suspend fun startHost(): HostState {
     // it or fails (with no fall-back, as network-first's start from the cache has none).
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
-    val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
-    startFinished(cacheName(trust))
+    val latest = lookupBundle(server, capabilities, facts, cacheName(trust), starts)
+    starts.over()
     latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -1800,8 +1804,8 @@ private suspend fun startHost(): HostState {
   // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here. Known before the lookup: with
   // nothing cached and no kept rollback bundle a stalled request is asked again (nothingCached); with either, nothing waits.
   val back = keptForEngine(crash.rollbackTo(floor()), hostEngine, hostAudience) { log(it) }
-  val latest = lookupBundle(server, capabilities, facts, cacheName(trust), nothingCached = lastGood == null && back == null)
-  startFinished(cacheName(trust))
+  val latest = lookupBundle(server, capabilities, facts, cacheName(trust), starts, nothingCached = lastGood == null && back == null)
+  starts.over()
   return when {
     latest != null -> {
       log("loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
@@ -1841,17 +1845,36 @@ private suspend fun startHost(): HostState {
 private class Lookup(val manifestUrl: String, val manifestSha256: String?, val source: String, val sequence: Long? = null)
 
 /**
+ * [findBundle], and what the next start must know of its answer, all of it off the main thread: a stored release that shows by now and
+ * froze that thread would keep the answer from every start. [starts]: the start this lookup is, null for an update check.
+ */
+private suspend fun lookupBundle(
+  server: BundleServer,
+  capabilities: List<String>,
+  facts: HostFacts,
+  /** The key's cache name: the sequence the lookup names is kept under it. */
+  cacheName: String,
+  starts: StartRecord? = null,
+  nothingCached: Boolean = false,
+): Lookup? = withContext(Dispatchers.Default) {
+  val latest = findBundle(server, capabilities, facts, cacheName, nothingCached)
+  recordSeen(cacheName, latest?.sequence)
+  starts?.lookupAnswered(named = latest != null, latest?.sequence, facts.floor)
+  latest
+}
+
+/**
  * The newest compatible bundle on the bundle server, or null. Reads
  * bundles/index.json; on a 404 for it, asks the relay's bundles/latest. Either
  * way the manifest must be on the bundle server's own origin. Both requests
  * share one deadline, LOOKUP_BUDGET_MILLIS from now (a total, unlike
  * timeoutInterval), and neither answer is read past MAX_INDEX_BYTES.
  */
-private suspend fun lookupBundle(
+private suspend fun findBundle(
   server: BundleServer,
   capabilities: List<String>,
   facts: HostFacts,
-  /** The key's cache name: what the index says about the start policy, and the sequence it names, are kept under it. */
+  /** The key's cache name: what the index says about the start policy is kept under it. */
   cacheName: String,
   /**
    * A start with nothing cached (and no kept rollback bundle): a request that STALLED or BROKE (timed out, cannot connect, connection
@@ -1901,7 +1924,7 @@ private suspend fun lookupBundle(
     pick.manifestSha256,
     "index sequence ${pick.sequence}, channel ${pick.channel} (host: $CHANNEL), host version ${facts.hostVersion}, manifest sha256 ${pick.manifestSha256.take(12)}…",
     pick.sequence,
-  ).also { recordSeen(cacheName, it.sequence) }
+  )
 }.onFailure { log("bundle lookup failed: ${loadFailureForLog(it, debugBinary)}") }.getOrNull()
 
 /** The relay's /bundles/latest, for relays that serve no index. */

@@ -64,6 +64,26 @@ class CrashRollbackTest {
     }
   }
 
+  /** Every reason of Android's ApplicationExitInfo, by its number, for both that ask: crash rollback, and the count of unfinished starts. */
+  @Test fun howAProcessEndedForEachReason() {
+    val crashed = setOf(4, 5, 6, 7) // CRASH, CRASH_NATIVE, ANR, INITIALIZATION_FAILURE
+    val stopped = setOf(8, 10, 11, 14, 15, 16) // PERMISSION_CHANGE, USER_REQUESTED, USER_STOPPED, FREEZER, PACKAGE_STATE_CHANGE, PACKAGE_UPDATED
+    // UNKNOWN, EXIT_SELF, SIGNALED, EXCESSIVE_RESOURCE_USAGE, DEPENDENCY_DIED, OTHER, and numbers no Android has yet
+    val unclear = setOf(0, 1, 2, 9, 12, 13, 17, 99, -1)
+    for (foreground in listOf(true, false)) {
+      for (reason in crashed + stopped + unclear + 3) {
+        val exit = processExit(reason, foreground)
+        val counts = reason in crashed || (reason == 3 && foreground) // LOW_MEMORY
+        assertEquals(counts, exit.crashed, "crash rollback, reason $reason, foreground $foreground")
+        // Only what clearly stopped it takes the start off the count; what is unclear stays on it.
+        val ended = if (counts) true else if (reason in unclear) null else false
+        assertEquals(ended, exit.endedTheStart, "unfinished starts, reason $reason, foreground $foreground")
+        val left = UnfinishedStarts(count = 2, pid = 41, markedAt = 7).atStart { _, _ -> exit.endedTheStart }.count
+        assertEquals(if (ended == false) 1 else 2, left, "the count, reason $reason, foreground $foreground")
+      }
+    }
+  }
+
   @Test fun aKeptBundleRoundTrips() {
     val kept = KeptBundle(6, "https://b.example/bundles/v6/manifest.zipline.json", "{\n  \"a\": 1\n}")
     assertEquals(kept, KeptBundle.decode(kept.encode()))
