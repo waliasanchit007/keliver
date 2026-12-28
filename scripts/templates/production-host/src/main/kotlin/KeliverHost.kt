@@ -1226,7 +1226,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   /**
    * WS6: whether the process [pid], which set the "not yet healthy" marker at [markedAt] (epoch
    * ms), ended in a crash, from the system's record of exactly that process (Android 11+,
-   * ApplicationExitInfo, matched by pid and not older than the marker): a Java or native crash,
+   * ApplicationExitInfo, matched by pid and, unless the clock was set back, not older than the
+   * marker: [exitOfTheMarked]): a Java or native crash,
    * an ANR or a failed start count, and so does a low-memory kill while it was in the foreground
    * (the marker is only set while a screen shows, and a foreground app is the last the system
    * kills for memory, so that is most likely the bundle's own memory; iOS counts its jetsam kills
@@ -1239,8 +1240,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     return runCatching {
       val am = context.getSystemService(android.app.ActivityManager::class.java) ?: return null
       val me = android.app.Application.getProcessName()
-      val exit = am.getHistoricalProcessExitReasons(context.packageName, pid, 4)
-        .firstOrNull { it.pid == pid && it.processName == me && it.timestamp >= markedAt } ?: return null
+      val exits = am.getHistoricalProcessExitReasons(context.packageName, pid, 4).filter { it.pid == pid && it.processName == me }
+      val exit = exitOfTheMarked(exits, markedAt) { it.timestamp } ?: return null
       when (exit.reason) {
         android.app.ApplicationExitInfo.REASON_CRASH,
         android.app.ApplicationExitInfo.REASON_CRASH_NATIVE,
@@ -2118,15 +2119,27 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   companion object {
     private val claimed = mutableSetOf<String>()
 
-    private fun claim(cacheName: String) = synchronized(claimed) { claimHost(claimed, cacheName) }
+    private fun claim(context: Context, cacheName: String) =
+      synchronized(claimed) { claimHost(claimed, cacheName, processName(), context.applicationInfo.processName) }
+
+    /** This process's name; before Android 9 from the kernel, which has the name Android gave it. */
+    private fun processName(): String? =
+      if (Build.VERSION.SDK_INT >= 28) {
+        android.app.Application.getProcessName()
+      } else {
+        runCatching { java.io.File("/proc/self/cmdline").readText().substringBefore('\u0000').trim() }.getOrNull()?.ifEmpty { null }
+      }
+
+    /** Whether this is the process a host may run in: an Application is made in every process of the app, a library's own too. */
+    fun isMainProcess(context: Context): Boolean = processName().let { it == null || it == context.applicationInfo.processName }
 
     /**
      * Builds this process's host. Call once, from the app's Application; then
      * [start] it, or let the first screen. A second host throws here, for the
-     * same key or another ([claimHost]).
+     * same key or another, and so does one in another process of the app ([claimHost]).
      */
     fun create(context: Context, config: KeliverConfig = KeliverConfig.fromBuild(context)): KeliverHost {
-      (decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex) as? ProductionTrust.Verified)?.let { claim(cacheNameFor(it.publicKeyHex)) }
+      (decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex) as? ProductionTrust.Verified)?.let { claim(context, cacheNameFor(it.publicKeyHex)) }
       return KeliverHost(context, config)
     }
   }
@@ -2137,8 +2150,15 @@ class KeliverHost private constructor(context: Context, private val config: Keli
  * two for different keys would share the guests' one database and storage (portal-app.db), so
  * that a release signed by one key reads what a release of the other wrote. The second fails
  * here, loudly. (Not a file per key: each key rotation would then leave the guests' data behind.)
+ * For the same reason only the app's main process has one: [mainProcess], the name its manifest
+ * declares for the application (android:process there too). A null [process] is not known.
  */
-internal fun claimHost(claimed: MutableSet<String>, cacheName: String) {
+internal fun claimHost(claimed: MutableSet<String>, cacheName: String, process: String? = null, mainProcess: String? = null) {
+  check(process == null || mainProcess == null || process == mainProcess) {
+    "a KeliverHost runs in the app's main process ($mainProcess), and this is $process: another process would write the same bundle " +
+      "cache, crash record and guests' database at the same time. An Application is made in every process of the app: " +
+      "in onCreate, start the host only if KeliverHost.isMainProcess(this)"
+  }
   check(cacheName !in claimed) { "a KeliverHost for $cacheName already exists in this process: create one, in your Application" }
   check(claimed.isEmpty()) {
     "a KeliverHost for ${claimed.first()} already exists in this process, and $cacheName is another key: " +
@@ -2146,6 +2166,13 @@ internal fun claimHost(claimed: MutableSet<String>, cacheName: String) {
   }
   claimed.add(cacheName)
 }
+
+/**
+ * Which of [exits] (the system's records of one pid and process name, newest first) is the process that set its marker at [markedAt]:
+ * the newest one not older than it. With none, the clock was set back since, and it is the newest there is.
+ */
+internal fun <T> exitOfTheMarked(exits: List<T>, markedAt: Long, endedAt: (T) -> Long): T? =
+  exits.firstOrNull { endedAt(it) >= markedAt } ?: exits.firstOrNull()
 
 /** The app's one freshness checker, delegating to [current] (W5: switched for the fall-back). */
 private class SwitchableFreshness(@Volatile var current: FreshnessChecker) : FreshnessChecker {

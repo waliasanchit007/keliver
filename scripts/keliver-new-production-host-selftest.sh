@@ -711,7 +711,7 @@ debug_key_wired "$H/build.gradle" && debug_key_wired "$L/build.gradle" \
   && grep -q 'if (BuildConfig.KELIVER_DEBUG_KEY && config.publicKeyHex == BuildConfig.KELIVER_PUBLIC_KEY_HEX) {' "$LK/KeliverHost.kt" \
   && ok "debug key: the optional src/debug/keliver/portal_ed25519.pub reaches the debug build type's BuildConfig only, is checked, and is logged; none is scaffolded" \
   || bad "debug key: src/debug/keliver/portal_ed25519.pub is not wired to the debug build type alone"
-grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q '^    claim(cacheName)' "$LK/KeliverHost.kt" \
+grep -q 'claim(context, cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q '^    claim(cacheName)' "$LK/KeliverHost.kt" \
   && ok "a second host for the same key fails in create(), not later in start()" || bad "the per-key claim is not in create()"
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"
