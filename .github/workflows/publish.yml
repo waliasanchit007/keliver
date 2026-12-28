@@ -77,10 +77,10 @@ jobs:
   publish:
     name: Publish to GitHub Packages
     needs: [guard, preflight]
-    # macOS needed to publish iOS klibs. Falls back to cloud `macos-latest`
-    # if no `CI_RUNNER` repo variable is set. Self-hosted runs avoid GHA
-    # billing — see `docs/CI_RUNNER_SETUP.md`.
-    runs-on: ${{ vars.CI_RUNNER || 'macos-latest' }}
+    # macOS needed to publish iOS klibs. Always GitHub's hosted runner, never
+    # CI_RUNNER: a self-hosted Mac must never hold publishing secrets
+    # (docs/CI_RUNNER_SETUP.md).
+    runs-on: macos-latest
     permissions:
       contents: read
       packages: write
@@ -95,6 +95,9 @@ jobs:
           distribution: 'zulu'
           java-version-file: .github/workflows/.java-version
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        # No shared cache in the job that can write packages.
+        with:
+          cache-disabled: true
 
       - name: Publish to GitHub Packages
         run: >
