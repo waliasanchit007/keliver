@@ -127,7 +127,10 @@ private_dir() {
   [ -O "$dir" ] || die "$dir belongs to another user; set TMPDIR to a directory of your own"
   open="$(find "$dir" -prune \( -perm -0020 -o -perm -0002 \) 2>/dev/null)"
   chmod 700 "$dir" || die "cannot make $dir owner-only"
-  if [ -n "$open" ]; then rm -f "$dir/pids" "$dir/started"; fi
+  # Without its start record a listed pid is never signalled. The list stays: an
+  # older launcher (no start record, and umask 002 left its directory
+  # group-writable) is still waiting on it, and needs it to stop its own.
+  if [ -n "$open" ]; then rm -f "$dir/started"; fi
 }
 prepare_run_dir() {
   mkdir -p "${TMPDIR:-/tmp}" 2>/dev/null
@@ -182,17 +185,18 @@ kill_tree() {
 }
 
 stop_instance() {
-  local found=false
+  local found=false unproven=false
   if [ -s "$PIDFILE" ]; then
     while read -r pid; do
       [ -n "$pid" ] || continue
       if ours "$pid"; then
         found=true; kill_tree "$pid"
       elif kill -0 "$pid" 2>/dev/null; then
-        warn "process $pid is recorded here, but it is not one this launcher can show it started — left alone"
+        unproven=true
+        warn "process $pid is recorded here, but it is not one this launcher can show it started — left alone, and its record kept ($PIDFILE)"
       fi
     done < "$PIDFILE"
-    rm -f "$PIDFILE" "$STARTFILE"
+    $unproven || rm -f "$PIDFILE" "$STARTFILE"
   fi
   $found && return 0 || return 1
 }

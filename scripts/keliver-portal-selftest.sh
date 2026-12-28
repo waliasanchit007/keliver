@@ -94,9 +94,19 @@ for record in "none" "$BY Thu Jan  1 00:00:00 1970"; do
   echo "$BY" > "$RUN_DIR/pids"; rm -f "$RUN_DIR/started"
   [ "$record" = none ] || echo "$record" > "$RUN_DIR/started"
   "$KP" stop "$WORK/app" > "$WORK/stop.log" 2>&1
-  alive "$BY" && grep -q "left alone" "$WORK/stop.log" \
-    && ok "left alone (start record: ${record#"$BY "})" || { bad "stop signalled it ($record)"; sed 's/^/        /' "$WORK/stop.log"; bystander; }
+  alive "$BY" && grep -q "process $BY .*left alone" "$WORK/stop.log" && [ "$(cat "$RUN_DIR/pids")" = "$BY" ] \
+    && ok "left alone, named and still recorded (start record: ${record#"$BY "})" \
+    || { bad "stop signalled it or forgot it ($record)"; sed 's/^/        /' "$WORK/stop.log"; bystander; }
 done
+
+echo "--- an older launcher's records: no start record, a group-writable directory"
+echo "$BY" > "$RUN_DIR/pids"; rm -f "$RUN_DIR/started"; chmod 775 "$RUN_PARENT" "$RUN_DIR"
+"$KP" stop "$WORK/app" > "$WORK/stop.log" 2>&1
+alive "$BY" && grep -q "process $BY .*left alone" "$WORK/stop.log" && [ "$(cat "$RUN_DIR/pids" 2>/dev/null)" = "$BY" ] \
+  && ok "its list is kept and the pid named" || { bad "an older launcher's list was lost"; sed 's/^/        /' "$WORK/stop.log"; }
+echo 999999999 > "$RUN_DIR/pids"
+"$KP" stop "$WORK/app" > "$WORK/stop.log" 2>&1
+[ ! -e "$RUN_DIR/pids" ] && ok "a list with no live process is removed" || bad "a dead list stayed"
 
 echo "--- a run directory others could write is not believed"
 echo "$BY" > "$RUN_DIR/pids"
@@ -108,8 +118,8 @@ else
 fi
 chmod 777 "$RUN_DIR"
 "$KP" stop "$WORK/app" > "$WORK/stop.log" 2>&1
-alive "$BY" && [ ! -e "$RUN_DIR/pids" ] && [ "$(mode "$RUN_DIR")" = drwx------ ] \
-  && ok "its records were dropped and it is owner-only again" || { bad "an open run directory was believed"; sed 's/^/        /' "$WORK/stop.log"; }
+alive "$BY" && [ ! -e "$RUN_DIR/started" ] && [ "$(mode "$RUN_DIR")" = drwx------ ] \
+  && ok "its start record was dropped and it is owner-only again" || { bad "an open run directory was believed"; sed 's/^/        /' "$WORK/stop.log"; }
 
 echo "--- a symbolic link in place of a run directory"
 for link in "$RUN_DIR" "$RUN_PARENT"; do
