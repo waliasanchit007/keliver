@@ -48,15 +48,15 @@ internal object PagerStateRemote : RemoteDispatcher<androidx.compose.foundation.
 
   override suspend fun invoke(state: androidx.compose.foundation.pager.PagerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     11 -> {
-      state.scrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = args.getValue("pageOffsetFraction").jsonPrimitive.float)
+      state.scrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("pageOffsetFraction"), "a command's number"))
       JsonNull
     }
     12 -> {
-      state.requestScrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = args.getValue("pageOffsetFraction").jsonPrimitive.float)
+      state.requestScrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("pageOffsetFraction"), "a command's number"))
       JsonNull
     }
     13 -> {
-      state.animateScrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = args.getValue("pageOffsetFraction").jsonPrimitive.float)
+      state.animateScrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("pageOffsetFraction"), "a command's number"))
       JsonNull
     }
     else -> null
@@ -195,7 +195,7 @@ internal object SliderStateRemote : RemoteDispatcher<androidx.compose.material3.
 
   override suspend fun invoke(state: androidx.compose.material3.SliderState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     3 -> {
-      state.value = args.getValue("value").jsonPrimitive.float
+      state.value = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("value"), "a command's number")
       JsonNull
     }
     5 -> {
@@ -203,7 +203,7 @@ internal object SliderStateRemote : RemoteDispatcher<androidx.compose.material3.
       JsonNull
     }
     8 -> {
-      state.dispatchRawDelta(delta = args.getValue("delta").jsonPrimitive.float)
+      state.dispatchRawDelta(delta = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("delta"), "a command's number"))
       JsonNull
     }
     else -> null
@@ -221,11 +221,11 @@ internal object RangeSliderStateRemote : RemoteDispatcher<androidx.compose.mater
 
   override suspend fun invoke(state: androidx.compose.material3.RangeSliderState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     3 -> {
-      state.activeRangeStart = args.getValue("value").jsonPrimitive.float
+      state.activeRangeStart = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("value"), "a command's number")
       JsonNull
     }
     5 -> {
-      state.activeRangeEnd = args.getValue("value").jsonPrimitive.float
+      state.activeRangeEnd = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("value"), "a command's number")
       JsonNull
     }
     else -> null
@@ -245,15 +245,15 @@ internal object TopAppBarStateRemote : RemoteDispatcher<androidx.compose.materia
 
   override suspend fun invoke(state: androidx.compose.material3.TopAppBarState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     2 -> {
-      state.heightOffsetLimit = (args.getValue("value").jsonPrimitive.float).coerceAtMost(0f)
+      state.heightOffsetLimit = (dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("value"), "a command's number")).coerceAtMost(0f)
       JsonNull
     }
     4 -> {
-      state.heightOffset = args.getValue("value").jsonPrimitive.float
+      state.heightOffset = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("value"), "a command's number")
       JsonNull
     }
     6 -> {
-      state.contentOffset = args.getValue("value").jsonPrimitive.float
+      state.contentOffset = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("value"), "a command's number")
       JsonNull
     }
     else -> null
@@ -330,7 +330,7 @@ internal object PullToRefreshStateRemote : RemoteDispatcher<androidx.compose.mat
       JsonNull
     }
     5 -> {
-      state.snapTo(targetValue = args.getValue("targetValue").jsonPrimitive.float)
+      state.snapTo(targetValue = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("targetValue"), "a command's number"))
       JsonNull
     }
     else -> null
@@ -427,7 +427,7 @@ internal object GeneratedRemoteObjects {
     return hostedRemoteState(wire, PagerStateRemote, report, reportStart = true, compareBy = compareLayout(14)) { init ->
       androidx.compose.foundation.pager.rememberPagerState(
             initialPage = ((wire.init["initialPage"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
-            initialPageOffsetFraction = ((wire.init["initialPageOffsetFraction"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(-0.5f, 0.5f),
+            initialPageOffsetFraction = (dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialPageOffsetFraction"]) ?: 0f).coerceIn(-0.5f, 0.5f),
             pageCount = { ((init()["pageCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
       )
     }
@@ -474,7 +474,7 @@ internal object GeneratedRemoteObjects {
     if (wire.type != 10) return null
     return hostedRemoteState(wire, SliderStateRemote, report) {
       androidx.compose.material3.rememberSliderState(
-            value = (wire.init["value"] as? JsonPrimitive)?.floatOrNull ?: 0f,
+            value = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["value"]) ?: 0f,
             steps = dev.keliver.compose.core.composeui.limitedSteps((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0)
       )
     }
@@ -486,8 +486,8 @@ internal object GeneratedRemoteObjects {
     if (wire.type != 11) return null
     return hostedRemoteState(wire, RangeSliderStateRemote, report) {
       androidx.compose.material3.rememberRangeSliderState(
-            activeRangeStart = ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f),
-            activeRangeEnd = maxOf(((wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f).coerceIn(0f, 1f), ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f)),
+            activeRangeStart = (dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["activeRangeStart"]) ?: 0f).coerceIn(0f, 1f),
+            activeRangeEnd = maxOf((dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["activeRangeEnd"]) ?: 1f).coerceIn(0f, 1f), (dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["activeRangeStart"]) ?: 0f).coerceIn(0f, 1f)),
             steps = dev.keliver.compose.core.composeui.limitedSteps((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0)
       )
     }
@@ -499,8 +499,8 @@ internal object GeneratedRemoteObjects {
     if (wire.type != 12) return null
     return hostedRemoteState(wire, TopAppBarStateRemote, report) {
       androidx.compose.material3.rememberTopAppBarState(
-            initialHeightOffset = (wire.init["initialHeightOffset"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            initialContentOffset = (wire.init["initialContentOffset"] as? JsonPrimitive)?.floatOrNull ?: 0f
+            initialHeightOffset = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialHeightOffset"]) ?: 0f,
+            initialContentOffset = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialContentOffset"]) ?: 0f
       )
     }
   }

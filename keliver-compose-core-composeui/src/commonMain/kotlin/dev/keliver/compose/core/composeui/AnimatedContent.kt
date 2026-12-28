@@ -41,11 +41,11 @@ import dev.keliver.compose.ui.Alignment as K_Alignment
 import dev.keliver.compose.ui.Alignment.Companion.TopStart as K_TopStart
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.WireDepth
+import dev.keliver.compose.wire.WireNumbers
 import dev.keliver.widget.Widget
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -112,7 +112,7 @@ internal fun decodeContentTransform(text: String, scope: androidx.compose.animat
         SizeTransform(clip = s.getValue("clip").jsonPrimitive.boolean) { _, _ -> spec }
       }
     }
-    ContentTransform(enter, exit, o["z"]?.jsonPrimitive?.float ?: 0f, size)
+    ContentTransform(enter, exit, o["z"]?.let { WireNumbers.finiteFloat(it, "a content transform's z-index") } ?: 0f, size)
   } catch (e: Exception) {
     GeneratedMismatches.report("a content transform this host cannot read (${e::class.simpleName}); the content changes at once")
     none

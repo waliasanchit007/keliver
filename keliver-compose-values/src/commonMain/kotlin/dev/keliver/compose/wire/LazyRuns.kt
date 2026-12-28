@@ -130,10 +130,33 @@ public class LazyRuns private constructor(
       return out.build()
     }
 
+    /**
+     * The most sticky headers a host reads: each is a key, a lambda and an interval of its own at every rebuild of the list's content,
+     * so a few bytes such as `0,1*999999` must not make a million of them. An honest list has far fewer headers than this.
+     */
+    public const val MAX_STICKY_POSITIONS: Int = 10_000
+
     /** The ascending positions of [text], or null when it is not this form, does not ascend or holds more than [MAX_POSITIONS]. */
-    public fun readPositions(text: String): IntArray? {
+    public fun readPositions(text: String): IntArray? = readPositions(text, MAX_POSITIONS)
+
+    /**
+     * The ascending positions of [text], or null when it is not this form, does not ascend or holds more than [limit] (at most
+     * [MAX_POSITIONS]). Every refusal is decided on the runs, before a position is expanded.
+     */
+    public fun readPositions(text: String, limit: Int): IntArray? {
       val runs = read(text) ?: return null
-      if (runs.size > MAX_POSITIONS) return null
+      if (runs.size > minOf(limit, MAX_POSITIONS)) return null
+      var start = 0
+      var reach = 0L
+      for (r in runs.ends.indices) {
+        val gap = runs.values[r]
+        val count = runs.ends[r] - start
+        // After the first position, a gap of 0 repeats a position: it does not ascend.
+        if (gap == 0 && (start > 0 || count > 1)) return null
+        reach += gap.toLong() * count
+        if (reach > Int.MAX_VALUE) return null
+        start = runs.ends[r]
+      }
       val out = IntArray(runs.size)
       var n = 0
       var last = 0

@@ -38,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.measureTime
 import kotlinx.serialization.json.Json
 
 /**
@@ -114,6 +115,29 @@ class ParagraphOverlapTest {
     assertTrue(thrown > 50, "$thrown of ${cases.size} throw in Compose")
     assertEquals(1, reports.size, reports.toString())
     assertTrue(text !in reports.single(), reports.single())
+  }
+
+  /**
+   * 100,000 paragraph styles that each cross the one before: read in a moment (a set of the dropped ones, not a list lookup per
+   * annotation), and only the first [ParsedAnnotatedString.MAX_ANNOTATIONS] of them, reported once.
+   */
+  @Test fun manyCrossingParagraphsAreReadFastAndCapped() {
+    val count = 100_000
+    val long = "x".repeat(count + 2)
+    val wire = """["$long",[${(0 until count).joinToString(",") { """["p",$it,${it + 2},{}]""" }}]]"""
+    var built: AnnotatedString? = null
+    val took = measureTime {
+      runComposeUiTest {
+        setContent { built = rememberHostAnnotatedString(AnnotatedStringWire(Json.parseToJsonElement(wire))) {} }
+        waitForIdle()
+      }
+    }
+    assertTrue(took.inWholeSeconds < 30, "took $took")
+    // Of the first 10,000, every other one crosses the one kept before it.
+    assertEquals(ParsedAnnotatedString.MAX_ANNOTATIONS / 2, built!!.paragraphStyles.size)
+    assertTrue(built!!.paragraphStyles.all { it.end <= ParsedAnnotatedString.MAX_ANNOTATIONS + 2 })
+    assertTrue(reports.any { "more than ${ParsedAnnotatedString.MAX_ANNOTATIONS} annotations" in it }, reports.toString())
+    assertTrue(reports.none { long in it })
   }
 
   @Test fun aTextAndAFieldWithSuchParagraphsAreDrawn() = runComposeUiTest {

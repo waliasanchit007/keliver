@@ -59,7 +59,20 @@ public object WireDepth {
   }
 
   /**
-   * [text], a JSON array of commands, without the commands that are nested deeper than [MAX]; [leftOut] is called when there are any.
+   * The most commands of a recording. A recording is replayed on every draw, so its size is what each frame costs: an honest drawing
+   * records tens of commands, a chart a few hundred.
+   */
+  public const val MAX_COMMANDS: Int = 10_000
+
+  /**
+   * The most arrays and objects in a recording, nested blocks included (a command is one object and a few values inside it), so a block
+   * inside one command cannot hold more than the recording may.
+   */
+  public const val MAX_COMMAND_VALUES: Int = 100_000
+
+  /**
+   * [text], a JSON array of commands, without the commands that are nested deeper than [MAX], and without those after the first
+   * [MAX_COMMANDS] or past [MAX_COMMAND_VALUES] arrays and objects in all; [leftOut] is called when there are any.
    * Throws an [IllegalArgumentException] for text that is not JSON.
    */
   public fun parseCommands(text: String, leftOut: () -> Unit): JsonElement {
@@ -68,20 +81,31 @@ public object WireDepth {
     var from = 0
     var deepest = 0
     var tooDeep = 0
+    var commands = 0
+    var values = 0
+    var keptValues = 0
     fun endCommand(at: Int) {
-      if (deepest > MAX) {
+      if (deepest > MAX || commands >= MAX_COMMANDS || keptValues + values > MAX_COMMAND_VALUES) {
         tooDeep++
       } else {
         if (kept.length > 1) kept.append(',')
         kept.appendRange(text, from, at)
+        keptValues += values
       }
+      commands++
       from = at + 1
       deepest = 0
+      values = 0
     }
     scan(text) { i, c ->
       when (c) {
         '[', '{' -> {
-          if (depth == 0) from = i + 1 else deepest = maxOf(deepest, depth)
+          if (depth == 0) {
+            from = i + 1
+          } else {
+            deepest = maxOf(deepest, depth)
+            values++
+          }
           depth++
         }
         ']', '}' -> {

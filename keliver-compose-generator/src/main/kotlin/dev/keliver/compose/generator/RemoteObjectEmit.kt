@@ -129,6 +129,17 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     "kotlin.String" to Prim("content", "\"\"", "contentOrNull"),
   )
 
+  /**
+   * The host's reader of a `Float` or `Double` from the guest (a command's argument, a factory's `init`): kotlinx's own takes `NaN`
+   * and `1e999`, which Compose's `coerceIn` keeps and a state then rounds while it lays out. `WireNumbers` refuses what is not finite:
+   * a command's argument throws (the command fails, reported), an `init` value is missing (the factory's default).
+   */
+  private fun finiteReader(t: KmType): String? = when (fqOf(t)) {
+    "kotlin.Float" -> "dev.keliver.compose.wire.WireNumbers.finiteFloat"
+    "kotlin.Double" -> "dev.keliver.compose.wire.WireNumbers.finiteDouble"
+    else -> null
+  }
+
   private fun fqOf(t: KmType): String? = (t.classifier as? KmClassifier.Class)?.name?.replace('/', '.')
 
   /**
@@ -341,8 +352,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       }
       return read
     }
+    finiteReader(t)?.let { r -> return if (t.isNullable) "${r}OrNull($j)" else "$r($j, \"a command's number\")" }
     val p = prims.getValue(fqOf(t)!!)
-    return if (t.isNullable) "$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.${p.read}" else "$j.jsonPrimitive.${p.accessor}"
+    return if (t.isNullable)"$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.${p.read}" else "$j.jsonPrimitive.${p.accessor}"
   }
 
   private fun encodeHost(t: KmType, v: String): String {
@@ -1043,7 +1055,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       return if (t.isNullable) read else "$read ?: $fallback"
     }
     val p = prims.getValue(fqOf(t)!!)
-    val read = "($j as? JsonPrimitive)?.${p.read}"
+    val read = finiteReader(t)?.let { r -> "${r}OrNull($j)" } ?: "($j as? JsonPrimitive)?.${p.read}"
     return if (t.isNullable) read else "$read ?: ${default?.takeIf { it != "null" } ?: p.zero}"
   }
 

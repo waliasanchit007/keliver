@@ -69,6 +69,33 @@ class WireDepthTest {
     assertEquals(2, left, "said once for each text")
   }
 
+  /** A recording is replayed on every draw: the commands after the first 10,000, or past 100,000 arrays and objects, are left out. */
+  @Test fun theCommandsPastTheCapAreLeftOut() {
+    var left = 0
+    fun commands(text: String) = WireDepth.parseCommands(text) { left++ } as JsonArray
+    val command = """{"c":820,"a":{"start":[0,0],"end":[1,1]}}"""
+
+    val honest = "[" + List(WireDepth.MAX_COMMANDS) { command }.joinToString(",") + "]"
+    assertEquals(Json.parseToJsonElement(honest), commands(honest))
+    assertEquals(0, left)
+
+    val many = "[" + List(100_000) { "{\"c\":$it}" }.joinToString(",") + "]"
+    val kept = commands(many)
+    assertEquals(WireDepth.MAX_COMMANDS, kept.size)
+    assertEquals(Json.parseToJsonElement("""{"c":9999}"""), kept.last())
+    assertEquals(1, left)
+
+    // One command whose nested block holds more than a recording may: left out whole, the commands after it are kept.
+    val block = """{"c":1,"b":{"block":[""" + List(WireDepth.MAX_COMMAND_VALUES) { "{\"c\":2}" }.joinToString(",") + "]}}"
+    assertEquals(Json.parseToJsonElement("""[{"c":3}]"""), commands("[$block,{\"c\":3}]"))
+    assertEquals(2, left)
+
+    // Values add up across commands: the command that would pass the cap is left out.
+    val half = """{"c":1,"b":{"block":[""" + List(WireDepth.MAX_COMMAND_VALUES / 2 - 3) { "{\"c\":2}" }.joinToString(",") + "]}}"
+    assertEquals(2, commands("[$half,$half,$half]").size)
+    assertEquals(3, left)
+  }
+
   @Test fun aTextThatIsNotJsonIsRefused() {
     for (text in listOf("", "[1", "[1]]", "[".repeat(100_000), "[1," + "[".repeat(100_000), "]".repeat(300) + arrays(100_000))) {
       assertFailsWith<IllegalArgumentException>(text.take(20)) { WireDepth.parseCommands(text) {} }

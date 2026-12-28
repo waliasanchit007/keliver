@@ -34,13 +34,13 @@ import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireNumbers
 import dev.keliver.compose.wire.toCompact
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -153,7 +153,8 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
     return AnimatedRef(
       id = o["id"]!!.jsonPrimitive.int,
       spec = o["spec"]?.let { AnimationSpecWire(it) },
-      visibilityThreshold = o["vt"]?.jsonPrimitive?.float,
+      // A threshold that is not finite would keep a spring running for ever (NaN) or end it at once: the reference is not read.
+      visibilityThreshold = o["vt"]?.let { WireNumbers.finiteFloat(it, "an animated reference's threshold") },
       infiniteTo = o["to"],
       transition = o["tr"]?.jsonPrimitive?.int ?: 0,
       segment = o["seg"]?.jsonPrimitive?.int ?: 0,

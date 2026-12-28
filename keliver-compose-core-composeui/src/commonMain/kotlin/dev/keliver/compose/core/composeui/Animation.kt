@@ -87,6 +87,7 @@ import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.DecodedSpec
 import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.core.modifier.ExtraAnimated
+import dev.keliver.compose.wire.WireNumbers
 import dev.keliver.compose.wire.wireName
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.LocalFrameReplay
@@ -97,8 +98,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.float
-import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -112,23 +111,32 @@ import kotlinx.serialization.json.jsonPrimitive
  * Compose runs it.
  */
 
-/** A spec as it travelled, as the real spec for [T] (its visibility threshold decoded for [T]). */
+/**
+ * A spec as it travelled, as the real spec for [T] (its visibility threshold decoded for [T]). An animated size's spec keeps every
+ * frame within what a layout can hold ([fittedSizeSpec]).
+ */
+@Suppress("UNCHECKED_CAST")
 internal inline fun <reified T> AnimationSpecWire.toCompose(): FiniteAnimationSpec<T> {
   val spec = toAnimationSpec<T>()
   // The guest's types keep an infinite spec out of a finite parameter; an old or hand-made bundle may not.
-  return spec as? FiniteAnimationSpec<T>
+  val finite = spec as? FiniteAnimationSpec<T>
     ?: tween<T>().also { reportMismatchOnce("an infinite animation spec where Compose needs a finite one; a tween instead") }
+  return if (T::class == IntSize::class) fittedSizeSpec(finite as FiniteAnimationSpec<IntSize>) as FiniteAnimationSpec<T> else finite
 }
 
 /** As [toCompose] for a parameter that takes any [AnimationSpec] (`animate*AsState`, an infinite transition). */
 internal inline fun <reified T> AnimationSpecWire.toAnimationSpec(): AnimationSpec<T> = composeSpec(this) { threshold<T>(it) }
 
+/**
+ * A keyframe's value or a spring's threshold, read as [T] through [WireNumbers]: a `Float` or `Dp` that is not finite throws (the
+ * spec is then a tween, reported, by [composeSpec]); an `IntSize` is kept within what a layout can hold ([fittedSize]).
+ */
 @Suppress("UNCHECKED_CAST")
 @PublishedApi
 internal inline fun <reified T> threshold(json: JsonElement): T? = when (T::class) {
-  Float::class -> json.jsonPrimitive.float as T
-  Dp::class -> Dp(json.jsonPrimitive.float) as T
-  IntSize::class -> json.jsonArray.let { IntSize(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) } as T
+  Float::class -> WireNumbers.finiteFloat(json, "an animation's keyframe or threshold") as T
+  Dp::class -> Dp(WireNumbers.finiteFloat(json, "an animation's keyframe or threshold")) as T
+  IntSize::class -> json.jsonArray.let { fittedSize(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) } as T
   IntOffset::class -> json.jsonArray.let { IntOffset(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) } as T
   // Only a keyframe's value reads a colour (a spring has no threshold for one): its bits, as a string.
   Color::class -> Color(json.jsonPrimitive.content.toULong()) as T
@@ -374,7 +382,8 @@ internal fun animatedFloatState(ref: AnimatedRef, target: Float, debugLabel: Str
   // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
-    val end = (to as? JsonPrimitive)?.floatOrNull
+    // An end that is not finite (`"to":1e999`) is held as a loop this host cannot read is.
+    val end = WireNumbers.finiteFloatOrNull(to)
     // MS4-36 slice 2c: a replayed frame is inert and shows the loop at its start (the value the guest sent): a timer that runs in
     // a stored frame would start at the replay and again at the hand-off, so it is held (frameReplaySnapped). A loop this host
     // cannot read is held the same way.
@@ -450,9 +459,12 @@ private class Part(json: JsonElement) {
   }
 
   val spec: AnimationSpecWire get() = AnimationSpecWire(args.getValue("spec"))
-  fun float(key: String): Float = args.getValue(key).jsonPrimitive.float
+
+  /** An alpha, a scale or a bias: one that is not finite throws, and [readPart] uses no transition for the part, reported. */
+  fun float(key: String): Float = WireNumbers.finiteFloat(args[key], "a transition's $key")
   fun bool(key: String): Boolean = args.getValue(key).jsonPrimitive.boolean
-  fun alignment(key: String): BiasAlignment = args.getValue(key).jsonArray.let { BiasAlignment(it[0].jsonPrimitive.float, it[1].jsonPrimitive.float) }
+  fun alignment(key: String): BiasAlignment =
+    args.getValue(key).jsonArray.let { BiasAlignment(WireNumbers.finiteFloat(it[0], "a transition's bias"), WireNumbers.finiteFloat(it[1], "a transition's bias")) }
 
   /** A `slideIntoContainer` or `slideOutOfContainer` direction, by the guest's `SlideDirection.code`. */
   fun slideDirection(): AnimatedContentTransitionScope.SlideDirection? = when (args["towards"]?.jsonPrimitive?.int) {

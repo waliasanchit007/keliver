@@ -50,11 +50,11 @@ internal class LazyShape {
   val spans: Boolean get() = runs.size > 0
 
   fun sticky(text: String) {
-    stickyItems = positions(text, "which items stick")
+    stickyItems = positions(text, "which items stick", LazyRuns.MAX_STICKY_POSITIONS)
   }
 
   fun pinned(text: String) {
-    pinnedItems = positions(text, "which items are composed outside the window")
+    pinnedItems = positions(text, "which items are composed outside the window", LazyRuns.MAX_POSITIONS)
   }
 
   fun spans(text: String) {
@@ -65,7 +65,7 @@ internal class LazyShape {
     lanesReport = report
   }
 
-  private fun positions(text: String, what: String): IntArray = LazyRuns.readPositions(text) ?: NONE.also { unreadable(what) }
+  private fun positions(text: String, what: String, limit: Int): IntArray = LazyRuns.readPositions(text, limit) ?: NONE.also { unreadable(what) }
 
   private fun unreadable(what: String) = reportMismatchOnce("a lazy list: this host cannot read $what; it draws the list without")
 

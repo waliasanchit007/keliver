@@ -20,9 +20,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-17c (docs/COMPOSE_GENERATOR_DESIGN.md §30, "A `ClosedFloatingPointRange<Float>`"): a closed float range as it
@@ -35,8 +33,15 @@ import kotlinx.serialization.json.jsonPrimitive
 @Immutable
 @Serializable(with = FloatRangeWire.Codec::class)
 public class FloatRangeWire(public val start: Float, public val endInclusive: Float) {
-  /** The range this wire stands for (`start..endInclusive`). An end below the start is the start: Compose's sliders refuse an empty range. */
-  public fun toRange(): ClosedFloatingPointRange<Float> = start..if (endInclusive < start) start else endInclusive
+  /**
+   * The range this wire stands for (`start..endInclusive`). An end below the start is the start: Compose's sliders refuse an empty range.
+   * An end that is not finite (the codec refuses one; a range built here may hold one) makes the codec's default, `0f..1f`: a slider
+   * rounds its thumb's place from it while it lays out.
+   */
+  public fun toRange(): ClosedFloatingPointRange<Float> = when {
+    !start.isFinite() || !endInclusive.isFinite() -> 0f..1f
+    else -> start..if (endInclusive < start) start else endInclusive
+  }
 
   // Compared by the bounds only (Kotlin's own float ranges also call two empty ranges equal, which this does not: the host only
   // uses equality to see that a property changed).
@@ -52,7 +57,8 @@ public class FloatRangeWire(public val start: Float, public val endInclusive: Fl
 
     override fun fromJson(json: JsonElement): FloatRangeWire {
       val a = json.jsonArray
-      return FloatRangeWire(a[0].jsonPrimitive.float, a[1].jsonPrimitive.float)
+      // `["NaN",1]` would reach the slider's layout: refused, and the codec's default reported instead.
+      return FloatRangeWire(WireNumbers.finiteFloat(a[0], "a range's start"), WireNumbers.finiteFloat(a[1], "a range's end"))
     }
   }
 }

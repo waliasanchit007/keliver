@@ -87,7 +87,12 @@ class RemoteObjectEmitTest {
     // A factory argument is read without throwing: a missing or mistyped one is the factory's default.
     assertTrue("(wire.init[\"initialPage\"] as? JsonPrimitive)?.intOrNull ?: 0" in host)
     assertTrue("\"state.animateScrollToPage(page = args.getValue(\"page\").jsonPrimitive.int" !in host)
-    assertTrue("state.animateScrollToPage(page = args.getValue(\"page\").jsonPrimitive.int, pageOffsetFraction = args.getValue(\"pageOffsetFraction\").jsonPrimitive.float)" in host)
+    // A Float argument that is not finite (`NaN`, `1e999`) fails the command instead of reaching the pager's layout.
+    assertTrue(
+      "state.animateScrollToPage(page = args.getValue(\"page\").jsonPrimitive.int, pageOffsetFraction = " +
+        "dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue(\"pageOffsetFraction\"), \"a command's number\"))" in host,
+    )
+    assertTrue("jsonPrimitive.float" !in host)
   }
 
   @Test fun theLockIsAppendOnlyAndTheWireShapeIsInIt() {

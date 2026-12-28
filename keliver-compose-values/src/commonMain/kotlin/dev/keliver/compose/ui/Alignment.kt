@@ -18,13 +18,12 @@ package dev.keliver.compose.ui
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.WireNumbers
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * The guest mirror of `androidx.compose.ui.Alignment`, as biases (Compose's named alignments are
@@ -94,19 +93,24 @@ public data class BiasAlignment(override val horizontalBias: Float, override val
 public object AlignmentCodec : JsonCodec<Alignment>("dev.keliver.compose.Alignment") {
   override fun harmless(): Alignment = Alignment.TopStart
   override fun toJson(value: Alignment): JsonElement = JsonArray(listOf(JsonPrimitive(value.horizontalBias), JsonPrimitive(value.verticalBias)))
-  override fun fromJson(json: JsonElement): Alignment = json.jsonArray.let { BiasAlignment(it[0].jsonPrimitive.float, it[1].jsonPrimitive.float) }
+
+  // A bias that is not finite reaches `roundToInt()` while the host places the child: refused, and the default reported instead.
+  override fun fromJson(json: JsonElement): Alignment = json.jsonArray.let { BiasAlignment(bias(it[0]), bias(it[1])) }
 }
+
+@dev.keliver.compose.wire.KeliverGeneratedApi
+private fun bias(json: JsonElement): Float = WireNumbers.finiteFloat(json, "an alignment's bias")
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object HorizontalAlignmentCodec : JsonCodec<Alignment.Horizontal>("dev.keliver.compose.Alignment.Horizontal") {
   override fun harmless(): Alignment.Horizontal = Alignment.Start
   override fun toJson(value: Alignment.Horizontal): JsonElement = JsonPrimitive(value.bias)
-  override fun fromJson(json: JsonElement): Alignment.Horizontal = BiasAlignment.Horizontal(json.jsonPrimitive.float)
+  override fun fromJson(json: JsonElement): Alignment.Horizontal = BiasAlignment.Horizontal(bias(json))
 }
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object VerticalAlignmentCodec : JsonCodec<Alignment.Vertical>("dev.keliver.compose.Alignment.Vertical") {
   override fun harmless(): Alignment.Vertical = Alignment.Top
   override fun toJson(value: Alignment.Vertical): JsonElement = JsonPrimitive(value.bias)
-  override fun fromJson(json: JsonElement): Alignment.Vertical = BiasAlignment.Vertical(json.jsonPrimitive.float)
+  override fun fromJson(json: JsonElement): Alignment.Vertical = BiasAlignment.Vertical(bias(json))
 }

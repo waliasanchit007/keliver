@@ -117,6 +117,8 @@ private fun threshold(value: Any?): String = when (value) {
 /** The parameters of a real `AnimationSpec`, as the host made it. */
 @Suppress("UNCHECKED_CAST")
 internal fun AnimationSpec<*>.describe(): String = when (this) {
+  // An animated size's spec, each frame kept within what a layout holds: the same frames for any size that fits.
+  is FittedSizeSpec -> inner.describe()
   is TweenSpec<*> -> "tween $durationMillis+$delay easing=${easing.describe()}"
   is SpringSpec<*> -> "spring damping=${dampingRatio.r()} stiffness=${stiffness.r()} threshold=${threshold(visibilityThreshold)}"
   is SnapSpec<*> -> "snap $delay"

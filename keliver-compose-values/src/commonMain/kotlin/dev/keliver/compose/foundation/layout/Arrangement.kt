@@ -20,13 +20,14 @@ import androidx.compose.runtime.Stable
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireNumbers
 import dev.keliver.compose.wire.toCompact
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
@@ -101,9 +102,14 @@ public object Arrangement {
       JsonPrimitive(code)
     }
 
+  // A space or a bias that is not finite is rounded while the host lays out: refused, and the codec's default reported instead.
+  @OptIn(KeliverGeneratedApi::class)
   internal fun fromJson(json: JsonElement): HorizontalOrVertical =
     if (json is JsonObject) {
-      SpacedAligned(Dp(json["sp"]!!.jsonPrimitive.float), json["a"]?.jsonPrimitive?.float)
+      SpacedAligned(
+        Dp(WireNumbers.finiteFloat(json["sp"], "an arrangement's space")),
+        json["a"]?.let { WireNumbers.finiteFloat(it, "an arrangement's bias") },
+      )
     } else {
       Named(json.jsonPrimitive.content)
     }
