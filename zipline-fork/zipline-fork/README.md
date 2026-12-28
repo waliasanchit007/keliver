@@ -201,6 +201,12 @@ one Android app share the path, which Android's packaging would refuse) and `MET
 - **`finalization-registry.c`:** allocation and context are checked, a callback's result is freed
   and its exception dropped, and a callback that ran is forgotten. No callback runs while the engine
   is being closed. On iOS too, `QuickJs.create()` fails if the registry cannot be installed.
+  Callbacks are queued when their object is freed and run at a safe point: when the host's call
+  (evaluate, compile, an inbound call or disconnect) returns, and after `gc()`; never in the
+  middle of freeing something. `JS_RunGC` does not start a collection inside another
+  (BACKPORTS.md, "Finalization callbacks at a safe point"). A callback that the `interruptHandler`
+  stops ends that run; the others run at the next safe point. Callbacks waiting to run count
+  against the memory limit.
 - **The `interruptHandler` ends a call.** Once it says stop, the guest cannot catch that, also when
   a finalization callback runs or an iterator is closed on the way out, and the handler is asked
   again at the next opportunity, so guest code around it is stopped too. More native loops ask it
@@ -233,6 +239,9 @@ one Android app share the path, which Android's packaging would refuse) and `MET
   load goes on to the network. A stored manifest that is not JSON is reported the same way (and to
   `LoaderEventListener.cacheStorageFailed`, as before), and no longer turns the cache off. An
   exception of the host's `FreshnessChecker` is a failed load too.
+- **`ZiplineCache`:** a failed write of when a file was last used (a full disk, say) no longer turns
+  the cache off; the file is still read. When two loads store the same file at once, the one that
+  comes second counts it as stored instead of failing (`ZiplineCacheTest`).
 - **`EventListener.guestLog`** gets what the guest prints. Its default writes to the platform's log,
   as before; a host that overrides it can drop or redirect the output. If it throws, the guest's
   print fails with that exception and `callEnd` gets the failed result, on every host.

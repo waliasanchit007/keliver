@@ -62,7 +62,7 @@ public object PageSizeCodec : JsonCodec<PageSize>("dev.keliver.compose.PageSize"
     return when (val kind = a[0].jsonPrimitive.content) {
       "fill" -> PageSize.Fill
       "fixed" -> PageSize.Fixed(Dp(a[1].jsonPrimitive.float))
-      else -> unknownForm("a PageSize kind '${kind.take(16)}'", PageSize.Fill)
+      else -> unknownForm("a PageSize kind", kind, PageSize.Fill)
     }
   }
 }

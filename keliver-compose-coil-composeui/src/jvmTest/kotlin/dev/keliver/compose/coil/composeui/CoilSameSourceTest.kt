@@ -233,14 +233,17 @@ class CoilSameSourceTest {
     val nativeLog = mutableListOf<String>()
     val guestLog = mutableListOf<String>()
     renderPair({ native(model, nativeLog) }, { guest(model, guestLog) })
-    assertEquals(nativeLog, guestLog, "$model: the same states with the same values, in order")
+    // The one difference: a guest is told a failure's kind (guestImageError), never the exception's message.
+    fun List<String>.withoutWhy() = map { if (it.startsWith("error ")) "error" else it }
+    assertEquals(nativeLog.withoutWhy(), guestLog.withoutWhy(), "$model: the same states with the same values, in order")
     return guestLog
   }
 
   @Test fun onStateIsGivenTheStatesCoilGives() {
     assertEquals(listOf("loading", "success 60x40"), states(IMAGE_MODEL, { m, log -> NativeOnState(m, log) }, { m, log -> GuestOnState(m, log) }).takeLast(2))
     val failed = states(MISSING_MODEL, { m, log -> NativeOnState(m, log) }, { m, log -> GuestOnState(m, log) })
-    assertEquals("error the fake loader answers only $IMAGE_MODEL, not $MISSING_MODEL", failed.last())
+    // The fake loader's IllegalStateException names the address; the guest is told its kind only.
+    assertEquals("error ${GuestImageErrors.NOT_AN_IMAGE}", failed.last())
   }
 
   @Test fun onLoadingOnSuccessAndOnErrorAreCalledAsCoilCallsThem() {
@@ -370,7 +373,7 @@ class CoilSameSourceTest {
       draw()
       val states = arrive()
       assertEquals(listOf("loading", "error"), states.kinds())
-      assertTrue("not $MISSING_MODEL" in states.last(), states.last())
+      assertEquals("error ${GuestImageErrors.NOT_AN_IMAGE}", states.last())
     }
   }
 

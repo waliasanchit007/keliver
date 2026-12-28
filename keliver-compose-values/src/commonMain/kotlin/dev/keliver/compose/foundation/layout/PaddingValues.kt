@@ -98,7 +98,7 @@ public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose
   override fun fromJson(json: JsonElement): PaddingValues = when (json) {
     is JsonArray -> json.map { Dp(it.jsonPrimitive.float) }.let { PaddingValuesImpl(it[0], it[1], it[2], it[3]) }
     is JsonObject -> json["ins"]?.let { InsetsPaddingValues(WindowInsetsCodec.fromJson(it)) }
-      ?: unknownForm("a PaddingValues form `${json.keys.firstOrNull().orEmpty().take(16)}`", PaddingValuesImpl(0.dp, 0.dp, 0.dp, 0.dp))
+      ?: unknownForm("a PaddingValues form", json.keys.firstOrNull().orEmpty(), PaddingValuesImpl(0.dp, 0.dp, 0.dp, 0.dp))
     else -> HostPaddingValues(json.jsonPrimitive.int)
   }
 }

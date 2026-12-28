@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(RedwoodCodegenApi::class)
+@file:OptIn(RedwoodCodegenApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.calls.composeui.OuterContentColor
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.wireName
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
 
@@ -118,11 +120,15 @@ private class MadeAtPlace {
  */
 @RedwoodCodegenApi
 @Composable
-public fun <T> atPlace(up: Int, what: String, make: @Composable () -> T): T {
+public fun <T> atPlace(up: Int, what: String, make: @Composable () -> T): T = atPlace(up, what, null, make)
+
+/** [atPlace] of [what] with a [name] the wire gave, which is only looked at ([wireName]) when there is something to report. */
+@Composable
+internal fun <T> atPlace(up: Int, what: String, name: String?, make: @Composable () -> T): T {
   val place = LocalHostPlace.current?.out(up)
   val locals = place?.locals
   if (locals == null) {
-    reportMismatchOnce("$what $PLACE_UNKNOWN")
+    reportMismatchOnce("$what${if (name == null) "" else " " + wireName(name)} $PLACE_UNKNOWN")
     return make()
   }
   val made = remember { MadeAtPlace() }

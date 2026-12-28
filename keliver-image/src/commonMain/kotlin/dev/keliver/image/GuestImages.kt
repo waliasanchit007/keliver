@@ -27,6 +27,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.memory.MemoryCache
 import coil3.network.NetworkClient
 import coil3.network.NetworkFetcher
+import coil3.network.NetworkHeaders
 import coil3.network.NetworkRequest
 import coil3.network.NetworkResponse
 import coil3.network.NetworkResponseBody
@@ -74,16 +75,27 @@ internal const val BESIDE_APP_MEMORY_PERCENT = 0.10
 /** Beside an app's own loader: the most the guest's images take on disk, in a directory of their own. */
 internal const val BESIDE_APP_DISK_BYTES = 64L * 1024 * 1024
 
+/**
+ * [client] must not follow redirects itself when [origins] is set: [OriginCheckedNetworkClient] follows them, each checked.
+ */
 internal fun buildGuestImageLoader(
   context: PlatformContext,
   besideAppLoader: Boolean,
   limits: KeliverImageLimits,
   client: () -> NetworkClient,
+  origins: ImageOrigins? = null,
   additional: ImageLoader.Builder.() -> Unit,
 ): ImageLoader = ImageLoader.Builder(context)
   .components {
     // Before the fetchers and decoders Coil finds by itself, which stay for everything else.
-    add(NetworkFetcher.Factory(networkClient = { LimitedNetworkClient(client(), limits.maxDownloadBytes) }))
+    add(
+      NetworkFetcher.Factory(
+        networkClient = {
+          val checked = if (origins == null) client() else OriginCheckedNetworkClient(client(), origins)
+          LimitedNetworkClient(checked, limits.maxDownloadBytes)
+        },
+      ),
+    )
     add(SourcePixelLimit(limits.maxSourcePixels))
   }
   .apply {
@@ -116,6 +128,136 @@ internal class LimitedNetworkClient(private val client: NetworkClient, private v
       // Not remembered: nothing of it was read, and asking again costs as little.
       if (declared != null && declared > maxBytes) throw RefusedImages.tooManyBytes(maxBytes)
       block(response.copy(body = response.body?.let { LimitedBody(it, request.url, maxBytes) }))
+    }
+  }
+}
+
+/**
+ * The origins (scheme, host and port) a guest's images may come from, for [KeliverImage.guestImageLoader]. Each entry is
+ * `https://host` or `http://host`, with an optional `:port` and nothing after it but an optional `/`; a host is ASCII letters,
+ * digits, dots and hyphens (write an international name in its `xn--` form). A host with an `_` and an IPv6 literal cannot be listed.
+ */
+internal class ImageOrigins(entries: Set<String>) {
+  private val allowed: Set<String> = entries.mapTo(HashSet()) { entry ->
+    val origin = originOf(entry)
+    require(origin != null && origin.rest.let { it.isEmpty() || it == "/" }) {
+      "allowedImageOrigins: \"$entry\" is not an origin: write scheme://host or scheme://host:port (http or https), with no path, user or query"
+    }
+    origin.key
+  }
+
+  /** Whether [url] is an http(s) address of one of the origins. Anything this cannot read for certain is refused. */
+  fun allows(url: String): Boolean = originOf(url)?.key in allowed
+
+  internal class Origin(val key: String, val rest: String)
+
+  companion object {
+    /**
+     * The origin of [url], or null when it is not an http(s) address written plainly: only ASCII letters, digits, dots and hyphens
+     * in the host, digits in the port, and nothing else (no user, no `\`, no `%`, no space) before the path. So no HTTP library
+     * reads another host out of an address this accepts.
+     */
+    fun originOf(url: String): Origin? {
+      val separator = url.indexOf("://")
+      if (separator <= 0) return null
+      val scheme = asciiLowercase(url.substring(0, separator)) ?: return null
+      val defaultPort = when (scheme) {
+        "https" -> 443
+        "http" -> 80
+        else -> return null
+      }
+      val start = separator + 3
+      var end = start
+      while (end < url.length && url[end] != '/' && url[end] != '?' && url[end] != '#') end++
+      val authority = url.substring(start, end)
+      val colon = authority.indexOf(':')
+      val host = asciiLowercase(if (colon < 0) authority else authority.substring(0, colon)) ?: return null
+      if (host.isEmpty() || host.any { !(it in 'a'..'z' || it in '0'..'9' || it == '.' || it == '-') }) return null
+      val port = if (colon < 0) {
+        defaultPort
+      } else {
+        val digits = authority.substring(colon + 1)
+        if (digits.isEmpty() || digits.length > 5 || digits.any { it !in '0'..'9' }) return null
+        digits.toInt().takeIf { it in 1..65535 } ?: return null
+      }
+      return Origin("$scheme://$host:$port", url.substring(end))
+    }
+
+    /** [text] in lower case when it is ASCII only (so no letter of another script is folded into an ASCII one), else null. */
+    private fun asciiLowercase(text: String): String? {
+      if (text.any { it.code > 0x7f }) return null
+      return buildString { for (c in text) append(if (c in 'A'..'Z') c + ('a' - 'A') else c) }
+    }
+  }
+}
+
+/**
+ * [client] (which follows no redirect itself) for the addresses of [origins] only: an address outside them is refused before any
+ * request, and a redirect is followed here, at most [MAX_REDIRECTS] of them, each checked the same way before it is asked.
+ *
+ * Followed rather than refused: image services often redirect to a CDN, and a host that lists both keeps working. Followed here,
+ * not by the HTTP library, so that the check sees every address the library would connect to.
+ */
+internal class OriginCheckedNetworkClient(private val client: NetworkClient, private val origins: ImageOrigins) : NetworkClient {
+  override suspend fun <T> executeRequest(request: NetworkRequest, block: suspend (response: NetworkResponse) -> T): T {
+    var url = request.url
+    var asked = request
+    repeat(MAX_REDIRECTS + 1) { hop ->
+      if (!origins.allows(url)) throw RefusedImages.outsideOrigins()
+      // As OkHttp and Ktor do: credentials go to the origin they were set for, never on to another one.
+      if (hop > 0 && ImageOrigins.originOf(url)?.key != ImageOrigins.originOf(asked.url)?.key) {
+        asked = asked.copy(headers = asked.headers.without(CREDENTIAL_HEADERS))
+      }
+      asked = asked.copy(url = url)
+      var redirect: String? = null
+      val result = client.executeRequest(asked) { response ->
+        val location = response.headers["Location"]
+        if (response.code in REDIRECT_CODES && location != null) {
+          redirect = resolve(url, location)
+          null
+        } else {
+          block(response)
+        }
+      }
+      @Suppress("UNCHECKED_CAST")
+      url = redirect ?: return result as T
+    }
+    throw IOException("more than $MAX_REDIRECTS redirects")
+  }
+
+  companion object {
+    const val MAX_REDIRECTS = 5
+    private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
+
+    /** Not sent on to another origin than the one they were asked of (lower case: [NetworkHeaders] keeps its names so). */
+    private val CREDENTIAL_HEADERS = setOf("authorization", "cookie")
+
+    private fun NetworkHeaders.without(names: Set<String>): NetworkHeaders = NetworkHeaders.Builder().apply {
+      for ((name, values) in asMap()) if (name.lowercase() !in names) set(name, values)
+    }.build()
+
+    /**
+     * [location] read against [base]; what comes out is checked as any address is, so an odd form is refused, never trusted. It
+     * has a scheme only when a `:` comes before any `/`, `?` or `#` (`b.png?t=12:30` is relative).
+     */
+    fun resolve(base: String, location: String): String {
+      val schemeEnd = location.indexOf(':')
+      val beforeScheme = location.indexOfFirst { it == '/' || it == '?' || it == '#' }
+      if (schemeEnd > 0 && (beforeScheme < 0 || schemeEnd < beforeScheme)) return location
+      val baseOrigin = ImageOrigins.originOf(base) ?: return location
+      val authorityEnd = base.length - baseOrigin.rest.length
+      return when {
+        location.startsWith("//") -> base.substring(0, base.indexOf("://") + 1) + location
+        location.startsWith("/") -> base.substring(0, authorityEnd) + location
+        else -> {
+          val path = baseOrigin.rest.substringBefore('#').substringBefore('?')
+          if (location.startsWith("?")) {
+            base.substring(0, authorityEnd) + path + location
+          } else {
+            base.substring(0, authorityEnd) + path.substringBeforeLast('/', "") + "/" + location
+          }
+        }
+      }
     }
   }
 }
@@ -186,37 +328,67 @@ internal class SourcePixelLimit(private val maxPixels: Long) : Decoder.Factory {
 
 internal class SourceSize(val width: Int, val height: Int)
 
-/** The refusals' errors, which the guest's image gets, and the host's one line for each kind (never the address). */
+/**
+ * The refusals' errors, which the app's own code may read, and the host's one line for each kind (never the address).
+ *
+ * Each message begins with [TOO_LARGE] or [REFUSED]: the generated image renderers (keliver-compose-coil-composeui, `guestImageError`)
+ * read that to give the guest a fixed text of the kind, and never the message itself.
+ */
 internal object RefusedImages {
+  const val TOO_LARGE = "the image is not loaded (too large): "
+  const val REFUSED = "the image is not loaded (refused): "
+
   @Volatile private var saidBytes = false
 
   @Volatile private var saidPixels = false
+
+  @Volatile private var saidOrigin = false
 
   fun tooManyBytes(limit: Long): IOException {
     val why = "it brings more than $limit bytes (KeliverImageLimits.maxDownloadBytes)"
     if (!saidBytes) {
       saidBytes = true
-      say(why)
+      say("$why. Serve a smaller image, or raise the host's limit")
     }
-    return IOException("the image is not loaded: $why")
+    return IOException("$TOO_LARGE$why")
   }
 
   /** The host's line was written when the download was cut off. */
   fun cutOffBefore(limit: Long): IOException = IOException(
-    "the image is not loaded: it brought more than $limit bytes before (KeliverImageLimits.maxDownloadBytes), and is not downloaded again " +
+    "${TOO_LARGE}it brought more than $limit bytes before (KeliverImageLimits.maxDownloadBytes), and is not downloaded again " +
       "until the app starts again",
   )
 
   fun tooManyPixels(size: SourceSize, limit: Long): IOException {
-    val why = "it is ${size.width} x ${size.height} pixels, more than $limit in all (KeliverImageLimits.maxSourcePixels)"
+    val most = "more than $limit in all (KeliverImageLimits.maxSourcePixels)"
     if (!saidPixels) {
       saidPixels = true
-      say(why)
+      say("it has too many pixels, $most. Serve a smaller image, or raise the host's limit")
     }
-    return IOException("the image is not loaded: $why")
+    return IOException("${TOO_LARGE}it is ${size.width} x ${size.height} pixels, $most")
   }
 
-  private fun say(why: String) = println("keliver: an image is not loaded: $why. Serve a smaller image, or raise the host's limit. Said once.")
+  /** An address, or a redirect, outside the host's `allowedImageOrigins`: nothing was asked of it. */
+  fun outsideOrigins(): IOException {
+    val why = "its address is outside the host's image origins (allowedImageOrigins)"
+    if (!saidOrigin) {
+      saidOrigin = true
+      say("$why. Add the image's origin to the list, or serve it from a listed one")
+    }
+    return IOException("$REFUSED$why")
+  }
+
+  /** For tests: where the lines go. */
+  internal var sink: (String) -> Unit = { println(it) }
+
+  /** For tests: forget what was said. */
+  internal fun reset() {
+    saidBytes = false
+    saidPixels = false
+    saidOrigin = false
+  }
+
+  private fun say(why: String) = sink("keliver: an image is not loaded: $why. Said once.")
 }
 
 /** [KeliverImageLimits.maxSourcePixels]'s default here. */
@@ -228,5 +400,8 @@ internal expect fun imageSizeOf(source: BufferedSource): SourceSize?
 /** Where the guest's images are kept beside an app's own loader. */
 internal expect fun guestImageDirectory(context: PlatformContext): Path
 
-/** An HTTP client of Keliver's own: no interceptor, no cookies and no stored credentials of the app's. */
-internal expect fun guestNetworkClient(): NetworkClient
+/**
+ * An HTTP client of Keliver's own: no interceptor, no cookies and no stored credentials of the app's. It follows redirects only when
+ * [followRedirects]; with a list of origins it must not, so that [OriginCheckedNetworkClient] checks every address.
+ */
+internal expect fun guestNetworkClient(followRedirects: Boolean): NetworkClient

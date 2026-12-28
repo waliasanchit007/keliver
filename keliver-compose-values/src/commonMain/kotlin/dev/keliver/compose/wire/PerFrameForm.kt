@@ -129,7 +129,18 @@ public class PerFrameForm(
 }
 
 /** A per-frame form a host cannot evaluate (a newer grammar, or a malformed one). */
-public class PerFrameFormException(message: String) : IllegalArgumentException(message)
+public class PerFrameFormException internal constructor(
+  message: String,
+  /** Why, in one of three fixed texts: a report may show it, where [message] can quote the form. */
+  public val reason: String,
+) : IllegalArgumentException(message)
+
+/** The texts of [PerFrameFormException.reason]. */
+internal object PerFrameRefusal {
+  const val UNKNOWN_VERSION = "its version is not known to this host"
+  const val UNKNOWN_PART = "it has a part that is not known to this host"
+  const val MALFORMED = "it is malformed"
+}
 
 /** The input a form follows: an animated reference (the host runs the real `animate*AsState` for it). */
 public class PerFrameInput(
@@ -360,10 +371,11 @@ public class CompiledPerFrameForm(
   public fun evalInt(index: Int, x: Float): Int = components[index].evalInt(x)
 }
 
-private fun fail(message: String): Nothing = throw PerFrameFormException("Keliver: a per-frame form this host cannot evaluate: $message")
+private fun fail(message: String, reason: String = PerFrameRefusal.MALFORMED): Nothing =
+  throw PerFrameFormException("Keliver: a per-frame form this host cannot evaluate: $message", reason)
 
 private fun JsonObject.closed(allowed: Set<String>, what: String) {
-  for (k in keys) if (k !in allowed) fail("$what has an unknown key '$k'")
+  for (k in keys) if (k !in allowed) fail("$what has an unknown key '$k'", PerFrameRefusal.UNKNOWN_PART)
 }
 
 private fun JsonElement?.finite(what: String): Float {
@@ -380,7 +392,7 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
   val o = json as? JsonObject ?: fail("not an object")
   o.closed(setOf("v", "in", "in2", "in3", "out", "ctor", "fb"), "the form")
   val v = (o["v"] as? JsonPrimitive)?.intOrNull ?: fail("no version")
-  if (v !in 1..PerFrameForm.VERSION) fail("version $v (this host knows 1 to ${PerFrameForm.VERSION})")
+  if (v !in 1..PerFrameForm.VERSION) fail("version $v (this host knows 1 to ${PerFrameForm.VERSION})", PerFrameRefusal.UNKNOWN_VERSION)
   val inJson = o["in"]
   val remote = (inJson as? JsonObject)?.takeIf { "remote" in it }?.let { decodeRemoteInput(it, v) }
   val input = if (remote == null) inJson?.let { decodeInput(it) } else null
@@ -412,7 +424,7 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
   val ctor = o["ctor"]?.let { c ->
     val s = (c as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("'ctor' is not a string")
     // MS4-51b slice 2b: the layer output kind (PerFrameLayerForm), version 2 and later; its component count is its setter list's.
-    if (s != PerFrameForm.CTOR_INT_OFFSET && !s.startsWith(PerFrameLayerForm.PREFIX)) fail("an unknown constructor '$s'")
+    if (s != PerFrameForm.CTOR_INT_OFFSET && !s.startsWith(PerFrameLayerForm.PREFIX)) fail("an unknown constructor '$s'", PerFrameRefusal.UNKNOWN_PART)
     if (s.startsWith(PerFrameLayerForm.PREFIX) && v < 2) fail("a layer form in a version-$v form (it needs version 2)")
     s
   }
@@ -460,7 +472,7 @@ private fun decodeInput(json: JsonElement): PerFrameInput {
     fail("'anim' is not an animated reference (${e.message})")
   }
   val t = (o["t"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("'in' has no type")
-  if (t != PerFrameForm.INPUT_FLOAT && t != PerFrameForm.INPUT_DP) fail("an unknown input type '$t'")
+  if (t != PerFrameForm.INPUT_FLOAT && t != PerFrameForm.INPUT_DP) fail("an unknown input type '$t'", PerFrameRefusal.UNKNOWN_PART)
   return PerFrameInput(ref, t, o["to"].finite("'to'"))
 }
 
@@ -557,7 +569,7 @@ private fun decodeComponent(json: JsonElement, index: Int, inputs: Int, nested: 
       if (r && lines.size != 1) fail("component $index is rounded with ${lines.size} pieces (version 1 rounds one line)")
       PerFrameComponent.Lines(c, slopes, intercepts, constant, r)
     }
-    else -> fail("component $index is of an unknown kind (${o.keys})")
+    else -> fail("component $index is of an unknown kind (${o.keys})", PerFrameRefusal.UNKNOWN_PART)
   }
 }
 

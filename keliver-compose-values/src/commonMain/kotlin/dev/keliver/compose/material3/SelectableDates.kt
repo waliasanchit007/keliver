@@ -225,7 +225,7 @@ public class SelectableDatesQuestions(
   } catch (e: Throwable) {
     if (onScreen) throw e
     WireMismatches.reportOnce(dates::class) {
-      "a date picker's SelectableDates threw ($e) for a month that is not on screen: a guest's rule is asked ahead of the user. That month cannot be picked"
+      "a date picker's SelectableDates threw (${e::class.simpleName}) for a month that is not on screen: a guest's rule is asked ahead of the user. That month cannot be picked"
     }
     false
   }

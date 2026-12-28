@@ -65,6 +65,6 @@ private fun ripple(wire: String): Ripple? = try {
     color = args["color"]?.let { ColorCodec.fromJson(it) },
   )
 } catch (e: IllegalArgumentException) {
-  reportMismatchOnce("indication $wire: ${e.message}; the theme's indication instead")
+  reportMismatchOnce("an indication this host cannot read (${e::class.simpleName}); the theme's indication instead")
   null
 }

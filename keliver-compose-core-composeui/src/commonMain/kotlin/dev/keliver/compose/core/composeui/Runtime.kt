@@ -94,8 +94,9 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
 }
 
 @RedwoodCodegenApi
-public fun reportRefusedModifier(modifier: String, why: String?) {
-  reportMismatchOnce("modifier $modifier: $why; it is left out")
+public fun reportRefusedModifier(modifier: String) {
+  // Without Compose's own message, which quotes the number.
+  reportMismatchOnce("modifier $modifier: Compose refuses a value it was given (a negative or a zero one); it is left out")
 }
 
 /**
@@ -106,7 +107,7 @@ public fun reportRefusedModifier(modifier: String, why: String?) {
 public inline fun harmlessModifier(m: Modifier, modifier: String, block: () -> Modifier): Modifier = try {
   block()
 } catch (e: IllegalArgumentException) {
-  reportRefusedModifier(modifier, e.message)
+  reportRefusedModifier(modifier)
   m
 }
 

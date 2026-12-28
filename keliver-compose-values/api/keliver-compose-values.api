@@ -3947,6 +3947,10 @@ public final class dev/keliver/compose/ui/graphics/vector/ImageVectorCodec : dev
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/ui/graphics/vector/ImageVectorCodecKt {
+	public static final fun ownIconLabel (Ljava/lang/String;)Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/ui/graphics/vector/ImageVectorKt {
 	public static final fun group (Ldev/keliver/compose/ui/graphics/vector/ImageVector$Builder;Ljava/lang/String;FFFFFFFLjava/util/List;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/ui/graphics/vector/ImageVector$Builder;
 	public static synthetic fun group$default (Ldev/keliver/compose/ui/graphics/vector/ImageVector$Builder;Ljava/lang/String;FFFFFFFLjava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/ui/graphics/vector/ImageVector$Builder;
@@ -6297,7 +6301,7 @@ public final class dev/keliver/compose/wire/PerFrameForm$Companion {
 
 public final class dev/keliver/compose/wire/PerFrameFormException : java/lang/IllegalArgumentException {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;)V
+	public final fun getReason ()Ljava/lang/String;
 }
 
 public final class dev/keliver/compose/wire/PerFrameFormKt {
@@ -6407,6 +6411,19 @@ public final class dev/keliver/compose/wire/RecordingPlace {
 	public final fun recordIn (Ldev/keliver/compose/wire/Place;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
+public final class dev/keliver/compose/wire/SaidOnce {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/wire/SaidOnce$Companion;
+	public static final field MOST I
+	public fun <init> ()V
+	public final fun clear ()V
+	public final fun getAbout ()Ljava/util/Set;
+	public final fun tell (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class dev/keliver/compose/wire/SaidOnce$Companion {
+}
+
 public class dev/keliver/compose/wire/SlotPlace : dev/keliver/compose/wire/Place {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/wire/Place;Ljava/lang/String;)V
@@ -6507,5 +6524,10 @@ public final class dev/keliver/compose/wire/WireMismatches {
 	public final fun report (Ljava/lang/String;)V
 	public final fun reset ()V
 	public final fun setSink (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/keliver/compose/wire/WireMismatchesKt {
+	public static final fun wireCode (Ljava/lang/Integer;)Ljava/lang/String;
+	public static final fun wireName (Ljava/lang/String;)Ljava/lang/String;
 }
 

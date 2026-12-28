@@ -31,7 +31,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * screen passes `onState`, `onLoading`, `onSuccess` or `onError`.
  *
  * Wire: `{"s":"loading","r":1}`, `{"s":"success","w":60,"h":40,"r":1}` (the image's own size in pixels),
- * `{"s":"error","m":"HTTP 404","r":1}`, `{"s":"empty","r":1}`. `r` is the number the guest sent with the model (`modelRequest`): the
+ * `{"s":"error","m":"not found","r":1}`, `{"s":"empty","r":1}`. `r` is the number the guest sent with the model (`modelRequest`): the
  * guest drops a state of an earlier request, and takes one without a number, which an older host sends.
  * A key this side does not know is ignored; a state it does not know is [UNKNOWN], reported, and calls no handler.
  */
@@ -42,7 +42,10 @@ public class ImageStateWire(
   public val state: String,
   public val width: Int = 0,
   public val height: Int = 0,
-  /** Why an image failed, in the host's words. */
+  /**
+   * Why an image failed: from a 0.5 host one fixed text of its kind, `refused`, `not found`, `too large`, `network` or `not an image`,
+   * never the exception's message (docs/DEVICE_HOST.md, "Images").
+   */
   public val message: String? = null,
   /** Which of the guest's requests this is a state of; null when the guest gave it no number. */
   public val request: Int? = null,

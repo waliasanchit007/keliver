@@ -219,9 +219,9 @@ class OwnIconCodecTest {
       paths(ImageVectorCodec.MAX_NODES + 1) to "has more than 1000 paths and groups",
       long(ImageVectorCodec.MAX_PATH_TEXT + 1) to "has more than 100000 characters of paths",
       """{"s":[24],"n":"Big","p":[${nested(ImageVectorCodec.MAX_DEPTH)}]}""" to "has groups more than 32 deep",
-      """{"s":[5000],"n":"Big","p":[]}""" to "dp (from 0.1 to 4096 is drawn)",
-      """{"s":[-1],"n":"Big","p":[]}""" to "dp (from 0.1 to 4096 is drawn)",
-      """{"s":[0,24,24,24],"n":"Big","p":[]}""" to "dp (from 0.1 to 4096 is drawn)",
+      """{"s":[5000],"n":"Big","p":[]}""" to "has a size that is not drawn (0.1 to 4096 dp is)",
+      """{"s":[-1],"n":"Big","p":[]}""" to "has a size that is not drawn (0.1 to 4096 dp is)",
+      """{"s":[0,24,24,24],"n":"Big","p":[]}""" to "has a size that is not drawn (0.1 to 4096 dp is)",
       """{"s":[24,24,0,24],"n":"Big","p":[]}""" to "has a viewport of",
       """{"s":[24,24,1e400,24],"n":"Big","p":[]}""" to "has a size that is not a number",
       """{"s":[24],"n":"Big","p":[{"g":[],"r":"NaN"}]}""" to "has a value ('r') that is not a number",
@@ -376,9 +376,9 @@ class OwnIconCodecTest {
     assertTrue(read("""{"s":[24],"p":[${gradient(600)},${gradient(400)}]}""").isOwn, "at the limit")
   }
 
-  @Test fun anIconWithoutANameIsReportedByWhatItSays() {
+  @Test fun anIconWithoutANameIsReportedWithoutItsPath() {
     read("""{"s":[24],"p":["M10 20v-6"],"z":1}""")
-    assertTrue("with no name" in reported.single() && "[24]" in reported.single() && "M10 20v-6" in reported.single(), reported.single())
+    assertTrue("with no name" in reported.single() && "24" !in reported.single() && "M10" !in reported.single(), reported.single())
   }
 
   @Test fun theRootOfAHostsIconIsRefusedWithTheReason() {

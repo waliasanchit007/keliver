@@ -16,6 +16,8 @@
 package dev.keliver.compose.ui.text
 
 import dev.keliver.compose.ui.graphics.BrushCodec
+import dev.keliver.compose.wire.wireCode
+import dev.keliver.compose.wire.wireName
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -32,8 +34,8 @@ import kotlinx.serialization.json.intOrNull
  * silently defaulting. And a value Compose itself rejects (or throws on at draw time) is named by [invalid], so the host
  * can skip the one span instead of failing in composition.
  *
- * Every problem is a short fixed sentence: it names the field and, at most, a key or code cut to a few characters, never a
- * text of the guest's.
+ * Every problem is a short fixed sentence: it names the field and, at most, a key that is a name ([wireName]) or a short code,
+ * never a text of the guest's.
  *
  * @form style-wire v1
  */
@@ -94,7 +96,7 @@ public object StyleWireCheck {
 
   private fun keys(out: MutableList<String>, what: String, json: JsonElement, known: Set<String>) {
     val keys = (json as? JsonObject)?.keys ?: return
-    for (key in keys) if (key !in known) out += "$what has a field '${key.take(24)}' this host does not know"
+    for (key in keys) if (key !in known) out += "$what has a field '${wireName(key)}' this host does not know"
   }
 
   private fun empty(out: MutableList<String>, json: JsonElement) {
@@ -106,7 +108,7 @@ public object StyleWireCheck {
   private fun code(out: MutableList<String>, what: String, json: JsonElement, known: (Int) -> Boolean) {
     val p = json as? JsonPrimitive ?: return
     val c = p.intOrNull
-    if (c == null || !known(c)) out += "$what has the code '${p.content.take(12)}', which this host does not know"
+    if (c == null || !known(c)) out += "$what has the code '${wireCode(c)}', which this host does not know"
   }
 
   /** `["s",c]`, `["l",colors,stops,[x,y],[x,y],tile]`, `["r",colors,stops,[x,y]|null,radius|null,tile]`, `["w",colors,stops,[x,y]|null]`. */
@@ -119,14 +121,14 @@ public object StyleWireCheck {
       "w" -> 4
       else -> return // a kind this host does not know fails the decode: the span is skipped and reported
     }
-    if (a.size > length) out += "brush has ${a.size - length} more element(s) than this host reads"
+    if (a.size > length) out += "brush has more elements than this host reads"
     if (kind == "l" || kind == "r") a.getOrNull(5)?.let { code(out, "brush.tileMode", it, TILE_MODE) }
     val points = when (kind) {
       "l" -> listOf(a.getOrNull(3), a.getOrNull(4))
       "r", "w" -> listOf(a.getOrNull(3))
       else -> emptyList()
     }
-    for (point in points) if (point is JsonArray && point.size > 2) out += "a brush point has ${point.size - 2} more element(s) than this host reads"
+    for (point in points) if (point is JsonArray && point.size > 2) out += "a brush point has more elements than this host reads"
   }
 
   /** `["f"]`, `["s",width,miter,cap,join]`. */
@@ -138,7 +140,7 @@ public object StyleWireCheck {
       "s" -> 5
       else -> return
     }
-    if (a.size > length) out += "drawStyle has ${a.size - length} more element(s) than this host reads"
+    if (a.size > length) out += "drawStyle has more elements than this host reads"
     if (kind == "s") {
       a.getOrNull(3)?.let { code(out, "drawStyle.cap", it, CAP_JOIN) }
       a.getOrNull(4)?.let { code(out, "drawStyle.join", it, CAP_JOIN) }

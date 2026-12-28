@@ -576,7 +576,7 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
     val style = if (brush != null) plain.copy(brush = brush, alpha = s["alpha"]?.jsonPrimitive?.float ?: Float.NaN) else plain
     val problems = StyleWireCheck.textStyleProblems(s) +
       (if (lineHeightRejected) listOf("lineHeight is negative, which Compose throws on; left out") else emptyList()) +
-      s.keys.filter { it !in KEYS }.map { "a field '${it.take(24)}' this host does not know" }
+      s.keys.filter { it !in KEYS }.map { "a field '${dev.keliver.compose.wire.wireName(it)}' this host does not know" }
     val ref = o["ref"]?.jsonPrimitive?.content ?: return style.also { it.wireProblems = problems }
     return TextStyle.reference(ref, o["up"]?.jsonPrimitive?.int ?: 0).merge(style).also { it.wireProblems = problems }
   }

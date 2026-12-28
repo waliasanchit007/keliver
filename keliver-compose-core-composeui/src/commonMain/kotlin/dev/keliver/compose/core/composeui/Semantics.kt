@@ -299,7 +299,7 @@ internal fun SemanticsPropertyReceiver.applySemanticsActions(specs: List<Semanti
       )
       "toggleableState" -> ToggleableState.entries.firstOrNull { it.name == a.text }?.let { toggleableState = it }
       "fillableData" -> FillableData.createFromText(a.text.orEmpty())?.let { fillableData = it }
-      else -> reportMismatchOnce("unknown semantics action `${a.kind}` in a guest's semantics block; skipped (the guest is newer than this host)")
+      else -> reportMismatchOnce("unknown semantics action `${dev.keliver.compose.wire.wireName(a.kind)}` in a guest's semantics block; skipped (the guest is newer than this host)")
     }
   }
   if (custom.isNotEmpty()) customActions = custom

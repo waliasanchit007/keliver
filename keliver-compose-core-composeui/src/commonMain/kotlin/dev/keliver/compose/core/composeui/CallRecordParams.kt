@@ -19,6 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dev.keliver.calls.composeui.GeneratedReplay
 import dev.keliver.compose.wire.CallRecordWire
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /**
  * MS4-17d (docs/COMPOSE_GENERATOR_DESIGN.md §30): the Compose value of a call record a guest passed as a
@@ -35,11 +39,18 @@ public inline fun <reified T : Any> CallRecordWire.replayAs(): T? = remember(thi
   val made = try {
     GeneratedReplay.replay(json)
   } catch (e: Exception) {
-    reportMismatchOnce("call record $json: ${e.message}; Compose's default instead")
+    reportCallRecord(json, "cannot be made (${e::class.simpleName})")
     return@remember null
   }
   made as? T ?: run {
-    reportMismatchOnce("call record $json makes a ${made::class.simpleName}, not a ${T::class.simpleName}; Compose's default instead")
+    reportCallRecord(json, "makes a ${made::class.simpleName}, not a ${T::class.simpleName}")
     null
   }
+}
+
+/** Reports a record by its call's tag alone: its arguments are the screen's values, and an error's message can quote them. */
+@PublishedApi
+internal fun reportCallRecord(json: JsonElement, why: String) {
+  val call = ((json as? JsonObject)?.get("call") as? JsonPrimitive)?.intOrNull ?: "?"
+  reportMismatchOnce("call record $call $why; Compose's default instead")
 }

@@ -176,7 +176,7 @@ internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: Genera
     LaunchedEffect(p.connection, registry) {
       withFrameNanos { }
       if (registry?.resolve(p.connection) == null) {
-        reportMismatchOnce("nestedScroll: the host has no connection named '${p.connection}'; the modifier is left out")
+        reportMismatchOnce("nestedScroll: the host has no connection named '${dev.keliver.compose.wire.wireName(p.connection)}'; the modifier is left out")
       }
     }
     return this

@@ -22,4 +22,5 @@ import coil3.network.NetworkClient
 import coil3.network.okhttp.asNetworkClient
 import okhttp3.OkHttpClient
 
-internal actual fun guestNetworkClient(): NetworkClient = OkHttpClient().asNetworkClient()
+internal actual fun guestNetworkClient(followRedirects: Boolean): NetworkClient =
+  OkHttpClient.Builder().followRedirects(followRedirects).followSslRedirects(followRedirects).build().asNetworkClient()

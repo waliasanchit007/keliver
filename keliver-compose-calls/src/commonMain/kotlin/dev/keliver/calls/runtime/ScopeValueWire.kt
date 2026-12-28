@@ -394,7 +394,7 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
 public fun CommandStack.leaveOutFailedCommands(debug: Boolean): CommandStack {
   conversionFailure = { e ->
     if (debug) throw e
-    AnimationMismatches.report("Keliver: a draw or layer command was left out of the drawing: ${e.message}")
+    AnimationMismatches.report("Keliver: a draw or layer command was left out of the drawing (${e::class.simpleName}); a debug host throws the error")
   }
   return this
 }
